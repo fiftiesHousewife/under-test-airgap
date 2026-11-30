@@ -304,6 +304,11 @@ and the project's root as `$ROOT`, so it reads the same on every machine. Look t
 `allowed_by: baseline`, and only calls that aren't in it are refused, so a change that adds a new call fails. With
 several modules, one baseline at the root serves all of them, or a module can have its own.
 
+A run stops at the first call it refuses, as code does offline, so its baseline lists only what it reached. Once
+those calls go ahead, the next run gets further: its `calls-baseline.json` lists the calls it made, old and new. Copy
+it over `testing/airgap-baseline.json` and run again, looking through what's added each time, until it stops
+growing.
+
 ### Files that aren't in source control
 
 A run should behave as it would on a fresh checkout on a fresh machine, so reading a file that wouldn't be there is

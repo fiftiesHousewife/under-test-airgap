@@ -1053,7 +1053,7 @@ items:
     done_when:
       - "Every run writes calls-baseline.json beside its summary, with the root as $ROOT and the home folder as ~"
       - "With testing/airgap-baseline.json, a call it lists is allowed by the baseline and reported, and any other is refused in refuse mode"
-    notes: "Decision 0030, proposed."
+    notes: "Decision 0030, proposed. Tried on Apache Fineract's end-to-end runner (a JUnit Platform suite on Cucumber's engine) with its server named under .invalid: the first run refused the lookup and wrote a baseline of it; committed, the next run let the same lookup go ahead, allowed by the baseline, and a run against a new host was refused. A run stops at its first refusal, so a baseline is built over several runs; the README says how."
   - key: "connections-to-other-programs-can-be-refused"
     type: "deliverable"
     title: "A setting refuses connections to other programs on the machine unless allowed, for projects that want tunnels and local proxies stopped, not only reported"
