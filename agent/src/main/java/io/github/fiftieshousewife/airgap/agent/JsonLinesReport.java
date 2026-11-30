@@ -122,6 +122,7 @@ public final class JsonLinesReport implements Report {
     private synchronized void writeSummary(final Path summary) throws IOException {
         if (!Files.exists(file)) {
             Files.deleteIfExists(summary);
+            Files.deleteIfExists(Baseline.fileFor(file));
             return;
         }
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ, StandardOpenOption.WRITE);

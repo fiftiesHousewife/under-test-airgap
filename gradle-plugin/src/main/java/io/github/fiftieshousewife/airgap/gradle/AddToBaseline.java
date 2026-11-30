@@ -1,0 +1,60 @@
+package io.github.fiftieshousewife.airgap.gradle;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Set;
+import java.util.TreeSet;
+import org.gradle.api.Action;
+import org.gradle.api.Task;
+import org.gradle.api.file.FileCollection;
+
+// The action of the root project's airgapBaseline task: adds every call the guarded tasks' last runs made, in every
+// project, to the build's baseline, testing/airgap-baseline.json, starting it if there is none, and names each call it
+// adds, for a person to look through before committing the file. A run stops at the first call it refuses, so a
+// baseline is built over several rounds: each round lets the calls added before it go ahead, and the run gets
+// further.
+final class AddToBaseline implements Action<Task> {
+
+    private final FileCollection reports;
+    private final File baseline;
+
+    // reports: each project's report folders' folder, build/airgap
+    // baseline: the build's baseline
+    AddToBaseline(final FileCollection reports, final File baseline) {
+        this.reports = reports;
+        this.baseline = baseline;
+    }
+
+    @Override
+    public void execute(final Task task) {
+        try {
+            final Set<String> known = BaselineFile.entries(baseline);
+            final Set<String> added = newCalls(known);
+            if (added.isEmpty()) {
+                task.getLogger().lifecycle("airgap: the baseline {} lists every call the last runs made", baseline);
+                return;
+            }
+            final Set<String> all = new TreeSet<>(known);
+            all.addAll(added);
+            BaselineFile.write(baseline, all);
+            task.getLogger().lifecycle("airgap: added {} calls to the baseline {}; look through them before committing"
+                    + " it, since the next run lets them go ahead:", added.size(), baseline);
+            added.forEach(entry -> task.getLogger().lifecycle("  {}", entry));
+        } catch (IOException unwritable) {
+            throw new UncheckedIOException("airgap: can't update the baseline " + baseline, unwritable);
+        }
+    }
+
+    // Every run's calls, in every project, that the baseline doesn't list.
+    private Set<String> newCalls(final Set<String> known) throws IOException {
+        final Set<String> added = new TreeSet<>();
+        for (final File folder : reports.getFiles()) {
+            final File[] runs = folder.listFiles(File::isDirectory);
+            for (final File run : runs == null ? new File[0] : runs) {
+                added.addAll(BaselineFile.newIn(run, known));
+            }
+        }
+        return added;
+    }
+}

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.maven;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -16,8 +17,9 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The extension Maven calls: once it has read every module's pom, it adds the agent to each module's test and
- * application runs, in memory, and when the build ends it names each report that has calls in it. Maven finds it
- * through {@code META-INF/sisu/javax.inject.Named}.
+ * application runs, in memory, and when the build ends it names each report that has calls in it, and the calls
+ * the build's baseline doesn't list ({@link BaselineReports}), adding them to it with
+ * {@code -Dairgap.baseline=update}. Maven finds it through {@code META-INF/sisu/javax.inject.Named}.
  */
 @Named("airgap")
 @Singleton
@@ -49,10 +51,18 @@ public final class AirgapLifecycle extends AbstractMavenLifecycleParticipant {
     @SuppressFBWarnings(value = "CRLF_INJECTION_LOGS",
             justification = "Logged through Maven's own logger; the names are from the build's own poms")
     public void afterSessionEnd(final MavenSession session) {
+        final List<File> runs = new ArrayList<>();
         for (final MavenProject project : session.getProjects()) {
             for (final File report : reports(project)) {
                 LOG.info("airgap: {} made risky calls; see {}", project.getArtifactId(), report);
+                runs.add(report.getParentFile());
             }
+        }
+        final boolean update = "update".equals(userProperties(session).getProperty("airgap.baseline"));
+        try {
+            BaselineReports.of(runs, new File(root(session), BaselineFile.COMMITTED), update).forEach(LOG::info);
+        } catch (IOException unreadable) {
+            LOG.warn("airgap: couldn't read or update the baseline: {}", unreadable.toString());
         }
     }
 

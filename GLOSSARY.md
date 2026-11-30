@@ -26,6 +26,12 @@ Propose changes by editing this file in a pull request. Check new documents agai
 | **allowlist** | The calls that may go ahead: the machine itself, the package repository for the build, and the stand-ins a project's tests use. | whitelist |
 | **stand-in** | Something a test uses in place of a real system: a local WireMock server, an in-memory fake, a local database. | mock (for a whole system), double |
 | **connection list** | The list of everything a project's code connects to; the agent's report is its first draft. | dependency map |
-| **report** | `build/airgap/calls.jsonl`: one line per call, refused or allowed, with who made it. | log (for the report itself) |
-| **mode** | How the agent behaves in a run: `refuse` (the default), `report` (record only) or `off`. | |
+| **report** | `build/airgap/calls.jsonl`: one line per call, refused or allowed, with who made it. Beside it the agent writes the **summary** (each kind and target once, with counts) and the run's **baseline**. | log (for the report itself) |
+| **mode** | How the agent behaves in a run: `refuse` (the default), `report` (record only), `log` (record everything, calls inside the JVM included, in detail; never against production) or `off`. | |
+| **baseline** | `testing/airgap-baseline.json`: the calls a project is already known to make, committed after a person has looked at them. Calls it lists go ahead and are reported; any other call is refused. Built in rounds, since a run stops at its first refusal. | exceptions list, suppressions (for the baseline) |
+| **round** | One run made to grow a baseline: its new calls are looked at and added, so the next run gets further. | iteration (in prose) |
+| **another program on the machine** | A program listening on loopback or a Unix socket that isn't this JVM, such as a database in a container, an SSH tunnel or a local proxy. Allowed, but reported as `allowed_by: this-machine`, since it may pass the call on. | localhost (for this idea), relay (in prose) |
+| **fresh checkout** | The project cloned on a new machine: files git tracks and what the build makes, nothing else. A file a fresh checkout wouldn't have is refused as missing when read. | clean clone |
+| **scenario** | One Cucumber scenario, named in the report as `file:line name` (`features/orders.feature:12 Placing an order`). | test case (for a scenario) |
+| **tag** | A label on a test: JUnit's `@Tag`, a JUnit 4 category, or a Cucumber tag, written without its `@`. | label, category (for a JUnit 5 tag) |
 | **JNDI** | Java Naming and Directory Interface: the JDK's way of looking things up by name, including on LDAP and RMI servers. | |

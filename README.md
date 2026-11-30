@@ -295,19 +295,41 @@ itself included. Each line adds the time, the thread, the whole stack and, for a
 arguments, so treat the report as you would a log that may hold a password. Never use it against production: it lets
 everything through.
 
-### Refusing only new calls
+### Refusing only new calls: the baseline
 
-An old project may make many calls you can't stand in for straight away. Every run writes
-`build/airgap/<task>/calls-baseline.json` beside its report: each kind and target once, with your home folder as `~`
-and the project's root as `$ROOT`, so it reads the same on every machine. Look through it, then commit it as
-`testing/airgap-baseline.json`. From then on, calls it lists go ahead and are still reported, with
-`allowed_by: baseline`, and only calls that aren't in it are refused, so a change that adds a new call fails. With
-several modules, one baseline at the root serves all of them, or a module can have its own.
+**Why.** An old project's first run under the agent usually names dozens of calls: databases, message brokers,
+other services, files in someone's home folder. Each needs a stand-in before its tests pass with those calls refused,
+and that takes weeks. Until then you'd have two bad choices: `refuse` mode, where most tests fail and people turn the
+agent off; or `report` mode, where nothing stops a change that adds a *new* call to production. A baseline is the
+list of calls the project already makes, looked at once and committed. Calls it lists go ahead, as they did before
+the agent, and are still reported, with `allowed_by: baseline`. Any call not in it is refused. So the project can't
+get worse, and each stand-in you add lets you remove an entry, so it gets better. A baseline doesn't make the old
+calls safe; it stops new ones while you work through the old.
 
-A run stops at the first call it refuses, as code does offline, so its baseline lists only what it reached. Once
-those calls go ahead, the next run gets further: its `calls-baseline.json` lists the calls it made, old and new. Copy
-it over `testing/airgap-baseline.json` and run again, looking through what's added each time, until it stops
-growing.
+**Why it takes several runs.** In `refuse` mode a refused call fails as it would on a machine with no network: an
+exception, and usually the code stops there. A test fails, a Spring context doesn't start, a set-up hook ends the
+suite. Whatever would have run after that point doesn't, so its calls aren't seen. The first run can only list the
+calls made before the first refusal on each path; on one real project that was a single lookup, in a hook that ran
+before 3,753 tests. Once those calls are in the baseline, the next run gets past them and meets the next ones. A
+baseline is complete, for what the tests exercise, when a run adds nothing.
+
+Why not one run in `report` mode, which lets everything through? On your machine that run would reach whatever the
+old code names, production included: the very thing the agent is for. Building the baseline round by round in
+`refuse` mode lets through only calls a person has looked at. Where the network is already closed, as on a CI runner
+that can't reach production, one `report` run does build the whole baseline.
+
+**How.** Every guarded run writes `calls-baseline.json` beside its report: each kind and target once, with your home
+folder as `~` and the project's root as `$ROOT`, so it reads the same on every machine.
+
+- **Gradle:** `./gradlew test -Pairgap.baseline=update` runs the tests, then adds every new call to
+  `testing/airgap-baseline.json` at the build's root, starting it if there is none, and names each call it added.
+  Look through them; run again until it says the baseline lists every call; then commit the file.
+  `./gradlew airgapBaseline` does the adding on its own, from the last runs.
+- **Maven:** `mvn verify -Dairgap.baseline=update` does the same as the build ends.
+- **Every run**, with a baseline, ends by naming the calls it doesn't list, so a new call is plain in the build's
+  output before anyone opens a report.
+
+One baseline at the build's root serves every module; a module can have its own, which the update leaves alone.
 
 ### Files that aren't in source control
 
@@ -383,7 +405,8 @@ supported yet. Nothing was run unguarded.
 - The check at start is tested to fail when one of the agent's changes is left out.
 - It is tested alongside JaCoCo, Mockito's inline mock maker and PIT.
 - The Gradle plugin runs sample builds on each supported Gradle, and the Maven extension on each supported Maven.
-- Before each release, real open-source projects' tests are run under it, on the JDKs they were written for.
+- Before each release, real open-source projects' tests are run under it, on the JDKs they were written for, and
+  compared with a run without it; what each release was tried on is in [its notes](docs/releases/).
 
 ## For a security review
 

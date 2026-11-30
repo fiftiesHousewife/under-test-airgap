@@ -160,8 +160,11 @@ In the build JVM, the `allow` setting names the company's package repository, so
 
 For Gradle, the plugin `io.github.fiftieshousewife.airgap` does the first two rows in one line, on Gradle 5.6 and later
 (see [The Gradle wiring supports Gradle 5.6 and later, proved on each major version](decisions/0010-the-gradle-wiring-supports-gradle-5-6-and-later-proved-on-each-major-version.md)).
-Each task writes its own report, `build/airgap/<task name>/calls.jsonl`, cleared when the task starts, and the build's
-output names each report with calls in it. Applied to the root project of a build of several, the plugin applies
+Each task writes its own report, `build/airgap/<task name>/calls.jsonl`, cleared when the task starts. Each project's
+`airgapReports` task runs after its guarded tasks, even those whose tests failed, and names each report with calls in
+it and the calls the build's baseline doesn't list. The root project's `airgapBaseline` task adds every run's new
+calls to the baseline, and runs after each guarded task with `-Pairgap.baseline=update`. A `JavaExec` task can be left
+unguarded with `airgap { guardJavaExec = false }`. Applied to the root project of a build of several, the plugin applies
 itself to every project, and each project's `airgap { }` block starts from the root project's. The build JVM
 is set up by hand, as the README describes, because a plugin is applied too late to guard the build that applies it.
 
@@ -170,7 +173,7 @@ and later, without editing any pom (see [Maven builds get the agent through a Ma
 the pom](decisions/0020-maven-builds-get-the-agent-through-a-maven-core-extension-without-editing-the-pom.md)). It is
 named in `.mvn/extensions.xml`, or for one run in `-Dmaven.ext.class.path`. Each run writes its own report,
 `target/airgap/<plugin>-<execution>/calls.jsonl`, cleared as the build starts, and Maven names each report with calls
-in it as the build ends. Sample builds prove it on the latest Maven 3.6, 3.8, 3.9 and 4.
+in it as the build ends, with the calls the build's baseline doesn't list; `-Dairgap.baseline=update` adds them to it. Sample builds prove it on the latest Maven 3.6, 3.8, 3.9 and 4.
 
 ## What counts as a risky call, and where it's caught
 
@@ -245,8 +248,13 @@ What may go ahead, from three places:
 3. **A test's own allowance:** `@AllowCalls("wiremock.test:8089")` on a test class or method.
 4. **The project's baseline,** `testing/airgap-baseline.json` beside the settings file, or at the build's root: the
    calls the project is already known to make, each kind and target once, with the root as `$ROOT` and the home
-   folder as `~`. Every run writes one beside its report to start from. Calls it lists go ahead, reported with
-   `allowed_by: baseline`; only new calls are refused (see [A committed baseline lets known calls go ahead, reported, so only new calls are refused](decisions/0030-a-committed-baseline-lets-known-calls-go-ahead-reported-so-only-new-calls-are-refused.md)).
+   folder as `~`. Calls it lists go ahead, reported with `allowed_by: baseline`; only new calls are refused, so a
+   project with calls it can't yet stand in for still can't gain new ones. A run in `refuse` mode stops at the first
+   call it refuses, so the baseline is built in rounds: every run writes `calls-baseline.json` beside its report, the
+   build tools add each round's new calls to the committed one for a person to look through, and the next run gets
+   further, until a round adds nothing. One `report` run would see everything at once, but would let every call
+   reach its target; it is the way only where the network is already closed (see
+   [A committed baseline lets known calls go ahead, reported, so only new calls are refused](decisions/0030-a-committed-baseline-lets-known-calls-go-ahead-reported-so-only-new-calls-are-refused.md)).
 
 An entry is a host, a host and port, `process:` and a program's file name or full path, `native:` and a library's
 name, `tibrv:` and a Rendezvous service, `unix:` and a Unix socket's file name or full path, or `file:` and a file's

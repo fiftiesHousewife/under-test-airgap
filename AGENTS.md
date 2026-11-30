@@ -20,7 +20,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/design.md`](docs/design.md) | How the agent works, why, and its limits |
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
-| [`schema/`](schema/) | Schemas: the report, the repo's settings, the backlog |
+| [`schema/`](schema/) | Schemas: the report, its summary, the baseline, the repo's settings, the backlog |
 | `agent/`, `junit/`, `gradle-plugin/`, `maven-extension/` | The agent, the JUnit Platform listener and extension, the Gradle plugin, and the Maven core extension |
 | `examples/` | Old services run end to end under the agent: a Spring Boot service built with Gradle and with Maven, and a plain Java batch job. `./gradlew check` fails if a run's report summary differs from the approved one in `examples/<example>/approved/`; after reading a changed summary, `-PapproveExamples` approves it |
 | `maintainer-tools/` | Repo checks (`./gradlew check`, `buildDecisionIndexes`, `fixDecisionLinks`), the operating-system trace check, and the release script |
@@ -34,6 +34,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 |---|---|
 | [work-on-an-item](.github/skills/work-on-an-item/SKILL.md) | Pick up a work item and finish it |
 | [write-a-decision-record](.github/skills/write-a-decision-record/SKILL.md) | Record a decision settled in conversation |
+| [try-on-a-real-project](.github/skills/try-on-a-real-project/SKILL.md) | Run a real project's tests with and without the agent, compare, and record what was found |
 | grilling (installed by APM) | Interview a person about a decision. In Claude Code, ask one question at a time with the AskUserQuestion tool |
 | architecture-decision-records (installed by APM) | The mechanics of writing a MADR record |
 
@@ -41,7 +42,8 @@ External skills are declared in [`apm.yml`](apm.yml), pinned, and installed with
 repo's own skills are linked into `.claude/skills/`.
 
 ## How the repo is built and tested
-The repo builds with Gradle on JDK 25, through toolchains, and tests on JDK 8, 11, 17, 21 and 25. Its JUnit parts
+The repo builds with Gradle on JDK 25, through toolchains, and tests on JDK 8, 11, 17, 21 and 25. The agent jar to
+attach is built by `:agent:shadowJar`, with Byte Buddy inside it; `:agent:jar` builds only the `-plain` jar. Its JUnit parts
 support JUnit 5 and 6 on the JUnit Platform. Decisions are recorded in MADR form. The work, and what the agent
 catches today and next, is in [the backlog](plan/airgap-backlog.yaml).
 
@@ -65,6 +67,23 @@ Maven comes from Maven Central as an ordinary artifact; the samples' plugins dow
 
 The README is written for people using the agent. Keep build, quality and contribution details here, and keep version
 numbers out of it.
+
+## For reviewers
+
+Reviews here are often done by an AI. Each claim the docs make should be checkable from the repo alone:
+
+- **What proves a behaviour.** Every hook and decision has tests; the agent's own run under the agent is in
+  `agent/src/agentTest/java/example/airgap/`, one class per behaviour, named for it (`FileReadsTest`,
+  `OtherProgramsTest`, `TestContextTest`). Unit tests sit beside the code they test. A claim with no test is a finding.
+- **What real projects showed.** Trials on real projects (see the try-on-a-real-project skill) are recorded in the
+  `notes:` of the backlog item they were for, and in the commit message that fixed what they found, with the project,
+  version and JDK, so they can be repeated.
+- **Decisions not yet accepted.** Records with `status: proposed` describe behaviour the code already has but the
+  maintainers haven't approved; the [index](docs/decisions/README.md) lists them by status. Review the record with
+  the code.
+- **What a diff must keep.** The standards below are enforced by `./gradlew check`, and the README is for users: a
+  user-visible change updates the README, [the design](docs/design.md), any schema it touches and
+  [the word list](GLOSSARY.md) in the same commit.
 
 ## Code standards
 Enforced by `./gradlew check`. The general rules come from the shared
