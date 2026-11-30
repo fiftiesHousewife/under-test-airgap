@@ -11,9 +11,9 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 | #61 | [Opening a browser, mail program or other application through java.awt.Desktop is refused and reported](https://github.com/fiftiesHousewife/under-test-airgap/issues/61) | deliverable | Technical Architect | ai | – |
 | #62 | [Printing through the JDK's print services is refused and reported, since a printer may be on another machine](https://github.com/fiftiesHousewife/under-test-airgap/issues/62) | deliverable | Technical Architect | ai | – |
 | #31 | [Opening files on shared drives is refused and reported: \\server\share paths and mapped network drives](https://github.com/fiftiesHousewife/under-test-airgap/issues/31) | deliverable | Technical Architect | ai | – |
-| #72 | [Connections to loopback ports that this JVM didn't open itself are reported, so tunnels and local proxies to other machines show up](https://github.com/fiftiesHousewife/under-test-airgap/issues/72) | deliverable | Technical Architect | ai | – |
 | #75 | [A test's allowances never reach another test, in parallel runs or when allowed outside any test](https://github.com/fiftiesHousewife/under-test-airgap/issues/75) | deliverable | Technical Architect | ai | – |
 | #76 | [The agent won't start if Byte Buddy reports any error rewriting a hook, probed or not](https://github.com/fiftiesHousewife/under-test-airgap/issues/76) | deliverable | Technical Architect | ai | – |
+| #79 | [A setting refuses connections to other programs on the machine unless allowed, for projects that want tunnels and local proxies stopped, not only reported](https://github.com/fiftiesHousewife/under-test-airgap/issues/79) | deliverable | Technical Architect | ai | – |
 
 ## [This repo keeps itself in order: its checks, CI, decisions and releases](https://github.com/fiftiesHousewife/under-test-airgap/issues/2)
 
