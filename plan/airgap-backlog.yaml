@@ -1040,7 +1040,7 @@ items:
     done_when:
       - "Each line has the thread; a line with a test has the test's thread and every tag from it and its containers; a line from a thread with no test has the test it was started during, its thread, and the tests running in the JVM"
       - "A Cucumber scenario is named as file:line name with its tags, on the JUnit Platform and through a hook on Cucumber's runner, its object factory's start included"
-    notes: "From JGroups, Infinispan multicast, virtual threads, Spring started in BeforeAll, Cucumber's object factory and GemFire peer discovery reporting caller (unknown). Still to do: try a real Cucumber 4 and 7 project."
+    notes: "From JGroups, Infinispan multicast, virtual threads, Spring started in BeforeAll, Cucumber's object factory and GemFire peer discovery reporting caller (unknown). Tried on Apache Fineract (Cucumber 7.34 with cucumber-spring, run through Cucumber's command line): its 150 scenarios pass with the agent as without; a probe scenario's call was named by feature file, line and tags, and a thread it started named it after it ended. Still to do: Cucumber 4, and Cucumber on the JUnit Platform engine."
   - key: "a-baseline-refuses-only-new-calls"
     status: "done"
     type: "deliverable"
