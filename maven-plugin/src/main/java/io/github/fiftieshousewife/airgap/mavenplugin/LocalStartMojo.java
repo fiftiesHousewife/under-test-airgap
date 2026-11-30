@@ -86,7 +86,7 @@ public final class LocalStartMojo extends AbstractMojo {
                 .starter(ProcessStarter.builder().command(command).directory(project.getBasedir())
                         .environment(Collections.<String, String>emptyMap()).readyLog(settings.getReadyLog())
                         .timeLimitSeconds(settings.getTimeLimitSeconds()).settleSeconds(settings.getSettleSeconds())
-                        .build()).build().run();
+                        .log(new File(folder, "start.log")).build()).build().run();
     }
 
     // The build's root: the top-level project's folder, or else this module's.

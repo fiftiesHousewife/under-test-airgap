@@ -352,7 +352,7 @@ Name the systems and their stand-ins in `testing/airgap-local-start.json`
 
 ```json
 {
-  "arguments": ["--spring.profiles.active=postgres,local"],
+  "arguments": ["--spring.profiles.active=postgres,local", "--server.port=0"],
   "systems": [{
     "id": "orders-db",
     "addresses": ["jdbc:postgresql://db.orders.example.com:5432/orders"],
@@ -364,8 +364,11 @@ Name the systems and their stand-ins in `testing/airgap-local-start.json`
 ```
 
 Name the setting the application reads (`spring.datasource.url`), not an environment variable inside its value
-(`${POSTGRES_URL:...}`): a settings file can't override an environment variable. The profile stays in the build
-folder; copy it into your project when you want to keep it.
+(`${POSTGRES_URL:...}`): a settings file can't override an environment variable. A stand-in needs its library on the
+application's class path: H2 for `jdbc:h2:`. The arguments default to the `local` profile and a free port, so a copy
+already running doesn't stop the start. When a start fails with nothing refused, the loop shows Spring Boot's own
+diagnosis, or the exceptions, and each start's whole output is in `start.log` beside the profile. The profile stays in
+the build folder; copy it into your project when you want to keep it.
 
 ### Files that aren't in source control
 

@@ -6,6 +6,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,12 +20,11 @@ import lombok.Builder;
 /**
  * Starts the application as a program: waits for the log line that says it is ready, or for it to end, or for the
  * time limit; once ready, waits a while longer for work that starts later (scheduled jobs, clients that connect on
- * first use); then stops it.
+ * first use); then stops it. Its whole output goes to the log file given, if one is.
  */
 @Builder
 public final class ProcessStarter implements Starter {
 
-    private static final int KEPT_LINES = 40;
     private static final int STOP_SECONDS = 20;
 
     private final List<String> command;
@@ -32,6 +33,7 @@ public final class ProcessStarter implements Starter {
     private final Pattern readyLog;
     private final int timeLimitSeconds;
     private final int settleSeconds;
+    private final File log;
 
     @Override
     @SuppressFBWarnings(value = "COMMAND_INJECTION",
@@ -52,7 +54,9 @@ public final class ProcessStarter implements Starter {
         final Integer status = process.isAlive() ? null : process.exitValue();
         stop(process);
         reader.join(TimeUnit.SECONDS.toMillis(STOP_SECONDS));
-        return new StartResult(wasReady && status == null, status, last(output));
+        final List<String> all = copy(output);
+        writeLog(all);
+        return new StartResult(wasReady && status == null, status, Failures.shown(all, log));
     }
 
     // Ready first, or the program ended, or the time ran out.
@@ -88,9 +92,17 @@ public final class ProcessStarter implements Starter {
         }
     }
 
-    private static List<String> last(final List<String> output) {
+    private static List<String> copy(final List<String> output) {
         synchronized (output) {
-            return new ArrayList<>(output.subList(Math.max(0, output.size() - KEPT_LINES), output.size()));
+            return new ArrayList<>(output);
+        }
+    }
+
+    // The start's whole output, for a person to read when the loop stops.
+    private void writeLog(final List<String> all) throws IOException {
+        if (log != null) {
+            Files.createDirectories(log.getAbsoluteFile().getParentFile().toPath());
+            Files.write(log.toPath(), all, StandardCharsets.UTF_8);
         }
     }
 }

@@ -52,7 +52,8 @@ final class RunLocalStart implements Action<Task> {
         return ProcessStarter.builder()
                 .command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
                 .directory(start.getWorkingDir()).environment(environment).readyLog(settings.getReadyLog())
-                .timeLimitSeconds(settings.getTimeLimitSeconds()).settleSeconds(settings.getSettleSeconds()).build();
+                .timeLimitSeconds(settings.getTimeLimitSeconds()).settleSeconds(settings.getSettleSeconds())
+                .log(new File(folder, "start.log")).build();
     }
 
     private static void report(final Task task, final Outcome outcome) {

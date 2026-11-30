@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,10 +17,10 @@ import lombok.Getter;
 /**
  * The loop's settings, {@code testing/airgap-local-start.json} (schema/airgap-local-start.schema.json): which Gradle
  * task starts the application ({@code bootRun} by default; Maven starts the module's main class), the arguments added
- * to each start (by default the {@code local} profile), the log line that says it is ready, how long to wait for it
- * and then for later work, how many starts to try, the systems it reaches with their stand-ins, an external systems
- * list to read more from, and the value each stand-in approach gives each kind of system. {@link #FILE} is where they
- * are, under the build's root.
+ * to each start (by default the {@code local} profile, and a free port, so a copy already running doesn't stop the
+ * start), the log line that says it is ready, how long to wait for it and then for later work, how many starts to try,
+ * the systems it reaches with their stand-ins, an external systems list to read more from, and the value each stand-in
+ * approach gives each kind of system. {@link #FILE} is where they are, under the build's root.
  */
 @Getter
 public final class LocalStartSettings {
@@ -42,7 +43,7 @@ public final class LocalStartSettings {
     private LocalStartSettings(final Map<?, ?> read, final List<ExternalSystem> systems) {
         this.task = Values.text(read, "task", "bootRun");
         this.arguments = read.containsKey("arguments") ? Values.texts(read, "arguments")
-                : Collections.singletonList("--spring.profiles.active=local");
+                : Arrays.asList("--spring.profiles.active=local", "--server.port=0");
         this.readyLog = Pattern.compile(Values.text(read, "ready_log", "Started \\S+ in [0-9.]+ seconds"));
         this.timeLimitSeconds = Values.number(read, "time_limit", DEFAULT_TIME_LIMIT);
         this.settleSeconds = Values.number(read, "settle", DEFAULT_SETTLE);

@@ -84,7 +84,8 @@ class StandInsTest {
                         .isEqualTo("jdbc:h2:mem:o"),
                 () -> assertThat(settings.getTimeLimitSeconds()).isEqualTo(30),
                 () -> assertThat(settings.getTask()).isEqualTo("bootRun"),
-                () -> assertThat(settings.getArguments()).containsExactly("--spring.profiles.active=local"),
+                () -> assertThat(settings.getArguments()).containsExactly("--spring.profiles.active=local",
+                        "--server.port=0"),
                 () -> assertThat(unused).isDirectory());
     }
 }

@@ -8,7 +8,8 @@ import org.gradle.api.tasks.JavaExec;
 
 // Registers airgapLocalStart in each project: it makes the application, as the project's start task runs it (bootRun
 // by default), start on its own, by the loop in localstart, with the settings in testing/airgap-local-start.json at the
-// build's root. It builds what the start task needs, without running the start task itself.
+// build's root. It runs whatever the start task depends on (its classes, and Spring Boot's task that works out its main
+// class), without running the start task itself.
 final class LocalStartTask {
 
     static final String NAME = "airgapLocalStart";
@@ -21,7 +22,7 @@ final class LocalStartTask {
             task.setGroup("verification");
             task.setDescription("Makes the application start on its own, standing in for each system it reaches.");
             task.getOutputs().upToDateWhen(each -> false);
-            task.dependsOn((Callable<Object>) () -> startTask(project).getClasspath());
+            task.dependsOn((Callable<Object>) () -> startTask(project).getTaskDependencies());
             task.doLast(new RunLocalStart(project));
         });
     }

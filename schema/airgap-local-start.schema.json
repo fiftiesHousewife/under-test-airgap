@@ -15,8 +15,8 @@
     "arguments": {
       "type": "array",
       "items": {"type": "string"},
-      "default": ["--spring.profiles.active=local"],
-      "description": "Added to each start, after the task's own arguments. They must make the local profile active; other profiles the application needs go here too (--spring.profiles.active=postgres,local)."
+      "default": ["--spring.profiles.active=local", "--server.port=0"],
+      "description": "Added to each start, after the task's own arguments. They must make the local profile active; other profiles the application needs go here too (--spring.profiles.active=postgres,local). The default also puts the web server on a free port, so a copy of the application already running doesn't stop the start."
     },
     "ready_log": {
       "type": "string",
