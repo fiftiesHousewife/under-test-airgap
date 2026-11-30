@@ -74,9 +74,10 @@ public final class Decider {
                 && BuildTools.madeTheCall(settings.getRun(), new Throwable().getStackTrace()));
     }
 
-    // Whether the settings refuse what they don't allow: every kind in refuse mode, but file writes only if asked to.
+    // Whether the settings refuse what they don't allow: every kind in refuse mode, but file writes and native
+    // libraries only if the settings file asks.
     private boolean refuses(final Kind kind) {
-        return settings.getMode() == Mode.REFUSE && (kind != Kind.FILE_WRITE || settings.refusesFileWrites());
+        return settings.getMode() == Mode.REFUSE && settings.refuses(kind);
     }
 
     /**

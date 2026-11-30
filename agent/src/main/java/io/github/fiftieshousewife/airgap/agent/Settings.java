@@ -16,17 +16,16 @@ import java.util.function.BiConsumer;
 /**
  * The agent's settings, from the text after {@code =} on its command line, {@code key=value} pairs separated by
  * {@code ;}, and from the project's settings file. Unknown keys stop the JVM at start, so a mistyped setting is never
- * silently ignored. The keys: {@code settings}, the project's settings file ({@link SettingsFile}), by default
- * {@code testing/airgap.yaml} in the folder the JVM starts in or the nearest folder above it, up to the root, as in a
- * build of several modules, whose {@code mode} counts unless the command line gives one, and to whose
- * stand-ins the command line's {@code allow} adds (a file named but missing, or wrong, stops the JVM); {@code mode},
- * {@code refuse} (the default), {@code report} or {@code off}; {@code report}, where to write the report,
- * {@code build/airgap/calls.jsonl} by default; {@code allow}, comma-separated stand-ins ({@code host},
- * {@code host:port}, {@code process:name} or {@code native:name}); {@code run}, {@code test} (the default),
- * {@code application} or {@code build}; {@code project}, package prefixes of the project's own code, adding to the
- * file's {@code packages}; {@code root}, the build's root folder, inside which writes go ahead unreported, as they do
- * in the temporary folder, the report's folder and the file's {@code write_folders} (relative to the root, or to the
- * home folder with {@code ~/}); and {@code withoutHooks}, hooks not to install, only for testing the self-check.
+ * ignored. The keys: {@code settings}, the project's settings file ({@link SettingsFile}), by default
+ * {@code testing/airgap.yaml} in the folder the JVM starts in or the nearest folder above it, up to the root, whose
+ * {@code mode} counts unless the command line gives one, and to whose stand-ins the command line's {@code allow} adds
+ * (one named but missing, or wrong, stops the JVM); {@code mode} (see {@link Mode}, {@code refuse} by default);
+ * {@code report}, where to write the report, {@code build/airgap/calls.jsonl} by default; {@code allow},
+ * comma-separated stand-ins (see {@link Allowlist}); {@code run}, {@code test} (the default), {@code application} or
+ * {@code build}; {@code project}, package prefixes of the project's own code, adding to the file's {@code packages};
+ * {@code root}, the build's root folder, inside which writes go ahead unreported, as they do in the temporary folder,
+ * the report's folder and the file's {@code write_folders} (relative to the root, or to the home folder with
+ * {@code ~/}); {@code withoutHooks}, hooks not to install, only for testing the self-check.
  */
 public final class Settings {
 
@@ -42,7 +41,7 @@ public final class Settings {
     private Set<String> withoutHooks = Collections.emptySet();
     private String root = System.getProperty("user.dir", ".");
     private List<String> writeFolders = Collections.emptyList();
-    private boolean refuseFileWrites;
+    private SettingsFile file = SettingsFile.read("");
     private List<String> productionProfiles = SettingsFile.DEFAULT_PRODUCTION_PROFILES;
 
     private Settings() {
@@ -98,7 +97,7 @@ public final class Settings {
         allowlist = new Allowlist(fileAllow);
         writeFolders = read.getWriteFolders();
         project = read.getPackages();
-        refuseFileWrites = read.refusesFileWrites();
+        this.file = read;
         productionProfiles = read.getProductionProfiles();
     }
 
@@ -127,9 +126,10 @@ public final class Settings {
         return Collections.unmodifiableList(project);
     }
 
-    /** @return true if the settings file says {@code file_writes: refuse} */
-    public boolean refusesFileWrites() {
-        return refuseFileWrites;
+    /** @return whether a kind is refused: file writes and native libraries only if the file says so, others always */
+    public boolean refuses(final Kind kind) {
+        return kind == Kind.FILE_WRITE ? file.refuses("file_writes")
+                : kind != Kind.NATIVE_LIBRARY || file.refuses("native_libraries");
     }
 
     /** @return the folders writes go ahead in unreported, absolute (see {@code root} and {@code write_folders}) */

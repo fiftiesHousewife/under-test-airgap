@@ -47,6 +47,11 @@
       "default": "report",
       "description": "Whether writes, deletes, renames and new folders outside the project are only reported (the default) or, when the mode is refuse, refused. Inside the project means the build's root folder, the temporary folder, the report's folder and write_folders."
     },
+    "native_libraries": {
+      "enum": ["report", "refuse"],
+      "default": "report",
+      "description": "Whether native libraries the project loads (not the JDK's or the build tool's own) are only reported (the default) or, when the mode is refuse, refused unless a native: entry allows them. Refusing one can stop a whole test suite, so it is asked for."
+    },
     "write_folders": {
       "type": "array",
       "description": "Folders outside the build's root that the tests may write in, as if they were the project's.",

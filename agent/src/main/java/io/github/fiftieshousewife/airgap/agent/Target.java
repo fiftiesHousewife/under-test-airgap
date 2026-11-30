@@ -105,9 +105,9 @@ public final class Target {
                 .reach(localOrRemote(JndiUrls.isLocal(url))).shownInReport(url).build();
     }
 
-    /** @return an address whose name is being looked up, named by the address as written */
+    /** @return an address whose name is being looked up, by the address; the machine's own addresses are local */
     public static Target ofReverseLookup(final InetAddress address) {
-        return of(address.getHostAddress(), NO_PORT, localOrRemote(HostNames.isLocalAddress(address)));
+        return of(address.getHostAddress(), NO_PORT, localOrRemote(HostNames.isOnTheMachine(address)));
     }
 
     /** @return a file or folder being written, deleted, moved or made outside the project, by its absolute path */

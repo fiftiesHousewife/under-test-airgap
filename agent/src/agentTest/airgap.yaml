@@ -5,8 +5,10 @@ packages: [example.airgap.]
 allow:
   - target: settings-file.example.invalid:8443
     reason: "Nothing: a name that can't resolve, allowed only to prove the file is read"
-# Writes outside the project are refused, so a hook that stops matching shows as a test that wrote where it shouldn't.
+# Writes outside the project and native libraries are refused, so a hook that stops matching shows as a test that
+# wrote where it shouldn't, or loaded a library it shouldn't.
 file_writes: refuse
+native_libraries: refuse
 write_folders:
   - folder: ../build
     reason: "FileWritesAllowedTest writes in the repo's build folder, outside the agent's folder, to prove a listed folder is the project's; the whole folder, since on a fresh checkout the test makes it"

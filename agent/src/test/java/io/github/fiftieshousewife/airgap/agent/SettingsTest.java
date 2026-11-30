@@ -69,13 +69,15 @@ class SettingsTest {
                 .resolve("reports").resolve("calls.jsonl"));
 
         assertAll(
-                () -> assertThat(settings.refusesFileWrites()).isTrue(),
+                () -> assertThat(settings.refuses(Kind.FILE_WRITE)).isTrue(),
                 () -> assertThat(settings.getProjectFolders()).containsExactly(root.toString(),
                         System.getProperty("java.io.tmpdir"), folder.resolve("reports").toString(),
                         root.resolve("../shared/out").toString(),
                         Path.of(System.getProperty("user.home"), ".m2/repository").toString(),
                         folder.resolve("absolute").toString()),
-                () -> assertThat(Settings.parse(null).refusesFileWrites()).as("reported by default").isFalse(),
+                () -> assertThat(Settings.parse(null).refuses(Kind.FILE_WRITE)).as("reported by default").isFalse(),
+                () -> assertThat(Settings.parse(null).refuses(Kind.NATIVE_LIBRARY)).as("reported by default").isFalse(),
+                () -> assertThat(Settings.parse(null).refuses(Kind.TCP)).isTrue(),
                 () -> assertThat(Settings.parse(null).getProjectFolders().get(0))
                         .as("the folder the JVM starts in, by default").isEqualTo(System.getProperty("user.dir")));
     }

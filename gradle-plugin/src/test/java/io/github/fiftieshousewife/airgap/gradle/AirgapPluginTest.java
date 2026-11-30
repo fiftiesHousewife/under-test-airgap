@@ -59,6 +59,15 @@ class AirgapPluginTest {
     }
 
     @org.junit.jupiter.api.Test
+    void aJavaExecTaskCanBeLeftUnguardedWhileTestsStayGuarded() {
+        project.getExtensions().getByType(AirgapExtension.class).getGuardJavaExec().set(false);
+        final JavaExec run = project.getTasks().register("bootRun", JavaExec.class).get();
+        assertAll(
+                () -> assertThat(arguments(run)).isEmpty(),
+                () -> assertThat(arguments((Test) project.getTasks().getByName("test"))).isNotEmpty());
+    }
+
+    @org.junit.jupiter.api.Test
     void theSettingsBlockReachesTheAgent() {
         final AirgapExtension settings = project.getExtensions().getByType(AirgapExtension.class);
         settings.getMode().set("report");

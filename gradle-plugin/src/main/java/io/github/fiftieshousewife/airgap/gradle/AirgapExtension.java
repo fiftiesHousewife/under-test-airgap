@@ -17,6 +17,7 @@ public class AirgapExtension {
     private final Property<String> mode;
     private final ListProperty<String> allow;
     private final ListProperty<String> packages;
+    private final Property<Boolean> guardJavaExec;
 
     /**
      * Created by Gradle.
@@ -28,6 +29,7 @@ public class AirgapExtension {
         mode = objects.property(String.class);
         allow = objects.listProperty(String.class);
         packages = objects.listProperty(String.class);
+        guardJavaExec = objects.property(Boolean.class).convention(true);
     }
 
     /**
@@ -49,5 +51,13 @@ public class AirgapExtension {
     /** @return package prefixes of the project's own code, so the report names the line that made each call */
     public ListProperty<String> getPackages() {
         return packages;
+    }
+
+    /**
+     * @return whether {@code JavaExec} tasks, such as {@code run} and Spring Boot's {@code bootRun}, start with the
+     *     agent too: {@code true} by default; {@code false} starts them as usual, while tests stay guarded
+     */
+    public Property<Boolean> getGuardJavaExec() {
+        return guardJavaExec;
     }
 }

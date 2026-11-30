@@ -57,5 +57,5 @@ extension taken off (`native:sqlitejdbc` matches `libsqlitejdbc.so` and `sqlitej
 ## More Information
 
 * Builds on: [Refused calls fail as an unplugged machine would, never with made-up success](0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md)
-* Later decisions that build on this: none yet
+* Later decisions that build on this: [Native libraries are reported, and refused only when the settings say so](0029-native-libraries-are-reported-and-refused-only-when-the-settings-say-so.md)
 * Background: [the design: what counts as a risky call](../design.md#what-counts-as-a-risky-call-and-where-its-caught)

@@ -54,9 +54,12 @@ class SettingsFileTest {
 
         assertAll(
                 () -> assertThat(file.getWriteFolders()).containsExactly("~/.m2/repository", "/srv/exports"),
-                () -> assertThat(file.refusesFileWrites()).isTrue(),
-                () -> assertThat(SettingsFile.read("file_writes: report\n").refusesFileWrites()).isFalse(),
-                () -> assertThat(SettingsFile.read("").refusesFileWrites()).as("reported by default").isFalse(),
+                () -> assertThat(file.refuses("file_writes")).isTrue(),
+                () -> assertThat(SettingsFile.read("file_writes: report\n").refuses("file_writes")).isFalse(),
+                () -> assertThat(SettingsFile.read("").refuses("file_writes")).as("reported by default").isFalse(),
+                () -> assertThat(SettingsFile.read("native_libraries: refuse\n").refuses("native_libraries")).isTrue(),
+                () -> assertThat(SettingsFile.read("").refuses("native_libraries")).as("reported by default")
+                        .isFalse(),
                 () -> assertThat(SettingsFile.read("").getWriteFolders()).isEmpty());
     }
 

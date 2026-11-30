@@ -4,10 +4,12 @@ import io.github.fiftieshousewife.airgap.agent.Mode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -15,7 +17,8 @@ import java.util.function.BiConsumer;
  * {@code schema/airgap-settings.schema.json}: its mode, and the stand-ins its {@code allow} list names, each with the
  * reason it's allowed; the project's own {@code packages}, so the report names the project's line that made each call
  * however the agent is started; the folders outside the project its tests may write in ({@code write_folders}), each
- * with its reason; and whether writes elsewhere are refused ({@code file_writes}). {@code production_profiles} is
+ * with its reason; and whether writes elsewhere ({@code file_writes}) and native libraries ({@code native_libraries})
+ * are refused or only reported, as they are by default. {@code production_profiles} is
  * checked, and kept for the hooks that will use it.
  */
 public final class SettingsFile {
@@ -35,7 +38,7 @@ public final class SettingsFile {
     private final List<String> writeFolders = new ArrayList<>();
     private final List<String> packages = new ArrayList<>();
     private List<String> productionProfiles = DEFAULT_PRODUCTION_PROFILES;
-    private boolean refuseFileWrites;
+    private final Set<String> refused = new HashSet<>();
 
     private SettingsFile() {
     }
@@ -46,7 +49,8 @@ public final class SettingsFile {
         keys.put("allow", SettingsFile::setAllow);
         keys.put("packages", SettingsFile::setPackages);
         keys.put("production_profiles", SettingsFile::setProductionProfiles);
-        keys.put("file_writes", SettingsFile::setFileWrites);
+        keys.put("file_writes", (file, value) -> file.setRefused("file_writes", value));
+        keys.put("native_libraries", (file, value) -> file.setRefused("native_libraries", value));
         keys.put("write_folders", SettingsFile::setWriteFolders);
         return Collections.unmodifiableMap(keys);
     }
@@ -104,8 +108,10 @@ public final class SettingsFile {
         }
     }
 
-    private void setFileWrites(final Object value) {
-        refuseFileWrites = "refuse".equals(SettingsEntries.oneOf("file_writes", value, "report", "refuse"));
+    private void setRefused(final String key, final Object value) {
+        if ("refuse".equals(SettingsEntries.oneOf(key, value, "report", "refuse"))) {
+            refused.add(key);
+        }
     }
 
     /** @return the file's mode, or {@code null} if it doesn't set one */
@@ -128,9 +134,12 @@ public final class SettingsFile {
         return Collections.unmodifiableList(packages);
     }
 
-    /** @return true if {@code file_writes: refuse} */
-    public boolean refusesFileWrites() {
-        return refuseFileWrites;
+    /**
+     * @param key {@code file_writes} or {@code native_libraries}
+     * @return true if the file sets it to {@code refuse}; both are {@code report} by default
+     */
+    public boolean refuses(final String key) {
+        return refused.contains(key);
     }
 
     /** @return the Spring profiles that mean production: those the file names, or prod, production and live */

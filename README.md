@@ -37,7 +37,8 @@ written to a report.
 | UDP traffic | Database, HTTP and mail calls named as such in the report |
 | Starting other programs | |
 | JNDI lookups of LDAP, RMI, DNS and CORBA directories on other machines | |
-| Loading native libraries, other than the JDK's and the build tool's own | |
+| Loading native libraries, other than the JDK's and the build tool's own: reported, and refused if the settings say so | |
+| Reading files a fresh checkout wouldn't have, such as ones git doesn't track or credentials in the home folder | |
 | `System.exit` and `Runtime.halt` while a test is running, so the test fails instead of the run ending | |
 | Writing, deleting, renaming or moving files, and making folders, outside the project: reported, and refused if the settings say so | |
 
@@ -59,6 +60,7 @@ plugins {
 
 airgap {
     packages.add("com.example.")       // your code's packages, so the report names your line of code
+    // guardJavaExec = false           // to start `run` and `bootRun` without the agent; tests stay guarded
 }
 ```
 
@@ -183,7 +185,9 @@ Each entry is a host (`wiremock.test`), a host and port (`wiremock.test:8089`), 
 too). Programs and libraries may use `*` for any run of characters: `process:redis-server-*` allows the Redis server
 embedded-redis unpacks. Nothing allows a test to end the JVM.
 
-Some libraries unpack native code of their own to a temporary file, with a version or random id in its name:
+Native libraries are reported but load, since refusing one can stop a whole test suite, unless the file says
+`native_libraries: refuse`. Then some libraries that unpack native code of their own to a temporary file, with a
+version or random id in its name, need an entry:
 
 | Library | Refused, the tests show | Entry |
 |---|---|---|

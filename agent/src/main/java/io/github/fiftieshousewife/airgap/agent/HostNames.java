@@ -43,8 +43,7 @@ final class HostNames {
     }
 
     // Whether an address is one of the machine's own network interfaces' addresses, such as the one RMI and JMX hand
-    // out for objects in the same JVM. Asked of the operating system, which sends nothing on the network. Not used for
-    // reverse lookups: the name of a network address comes from DNS, off the machine.
+    // out for objects in the same JVM. Asked of the operating system, which sends nothing on the network.
     static boolean isThisMachines(final InetAddress address) {
         try {
             return NetworkInterface.getByInetAddress(address) != null;

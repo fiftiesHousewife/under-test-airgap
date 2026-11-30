@@ -63,6 +63,7 @@ public final class AirgapPlugin implements Plugin<Project> {
             settings.getMode().convention(root.getMode());
             settings.getAllow().convention(root.getAllow());
             settings.getPackages().convention(root.getPackages());
+            settings.getGuardJavaExec().convention(root.getGuardJavaExec());
         }
     }
 
@@ -103,6 +104,7 @@ public final class AirgapPlugin implements Plugin<Project> {
                     .allow(settings.getAllow())
                     .packages(settings.getPackages())
                     .run(run)
+                    .guarded("test".equals(run) ? project.provider(() -> true) : settings.getGuardJavaExec())
                     .report(report)
                     .settingsFile(project.files(SettingsFiles.candidates(project)))
                     .rootDir(project.getRootDir())

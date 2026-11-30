@@ -41,6 +41,7 @@ public final class AgentArguments implements CommandLineArgumentProvider {
     private final ListProperty<String> allow;
     private final ListProperty<String> packages;
     private final String run;
+    private final Provider<Boolean> guarded;
     private final Provider<RegularFile> report;
     private final FileCollection settingsFile;
     private final File rootDir;
@@ -62,6 +63,12 @@ public final class AgentArguments implements CommandLineArgumentProvider {
         add(settings, "allow", allow);
         add(settings, "project", packages);
         return String.join(";", settings);
+    }
+
+    /** @return whether the task starts with the agent at all: a {@code JavaExec} task may be left unguarded */
+    @Input
+    public boolean isGuarded() {
+        return guarded.get();
     }
 
     /** @return the settings files that may be there: the project's own, then each above it up to the build's root */
@@ -91,6 +98,9 @@ public final class AgentArguments implements CommandLineArgumentProvider {
      */
     @Override
     public Iterable<String> asArguments() {
+        if (!isGuarded()) {
+            return Collections.emptyList();
+        }
         final String jar = agent.getSingleFile().getAbsolutePath();
         final File file = nearestSettingsFile();
         final String named = file == null ? "" : "settings=" + file.getAbsolutePath() + ";";

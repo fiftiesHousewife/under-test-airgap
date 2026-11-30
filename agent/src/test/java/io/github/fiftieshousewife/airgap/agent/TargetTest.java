@@ -67,7 +67,7 @@ class TargetTest {
     }
 
     @Test
-    void treatsTheMachinesOwnAddressesAsTheMachineButNotTheirNames() throws java.net.SocketException {
+    void treatsTheMachinesOwnAddressesAndTheirNamesAsTheMachine() throws java.net.SocketException {
         final InetAddress own = java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces()).stream()
                 .flatMap(network -> java.util.Collections.list(network.getInetAddresses()).stream())
                 .filter(address -> !address.isLoopbackAddress()).findFirst().orElse(null);
@@ -77,7 +77,7 @@ class TargetTest {
                 () -> assertThat(Target.ofAddress(new InetSocketAddress(own, 1099)).isOnThisMachine()).isTrue(),
                 () -> assertThat(Target.ofAddress(own, 1099).isOnThisMachine()).isTrue(),
                 () -> assertThat(HostNames.isThisMachines(own)).isTrue(),
-                () -> assertThat(Target.ofReverseLookup(own).isLocal()).as("its name comes from DNS").isFalse(),
+                () -> assertThat(Target.ofReverseLookup(own).isLocal()).as("as JGroups and GemFire ask").isTrue(),
                 () -> assertThat(HostNames.isThisMachines(InetAddress.getByAddress(new byte[] {(byte) 192, 0, 2, 1})))
                         .isFalse());
     }

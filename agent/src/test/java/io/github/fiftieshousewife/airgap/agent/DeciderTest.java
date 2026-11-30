@@ -69,11 +69,9 @@ class DeciderTest {
                 () -> assertThat(decider.decide(Kind.JNDI, Target.ofJndi("ldap://ldap.example.invalid/o=x"),
                         CallContext.NONE)).isInstanceOf(CommunicationException.class)
                         .hasMessageContaining(Refusals.REFUSED),
-                () -> assertThat(decider.decide(Kind.NATIVE_LIBRARY, Target.ofLibrary("native"), CallContext.NONE))
-                        .isInstanceOf(UnsatisfiedLinkError.class).hasMessageContaining(Refusals.REFUSED),
                 () -> assertThat(decider.decide(Kind.EXIT, Target.ofExit("exit", 1), CallContext.NONE))
                         .isInstanceOf(SecurityException.class).hasMessageContaining(Refusals.REFUSED),
-                () -> assertThat(recorded).extracting(Call::getOutcome).containsOnly("refused").hasSize(4),
+                () -> assertThat(recorded).extracting(Call::getOutcome).containsOnly("refused").hasSize(3),
                 () -> assertThat(recorded).extracting(call -> schema.problems(call.toJson())).allSatisfy(
                         problems -> assertThat(problems).isEmpty()));
     }
