@@ -21,8 +21,8 @@
       "description": "refused: stopped, with the exception an unplugged machine would throw. allowed: on the allowlist, and went ahead. reported: the agent was in report or log mode, so the call went ahead and was only recorded."
     },
     "allowed_by": {
-      "enum": ["always", "settings", "test", "this-machine"],
-      "description": "For an allowed call, what allowed it: always (this JVM itself, such as a test's own embedded server, recorded only in log mode, or the package repository in the build), the project's settings file, the test's own allowance, or this-machine (another program on the machine, such as a database in a container, a tunnel or a local proxy: allowed, but recorded, since it may pass the call on to another machine)."
+      "enum": ["always", "settings", "test", "baseline", "this-machine"],
+      "description": "For an allowed call, what allowed it: always (this JVM itself, such as a test's own embedded server, recorded only in log mode, or the package repository in the build), the project's settings file, the test's own allowance, the project's baseline (testing/airgap-baseline.json: a call the project was already known to make, reported so it stays in view), or this-machine (another program on the machine, such as a database in a container, a tunnel or a local proxy: allowed, but recorded, since it may pass the call on to another machine)."
     },
     "proxy": {
       "type": "string",

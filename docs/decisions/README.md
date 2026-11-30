@@ -40,6 +40,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [Connections to other programs on the machine are allowed and reported, and container engines' sockets are refused unless allowed](0027-connections-to-other-programs-on-the-machine-are-allowed-and-reported-and-container-engines-sockets-are-refused-unless-allowed.md) | proposed | Airgap maintainers |
 | [A read of a file a fresh checkout wouldn't have is refused as missing, and reported](0028-a-read-of-a-file-a-fresh-checkout-wouldnt-have-is-refused-as-missing-and-reported.md) | proposed | Airgap maintainers |
 | [Native libraries are reported, and refused only when the settings say so](0029-native-libraries-are-reported-and-refused-only-when-the-settings-say-so.md) | proposed | Airgap maintainers |
+| [A committed baseline lets known calls go ahead, reported, so only new calls are refused](0030-a-committed-baseline-lets-known-calls-go-ahead-reported-so-only-new-calls-are-refused.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.Collections;
 
 /**
  * The report file: one line of JSON per call. Several JVMs (forked test workers, say) may write the same file at
@@ -16,20 +17,26 @@ import java.nio.file.StandardOpenOption;
  * if it can't write the report's folder ({@link #checkWritable()}), and a line that can't be written is an error the
  * caller hears of.
  *
- * <p>Each JVM also rebuilds the report's {@link Summary} from the whole report as it ends ({@link #summarise()}):
- * none knows which will end last, and the last to end leaves the summary of all of them.
+ * <p>Each JVM also rebuilds the report's {@link Summary} and {@link Baseline} from the whole report as it ends
+ * ({@link #summarise()}): none knows which will end last, and the last to end leaves those of all of them.
  */
 public final class JsonLinesReport implements Report {
 
     private final Path file;
+    private final Baseline baseline;
+
+    /** @param file the report's file, with the build's root the folder the JVM started in */
+    public JsonLinesReport(final Path file) {
+        this(file, System.getProperty("user.dir", "."));
+    }
 
     /**
-     * A report written to a file.
-     *
-     * @param file the file; its folder is created when the first call is recorded
+     * @param file the report's file; its folder is created when the first call is recorded
+     * @param root the build's root, which the baseline written beside the summary names as {@code $ROOT}
      */
-    public JsonLinesReport(final Path file) {
+    public JsonLinesReport(final Path file, final String root) {
         this.file = file.toAbsolutePath();
+        this.baseline = new Baseline(Collections.<String>emptySet(), root);
     }
 
     /**
@@ -42,13 +49,13 @@ public final class JsonLinesReport implements Report {
         if (folder != null) {
             makeFolder(folder);
         }
-        if (cantWriteIn(folder) || cantWriteOver(file)) {
+        if (isUnwritable(folder)) {
             throw cantWrite(folder, "not writable");
         }
     }
 
-    private static boolean cantWriteOver(final Path report) {
-        return Files.exists(report) && !Files.isWritable(report);
+    private boolean isUnwritable(final Path folder) {
+        return folder != null && !Files.isWritable(folder) || Files.exists(file) && !Files.isWritable(file);
     }
 
     private void makeFolder(final Path folder) {
@@ -57,10 +64,6 @@ public final class JsonLinesReport implements Report {
         } catch (IOException e) {
             throw cantWrite(folder, e.toString());
         }
-    }
-
-    private static boolean cantWriteIn(final Path folder) {
-        return folder != null && !Files.isWritable(folder);
     }
 
     private IllegalStateException cantWrite(final Path folder, final String why) {
@@ -98,9 +101,9 @@ public final class JsonLinesReport implements Report {
     }
 
     /**
-     * Rebuilds the summary beside the report from every line in it, under the report's lock. With no report there
-     * were no calls, and an old summary is removed. If the summary can't be written it is removed too: a wrong
-     * summary is worse than none, and the report itself is still whole. Called as the JVM ends.
+     * Rebuilds the summary and baseline beside the report from every line in it, under the report's lock. With no
+     * report there were no calls, and an old summary is removed. If the summary can't be written it is removed too: a
+     * wrong summary is worse than none, and the report itself is still whole. Called as the JVM ends.
      */
     public void summarise() {
         final Path summary = Summary.fileFor(file);
@@ -123,11 +126,16 @@ public final class JsonLinesReport implements Report {
         }
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ, StandardOpenOption.WRITE);
                 FileLock lock = channel.lock()) {
-            final Path temporary = summary.resolveSibling(summary.getFileName() + ".tmp");
-            Files.write(temporary, Summary.of(String.valueOf(file.getFileName()), read(channel, lock))
-                    .getBytes(StandardCharsets.UTF_8));
-            Files.move(temporary, summary, StandardCopyOption.ATOMIC_MOVE);
+            final String calls = read(channel, lock);
+            replace(summary, Summary.of(String.valueOf(file.getFileName()), calls));
+            replace(Baseline.fileFor(file), baseline.of(calls));
         }
+    }
+
+    private static void replace(final Path target, final String text) throws IOException {
+        final Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+        Files.write(temporary, text.getBytes(StandardCharsets.UTF_8));
+        Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
     }
 
     private static String read(final FileChannel channel, final FileLock lock) throws IOException {

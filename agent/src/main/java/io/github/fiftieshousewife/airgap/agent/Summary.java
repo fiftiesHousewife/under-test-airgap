@@ -25,9 +25,17 @@ final class Summary {
     // report: the report's file
     // Returns calls-summary.json beside calls.jsonl; for any other name, -summary.json added
     static Path fileFor(final Path report) {
+        return beside(report, "-summary.json");
+    }
+
+    // A file beside a report, named for it: calls-summary.json, say, beside calls.jsonl.
+    //
+    // report: the report's file
+    // suffix: what follows the report's name, without .jsonl
+    static Path beside(final Path report, final String suffix) {
         final String name = String.valueOf(report.getFileName());
         final String stem = name.endsWith(".jsonl") ? name.substring(0, name.length() - ".jsonl".length()) : name;
-        return report.resolveSibling(stem + "-summary.json");
+        return report.resolveSibling(stem + suffix);
     }
 
     // Summarises a report.

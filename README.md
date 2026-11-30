@@ -295,6 +295,15 @@ itself included. Each line adds the time, the thread, the whole stack and, for a
 arguments, so treat the report as you would a log that may hold a password. Never use it against production: it lets
 everything through.
 
+### Refusing only new calls
+
+An old project may make many calls you can't stand in for straight away. Every run writes
+`build/airgap/<task>/calls-baseline.json` beside its report: each kind and target once, with your home folder as `~`
+and the project's root as `$ROOT`, so it reads the same on every machine. Look through it, then commit it as
+`testing/airgap-baseline.json`. From then on, calls it lists go ahead and are still reported, with
+`allowed_by: baseline`, and only calls that aren't in it are refused, so a change that adds a new call fails. With
+several modules, one baseline at the root serves all of them, or a module can have its own.
+
 ### Files that aren't in source control
 
 A run should behave as it would on a fresh checkout on a fresh machine, so reading a file that wouldn't be there is

@@ -243,6 +243,10 @@ What may go ahead, from three places:
    setting, on the agent's command line or in the Gradle plugin's `allow` list, adds to them: in the build JVM, for
    example, the company's package repository.
 3. **A test's own allowance:** `@AllowCalls("wiremock.test:8089")` on a test class or method.
+4. **The project's baseline,** `testing/airgap-baseline.json` beside the settings file, or at the build's root: the
+   calls the project is already known to make, each kind and target once, with the root as `$ROOT` and the home
+   folder as `~`. Every run writes one beside its report to start from. Calls it lists go ahead, reported with
+   `allowed_by: baseline`; only new calls are refused (see [A committed baseline lets known calls go ahead, reported, so only new calls are refused](decisions/0030-a-committed-baseline-lets-known-calls-go-ahead-reported-so-only-new-calls-are-refused.md)).
 
 An entry is a host, a host and port, `process:` and a program's file name or full path, `native:` and a library's
 name, `tibrv:` and a Rendezvous service, `unix:` and a Unix socket's file name or full path, or `file:` and a file's

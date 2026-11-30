@@ -26,7 +26,7 @@ public final class AgentStart {
         if (settings.getMode() == Mode.OFF) {
             return;
         }
-        final JsonLinesReport report = new JsonLinesReport(settings.getReport());
+        final JsonLinesReport report = new JsonLinesReport(settings.getReport(), settings.getProjectFolders().get(0));
         report.checkWritable();
         Runtime.getRuntime().addShutdownHook(new Thread(report::summarise, "airgap-summary"));
         ReadGate.open(settings);

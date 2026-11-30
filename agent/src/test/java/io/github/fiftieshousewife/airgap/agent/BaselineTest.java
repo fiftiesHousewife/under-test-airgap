@@ -1,0 +1,74 @@
+package io.github.fiftieshousewife.airgap.agent;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collections;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// With a baseline, the calls a project is known to make go ahead and are reported, and only new ones are refused. Every
+// run writes the baseline of its calls, with the build's root and the home folder written for every machine.
+class BaselineTest {
+
+    private final RecordedCalls recorded = new RecordedCalls();
+
+    private static Target remote(final String host, final int port) {
+        return Target.ofAddress(InetSocketAddress.createUnresolved(host, port));
+    }
+
+    @Test
+    void writesEachKindAndTargetOnceWithTheRootAndHomeForEveryMachine(@TempDir final Path root) {
+        final Baseline baseline = new Baseline(Collections.<String>emptySet(), root.toString());
+        final String home = System.getProperty("user.home");
+        final String report = "{\"kind\":\"tcp\",\"target\":\"db.example.invalid:5432\",\"outcome\":\"refused\"}\n"
+                + "{\"kind\":\"tcp\",\"target\":\"db.example.invalid:5432\",\"outcome\":\"refused\"}\n"
+                + "{\"kind\":\"file-read\",\"target\":\"" + root.resolve("local.env") + "\",\"outcome\":\"refused\"}\n"
+                + "{\"kind\":\"file-read\",\"target\":\"" + home + "/.aws/credentials\",\"outcome\":\"reported\"}\n"
+                + "not a call\n";
+
+        assertThat(baseline.of(report)).isEqualTo("{\"baseline\":[\n"
+                + "{\"kind\":\"file-read\",\"target\":\"$ROOT/local.env\"},\n"
+                + "{\"kind\":\"file-read\",\"target\":\"~/.aws/credentials\"},\n"
+                + "{\"kind\":\"tcp\",\"target\":\"db.example.invalid:5432\"}\n]}\n");
+    }
+
+    @Test
+    void allowsWhatTheBaselineListsAndRefusesWhatsNew(@TempDir final Path root) throws IOException {
+        Files.createDirectories(root.resolve("testing"));
+        Files.write(root.resolve(Baseline.FILE), ("{\"baseline\":[\n"
+                + "{\"kind\":\"tcp\",\"target\":\"db.example.invalid:5432\"},\n"
+                + "{\"kind\":\"file-read\",\"target\":\"$ROOT/local.env\"}\n]}\n").getBytes(StandardCharsets.UTF_8));
+        final Decider decider = recorded.decider("root=" + root);
+
+        assertAll(
+                () -> assertThat(decider.decide(Kind.TCP, remote("db.example.invalid", 5432), CallContext.NONE))
+                        .isNull(),
+                () -> assertThat(decider.decide(Kind.FILE_READ, Target.ofFile(root.resolve("local.env").toString()),
+                        CallContext.NONE)).isNull(),
+                () -> assertThat(decider.decide(Kind.TCP, remote("new.example.invalid", 443), CallContext.NONE))
+                        .isInstanceOf(UnknownHostException.class),
+                () -> assertThat(recorded.calls()).extracting(Call::getAllowedBy)
+                        .containsExactly("baseline", "baseline", null),
+                () -> assertThat(recorded.schemaProblems()).isEmpty());
+    }
+
+    @Test
+    void listsNothingWithoutABaselineOrWithOneThatCantBeRead(@TempDir final Path root) throws IOException {
+        final Baseline none = Baseline.find(root.toString());
+        Files.createDirectories(root.resolve(Baseline.FILE));
+
+        assertAll(
+                () -> assertThat(none.contains(Kind.TCP, remote("db.example.invalid", 5432))).isFalse(),
+                () -> assertThat(Baseline.find(root.toString()).contains(Kind.TCP, remote("db.example.invalid", 5432)))
+                        .as("a folder, not a file").isFalse(),
+                () -> assertThat(Baseline.fileFor(root.resolve("calls.jsonl")).getFileName().toString())
+                        .isEqualTo("calls-baseline.json"));
+    }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-baseline.schema.json",
+  "title": "The calls a project is known to make (testing/airgap-baseline.json, and build/airgap/calls-baseline.json beside each report)",
+  "description": "Written beside each report as its run ends, with every distinct kind and target once. Committed as testing/airgap-baseline.json beside the settings file, it lets the calls it lists go ahead, reported as allowed by the baseline, so a run is refused only what's new. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["baseline"],
+  "additionalProperties": false,
+  "properties": {
+    "baseline": {
+      "type": "array",
+      "description": "One entry to a line, as the agent reads them.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "target"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": ["host-lookup", "tcp", "udp", "database", "http", "jndi", "mail", "process", "native-library", "exit", "file-write", "file-read", "tibco-rv", "unix-socket"],
+            "description": "The kind of call, as the report names it."
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The target as the summary groups it, with the build's root written as $ROOT and the home folder as ~, so the file serves every machine."
+          }
+        }
+      }
+    }
+  }
+}

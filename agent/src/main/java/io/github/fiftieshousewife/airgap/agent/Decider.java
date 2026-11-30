@@ -5,13 +5,11 @@ import java.time.Clock;
 import java.util.List;
 
 /**
- * Decides each risky call: allowed, refused, or (in {@link Mode#REPORT} and {@link Mode#LOG}) let through and
- * reported; and records it. Calls inside this JVM, such as a test's connections to its own embedded server, are always
- * allowed, and recorded only in {@link Mode#LOG}, since test runners make thousands of them; that mode records each
- * call in detail too. Connections to another program on the machine are allowed and always recorded, since a tunnel
- * or a proxy there may pass them on to another machine; the build tool's own, to its own processes, are left alone.
- * A file write outside the project is refused only when the settings say {@code file_writes: refuse}; otherwise it's
- * reported.
+ * Decides each risky call: allowed (by the machine, the settings, the test or the project's baseline), refused, or
+ * (in {@link Mode#REPORT} and {@link Mode#LOG}) let through and reported; and records it. Calls inside this JVM are
+ * recorded only in {@link Mode#LOG}, which records each in detail; connections to another program on the machine are
+ * allowed and recorded, except the build tool's own. File writes and native libraries are refused only when the
+ * settings file says so.
  */
 public final class Decider {
 
@@ -19,6 +17,7 @@ public final class Decider {
     private final Report report;
     private final ProjectFolders folders;
     private final CallLines lines;
+    private final Baseline baseline;
 
     /**
      * A decider whose detailed lines carry the time from the system clock.
@@ -42,6 +41,7 @@ public final class Decider {
         this.report = report;
         this.lines = new CallLines(settings, new Callers(settings.getProject()), clock);
         this.folders = ProjectFolders.of(settings.getProjectFolders());
+        this.baseline = Baseline.find(settings.getProjectFolders().get(0));
     }
 
     /**
@@ -59,7 +59,7 @@ public final class Decider {
         final String allowedBy = allowedBy(kind, target, context);
         final boolean refused = allowedBy == null && refuses(kind);
         try {
-            report.record(call(kind, target, context).outcome(outcome(refused, allowedBy)).allowedBy(allowedBy)
+            report.record(lines.line(kind, target, context).outcome(outcome(refused, allowedBy)).allowedBy(allowedBy)
                     .build());
         } catch (IOException unreported) {
             // A call nobody would know about must not happen, whatever the mode or allowlist says.
@@ -117,30 +117,29 @@ public final class Decider {
         if (target.isLocal()) {
             return "always";
         }
+        final String listed = listedBy(kind, target, context);
+        return listed == null && target.isOnThisMachine() ? "this-machine" : listed;
+    }
+
+    // The settings, the test's own allowance or the project's baseline, whichever lists the call first.
+    private String listedBy(final Kind kind, final Target target, final CallContext context) {
         if (settings.getAllowlist().allows(kind, target)) {
             return "settings";
         }
         if (context.getAllowances().allows(kind, target)) {
             return "test";
         }
-        return target.isOnThisMachine() ? "this-machine" : null;
+        return baseline.contains(kind, target) ? "baseline" : null;
     }
 
-    private String outcome(final boolean refused, final String allowedBy) {
-        if (refused) {
-            return "refused";
-        }
-        return allowedBy == null ? "reported" : "allowed";
+    private static String outcome(final boolean refused, final String allowedBy) {
+        return refused ? "refused" : allowedBy == null ? "reported" : "allowed";
     }
 
     // frames: a stack, innermost first
     // Returns the project's frame in it, or null if it has none
     String callerOf(final StackTraceElement... frames) {
         return lines.callerOf(frames);
-    }
-
-    private Call.CallBuilder call(final Kind kind, final Target target, final CallContext context) {
-        return lines.line(kind, target, context);
     }
 
     // Returns the Spring profiles that mean production
