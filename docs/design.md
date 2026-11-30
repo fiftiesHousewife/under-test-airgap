@@ -335,6 +335,20 @@ it runs every request on its own threads, so the agent hooks where a request is 
 `sendAsync` and its executor) and hands each task the sender's test, allowances and calling line. These two hooks
 refuse nothing themselves, so the JDK route check doesn't count them as guarding a route.
 
+Every line names the thread that made the call. A line with a test names the thread the test started on, and every
+tag the test has: its own, and those of its class, feature or other containers (JUnit's `@Tag`, JUnit 4's categories,
+Cucumber's tags). Threads a library starts during a test or a test class's set-up, as JGroups, Infinispan, GemFire's
+peer discovery or a virtual thread do, outlive the test and so have none of their own; their calls name the test the
+thread was started during and the thread it ran on (`thread_started_during`), and the tests running anywhere in the
+JVM at the time (`tests_running`), so a call with no project code on its stack can still be traced to the test, or the
+Spring start-up, behind it.
+
+Cucumber scenarios are named by feature file, line and name (`features/orders.feature:12 Placing an order`), with
+their tags: by the JUnit Platform listener when Cucumber runs on the JUnit Platform, whose tests carry their file and
+line; and by a hook on Cucumber's own runner (`Runner.runPickle`, in Cucumber 4 and later) otherwise, as under
+Cucumber's JUnit 4 runner. The hook covers the scenario's object factory starting too, where cucumber-spring starts
+Spring.
+
 JUnit 3 and 4 tests run by JUnit 4 itself (Surefire's JUnit 4 provider, Gradle's JUnit 4 runner, an IDE) are named
 by the agent: it hooks JUnit 4's `RunNotifier`, which every JUnit 4 runner reports each test through, when the
 application loads it (see [The agent names JUnit 4 tests itself, through a hook in JUnit 4's run notifier](decisions/0022-the-agent-names-junit-4-tests-itself-through-a-hook-in-junit-4s-run-notifier.md)).

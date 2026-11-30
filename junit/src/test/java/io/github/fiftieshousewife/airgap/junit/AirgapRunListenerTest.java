@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.agent.Gate;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import org.junit.Assert;
+import org.junit.experimental.categories.Category;
 import org.junit.jupiter.api.Test;
 import org.junit.runner.Description;
 import org.junit.runner.JUnitCore;
@@ -40,6 +41,31 @@ class AirgapRunListenerTest {
                         outcome.contains("refused by the airgap agent"));
             }
         }
+    }
+
+    // A JUnit 4 category, and another.
+    public interface Slow {
+    }
+
+    public interface Database {
+    }
+
+    @Category(Database.class)
+    public static class Categorised {
+
+        // Only its annotations are read, so it needn't be a test.
+        @Category(Slow.class)
+        public void readsOrders() {
+            // Nothing to do.
+        }
+    }
+
+    @Test
+    void namesTheCategoriesOfTheTestAndItsClassAsTags() throws NoSuchMethodException {
+        final Description test = Description.createTestDescription(Categorised.class, "readsOrders",
+                Categorised.class.getMethod("readsOrders").getAnnotations());
+
+        assertThat(AirgapRunListener.categories(test)).containsExactly(Database.class.getName(), Slow.class.getName());
     }
 
     private static Result runWithTheListener(final Class<?> tests) {

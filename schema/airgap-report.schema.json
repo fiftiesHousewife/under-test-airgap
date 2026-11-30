@@ -40,7 +40,7 @@
     },
     "thread": {
       "type": "string",
-      "description": "In log mode, the name of the thread that made the call."
+      "description": "The name of the thread that made the call."
     },
     "run": {
       "type": "object",
@@ -54,7 +54,31 @@
     },
     "test": {
       "type": "string",
-      "description": "The test that was running, as class.method, when the call was made on a thread the test owns. Absent for calls outside tests, or from shared thread pools."
+      "description": "The test that was running, as class.method, when the call was made on a thread the test owns; a test class while it is set up or torn down; a test from a file, such as a Cucumber scenario, as file:line name (features/orders.feature:12 Placing an order). Absent for calls outside tests, or from threads that outlive their test."
+    },
+    "test_thread": {
+      "type": "string",
+      "description": "The thread the test started on, when the call was made on another thread the test owns, or on that one."
+    },
+    "test_tags": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "Every tag of the running test: its own and those of its class, feature or other containers. JUnit's @Tag, JUnit 4's categories by class name, Cucumber's tags as written."
+    },
+    "thread_started_during": {
+      "type": "object",
+      "required": ["test", "thread"],
+      "additionalProperties": false,
+      "properties": {
+        "test": {"type": "string", "minLength": 1},
+        "thread": {"type": "string"}
+      },
+      "description": "For a call on a thread with no test of its own, such as a cluster's, a cache's or a virtual thread: the test, or test class's set-up, during which the thread was started, and the thread that test ran on."
+    },
+    "tests_running": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "For a call on a thread with no test of its own: the tests running anywhere in the JVM when it was made."
     },
     "caller": {
       "type": "string",

@@ -2,12 +2,15 @@ package io.github.fiftieshousewife.airgap.junit;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.List;
 
 // Reaches the agent's gate, which the agent puts on the bootstrap class path. Found by name, so a project can keep
 // this jar on its test classpath and run without the agent: every call is then ignored.
 final class GateBridge {
 
     static final String GATE = "io.github.fiftieshousewife.airgap.agent.Gate";
+    static final String RUNNING_TESTS = "io.github.fiftieshousewife.airgap.agent.tests.RunningTests";
+    private static final Method ENTER_WITH_TAGS = enterWithTags();
 
     private static final GateBridge ATTACHED = load(GATE);
 
@@ -36,6 +39,15 @@ final class GateBridge {
         }
     }
 
+    // An older agent has no tags: its tests are entered by name alone.
+    private static Method enterWithTags() {
+        try {
+            return Class.forName(RUNNING_TESTS, false, null).getMethod("enter", String.class, List.class);
+        } catch (ClassNotFoundException | NoSuchMethodException olderOrNoAgent) {
+            return null;
+        }
+    }
+
     // Returns whether an agent is attached
     boolean isAttached() {
         return enterTestMethod != null;
@@ -43,6 +55,15 @@ final class GateBridge {
 
     void enterTest(final String test) {
         invoke(enterTestMethod, test);
+    }
+
+    // A test starts, with its tags, every one it has from its class and the containers it's in.
+    void enterTest(final String test, final List<String> tags) {
+        if (enterTestMethod != null && ENTER_WITH_TAGS != null) {
+            invoke(ENTER_WITH_TAGS, test, tags);
+        } else {
+            enterTest(test);
+        }
     }
 
     void leaveTest() {

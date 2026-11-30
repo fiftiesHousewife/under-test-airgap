@@ -11,9 +11,17 @@ import java.net.UnknownHostException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.platform.engine.TestDescriptor;
+import org.junit.platform.engine.UniqueId;
+import org.junit.platform.engine.support.descriptor.AbstractTestDescriptor;
+import org.junit.platform.engine.support.descriptor.ClasspathResourceSource;
+import org.junit.platform.engine.support.descriptor.FilePosition;
+import org.junit.platform.launcher.TestIdentifier;
 
-/** With the agent attached, the listener names the running test, and the report records it with each call. */
+// With the agent attached, the listener names the running test, and the report records it with each call.
+@Tag("listener")
 class AirgapListenerTest {
 
     @Test
@@ -34,6 +42,30 @@ class AirgapListenerTest {
     private static List<String> reportLinesAbout(final String host) throws IOException {
         return Files.readAllLines(Path.of(System.getProperty("airgap.test.report"))).stream()
                 .filter(line -> line.contains(host)).toList();
+    }
+
+    @Test
+    @Tag("fast")
+    void theReportCarriesEveryTagTheTestHasItsClassesIncluded() {
+        final String host = "tagged-test.example.invalid";
+
+        assertAll(
+                () -> assertThatThrownBy(() -> InetAddress.getByName(host)).isInstanceOf(UnknownHostException.class),
+                () -> assertThat(reportLinesAbout(host)).singleElement().asString()
+                        .contains("\"test_tags\":[\"fast\",\"listener\"]"));
+    }
+
+    @Test
+    void namesATestFromAFileByTheFileItsLineAndItsName() {
+        final TestDescriptor scenario = new AbstractTestDescriptor(UniqueId.root("feature", "orders"),
+                "Placing an order", ClasspathResourceSource.from("features/orders.feature", FilePosition.from(12))) {
+            @Override
+            public Type getType() {
+                return Type.TEST;
+            }
+        };
+        assertThat(AirgapListener.name(TestIdentifier.from(scenario)))
+                .isEqualTo("features/orders.feature:12 Placing an order");
     }
 
     @Test

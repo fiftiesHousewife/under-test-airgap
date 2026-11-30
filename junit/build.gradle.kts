@@ -24,6 +24,9 @@ dependencies {
     // JUnit 4 itself, for the listener Surefire's JUnit 4 provider calls; a project running JUnit 4 has it already.
     compileOnly(libs.junit4)
     testImplementation(libs.junit4)
+    // The listener's own types, to make a test from a file as Cucumber's engine does.
+    testImplementation(platform(libs.junit5.bom))
+    testImplementation(libs.junit5.platform.launcher)
     testCompileOnly(project(":agent"))
 }
 

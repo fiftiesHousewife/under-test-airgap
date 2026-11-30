@@ -7,8 +7,9 @@ import lombok.Getter;
 import lombok.NonNull;
 
 /**
- * One risky call, as the report records it: one line of {@code schema/airgap-report.schema.json}. In {@link Mode#LOG}
- * it also has the time, the thread and the target's detail.
+ * One risky call, as the report records it: one line of {@code schema/airgap-report.schema.json}: what it reached,
+ * how it ended, the thread it was made on and what's known of the test behind it. In {@link Mode#LOG} it also has the
+ * time and the target's detail.
  */
 @Getter
 @Builder
@@ -31,6 +32,11 @@ public final class Call {
     @NonNull
     private final String javaVersion;
     private final String test;
+    private final String testThread;
+    private final List<String> testTags;
+    private final String startedDuringTest;
+    private final String startedDuringThread;
+    private final List<String> testsRunning;
     @NonNull
     private final String caller;
     private final String time;
@@ -39,9 +45,18 @@ public final class Call {
     @Builder.Default
     private final List<String> stack = Collections.emptyList();
 
+    private Json startedDuring() {
+        return startedDuringTest == null ? null
+                : new Json().field("test", startedDuringTest).field("thread", startedDuringThread);
+    }
+
+    private Json setting() {
+        return settingName == null ? null : new Json().field("name", settingName).field("from", settingFrom);
+    }
+
     /** @return the call as one line of JSON, without a line ending */
     public String toJson() {
-        return new Json()
+        final Json json = new Json()
                 .field("kind", kind.getReportName())
                 .field("target", target)
                 .field("outcome", outcome)
@@ -50,14 +65,21 @@ public final class Call {
                 .field("detail", detail)
                 .field("time", time)
                 .field("thread", thread)
-                .object("run", new Json().field("kind", run).field("java_version", javaVersion))
-                .field("test", test)
+                .object("run", new Json().field("kind", run).field("java_version", javaVersion));
+        return withTest(json)
                 .field("caller", caller)
-                .object("setting", settingName == null ? null
-                        : new Json().field("name", settingName).field("from", settingFrom))
+                .object("setting", setting())
                 .array("profiles", profiles)
                 .flag("spring_start_up", springStartUp)
                 .array("stack", stack)
                 .toString();
+    }
+
+    private Json withTest(final Json json) {
+        return json.field("test", test)
+                .field("test_thread", testThread)
+                .array("test_tags", testTags)
+                .object("thread_started_during", startedDuring())
+                .array("tests_running", testsRunning);
     }
 }

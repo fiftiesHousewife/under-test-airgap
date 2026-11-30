@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.junit4.JUnit4Names;
+import io.github.fiftieshousewife.airgap.agent.tests.RunningTests;
 import java.util.List;
 
 /**
@@ -91,7 +92,7 @@ public final class Gate {
         RunningTests.leave();
     }
 
-    /** Adds allowlist entries (host, host:port, process:name) for the rest of the test, on this and its threads. */
+    /** Adds allowlist entries for the rest of the test, on this and its threads. */
     public static void allowForThread(final String... targets) {
         RunningTests.allow(targets);
     }
@@ -101,8 +102,7 @@ public final class Gate {
      *
      * @param host the host
      * @param port the port
-     * @return true if the settings or the running test allow it, or it's the machine itself
-     */
+     * @return true if the settings or the running test allow it, or it's the machine itself */
     public static boolean isAllowed(final String host, final int port) {
         final Target target = Target.ofAddress(java.net.InetSocketAddress.createUnresolved(host, port));
         final Decider current = decider;

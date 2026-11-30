@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.agent;
 import java.time.Clock;
 import java.time.Instant;
 
-// A call's report line, before its outcome: what it reached, which JVM and test, the project's line that made it, and
-// what Spring knows. In log mode, the time, the thread, the target's detail and the whole stack as well; otherwise a
+// A call's report line, before its outcome: what it reached, which JVM, thread and test, the project's line that made
+// it, and what Spring knows. In log mode, the time, the target's detail and the whole stack as well; otherwise a
 // trimmed stack.
 final class CallLines {
 
@@ -34,8 +34,7 @@ final class CallLines {
 
     private Call.CallBuilder detailed(final Call.CallBuilder call, final Target target,
             final StackTraceElement... frames) {
-        return call.time(Instant.now(clock).toString()).thread(Thread.currentThread().getName())
-                .detail(target.getDetail()).stack(callers.all(frames));
+        return call.time(Instant.now(clock).toString()).detail(target.getDetail()).stack(callers.all(frames));
     }
 
     private Call.CallBuilder described(final Target target, final CallContext context,
@@ -46,6 +45,12 @@ final class CallLines {
                 .run(settings.getRun())
                 .javaVersion(System.getProperty("java.version", "unknown"))
                 .test(context.getTest())
+                .thread(Thread.currentThread().getName())
+                .testThread(context.getTestThread())
+                .testTags(context.getTags())
+                .startedDuringTest(context.getStartedDuringTest())
+                .startedDuringThread(context.getStartedDuringThread())
+                .testsRunning(context.getTestsRunning())
                 .caller(callerOrCarried(frames)), target);
     }
 

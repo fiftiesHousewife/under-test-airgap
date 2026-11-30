@@ -11,6 +11,7 @@ import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
 import static net.bytebuddy.matcher.ElementMatchers.not;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
+import io.github.fiftieshousewife.airgap.agent.advice.application.CucumberScenarioAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.JUnit4FinishAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.JUnit4StartAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousListenerAdvice;
@@ -29,7 +30,8 @@ import net.bytebuddy.dynamic.ClassFileLocator;
 // each call. Spring's environments, its contexts' refresh and Spring Boot's run tell the report which setting and
 // profiles a call was made under, and whether Spring was starting; a production profile stops a context starting.
 // TIBCO Rendezvous's transports, sends and listeners are decided themselves, since their daemon on the machine itself
-// carries their messages to the network, where the network hooks see only loopback.
+// carries their messages to the network, where the network hooks see only loopback. Cucumber's runner names each
+// scenario, by feature file and line, as the test behind calls made while it runs, its object factory's start included.
 final class ApplicationHooks {
 
     static final String RUN_NOTIFIER = "org.junit.runner.notification.RunNotifier";
@@ -39,7 +41,8 @@ final class ApplicationHooks {
     }
 
     static AgentBuilder addTo(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
-        return withRendezvous(withSpring(withJUnit4(builder, adviceFiles), adviceFiles), adviceFiles);
+        return withCucumber(withRendezvous(withSpring(withJUnit4(builder, adviceFiles), adviceFiles), adviceFiles),
+                adviceFiles);
     }
 
     private static AgentBuilder withJUnit4(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
@@ -64,6 +67,14 @@ final class ApplicationHooks {
                 .type(named("org.springframework.boot.SpringApplication"))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(run.on(named("run").and(takesArguments(String[].class)).and(not(isStatic())))));
+    }
+
+    private static AgentBuilder withCucumber(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
+        final Advice scenario = Advice.to(CucumberScenarioAdvice.class, adviceFiles);
+        return builder
+                .type(namedOneOf("io.cucumber.core.runner.Runner", "cucumber.runner.Runner"))
+                .transform((type, description, loader, module, domain) -> type.visit(scenario.on(
+                        named("runPickle").and(takesArguments(1)))));
     }
 
     private static AgentBuilder withRendezvous(final AgentBuilder builder, final ClassFileLocator adviceFiles) {

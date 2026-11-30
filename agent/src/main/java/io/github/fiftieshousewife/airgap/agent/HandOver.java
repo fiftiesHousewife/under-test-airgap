@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.tests.RunningTests;
 import java.util.concurrent.Executor;
 
 /**

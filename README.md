@@ -320,7 +320,9 @@ Two lines from the first run of an old order service's tests. Each line is one c
 {"kind":"process","target":"sendmail","outcome":"refused","run":{"kind":"test","java_version":"17.0.12"},"test":"com.example.orders.NightlyReportJobTest.runsTheJob","caller":"com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)","stack":["java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)","com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)"]}
 ```
 
-Each line names the test that was running and the line of the service's code that made the call. The test is named
+Each line names the test that was running, its tags and the thread, and the line of the service's code that made the
+call. A call from a thread a library started, such as a cluster's or a cache's, names the test it was started during
+and the tests running at the time. Cucumber scenarios are named by feature file and line. The test is named
 on the JUnit Platform (JUnit 5 and later, or JUnit 4 through its Vintage engine) when `airgap-junit` is on the
 class path, as the plugin arranges, and for JUnit 3 and 4 tests however they're run.
 
