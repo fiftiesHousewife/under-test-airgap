@@ -72,7 +72,7 @@ class SettingsFileTest {
                 Arguments.of("", null),
                 Arguments.of("allow: []\nproduction_profiles: []\n", null),
                 Arguments.of("mode: refuse\n", null),
-                Arguments.of("mode: sometimes\n", "mode is 'sometimes'; it must be one of [refuse, report, off]"),
+                Arguments.of("mode: sometimes\n", "mode is 'sometimes'; it must be one of [refuse, report, log, off]"),
                 Arguments.of("mode: Report\n", "mode is 'Report'"),
                 Arguments.of("mode: [refuse]\n", "mode is [refuse]"),
                 Arguments.of("allwo: []\n", "unknown setting 'allwo'; known settings: [mode, allow,"));

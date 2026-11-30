@@ -62,11 +62,14 @@ public final class Refusals {
         return kind == Kind.TCP && !target.isUnresolved() ? new ConnectException(what) : new UnknownHostException(what);
     }
 
-    // Calls on this machine: a file write, an exit, or a program started.
+    // Calls on this machine: a file write, an exit, a program started, or a message to a Rendezvous daemon.
     private static Throwable forOther(final Kind kind, final Target target, final String detail) {
         if (kind == Kind.FILE_WRITE) {
             // As the JDK words an unwritable file: the path, then why in brackets.
             return new FileNotFoundException(target.text() + " (" + REFUSED + detail + ")");
+        }
+        if (kind == Kind.TIBCO_RV) {
+            return new IOException(target.text() + ": " + REFUSED + detail);
         }
         if (kind == Kind.EXIT) {
             return new SecurityException(target.text() + ": a test may not end the JVM; " + REFUSED + detail);

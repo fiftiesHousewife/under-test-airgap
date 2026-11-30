@@ -23,7 +23,7 @@ final class Guarding {
     @NonNull
     private final Properties userProperties;
 
-    // Where one run of a module reports, with the module's settings file if it has one.
+    // Where one run of a module reports, with the module's settings file, or the nearest above it up to the root.
     //
     // project: the module
     // name: the run's name, as its report folder: surefire-default-test, say
@@ -32,11 +32,12 @@ final class Guarding {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "The paths come from Maven's own model of the build being run, only read")
     GuardedRun run(final MavenProject project, final String name, final String run) {
-        final File settings = new File(project.getBasedir(), "testing" + File.separator + "airgap.yaml");
+        final File settings = SettingsFiles.nearest(project.getBasedir(), root);
         return GuardedRun.builder()
                 .report(new File(new File(new File(project.getBuild().getDirectory(), "airgap"), name), "calls.jsonl"))
                 .root(root)
-                .settings(settings.isFile() ? settings : null)
+                .settings(settings)
+                .mode(userProperties.getProperty("airgap.mode"))
                 .run(run)
                 .build();
     }

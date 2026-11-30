@@ -160,7 +160,9 @@ In the build JVM, the `allow` setting names the company's package repository, so
 
 For Gradle, the plugin `io.github.fiftieshousewife.airgap` does the first two rows in one line, on Gradle 5.6 and later
 (see [The Gradle wiring supports Gradle 5.6 and later, proved on each major version](decisions/0010-the-gradle-wiring-supports-gradle-5-6-and-later-proved-on-each-major-version.md)).
-Each task writes its own report, `build/airgap/<task name>/calls.jsonl`, cleared when the task starts. The build JVM
+Each task writes its own report, `build/airgap/<task name>/calls.jsonl`, cleared when the task starts, and the build's
+output names each report with calls in it. Applied to the root project of a build of several, the plugin applies
+itself to every project, and each project's `airgap { }` block starts from the root project's. The build JVM
 is set up by hand, as the README describes, because a plugin is applied too late to guard the build that applies it.
 
 For Maven, the core extension `io.github.fiftieshousewife.airgap:airgap-maven-extension` does the same, on Maven 3.6
@@ -191,12 +193,17 @@ JDK 22) applies only where that class is. Each is proved by tests on every suppo
 | Ending the JVM | `System.exit` (through `Runtime.exit`) and `Runtime.halt`, only while a test or a test class's set-up is running on the thread, so test runners end their JVMs as usual (see [An exit is refused only while a test is running](decisions/0011-an-exit-is-refused-only-while-a-test-is-running.md)) | `SecurityException` naming the airgap agent |
 | Writing files outside the project | Opening a file to write, create or append: `FileOutputStream`'s and `RandomAccessFile`'s private `open`, and the default file system's channels, which `Files`' streams, writers and `FileChannel.open` reach. Deleting, renaming, moving, copying to and linking files, and making folders: `File`'s `delete`, `mkdir`, `renameTo`, `createNewFile` and `createTempFile`, the default file system's own methods for each, and the secure directory stream Unix JDKs hand out, whose paths are relative to its folder. Reading, and changing a file's times, owner or permissions, aren't writes. Inside the project means the build's root folder, the temporary folder, the report's folder and folders the settings list in `write_folders`; the build tool's and the agent's own writes go ahead, and the null device and standard streams are no files (see [Writes outside the project are reported, and refused only when the settings say so](decisions/0019-writes-outside-the-project-are-reported-and-refused-only-when-the-settings-say-so.md)) | Reported only, unless the settings say `file_writes: refuse` and the mode is `refuse`; then as an unwritable folder: `FileNotFoundException` from `java.io`, `AccessDeniedException` from `java.nio.file`, `IOException` from `createNewFile`, and `false` from `File`'s methods that answer with one |
 
+| TIBCO Rendezvous | Rendezvous's own classes, if and when the application loads them: `TibrvRvdTransport`'s constructors, decided by service (7500 by default); each `send`, `sendReply` and `sendRequest` on a transport, and each `TibrvListener`, decided by its transport's service and reported with its subject. Rendezvous sends through a daemon, usually on the machine itself, so the network hooks see only loopback (see [TIBCO Rendezvous is decided at its own transports, sends and listeners, since its daemon on the machine itself carries its traffic](decisions/0026-tibco-rendezvous-is-decided-at-its-own-transports-sends-and-listeners-since-its-daemon-on-the-machine-itself-carries-its-traffic.md)). A `tibrv:` entry allows a service | `TibrvException` with the status `DAEMON_NOT_FOUND`, as a machine with no daemon gives |
+
 **Planned:** higher-level calls recognised too, only to describe them better in the report: a JDBC connection saying
 `kind: database` with its URL, an HTTP client call `kind: http` with its address, a mail transport `kind: mail`.
 
 Local calls are always allowed: loopback addresses and `localhost`, connections and packets to the machine's own
 network addresses (which RMI and JMX hand out for objects in the same JVM), and the machine looking up its own name.
-Looking up the name of one of its network addresses isn't local: that name comes from DNS.
+Looking up the name of one of its network addresses isn't local: that name comes from DNS. They are reported only in
+the `log` mode. A program on the machine itself can carry a local call on to other machines (a message daemon, an SSH
+tunnel, a local proxy): Rendezvous's daemon is caught by hooking Rendezvous itself; for the rest, see
+[Its limits](#its-limits).
 
 ## How a call is refused
 
@@ -212,6 +219,7 @@ Three modes, chosen per run:
 |---|---|---|---|
 | `refuse` (the default) | Everything not allowed | Every call | Every run on an engineer's machine |
 | `report` | Nothing | Every call | CI runs on runners whose network is already blocked, to name what was tried |
+| `log` | Nothing | Every call, calls to the machine itself included, in detail: the time, the thread, the whole stack, and a program's whole command or a Rendezvous transport's network and daemon | Runs against stand-ins on the machine itself, never production, to see everything the code does (see [A log mode refuses nothing and reports every call in detail, calls to the machine itself included](decisions/0025-a-log-mode-refuses-nothing-and-reports-every-call-in-detail-calls-to-the-machine-itself-included.md)) |
 | `off` | Nothing | Nothing | Once a project is known to be safe, if its owners choose |
 
 ## The allowlist
@@ -238,8 +246,11 @@ allows one, whatever its unpacked file is called.
 ### The settings file
 
 The Gradle plugin names the project's `testing/airgap.yaml` to the agent, and makes it an input of each task it
-guards, so changing it runs the tests again. Started any other way, the agent reads `testing/airgap.yaml` in the
-folder the JVM starts in, if it's there, or the file its `settings` setting names. Its `mode` counts unless the run
+guards, so changing it runs the tests again. In a build of several projects or modules, a project without its own
+file gets the nearest one above it, up to the build's root, so one file at the root serves every module; the Gradle
+plugin, the Maven extension and the agent itself all look the same way. Started any other way, the agent reads
+`testing/airgap.yaml` in the folder the JVM starts in or the nearest folder above it up to its `root`, if there's one,
+or the file its `settings` setting names. Its `mode` counts unless the run
 gives one; its `allow` entries and the run's are all allowed.
 
 The agent can't depend on a YAML library, so it reads the small part of YAML a settings file needs: keys with text,
@@ -264,14 +275,17 @@ folder to the agent (its `root` setting); started any other way, the root is the
 JSON object per line, per call, checked against
 [schema/airgap-report.schema.json](../schema/airgap-report.schema.json). Each line says:
 
-- **what:** its kind (`host-lookup`, `tcp`, `udp`, `jndi`, `process`, `native-library`, `file-write`, `exit`;
+- **what:** its kind (`host-lookup`, `tcp`, `udp`, `jndi`, `process`, `native-library`, `file-write`, `exit`,
+  `tibco-rv`;
   `database`, `http` and `mail` are planned) and its target (host and port, URL, command, library or file);
 - **what happened:** `refused`, `allowed` or `reported`;
 - **who:** the test that was running, and the first frame of the project's own code that made the call, with a
   trimmed stack;
 - **where the address came from,** for Spring applications (planned): the setting's name and the file and line it
   was read from;
-- **which JVM:** the kind of run (test, application start, build) and its Java version.
+- **which JVM:** the kind of run (test, application start, build) and its Java version;
+- **in the `log` mode:** the time, the thread, the whole stack, and the target's detail (a program's whole command,
+  arguments included, or a Rendezvous transport's network and daemon).
 
 No report must mean no risky calls, so the agent won't start if it can't write the report's folder, and a call whose
 line can't be written is refused, whatever the mode or allowlist, with a message saying the report failed. A line is
@@ -426,6 +440,11 @@ that impossible to miss (see
   round it, isn't caught.
 - **An exit outside a test** isn't refused: with no `airgap-junit` on the tests' class path, or from a shared thread
   pool, the agent can't tell the project's exit from the test runner's.
+- **Relays on the machine itself:** a call to loopback is allowed, and reported only in the `log` mode, even when the
+  program listening carries it on to other machines: an SSH tunnel or `kubectl port-forward` to a production database,
+  a local proxy that Apache HttpClient or OkHttp send through, a metrics agent. TIBCO Rendezvous's daemon is the
+  exception, caught by hooking Rendezvous itself. Unix domain sockets (a Docker socket, say) count as the machine
+  itself too.
 - **Programs other than Java** are refused at the point of starting, but if a start is allowed, the program runs
   unguarded.
 - **Shared drives** (`\\server\share` paths and mapped network drives) are opened by the operating system, not

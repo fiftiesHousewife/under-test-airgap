@@ -72,7 +72,8 @@ public final class SettingsFile {
     }
 
     private void setMode(final Object value) {
-        mode = Mode.valueOf(SettingsEntries.oneOf("mode", value, "refuse", "report", "off").toUpperCase(Locale.ROOT));
+        mode = Mode.valueOf(SettingsEntries.oneOf("mode", value, "refuse", "report", "log", "off")
+                .toUpperCase(Locale.ROOT));
     }
 
     private void setAllow(final Object value) {

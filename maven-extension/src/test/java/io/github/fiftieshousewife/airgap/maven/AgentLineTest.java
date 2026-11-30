@@ -32,6 +32,14 @@ class AgentLineTest {
     }
 
     @Test
+    void passesTheModeGivenOnMavensCommandLine() {
+        final GuardedRun logging = GuardedRun.builder().report(new File("/work/orders/target/airgap/x/calls.jsonl"))
+                .root(new File("/work/orders")).mode("log").run("test").build();
+
+        assertThat(AgentLine.arguments(Sample.AGENT, logging).get(1)).endsWith(";mode=log;run=test");
+    }
+
+    @Test
     void quotesAnArgumentWithASpaceInIt() {
         final String line = AgentLine.line(new File("/My Tools/airgap-agent.jar"), run(null, "application"));
 

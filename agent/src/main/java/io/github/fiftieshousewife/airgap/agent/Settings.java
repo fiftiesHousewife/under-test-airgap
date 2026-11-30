@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.settings.NearestFile;
 import io.github.fiftieshousewife.airgap.agent.settings.SettingsFile;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collections;
@@ -17,7 +17,8 @@ import java.util.function.BiConsumer;
  * The agent's settings, from the text after {@code =} on its command line, {@code key=value} pairs separated by
  * {@code ;}, and from the project's settings file. Unknown keys stop the JVM at start, so a mistyped setting is never
  * silently ignored. The keys: {@code settings}, the project's settings file ({@link SettingsFile}), by default
- * {@code testing/airgap.yaml} if it's there, whose {@code mode} counts unless the command line gives one, and to whose
+ * {@code testing/airgap.yaml} in the folder the JVM starts in or the nearest folder above it, up to the root, as in a
+ * build of several modules, whose {@code mode} counts unless the command line gives one, and to whose
  * stand-ins the command line's {@code allow} adds (a file named but missing, or wrong, stops the JVM); {@code mode},
  * {@code refuse} (the default), {@code report} or {@code off}; {@code report}, where to write the report,
  * {@code build/airgap/calls.jsonl} by default; {@code allow}, comma-separated stand-ins ({@code host},
@@ -73,7 +74,7 @@ public final class Settings {
     public static Settings parse(final String arguments) {
         final Map<String, String> given = SettingsSources.pairs(arguments);
         final Settings settings = new Settings();
-        settings.readFile(given.get("settings"));
+        settings.readFile(given.get("settings"), given.getOrDefault("root", settings.root));
         given.remove("settings");
         for (final Map.Entry<String, String> pair : given.entrySet()) {
             SETTERS.get(pair.getKey()).accept(settings, pair.getValue());
@@ -83,9 +84,10 @@ public final class Settings {
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "The engineer running the build names the project's own settings file")
-    private void readFile(final String named) {
-        final Path file = named == null ? DEFAULT_FILE : Paths.get(named);
-        if (named == null && !Files.isRegularFile(file)) {
+    private void readFile(final String named, final String rootFolder) {
+        final Path file = named == null ? NearestFile.of(DEFAULT_FILE,
+                System.getProperty("user.dir", "."), rootFolder) : Paths.get(named);
+        if (file == null) {
             return;
         }
         final SettingsFile read = SettingsSources.readFile(file);

@@ -13,6 +13,7 @@ public final class Callers {
 
     static final String NO_PROJECT_FRAME = "(unknown)";
     private static final int STACK_FRAMES = 12;
+    private static final String AGENT = "io.github.fiftieshousewife.airgap.agent.";
     private static final List<String> NOT_THE_PROJECT = Collections.unmodifiableList(Arrays.asList(
             "java.", "javax.", "jdk.", "sun.", "com.sun.", "io.github.fiftieshousewife.airgap.", "org.junit.",
             "junit.", "org.gradle.", "worker.org.gradle.", "org.apache.maven.surefire.", "net.bytebuddy."));
@@ -53,8 +54,23 @@ public final class Callers {
     public List<String> trimmed(final StackTraceElement... frames) {
         final List<String> kept = new ArrayList<>();
         for (final StackTraceElement frame : frames) {
-            if (!frame.getClassName().startsWith("io.github.fiftieshousewife.airgap.agent.")
-                    && kept.size() < STACK_FRAMES) {
+            if (!frame.getClassName().startsWith(AGENT) && kept.size() < STACK_FRAMES) {
+                kept.add(frame.toString());
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * The whole stack, without the agent's own frames, for {@link Mode#LOG}.
+     *
+     * @param frames the stack, innermost first
+     * @return every frame but the agent's, innermost first
+     */
+    public List<String> all(final StackTraceElement... frames) {
+        final List<String> kept = new ArrayList<>();
+        for (final StackTraceElement frame : frames) {
+            if (!frame.getClassName().startsWith(AGENT)) {
                 kept.add(frame.toString());
             }
         }

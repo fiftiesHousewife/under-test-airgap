@@ -28,6 +28,9 @@ final class AgentLine {
         if (run.getSettings() != null) {
             settings.append(";settings=").append(run.getSettings().getAbsolutePath());
         }
+        if (run.getMode() != null) {
+            settings.append(";mode=").append(run.getMode());
+        }
         arguments.add(settings.append(";run=").append(run.getRun()).toString());
         if ("test".equals(run.getRun())) {
             arguments.add(ALLOW_ATTACH_SELF);

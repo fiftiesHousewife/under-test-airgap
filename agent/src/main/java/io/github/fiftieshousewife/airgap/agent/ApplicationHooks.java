@@ -1,13 +1,21 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
+import static net.bytebuddy.matcher.ElementMatchers.isAbstract;
 import static net.bytebuddy.matcher.ElementMatchers.isConstructor;
+import static net.bytebuddy.matcher.ElementMatchers.isNative;
 import static net.bytebuddy.matcher.ElementMatchers.isStatic;
+import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
 import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
 import static net.bytebuddy.matcher.ElementMatchers.not;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 import io.github.fiftieshousewife.airgap.agent.advice.application.JUnit4FinishAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.JUnit4StartAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousListenerAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousSendAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousTransportAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringEnvironmentAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRefreshAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRunAdvice;
@@ -20,15 +28,18 @@ import net.bytebuddy.dynamic.ClassFileLocator;
 // runner reports through (Surefire's JUnit 4 provider, Gradle's, the Vintage engine, an IDE's), names the test behind
 // each call. Spring's environments, its contexts' refresh and Spring Boot's run tell the report which setting and
 // profiles a call was made under, and whether Spring was starting; a production profile stops a context starting.
+// TIBCO Rendezvous's transports, sends and listeners are decided themselves, since their daemon on the machine itself
+// carries their messages to the network, where the network hooks see only loopback.
 final class ApplicationHooks {
 
     static final String RUN_NOTIFIER = "org.junit.runner.notification.RunNotifier";
+    private static final String RENDEZVOUS = "com.tibco.tibrv.";
 
     private ApplicationHooks() {
     }
 
     static AgentBuilder addTo(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
-        return withSpring(withJUnit4(builder, adviceFiles), adviceFiles);
+        return withRendezvous(withSpring(withJUnit4(builder, adviceFiles), adviceFiles), adviceFiles);
     }
 
     private static AgentBuilder withJUnit4(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
@@ -53,5 +64,19 @@ final class ApplicationHooks {
                 .type(named("org.springframework.boot.SpringApplication"))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(run.on(named("run").and(takesArguments(String[].class)).and(not(isStatic())))));
+    }
+
+    private static AgentBuilder withRendezvous(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
+        final Advice transport = Advice.to(RendezvousTransportAdvice.class, adviceFiles);
+        final Advice send = Advice.to(RendezvousSendAdvice.class, adviceFiles);
+        final Advice listener = Advice.to(RendezvousListenerAdvice.class, adviceFiles);
+        return builder
+                .type(named(RENDEZVOUS + "TibrvRvdTransport"))
+                .transform((type, description, loader, module, domain) -> type.visit(transport.on(isConstructor())))
+                .type(nameStartsWith(RENDEZVOUS).and(hasSuperType(named(RENDEZVOUS + "TibrvTransport"))))
+                .transform((type, description, loader, module, domain) -> type.visit(send.on(
+                        namedOneOf("send", "sendReply", "sendRequest").and(not(isAbstract())).and(not(isNative())))))
+                .type(named(RENDEZVOUS + "TibrvListener"))
+                .transform((type, description, loader, module, domain) -> type.visit(listener.on(isConstructor())));
     }
 }

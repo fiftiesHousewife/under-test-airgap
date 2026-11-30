@@ -37,6 +37,10 @@ def agentJar = System.getProperty("airgap.agent")
         : (initscript.configurations.findByName("airgapAgent") ?: initscript.configurations.classpath).files
             .find { it.name.startsWith("airgap-agent-") }
 
+// -Dairgap.mode=<mode> picks the mode (log, say); otherwise each project's testing/airgap.yaml, or the nearest one
+// above it up to the build's root, gives it, and refuse is the default.
+def mode = System.getProperty("airgap.mode") ? ";mode=${System.getProperty("airgap.mode")}" : ""
+
 allprojects {
     tasks.withType(Test).configureEach { test ->
         if (agentJar == null || !agentJar.isFile()) {
@@ -49,7 +53,7 @@ allprojects {
         // The build's root folder is the project's, for file writes. A test JVM may attach agents to itself, as Mockito's inline mock maker does; otherwise, on JDK 9 and later,
         // Byte Buddy starts a second java program to attach from outside, which the agent refuses.
         test.jvmArgs("-Xbootclasspath/a:${agentJar.absolutePath}",
-                "-javaagent:${agentJar.absolutePath}=report=${report.absolutePath};root=${test.project.rootDir.absolutePath}",
+                "-javaagent:${agentJar.absolutePath}=report=${report.absolutePath};root=${test.project.rootDir.absolutePath}${mode}",
                 "-Djdk.attach.allowAttachSelf=true")
         test.outputs.upToDateWhen { false }
         test.doLast {

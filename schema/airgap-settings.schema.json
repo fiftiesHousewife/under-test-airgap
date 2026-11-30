@@ -7,9 +7,9 @@
   "additionalProperties": false,
   "properties": {
     "mode": {
-      "enum": ["refuse", "report", "off"],
+      "enum": ["refuse", "report", "log", "off"],
       "default": "refuse",
-      "description": "refuse: stop every call not allowed (the default). report: let every call go ahead, and record it. off: neither."
+      "description": "refuse: stop every call not allowed (the default). report: let every call go ahead, and record it. log: let every call go ahead, and record each one in detail, calls to the machine itself included (the time, the thread, the whole stack, a program's whole command); for runs against stand-ins on the machine itself, never production. off: neither."
     },
     "allow": {
       "type": "array",
@@ -22,7 +22,7 @@
           "target": {
             "type": "string",
             "pattern": "^[^\\s]+$",
-            "description": "host:port (localhost:8089), a host on its own, a JDBC or HTTP URL prefix, process:name for a program (its file name or full path), or native:name for a native library; programs and libraries exactly, or with * for any run of characters."
+            "description": "host:port (localhost:8089), a host on its own, a JDBC or HTTP URL prefix, process:name for a program (its file name or full path), native:name for a native library, or tibrv:service for a TIBCO Rendezvous service (7500, say); programs and libraries exactly, or with * for any run of characters."
           },
           "reason": {
             "type": "string",

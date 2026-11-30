@@ -75,7 +75,7 @@ final class SettingsSources {
                 return candidate;
             }
         }
-        throw new IllegalArgumentException("airgap agent: mode '" + value + "' isn't refuse, report or off");
+        throw new IllegalArgumentException("airgap agent: mode '" + value + "' isn't refuse, report, log or off");
     }
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",

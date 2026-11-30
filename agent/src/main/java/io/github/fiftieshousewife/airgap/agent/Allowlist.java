@@ -6,15 +6,17 @@ import java.util.List;
 
 /**
  * Stand-ins that may be reached: {@code host} (any port), {@code host:port}, {@code process:name} for a program (its
- * file name or full path), or {@code native:name} for a native library (see {@link LibraryNames}); programs and
- * libraries exactly, or with {@code *} wildcards. Names are compared without regard to case. The machine itself is
- * always allowed, and isn't listed here. Nothing allows a test to end the JVM. File writes are allowed by folder, in
- * the settings file's {@code write_folders}, not here.
+ * file name or full path), {@code native:name} for a native library (see {@link LibraryNames}), or
+ * {@code tibrv:service} for a TIBCO Rendezvous service; programs, libraries and services exactly, or with {@code *}
+ * wildcards. Names are compared without regard to case. The machine itself is always allowed, and isn't listed here.
+ * Nothing allows a test to end the JVM. File writes are allowed by folder, in the settings file's
+ * {@code write_folders}, not here.
  */
 public final class Allowlist {
 
     private static final String PROCESS = "process:";
     private static final String NATIVE = "native:";
+    private static final String RENDEZVOUS = "tibrv:";
 
     private final List<String> entries;
 
@@ -58,7 +60,15 @@ public final class Allowlist {
         if (kind == Kind.NATIVE_LIBRARY) {
             return entry.startsWith(NATIVE) && LibraryNames.matches(entry.substring(NATIVE.length()), name);
         }
+        if (kind == Kind.TIBCO_RV) {
+            return isService(entry, name);
+        }
         return isHost(entry, name, target.getPort());
+    }
+
+    private static boolean isService(final String entry, final String service) {
+        return entry.startsWith(RENDEZVOUS)
+                && LibraryNames.wildcardMatch(entry.substring(RENDEZVOUS.length()), service);
     }
 
     private static String fileName(final String path) {
@@ -88,7 +98,7 @@ public final class Allowlist {
     }
 
     private static boolean isHostEntry(final String entry) {
-        return !entry.startsWith(PROCESS) && !entry.startsWith(NATIVE);
+        return !entry.startsWith(PROCESS) && !entry.startsWith(NATIVE) && !entry.startsWith(RENDEZVOUS);
     }
 
     // A call with no port, such as a lookup, matches any port.

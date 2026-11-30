@@ -6,7 +6,10 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NonNull;
 
-/** One risky call, as the report records it: one line of {@code schema/airgap-report.schema.json}. */
+/**
+ * One risky call, as the report records it: one line of {@code schema/airgap-report.schema.json}. In {@link Mode#LOG}
+ * it also has the time, the thread and the target's detail.
+ */
 @Getter
 @Builder
 public final class Call {
@@ -30,6 +33,9 @@ public final class Call {
     private final String test;
     @NonNull
     private final String caller;
+    private final String time;
+    private final String thread;
+    private final String detail;
     @Builder.Default
     private final List<String> stack = Collections.emptyList();
 
@@ -41,6 +47,9 @@ public final class Call {
                 .field("outcome", outcome)
                 .field("allowed_by", allowedBy)
                 .field("proxy", proxy)
+                .field("detail", detail)
+                .field("time", time)
+                .field("thread", thread)
                 .object("run", new Json().field("kind", run).field("java_version", javaVersion))
                 .field("test", test)
                 .field("caller", caller)

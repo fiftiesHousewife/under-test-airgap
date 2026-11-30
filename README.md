@@ -264,15 +264,36 @@ Settings follow `=` after the agent's jar on the command line, separated by `;`:
 
 | Setting | What it does |
 |---|---|
-| `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there): its `mode` and `allow` list. Settings on the command line win over the file's, and `allow` adds to it |
-| `mode=refuse` | Refuse and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `off` does nothing |
+| `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there, or else the nearest one in a folder above, up to `root`): its `mode` and `allow` list. Settings on the command line win over the file's, and `allow` adds to it |
+| `mode=refuse` | Refuse and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, never production. `off` does nothing |
 | `report=build/airgap/calls.jsonl` | Where the report is written (the default shown) |
-| `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name` or `native:name`. `localhost` is always allowed |
+| `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name` or `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say). `localhost` is always allowed |
 | `run=test` | The kind of JVM, for the report: `test`, `application` or `build` |
 | `project=com.example.` | Package prefixes of your own code, so the report names the line of your code that made each call |
 | `root=/path/to/build` | The build's root folder, where writes go ahead unreported (the folder the JVM starts in, by default; the plugin sets it) |
 
 A mistyped setting stops the JVM at start.
+
+### Builds with several modules
+
+One `testing/airgap.yaml` at the build's root serves every module: a module without its own uses the nearest one
+above it, up to the root. With Gradle, apply the plugin to the root project and it guards every project, each starting
+from the root's `airgap { }` block; a project's own block wins. Each module still writes its own reports, and the
+build's output names each one with calls in it.
+
+### Seeing everything, `localhost` included
+
+When you run a service against stand-ins on your own machine, `mode=log` (in the plugin's `airgap { mode = "log" }`,
+`-Dairgap.mode=log` for Maven or the try-it init script) refuses nothing and reports every call, calls to the machine
+itself included. Each line adds the time, the thread, the whole stack and, for a program, its whole command with its
+arguments, so treat the report as you would a log that may hold a password. Never use it against production: it lets
+everything through.
+
+### TIBCO Rendezvous
+
+Rendezvous sends through a daemon on your machine, so the agent can't see its traffic on the network. It hooks
+Rendezvous itself: making a transport is refused, as a machine with no daemon would refuse it, unless a `tibrv:`
+entry allows its service, and each message sent and each listener is reported with its subject.
 
 ## An example report
 
@@ -298,6 +319,10 @@ production. See
 
 Until shared drives are covered, files on `\\server\share` paths and mapped network drives can be read, and writing
 to them is only reported: Windows opens them itself, outside the JVM's network code.
+
+Calls to `localhost` are always allowed, and reported only in the `log` mode, even when the program listening passes
+them on: an SSH tunnel or `kubectl port-forward` to a production database, or a local proxy. Close tunnels before a
+run. TIBCO Rendezvous's daemon is caught, by hooking Rendezvous itself.
 
 If you allow an HTTP proxy, the JDK's own HTTP clients are still checked by the address behind it, but other clients
 (Apache HttpClient, OkHttp, Netty) are seen only as the proxy, so everything they reach through it goes ahead.

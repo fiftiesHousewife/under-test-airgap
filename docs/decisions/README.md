@@ -35,6 +35,8 @@ records by `./gradlew buildDecisionIndexes`.
 | [Maven builds get the agent through a Maven core extension, without editing the pom](0020-maven-builds-get-the-agent-through-a-maven-core-extension-without-editing-the-pom.md) | accepted | Airgap maintainers |
 | [The agent names JUnit 4 tests itself, through a hook in JUnit 4's run notifier](0022-the-agent-names-junit-4-tests-itself-through-a-hook-in-junit-4s-run-notifier.md) | accepted (chosen in discussion) | Airgap maintainers |
 | [In Spring applications, the report names the setting and profiles behind each call, and a production profile fails start-up](0024-in-spring-applications-the-report-names-the-setting-and-profiles-behind-each-call-and-a-production-profile-fails-start-up.md) | accepted (chosen in discussion) | Airgap maintainers |
+| [A log mode refuses nothing and reports every call in detail, calls to the machine itself included](0025-a-log-mode-refuses-nothing-and-reports-every-call-in-detail-calls-to-the-machine-itself-included.md) | proposed | Airgap maintainers |
+| [TIBCO Rendezvous is decided at its own transports, sends and listeners, since its daemon on the machine itself carries its traffic](0026-tibco-rendezvous-is-decided-at-its-own-transports-sends-and-listeners-since-its-daemon-on-the-machine-itself-carries-its-traffic.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

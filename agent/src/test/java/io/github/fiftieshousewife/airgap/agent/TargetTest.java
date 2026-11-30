@@ -22,14 +22,14 @@ class TargetTest {
     @ValueSource(strings = {"localhost", "LOCALHOST", "app.localhost", "localhost.localdomain", "ip6-localhost",
         "127.0.0.1", "127.1.2.3", "::1", "[::1]", "0:0:0:0:0:0:0:1"})
     void namesTheMachineItself(final String host) {
-        assertThat(Target.isLocalName(host)).isTrue();
+        assertThat(HostNames.isLocalName(host)).isTrue();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"127.example.invalid", "127.0.0.1.example.invalid", "127.0.0", "127.0.0.256",
         "localhost.example.invalid"})
     void looksUpNamesThatOnlyStartLikeTheMachineItself(final String host) {
-        assertThat(Target.isLocalName(host)).isFalse();
+        assertThat(HostNames.isLocalName(host)).isFalse();
     }
 
     @ParameterizedTest

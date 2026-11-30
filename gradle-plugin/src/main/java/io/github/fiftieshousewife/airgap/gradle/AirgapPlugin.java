@@ -18,7 +18,9 @@ import org.gradle.process.JavaForkOptions;
 /**
  * Starts every {@link Test} task, and every {@link JavaExec} task (which includes Spring Boot's {@code bootRun}),
  * with the airgap agent, and gives the tests the JUnit listener. Each task's report goes to
- * {@code build/airgap/<task name>/calls.jsonl}. The agent's jar is held in the configuration named
+ * {@code build/airgap/<task name>/calls.jsonl}, and is named in the build's output when the task made calls. Applied
+ * to the root project of a build of several, it applies itself to every project, and each project's {@code airgap}
+ * block starts from the root project's settings. The agent's jar is held in the configuration named
  * {@link #AGENT_CONFIGURATION}. Uses only Gradle APIs that Gradle 5.6 has.
  */
 public final class AirgapPlugin implements Plugin<Project> {
@@ -30,6 +32,7 @@ public final class AirgapPlugin implements Plugin<Project> {
     @Override
     public void apply(final Project project) {
         final AirgapExtension settings = project.getExtensions().create("airgap", AirgapExtension.class);
+        startFromTheRootProjects(project, settings);
         final String version = version();
         final Configuration agent = project.getConfigurations().create(AGENT_CONFIGURATION, configuration -> {
             configuration.setDescription("The airgap agent's jar, added to every test run and application start");
@@ -39,12 +42,28 @@ public final class AirgapPlugin implements Plugin<Project> {
         project.getDependencies().add(AGENT_CONFIGURATION, GROUP + ":airgap-agent:" + version);
         project.getPlugins().withType(JavaPlugin.class, java -> project.getDependencies()
                 .add(JavaPlugin.TEST_IMPLEMENTATION_CONFIGURATION_NAME, GROUP + ":airgap-junit:" + version));
-        final Guard guard = new Guard(project, agent, settings);
+        guardTasks(project, new Guard(project, agent, settings));
+        if (project.equals(project.getRootProject())) {
+            project.subprojects(each -> each.getPluginManager().apply(AirgapPlugin.class));
+        }
+    }
+
+    private static void guardTasks(final Project project, final Guard guard) {
         project.getTasks().withType(Test.class).configureEach(test -> {
             guard.apply(test, test, "test");
             test.getOutputs().file(guard.report(test)).withPropertyName("airgapReport");
         });
         project.getTasks().withType(JavaExec.class).configureEach(run -> guard.apply(run, run, "application"));
+    }
+
+    // A project's airgap block starts from the root project's, where the root project has the plugin too.
+    private static void startFromTheRootProjects(final Project project, final AirgapExtension settings) {
+        final AirgapExtension root = project.getRootProject().getExtensions().findByType(AirgapExtension.class);
+        if (root != null && root != settings) {
+            settings.getMode().convention(root.getMode());
+            settings.getAllow().convention(root.getAllow());
+            settings.getPackages().convention(root.getPackages());
+        }
     }
 
     static String version() {
@@ -77,6 +96,7 @@ public final class AirgapPlugin implements Plugin<Project> {
         void apply(final Task task, final JavaForkOptions options, final String run) {
             final Provider<RegularFile> report = report(task);
             task.doFirst(new ClearReport(report));
+            task.doLast(new NameReport(report));
             options.getJvmArgumentProviders().add(AgentArguments.builder()
                     .agent(agent)
                     .mode(settings.getMode())
@@ -84,7 +104,7 @@ public final class AirgapPlugin implements Plugin<Project> {
                     .packages(settings.getPackages())
                     .run(run)
                     .report(report)
-                    .settingsFile(project.files("testing/airgap.yaml"))
+                    .settingsFile(project.files(SettingsFiles.candidates(project)))
                     .rootDir(project.getRootDir())
                     .build());
         }

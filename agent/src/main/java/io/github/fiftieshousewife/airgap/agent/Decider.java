@@ -1,31 +1,43 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
 
 /**
- * Decides each risky call: allowed, refused, or (in {@link Mode#REPORT}) let through and reported; and records it.
- * Calls to the machine itself are always allowed, and not recorded, since test runners and build tools make
- * thousands of them. A file write outside the project is refused only when the settings say
- * {@code file_writes: refuse}; otherwise it's reported.
+ * Decides each risky call: allowed, refused, or (in {@link Mode#REPORT} and {@link Mode#LOG}) let through and
+ * reported; and records it. Calls to the machine itself are always allowed, and recorded only in {@link Mode#LOG},
+ * since test runners and build tools make thousands of them; that mode records each call in detail too. A file write
+ * outside the project is refused only when the settings say {@code file_writes: refuse}; otherwise it's reported.
  */
 public final class Decider {
 
     private final Settings settings;
     private final Report report;
-    private final Callers callers;
     private final ProjectFolders folders;
+    private final CallLines lines;
+
+    /**
+     * A decider whose detailed lines carry the time from the system clock.
+     *
+     * @param settings the agent's settings
+     * @param report where each call is recorded
+     */
+    public Decider(final Settings settings, final Report report) {
+        this(settings, report, Clock.systemUTC());
+    }
 
     /**
      * A decider.
      *
      * @param settings the agent's settings
      * @param report where each call is recorded
+     * @param clock the time each detailed line carries
      */
-    public Decider(final Settings settings, final Report report) {
+    public Decider(final Settings settings, final Report report, final Clock clock) {
         this.settings = settings;
         this.report = report;
-        this.callers = new Callers(settings.getProject());
+        this.lines = new CallLines(settings, new Callers(settings.getProject()), clock);
         this.folders = ProjectFolders.of(settings.getProjectFolders());
     }
 
@@ -38,7 +50,7 @@ public final class Decider {
      * @return the exception to refuse the call with, or {@code null} to let it go ahead
      */
     public Throwable decide(final Kind kind, final Target target, final CallContext context) {
-        if (target.isLocal()) {
+        if (unrecorded(target)) {
             return null;
         }
         final String allowedBy = allowedBy(kind, target, context);
@@ -51,6 +63,11 @@ public final class Decider {
             return Refusals.forUnreportedCall(kind, target, unreported);
         }
         return refused ? Refusals.forCall(kind, target) : null;
+    }
+
+    // The machine itself goes ahead unrecorded, except in log mode.
+    private boolean unrecorded(final Target target) {
+        return target.isLocal() && settings.getMode() != Mode.LOG;
     }
 
     // Whether the settings refuse what they don't allow: every kind in refuse mode, but file writes only if asked to.
@@ -90,7 +107,11 @@ public final class Decider {
         return folders.contains(path);
     }
 
+    // The machine itself, which only the log mode records, is allowed always.
     private String allowedBy(final Kind kind, final Target target, final CallContext context) {
+        if (target.isLocal()) {
+            return "always";
+        }
         if (settings.getAllowlist().allows(kind, target)) {
             return "settings";
         }
@@ -107,28 +128,11 @@ public final class Decider {
     // frames: a stack, innermost first
     // Returns the project's frame in it, or null if it has none
     String callerOf(final StackTraceElement... frames) {
-        final String caller = callers.caller(frames);
-        return Callers.NO_PROJECT_FRAME.equals(caller) ? null : caller;
-    }
-
-    // The project's frame on this thread, or else the one a handed-over task carries.
-    private String callerOrCarried(final StackTraceElement... frames) {
-        final String caller = callers.caller(frames);
-        final String carried = HandOver.carriedCaller();
-        return Callers.NO_PROJECT_FRAME.equals(caller) && carried != null ? carried : caller;
+        return lines.callerOf(frames);
     }
 
     private Call.CallBuilder call(final Kind kind, final Target target, final CallContext context) {
-        final StackTraceElement[] frames = new Throwable().getStackTrace();
-        return SpringGate.describe(Call.builder()
-                .kind(kind)
-                .target(target.text())
-                .proxy(target.getProxy())
-                .run(settings.getRun())
-                .javaVersion(System.getProperty("java.version", "unknown"))
-                .test(context.getTest())
-                .caller(callerOrCarried(frames))
-                .stack(callers.trimmed(frames)), target);
+        return lines.line(kind, target, context);
     }
 
     // Returns the Spring profiles that mean production

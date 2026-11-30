@@ -5,7 +5,8 @@ package io.github.fiftieshousewife.airgap.agent;
  * through a socket or a channel; a UDP connection or packet; starting another program; a JNDI lookup of a directory or
  * registry on another machine (LDAP, RMI, DNS or CORBA); loading a native library, whose code the agent can't see
  * into; writing, creating, deleting, renaming or moving a file, or making a folder, outside the project; and ending the
- * JVM with {@code System.exit} or {@code Runtime.halt} while a test is running.
+ * JVM with {@code System.exit} or {@code Runtime.halt} while a test is running; and TIBCO Rendezvous transports, sends
+ * and listeners, whose traffic goes through a daemon on the machine itself, so the network hooks see only loopback.
  */
 public enum Kind {
 
@@ -16,7 +17,8 @@ public enum Kind {
     JNDI("jndi"),
     NATIVE_LIBRARY("native-library"),
     FILE_WRITE("file-write"),
-    EXIT("exit");
+    EXIT("exit"),
+    TIBCO_RV("tibco-rv");
 
     private final String reportName;
 

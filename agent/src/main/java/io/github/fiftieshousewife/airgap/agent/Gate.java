@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.junit4.JUnit4Names;
 import java.util.List;
 
 /**
@@ -46,9 +47,7 @@ public final class Gate {
         decider = opened;
     }
 
-    // Puts this thread in probing mode, or takes it out.
-    //
-    // kind: the kind of hook being probed, or null to stop probing
+    // Puts this thread in probing mode for a kind of hook, or, with null, takes it out.
     static void setProbing(final Kind kind) {
         PROBING.set(kind);
     }
@@ -77,7 +76,7 @@ public final class Gate {
         RunningTests.enter(test);
     }
 
-    /** A JUnit 4 test starts on this thread, as JUnit 4's notifier reports it, by its description: method(class). */
+    /** A JUnit 4 test starts on this thread, as JUnit 4's notifier reports it, by its description. */
     public static void enterJUnit4Test(final String description) {
         RunningTests.enter(JUnit4Names.testName(description));
     }
@@ -125,8 +124,12 @@ public final class Gate {
         }
     }
 
-    // Returns what to throw if the call is refused, or null if it may go ahead
-    static Throwable refusal(final Kind kind, final Target target) {
+    /**
+     * Decides a call, for the hooks in the application's own classes, such as TIBCO Rendezvous's.
+     *
+     * @return what to throw if the call is refused, or {@code null} if it may go ahead
+     */
+    public static Throwable refusal(final Kind kind, final Target target) {
         stopIfProbing(kind);
         final Decider current = decider;
         if (current == null || DECIDING.get() != null) {

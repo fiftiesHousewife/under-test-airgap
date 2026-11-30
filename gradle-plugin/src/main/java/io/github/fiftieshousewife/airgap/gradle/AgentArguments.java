@@ -22,8 +22,9 @@ import org.gradle.process.CommandLineArgumentProvider;
 
 /**
  * The {@code -javaagent:} arguments for one guarded task, worked out when the task runs, so settings made after the
- * plugin is applied still count. The project's settings file, {@code testing/airgap.yaml}, is named to the agent when
- * it's there, and its content is one of the task's inputs. So is the build's root folder, inside which writes go ahead
+ * plugin is applied still count. The project's settings file, {@code testing/airgap.yaml}, or in a build of several
+ * projects the nearest one above it, up to the build's root, is named to the agent when it's there, and the content of
+ * each that may be is one of the task's inputs. So is the build's root folder, inside which writes go ahead
  * unreported. The report's, the settings file's and the root's paths are left out of the task's inputs, so moving the
  * project doesn't make the task run again. Test JVMs get {@link #ALLOW_ATTACH_SELF}, which lets a JVM attach an agent
  * to itself, from inside, with no second program.
@@ -63,7 +64,7 @@ public final class AgentArguments implements CommandLineArgumentProvider {
         return String.join(";", settings);
     }
 
-    /** @return the project's settings file, which may not be there */
+    /** @return the settings files that may be there: the project's own, then each above it up to the build's root */
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     public FileCollection getSettingsFile() {
@@ -91,8 +92,8 @@ public final class AgentArguments implements CommandLineArgumentProvider {
     @Override
     public Iterable<String> asArguments() {
         final String jar = agent.getSingleFile().getAbsolutePath();
-        final File file = settingsFile.getSingleFile();
-        final String named = file.isFile() ? "settings=" + file.getAbsolutePath() + ";" : "";
+        final File file = nearestSettingsFile();
+        final String named = file == null ? "" : "settings=" + file.getAbsolutePath() + ";";
         final List<String> arguments = new ArrayList<>(Arrays.asList("-Xbootclasspath/a:" + jar,
                 "-javaagent:" + jar + "=report=" + reportFile().getAbsolutePath() + ";root="
                         + rootDir.getAbsolutePath() + ";" + named + getSettings()));
@@ -100,6 +101,16 @@ public final class AgentArguments implements CommandLineArgumentProvider {
             arguments.add(ALLOW_ATTACH_SELF);
         }
         return arguments;
+    }
+
+    // The first settings file that's there: the project's own, or else the nearest above it, up to the build's root.
+    private File nearestSettingsFile() {
+        for (final File file : settingsFile.getFiles()) {
+            if (file.isFile()) {
+                return file;
+            }
+        }
+        return null;
     }
 
     private File reportFile() {

@@ -151,7 +151,8 @@ testJdks.get().forEach { jdk ->
         }
         inputs.file(agentTestSettings).withPropertyName("airgapSettings").withPathSensitivity(PathSensitivity.NONE)
         runWithOwnAgent(files(agentJar), reportFile, "settings=${agentTestSettings.asFile.absolutePath};"
-            + "allow=allowed.example.invalid:8443,lookup-once.example.invalid,process:java,native:airgapallowed")
+            + "allow=allowed.example.invalid:8443,lookup-once.example.invalid,process:java,native:airgapallowed,"
+            + "tibrv:7522")
         // Under strace the JDK is a wrapper Gradle can't tell from the real one, so the tests would be skipped as up to
         // date, or taken from the build cache, and leave nothing traced: with airgap.osTrace they always run.
         if (providers.gradleProperty("airgap.osTrace").isPresent) {
@@ -337,7 +338,7 @@ val attachedOnly = listOf(
     "**/agent/Gate*", "**/agent/RunningTests*", "**/agent/NativeGate*", "**/agent/SctpGate*", "**/agent/HandOver*",
     "**/agent/FileGate*", "**/agent/ApplicationHooks*",
     "**/agent/NetworkGate*", "**/agent/SecureStreamGate*", "**/agent/probes/**",
-    "**/agent/SpringGate*", "**/agent/spring/**",
+    "**/agent/SpringGate*", "**/agent/spring/**", "**/agent/tibco/RendezvousGate*",
 )
 listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { task ->
     task.configure {
@@ -351,7 +352,7 @@ tasks.named<JavaExec>("pitest") {
     val excludedClasses = listOf(
         "AirgapAgent*", "AgentStart*", "Hooks*", "SelfCheck*", "advice.*", "Gate*", "RunningTests*", "NativeGate*",
         "SctpGate*", "HandOver*", "FileGate*", "ApplicationHooks*", "SpringGate*", "spring.*", "NetworkGate*",
-        "SecureStreamGate*", "probes.*",
+        "SecureStreamGate*", "probes.*", "tibco.RendezvousGate*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
     val schemas = listOf(reportSchema, summarySchema, settingsSchema).map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {
