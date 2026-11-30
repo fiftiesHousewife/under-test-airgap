@@ -1,7 +1,8 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.reads.FreshMachine;
 import io.github.fiftieshousewife.airgap.agent.reads.SourceControl;
-import io.github.fiftieshousewife.airgap.agent.text.Ascii;
 import java.io.File;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -20,14 +21,6 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class ReadGate {
 
-    private static final String[] CODE = {".class", ".jar", ".jmod", ".so", ".dylib", ".dll", ".jnilib"};
-    private static final String[] SYSTEM = {"/dev/", "/proc/", "/sys/", "/usr/share/", "/usr/lib/", "/usr/lib64/",
-        "/lib/", "/system/", "/library/fonts/", "/etc/hosts", "/etc/resolv.conf", "/etc/nsswitch.conf",
-        "/etc/localtime", "/etc/timezone", "/etc/os-release", "/etc/ssl/", "/etc/pki/", "/etc/ca-certificates",
-        "/etc/mime.types", "/etc/gai.conf", "/etc/host.conf", "/private/etc/hosts", "/private/etc/resolv.conf",
-        "/private/etc/localtime", "/var/db/timezone/", "/private/var/db/timezone/", "c:/windows/"};
-    private static final String[] BUILD_TOOL_DOWNLOADS = {".gradle/caches", ".gradle/wrapper", ".gradle/jdks",
-        ".gradle/native", ".m2/repository", ".m2/wrapper"};
     private static final Set<String> WRITTEN = ConcurrentHashMap.newKeySet();
     private static volatile ProjectFolders madeOrInstalled;
     private static volatile SourceControl sourceControl;
@@ -39,25 +32,8 @@ public final class ReadGate {
     static void open(final Settings settings) {
         final List<String> folders = new ArrayList<>(settings.getProjectFolders());
         sourceControl = SourceControl.around(folders.remove(0));
-        folders.addAll(installed());
+        folders.addAll(FreshMachine.installedFolders());
         madeOrInstalled = ProjectFolders.of(folders);
-    }
-
-    // The JDK, the build tool's downloads and home, and the class path's folders.
-    private static List<String> installed() {
-        final List<String> folders = new ArrayList<>();
-        folders.add(System.getProperty("java.home", "/no-java-home"));
-        final String home = System.getProperty("user.home", "/no-home");
-        for (final String download : BUILD_TOOL_DOWNLOADS) {
-            folders.add(new File(home, download).getPath());
-        }
-        folders.add(System.getProperty("maven.home", "/no-maven-home"));
-        for (final String entry : System.getProperty("java.class.path", "").split(File.pathSeparator)) {
-            if (!entry.isEmpty() && !isCode(entry)) {
-                folders.add(new File(entry).getAbsolutePath());
-            }
-        }
-        return folders;
     }
 
     /** {@code FileInputStream} or {@code RandomAccessFile} is opening a file to read, by its path as given. */
@@ -106,7 +82,7 @@ public final class ReadGate {
 
     // While the agent itself is deciding, and for code, which is never a secret.
     private static boolean isLeftAlone(final String path) {
-        return Gate.DECIDING.get() != null || path == null || isCode(path);
+        return Gate.DECIDING.get() != null || path == null || FreshMachine.isCode(path);
     }
 
     // The read's absolute path, or null if it goes ahead: worked out with the gate closed to the agent's own work,
@@ -115,36 +91,24 @@ public final class ReadGate {
         Gate.DECIDING.set(Boolean.TRUE);
         try {
             final String absolute = ProjectFolders.absolute(path);
-            return wouldBeThere(absolute) || FileGate.isOwnCall(current, new Throwable().getStackTrace()) ? null
-                    : absolute;
+            return wouldBeThere(absolute) || isMissing(absolute)
+                    || FileGate.isOwnCall(current, new Throwable().getStackTrace()) ? null : absolute;
         } finally {
             Gate.DECIDING.remove();
         }
     }
 
+    // A file that isn't there fails to open as it would on a fresh machine, so there's nothing to refuse or report:
+    // the JDK looks for ~/.java.policy whenever it sets up its security policy, say.
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
+            justification = "The path the code under test opens, only looked at")
+    private static boolean isMissing(final String absolute) {
+        return !new File(absolute).exists();
+    }
+
     // Whether the file would be there on a fresh checkout on a fresh machine.
     static boolean wouldBeThere(final String absolute) {
-        return isSystems(absolute) || madeOrInstalled.contains(absolute) || WRITTEN.contains(absolute)
+        return FreshMachine.isSystems(absolute) || madeOrInstalled.contains(absolute) || WRITTEN.contains(absolute)
                 || sourceControl.has(absolute);
-    }
-
-    private static boolean isSystems(final String absolute) {
-        final String path = Ascii.lowerCase(absolute.replace('\\', '/'));
-        for (final String prefix : SYSTEM) {
-            if (path.startsWith(prefix)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isCode(final String path) {
-        final String lower = Ascii.lowerCase(path);
-        for (final String extension : CODE) {
-            if (lower.endsWith(extension)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

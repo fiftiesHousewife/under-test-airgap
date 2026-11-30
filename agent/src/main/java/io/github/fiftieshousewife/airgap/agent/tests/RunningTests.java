@@ -47,7 +47,17 @@ public final class RunningTests {
      * @param tags its tags, such as JUnit's {@code @Tag}s or Cucumber's
      */
     public static void enter(final String test, final List<String> tags) {
-        final TestScope scope = new TestScope(test, tags, runningHere());
+        start(new TestScope(test, tags, runningHere()));
+    }
+
+    /** A Cucumber scenario ({@code file:line name}) starts here, with its tags: its name stays the test inside it. */
+    public static void enterScenario(final String scenario, final List<String> tags) {
+        final TestScope scope = new TestScope(scenario, tags, runningHere());
+        scope.scenario = true;
+        start(scope);
+    }
+
+    private static void start(final TestScope scope) {
         SCOPE.set(scope);
         RUNNING.add(scope);
     }

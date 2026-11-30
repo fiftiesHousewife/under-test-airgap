@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.platform.engine.TestDescriptor;
 import org.junit.platform.engine.UniqueId;
 import org.junit.platform.engine.support.descriptor.AbstractTestDescriptor;
+import org.junit.platform.engine.support.descriptor.ClassSource;
 import org.junit.platform.engine.support.descriptor.ClasspathResourceSource;
 import org.junit.platform.engine.support.descriptor.FilePosition;
 import org.junit.platform.launcher.TestIdentifier;
@@ -66,6 +67,28 @@ class AirgapListenerTest {
         };
         assertThat(AirgapListener.name(TestIdentifier.from(scenario)))
                 .isEqualTo("features/orders.feature:12 Placing an order");
+    }
+
+    @Test
+    void anEnginesOwnRootIsntATestClassThoughItsSourceIsAClass() {
+        final TestDescriptor engine = new AbstractTestDescriptor(UniqueId.forEngine("cucumber"), "Cucumber",
+                ClassSource.from(AirgapListenerTest.class)) {
+            @Override
+            public Type getType() {
+                return Type.CONTAINER;
+            }
+        };
+        final TestDescriptor testClass = new AbstractTestDescriptor(UniqueId.forEngine("junit-jupiter")
+                .append("class", "OrdersTest"), "OrdersTest", ClassSource.from(AirgapListenerTest.class)) {
+            @Override
+            public Type getType() {
+                return Type.CONTAINER;
+            }
+        };
+
+        assertAll(
+                () -> assertThat(AirgapListener.isTestClass(TestIdentifier.from(engine))).isFalse(),
+                () -> assertThat(AirgapListener.isTestClass(TestIdentifier.from(testClass))).isTrue());
     }
 
     @Test

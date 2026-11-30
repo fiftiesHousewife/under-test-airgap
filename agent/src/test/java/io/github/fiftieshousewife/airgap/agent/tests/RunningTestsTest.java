@@ -38,6 +38,20 @@ class RunningTestsTest {
     }
 
     @Test
+    void aScenarioKeepsItsNameWhenATestRunnerAnnouncesATestInsideIt() {
+        RunningTests.enterScenario("orders.feature:12 Placing an order", Arrays.asList("orders"));
+        RunningTests.enter("Placing an order(Orders)", Arrays.asList("junit"));
+        final CallContext inside = RunningTests.context();
+        RunningTests.leave();
+        final String afterTheRunnersTest = RunningTests.current();
+
+        assertAll(
+                () -> assertThat(inside.getTest()).isEqualTo("orders.feature:12 Placing an order"),
+                () -> assertThat(inside.getTags()).containsExactly("junit", "orders"),
+                () -> assertThat(afterTheRunnersTest).isEqualTo("orders.feature:12 Placing an order"));
+    }
+
+    @Test
     void aThreadWithNoTestNamesTheInnermostTestsRunning() throws ExecutionException, InterruptedException {
         final ExecutorService earlier = Executors.newSingleThreadExecutor();
         earlier.submit(() -> { }).get();

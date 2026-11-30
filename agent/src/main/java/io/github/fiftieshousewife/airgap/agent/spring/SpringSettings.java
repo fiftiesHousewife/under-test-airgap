@@ -45,12 +45,23 @@ public final class SpringSettings {
         final Method getProperty = SpringEnvironments.methodOf(source, "org.springframework.core.env.PropertySource",
                 "getProperty");
         for (final String name : (String[]) names) {
-            final Object value = SpringEnvironments.invoke(source, getProperty, name);
+            final Object value = valueOf(source, getProperty, name);
             if (value != null && contains(String.valueOf(value), address)) {
                 return name;
             }
         }
         return null;
+    }
+
+    // A property's value, or null for one about the program itself.
+    private static Object valueOf(final Object source, final Method getProperty, final String name) {
+        return isAboutTheProgram(name) ? null : SpringEnvironments.invoke(source, getProperty, name);
+    }
+
+    // Environment variables the shell sets about the program running, not settings: _ holds the program's own path
+    // (the java binary, which a JVM starting java would otherwise seem to have read from it).
+    static boolean isAboutTheProgram(final String name) {
+        return "_".equals(name) || name.startsWith("JAVA_MAIN_CLASS_");
     }
 
     // Host names compare without regard to case.

@@ -62,7 +62,7 @@ class CucumberScenariosTest {
         assertAll(
                 () -> assertThat(CucumberScenarios.name(scenario))
                         .isEqualTo("features/pay.feature:7 Paying an invoice"),
-                () -> assertThat(CucumberScenarios.tags(scenario)).containsExactly("@billing"));
+                () -> assertThat(CucumberScenarios.tags(scenario)).containsExactly("billing"));
     }
 
     @Test
@@ -70,6 +70,8 @@ class CucumberScenariosTest {
         assertAll(
                 () -> assertThat(CucumberScenarios.name("not a scenario")).isEqualTo("(a Cucumber scenario)"),
                 () -> assertThat(CucumberScenarios.tags("not a scenario")).isEmpty(),
-                () -> assertThat(CucumberScenarios.file("/elsewhere/x.feature")).isEqualTo("/elsewhere/x.feature"));
+                () -> assertThat(CucumberScenarios.file("/elsewhere/x.feature")).isEqualTo("/elsewhere/x.feature"),
+                () -> assertThat(CucumberScenarios.file("file:src/test/resources/features/getcustomer.feature"))
+                        .as("as Cucumber 4 writes it").isEqualTo("src/test/resources/features/getcustomer.feature"));
     }
 }

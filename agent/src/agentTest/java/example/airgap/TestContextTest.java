@@ -62,7 +62,7 @@ class TestContextTest {
         new Runner(() -> lookUp("cucumber-scenario.example.invalid")).runPickle(new OrdersScenario());
 
         assertThat(ReportLines.about("cucumber-scenario.example.invalid")).singleElement().asString().contains(
-                "\"test\":\"" + SCENARIO + "\"", "\"test_tags\":[\"@orders\",\"@smoke\"]",
+                "\"test\":\"" + SCENARIO + "\"", "\"test_tags\":[\"orders\",\"smoke\"]",
                 "\"test_thread\":\"" + Thread.currentThread().getName() + "\"");
     }
 

@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.TestSource;
 import org.junit.platform.engine.TestTag;
@@ -32,6 +33,8 @@ import org.junit.platform.launcher.TestPlan;
  */
 public final class AirgapListener implements TestExecutionListener {
 
+    private static final Pattern ENGINE_ROOT = Pattern.compile("\\[engine:[^\\]]*\\]$");
+
     private volatile Function<TestIdentifier, Optional<TestIdentifier>> parents = test -> Optional.empty();
 
     @Override
@@ -47,7 +50,7 @@ public final class AirgapListener implements TestExecutionListener {
             if (source instanceof MethodSource) {
                 GateBridge.agent().allow(Allowances.of(load(((MethodSource) source).getClassName())));
             }
-        } else if (source instanceof ClassSource) {
+        } else if (isTestClass(test)) {
             final ClassSource testClass = (ClassSource) source;
             GateBridge.agent().enterTest(testClass.getClassName(), tags(test));
             GateBridge.agent().allow(Allowances.of(load(testClass.getClassName())));
@@ -56,9 +59,15 @@ public final class AirgapListener implements TestExecutionListener {
 
     @Override
     public void executionFinished(final TestIdentifier test, final TestExecutionResult result) {
-        if (test.isTest() || test.getSource().orElse(null) instanceof ClassSource) {
+        if (test.isTest() || isTestClass(test)) {
             GateBridge.agent().leaveTest();
         }
+    }
+
+    // A container from a class, but not an engine's own root, which some engines, such as Cucumber's, give their own
+    // class as its source: calls in a suite's set-up then name the suite's class, not the engine's.
+    static boolean isTestClass(final TestIdentifier test) {
+        return test.getSource().orElse(null) instanceof ClassSource && !ENGINE_ROOT.matcher(test.getUniqueId()).find();
     }
 
     static String name(final TestIdentifier test) {

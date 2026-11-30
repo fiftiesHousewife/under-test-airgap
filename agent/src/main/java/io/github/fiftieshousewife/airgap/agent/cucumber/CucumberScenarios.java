@@ -27,7 +27,7 @@ public final class CucumberScenarios {
 
     /** @param scenario the scenario Cucumber is about to run: a {@code Pickle} or a {@code PickleEvent} */
     public static void enter(final Object scenario) {
-        RunningTests.enter(name(scenario), tags(scenario));
+        RunningTests.enterScenario(name(scenario), tags(scenario));
     }
 
     /** The scenario has finished. */
@@ -51,19 +51,25 @@ public final class CucumberScenarios {
 
     /**
      * @param scenario a {@code Pickle} or a {@code PickleEvent}
-     * @return its tags, the feature's among them, as written ({@code @smoke}); empty if they can't be read
+     * @return its tags, the feature's among them, without their {@code @}, as the JUnit Platform names them; empty if
+     *     they can't be read
      */
     public static List<String> tags(final Object scenario) {
         try {
             final Object pickle = has(scenario, "getName") ? scenario : field(scenario, "pickle");
             final List<String> tags = new ArrayList<>();
             for (final Object tag : (Iterable<?>) call(pickle, "getTags")) {
-                tags.add(tag instanceof String ? (String) tag : String.valueOf(call(tag, "getName")));
+                tags.add(withoutAt(tag instanceof String ? (String) tag : String.valueOf(call(tag, "getName"))));
             }
             return tags;
         } catch (ReflectiveOperationException | RuntimeException unreadable) {
             return Collections.emptyList();
         }
+    }
+
+    // As the JUnit Platform names Cucumber's tags: smoke, not @smoke.
+    private static String withoutAt(final String tag) {
+        return tag.startsWith("@") ? tag.substring(1) : tag;
     }
 
     // Cucumber 5 and later: getLocation().getLine(); Cucumber 4: getLocations(), the first of them.
@@ -74,15 +80,21 @@ public final class CucumberScenarios {
         return call(((List<?>) call(pickle, "getLocations")).get(0), "getLine");
     }
 
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Only named in the report, never opened")
     static String file(final String uri) {
         final String classpath = "classpath:";
         if (uri.startsWith(classpath)) {
             return uri.substring(classpath.length());
         }
-        final String path = uri.startsWith("file:") ? new File(java.net.URI.create(uri)).getPath() : uri;
+        final String path = uri.startsWith("file:") ? filePath(uri) : uri;
         final String here = System.getProperty("user.dir", "") + File.separator;
         return path.startsWith(here) ? path.substring(here.length()) : path;
+    }
+
+    // Cucumber 4 writes a feature's path relative to where the JVM started, file:src/...; later, file:/home/....
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Only named in the report, never opened")
+    private static String filePath(final String uri) {
+        final String rest = uri.substring("file:".length());
+        return rest.startsWith("/") ? new File(java.net.URI.create(uri)).getPath() : rest;
     }
 
     private static boolean has(final Object target, final String method) {
