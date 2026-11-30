@@ -269,7 +269,7 @@ Settings follow `=` after the agent's jar on the command line, separated by `;`:
 | `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there, or else the nearest one in a folder above, up to `root`): its `mode` and `allow` list. Settings on the command line win over the file's, and `allow` adds to it |
 | `mode=refuse` | Refuse and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, never production. `off` does nothing |
 | `report=build/airgap/calls.jsonl` | Where the report is written (the default shown) |
-| `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name`, `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say) or `unix:path` (a Unix socket, by its file name or path: `unix:docker.sock`). `localhost` is always allowed |
+| `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name`, `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say) or `unix:path` (a Unix socket, by its file name or path: `unix:docker.sock`) or `file:path` (a file to read that isn't in source control, by its name or path). `localhost` is always allowed |
 | `run=test` | The kind of JVM, for the report: `test`, `application` or `build` |
 | `project=com.example.` | Package prefixes of your own code, so the report names the line of your code that made each call |
 | `root=/path/to/build` | The build's root folder, where writes go ahead unreported (the folder the JVM starts in, by default; the plugin sets it) |
@@ -290,6 +290,15 @@ When you run a service against stand-ins on your own machine, `mode=log` (in the
 itself included. Each line adds the time, the thread, the whole stack and, for a program, its whole command with its
 arguments, so treat the report as you would a log that may hold a password. Never use it against production: it lets
 everything through.
+
+### Files that aren't in source control
+
+A run should behave as it would on a fresh checkout on a fresh machine, so reading a file that wouldn't be there is
+refused as a missing file and reported: a `.env` or `application-local.yml` git doesn't track, `~/.aws/credentials`,
+`/etc/myapp/db.properties`. Files git tracks, what the build makes (`build/`, `target/`), the temporary folder, files
+the run wrote itself, the JDK, your dependencies and the operating system's own files are read as usual. A new file
+you haven't added to git yet is refused until you `git add` it. To allow a file anyway, add a `file:` entry with its
+name or path (`file:/etc/myapp/*.properties`).
 
 ### TIBCO Rendezvous
 

@@ -8,11 +8,10 @@ import java.nio.file.StandardOpenOption;
 import java.util.Set;
 
 /**
- * Where the file-write hooks send their calls. A write inside the project's folders, by the build tool's own classes,
- * or by the agent itself goes ahead unchecked; that's decided first, and quickly, since these are the JVM's busiest
- * calls. Anything else is decided as any risky call is: reported, or refused when the settings say
- * {@code file_writes: refuse}. A refused write fails as an unwritable folder would. Loaded by the bootstrap class
- * loader, like {@link Gate}. Writes through a secure directory stream come here through {@link SecureStreamGate}.
+ * Where the file hooks send their calls; reads go on to {@link ReadGate}. A write inside the project's folders, by the
+ * build tool or by the agent goes ahead unchecked. Anything else is reported, or refused when the settings say
+ * {@code file_writes: refuse}, as an unwritable folder would refuse it. Loaded by the bootstrap class loader, like
+ * {@link Gate}. Writes through a secure directory stream come here through {@link SecureStreamGate}.
  */
 public final class FileGate {
 
@@ -31,10 +30,12 @@ public final class FileGate {
         }
     }
 
-    /** {@code RandomAccessFile} is opening a file with the JDK's mode bits; only opening it to write is checked. */
+    /** {@code RandomAccessFile} is opening a file with the JDK's mode bits: to write, or else to read. */
     public static void randomAccess(final String name, final int mode) {
         if ((mode & RANDOM_ACCESS_FILE_WRITE_MODE_BIT) != 0) {
             open(name);
+        } else {
+            ReadGate.stream(name);
         }
     }
 
@@ -56,10 +57,12 @@ public final class FileGate {
         }
     }
 
-    /** The default file system is opening a channel; one opened to write, append or delete on close is checked. */
+    /** The default file system is opening a channel: to write, append or delete on close, or else to read. */
     public static void channel(final Path path, final Set<?> options) {
         if (options != null && opensToChange(options)) {
             path(path);
+        } else {
+            ReadGate.path(path);
         }
     }
 
@@ -102,25 +105,27 @@ public final class FileGate {
         Gate.DECIDING.set(Boolean.TRUE);
         try {
             final String absolute = ProjectFolders.absolute(path);
+            ReadGate.noteWritten(absolute);
             final boolean theirOwn = current.isProjects(absolute)
-                    || isOwnWrite(current, new Throwable().getStackTrace());
+                    || isOwnCall(current, new Throwable().getStackTrace());
             return theirOwn ? null : absolute;
         } finally {
             Gate.DECIDING.remove();
         }
     }
 
-    // Whether the first class outside the JDK that's writing is the agent's or the build tool's.
-    private static boolean isOwnWrite(final Decider decider, final StackTraceElement... frames) {
+    // Whether the first class outside the JDK that's writing or reading is the agent's or the build tool's.
+    static boolean isOwnCall(final Decider decider, final StackTraceElement... frames) {
         final String writing = writingClass(frames);
         return writing.startsWith(AGENT) || decider.isBuildToolsOwn(writing);
     }
 
     private static boolean isTheGate(final String type) {
-        return type.equals(FileGate.class.getName()) || type.equals(SecureStreamGate.class.getName());
+        return type.equals(FileGate.class.getName()) || type.equals(SecureStreamGate.class.getName())
+                || type.equals(ReadGate.class.getName());
     }
 
-    // The class that asked for the write: the first frame that isn't the JDK's or the file gates'.
+    // The class that asked for the write or read: the first frame that isn't the JDK's or the file gates'.
     //
     // frames: a stack, innermost first
     // Returns the class's name, or empty if the JDK alone is writing

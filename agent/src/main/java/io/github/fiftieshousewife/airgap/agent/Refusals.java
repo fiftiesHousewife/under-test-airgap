@@ -70,6 +70,10 @@ public final class Refusals {
             // As the JDK words an unwritable file: the path, then why in brackets.
             return new FileNotFoundException(target.text() + " (" + REFUSED + detail + ")");
         }
+        if (kind == Kind.FILE_READ) {
+            // As the JDK words a missing file.
+            return new FileNotFoundException(target.text() + " (not in source control: " + REFUSED + detail + ")");
+        }
         if (kind == Kind.TIBCO_RV) {
             return new IOException(target.text() + ": " + REFUSED + detail);
         }

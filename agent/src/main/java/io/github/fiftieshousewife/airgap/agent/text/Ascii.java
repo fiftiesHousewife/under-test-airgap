@@ -1,15 +1,18 @@
-package io.github.fiftieshousewife.airgap.agent;
+package io.github.fiftieshousewife.airgap.agent.text;
 
-// Compares setting values and host names without regard to case, for the letters A to Z only. Host names and the
-// agent's settings are plain ASCII, and folding case only there avoids the surprises of Unicode case rules.
-final class Ascii {
+/**
+ * Compares setting values, host names and paths without regard to case, for the letters A to Z only. Host names and
+ * the agent's settings are plain ASCII, and folding case only there avoids the surprises of Unicode case rules.
+ */
+public final class Ascii {
 
     private static final int CASE_DISTANCE = 'a' - 'A';
 
     private Ascii() {
     }
 
-    static boolean equalsIgnoringCase(final String one, final String other) {
+    /** @return whether two texts are the same but for the case of A to Z */
+    public static boolean equalsIgnoringCase(final String one, final String other) {
         if (one.length() != other.length()) {
             return false;
         }
@@ -21,12 +24,14 @@ final class Ascii {
         return true;
     }
 
-    static boolean endsWithIgnoringCase(final String text, final String suffix) {
+    /** @return whether a text ends with a suffix, but for the case of A to Z */
+    public static boolean endsWithIgnoringCase(final String text, final String suffix) {
         return text.length() >= suffix.length()
                 && equalsIgnoringCase(text.substring(text.length() - suffix.length()), suffix);
     }
 
-    static String lowerCase(final String text) {
+    /** @return the text with A to Z in lower case */
+    public static String lowerCase(final String text) {
         final char[] letters = text.toCharArray();
         for (int i = 0; i < letters.length; i++) {
             letters[i] = lower(letters[i]);

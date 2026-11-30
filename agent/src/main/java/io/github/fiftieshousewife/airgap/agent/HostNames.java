@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.text.Ascii;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;

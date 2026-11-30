@@ -29,6 +29,7 @@ public final class AgentStart {
         final JsonLinesReport report = new JsonLinesReport(settings.getReport());
         report.checkWritable();
         Runtime.getRuntime().addShutdownHook(new Thread(report::summarise, "airgap-summary"));
+        ReadGate.open(settings);
         Gate.open(new Decider(settings, report));
         SelfCheck.run(Hooks.install(instrumentation, settings.getWithoutHooks()), settings.getWithoutHooks());
     }

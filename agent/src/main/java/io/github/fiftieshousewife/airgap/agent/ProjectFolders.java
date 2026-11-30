@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.text.Ascii;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.InvalidPathException;

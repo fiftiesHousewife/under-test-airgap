@@ -3,7 +3,9 @@ package example.airgap;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -14,9 +16,14 @@ final class ReportLines {
     private ReportLines() {
     }
 
+    // A report not yet written has no lines: the agent writes it at its first call.
     static List<String> matching(final Predicate<String> wanted) throws IOException {
-        return Files.readAllLines(Paths.get(System.getProperty("airgap.test.report")), StandardCharsets.UTF_8)
-                .stream().filter(wanted).collect(Collectors.toList());
+        final Path report = Paths.get(System.getProperty("airgap.test.report"));
+        if (!Files.exists(report)) {
+            return Collections.emptyList();
+        }
+        return Files.readAllLines(report, StandardCharsets.UTF_8).stream().filter(wanted)
+                .collect(Collectors.toList());
     }
 
     // Lines whose target starts with the text: a host, a host:port, or a file's path

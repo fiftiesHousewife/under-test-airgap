@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.agent.Hook;
 import io.github.fiftieshousewife.airgap.agent.Kind;
 import java.io.File;
 import java.io.IOException;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
 import java.nio.channels.AsynchronousFileChannel;
@@ -34,6 +35,7 @@ public final class FileProbes {
                     + " of the agent's own naming")
     public static void addTo(final Map<Hook, Probe> probes) {
         probes.put(Hook.FILE_WRITE_STREAM, () -> new FileOutputStream(noSuchFolder("stream")).close());
+        probes.put(Hook.FILE_READ_STREAM, () -> new FileInputStream(noSuchFolder("read")).close());
         probes.put(Hook.FILE_WRITE_RANDOM_ACCESS, () -> new RandomAccessFile(noSuchFolder("random"), "rw").close());
         probes.put(Hook.FILE_WRITE_CHANGE, each(() -> noSuchFolder("delete").delete(),
                 () -> noSuchFolder("mkdir").mkdir()));

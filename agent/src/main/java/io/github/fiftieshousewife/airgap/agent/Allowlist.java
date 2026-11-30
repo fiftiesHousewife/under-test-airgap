@@ -1,16 +1,18 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.text.Ascii;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
+import java.util.EnumMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * Stand-ins that may be reached: {@code host} (any port), {@code host:port}, {@code process:name} for a program (its
  * file name or full path), {@code native:name} for a native library (see {@link LibraryNames}),
  * {@code tibrv:service} for a TIBCO Rendezvous service, or {@code unix:path} for a Unix socket, such as
- * {@code unix:docker.sock} (its file name or full path); all but hosts exactly, or with {@code *} wildcards. Names
+ * {@code unix:docker.sock} (its file name or full path), or {@code file:path} for a file read that a fresh checkout
+ * wouldn't have (its file name or full path); all but hosts exactly, or with {@code *} wildcards. Names
  * are compared without regard to case. The machine itself is always allowed, and isn't listed here.
  * Nothing allows a test to end the JVM. File writes are allowed by folder, in the settings file's
  * {@code write_folders}, not here.
@@ -21,8 +23,8 @@ public final class Allowlist {
     private static final String NATIVE = "native:";
     private static final String RENDEZVOUS = "tibrv:";
     private static final String UNIX_SOCKET = "unix:";
-    private static final Set<Kind> SERVICES_AND_SOCKETS = Collections.unmodifiableSet(
-            EnumSet.of(Kind.TIBCO_RV, Kind.UNIX_SOCKET));
+    private static final String FILE = "file:";
+    private static final Map<Kind, String> NAMED_BY_PREFIX = namedByPrefix();
 
     private final List<String> entries;
 
@@ -66,15 +68,23 @@ public final class Allowlist {
         if (kind == Kind.NATIVE_LIBRARY) {
             return entry.startsWith(NATIVE) && LibraryNames.matches(entry.substring(NATIVE.length()), name);
         }
-        if (SERVICES_AND_SOCKETS.contains(kind)) {
-            return isServiceOrSocket(kind, entry, name);
+        if (NAMED_BY_PREFIX.containsKey(kind)) {
+            return isNamedByPrefix(kind, entry, name);
         }
         return isHost(entry, name, target.getPort());
     }
 
-    // A Rendezvous service, matched by its name, or a Unix socket, by its file name or path.
-    private static boolean isServiceOrSocket(final Kind kind, final String entry, final String name) {
-        final String prefix = kind == Kind.TIBCO_RV ? RENDEZVOUS : UNIX_SOCKET;
+    private static Map<Kind, String> namedByPrefix() {
+        final Map<Kind, String> prefixes = new EnumMap<>(Kind.class);
+        prefixes.put(Kind.TIBCO_RV, RENDEZVOUS);
+        prefixes.put(Kind.UNIX_SOCKET, UNIX_SOCKET);
+        prefixes.put(Kind.FILE_READ, FILE);
+        return Collections.unmodifiableMap(prefixes);
+    }
+
+    // A Rendezvous service, matched by its name; a Unix socket or a file read, by its file name or path.
+    private static boolean isNamedByPrefix(final Kind kind, final String entry, final String name) {
+        final String prefix = NAMED_BY_PREFIX.get(kind);
         if (!entry.startsWith(prefix)) {
             return false;
         }
@@ -112,8 +122,12 @@ public final class Allowlist {
     }
 
     private static boolean isHostEntry(final String entry) {
-        return !entry.startsWith(PROCESS) && !entry.startsWith(NATIVE) && !entry.startsWith(RENDEZVOUS)
-                && !entry.startsWith(UNIX_SOCKET);
+        for (final String prefix : new String[] {PROCESS, NATIVE, RENDEZVOUS, UNIX_SOCKET, FILE}) {
+            if (entry.startsWith(prefix)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // A call with no port, such as a lookup, matches any port.

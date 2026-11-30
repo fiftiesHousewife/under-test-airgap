@@ -59,14 +59,16 @@ class FileWritesAllowedTest {
     }
 
     @Test
-    void letsReadsGoAhead() {
+    void refusesReadsOutsideTheProjectAsMissingFilesNotAsWrites() {
         final File file = new File(OUTSIDE, "read-only");
 
         assertAll(
                 () -> assertThatThrownBy(() -> new RandomAccessFile(file, "r")).isInstanceOf(
-                        FileNotFoundException.class).hasMessageNotContaining(Refusals.REFUSED),
+                        FileNotFoundException.class).hasMessage(file + " (not in source control: " + Refusals.REFUSED
+                                + ")"),
                 () -> assertThatThrownBy(() -> Files.newByteChannel(file.toPath(), StandardOpenOption.READ))
-                        .isInstanceOf(NoSuchFileException.class).hasMessageNotContaining(Refusals.REFUSED),
+                        .isInstanceOf(NoSuchFileException.class).hasMessage(file + ": not in source control: "
+                                + Refusals.REFUSED),
                 () -> assertThat(ReportLines.fileWritesAbout(file.getPath())).isEmpty());
     }
 
