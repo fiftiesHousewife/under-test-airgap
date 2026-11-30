@@ -11,3 +11,20 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 | #61 | [Opening a browser, mail program or other application through java.awt.Desktop is refused and reported](https://github.com/fiftiesHousewife/under-test-airgap/issues/61) | deliverable | Technical Architect | ai | – |
 | #62 | [Printing through the JDK's print services is refused and reported, since a printer may be on another machine](https://github.com/fiftiesHousewife/under-test-airgap/issues/62) | deliverable | Technical Architect | ai | – |
 | #31 | [Opening files on shared drives is refused and reported: \\server\share paths and mapped network drives](https://github.com/fiftiesHousewife/under-test-airgap/issues/31) | deliverable | Technical Architect | ai | – |
+| #72 | [Connections to loopback ports that this JVM didn't open itself are reported, so tunnels and local proxies to other machines show up](https://github.com/fiftiesHousewife/under-test-airgap/issues/72) | deliverable | Technical Architect | ai | – |
+| #75 | [A test's allowances never reach another test, in parallel runs or when allowed outside any test](https://github.com/fiftiesHousewife/under-test-airgap/issues/75) | deliverable | Technical Architect | ai | – |
+| #76 | [The agent won't start if Byte Buddy reports any error rewriting a hook, probed or not](https://github.com/fiftiesHousewife/under-test-airgap/issues/76) | deliverable | Technical Architect | ai | – |
+
+## [This repo keeps itself in order: its checks, CI, decisions and releases](https://github.com/fiftiesHousewife/under-test-airgap/issues/2)
+
+| | Item | Type | Owner | Done by | Waiting on |
+|---|---|---|---|---|---|
+| #78 | [The Maven try-it script keeps the jars it fetches in a folder only the engineer can write, and checks their checksums](https://github.com/fiftiesHousewife/under-test-airgap/issues/78) | task | Toolkit Owner | ai | – |
+
+## [The airgap agent is ready for a company to approve and use, with Gradle or Maven](https://github.com/fiftiesHousewife/under-test-airgap/issues/3)
+
+| | Item | Type | Owner | Done by | Waiting on |
+|---|---|---|---|---|---|
+| #73 | [Decide whether a project's settings file may loosen the mode (report, log, off) on every engineer's machine](https://github.com/fiftiesHousewife/under-test-airgap/issues/73) | decision | Technical Architect | person | – |
+| #74 | [Tests or applications that Maven runs in its own JVM are noticed however that's asked for](https://github.com/fiftiesHousewife/under-test-airgap/issues/74) | deliverable | Technical Architect | ai | – |
+| #77 | [User names and passwords in a JNDI URL are left out of the report and summary](https://github.com/fiftiesHousewife/under-test-airgap/issues/77) | deliverable | Technical Architect | ai | – |
