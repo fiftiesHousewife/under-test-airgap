@@ -22,7 +22,7 @@
           "target": {
             "type": "string",
             "pattern": "^[^\\s]+$",
-            "description": "host:port (localhost:8089), a host on its own, a JDBC or HTTP URL prefix, process:name for a program (its file name or full path), native:name for a native library, or tibrv:service for a TIBCO Rendezvous service (7500, say); programs and libraries exactly, or with * for any run of characters."
+            "description": "host:port (localhost:8089), a host on its own, a JDBC or HTTP URL prefix, process:name for a program (its file name or full path), native:name for a native library, tibrv:service for a TIBCO Rendezvous service (7500, say), or unix:path for a Unix socket, by its file name or full path (unix:docker.sock); programs, libraries and sockets exactly, or with * for any run of characters."
           },
           "reason": {
             "type": "string",

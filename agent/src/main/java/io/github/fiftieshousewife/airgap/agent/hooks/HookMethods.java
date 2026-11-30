@@ -28,7 +28,8 @@ public final class HookMethods {
             "FILE_WRITE_SECURE_MOVE", "FILE_WRITE_SECURE_CHANNEL", "TCP_HTTP_CLIENT_PROXY")));
     public static final Set<String> HOOKS_THAT_GUARD_NO_ROUTE = Collections.unmodifiableSet(new HashSet<>(
             Arrays.asList("TCP_HTTP_CLIENT_TASKS", "TCP_HTTP_CLIENT_SEND", "FILE_WRITE_SECURE_FOLDER",
-                    "TCP_URL_CONNECTION_PROXY", "TCP_HTTP_CLIENT_PROXY")));
+                    "TCP_URL_CONNECTION_PROXY", "TCP_HTTP_CLIENT_PROXY", "TCP_SERVER_BIND", "TCP_SERVER_CHANNEL_BIND",
+                    "TCP_ASYNC_SERVER_BIND", "UDP_SOCKET_BIND", "UDP_CHANNEL_BIND")));
 
     private HookMethods() {
     }

@@ -143,7 +143,9 @@ configuration from Spring Cloud Config or Vault, are marked `spring_start_up`. A
 `prod`, `production` or `live` profile active fails to start; name your own production profiles in
 `testing/airgap.yaml` (`production_profiles: [prd]`).
 
-Calls to `localhost` are always allowed. To allow anything else, such as a stand-in under its own host name or a
+Calls to `localhost` are always allowed. Those to the JVM's own servers aren't reported; those to any other program
+on your machine are, since it may pass them on, and a Docker or Podman socket is refused unless a `unix:` entry
+(`unix:docker.sock`) allows it. To allow anything else, such as a stand-in under its own host name or a
 program a test starts on purpose:
 
 - **for one test class or method**, use `@AllowCalls` from `airgap-junit` (JUnit 5 and later), on the class or the
@@ -267,7 +269,7 @@ Settings follow `=` after the agent's jar on the command line, separated by `;`:
 | `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there, or else the nearest one in a folder above, up to `root`): its `mode` and `allow` list. Settings on the command line win over the file's, and `allow` adds to it |
 | `mode=refuse` | Refuse and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, never production. `off` does nothing |
 | `report=build/airgap/calls.jsonl` | Where the report is written (the default shown) |
-| `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name` or `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say). `localhost` is always allowed |
+| `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name`, `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say) or `unix:path` (a Unix socket, by its file name or path: `unix:docker.sock`). `localhost` is always allowed |
 | `run=test` | The kind of JVM, for the report: `test`, `application` or `build` |
 | `project=com.example.` | Package prefixes of your own code, so the report names the line of your code that made each call |
 | `root=/path/to/build` | The build's root folder, where writes go ahead unreported (the folder the JVM starts in, by default; the plugin sets it) |
@@ -320,9 +322,10 @@ production. See
 Until shared drives are covered, files on `\\server\share` paths and mapped network drives can be read, and writing
 to them is only reported: Windows opens them itself, outside the JVM's network code.
 
-Calls to `localhost` are always allowed, and reported only in the `log` mode, even when the program listening passes
-them on: an SSH tunnel or `kubectl port-forward` to a production database, or a local proxy. Close tunnels before a
-run. TIBCO Rendezvous's daemon is caught, by hooking Rendezvous itself.
+A connection to another program on your machine goes ahead, even when that program passes it on: an SSH tunnel or
+`kubectl port-forward` to a production database, or a local proxy. It is reported, with `allowed_by: this-machine`,
+so check the report for those lines, and close tunnels before a run. TIBCO Rendezvous's daemon is caught, by hooking
+Rendezvous itself.
 
 If you allow an HTTP proxy, the JDK's own HTTP clients are still checked by the address behind it, but other clients
 (Apache HttpClient, OkHttp, Netty) are seen only as the proxy, so everything they reach through it goes ahead.

@@ -185,6 +185,7 @@ JDK 22) applies only where that class is. Each is proved by tests on every suppo
 |---|---|---|
 | Host lookup | The JDK's own forward lookup above its cache (the private `getAllByName0`), which every public lookup and the JDK's own name checks (in `SocketPermission`, security policies and RMI) reach; the machine looking up its own name (`getLocalHost`) goes ahead. Also reverse lookups (`getHostName`, `getCanonicalHostName`). A name counts as written as an address only if it is a real one, and as the machine itself only if it is a real loopback address or `localhost` | `UnknownHostException`; a refused reverse lookup gives the address back as its name, as offline |
 | TCP connection | `Socket`'s connect, `SocketChannel` connects, and from JDK 13 the socket a `SocketChannel` hands out, whose connect goes round both; `InetAddress.isReachable`, which sends echo requests; SCTP connects and multi-association sends, where the JDK supports SCTP | `ConnectException`; a refused `isReachable` answers `false` |
+| Unix domain socket | `SocketChannel` connects to a Unix socket's path, from JDK 16. A container engine's socket (`docker.sock`, `podman.sock`) is refused unless a `unix:` entry allows it; any other is another program on the machine, allowed and reported (see [Connections to other programs on the machine are allowed and reported, and container engines' sockets are refused unless allowed](decisions/0027-connections-to-other-programs-on-the-machine-are-allowed-and-reported-and-container-engines-sockets-are-refused-unless-allowed.md)) | `ConnectException` |
 | UDP | `DatagramSocket` and `DatagramChannel` send and connect, and `MulticastSocket`'s send with a time-to-live (also covers DNS done by JNDI) | `PortUnreachableException`; wrapped in `UncheckedIOException` by `DatagramSocket.connect(InetAddress, int)`, which declares no checked exception, as the JDK does from 14; `SocketException` for an address nobody looked up, as the JDK refuses one |
 | Asynchronous channels | `AsynchronousSocketChannel` connects | a failed future, or the handler's `failed` called, with `ConnectException` |
 | JNDI and LDAP | `InitialContext`'s names: URLs with the `ldap:`, `ldaps:`, `rmi:`, `dns:` and CORBA schemes, and the directory a context's settings name as its provider URL. Names inside the JVM (`java:comp/env`) are left alone; the connections JNDI providers make are caught by the network hooks too | `CommunicationException`, the `NamingException` an unreachable directory gives |
@@ -198,12 +199,19 @@ JDK 22) applies only where that class is. Each is proved by tests on every suppo
 **Planned:** higher-level calls recognised too, only to describe them better in the report: a JDBC connection saying
 `kind: database` with its URL, an HTTP client call `kind: http` with its address, a mail transport `kind: mail`.
 
-Local calls are always allowed: loopback addresses and `localhost`, connections and packets to the machine's own
-network addresses (which RMI and JMX hand out for objects in the same JVM), and the machine looking up its own name.
-Looking up the name of one of its network addresses isn't local: that name comes from DNS. They are reported only in
-the `log` mode. A program on the machine itself can carry a local call on to other machines (a message daemon, an SSH
-tunnel, a local proxy): Rendezvous's daemon is caught by hooking Rendezvous itself; for the rest, see
-[Its limits](#its-limits).
+Calls inside the JVM are always allowed, and reported only in the `log` mode: connections and packets on loopback or
+the machine's own network addresses (which RMI and JMX hand out for objects in the same JVM) to a port one of the
+JVM's own sockets is bound to, such as a test's embedded web server, and looking up `localhost` or the machine's own
+name. Every server socket, server channel and UDP socket's bind notes its port, through hooks that refuse nothing.
+Looking up the name of one of its network addresses isn't local: that name comes from DNS.
+
+A connection on the machine to any other port, or to a Unix socket, reaches another program, which may carry it on to
+other machines: an SSH tunnel or `kubectl port-forward` to a production database, a local proxy, a metrics agent. It
+is allowed, since a database in a container is a common stand-in, but always reported, with `allowed_by:
+this-machine`, so the report shows it. The build tool's own connections to its own processes, such as a Gradle test
+worker's to the Gradle daemon, aren't reported. A container engine's socket is refused unless allowed, since its daemon
+pulls images and starts containers that reach any network. Rendezvous's daemon is caught by hooking Rendezvous itself
+(see [Connections to other programs on the machine are allowed and reported, and container engines' sockets are refused unless allowed](decisions/0027-connections-to-other-programs-on-the-machine-are-allowed-and-reported-and-container-engines-sockets-are-refused-unless-allowed.md)).
 
 ## How a call is refused
 
@@ -219,22 +227,23 @@ Three modes, chosen per run:
 |---|---|---|---|
 | `refuse` (the default) | Everything not allowed | Every call | Every run on an engineer's machine |
 | `report` | Nothing | Every call | CI runs on runners whose network is already blocked, to name what was tried |
-| `log` | Nothing | Every call, calls to the machine itself included, in detail: the time, the thread, the whole stack, and a program's whole command or a Rendezvous transport's network and daemon | Runs against stand-ins on the machine itself, never production, to see everything the code does (see [A log mode refuses nothing and reports every call in detail, calls to the machine itself included](decisions/0025-a-log-mode-refuses-nothing-and-reports-every-call-in-detail-calls-to-the-machine-itself-included.md)) |
+| `log` | Nothing | Every call, calls inside the JVM included, in detail: the time, the thread, the whole stack, and a program's whole command or a Rendezvous transport's network and daemon | Runs against stand-ins on the machine itself, never production, to see everything the code does (see [A log mode refuses nothing and reports every call in detail, calls to the machine itself included](decisions/0025-a-log-mode-refuses-nothing-and-reports-every-call-in-detail-calls-to-the-machine-itself-included.md)) |
 | `off` | Nothing | Nothing | Once a project is known to be safe, if its owners choose |
 
 ## The allowlist
 
 What may go ahead, from three places:
 
-1. **Always:** loopback addresses and `localhost`.
+1. **Always:** the JVM itself, and other programs on the machine (reported), but not a container engine's socket.
 2. **The project's settings,** in `testing/airgap.yaml` ([schema](../schema/airgap-settings.schema.json)): the
    stand-ins its tests use, for example a WireMock server, each with the reason it's allowed. The run's `allow`
    setting, on the agent's command line or in the Gradle plugin's `allow` list, adds to them: in the build JVM, for
    example, the company's package repository.
 3. **A test's own allowance:** `@AllowCalls("wiremock.test:8089")` on a test class or method.
 
-An entry is a host, a host and port, `process:` and a program's file name or full path, or `native:` and a library's
-name; programs and libraries exactly, or with `*` wildcards. Programs unpacked to a new, randomly named folder each
+An entry is a host, a host and port, `process:` and a program's file name or full path, `native:` and a library's
+name, `tibrv:` and a Rendezvous service, or `unix:` and a Unix socket's file name or full path; all but hosts exactly,
+or with `*` wildcards. Programs unpacked to a new, randomly named folder each
 run, as embedded-redis's are, are listed once in the summary, with `*` for the random part. An allowed call is
 still reported, so the report always shows everything the code touched.
 
@@ -440,11 +449,11 @@ that impossible to miss (see
   round it, isn't caught.
 - **An exit outside a test** isn't refused: with no `airgap-junit` on the tests' class path, or from a shared thread
   pool, the agent can't tell the project's exit from the test runner's.
-- **Relays on the machine itself:** a call to loopback is allowed, and reported only in the `log` mode, even when the
-  program listening carries it on to other machines: an SSH tunnel or `kubectl port-forward` to a production database,
-  a local proxy that Apache HttpClient or OkHttp send through, a metrics agent. TIBCO Rendezvous's daemon is the
-  exception, caught by hooking Rendezvous itself. Unix domain sockets (a Docker socket, say) count as the machine
-  itself too.
+- **Relays on the machine itself** are reported, not refused: a connection to another program on the machine goes
+  ahead, so a tunnel to a production database still reaches it, with a report line. A port is the JVM's own once any
+  of its sockets has been bound to it, even after that socket closes, so a relay later listening on that same port
+  isn't reported. Unix sockets reached through native code (junixsocket, JNA, Netty's native transports) aren't seen
+  by the hooks, though loading that native code is refused unless allowed.
 - **Programs other than Java** are refused at the point of starting, but if a start is allowed, the program runs
   unguarded.
 - **Shared drives** (`\\server\share` paths and mapped network drives) are opened by the operating system, not

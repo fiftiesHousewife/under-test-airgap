@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.machine.OwnPorts;
+import io.github.fiftieshousewife.airgap.agent.machine.UnixSockets;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -9,20 +11,18 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * What a risky call tried to reach: a host and port, a JNDI URL, a program, a native library or an exit. Worked out
- * without any lookup of its own, so it never makes the risky call it describes. Its name is what the allowlist
- * matches: the host, the program or the library; a JNDI URL is shown in the report as the URL. Each target is the
- * machine itself (local), another machine at a known address (remote), or another machine by a name nobody has looked
- * up yet (unresolved). Its getters give its name (the host or address, program, library, exit or Rendezvous service),
- * its port (-1 for none), the HTTP proxy it goes through ({@code host:port}, or {@code null}), and its detail: more
- * than the report's target says, for {@link Mode#LOG}, such as a program's whole command, or {@code null}.
+ * What a risky call tried to reach, worked out without any lookup, so it never makes the call it describes. Its name
+ * (host or address, program, library, socket's path, exit or Rendezvous service) is what the allowlist matches. It is
+ * inside this JVM (local), another program on the machine (a port no socket here is bound to, see {@link OwnPorts}, or
+ * a Unix socket), another machine (remote), or a name nobody has looked up (unresolved). It has a port (-1 for none),
+ * maybe an HTTP proxy, and a detail for {@link Mode#LOG}, such as a program's whole command.
  */
 @Builder(access = AccessLevel.PRIVATE)
 public final class Target {
 
     private static final int NO_PORT = JndiUrls.NO_PORT;
 
-    private enum Reach { LOCAL, REMOTE, UNRESOLVED }
+    private enum Reach { LOCAL, MACHINE, REMOTE, UNRESOLVED }
 
     @Getter
     private final String name;
@@ -49,30 +49,33 @@ public final class Target {
         return of(host, NO_PORT, localOrRemote(HostNames.isLocalName(host) || HostNames.isAddressLiteral(host)));
     }
 
-    /**
-     * @return where a connection or packet is going; the machine's own addresses are local, and so is anything other
-     *     than an internet address (a Unix domain socket, say)
-     */
+    /** @return where a connection or packet is going; a Unix socket is another program, or remote if it's Docker's */
     public static Target ofAddress(final SocketAddress address) {
-        if (!(address instanceof InetSocketAddress)) {
-            return of(String.valueOf(address), NO_PORT, Reach.LOCAL);
+        if (address instanceof InetSocketAddress) {
+            return ofInternet((InetSocketAddress) address);
         }
-        final InetSocketAddress internet = (InetSocketAddress) address;
+        return address == null ? of("(none)", NO_PORT, Reach.LOCAL) : ofUnixSocket(String.valueOf(address));
+    }
+
+    private static Target ofUnixSocket(final String path) {
+        return of(path, NO_PORT, UnixSockets.isContainerEngine(path) ? Reach.REMOTE : Reach.MACHINE);
+    }
+
+    private static Target ofInternet(final InetSocketAddress internet) {
         final String host = internet.getHostString();
+        final int port = internet.getPort();
         if (internet.isUnresolved()) {
-            return of(host, internet.getPort(), HostNames.isLocalName(host) ? Reach.LOCAL : Reach.UNRESOLVED);
+            return of(host, port, HostNames.isLocalName(host) ? Reach.LOCAL : Reach.UNRESOLVED);
         }
-        final InetAddress resolved = internet.getAddress();
-        return of(host, internet.getPort(),
-                localOrRemote(HostNames.isLocalAddress(resolved) || HostNames.isThisMachines(resolved)));
+        if (!HostNames.isOnTheMachine(internet.getAddress())) {
+            return of(host, port, Reach.REMOTE);
+        }
+        return of(host, port, OwnPorts.isOwn(port) ? Reach.LOCAL : Reach.MACHINE);
     }
 
     /** @return where a connection or packet is going, as an address (or {@code null} for none) and a port */
     public static Target ofAddress(final InetAddress address, final int port) {
-        if (address == null) {
-            return of("(none)", port, Reach.LOCAL);
-        }
-        return ofAddress(new InetSocketAddress(address, port));
+        return address == null ? of("(none)", port, Reach.LOCAL) : ofAddress(new InetSocketAddress(address, port));
     }
 
     /** @return a host and port reached through an HTTP proxy, given as {@code host:port}, which the report names */
@@ -83,14 +86,11 @@ public final class Target {
 
     /** @return a program being started, named by the first of its command and arguments */
     public static Target ofCommand(final List<String> command) {
-        final String program = command.isEmpty() ? "" : command.get(0);
-        return builder().name(program).reach(Reach.REMOTE).detail(String.join(" ", command)).build();
+        return builder().name(command.isEmpty() ? "" : command.get(0)).reach(Reach.REMOTE)
+                .detail(String.join(" ", command)).build();
     }
 
-    /**
-     * @return a TIBCO Rendezvous transport, send or listener, named by its service, which a {@code tibrv:} entry
-     *     matches, shown as described, with the transport's network and daemon as its detail
-     */
+    /** @return a TIBCO Rendezvous transport, send or listener, named by the service a {@code tibrv:} entry matches */
     public static Target ofRendezvous(final String service, final String shown, final String detail) {
         return builder().name(service).reach(Reach.REMOTE).shownInReport(shown).detail(detail).build();
     }
@@ -101,10 +101,8 @@ public final class Target {
      */
     public static Target ofJndi(final String url) {
         final String authority = JndiUrls.authority(url);
-        final String host = JndiUrls.hostOf(authority);
-        final Reach reach = host.isEmpty() ? localOrRemote(!JndiUrls.isDns(url))
-                : localOrRemote(HostNames.isLocalName(host));
-        return builder().name(host).port(JndiUrls.portOf(authority)).reach(reach).shownInReport(url).build();
+        return builder().name(JndiUrls.hostOf(authority)).port(JndiUrls.portOf(authority))
+                .reach(localOrRemote(JndiUrls.isLocal(url))).shownInReport(url).build();
     }
 
     /** @return an address whose name is being looked up, named by the address as written */
@@ -127,9 +125,14 @@ public final class Target {
         return of(method + "(" + status + ")", NO_PORT, Reach.REMOTE);
     }
 
-    /** @return whether the target is the machine itself, and so always allowed and never reported */
+    /** @return whether the target is inside this JVM, and so always allowed and reported only in log mode */
     public boolean isLocal() {
         return reach == Reach.LOCAL;
+    }
+
+    /** @return whether the target is another program on the machine, and so allowed but always reported */
+    public boolean isOnThisMachine() {
+        return reach == Reach.MACHINE;
     }
 
     /** @return whether the address was never looked up, so an unplugged machine would fail to look it up */

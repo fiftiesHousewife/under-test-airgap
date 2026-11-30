@@ -8,8 +8,8 @@
   "additionalProperties": false,
   "properties": {
     "kind": {
-      "enum": ["host-lookup", "tcp", "udp", "database", "http", "jndi", "mail", "process", "native-library", "exit", "file-write", "tibco-rv"],
-      "description": "What kind of risky call it was. database, http and mail are recognised from higher-level calls and describe the call better than tcp alone. tibco-rv is a TIBCO Rendezvous transport being made, a message sent or a listener made: Rendezvous sends through a daemon on the machine itself, so the network hooks see only loopback."
+      "enum": ["host-lookup", "tcp", "udp", "database", "http", "jndi", "mail", "process", "native-library", "exit", "file-write", "tibco-rv", "unix-socket"],
+      "description": "What kind of risky call it was. database, http and mail are recognised from higher-level calls and describe the call better than tcp alone. tibco-rv is a TIBCO Rendezvous transport being made, a message sent or a listener made: Rendezvous sends through a daemon on the machine itself, so the network hooks see only loopback. unix-socket is a connection to a Unix domain socket, by its path: another program on the machine, or a container engine such as Docker."
     },
     "target": {
       "type": "string",
@@ -21,8 +21,8 @@
       "description": "refused: stopped, with the exception an unplugged machine would throw. allowed: on the allowlist, and went ahead. reported: the agent was in report or log mode, so the call went ahead and was only recorded."
     },
     "allowed_by": {
-      "enum": ["always", "settings", "test"],
-      "description": "For an allowed call, which part of the allowlist allowed it: always (the machine itself, recorded only in log mode, or the package repository in the build), the project's settings file, or the test's own allowance."
+      "enum": ["always", "settings", "test", "this-machine"],
+      "description": "For an allowed call, what allowed it: always (this JVM itself, such as a test's own embedded server, recorded only in log mode, or the package repository in the build), the project's settings file, the test's own allowance, or this-machine (another program on the machine, such as a database in a container, a tunnel or a local proxy: allowed, but recorded, since it may pass the call on to another machine)."
     },
     "proxy": {
       "type": "string",

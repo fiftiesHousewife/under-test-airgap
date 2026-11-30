@@ -50,5 +50,5 @@ plugin with `airgap { mode = "log" }`.
 ## More Information
 
 * Builds on: [The report is one line of JSON per call, with a schema, and feeds the connection list](0006-the-report-is-one-line-of-json-per-call-with-a-schema-and-feeds-the-connection-list.md)
-* Later decisions that build on this: none yet
+* Later decisions that build on this: [Connections to other programs on the machine are allowed and reported, and container engines' sockets are refused unless allowed](0027-connections-to-other-programs-on-the-machine-are-allowed-and-reported-and-container-engines-sockets-are-refused-unless-allowed.md)
 * Background: [the design: how a call is refused](../design.md#how-a-call-is-refused)

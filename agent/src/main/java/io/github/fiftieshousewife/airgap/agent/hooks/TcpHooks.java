@@ -7,6 +7,7 @@ import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 import io.github.fiftieshousewife.airgap.agent.advice.AsyncConnectAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.AsyncConnectHandlerAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.BindAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.HandOverAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.HandOverExecutorAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.JdkClientProxyAdvice;
@@ -41,6 +42,10 @@ import java.nio.ByteBuffer;
  * ({@code sun.net.www.http.HttpClient.openServer()}) and where the JDK HTTP client sends each request (its private
  * {@code sendAsync}): through an HTTP proxy, the destination is checked as well as the proxy. They check only behind
  * a proxy, so a route through them isn't guarded by them; a direct connection is checked by the socket hooks.</li>
+ * <li>{@code SERVER_BIND}, {@code SERVER_CHANNEL_BIND}, {@code ASYNC_SERVER_BIND}: where a server socket, a server
+ * socket channel and an asynchronous one are bound. Each notes its port as this JVM's own, so a connection to it on the
+ * machine itself isn't reported; a connection to any other port there reaches another program, and is. They refuse
+ * nothing.</li>
  * </ul>
  */
 public final class TcpHooks {
@@ -73,6 +78,13 @@ public final class TcpHooks {
             named("openServer").and(takesArguments(0)), UrlConnectionProxyAdvice.class);
     public static final HookSpec HTTP_CLIENT_PROXY = new HookSpec("jdk.internal.net.http.HttpClientImpl",
             named("sendAsync").and(isPrivate()).and(takesArguments(4)), JdkClientProxyAdvice.class);
+
+    public static final HookSpec SERVER_BIND = new HookSpec("java.net.ServerSocket",
+            named("bind").and(takesArguments(SocketAddress.class, int.class)), BindAdvice.class);
+    public static final HookSpec SERVER_CHANNEL_BIND = new HookSpec("sun.nio.ch.ServerSocketChannelImpl",
+            named("bind").and(takesArguments(SocketAddress.class, int.class)), BindAdvice.class);
+    public static final HookSpec ASYNC_SERVER_BIND = new HookSpec("sun.nio.ch.AsynchronousServerSocketChannelImpl",
+            named("bind").and(takesArguments(SocketAddress.class, int.class)), BindAdvice.class);
 
     private TcpHooks() {
     }

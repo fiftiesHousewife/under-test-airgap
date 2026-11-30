@@ -21,7 +21,7 @@
         "additionalProperties": false,
         "properties": {
           "kind": {
-            "enum": ["host-lookup", "tcp", "udp", "database", "http", "jndi", "mail", "process", "native-library", "exit", "file-write", "tibco-rv"],
+            "enum": ["host-lookup", "tcp", "udp", "database", "http", "jndi", "mail", "process", "native-library", "exit", "file-write", "tibco-rv", "unix-socket"],
             "description": "What kind of risky call it was, as in the report."
           },
           "target": {

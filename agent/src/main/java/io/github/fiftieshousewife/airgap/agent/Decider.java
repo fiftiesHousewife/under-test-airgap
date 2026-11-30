@@ -6,9 +6,12 @@ import java.util.List;
 
 /**
  * Decides each risky call: allowed, refused, or (in {@link Mode#REPORT} and {@link Mode#LOG}) let through and
- * reported; and records it. Calls to the machine itself are always allowed, and recorded only in {@link Mode#LOG},
- * since test runners and build tools make thousands of them; that mode records each call in detail too. A file write
- * outside the project is refused only when the settings say {@code file_writes: refuse}; otherwise it's reported.
+ * reported; and records it. Calls inside this JVM, such as a test's connections to its own embedded server, are always
+ * allowed, and recorded only in {@link Mode#LOG}, since test runners make thousands of them; that mode records each
+ * call in detail too. Connections to another program on the machine are allowed and always recorded, since a tunnel
+ * or a proxy there may pass them on to another machine; the build tool's own, to its own processes, are left alone.
+ * A file write outside the project is refused only when the settings say {@code file_writes: refuse}; otherwise it's
+ * reported.
  */
 public final class Decider {
 
@@ -65,9 +68,10 @@ public final class Decider {
         return refused ? Refusals.forCall(kind, target) : null;
     }
 
-    // The machine itself goes ahead unrecorded, except in log mode.
+    // This JVM, and the build tool talking to its own processes, go ahead unrecorded, except in log mode.
     private boolean unrecorded(final Target target) {
-        return target.isLocal() && settings.getMode() != Mode.LOG;
+        return settings.getMode() != Mode.LOG && (target.isLocal() || target.isOnThisMachine()
+                && BuildTools.madeTheCall(settings.getRun(), new Throwable().getStackTrace()));
     }
 
     // Whether the settings refuse what they don't allow: every kind in refuse mode, but file writes only if asked to.
@@ -107,7 +111,7 @@ public final class Decider {
         return folders.contains(path);
     }
 
-    // The machine itself, which only the log mode records, is allowed always.
+    // This JVM, which only the log mode records, is allowed always, and so is another program on the machine.
     private String allowedBy(final Kind kind, final Target target, final CallContext context) {
         if (target.isLocal()) {
             return "always";
@@ -115,7 +119,10 @@ public final class Decider {
         if (settings.getAllowlist().allows(kind, target)) {
             return "settings";
         }
-        return context.getAllowances().allows(kind, target) ? "test" : null;
+        if (context.getAllowances().allows(kind, target)) {
+            return "test";
+        }
+        return target.isOnThisMachine() ? "this-machine" : null;
     }
 
     private String outcome(final boolean refused, final String allowedBy) {

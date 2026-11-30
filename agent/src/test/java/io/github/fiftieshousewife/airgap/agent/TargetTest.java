@@ -60,22 +60,22 @@ class TargetTest {
                 () -> assertThat(unresolved.isLocal()).isFalse(),
                 () -> assertThat(unresolved.text()).isEqualTo("db.example.invalid:5432"),
                 () -> assertThat(unresolved.getPort()).isEqualTo(5432),
-                () -> assertThat(loopback.isLocal()).isTrue(),
-                () -> assertThat(wildcard.isLocal()).isTrue(),
+                () -> assertThat(loopback.isOnThisMachine()).as("no socket in this JVM is bound to it").isTrue(),
+                () -> assertThat(wildcard.isOnThisMachine()).isTrue(),
                 () -> assertThat(documentation.isLocal()).isFalse(),
                 () -> assertThat(documentation.text()).isEqualTo("192.0.2.1:53"));
     }
 
     @Test
-    void treatsTheMachinesOwnAddressesAsLocalButNotTheirNames() throws java.net.SocketException {
+    void treatsTheMachinesOwnAddressesAsTheMachineButNotTheirNames() throws java.net.SocketException {
         final InetAddress own = java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces()).stream()
                 .flatMap(network -> java.util.Collections.list(network.getInetAddresses()).stream())
                 .filter(address -> !address.isLoopbackAddress()).findFirst().orElse(null);
         org.junit.jupiter.api.Assumptions.assumeTrue(own != null, "this machine has no network address but loopback");
 
         assertAll(
-                () -> assertThat(Target.ofAddress(new InetSocketAddress(own, 1099)).isLocal()).isTrue(),
-                () -> assertThat(Target.ofAddress(own, 1099).isLocal()).isTrue(),
+                () -> assertThat(Target.ofAddress(new InetSocketAddress(own, 1099)).isOnThisMachine()).isTrue(),
+                () -> assertThat(Target.ofAddress(own, 1099).isOnThisMachine()).isTrue(),
                 () -> assertThat(HostNames.isThisMachines(own)).isTrue(),
                 () -> assertThat(Target.ofReverseLookup(own).isLocal()).as("its name comes from DNS").isFalse(),
                 () -> assertThat(HostNames.isThisMachines(InetAddress.getByAddress(new byte[] {(byte) 192, 0, 2, 1})))
@@ -83,11 +83,11 @@ class TargetTest {
     }
 
     @Test
-    void treatsOtherKindsOfAddressAsLocal() {
+    void treatsOtherKindsOfAddressAsAnotherProgramAndNoAddressAsLocal() {
         final SocketAddress unixSocket = new OtherAddress();
 
         assertAll(
-                () -> assertThat(Target.ofAddress(unixSocket).isLocal()).isTrue(),
+                () -> assertThat(Target.ofAddress(unixSocket).isOnThisMachine()).isTrue(),
                 () -> assertThat(Target.ofAddress(null, 53).isLocal()).isTrue());
     }
 

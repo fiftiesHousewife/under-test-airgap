@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.agent.hooks;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
+import io.github.fiftieshousewife.airgap.agent.advice.BindAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.UdpAddressAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.UdpAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.UdpChannelSendAdvice;
@@ -24,6 +25,8 @@ import java.nio.ByteBuffer;
  * <li>{@code CHANNEL_CONNECT}: {@code DatagramChannel.connect}, which also carries the JDK's own DNS client on newer
  * JDKs.</li>
  * <li>{@code CHANNEL_SEND}: {@code DatagramChannel.send}.</li>
+ * <li>{@code SOCKET_BIND}, {@code CHANNEL_BIND}: where a UDP socket or channel is bound, which note its port as this
+ * JVM's own, as the TCP server binds do. They refuse nothing.</li>
  * </ul>
  */
 public final class UdpHooks {
@@ -40,6 +43,11 @@ public final class UdpHooks {
             named("connect").and(takesArguments(SocketAddress.class)), UdpAdvice.class);
     public static final HookSpec CHANNEL_SEND = new HookSpec("sun.nio.ch.DatagramChannelImpl",
             named("send").and(takesArguments(ByteBuffer.class, SocketAddress.class)), UdpChannelSendAdvice.class);
+
+    public static final HookSpec SOCKET_BIND = new HookSpec("java.net.DatagramSocket",
+            named("bind").and(takesArguments(SocketAddress.class)), BindAdvice.class);
+    public static final HookSpec CHANNEL_BIND = new HookSpec("sun.nio.ch.DatagramChannelImpl",
+            named("bind").and(takesArguments(SocketAddress.class)), BindAdvice.class);
 
     private UdpHooks() {
     }

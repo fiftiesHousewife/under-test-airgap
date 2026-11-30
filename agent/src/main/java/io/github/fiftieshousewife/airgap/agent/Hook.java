@@ -37,12 +37,17 @@ public enum Hook {
     TCP_ASYNC_HANDLER(TcpHooks.ASYNC_HANDLER),
     TCP_URL_CONNECTION_PROXY(TcpHooks.URL_CONNECTION_PROXY),
     TCP_HTTP_CLIENT_PROXY(TcpHooks.HTTP_CLIENT_PROXY),
+    TCP_SERVER_BIND(TcpHooks.SERVER_BIND),
+    TCP_SERVER_CHANNEL_BIND(TcpHooks.SERVER_CHANNEL_BIND),
+    TCP_ASYNC_SERVER_BIND(TcpHooks.ASYNC_SERVER_BIND),
     UDP_SOCKET_CONNECT(UdpHooks.SOCKET_CONNECT),
     UDP_SOCKET_CONNECT_ADDRESS(UdpHooks.SOCKET_CONNECT_ADDRESS),
     UDP_SOCKET_SEND(UdpHooks.SOCKET_SEND),
     UDP_MULTICAST_SEND(UdpHooks.MULTICAST_SEND),
     UDP_CHANNEL_CONNECT(UdpHooks.CHANNEL_CONNECT),
     UDP_CHANNEL_SEND(UdpHooks.CHANNEL_SEND),
+    UDP_SOCKET_BIND(UdpHooks.SOCKET_BIND),
+    UDP_CHANNEL_BIND(UdpHooks.CHANNEL_BIND),
     PROCESS(ProcessHooks.START),
     JNDI_NAME(JndiHooks.NAME),
     JNDI_COMPOSITE_NAME(JndiHooks.COMPOSITE_NAME),
@@ -97,7 +102,8 @@ public enum Hook {
     /**
      * Whether the hook refuses every call that passes it, and so guards each route through it. The HTTP client's
      * hand-overs pass on the sender's test and caller, the secure directory stream's constructor notes its folder,
-     * and the proxy hooks check only calls made through a proxy; a route through them is guarded elsewhere.
+     * the bind hooks note this JVM's own ports, and the proxy hooks check only calls made through a proxy; a route
+     * through them is guarded elsewhere.
      *
      * @return false for those hooks
      */

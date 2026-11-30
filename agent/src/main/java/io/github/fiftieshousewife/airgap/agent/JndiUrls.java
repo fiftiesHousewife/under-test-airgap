@@ -24,6 +24,13 @@ final class JndiUrls {
         return Ascii.equalsIgnoringCase("dns", url.substring(0, Math.max(url.indexOf(':'), 0)));
     }
 
+    // Whether a URL reaches the machine itself: its host is, or with no host, LDAP, RMI and CORBA use the machine
+    // itself, DNS the system's servers.
+    static boolean isLocal(final String url) {
+        final String host = hostOf(authority(url));
+        return host.isEmpty() ? !isDns(url) : HostNames.isLocalName(host);
+    }
+
     // The authority, after any user name: "ldap://user@host:389/dc=example" gives "host:389"; none gives "".
     static String authority(final String url) {
         final String afterScheme = url.substring(url.indexOf(':') + 1);

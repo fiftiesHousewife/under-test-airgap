@@ -23,7 +23,8 @@ import net.bytebuddy.description.type.TypeDescription;
 // reverse lookups and packets to the machine itself, the program started and the libraries loaded don't exist, the
 // JNDI contexts have no provider to connect with, and the files written are in a folder that doesn't exist. A few
 // hooks can't be probed that way: ending the JVM (a missing hook would end it), the machine asking its own name and
-// the HTTP client's hand-overs (which don't refuse), SCTP (not every platform supports it), the foreign function API
+// the HTTP client's hand-overs and the binds (which don't refuse), SCTP (not every platform supports it), the foreign
+// function API
 // (probing it sets off the JDK's warning about native access) and the secure directory stream (not every system's
 // JDK hands one out). Those are proved by their methods being there to rewrite, in classes the other probes prove
 // rewritten, or, for SCTP, the foreign function API, the HTTP client and the secure directory stream, by the agent's

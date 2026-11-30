@@ -59,9 +59,9 @@ public final class NetworkGate {
         return address != null && Gate.refusal(Kind.HOST_LOOKUP, Target.ofReverseLookup(address)) != null;
     }
 
-    /** A TCP connection is being made, to the address given. */
+    /** A TCP connection, or a connection to a Unix socket, is being made, to the address given. */
     public static void tcp(final SocketAddress address) {
-        Gate.check(Kind.TCP, Target.ofAddress(address));
+        Gate.check(Kind.ofConnection(address), Target.ofAddress(address));
     }
 
     /**

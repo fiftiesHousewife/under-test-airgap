@@ -3,9 +3,12 @@ package io.github.fiftieshousewife.airgap.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.machine.OwnPorts;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -15,7 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-// In log mode nothing is refused, and every call is recorded in detail, calls to the machine itself included.
+// In log mode nothing is refused, and every call is recorded in detail, calls inside this JVM included.
 class LogModeTest {
 
     private static final Clock NOON = Clock.fixed(Instant.parse("2026-01-02T12:00:00Z"), ZoneOffset.UTC);
@@ -32,13 +35,22 @@ class LogModeTest {
         return new Decider(Settings.parse("mode=" + mode), recorded::add, NOON);
     }
 
+    // A port one of this JVM's sockets has been bound to.
+    @SuppressFBWarnings(value = "UNENCRYPTED_SERVER_SOCKET", justification = "Bound to loopback, and nothing connects")
+    private static int ownPort() throws IOException {
+        try (ServerSocket own = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            OwnPorts.noteBound(own);
+            return own.getLocalPort();
+        }
+    }
+
     private static Target loopback(final int port) {
         return Target.ofAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), port));
     }
 
     @Test
-    void recordsCallsToTheMachineItselfAsAlwaysAllowed() {
-        final Throwable refusal = decider("log").decide(Kind.TCP, loopback(7500), CallContext.NONE);
+    void recordsCallsInsideThisJvmAsAlwaysAllowed() throws IOException {
+        final Throwable refusal = decider("log").decide(Kind.TCP, loopback(ownPort()), CallContext.NONE);
 
         assertAll(
                 () -> assertThat(refusal).isNull(),
@@ -66,9 +78,9 @@ class LogModeTest {
     }
 
     @Test
-    void leavesTheMachineItselfAndTheDetailOutInOtherModes() {
+    void leavesThisJvmItselfAndTheDetailOutInOtherModes() throws IOException {
         final Decider reporting = decider("report");
-        reporting.decide(Kind.TCP, loopback(7500), CallContext.NONE);
+        reporting.decide(Kind.TCP, loopback(ownPort()), CallContext.NONE);
         reporting.decide(Kind.PROCESS, Target.ofCommand(Arrays.asList("psql", "-h", "x")), CallContext.NONE);
 
         assertAll(

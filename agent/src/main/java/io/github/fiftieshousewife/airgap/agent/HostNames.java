@@ -36,6 +36,11 @@ final class HostNames {
         return address.isLoopbackAddress() || address.isAnyLocalAddress();
     }
 
+    // Whether an address reaches the machine itself: loopback, the wildcard address, or one of its own.
+    static boolean isOnTheMachine(final InetAddress address) {
+        return isLocalAddress(address) || isThisMachines(address);
+    }
+
     // Whether an address is one of the machine's own network interfaces' addresses, such as the one RMI and JMX hand
     // out for objects in the same JVM. Asked of the operating system, which sends nothing on the network. Not used for
     // reverse lookups: the name of a network address comes from DNS, off the machine.

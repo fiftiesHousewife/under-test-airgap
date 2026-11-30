@@ -37,6 +37,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [In Spring applications, the report names the setting and profiles behind each call, and a production profile fails start-up](0024-in-spring-applications-the-report-names-the-setting-and-profiles-behind-each-call-and-a-production-profile-fails-start-up.md) | accepted (chosen in discussion) | Airgap maintainers |
 | [A log mode refuses nothing and reports every call in detail, calls to the machine itself included](0025-a-log-mode-refuses-nothing-and-reports-every-call-in-detail-calls-to-the-machine-itself-included.md) | proposed | Airgap maintainers |
 | [TIBCO Rendezvous is decided at its own transports, sends and listeners, since its daemon on the machine itself carries its traffic](0026-tibco-rendezvous-is-decided-at-its-own-transports-sends-and-listeners-since-its-daemon-on-the-machine-itself-carries-its-traffic.md) | proposed | Airgap maintainers |
+| [Connections to other programs on the machine are allowed and reported, and container engines' sockets are refused unless allowed](0027-connections-to-other-programs-on-the-machine-are-allowed-and-reported-and-container-engines-sockets-are-refused-unless-allowed.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

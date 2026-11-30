@@ -54,12 +54,14 @@ public final class Refusals {
         return kind == Kind.NATIVE_LIBRARY ? new UnsatisfiedLinkError(what) : forOther(kind, target, detail);
     }
 
-    // A lookup, or a TCP or UDP call; UDP to an address nobody looked up fails as the JDK's own refusal does.
+    // A lookup, a TCP or UDP call, or a Unix socket connection; UDP to an address nobody looked up fails as the JDK's
+    // own refusal does.
     private static Throwable forNetwork(final Kind kind, final Target target, final String what) {
         if (kind == Kind.UDP) {
             return target.isUnresolved() ? new SocketException(what) : new PortUnreachableException(what);
         }
-        return kind == Kind.TCP && !target.isUnresolved() ? new ConnectException(what) : new UnknownHostException(what);
+        return kind != Kind.HOST_LOOKUP && !target.isUnresolved() ? new ConnectException(what)
+                : new UnknownHostException(what);
     }
 
     // Calls on this machine: a file write, an exit, a program started, or a message to a Rendezvous daemon.

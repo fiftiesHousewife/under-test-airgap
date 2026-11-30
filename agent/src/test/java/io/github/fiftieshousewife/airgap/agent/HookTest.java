@@ -42,7 +42,15 @@ class HookTest {
     void namesEachKindAsTheReportDoes() {
         assertThat(Arrays.stream(Kind.values()).map(Kind::getReportName))
                 .containsExactly("host-lookup", "tcp", "udp", "process", "jndi", "native-library", "file-write",
-                        "exit", "tibco-rv");
+                        "exit", "tibco-rv", "unix-socket");
+    }
+
+    @Test
+    void knowsTheBindHooksOnlyNoteThePortAndApplyEverywhere() {
+        assertAll(
+                () -> assertThat(Hook.TCP_SERVER_BIND.refuses()).as("only notes the port").isFalse(),
+                () -> assertThat(Hook.UDP_CHANNEL_BIND.refuses()).as("only notes the port").isFalse(),
+                () -> assertThat(Hook.TCP_ASYNC_SERVER_BIND.appliesHere()).isTrue());
     }
 
     @Test

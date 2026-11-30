@@ -2,13 +2,16 @@ package io.github.fiftieshousewife.airgap.agent;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Stand-ins that may be reached: {@code host} (any port), {@code host:port}, {@code process:name} for a program (its
- * file name or full path), {@code native:name} for a native library (see {@link LibraryNames}), or
- * {@code tibrv:service} for a TIBCO Rendezvous service; programs, libraries and services exactly, or with {@code *}
- * wildcards. Names are compared without regard to case. The machine itself is always allowed, and isn't listed here.
+ * file name or full path), {@code native:name} for a native library (see {@link LibraryNames}),
+ * {@code tibrv:service} for a TIBCO Rendezvous service, or {@code unix:path} for a Unix socket, such as
+ * {@code unix:docker.sock} (its file name or full path); all but hosts exactly, or with {@code *} wildcards. Names
+ * are compared without regard to case. The machine itself is always allowed, and isn't listed here.
  * Nothing allows a test to end the JVM. File writes are allowed by folder, in the settings file's
  * {@code write_folders}, not here.
  */
@@ -17,6 +20,9 @@ public final class Allowlist {
     private static final String PROCESS = "process:";
     private static final String NATIVE = "native:";
     private static final String RENDEZVOUS = "tibrv:";
+    private static final String UNIX_SOCKET = "unix:";
+    private static final Set<Kind> SERVICES_AND_SOCKETS = Collections.unmodifiableSet(
+            EnumSet.of(Kind.TIBCO_RV, Kind.UNIX_SOCKET));
 
     private final List<String> entries;
 
@@ -60,15 +66,20 @@ public final class Allowlist {
         if (kind == Kind.NATIVE_LIBRARY) {
             return entry.startsWith(NATIVE) && LibraryNames.matches(entry.substring(NATIVE.length()), name);
         }
-        if (kind == Kind.TIBCO_RV) {
-            return isService(entry, name);
+        if (SERVICES_AND_SOCKETS.contains(kind)) {
+            return isServiceOrSocket(kind, entry, name);
         }
         return isHost(entry, name, target.getPort());
     }
 
-    private static boolean isService(final String entry, final String service) {
-        return entry.startsWith(RENDEZVOUS)
-                && LibraryNames.wildcardMatch(entry.substring(RENDEZVOUS.length()), service);
+    // A Rendezvous service, matched by its name, or a Unix socket, by its file name or path.
+    private static boolean isServiceOrSocket(final Kind kind, final String entry, final String name) {
+        final String prefix = kind == Kind.TIBCO_RV ? RENDEZVOUS : UNIX_SOCKET;
+        if (!entry.startsWith(prefix)) {
+            return false;
+        }
+        final String allowed = entry.substring(prefix.length());
+        return kind == Kind.TIBCO_RV ? LibraryNames.wildcardMatch(allowed, name) : isPath(allowed, name);
     }
 
     private static String fileName(final String path) {
@@ -80,9 +91,12 @@ public final class Allowlist {
             return false;
         }
         final String allowed = entry.substring(PROCESS.length());
-        final String file = fileName(program);
-        return LibraryNames.wildcardMatch(allowed, file) || LibraryNames.wildcardMatch(allowed + ".exe", file)
-                || LibraryNames.wildcardMatch(allowed, program);
+        return isPath(allowed, program) || LibraryNames.wildcardMatch(allowed + ".exe", fileName(program));
+    }
+
+    // Whether an entry names a file, by its file name or its full path.
+    private static boolean isPath(final String allowed, final String path) {
+        return LibraryNames.wildcardMatch(allowed, fileName(path)) || LibraryNames.wildcardMatch(allowed, path);
     }
 
     // An entry with one colon names a host and port; with none, or with several (an IPv6 address), only a host.
@@ -98,7 +112,8 @@ public final class Allowlist {
     }
 
     private static boolean isHostEntry(final String entry) {
-        return !entry.startsWith(PROCESS) && !entry.startsWith(NATIVE) && !entry.startsWith(RENDEZVOUS);
+        return !entry.startsWith(PROCESS) && !entry.startsWith(NATIVE) && !entry.startsWith(RENDEZVOUS)
+                && !entry.startsWith(UNIX_SOCKET);
     }
 
     // A call with no port, such as a lookup, matches any port.
