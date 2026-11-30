@@ -35,6 +35,7 @@ public final class ProcessStarter implements Starter {
     private final int settleSeconds;
     private final File log;
 
+    // Stopped by Ctrl-C, a cancelled build or an error, the start is stopped too, never left running.
     @Override
     @SuppressFBWarnings(value = "COMMAND_INJECTION",
             justification = "The build's own start task's command, which the build would run itself")
@@ -42,6 +43,25 @@ public final class ProcessStarter implements Starter {
         final ProcessBuilder builder = new ProcessBuilder(command).directory(directory).redirectErrorStream(true);
         builder.environment().putAll(environment == null ? Collections.<String, String>emptyMap() : environment);
         final Process process = builder.start();
+        final Thread stopper = new Thread(process::destroyForcibly, "airgap-local-start-stop");
+        Runtime.getRuntime().addShutdownHook(stopper);
+        try {
+            return watch(process);
+        } finally {
+            process.destroyForcibly();
+            removeHook(stopper);
+        }
+    }
+
+    private static void removeHook(final Thread stopper) {
+        try {
+            Runtime.getRuntime().removeShutdownHook(stopper);
+        } catch (IllegalStateException shuttingDown) {
+            // The JVM is already stopping, and the hook stops the start.
+        }
+    }
+
+    private StartResult watch(final Process process) throws IOException, InterruptedException {
         final List<String> output = Collections.synchronizedList(new ArrayList<>());
         final CountDownLatch ready = new CountDownLatch(1);
         final Thread reader = new Thread(() -> read(process, output, ready), "airgap-local-start-output");

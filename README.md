@@ -196,7 +196,7 @@ version or random id in its name, need an entry:
 | Netty's native transports and DNS resolver | nothing: Netty carries on without them | `native:netty_*` if you want them |
 
 Writes outside the project are reported but go ahead, unless the file says `file_writes: refuse`. Inside the project
-means the build's root folder, the temporary folder and any folders the file lists:
+means the build's root folder, the temporary folder, the report's folder and any folders the file lists:
 
 ```yaml
 file_writes: refuse
@@ -270,11 +270,11 @@ Settings follow `=` after the agent's jar on the command line, separated by `;`:
 
 | Setting | What it does |
 |---|---|
-| `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there, or else the nearest one in a folder above, up to `root`): its `mode` and `allow` list. Settings on the command line win over the file's, and `allow` adds to it |
+| `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there, or else the nearest one in a folder above, up to `root`): its `mode`, `allow` list and other settings. Settings on the command line win over the file's, and `allow` adds to it |
 | `mode=refuse` | Refuse and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, never production. `off` does nothing |
 | `report=build/airgap/calls.jsonl` | Where the report is written (the default shown) |
 | `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name`, `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say) or `unix:path` (a Unix socket, by its file name or path: `unix:docker.sock`) or `file:path` (a file to read that isn't in source control, by its name or path). `localhost` is always allowed |
-| `run=test` | The kind of JVM, for the report: `test`, `application` or `build` |
+| `run=test` | The kind of JVM, for the report: `test`, `application`, `build`, or `local-start` for the local-start loop's starts, for which the baseline doesn't count |
 | `project=com.example.` | Package prefixes of your own code, so the report names the line of your code that made each call |
 | `root=/path/to/build` | The build's root folder, where writes go ahead unreported (the folder the JVM starts in, by default; the plugin sets it) |
 
@@ -315,7 +315,8 @@ baseline is complete, for what the tests exercise, when a run adds nothing.
 
 Why not one run in `report` mode, which lets everything through? On your machine that run would reach whatever the
 old code names, production included: the very thing the agent is for. Building the baseline round by round in
-`refuse` mode lets through only calls a person has looked at. Where the network is already closed, as on a CI runner
+`refuse` mode lets through, in each round, only the calls the round before named for a person to look through: look
+before running again, since the next round lets them reach their targets. Where the network is already closed, as on a CI runner
 that can't reach production, one `report` run does build the whole baseline.
 
 **How.** Every guarded run writes `calls-baseline.json` beside its report: each kind and target once, with your home
@@ -323,13 +324,17 @@ folder as `~` and the project's root as `$ROOT`, so it reads the same on every m
 
 - **Gradle:** `./gradlew test -Pairgap.baseline=update` runs the tests, then adds every new call to
   `testing/airgap-baseline.json` at the build's root, starting it if there is none, and names each call it added.
-  Look through them; run again until it says the baseline lists every call; then commit the file.
+  Look through them; run again until it says the baseline lists every call; then commit the file. Calls the
+  settings or a test's own allowance let through aren't added, and ending the JVM and writing outside the project
+  never are.
   `./gradlew airgapBaseline` does the adding on its own, from the last runs.
 - **Maven:** `mvn verify -Dairgap.baseline=update` does the same as the build ends.
 - **Every run**, with a baseline, ends by naming the calls it doesn't list, so a new call is plain in the build's
   output before anyone opens a report.
 
-One baseline at the build's root serves every module; a module can have its own, which the update leaves alone.
+One baseline at the build's root serves every module; a module can have its own, which the agent reads in place of the
+root's, while the update adds only to the root's. The local-start loop ignores the baseline: it stands in for every
+system a start reaches.
 
 ### Making the application start on its own
 
@@ -339,8 +344,10 @@ needs. `./gradlew airgapLocalStart`, or with Maven
 every time:
 
 1. It starts the application, as `bootRun` would, or with Maven its main class (the one annotated
-   `@SpringBootApplication`, or name it with `-Dairgap.mainClass=...`), with the agent refusing, and the `local`
-   profile active.
+   `@SpringBootApplication`, or name it with `-Dairgap.mainClass=...`; `-Dairgap.java=...` names the `java` to run
+   it with), with the agent refusing, and the `local` profile active. In a build of several modules, run it for the
+   application's: `./gradlew :app:airgapLocalStart`, or `mvn -pl app ...`. It needs the agent on the start task, so
+   it fails if `guardJavaExec = false`.
 2. For each system the start reached, it writes a stand-in setting into that profile, in
    `build/airgap/local-start/application-local.properties` (`target/` with Maven), and starts again.
 3. It finishes when a start becomes ready, and stays so for a while, with nothing refused. Otherwise it stops and
@@ -391,8 +398,8 @@ Two lines from the first run of an old order service's tests. Each line is one c
 ([the report's schema](schema/airgap-report.schema.json)); the stacks are shortened here.
 
 ```json
-{"kind":"host-lookup","target":"db.orders.example.com","outcome":"refused","run":{"kind":"test","java_version":"17.0.12"},"test":"com.example.orders.OrderServiceTest.placesAnOrder","caller":"com.example.orders.OrderRepository.connect(OrderRepository.java:41)","stack":["java.base/java.net.InetAddress.getByName(InetAddress.java:1301)","com.example.orders.OrderRepository.connect(OrderRepository.java:41)"]}
-{"kind":"process","target":"sendmail","outcome":"refused","run":{"kind":"test","java_version":"17.0.12"},"test":"com.example.orders.NightlyReportJobTest.runsTheJob","caller":"com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)","stack":["java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)","com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)"]}
+{"kind":"host-lookup","target":"db.orders.example.com","outcome":"refused","run":{"kind":"test","java_version":"17.0.12"},"thread":"main","test":"com.example.orders.OrderServiceTest.placesAnOrder","caller":"com.example.orders.OrderRepository.connect(OrderRepository.java:41)","stack":["java.base/java.net.InetAddress.getByName(InetAddress.java:1301)","com.example.orders.OrderRepository.connect(OrderRepository.java:41)"]}
+{"kind":"process","target":"sendmail","outcome":"refused","run":{"kind":"test","java_version":"17.0.12"},"thread":"main","test":"com.example.orders.NightlyReportJobTest.runsTheJob","caller":"com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)","stack":["java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)","com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)"]}
 ```
 
 Each line names the test that was running, its tags and the thread, and the line of the service's code that made the

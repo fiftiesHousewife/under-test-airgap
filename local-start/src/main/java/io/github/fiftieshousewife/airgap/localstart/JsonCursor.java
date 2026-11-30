@@ -32,11 +32,19 @@ final class JsonCursor {
         return out.toString();
     }
 
+    private char unicode() {
+        final String digits = text.substring(Math.min(at, text.length()), Math.min(at + UNICODE_DIGITS, text.length()));
+        at += UNICODE_DIGITS;
+        if (digits.length() < UNICODE_DIGITS || !digits.chars().allMatch(digit -> Character.digit(digit, HEX) >= 0)) {
+            throw wrong("a \\u escape needs four hex digits");
+        }
+        return (char) Integer.parseInt(digits, HEX);
+    }
+
     private char escape() {
         final char c = next();
         if (c == 'u') {
-            at += UNICODE_DIGITS;
-            return (char) Integer.parseInt(text.substring(at - UNICODE_DIGITS, at), HEX);
+            return unicode();
         }
         final int which = ESCAPED.indexOf(c);
         if (which < 0) {

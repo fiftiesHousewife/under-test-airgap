@@ -25,6 +25,9 @@ import java.util.TreeSet;
 final class Baseline {
 
     static final Path FILE = Paths.get("testing", "airgap-baseline.json");
+    static final String LOCAL_START = "local-start";
+    private static final Set<String> NEVER_LISTED = new HashSet<>(Arrays.asList(Kind.EXIT.getReportName(),
+            Kind.FILE_WRITE.getReportName()));
     private static final String ROOT = "$ROOT";
     private static final String HOME = "~";
 
@@ -37,6 +40,13 @@ final class Baseline {
         this.entries = Collections.unmodifiableSet(entries);
         this.roots = Arrays.asList(new File(root).getAbsolutePath(), real(root));
         this.home = System.getProperty("user.home", "/no-home");
+    }
+
+    // run: the kind of JVM
+    // Returns the project's baseline, or, for a start by the local-start loop, one that lists nothing: the loop stands
+    // in for every system a start reaches, so a call the baseline lets go ahead would reach the real one unnoticed
+    static Baseline forRun(final String run, final String root) {
+        return LOCAL_START.equals(run) ? new Baseline(Collections.<String>emptySet(), root) : find(root);
     }
 
     // Returns the project's baseline: the nearest above the folder the JVM started in, as the settings file is found,
@@ -73,7 +83,8 @@ final class Baseline {
     // Whether the baseline lists a call: its kind and its target, grouped and written for every machine
     boolean contains(final Kind kind, final Target target) {
         final String name = kind.getReportName();
-        return !entries.isEmpty() && entries.contains(name + '\u0000' + portable(name, target.text()));
+        return !entries.isEmpty() && mayBeListed(name)
+                && entries.contains(name + '\u0000' + portable(name, target.text()));
     }
 
     // Returns the baseline file a report's run writes: calls-baseline.json beside calls.jsonl
@@ -87,12 +98,27 @@ final class Baseline {
         for (final String line : report.split("\n")) {
             final Map<String, String> fields = JsonFields.of(line);
             final String kind = fields.get("kind");
-            if (kind != null && fields.containsKey("target") && fields.containsKey("outcome")) {
+            if (belongs(fields)) {
                 lines.add(new Json().field("kind", kind).field("target", portable(kind, fields.get("target")))
                         .toString());
             }
         }
         return "{\"baseline\":[\n" + String.join(",\n", lines) + "\n]}\n";
+    }
+
+    // A call belongs in the baseline unless something else allowed it (the settings, a test's own allowance, the
+    // machine itself), or it is one nothing may allow: ending the JVM, writing outside the project
+    private static boolean belongs(final Map<String, String> fields) {
+        final boolean aCall = fields.containsKey("target") && fields.containsKey("outcome");
+        return aCall && mayBeListed(fields.get("kind")) && notAllowedOtherwise(fields.get("allowed_by"));
+    }
+
+    private static boolean notAllowedOtherwise(final String allowedBy) {
+        return allowedBy == null || "baseline".equals(allowedBy);
+    }
+
+    private static boolean mayBeListed(final String kind) {
+        return kind != null && !NEVER_LISTED.contains(kind);
     }
 
     // The target as the summary groups it, with the build's root as $ROOT and the home folder as ~

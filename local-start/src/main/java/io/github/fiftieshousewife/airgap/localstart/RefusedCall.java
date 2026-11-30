@@ -39,10 +39,19 @@ public final class RefusedCall {
         final Map<String, RefusedCall> calls = new TreeMap<>();
         if (report.isFile()) {
             for (final String line : Files.readAllLines(report.toPath(), StandardCharsets.UTF_8)) {
-                add(calls, JsonText.parse(line));
+                add(calls, parsed(line));
             }
         }
         return new ArrayList<>(calls.values());
+    }
+
+    // A line cut off when a start was stopped part-way through writing it is no call.
+    private static Object parsed(final String line) {
+        try {
+            return JsonText.parse(line);
+        } catch (IllegalArgumentException cutOff) {
+            return null;
+        }
     }
 
     private static void add(final Map<String, RefusedCall> calls, final Object line) {

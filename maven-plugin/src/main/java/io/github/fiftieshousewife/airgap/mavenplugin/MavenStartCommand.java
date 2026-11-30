@@ -26,7 +26,7 @@ final class MavenStartCommand {
         command.add(java);
         command.add("-Xbootclasspath/a:" + jar);
         command.add("-javaagent:" + jar + "=report=" + report.getAbsolutePath() + ";root=" + root.getAbsolutePath()
-                + ";run=application;mode=refuse");
+                + ";run=local-start;mode=refuse");
         command.add("-cp");
         command.add(String.join(File.pathSeparator, classPath));
         command.add(mainClass);

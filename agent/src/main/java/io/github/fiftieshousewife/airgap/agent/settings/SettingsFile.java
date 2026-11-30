@@ -18,8 +18,8 @@ import java.util.function.BiConsumer;
  * reason it's allowed; the project's own {@code packages}, so the report names the project's line that made each call
  * however the agent is started; the folders outside the project its tests may write in ({@code write_folders}), each
  * with its reason; and whether writes elsewhere ({@code file_writes}) and native libraries ({@code native_libraries})
- * are refused or only reported, as they are by default. {@code production_profiles} is
- * checked, and kept for the hooks that will use it.
+ * are refused or only reported, as they are by default; and {@code production_profiles}, the Spring profiles that
+ * fail start-up.
  */
 public final class SettingsFile {
 

@@ -9,7 +9,7 @@
   "properties": {
     "kind": {
       "enum": ["host-lookup", "tcp", "udp", "database", "http", "jndi", "mail", "process", "native-library", "exit", "file-write", "file-read", "tibco-rv", "unix-socket"],
-      "description": "What kind of risky call it was. database, http and mail are recognised from higher-level calls and describe the call better than tcp alone. tibco-rv is a TIBCO Rendezvous transport being made, a message sent or a listener made: Rendezvous sends through a daemon on the machine itself, so the network hooks see only loopback. file-read is reading a file a fresh checkout wouldn't have, such as one git doesn't track or one in the home folder, by its path. unix-socket is a connection to a Unix domain socket, by its path: another program on the machine, or a container engine such as Docker."
+      "description": "What kind of risky call it was. tibco-rv is a TIBCO Rendezvous transport being made, a message sent or a listener made: Rendezvous sends through a daemon on the machine itself, so the network hooks see only loopback. file-read is reading a file a fresh checkout wouldn't have, such as one git doesn't track or one in the home folder, by its path. unix-socket is a connection to a Unix domain socket, by its path: another program on the machine, or a container engine such as Docker."
     },
     "target": {
       "type": "string",
@@ -18,11 +18,11 @@
     },
     "outcome": {
       "enum": ["refused", "allowed", "reported"],
-      "description": "refused: stopped, with the exception an unplugged machine would throw. allowed: on the allowlist, and went ahead. reported: the agent was in report or log mode, so the call went ahead and was only recorded."
+      "description": "refused: stopped, with the exception an unplugged machine would throw. allowed: on the allowlist, and went ahead. reported: the call went ahead and was only recorded, because the agent was in report or log mode, or because the call is one that is only reported unless the settings refuse it (file writes, native libraries)."
     },
     "allowed_by": {
       "enum": ["always", "settings", "test", "baseline", "this-machine"],
-      "description": "For an allowed call, what allowed it: always (this JVM itself, such as a test's own embedded server, recorded only in log mode, or the package repository in the build), the project's settings file, the test's own allowance, the project's baseline (testing/airgap-baseline.json: a call the project was already known to make, reported so it stays in view), or this-machine (another program on the machine, such as a database in a container, a tunnel or a local proxy: allowed, but recorded, since it may pass the call on to another machine)."
+      "description": "For an allowed call, what allowed it: always (this JVM itself, such as a test's own embedded server, recorded only in log mode), the project's settings file, the test's own allowance, the project's baseline (testing/airgap-baseline.json: a call the project was already known to make, reported so it stays in view), or this-machine (another program on the machine, such as a database in a container, a tunnel or a local proxy: allowed, but recorded, since it may pass the call on to another machine)."
     },
     "proxy": {
       "type": "string",
@@ -47,7 +47,7 @@
       "required": ["kind", "java_version"],
       "additionalProperties": false,
       "properties": {
-        "kind": {"enum": ["test", "application", "build"]},
+        "kind": {"enum": ["test", "application", "build", "local-start"]},
         "java_version": {"type": "string"}
       },
       "description": "Which JVM made the call."

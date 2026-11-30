@@ -42,6 +42,14 @@ final class JndiUrls {
         return authority.substring(authority.lastIndexOf('@') + 1);
     }
 
+    // Returns the URL without a user name and password in its authority, so the report never holds a password
+    static String withoutUserInfo(final String url) {
+        final int start = url.indexOf("//");
+        final int end = start < 0 ? -1 : indexOfAny(url, start + 2, "/?#");
+        final int at = start < 0 ? -1 : url.lastIndexOf('@', end - 1);
+        return at > start ? url.substring(0, start + 2) + url.substring(at + 1) : url;
+    }
+
     static String hostOf(final String authority) {
         if (authority.startsWith("[")) {
             final int close = authority.indexOf(']');

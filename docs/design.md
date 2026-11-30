@@ -31,8 +31,8 @@ there itself makes HotSpot 17 and later print a class-data sharing warning in ev
 
 - **Allowed** (on the allowlist): the call goes ahead, and is recorded.
 - **Otherwise:** the call is refused with the exception an unplugged machine would give, and recorded with the test
-  that was running and the code that made the call. For Spring applications, the setting that supplied the address
-  is planned (see [Spring applications](#spring-applications)).
+  that was running and the code that made the call. For Spring applications, it names the setting that supplied the
+  address (see [Spring applications](#spring-applications)).
 
 This document marks what isn't built yet as **planned**; everything else is in the agent today.
 
@@ -232,7 +232,7 @@ without a network. A refused call never returns made-up success: a pretend answe
 tests that record what the code does today. See
 [Refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md).
 
-Three modes, chosen per run:
+Four modes, chosen per run:
 
 | Mode | Refuses | Reports | Used for |
 |---|---|---|---|
@@ -243,7 +243,7 @@ Three modes, chosen per run:
 
 ## The allowlist
 
-What may go ahead, from three places:
+What may go ahead, from four places:
 
 1. **Always:** the JVM itself, and other programs on the machine (reported), but not a container engine's socket.
 2. **The project's settings,** in `testing/airgap.yaml` ([schema](../schema/airgap-settings.schema.json)): the
@@ -287,7 +287,8 @@ lists in square brackets, and lists of `- ` items, each text or keys with text. 
 or text over several lines, stops the run with the line it's on, rather than being read as something it isn't. It
 checks the file by the schema's rules itself, and its tests hold those checks to agree with the schema, file by file.
 A file that's named but missing, isn't YAML it can read, or breaks the schema's rules stops the JVM at start, saying
-what's wrong. `production_profiles` is checked, but nothing uses it until the hooks that need it are built.
+what's wrong. `production_profiles` names the Spring profiles that fail start-up (see
+[Spring applications](#spring-applications)).
 
 `packages` lists the project's own package prefixes, so the report names the project's line that made each call
 however the agent is started; the run's `project` setting, and the Gradle plugin's `packages`, add to them. Without
@@ -304,13 +305,12 @@ folder to the agent (its `root` setting); started any other way, the root is the
 JSON object per line, per call, checked against
 [schema/airgap-report.schema.json](../schema/airgap-report.schema.json). Each line says:
 
-- **what:** its kind (`host-lookup`, `tcp`, `udp`, `jndi`, `process`, `native-library`, `file-write`, `exit`,
-  `tibco-rv`;
-  `database`, `http` and `mail` are planned) and its target (host and port, URL, command, library or file);
+- **what:** its kind (`host-lookup`, `tcp`, `udp`, `jndi`, `process`, `native-library`, `file-write`, `file-read`,
+  `unix-socket`, `exit`, `tibco-rv`; `database`, `http` and `mail` are planned) and its target (host and port, URL, command, library or file);
 - **what happened:** `refused`, `allowed` or `reported`;
 - **who:** the test that was running, and the first frame of the project's own code that made the call, with a
   trimmed stack;
-- **where the address came from,** for Spring applications (planned): the setting's name and the file and line it
+- **where the address came from,** for Spring applications: the setting's name and the file and line it
   was read from;
 - **which JVM:** the kind of run (test, application start, build) and its Java version;
 - **in the `log` mode:** the time, the thread, the whole stack, and the target's detail (a program's whole command,
@@ -467,8 +467,8 @@ that impossible to miss (see
   Each must give the same results as without the agent, or fail only on a call the agent should refuse. These runs
   found that Mockito needs test JVMs to attach to themselves, and that unpacked native libraries need grouping and
   `*` entries.
-- **On old code (planned):** example old services (Spring with Gradle, Spring with Maven, plain Java), run end to end, whose
-  reports must match saved, approved reports.
+- **On old code:** example old services in `examples/` (Spring with Gradle, Spring with Maven, plain Java), run end
+  to end, whose report summaries must match saved, approved ones.
 - **Mutation testing at a high bar:** PIT must kill at least 90% of the bugs it plants in the code that decides,
   refuses and reports calls, since a bug there means a call gets through.
 
@@ -487,7 +487,7 @@ that impossible to miss (see
   ahead, so a tunnel to a production database still reaches it, with a report line. A port is the JVM's own once any
   of its sockets has been bound to it, even after that socket closes, so a relay later listening on that same port
   isn't reported. Unix sockets reached through native code (junixsocket, JNA, Netty's native transports) aren't seen
-  by the hooks, though loading that native code is refused unless allowed.
+  by the hooks, though loading that native code is reported, and refused with `native_libraries: refuse`.
 - **Programs other than Java** are refused at the point of starting, but if a start is allowed, the program runs
   unguarded.
 - **Reads** are judged when a file is opened, not when it's looked at: `File.exists` and its kind still answer

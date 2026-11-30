@@ -75,7 +75,9 @@ final class SampleBuild {
     private static String plainBuildScript(final String repo) {
         return "plugins { id 'java' }\n"
                 + "repositories { maven { url '" + repo + "' } }\n"
-                + "dependencies { testImplementation files(" + junitJars() + ") }\n";
+                + "dependencies { testImplementation files(" + junitJars() + ") }\n"
+                // Set after the init script has added the agent, as many builds do: it must not drop it.
+                + "test { jvmArgs = ['-Xmx256m'] }\n";
     }
 
     static String junitJars() {

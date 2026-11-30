@@ -51,10 +51,12 @@ allprojects {
             report.delete()
         }
         // The build's root folder is the project's, for file writes. A test JVM may attach agents to itself, as Mockito's inline mock maker does; otherwise, on JDK 9 and later,
-        // Byte Buddy starts a second java program to attach from outside, which the agent refuses.
-        test.jvmArgs("-Xbootclasspath/a:${agentJar.absolutePath}",
-                "-javaagent:${agentJar.absolutePath}=report=${report.absolutePath};root=${test.project.rootDir.absolutePath}${mode}",
-                "-Djdk.attach.allowAttachSelf=true")
+        // Byte Buddy starts a second java program to attach from outside, which the agent refuses. The arguments come
+        // from a provider, not jvmArgs, so a build that sets its own jvmArgs later can't drop them.
+        def agentArguments = ["-Xbootclasspath/a:${agentJar.absolutePath}".toString(),
+                "-javaagent:${agentJar.absolutePath}=report=${report.absolutePath};root=${test.project.rootDir.absolutePath}${mode}".toString(),
+                "-Djdk.attach.allowAttachSelf=true"]
+        test.jvmArgumentProviders.add({ agentArguments } as CommandLineArgumentProvider)
         test.outputs.upToDateWhen { false }
         test.doLast {
             if (report.isFile()) {

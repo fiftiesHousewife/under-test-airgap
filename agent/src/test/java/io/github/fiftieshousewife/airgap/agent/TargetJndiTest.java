@@ -28,6 +28,18 @@ class TargetJndiTest {
     }
 
     @Test
+    void leavesAUserNameAndPasswordOutOfTheReport() {
+        assertAll(
+                () -> assertThat(Target.ofJndi("ldap://admin:secret@ldap.example.invalid:389/o=x").text())
+                        .isEqualTo("ldap://ldap.example.invalid:389/o=x"),
+                () -> assertThat(Target.ofJndi("ldap://admin:secret@ldap.example.invalid:389/o=x").getName())
+                        .isEqualTo("ldap.example.invalid"),
+                () -> assertThat(Target.ofJndi("ldap://ldap.example.invalid/cn=a@b").text())
+                        .isEqualTo("ldap://ldap.example.invalid/cn=a@b"),
+                () -> assertThat(Target.ofJndi("dns:/example.com").text()).isEqualTo("dns:/example.com"));
+    }
+
+    @Test
     void namesAJndiCallByItsUrlAndJudgesItByItsHost() {
         final Target ldap = Target.ofJndi("ldap://ldap.example.invalid:389/dc=example,dc=com");
         final Target rmi = Target.ofJndi("rmi://[2001:db8::1]:1099/orders");

@@ -27,6 +27,8 @@ public final class LocalStartSettings {
 
     public static final String FILE = "testing/airgap-local-start.json";
 
+    private static final List<String> KEYS = Arrays.asList("task", "arguments", "ready_log", "time_limit", "settle",
+            "max_starts", "systems", "external_systems_list", "approach_values");
     private static final int DEFAULT_TIME_LIMIT = 180;
     private static final int DEFAULT_SETTLE = 15;
     private static final int DEFAULT_MAX_STARTS = 30;
@@ -77,10 +79,11 @@ public final class LocalStartSettings {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "A file the project's own settings name")
     public static LocalStartSettings parse(final String text, final File root) throws IOException {
         final Object read = JsonText.parse(text);
-        final Map<?, ?> settings = read instanceof Map ? (Map<?, ?>) read : Collections.emptyMap();
+        final Map<?, ?> settings = Values.object(read, "the settings");
+        Values.onlyKnown(settings, KEYS, "the settings");
         final List<ExternalSystem> systems = new ArrayList<>();
         for (final Object entry : Values.list(settings, "systems")) {
-            systems.add(ExternalSystem.of((Map<?, ?>) entry));
+            systems.add(ExternalSystem.of(Values.object(entry, "each of systems")));
         }
         final String list = Values.text(settings, "external_systems_list", null);
         if (list != null) {

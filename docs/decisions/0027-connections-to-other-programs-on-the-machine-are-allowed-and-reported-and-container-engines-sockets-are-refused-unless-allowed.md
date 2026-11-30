@@ -56,7 +56,7 @@ refused because what it does reaches the network, not the machine.
 * A port stays the JVM's own once noted, even after its socket closes: a relay later listening on that port isn't
   reported. Ports aren't told apart by TCP and UDP.
 * Unix sockets reached through native code (junixsocket, JNA, Netty's native transports) aren't seen, though loading
-  that native code is refused unless allowed.
+  that native code is reported, and refused with `native_libraries: refuse` (see [Native libraries are reported, and refused only when the settings say so](0029-native-libraries-are-reported-and-refused-only-when-the-settings-say-so.md)).
 * A tunnel to production still works, with a report line. Refusing these is left to a later setting.
 
 ## More Information

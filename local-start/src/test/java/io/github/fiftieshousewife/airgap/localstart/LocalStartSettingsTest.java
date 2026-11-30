@@ -1,0 +1,44 @@
+package io.github.fiftieshousewife.airgap.localstart;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.File;
+import java.io.IOException;
+import org.junit.jupiter.api.Test;
+
+// The settings' defaults are the schema's; a key nobody reads, a value of the wrong type or a system that isn't an
+// object stops the loop naming it, rather than being quietly replaced by a default.
+class LocalStartSettingsTest {
+
+    private static final File ROOT = new File(".");
+
+    @Test
+    void takesTheSchemasDefaults() throws IOException {
+        final LocalStartSettings settings = LocalStartSettings.parse("{}", ROOT);
+
+        assertAll(
+                () -> assertThat(settings.getTimeLimitSeconds()).isEqualTo(180),
+                () -> assertThat(settings.getSettleSeconds()).isEqualTo(15),
+                () -> assertThat(settings.getMaxStarts()).isEqualTo(30),
+                () -> assertThat(settings.getReadyLog().matcher("Started Orders in 2.5 seconds").find()).isTrue(),
+                () -> assertThat(settings.getSystems()).isEmpty());
+    }
+
+    @Test
+    void stopsOnAMistakeNamingIt() {
+        assertAll(
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"ready-log\": \"x\"}", ROOT))
+                        .hasMessageContaining("has no setting ready-log"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"time_limit\": \"60\"}", ROOT))
+                        .hasMessageContaining("time_limit should be a number"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"systems\": [1]}", ROOT))
+                        .hasMessageContaining("each of systems should be an object"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse(
+                        "{\"systems\": [{\"id\": \"a\", \"adresses\": []}]}", ROOT))
+                        .hasMessageContaining("a system has no setting adresses"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("[]", ROOT))
+                        .hasMessageContaining("the settings should be an object"));
+    }
+}

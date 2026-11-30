@@ -63,7 +63,7 @@ public final class AirgapPlugin implements Plugin<Project> {
             alwaysRuns(reports, "Names the airgap reports of the guarded tasks that ran, and new calls.");
             reports.doLast(new AnnounceReports(project.getLayout().getBuildDirectory().dir("airgap"), baseline));
         });
-        if (project.equals(project.getRootProject())) {
+        if (AddToBaseline.keptBy(project)) {
             final ConfigurableFileCollection reports = project.files();
             for (final Project each : project.getAllprojects()) {
                 reports.from(each.getLayout().getBuildDirectory().dir("airgap"));
@@ -132,7 +132,7 @@ public final class AirgapPlugin implements Plugin<Project> {
             task.doFirst(new ClearReport(report));
             task.finalizedBy(REPORTS_TASK);
             if ("update".equals(project.findProperty("airgap.baseline"))) {
-                task.finalizedBy(":" + BASELINE_TASK);
+                task.finalizedBy(AddToBaseline.pathFor(project));
             }
             options.getJvmArgumentProviders().add(AgentArguments.builder()
                     .agent(agent)

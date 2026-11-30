@@ -41,7 +41,7 @@ public final class Decider {
         this.report = report;
         this.lines = new CallLines(settings, new Callers(settings.getProject()), clock);
         this.folders = ProjectFolders.of(settings.getProjectFolders());
-        this.baseline = Baseline.find(settings.getProjectFolders().get(0));
+        this.baseline = Baseline.forRun(settings.getRun(), settings.getProjectFolders().get(0));
     }
 
     /**

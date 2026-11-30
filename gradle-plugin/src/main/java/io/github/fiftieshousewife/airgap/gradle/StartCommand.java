@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 // doesn't run with the agent can't be used: its starts would report nothing, and look clean.
 final class StartCommand {
 
-    private static final Pattern MODE = Pattern.compile("(?<=[=;])mode=[^;]*;?");
+    private static final Pattern MODE_AND_RUN = Pattern.compile("(?<=[=;])(mode|run)=[^;]*;?");
 
     private StartCommand() {
     }
@@ -34,7 +34,8 @@ final class StartCommand {
     }
 
     private static String refusing(final String agent) {
-        final String withoutMode = MODE.matcher(agent).replaceAll("");
-        return (withoutMode.endsWith(";") ? withoutMode : withoutMode + ";") + "mode=refuse";
+        final String withoutModeAndRun = MODE_AND_RUN.matcher(agent).replaceAll("");
+        return (withoutModeAndRun.endsWith(";") ? withoutModeAndRun : withoutModeAndRun + ";")
+                + "run=local-start;mode=refuse";
     }
 }

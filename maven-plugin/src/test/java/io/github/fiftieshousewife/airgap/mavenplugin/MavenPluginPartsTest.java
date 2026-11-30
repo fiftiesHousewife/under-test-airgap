@@ -45,7 +45,7 @@ class MavenPluginPartsTest {
 
         assertAll(
                 () -> assertThat(command.get(2)).startsWith("-javaagent:" + new File("agent.jar").getAbsolutePath())
-                        .endsWith(";run=application;mode=refuse"),
+                        .endsWith(";run=local-start;mode=refuse"),
                 () -> assertThat(command.subList(3, 7)).containsExactly("-cp", "a" + File.pathSeparator + "b",
                         "example.Orders", "--spring.profiles.active=local"),
                 () -> assertThat(command.get(7)).startsWith("--spring.config.additional-location=file:"));

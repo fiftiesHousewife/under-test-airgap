@@ -60,6 +60,36 @@ class BaselineTest {
     }
 
     @Test
+    void leavesOutCallsSomethingElseAllowedAndNeverListsAnExitOrAWrite(@TempDir final Path root) throws IOException {
+        final Baseline written = new Baseline(Collections.<String>emptySet(), root.toString());
+        final String report = "{\"kind\":\"tcp\",\"target\":\"wiremock.test:8089\",\"outcome\":\"allowed\","
+                + "\"allowed_by\":\"test\"}\n"
+                + "{\"kind\":\"tcp\",\"target\":\"db.example.invalid:5432\",\"outcome\":\"allowed\","
+                + "\"allowed_by\":\"baseline\"}\n"
+                + "{\"kind\":\"exit\",\"target\":\"exit(1)\",\"outcome\":\"refused\"}\n";
+        Files.createDirectories(root.resolve("testing"));
+        Files.write(root.resolve(Baseline.FILE), "{\"baseline\":[\n{\"kind\":\"exit\",\"target\":\"exit(1)\"}\n]}\n"
+                .getBytes(StandardCharsets.UTF_8));
+
+        assertAll(
+                () -> assertThat(written.of(report)).isEqualTo("{\"baseline\":[\n"
+                        + "{\"kind\":\"tcp\",\"target\":\"db.example.invalid:5432\"}\n]}\n"),
+                () -> assertThat(Baseline.find(root.toString()).contains(Kind.EXIT, Target.ofExit("exit", 1)))
+                        .isFalse());
+    }
+
+    @Test
+    void countsForNothingInAStartByTheLocalStartLoopSoTheCallIsRefused(@TempDir final Path root) throws IOException {
+        Files.createDirectories(root.resolve("testing"));
+        Files.write(root.resolve(Baseline.FILE), ("{\"baseline\":[\n"
+                + "{\"kind\":\"tcp\",\"target\":\"db.example.invalid:5432\"}\n]}\n").getBytes(StandardCharsets.UTF_8));
+        final Decider decider = recorded.decider("root=" + root + ";run=local-start");
+
+        assertThat(decider.decide(Kind.TCP, remote("db.example.invalid", 5432), CallContext.NONE))
+                .isInstanceOf(UnknownHostException.class);
+    }
+
+    @Test
     void listsNothingWithoutABaselineOrWithOneThatCantBeRead(@TempDir final Path root) throws IOException {
         final Baseline none = Baseline.find(root.toString());
         Files.createDirectories(root.resolve(Baseline.FILE));

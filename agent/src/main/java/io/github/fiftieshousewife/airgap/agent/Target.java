@@ -96,13 +96,13 @@ public final class Target {
     }
 
     /**
-     * @return a JNDI URL being looked up, such as {@code ldap://ldap.example.com:389/dc=x}, judged by its host
-     *     and shown as the URL; with no host, LDAP, RMI and CORBA use the machine itself, DNS the system's servers
+     * @return a JNDI URL being looked up, judged by its host and shown without any user name and password; with no
+     *     host, LDAP, RMI and CORBA use the machine itself, DNS the system's servers
      */
     public static Target ofJndi(final String url) {
         final String authority = JndiUrls.authority(url);
         return builder().name(JndiUrls.hostOf(authority)).port(JndiUrls.portOf(authority))
-                .reach(localOrRemote(JndiUrls.isLocal(url))).shownInReport(url).build();
+                .reach(localOrRemote(JndiUrls.isLocal(url))).shownInReport(JndiUrls.withoutUserInfo(url)).build();
     }
 
     /** @return an address whose name is being looked up, by the address; the machine's own addresses are local */

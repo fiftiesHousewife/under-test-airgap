@@ -4,10 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 // A start is ready when its log says so, and is stopped after the waiting period; one that ends first isn't ready.
 class ProcessStarterTest {
@@ -16,6 +21,38 @@ class ProcessStarterTest {
         return ProcessStarter.builder().command(Arrays.asList("sh", "-c", script)).directory(new File("."))
                 .environment(Collections.singletonMap("GREETING", "Started")).readyLog(Pattern.compile(
                         "Started \\S+ in [0-9.]+ seconds")).timeLimitSeconds(10).settleSeconds(1).build().start();
+    }
+
+    @Test
+    void stopsTheStartWhenTheLoopIsInterrupted(@TempDir final Path folder) throws IOException, InterruptedException {
+        final Path pid = folder.resolve("pid");
+        final Thread loop = new Thread(() -> {
+            try {
+                start("echo $$ > '" + pid + "'; exec sleep 30");
+            } catch (IOException | InterruptedException stopped) {
+                // As Gradle cancelling the task does.
+            }
+        });
+        loop.start();
+        while (!Files.isRegularFile(pid) || Files.size(pid) == 0) {
+            Thread.sleep(50);
+        }
+        loop.interrupt();
+        loop.join();
+        final String id = new String(Files.readAllBytes(pid), StandardCharsets.UTF_8).trim();
+
+        assertThat(runningAfterFiveSeconds(id)).isFalse();
+    }
+
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(value = "COMMAND_INJECTION",
+            justification = "The process id this test's own start wrote")
+    private static boolean runningAfterFiveSeconds(final String id) throws IOException, InterruptedException {
+        boolean running = true;
+        for (int tries = 0; running && tries < 50; tries++) {
+            running = new ProcessBuilder("sh", "-c", "kill -0 " + id).start().waitFor() == 0;
+            Thread.sleep(100);
+        }
+        return running;
     }
 
     @Test

@@ -78,6 +78,20 @@ public final class AgentArguments implements CommandLineArgumentProvider {
         return settingsFile;
     }
 
+    /**
+     * @return the baselines that may be there, beside each settings file, so a run is repeated when its baseline
+     *     changes: one with an entry taken out must refuse that call again, not pass on an earlier result
+     */
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
+    public List<File> getBaselineFiles() {
+        final List<File> baselines = new ArrayList<>();
+        for (final File file : settingsFile) {
+            baselines.add(new File(file.getParentFile(), "airgap-baseline.json"));
+        }
+        return baselines;
+    }
+
     /** @return the build's root folder; left out of the inputs, so moving the build doesn't run the task again */
     @Internal
     public File getRootDir() {

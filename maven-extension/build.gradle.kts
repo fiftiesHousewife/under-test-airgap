@@ -31,6 +31,22 @@ dependencies {
     testCompileOnly(libs.spotbugs.annotations)
 }
 
+// The baseline reader shared with the Gradle plugin travels inside the extension's own jar, so it brings no new
+// dependency.
+val bundled: Configuration = configurations.create("bundled") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+configurations.named("compileOnly") { extendsFrom(bundled) }
+configurations.named("testImplementation") { extendsFrom(bundled) }
+tasks.named<Jar>("jar") {
+    dependsOn(bundled)
+    from(provider { bundled.map { zipTree(it) } })
+}
+dependencies {
+    bundled(project(":local-start"))
+}
+
 tasks.named<JavaCompile>("compileJava") {
     options.release = 8
     options.compilerArgs.add("-Xlint:-options")

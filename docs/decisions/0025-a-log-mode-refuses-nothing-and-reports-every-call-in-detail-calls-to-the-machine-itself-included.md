@@ -35,7 +35,7 @@ Calls to the machine itself aren't always local in effect: a daemon or tunnel on
 
 Proposed: a new mode, `log`. It is for runs against stand-ins on the machine itself, never against production: it
 refuses nothing. A Spring context started with a production profile still fails to start in this mode, as in every
-mode. Maven runs choose it with `-Dairgap.mode=log`, the try-it init script with `-Dairgap.mode=log`, and the Gradle
+mode but `off`, which installs no hooks. Maven runs choose it with `-Dairgap.mode=log`, the try-it init script with `-Dairgap.mode=log`, and the Gradle
 plugin with `airgap { mode = "log" }`.
 
 ### Consequences

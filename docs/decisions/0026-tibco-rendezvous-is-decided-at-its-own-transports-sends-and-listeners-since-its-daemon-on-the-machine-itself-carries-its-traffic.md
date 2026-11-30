@@ -43,7 +43,7 @@ Rendezvous's class names and signatures on every supported JDK, since the real l
 * A certified transport's sends are named by the Rendezvous transport it wraps, through `getTransport`.
 * Not covered: Rendezvous's agent transport (`TibrvRvaTransport`) connects by TCP to `rva`, so the TCP hooks decide
   it as long as `rva` isn't on the machine itself; other relays on loopback (SSH tunnels, local proxies, other
-  vendors' daemons) are still allowed unreported outside the log mode.
+  vendors' daemons) are allowed and reported, as `this-machine` (see [Connections to other programs on the machine are allowed and reported, and container engines' sockets are refused unless allowed](0027-connections-to-other-programs-on-the-machine-are-allowed-and-reported-and-container-engines-sockets-are-refused-unless-allowed.md)).
 * To prove on real code: a project that uses Rendezvous, run under the agent, before release.
 
 ## More Information

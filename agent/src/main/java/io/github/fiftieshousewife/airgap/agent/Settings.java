@@ -21,11 +21,12 @@ import java.util.function.BiConsumer;
  * {@code mode} counts unless the command line gives one, and to whose stand-ins the command line's {@code allow} adds
  * (one named but missing, or wrong, stops the JVM); {@code mode} (see {@link Mode}, {@code refuse} by default);
  * {@code report}, where to write the report, {@code build/airgap/calls.jsonl} by default; {@code allow},
- * comma-separated stand-ins (see {@link Allowlist}); {@code run}, {@code test} (the default), {@code application} or
- * {@code build}; {@code project}, package prefixes of the project's own code, adding to the file's {@code packages};
- * {@code root}, the build's root folder, inside which writes go ahead unreported, as they do in the temporary folder,
- * the report's folder and the file's {@code write_folders} (relative to the root, or to the home folder with
- * {@code ~/}); {@code withoutHooks}, hooks not to install, only for testing the self-check.
+ * comma-separated stand-ins (see {@link Allowlist}); {@code run}, {@code test} (the default),
+ * {@code application}, {@code build} or {@code local-start} (a start by the local-start loop, for which the
+ * baseline doesn't count); {@code project}, package prefixes of the project's own code, adding to the file's
+ * {@code packages}; {@code root}, the build's root folder, inside which writes go ahead unreported, as they do in
+ * the temporary folder, the report's folder and the file's {@code write_folders} (relative to the root, or to the
+ * home folder with {@code ~/}); {@code withoutHooks}, hooks not to install, only for testing the self-check.
  */
 public final class Settings {
 

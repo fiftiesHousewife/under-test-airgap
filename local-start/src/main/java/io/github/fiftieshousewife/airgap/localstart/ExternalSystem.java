@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,6 +19,8 @@ import lombok.Getter;
 public final class ExternalSystem {
 
     static final String NOT_CHOSEN = "not-chosen";
+    private static final List<String> KEYS = Arrays.asList("id", "addresses", "approach", "settings", "value",
+            "kind", "also");
 
     private final String id;
     @Builder.Default
@@ -36,6 +39,7 @@ public final class ExternalSystem {
      * @return the system it names
      */
     public static ExternalSystem of(final Map<?, ?> entry) {
+        Values.onlyKnown(entry, KEYS, "a system");
         return builder().id(Values.text(entry, "id", "")).addresses(Values.texts(entry, "addresses"))
                 .approach(Values.text(entry, "approach", NOT_CHOSEN)).settings(Values.texts(entry, "settings"))
                 .value(Values.text(entry, "value", null)).kind(Values.text(entry, "kind", null))

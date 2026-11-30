@@ -33,6 +33,9 @@ class JsonTextTest {
                 () -> assertThatThrownBy(() -> JsonText.parse("\"\\q\"")).hasMessageContaining("unknown escape"),
                 () -> assertThatThrownBy(() -> JsonText.parse("{} {}")).hasMessageContaining("more after"),
                 () -> assertThatThrownBy(() -> JsonText.parse("{\"a\": ")).hasMessageContaining("unexpected end"),
-                () -> assertThatThrownBy(() -> JsonText.parse("{1: 2}")).hasMessageContaining("expected \""));
+                () -> assertThatThrownBy(() -> JsonText.parse("{1: 2}")).hasMessageContaining("expected \""),
+                () -> assertThatThrownBy(() -> JsonText.parse("\"\\u41\"")).hasMessageContaining("four hex digits"),
+                () -> assertThatThrownBy(() -> JsonText.parse("\"\\u+041\"")).hasMessageContaining("four hex digits"),
+                () -> assertThatThrownBy(() -> JsonText.parse("\"\\u")).hasMessageContaining("four hex digits"));
     }
 }
