@@ -19,5 +19,6 @@ configure<nmcp.NmcpAggregationExtension> {
 }
 
 dependencies {
-    listOf(":agent", ":junit", ":maven-extension", ":gradle-plugin").forEach { "nmcpAggregation"(project(it)) }
+    listOf(":agent", ":junit", ":maven-extension", ":maven-plugin", ":gradle-plugin")
+        .forEach { "nmcpAggregation"(project(it)) }
 }

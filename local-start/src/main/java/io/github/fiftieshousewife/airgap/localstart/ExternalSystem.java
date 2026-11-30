@@ -1,0 +1,70 @@
+package io.github.fiftieshousewife.airgap.localstart;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import lombok.Builder;
+import lombok.Getter;
+
+/**
+ * One system the application reaches, as the loop's settings or the external systems list name it: its addresses,
+ * the stand-in approach chosen for it ({@code not-chosen} until a person chooses), the settings that hold its address,
+ * the value that stands in for it, its kind (taken from its address when not given) and any other settings its
+ * stand-in needs.
+ */
+@Getter
+@Builder
+public final class ExternalSystem {
+
+    static final String NOT_CHOSEN = "not-chosen";
+
+    private final String id;
+    @Builder.Default
+    private final List<String> addresses = Collections.emptyList();
+    @Builder.Default
+    private final String approach = NOT_CHOSEN;
+    @Builder.Default
+    private final List<String> settings = Collections.emptyList();
+    private final String value;
+    private final String kind;
+    @Builder.Default
+    private final Map<String, String> also = Collections.emptyMap();
+
+    /**
+     * @param entry a {@code systems} entry of the loop's settings
+     * @return the system it names
+     */
+    public static ExternalSystem of(final Map<?, ?> entry) {
+        return builder().id(Values.text(entry, "id", "")).addresses(Values.texts(entry, "addresses"))
+                .approach(Values.text(entry, "approach", NOT_CHOSEN)).settings(Values.texts(entry, "settings"))
+                .value(Values.text(entry, "value", null)).kind(Values.text(entry, "kind", null))
+                .also(Values.textMap(entry, "also")).build();
+    }
+
+    /**
+     * @param node a node of an external systems list in CALM form, with its {@code metadata.under-test} block
+     * @return the system it names
+     */
+    public static ExternalSystem ofCalmNode(final Map<?, ?> node) {
+        final Map<?, ?> facts = Values.map(Values.map(node, "metadata"), "under-test");
+        final Map<String, Object> merged = new LinkedHashMap<>();
+        merged.put("id", node.get("unique-id"));
+        merged.put("addresses", facts.get("addresses"));
+        merged.put("approach", Values.map(facts, "stand-in").get("approach"));
+        merged.put("value", Values.map(facts, "stand-in").get("local-value"));
+        merged.put("settings", Values.map(facts, "stand-in").get("settings"));
+        merged.put("also", Values.map(facts, "stand-in").get("also"));
+        return of(merged);
+    }
+
+    /** @return whether a person has chosen how to stand in for it */
+    public boolean isChosen() {
+        return !NOT_CHOSEN.equals(approach);
+    }
+
+    /** @return its kind: as given, or else from its addresses' scheme ({@code jdbc:} is a database), or null */
+    public String kindOrFromAddress() {
+        return kind != null ? kind : Kinds.fromAddresses(addresses);
+    }
+}

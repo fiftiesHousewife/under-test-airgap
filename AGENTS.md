@@ -21,7 +21,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
 | [`schema/`](schema/) | Schemas: the report, its summary, the baseline, the repo's settings, the local-start loop's settings, the backlog |
-| `agent/`, `junit/`, `gradle-plugin/`, `maven-extension/` | The agent, the JUnit Platform listener and extension, the Gradle plugin, and the Maven core extension |
+| `agent/`, `junit/`, `gradle-plugin/`, `maven-extension/`, `maven-plugin/`, `local-start/` | The agent, the JUnit Platform listener and extension, the Gradle plugin, the Maven core extension, the Maven plugin with the `local-start` goal, and the local-start loop both plugins build into their jars |
 | `examples/` | Old services run end to end under the agent: a Spring Boot service built with Gradle and with Maven, and a plain Java batch job. `./gradlew check` fails if a run's report summary differs from the approved one in `examples/<example>/approved/`; after reading a changed summary, `-PapproveExamples` approves it |
 | `maintainer-tools/` | Repo checks (`./gradlew check`, `buildDecisionIndexes`, `fixDecisionLinks`), the operating-system trace check, and the release script |
 | [`.github/workflows/sync-backlog.yml`](.github/workflows/sync-backlog.yml) | Brings the issues and `docs/BACKLOG.md` up to date after a push that changes the backlog, through the shared workflow |
@@ -121,7 +121,7 @@ themselves run with it attached, and fail on any risky call (see
 [This repo runs its own builds under its own agent, and fails on any risky call](docs/decisions/0009-this-repo-runs-its-own-builds-under-its-own-agent-and-fails-on-any-risky-call.md)).
 
 ## Releasing
-A release publishes `airgap-agent`, `airgap-junit`, `airgap-maven-extension` and `airgap-gradle-plugin` to Maven
+A release publishes `airgap-agent`, `airgap-junit`, `airgap-maven-extension`, `airgap-maven-plugin` and `airgap-gradle-plugin` to Maven
 Central, the plugin to the
 Gradle Plugin Portal, and a GitHub release. Each jar goes with its sources, Javadoc, a CycloneDX software bill of
 materials, and PGP signatures. The shared settings are in

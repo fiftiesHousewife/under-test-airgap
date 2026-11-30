@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by hand, so the plugin builds without Maven: one goal, local-start, run as
+     mvn io.github.fiftieshousewife.airgap:airgap-maven-plugin:local-start, or mvn airgap:local-start where the
+     plugin group is known. -->
+<plugin>
+  <name>airgap-maven-plugin</name>
+  <description>Makes an application start on its own under the airgap agent.</description>
+  <groupId>io.github.fiftieshousewife.airgap</groupId>
+  <artifactId>airgap-maven-plugin</artifactId>
+  <version>@airgap.version@</version>
+  <goalPrefix>airgap</goalPrefix>
+  <isolatedRealm>false</isolatedRealm>
+  <inheritedByDefault>true</inheritedByDefault>
+  <mojos>
+    <mojo>
+      <goal>local-start</goal>
+      <description>Starts the module's application under the airgap agent, refusing every call to another machine,
+        writes a stand-in setting into the local profile for each system a start reaches, and starts it again, until
+        it starts on its own or needs a person. Settings: testing/airgap-local-start.json at the build's root.</description>
+      <requiresDependencyResolution>runtime</requiresDependencyResolution>
+      <requiresDirectInvocation>false</requiresDirectInvocation>
+      <requiresProject>true</requiresProject>
+      <requiresReports>false</requiresReports>
+      <aggregator>false</aggregator>
+      <requiresOnline>false</requiresOnline>
+      <inheritedByDefault>true</inheritedByDefault>
+      <implementation>io.github.fiftieshousewife.airgap.mavenplugin.LocalStartMojo</implementation>
+      <language>java</language>
+      <instantiationStrategy>per-lookup</instantiationStrategy>
+      <executionStrategy>once-per-session</executionStrategy>
+      <threadSafe>true</threadSafe>
+      <parameters>
+        <parameter>
+          <name>project</name>
+          <type>org.apache.maven.project.MavenProject</type>
+          <required>true</required>
+          <editable>false</editable>
+          <description>The module.</description>
+        </parameter>
+        <parameter>
+          <name>session</name>
+          <type>org.apache.maven.execution.MavenSession</type>
+          <required>true</required>
+          <editable>false</editable>
+          <description>The build.</description>
+        </parameter>
+        <parameter>
+          <name>pluginArtifacts</name>
+          <type>java.util.List</type>
+          <required>true</required>
+          <editable>false</editable>
+          <description>The plugin's own jars, the agent among them.</description>
+        </parameter>
+        <parameter>
+          <name>mainClass</name>
+          <type>java.lang.String</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>The application's main class; by default, the class annotated @SpringBootApplication.</description>
+        </parameter>
+        <parameter>
+          <name>java</name>
+          <type>java.lang.String</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>The java program to start it with; by default, the one Maven runs on.</description>
+        </parameter>
+      </parameters>
+      <configuration>
+        <project implementation="org.apache.maven.project.MavenProject" default-value="${project}"/>
+        <session implementation="org.apache.maven.execution.MavenSession" default-value="${session}"/>
+        <pluginArtifacts implementation="java.util.List" default-value="${plugin.artifacts}"/>
+        <mainClass implementation="java.lang.String">${airgap.mainClass}</mainClass>
+        <java implementation="java.lang.String">${airgap.java}</java>
+      </configuration>
+    </mojo>
+  </mojos>
+</plugin>

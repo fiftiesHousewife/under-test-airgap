@@ -166,7 +166,8 @@ it and the calls the build's baseline doesn't list. The root project's `airgapBa
 calls to the baseline, and runs after each guarded task with `-Pairgap.baseline=update`. Each project's
 `airgapLocalStart` makes the application start on its own: it runs the start task's command, with the agent
 refusing, writes a stand-in setting into the `local` profile for each system a start reaches, and starts again,
-until a start is ready with nothing refused or the loop stops for a person (see
+until a start is ready with nothing refused or the loop stops for a person. For Maven, the airgap Maven plugin's
+`local-start` goal runs the same loop around the module's main class on its runtime class path (see
 [The Gradle plugin makes an application start on its own, by a loop that stands in for each system a start reaches](decisions/0031-the-gradle-plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md)). A `JavaExec` task can be left
 unguarded with `airgap { guardJavaExec = false }`. Applied to the root project of a build of several, the plugin applies
 itself to every project, and each project's `airgap { }` block starts from the root project's. The build JVM

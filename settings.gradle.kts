@@ -41,4 +41,4 @@ fun includeAll(root: String) {
     }
 }
 includeAll("maintainer-tools")
-include(":agent", ":junit", ":gradle-plugin", ":maven-extension", ":examples")
+include(":agent", ":junit", ":local-start", ":gradle-plugin", ":maven-extension", ":maven-plugin", ":examples")

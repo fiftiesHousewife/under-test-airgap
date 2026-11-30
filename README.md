@@ -334,11 +334,15 @@ One baseline at the build's root serves every module; a module can have its own,
 ### Making the application start on its own
 
 A start under the agent stops at the first call to another machine, so one start shows one system the application
-needs. `./gradlew airgapLocalStart` does the rest for you, the same way every time:
+needs. `./gradlew airgapLocalStart`, or with Maven
+`mvn compile io.github.fiftieshousewife.airgap:airgap-maven-plugin:local-start`, does the rest for you, the same way
+every time:
 
-1. It starts the application as `bootRun` would, with the agent refusing, and the `local` profile active.
+1. It starts the application, as `bootRun` would, or with Maven its main class (the one annotated
+   `@SpringBootApplication`, or name it with `-Dairgap.mainClass=...`), with the agent refusing, and the `local`
+   profile active.
 2. For each system the start reached, it writes a stand-in setting into that profile, in
-   `build/airgap/local-start/application-local.properties`, and starts again.
+   `build/airgap/local-start/application-local.properties` (`target/` with Maven), and starts again.
 3. It finishes when a start becomes ready, and stays so for a while, with nothing refused. Otherwise it stops and
    says why, naming the call and your line of code that made it: a system with no stand-in chosen yet, one it doesn't
    know, an address built in code, a stand-in that didn't take, or a start that failed for another reason.
@@ -361,7 +365,7 @@ Name the systems and their stand-ins in `testing/airgap-local-start.json`
 
 Name the setting the application reads (`spring.datasource.url`), not an environment variable inside its value
 (`${POSTGRES_URL:...}`): a settings file can't override an environment variable. The profile stays in the build
-folder; copy it into your project when you want to keep it. Maven support is planned.
+folder; copy it into your project when you want to keep it.
 
 ### Files that aren't in source control
 
@@ -442,10 +446,12 @@ supported yet. Nothing was run unguarded.
 
 ## For a security review
 
-The agent, `airgap-junit` and the Gradle plugin are on Maven Central under `io.github.fiftieshousewife.airgap`. Each
-jar is signed, and published with its sources and a CycloneDX software bill of materials (classifier `cyclonedx`,
-type `json`). The agent's jar holds the agent and one library, Byte Buddy, moved under the agent's own package.
-`airgap-junit` and the plugin have no dependencies.
+The agent, `airgap-junit`, the Gradle plugin, the Maven extension and the Maven plugin are on Maven Central under
+`io.github.fiftieshousewife.airgap`. Each jar is signed, and published with its sources and a CycloneDX software bill
+of materials (classifier `cyclonedx`, type `json`). The agent's jar holds the agent and one library, Byte Buddy, moved
+under the agent's own package. `airgap-junit` and the Gradle plugin have no dependencies; the Maven extension and the
+Maven plugin depend only on this repo's own jars. The two plugins carry the local-start loop's classes inside their
+own jars.
 
 ## More information
 

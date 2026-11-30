@@ -50,21 +50,28 @@ final class SampleBuilds {
         }
     }
 
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folders are the ones this repo's build names")
     static Build build(final String maven, final String sample) throws IOException, InterruptedException {
+        return build(maven, sample, "test");
+    }
+
+    // A sample built with the goals given, as mvn <goals> runs them.
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The folders are the ones this repo's build names")
+    static Build build(final String maven, final String sample, final String... goals)
+            throws IOException, InterruptedException {
         final String[] versionAndHome = maven.split("=", 2);
         final Path folder = Paths.get(System.getProperty("airgap.it.work"), versionAndHome[0], sample);
         copy(sample, folder);
         final Path log = folder.resolve("build.log");
-        final int exit = run(command(versionAndHome[1], folder), folder, log);
+        final int exit = run(command(versionAndHome[1], folder, goals), folder, log);
         return new Build(folder, new String(Files.readAllBytes(log), StandardCharsets.UTF_8), exit);
     }
 
     // A sample that names the extension in .mvn/extensions.xml gets it from the local repository instead.
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Maven is the one this repo's build unpacked")
-    private static List<String> command(final String home, final Path folder) {
+    private static List<String> command(final String home, final Path folder, final String... goals) {
         final List<String> command = new ArrayList<>(Arrays.asList(new File(home, "bin/mvn").getAbsolutePath(), "-B",
-                "-e", "test", "-Dmaven.repo.local=" + System.getProperty("airgap.it.localRepo")));
+                "-e", "-Dmaven.repo.local=" + System.getProperty("airgap.it.localRepo")));
+        command.addAll(Arrays.asList(goals));
         if (!Files.exists(folder.resolve(".mvn/extensions.xml"))) {
             command.add("-Dmaven.ext.class.path=" + System.getProperty("airgap.it.extensionPath"));
         }

@@ -38,13 +38,16 @@ built from the same repeated runs as [the baseline](0030-a-committed-baseline-le
 
 ## Decision Outcome
 
-Proposed: a task of the Gradle plugin. Maven gets the same loop as a goal of a small Maven plugin, later: a core
-extension can't run a loop around `spring-boot:run`.
+Proposed: a task of the Gradle plugin, and the same loop as the `local-start` goal of a small Maven plugin,
+`airgap-maven-plugin`, since a core extension can't run a loop around a goal. The goal runs the module's main class
+(the one annotated `@SpringBootApplication`, the only class with a main method, or `-Dairgap.mainClass`) on its
+runtime class path, with the agent, a dependency of the plugin, refusing.
 
 ### Consequences
 
-* The loop's code is in the plugin, with no library of its own: it reads JSON itself, so the plugin still brings no
-  dependency into the builds that apply it.
+* The loop's code is a module of its own, `local-start`, with no library of its own: it reads JSON itself. Its
+  classes are built into the Gradle plugin's jar and the Maven plugin's, so neither brings a new dependency, and it
+  isn't published on its own. The Maven plugin's descriptor is written by hand, so no Maven build is needed.
 * The command is put together from the start task's parts (program, JVM arguments, class path, main class,
   arguments), since `getCommandLine()` on Gradle 9 gives only `[null]` for a task whose java comes from a toolchain.
   The program and main class are read by reflection on newer Gradle, since the plugin is compiled against 5.6.
@@ -56,8 +59,8 @@ extension can't run a loop around `spring-boot:run`.
   override. When such a stand-in doesn't take, the loop says so.
 * A call to a system the first pass already stood in for stops the loop at once: its stand-in didn't take.
 * Only Spring applications get setting names in the report, so for others the loop can only list what to stand in
-  for. Starting in-process or recorded-responses servers, readiness from Spring's own ready event, and the Maven goal
-  are later work.
+  for. Starting in-process or recorded-responses servers, and readiness from Spring's own ready event, are later
+  work.
 
 ## More Information
 

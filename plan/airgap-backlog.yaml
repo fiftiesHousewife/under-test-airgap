@@ -1105,6 +1105,7 @@ items:
       - "Tried on spring-petclinic"
     notes: "Taken from the connection-paths session's prototype and draft record. Decision 0031, proposed. On spring-petclinic (Spring Boot 4.1, Gradle 9.5.1, JDK 17, postgres profile pointed at a host it can't reach): finished in one start with H2 from the list; with only the report's setting (the environment variable POSTGRES_URL) it stopped, saying an environment variable outranks the profile; with no stand-in chosen it stopped for a person. Found on the way: Gradle 9's JavaExec.getCommandLine() gives only [null] for a toolchain's java, so the command is put together from its parts."
   - key: "maven-builds-make-an-application-start-on-its-own"
+    status: "done"
     type: "deliverable"
     title: "Maven builds get the local-start loop, as a goal of a small airgap Maven plugin"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
@@ -1114,7 +1115,7 @@ items:
     done_by: "ai"
     done_when:
       - "mvn airgap:local-start runs the same loop around spring-boot:run's application, with the same settings file"
-    notes: "A core extension can't run a loop around a goal, so this needs a Maven plugin, published beside the extension."
+    notes: "A core extension can't run a loop around a goal, so this needs a Maven plugin, published beside the extension. Done: airgap-maven-plugin's local-start goal runs the module's main class on its runtime class path under the agent; the loop's core moved to its own module, built into both plugins' jars. Proved by sample builds on each supported Maven: one that finishes, one that stops for a person naming the call."
   - key: "the-local-start-loop-starts-stand-in-servers"
     type: "deliverable"
     title: "The local-start loop starts in-process and recorded-responses servers, and knows readiness from Spring's own ready event"

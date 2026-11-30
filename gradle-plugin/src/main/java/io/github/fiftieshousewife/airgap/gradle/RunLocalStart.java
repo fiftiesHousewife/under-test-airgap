@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.gradle.localstart.LocalStart;
-import io.github.fiftieshousewife.airgap.gradle.localstart.LocalStartSettings;
-import io.github.fiftieshousewife.airgap.gradle.localstart.Outcome;
-import io.github.fiftieshousewife.airgap.gradle.localstart.ProcessStarter;
-import io.github.fiftieshousewife.airgap.gradle.localstart.StandIns;
+import io.github.fiftieshousewife.airgap.localstart.LocalStart;
+import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.Outcome;
+import io.github.fiftieshousewife.airgap.localstart.ProcessStarter;
+import io.github.fiftieshousewife.airgap.localstart.StandIns;
 import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;

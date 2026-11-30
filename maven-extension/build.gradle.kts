@@ -96,6 +96,14 @@ val mavenHomes = mavenVersions.map { version ->
 // The extension, the agent and the listener, installed in the samples' local repository as Maven installs artifacts,
 // for the sample that names the extension in .mvn/extensions.xml.
 val localRepo = layout.buildDirectory.dir("maven-it-repo")
+// The airgap Maven plugin, for the samples that run its local-start goal.
+val mavenPluginJar: Configuration = configurations.create("mavenPluginJar") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+dependencies {
+    mavenPluginJar(project(":maven-plugin"))
+}
 val agentJar = files(configurations.runtimeClasspath).filter { it.name.startsWith("airgap-agent") }
 val listenerJar = files(configurations.runtimeClasspath).filter { it.name.startsWith("airgap-junit") }
 val installForIntegrationTest = tasks.register<Copy>("installForIntegrationTest") {
@@ -107,6 +115,13 @@ val installForIntegrationTest = tasks.register<Copy>("installForIntegrationTest"
         into("airgap-maven-extension/$v")
         rename { "airgap-maven-extension-$v.pom" }
     }
+    from(mavenPluginJar) { into("airgap-maven-plugin/$v"); rename { "airgap-maven-plugin-$v.jar" } }
+    from(resources.text.fromString(
+        "<project><modelVersion>4.0.0</modelVersion><groupId>io.github.fiftieshousewife.airgap</groupId>" +
+            "<artifactId>airgap-maven-plugin</artifactId><version>$v</version><packaging>maven-plugin</packaging>" +
+            "<dependencies><dependency><groupId>io.github.fiftieshousewife.airgap</groupId>" +
+            "<artifactId>airgap-agent</artifactId><version>$v</version></dependency></dependencies></project>"
+    )) { into("airgap-maven-plugin/$v"); rename { "airgap-maven-plugin-$v.pom" } }
     for ((artifact, jar) in listOf("airgap-agent" to agentJar, "airgap-junit" to listenerJar)) {
         from(jar) { into("$artifact/$v"); rename { "$artifact-$v.jar" } }
         from(resources.text.fromString(

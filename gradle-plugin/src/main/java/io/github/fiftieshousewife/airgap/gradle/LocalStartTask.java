@@ -1,11 +1,7 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.gradle.localstart.LocalStartSettings;
-import java.io.File;
+import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.concurrent.Callable;
 import org.gradle.api.Project;
 import org.gradle.api.tasks.JavaExec;
@@ -37,14 +33,6 @@ final class LocalStartTask {
     }
 
     static LocalStartSettings settings(final Project project) throws IOException {
-        final File file = new File(project.getRootDir(), LocalStartSettings.FILE);
-        final String text = file.isFile()
-                ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : "{}";
-        try {
-            return LocalStartSettings.parse(text, project.getRootDir());
-        } catch (IllegalArgumentException wrong) {
-            throw new UncheckedIOException(new IOException("airgap: " + file + " isn't right: " + wrong.getMessage(),
-                    wrong));
-        }
+        return LocalStartSettings.read(project.getRootDir());
     }
 }
