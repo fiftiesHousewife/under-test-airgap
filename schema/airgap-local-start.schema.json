@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-local-start.schema.json",
+  "title": "The local-start loop's settings (testing/airgap-local-start.json)",
+  "description": "Read by the Gradle plugin's airgapLocalStart task, which starts the application under the agent in refuse mode, writes a stand-in setting into the local profile for each system a start reaches, and starts it again, until it starts on its own or the loop stops for a person. Every key is optional. Words follow GLOSSARY.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "task": {
+      "type": "string",
+      "minLength": 1,
+      "default": "bootRun",
+      "description": "The JavaExec task that starts the application. Its command, as Gradle would run it, is what the loop runs; the task itself isn't run."
+    },
+    "arguments": {
+      "type": "array",
+      "items": {"type": "string"},
+      "default": ["--spring.profiles.active=local"],
+      "description": "Added to each start, after the task's own arguments. They must make the local profile active; other profiles the application needs go here too (--spring.profiles.active=postgres,local)."
+    },
+    "ready_log": {
+      "type": "string",
+      "minLength": 1,
+      "default": "Started \\S+ in [0-9.]+ seconds",
+      "description": "A regular expression for the log line that says the application is ready."
+    },
+    "time_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 180,
+      "description": "Seconds to wait for the ready line before stopping the start."
+    },
+    "settle": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 15,
+      "description": "Seconds to keep a ready application running, for work that starts later (scheduled jobs, clients that connect on first use), before stopping it."
+    },
+    "max_starts": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 30,
+      "description": "The most starts the loop tries before it stops."
+    },
+    "systems": {
+      "type": "array",
+      "description": "The systems the application reaches, and how to stand in for each.",
+      "items": {"$ref": "#/$defs/system"}
+    },
+    "external_systems_list": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An external systems list in CALM form, relative to the build's root, whose nodes' metadata.under-test blocks give more systems: addresses, and stand-in.approach, local-value, settings and also."
+    },
+    "approach_values": {
+      "type": "object",
+      "description": "For each stand-in approach, the value each kind of system gets when the system names none, with {id} for the system's id: {\"in-process-server\": {\"database\": \"jdbc:h2:mem:{id}\"}}.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {"type": "string"}
+      }
+    }
+  },
+  "$defs": {
+    "system": {
+      "type": "object",
+      "required": ["id", "addresses"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "description": "The system's name."},
+        "addresses": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "description": "Where the application reaches it: host, host:port, a URL or a JDBC URL. A refused call matches by host, and by port where both name one."
+        },
+        "approach": {
+          "type": "string",
+          "minLength": 1,
+          "default": "not-chosen",
+          "description": "How it is stood in for, such as in-process-server. Until a person chooses, not-chosen, and a call to it stops the loop."
+        },
+        "settings": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "description": "The settings that hold its address, which the stand-in is written to. When missing, the setting the report names is used, but that may be an environment variable inside a placeholder, which a settings file can't override."
+        },
+        "value": {"type": "string", "description": "The value that stands in for it, such as jdbc:h2:mem:orders."},
+        "kind": {"type": "string", "description": "Its kind, such as database; taken from its address's scheme when not given."},
+        "also": {
+          "type": "object",
+          "additionalProperties": {"type": "string"},
+          "description": "Other settings its stand-in needs, such as {\"database\": \"h2\"} to choose an H2 schema."
+        }
+      }
+    }
+  }
+}

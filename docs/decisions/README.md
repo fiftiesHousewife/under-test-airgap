@@ -41,6 +41,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [A read of a file a fresh checkout wouldn't have is refused as missing, and reported](0028-a-read-of-a-file-a-fresh-checkout-wouldnt-have-is-refused-as-missing-and-reported.md) | proposed | Airgap maintainers |
 | [Native libraries are reported, and refused only when the settings say so](0029-native-libraries-are-reported-and-refused-only-when-the-settings-say-so.md) | proposed | Airgap maintainers |
 | [A committed baseline lets known calls go ahead, reported, so only new calls are refused](0030-a-committed-baseline-lets-known-calls-go-ahead-reported-so-only-new-calls-are-refused.md) | proposed | Airgap maintainers |
+| [The Gradle plugin makes an application start on its own, by a loop that stands in for each system a start reaches](0031-the-gradle-plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

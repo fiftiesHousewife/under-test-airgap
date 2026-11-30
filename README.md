@@ -331,6 +331,38 @@ folder as `~` and the project's root as `$ROOT`, so it reads the same on every m
 
 One baseline at the build's root serves every module; a module can have its own, which the update leaves alone.
 
+### Making the application start on its own
+
+A start under the agent stops at the first call to another machine, so one start shows one system the application
+needs. `./gradlew airgapLocalStart` does the rest for you, the same way every time:
+
+1. It starts the application as `bootRun` would, with the agent refusing, and the `local` profile active.
+2. For each system the start reached, it writes a stand-in setting into that profile, in
+   `build/airgap/local-start/application-local.properties`, and starts again.
+3. It finishes when a start becomes ready, and stays so for a while, with nothing refused. Otherwise it stops and
+   says why, naming the call and your line of code that made it: a system with no stand-in chosen yet, one it doesn't
+   know, an address built in code, a stand-in that didn't take, or a start that failed for another reason.
+
+Name the systems and their stand-ins in `testing/airgap-local-start.json`
+([schema](schema/airgap-local-start.schema.json)), or point it at an external systems list:
+
+```json
+{
+  "arguments": ["--spring.profiles.active=postgres,local"],
+  "systems": [{
+    "id": "orders-db",
+    "addresses": ["jdbc:postgresql://db.orders.example.com:5432/orders"],
+    "approach": "in-process-server",
+    "settings": ["spring.datasource.url"],
+    "value": "jdbc:h2:mem:orders"
+  }]
+}
+```
+
+Name the setting the application reads (`spring.datasource.url`), not an environment variable inside its value
+(`${POSTGRES_URL:...}`): a settings file can't override an environment variable. The profile stays in the build
+folder; copy it into your project when you want to keep it. Maven support is planned.
+
 ### Files that aren't in source control
 
 A run should behave as it would on a fresh checkout on a fresh machine, so reading a file that wouldn't be there is

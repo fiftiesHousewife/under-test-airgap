@@ -18,15 +18,14 @@ import org.gradle.api.tasks.testing.Test;
 import org.gradle.process.JavaForkOptions;
 
 /**
- * Starts every {@link Test} task, and every {@link JavaExec} task (which includes Spring Boot's {@code bootRun}),
- * with the airgap agent, and gives the tests the JUnit listener. Each task's report goes to
- * {@code build/airgap/<task name>/calls.jsonl}, and is named in the build's output when the task made calls, with any
- * calls the build's baseline doesn't list ({@code airgapReports}). The root project's {@code airgapBaseline} task
- * adds the calls to the baseline ; {@code -Pairgap.baseline=update} runs it after each guarded
- * task. Applied
- * to the root project of a build of several, it applies itself to every project, and each project's {@code airgap}
- * block starts from the root project's settings. The agent's jar is held in the configuration named
- * {@link #AGENT_CONFIGURATION}. Uses only Gradle APIs that Gradle 5.6 has.
+ * Starts every {@link Test} task, and every {@link JavaExec} task (Spring Boot's {@code bootRun} among them), with
+ * the airgap agent, and gives the tests the JUnit listener. Each task reports to
+ * {@code build/airgap/<task name>/calls.jsonl}; {@code airgapReports} names each report with calls, and the calls the
+ * build's baseline doesn't list; the root project's {@code airgapBaseline} adds them to it, after each guarded task
+ * with {@code -Pairgap.baseline=update}. {@code airgapLocalStart} makes the application start on its own. Applied to
+ * the root project of a build of several, it applies itself to every project, and each project's {@code airgap}
+ * block starts from the root's. The agent's jar is in the configuration {@link #AGENT_CONFIGURATION}. Only Gradle
+ * 5.6's APIs are used.
  */
 public final class AirgapPlugin implements Plugin<Project> {
 
@@ -50,6 +49,7 @@ public final class AirgapPlugin implements Plugin<Project> {
         project.getPlugins().withType(JavaPlugin.class, java -> project.getDependencies()
                 .add(JavaPlugin.TEST_IMPLEMENTATION_CONFIGURATION_NAME, GROUP + ":airgap-junit:" + version));
         registerReportTasks(project);
+        LocalStartTask.register(project);
         guardTasks(project, new Guard(project, agent, settings));
         if (project.equals(project.getRootProject())) {
             project.subprojects(each -> each.getPluginManager().apply(AirgapPlugin.class));

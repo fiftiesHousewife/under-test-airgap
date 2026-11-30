@@ -1,0 +1,40 @@
+package io.github.fiftieshousewife.airgap.gradle;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+// The command the local-start loop runs: the start task's own, as Gradle would run it, with the agent made to refuse
+// whatever mode the build asks for, then the loop's arguments and the folder of its local profile. A start task that
+// doesn't run with the agent can't be used: its starts would report nothing, and look clean.
+final class StartCommand {
+
+    private static final Pattern MODE = Pattern.compile("(?<=[=;])mode=[^;]*;?");
+
+    private StartCommand() {
+    }
+
+    // commandLine: the start task's, with the java program first (see JavaProgram)
+    static List<String> of(final List<String> commandLine, final List<String> arguments, final File profileFolder) {
+        final List<String> command = new ArrayList<>();
+        boolean guarded = false;
+        for (final String part : commandLine) {
+            final boolean agent = part.startsWith("-javaagent:") && part.contains("airgap-agent");
+            guarded |= agent;
+            command.add(agent ? refusing(part) : part);
+        }
+        if (!guarded) {
+            throw new IllegalStateException("airgap: the start task doesn't run with the airgap agent, so the loop"
+                    + " can't see what it reaches; apply the plugin, and don't set guardJavaExec = false");
+        }
+        command.addAll(arguments);
+        command.add("--spring.config.additional-location=file:" + profileFolder.getAbsolutePath() + File.separator);
+        return command;
+    }
+
+    private static String refusing(final String agent) {
+        final String withoutMode = MODE.matcher(agent).replaceAll("");
+        return (withoutMode.endsWith(";") ? withoutMode : withoutMode + ";") + "mode=refuse";
+    }
+}
