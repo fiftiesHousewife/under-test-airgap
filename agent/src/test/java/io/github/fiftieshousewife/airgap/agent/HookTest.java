@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.agent.hooks.HookMethods;
 import java.util.Arrays;
+import net.bytebuddy.description.method.MethodDescription;
 import org.junit.jupiter.api.Test;
 
 class HookTest {
@@ -17,10 +18,10 @@ class HookTest {
                                 "jndi-name", "jndi-provider", "native-library-by-name", "exit", "halt"),
                 () -> assertThat(Hook.values()).allSatisfy(hook -> assertAll(
                         () -> assertThat(hook.getTypeName()).as(hook.id())
-                                .matches("(java\\.(net|lang|io)|javax\\.naming|sun\\.nio\\.(ch|fs)"
+                                .matches("(java\\.(net|lang|io|util\\.zip)|javax\\.naming|sun\\.nio\\.(ch|fs)"
                                         + "|sun\\.net\\.www\\.http|jdk\\.internal\\.net\\.http)\\..+"),
                         () -> assertThat(hook.getMethods()).isNotNull(),
-                        () -> assertThat(hook.getAdvice().getPackageName()).endsWith(".advice"))));
+                        () -> assertThat(hook.getAdvice().getPackageName()).matches(".*\\.advice(\\.files)?"))));
     }
 
     @Test
@@ -34,6 +35,9 @@ class HookTest {
                 () -> assertThat(Hook.NATIVE_LIBRARY_BY_PATH.kind()).isEqualTo(Kind.NATIVE_LIBRARY),
                 () -> assertThat(Hook.FILE_WRITE_STREAM.kind()).isEqualTo(Kind.FILE_WRITE),
                 () -> assertThat(Hook.FILE_WRITE_SECURE_MOVE.kind()).isEqualTo(Kind.FILE_WRITE),
+                () -> assertThat(Hook.FILE_WRITE_LINK.kind()).isEqualTo(Kind.FILE_WRITE),
+                () -> assertThat(Hook.FILE_READ_ZIP_FILE.kind()).isEqualTo(Kind.FILE_READ),
+                () -> assertThat(Hook.TCP_SOCKS_PROXY.kind()).isEqualTo(Kind.TCP),
                 () -> assertThat(Hook.EXIT.kind()).isEqualTo(Kind.EXIT),
                 () -> assertThat(Hook.HALT.kind()).isEqualTo(Kind.EXIT));
     }
@@ -73,6 +77,18 @@ class HookTest {
                                 : "sun.nio.fs.UnixFileSystemProvider"),
                 () -> assertThat(HookMethods.load("io.github.fiftieshousewife.airgap.agent.NoSuchClass")).isNull(),
                 () -> assertThat(HookMethods.load("java.net.InetAddress")).isEqualTo(java.net.InetAddress.class));
+    }
+
+    // The build's own JDK is a recent one: from JDK 15 a datagram channel's inner connect, and no JDK 8 zip hook.
+    @Test
+    void picksTheMethodsThatDifferBetweenJdks() {
+        assertAll(
+                () -> assertThat(Hook.TCP_SOCKS_PROXY.appliesHere()).isTrue(),
+                () -> assertThat(Hook.FILE_READ_ZIP_FILE.appliesHere()).as("only on JDK 8").isFalse(),
+                () -> assertThat(HookMethods.zipFileReadsNatively()).as("on the build's JDK").isFalse(),
+                () -> assertThat(HookMethods.datagramChannelConnect().matches(new MethodDescription.ForLoadedMethod(
+                        Class.forName("sun.nio.ch.DatagramChannelImpl").getDeclaredMethod("connect",
+                                java.net.SocketAddress.class, boolean.class)))).as("from JDK 15").isTrue());
     }
 
     // The lookup hook is on the one private getAllByName0 every lookup reaches: the one with the most parameters.

@@ -16,7 +16,8 @@ final class ClassFileVisitors {
     private ClassFileVisitors() {
     }
 
-    // Reads into the table, and adds each call as {caller, owner, name and descriptor} to the calls
+    // Reads into the table, and adds each call as {caller, owner, name and descriptor, whether a super call} to the
+    // calls
     static ClassVisitor reader(final TypeTable table, final List<String[]> calls) {
         return new Reader(table, calls);
     }
@@ -79,7 +80,8 @@ final class ClassFileVisitors {
         @Override
         public void visitMethodInsn(final int opcode, final String owner, final String name, final String descriptor,
                 final boolean isInterface) {
-            calls.add(new String[] {caller, owner, name + descriptor});
+            calls.add(new String[] {caller, owner, name + descriptor,
+                    opcode == Opcodes.INVOKESPECIAL ? CallGraph.SUPER_CALL : ""});
         }
 
         @Override
@@ -98,7 +100,7 @@ final class ClassFileVisitors {
         private void handle(final Object value) {
             if (value instanceof Handle) {
                 final Handle handle = (Handle) value;
-                calls.add(new String[] {caller, handle.getOwner(), handle.getName() + handle.getDesc()});
+                calls.add(new String[] {caller, handle.getOwner(), handle.getName() + handle.getDesc(), ""});
             }
         }
     }

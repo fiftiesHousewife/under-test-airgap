@@ -71,8 +71,9 @@ public final class NetworkProbes {
                 socket -> socket.connect(InetAddress.getLoopbackAddress(), DISCARD_PORT)));
         probes.put(Hook.UDP_SOCKET_SEND, () -> closing(new DatagramSocket(), socket -> socket.send(loopbackPacket())));
         probes.put(Hook.UDP_MULTICAST_SEND, NetworkProbes::sendWithATimeToLive);
+        // Through the channel's socket, which from JDK 15 goes past the public connect to the one the hook rewrites.
         probes.put(Hook.UDP_CHANNEL_CONNECT,
-                () -> closing(DatagramChannel.open(), channel -> channel.connect(nowhere())));
+                () -> closing(DatagramChannel.open(), channel -> channel.socket().connect(nowhere())));
         probes.put(Hook.UDP_CHANNEL_SEND,
                 () -> closing(DatagramChannel.open(), channel -> channel.send(ByteBuffer.allocate(1), nowhere())));
     }

@@ -47,9 +47,10 @@ class FileReadsTest {
                         .isInstanceOf(NoSuchFileException.class).hasMessageContaining(REFUSED),
                 () -> assertThatThrownBy(() -> FileChannel.open(path, StandardOpenOption.READ).close())
                         .isInstanceOf(NoSuchFileException.class).hasMessageContaining(REFUSED),
-                () -> assertThat(ReportLines.aboutExactly(NOT_IN_SOURCE_CONTROL)).hasSizeGreaterThanOrEqualTo(4)
+                () -> assertThat(ReportLines.aboutExactly(NOT_IN_SOURCE_CONTROL)).filteredOn(line ->
+                        line.contains("\"caller\":\"example.airgap.FileReadsTest.")).hasSizeGreaterThanOrEqualTo(4)
                         .allMatch(line -> line.contains("\"kind\":\"file-read\"")
-                                && line.contains("\"outcome\":\"refused\"") && line.contains("FileReadsTest.")));
+                                && line.contains("\"outcome\":\"refused\"")));
     }
 
     @Test

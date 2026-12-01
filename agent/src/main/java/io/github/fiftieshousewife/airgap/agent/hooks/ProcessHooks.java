@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.agent.hooks;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
-import io.github.fiftieshousewife.airgap.agent.advice.ExitAdvice;
-import io.github.fiftieshousewife.airgap.agent.advice.ProcessAdvice;
+import io.github.fiftieshousewife.airgap.agent.system.advice.ExitAdvice;
+import io.github.fiftieshousewife.airgap.agent.system.advice.ProcessAdvice;
 
 /**
  * Starting programs, and ending the JVM.

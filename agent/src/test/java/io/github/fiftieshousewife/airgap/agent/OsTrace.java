@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.network.HostNames;
 import java.io.File;
 import java.net.InetAddress;
 import java.net.UnknownHostException;

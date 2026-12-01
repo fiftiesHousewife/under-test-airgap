@@ -4,8 +4,8 @@ import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
-import io.github.fiftieshousewife.airgap.agent.advice.ForeignLibraryAdvice;
-import io.github.fiftieshousewife.airgap.agent.advice.NativeLibraryAdvice;
+import io.github.fiftieshousewife.airgap.agent.system.advice.ForeignLibraryAdvice;
+import io.github.fiftieshousewife.airgap.agent.system.advice.NativeLibraryAdvice;
 import java.nio.file.Path;
 
 /**

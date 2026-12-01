@@ -3,7 +3,8 @@
 
 # The socket implementations' own connect: abstract, run by the JDK's own implementations, which code reaches only
 # through Socket, whose connect is hooked. The JDK doesn't hand its implementations out; a project's own SocketImpl
-# connects through code of its own.
+# connects through code of its own. A socket through a SOCKS proxy connects to the proxy from inside its
+# implementation, past Socket.connect, which saw only the destination; that connection passes a hook of its own.
 java/net/SocketImpl.connect(Ljava/lang/String;I)V # reached only through Socket.connect, which is hooked
 java/net/SocketImpl.connect(Ljava/net/InetAddress;I)V # reached only through Socket.connect, which is hooked
 java/net/SocketImpl.connect(Ljava/net/SocketAddress;I)V # reached only through Socket.connect, which is hooked
@@ -11,6 +12,18 @@ java/net/SocketImpl.connect(Ljava/net/SocketAddress;I)V # reached only through S
 # The same for datagram sockets (JDK 8 to 17), reached only through DatagramSocket, whose connect and send are hooked.
 java/net/DatagramSocketImpl.connect(Ljava/net/InetAddress;I)V # reached only through DatagramSocket.connect, hooked
 java/net/DatagramSocketImpl.send(Ljava/net/DatagramPacket;)V # reached only through DatagramSocket.send, hooked
+
+# Steps inside the JDK, not public, where a walk back ends. The datagram dispatcher is made only by DatagramChannelImpl,
+# which writes through it only once connected, and its connect is hooked; a call to another channel's dispatcher counts
+# as reaching this one only because they share an abstract parent.
+sun/nio/ch/DatagramDispatcher.write(Ljava/io/FileDescriptor;JI)I # writes only where a datagram channel is connected, which its hooked connect decided
+sun/nio/ch/DatagramDispatcher.writev(Ljava/io/FileDescriptor;JI)J # writes only where a datagram channel is connected, which its hooked connect decided
+# JDK 15 to 17's datagram socket on the old implementation: only ever the delegate of a DatagramSocket, whose hooked
+# connect and send pass it the call, never handed out itself.
+java/net/NetMulticastSocket.send(Ljava/net/DatagramPacket;)V # a DatagramSocket's delegate, behind its hooked send
+java/net/NetMulticastSocket.send(Ljava/net/DatagramPacket;B)V # a MulticastSocket's delegate, behind its hooked send
+java/net/NetMulticastSocket.connect(Ljava/net/SocketAddress;)V # a DatagramSocket's delegate, behind its hooked connect
+java/net/NetMulticastSocket.connect(Ljava/net/InetAddress;I)V # a DatagramSocket's delegate, behind its hooked connect
 
 # JDK 18's resolver interface: only an InetAddressResolverProvider is handed the built-in resolver, and every lookup
 # made through InetAddress passes the lookup hook before it reaches a resolver.

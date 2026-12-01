@@ -7,6 +7,7 @@ import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.InetAddress;
+import java.net.SocketAddress;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -94,6 +95,33 @@ public final class HookMethods {
         } catch (ClassNotFoundException | LinkageError notOnThisJdk) {
             return null;
         }
+    }
+
+    /** @return whether {@code ZipFile} opens files with native code of its own, as on JDK 8, not RandomAccessFile */
+    public static boolean zipFileReadsNatively() {
+        for (final Method method : java.util.zip.ZipFile.class.getDeclaredMethods()) {
+            if ("open".equals(method.getName()) && Modifier.isNative(method.getModifiers())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return a datagram channel's connect that every connect reaches: from JDK 15 the package-private
+     *     {@code connect(SocketAddress, boolean)}, which the channel's socket calls directly; before, the public one
+     */
+    public static ElementMatcher<MethodDescription> datagramChannelConnect() {
+        final Class<?> channel = load("sun.nio.ch.DatagramChannelImpl");
+        try {
+            if (channel != null) {
+                channel.getDeclaredMethod("connect", SocketAddress.class, boolean.class);
+                return named("connect").and(takesArguments(SocketAddress.class, boolean.class));
+            }
+        } catch (NoSuchMethodException beforeJdk15) {
+            // Every connect goes through the public one.
+        }
+        return named("connect").and(takesArguments(SocketAddress.class));
     }
 
     /** @return {@code ProcessBuilder}'s private {@code start(Redirect[])} from JDK 9, or {@code start()} on JDK 8 */

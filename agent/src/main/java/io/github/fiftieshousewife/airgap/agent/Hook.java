@@ -16,9 +16,8 @@ import net.bytebuddy.matcher.ElementMatcher;
 /**
  * Every hook: the JDK class and methods it rewrites, and the advice it adds. Each is the lowest point in the JDK that
  * every route to that kind of call goes through, on JDK 8 and every version since; {@link SelfCheck} proves each one
- * at start. What each rewrites, and why there, is on its table in {@code hooks}: {@link LookupHooks},
- * {@link TcpHooks}, {@link UdpHooks}, {@link ProcessHooks}, {@link JndiHooks}, {@link NativeHooks} and
- * {@link FileHooks}. A hook's name starts with the {@link Kind} of call it catches.
+ * at start. What each rewrites, and why there, is on its table in {@code hooks} ({@link LookupHooks}, {@link TcpHooks},
+ * {@link UdpHooks}, {@link FileHooks} and the rest). A hook's name starts with the {@link Kind} of call it catches.
  */
 public enum Hook {
 
@@ -27,6 +26,7 @@ public enum Hook {
     HOST_LOOKUP_REVERSE(LookupHooks.REVERSE),
     TCP_SOCKET(TcpHooks.SOCKET),
     TCP_SOCKET_ADAPTOR(TcpHooks.SOCKET_ADAPTOR),
+    TCP_SOCKS_PROXY(TcpHooks.SOCKS_PROXY),
     TCP_REACHABILITY(TcpHooks.REACHABILITY),
     TCP_SCTP_CONNECT(TcpHooks.SCTP_CONNECT),
     TCP_SCTP_SEND(TcpHooks.SCTP_SEND),
@@ -61,11 +61,13 @@ public enum Hook {
     FILE_WRITE_STREAM(FileHooks.STREAM),
     FILE_WRITE_RANDOM_ACCESS(FileHooks.RANDOM_ACCESS),
     FILE_WRITE_CHANGE(FileHooks.CHANGE),
+    FILE_WRITE_FOLDER(FileHooks.FOLDER),
     FILE_WRITE_RENAME(FileHooks.RENAME),
     FILE_WRITE_CREATE(FileHooks.CREATE),
     FILE_WRITE_TEMP_FILE(FileHooks.TEMP_FILE),
     FILE_WRITE_CHANNEL(FileHooks.CHANNEL),
     FILE_WRITE_PATH(FileHooks.PATH),
+    FILE_WRITE_LINK(FileHooks.LINK),
     FILE_WRITE_COPY(FileHooks.COPY),
     FILE_WRITE_MOVE(FileHooks.MOVE),
     FILE_WRITE_SECURE_FOLDER(FileHooks.SECURE_FOLDER),
@@ -73,6 +75,7 @@ public enum Hook {
     FILE_WRITE_SECURE_MOVE(FileHooks.SECURE_MOVE),
     FILE_WRITE_SECURE_CHANNEL(FileHooks.SECURE_CHANNEL),
     FILE_READ_STREAM(FileHooks.READ_STREAM),
+    FILE_READ_ZIP_FILE(FileHooks.ZIP_FILE),
     EXIT(ProcessHooks.EXIT),
     HALT(ProcessHooks.HALT);
 
@@ -88,14 +91,17 @@ public enum Hook {
 
     /**
      * Whether the hook has anything to rewrite on this JDK. The socket adaptor goes round the channel's connect only
-     * from JDK 13; SCTP, the foreign function API, the HTTP client and the secure directory stream are in some JDKs
-     * only; every other hook is in every one.
+     * from JDK 13; a zip file is read by its own native code only on JDK 8; SCTP, the foreign function API, the HTTP
+     * client and the secure directory stream are in some JDKs only; every other hook is in every one.
      *
      * @return true if the hook applies to the running JDK
      */
     public boolean appliesHere() {
         if (this == TCP_SOCKET_ADAPTOR) {
             return HookMethods.declares("sun.nio.ch.SocketChannelImpl", "blockingConnect");
+        }
+        if (this == FILE_READ_ZIP_FILE) {
+            return HookMethods.zipFileReadsNatively();
         }
         return !HookMethods.HOOKS_ONLY_SOME_JDKS_HAVE.contains(name()) || HookMethods.declares(typeName, "");
     }

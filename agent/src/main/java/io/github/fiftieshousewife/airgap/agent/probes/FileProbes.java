@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Map;
+import java.util.zip.ZipFile;
 import javax.naming.NamingException;
 
 /**
@@ -29,16 +30,15 @@ public final class FileProbes {
     private FileProbes() {
     }
 
-    /** @param probes where to add each file-write probe, by its hook */
+    /** @param probes where to add each file probe, by its hook */
     @SuppressFBWarnings(value = {"RV_RETURN_VALUE_IGNORED_BAD_PRACTICE", "PATH_TRAVERSAL_IN"},
             justification = "The probes need only the calls made, which fail before opening anything, in a folder"
                     + " of the agent's own naming")
     public static void addTo(final Map<Hook, Probe> probes) {
         probes.put(Hook.FILE_WRITE_STREAM, () -> new FileOutputStream(noSuchFolder("stream")).close());
-        probes.put(Hook.FILE_READ_STREAM, () -> new FileInputStream(noSuchFolder("read")).close());
+        addReads(probes);
         probes.put(Hook.FILE_WRITE_RANDOM_ACCESS, () -> new RandomAccessFile(noSuchFolder("random"), "rw").close());
-        probes.put(Hook.FILE_WRITE_CHANGE, each(() -> noSuchFolder("delete").delete(),
-                () -> noSuchFolder("mkdir").mkdir()));
+        probes.put(Hook.FILE_WRITE_CHANGE, () -> noSuchFolder("delete").delete());
         probes.put(Hook.FILE_WRITE_RENAME, () -> noSuchFolder("from").renameTo(noSuchFolder("to")));
         probes.put(Hook.FILE_WRITE_CREATE, () -> noSuchFolder("create").createNewFile());
         probes.put(Hook.FILE_WRITE_TEMP_FILE, () -> File.createTempFile("probe", null, noSuchFolder("temp")));
@@ -47,11 +47,20 @@ public final class FileProbes {
                 () -> FileChannel.open(noSuchPath("file-channel"), StandardOpenOption.WRITE).close(),
                 () -> AsynchronousFileChannel.open(noSuchPath("async"), StandardOpenOption.WRITE).close()));
         probes.put(Hook.FILE_WRITE_PATH, each(() -> Files.createDirectory(noSuchPath("directory")),
-                () -> Files.deleteIfExists(noSuchPath("delete")),
-                () -> Files.createSymbolicLink(noSuchPath("link"), noSuchPath("link-to")),
+                () -> Files.deleteIfExists(noSuchPath("delete"))));
+        probes.put(Hook.FILE_WRITE_LINK, each(() -> Files.createSymbolicLink(noSuchPath("link"), noSuchPath("link-to")),
                 () -> Files.createLink(noSuchPath("hard-link"), noSuchPath("hard-link-to"))));
         probes.put(Hook.FILE_WRITE_COPY, () -> Files.copy(noSuchPath("copy-from"), noSuchPath("copy-to")));
         probes.put(Hook.FILE_WRITE_MOVE, () -> Files.move(noSuchPath("move-from"), noSuchPath("move-to")));
+    }
+
+    // The reads, and making a folder
+    @SuppressFBWarnings(value = "RV_RETURN_VALUE_IGNORED_BAD_PRACTICE",
+            justification = "Only the call is needed, which fails before making anything")
+    private static void addReads(final Map<Hook, Probe> probes) {
+        probes.put(Hook.FILE_READ_STREAM, () -> new FileInputStream(noSuchFolder("read")).close());
+        probes.put(Hook.FILE_READ_ZIP_FILE, () -> new ZipFile(noSuchFolder("zip")).close());
+        probes.put(Hook.FILE_WRITE_FOLDER, () -> noSuchFolder("mkdir").mkdir());
     }
 
     private static Probe each(final Probe... calls) {

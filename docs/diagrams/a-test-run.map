@@ -1,0 +1,46 @@
+# Where the airgap agent stands in a test run: the test, the project's code, the clients it uses, and the systems on
+# other machines they reach. Drawn by the under-test-lessons test map renderer (see AGENTS.md). The lines:
+#   map <title>                                    the system the map draws
+#   <kind> <id> "<name>" ["<note>"]                a part: caller, code, store, external, file or clock
+#   arrow <from> -> <to>                           a call from one part to another
+#   view <name>                                    a view; the lines under it belong to it
+#   caption <words>                                the sentence under the drawing
+#   stand-in <id> "<name>" ["<note>"] for <ids>    a stand-in, drawn dashed in place of the parts it replaces
+#   frame "<name>" <ids>                           the frame around what the view is about
+#   note <id> "<words>"                            a few words under a part
+
+map A test run
+
+caller   test      "A test"
+code     orders    "OrderService"      "your code"
+code     driver    "JDBC driver"       "a library"
+code     client    "HTTP client"       "a library"
+store    database  "Production database"
+external payments  "Payments service"  "on another machine"
+file     secrets   "~/.aws/credentials" "only on your machine"
+
+arrow test -> orders
+arrow orders -> driver
+arrow orders -> client
+arrow orders -> secrets
+arrow driver -> database
+arrow client -> payments
+
+view Without the agent
+caption Old code reaches whatever its settings name: a production database, a real service, a credentials file only your machine has.
+frame "The test's JVM" test orders driver client
+note database "really reached"
+note payments "really reached"
+
+view Under the agent
+caption Under the agent, every call that would leave the JVM is refused, as an unplugged machine would refuse it, and reported with the test that made it.
+stand-in refusedDb   "Refused"  "as a network that's down"  for database
+stand-in refusedPay  "Refused"  "as a host that won't resolve"  for payments
+stand-in refusedFile "Refused"  "as a missing file"  for secrets
+frame "The test's JVM, under the agent" test orders driver client
+
+view With stand-ins
+caption Give each system a stand-in, and allow it: the test runs on the machine itself, and only the stand-ins are reached.
+stand-in h2       "H2"        "an in-memory database"  for database
+stand-in wiremock "WireMock"  "answers as the service"  for payments
+frame "The test's JVM, under the agent" test orders driver client h2 wiremock

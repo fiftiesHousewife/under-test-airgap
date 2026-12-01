@@ -11,11 +11,7 @@ import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.SocketAddress;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // An HTTP proxy on the machine itself, which the agent always allows: it answers every request it's sent with an
@@ -42,27 +38,9 @@ final class StandInProxy implements AutoCloseable {
         return address().getHostString() + ":" + server.getLocalPort();
     }
 
-    // A proxy selector that picks this proxy for every request, as the JDK 9 ProxySelector.of does.
+    // A proxy selector that picks this proxy for every request.
     ProxySelector selector() {
-        return new Always(new Proxy(Proxy.Type.HTTP, address()));
-    }
-
-    private static final class Always extends ProxySelector {
-        private final Proxy proxy;
-
-        Always(final Proxy proxy) {
-            this.proxy = proxy;
-        }
-
-        @Override
-        public List<Proxy> select(final URI uri) {
-            return Collections.singletonList(proxy);
-        }
-
-        @Override
-        public void connectFailed(final URI uri, final SocketAddress address, final IOException failure) {
-            // The stand-in is always there; nothing to note.
-        }
+        return new FixedProxySelector(new Proxy(Proxy.Type.HTTP, address()));
     }
 
     int connections() {

@@ -5,6 +5,8 @@ tcp java/net/PlainSocketImpl.socketConnect
 tcp java/net/DualStackPlainSocketImpl.connect0
 tcp sun/nio/ch/sctp/SctpNet.connect0
 udp sun/nio/ch/DatagramChannelImpl.send0
+udp sun/nio/ch/DatagramDispatcher.write0
+udp sun/nio/ch/DatagramDispatcher.writev0
 udp java/net/PlainDatagramSocketImpl.send
 udp java/net/PlainDatagramSocketImpl.send0
 udp java/net/PlainDatagramSocketImpl.connect0
@@ -57,3 +59,9 @@ file-write sun/nio/fs/WindowsNativeDispatcher.RemoveDirectory0
 file-write sun/nio/fs/WindowsNativeDispatcher.CopyFileEx0
 file-write sun/nio/fs/WindowsNativeDispatcher.CreateSymbolicLink0
 file-write sun/nio/fs/WindowsNativeDispatcher.CreateHardLink0
+file-read java/io/FileInputStream.open0
+file-read java/io/RandomAccessFile.open0
+file-read sun/nio/fs/UnixNativeDispatcher.open0
+file-read sun/nio/fs/UnixNativeDispatcher.openat0
+file-read sun/nio/fs/WindowsNativeDispatcher.CreateFile0
+file-read java/util/zip/ZipFile.open

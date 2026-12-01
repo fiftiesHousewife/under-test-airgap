@@ -13,13 +13,18 @@ import net.bytebuddy.jar.asm.Opcodes;
 
 // Who can call whom inside the JDK. A method is named owner.name(descriptor), with the owner in internal form
 // (java/net/Socket). Besides plain calls, a call to a method also counts as a call to every method overriding
-// it, and a lambda or method reference counts as a call from the method that makes it.
+// it, and a lambda or method reference counts as a call from the method that makes it. An override that doesn't
+// call the method it overrides through super runs instead of it, so a hook in that method doesn't guard it.
 final class CallGraph {
+
+    static final String SUPER_CALL = "super";
 
     private static final Pattern ANONYMOUS = Pattern.compile(".*\\$[0-9]+");
 
     private final TypeTable types = new TypeTable();
     private final Map<String, Set<String>> callers = new HashMap<>();
+    private final Map<String, Set<String>> overridden = new HashMap<>();
+    private final Set<String> superCalls = new HashSet<>();
     private final List<String[]> rawCalls = new ArrayList<>();
 
     // classFile: one class file
@@ -40,7 +45,11 @@ final class CallGraph {
     private void linkCalls() {
         for (final String[] call : rawCalls) {
             final String target = types.resolve(call[1], call[2]);
-            addCaller(target == null ? call[1] + "." + call[2] : target, call[0]);
+            final String method = target == null ? call[1] + "." + call[2] : target;
+            addCaller(method, call[0]);
+            if (SUPER_CALL.equals(call[3])) {
+                superCalls.add(call[0] + " -> " + method);
+            }
         }
         rawCalls.clear();
     }
@@ -87,8 +96,16 @@ final class CallGraph {
         for (final String ancestor : types.ancestors(type.name)) {
             if (types.declares(ancestor, method)) {
                 addCaller(overriding, ancestor + "." + method);
+                overridden.computeIfAbsent(overriding, key -> new HashSet<>()).add(ancestor + "." + method);
             }
         }
+    }
+
+    // Whether a call to the caller can run the method in its place: the method overrides it without calling it, as
+    // DatagramChannel's socket overrides DatagramSocket.connect, so nothing in the caller's own code runs
+    boolean runsInsteadOf(final String method, final String caller) {
+        return overridden.getOrDefault(method, Collections.<String>emptySet()).contains(caller)
+                && !superCalls.contains(method + " -> " + caller);
     }
 
     // Returns the methods that call this one

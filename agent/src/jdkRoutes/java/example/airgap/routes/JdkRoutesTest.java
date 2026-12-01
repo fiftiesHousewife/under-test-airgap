@@ -27,7 +27,7 @@ class JdkRoutesTest {
         final CallGraph graph = new CallGraph();
         JdkClassFiles.forEach(graph::add);
         graph.link();
-        routes = new Routes(graph);
+        routes = new Routes(graph, reviewed().keySet());
     }
 
     @Test

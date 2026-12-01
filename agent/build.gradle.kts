@@ -150,6 +150,22 @@ testJdks.get().forEach { jdk ->
             javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(jdk) }
         }
         inputs.file(agentTestSettings).withPropertyName("airgapSettings").withPathSensitivity(PathSensitivity.NONE)
+        // Files git doesn't track and the tests' JVM didn't write, as a local credentials file is, made afresh by each
+        // run, outside the JVM: one in the project, which FileReadRoutesTest reads every way there is, each refused,
+        // and writes over; and one outside it, where writes are refused too.
+        val untracked = layout.projectDirectory.dir("src/agentTest/untracked")
+        val outside = rootProject.layout.projectDirectory.dir(".airgap-test-outside").file("jdk$jdk.properties").asFile
+        val fixtures = listOf("jdk$jdk.properties", "jdk$jdk-written-over.properties")
+            .map { untracked.file(it).asFile } + outside
+        doFirst {
+            fixtures.forEach {
+                it.parentFile.mkdirs()
+                it.writeText("password=from-a-file-git-doesnt-track\n")
+            }
+        }
+        systemProperty("airgap.test.untracked", fixtures[0].absolutePath)
+        systemProperty("airgap.test.untrackedToWriteOver", fixtures[1].absolutePath)
+        systemProperty("airgap.test.untrackedOutside", outside.absolutePath)
         runWithOwnAgent(files(agentJar), reportFile, "settings=${agentTestSettings.asFile.absolutePath};"
             + "allow=allowed.example.invalid:8443,lookup-once.example.invalid,process:java,native:airgapallowed,"
             + "tibrv:7522")
@@ -335,9 +351,9 @@ tasks.register<Test>("checkOsTrace") {
 // every JDK, instead.
 val attachedOnly = listOf(
     "**/agent/AirgapAgent*", "**/agent/AgentStart*", "**/agent/Hooks*", "**/agent/SelfCheck*", "**/agent/advice/**",
-    "**/agent/Gate*", "**/agent/RunningTests*", "**/agent/NativeGate*", "**/agent/SctpGate*", "**/agent/HandOver*",
-    "**/agent/FileGate*", "**/agent/ApplicationHooks*",
-    "**/agent/NetworkGate*", "**/agent/SecureStreamGate*", "**/agent/probes/**",
+    "**/agent/*/advice/**", "**/agent/Gate*", "**/agent/system/NativeGate*",
+    "**/agent/network/SctpGate*", "**/agent/HandOver*", "**/agent/files/FileGate*", "**/agent/ApplicationHooks*",
+    "**/agent/network/NetworkGate*", "**/agent/files/SecureStreamGate*", "**/agent/probes/**",
     "**/agent/SpringGate*", "**/agent/spring/**", "**/agent/tibco/RendezvousGate*",
 )
 listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { task ->
@@ -350,9 +366,9 @@ listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { t
 // catch nearly all of them. The classes that only run with the agent attached are left out, as for coverage.
 tasks.named<JavaExec>("pitest") {
     val excludedClasses = listOf(
-        "AirgapAgent*", "AgentStart*", "Hooks*", "SelfCheck*", "advice.*", "Gate*", "RunningTests*", "NativeGate*",
-        "SctpGate*", "HandOver*", "FileGate*", "ApplicationHooks*", "SpringGate*", "spring.*", "NetworkGate*",
-        "SecureStreamGate*", "probes.*", "tibco.RendezvousGate*",
+        "AirgapAgent*", "AgentStart*", "Hooks*", "SelfCheck*", "advice.*", "*.advice.*", "Gate*",
+        "system.NativeGate*", "network.SctpGate*", "HandOver*", "files.FileGate*", "ApplicationHooks*", "SpringGate*",
+        "spring.*", "network.NetworkGate*", "files.SecureStreamGate*", "probes.*", "tibco.RendezvousGate*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
     val schemas = listOf(reportSchema, summarySchema, settingsSchema).map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {

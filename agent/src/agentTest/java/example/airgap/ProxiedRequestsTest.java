@@ -12,6 +12,8 @@ import java.net.Proxy;
 import java.net.URL;
 import java.net.UnknownHostException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 // Behind an allowed HTTP proxy on the machine itself, the JDK's own HTTP clients are judged by their real destination
 // as well as the proxy: a destination that isn't allowed is refused before the proxy is reached, and reported with
@@ -59,6 +61,30 @@ class ProxiedRequestsTest {
                     () -> assertThat(ReportLines.aboutExactly(REFUSED_DESTINATION + ":8080"))
                             .anyMatch(line -> line.contains("\"proxy\":\"" + proxy.hostAndPort() + "\"")),
                     () -> assertThat(proxy.connections()).as("refused before the proxy is reached").isZero());
+        }
+    }
+
+    // A client built without a proxy uses the system's default selector, which reads http.proxyHost as it picks.
+    @Test
+    @ResourceLock(Resources.SYSTEM_PROPERTIES)
+    @ResourceLock("java.net.ProxySelector")
+    void refusesTheDestinationOfAJdkClientBuiltWithoutAProxyBehindTheSystemsProxy()
+            throws IOException, ReflectiveOperationException {
+        assumeTrue(JdkHttpClient.present(), "the JDK's HTTP client is in JDK 11 and later");
+        try (StandInProxy proxy = new StandInProxy()) {
+            final SystemProxy system = SystemProxy.of(proxy);
+            final Object client = JdkHttpClient.client();
+            try {
+                assertAll(
+                        () -> assertThat(JdkHttpClient.failureOf(() -> JdkHttpClient.send(client,
+                                "http://" + REFUSED_DESTINATION + ":8081/"))).isInstanceOf(UnknownHostException.class)
+                                .hasMessageContaining(REFUSED_DESTINATION + ":8081: refused by the airgap agent"),
+                        () -> assertThat(ReportLines.aboutExactly(REFUSED_DESTINATION + ":8081"))
+                                .anyMatch(line -> line.contains("\"proxy\":\"" + proxy.hostAndPort() + "\"")),
+                        () -> assertThat(proxy.connections()).as("refused before the proxy is reached").isZero());
+            } finally {
+                system.close();
+            }
         }
     }
 

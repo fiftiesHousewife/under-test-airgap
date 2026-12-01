@@ -1,7 +1,9 @@
 package io.github.fiftieshousewife.airgap.agent;
 
-import io.github.fiftieshousewife.airgap.agent.machine.OwnPorts;
-import io.github.fiftieshousewife.airgap.agent.machine.UnixSockets;
+import io.github.fiftieshousewife.airgap.agent.network.OwnPorts;
+import io.github.fiftieshousewife.airgap.agent.network.UnixSockets;
+import io.github.fiftieshousewife.airgap.agent.network.HostNames;
+import io.github.fiftieshousewife.airgap.agent.network.JndiUrls;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -11,11 +13,10 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * What a risky call tried to reach, worked out without any lookup, so it never makes the call it describes. Its name
- * (host or address, program, library, socket's path, exit or Rendezvous service) is what the allowlist matches. It is
- * inside this JVM (local), another program on the machine (a port no socket here is bound to, see {@link OwnPorts}, or
- * a Unix socket), another machine (remote), or a name nobody has looked up (unresolved). It has a port (-1 for none),
- * maybe an HTTP proxy, and a detail for {@link Mode#LOG}, such as a program's whole command.
+ * What a risky call tried to reach, worked out without any lookup. Its name (host or address, program, library,
+ * socket's path, exit or Rendezvous service) is what the allowlist matches. It is inside this JVM (local), another
+ * program on the machine (a port no socket here is bound to, see {@link OwnPorts}, or a Unix socket), another machine
+ * (remote), or a name nobody looked up (unresolved), with a port (-1 for none), an HTTP proxy, and a detail.
  */
 @Builder(access = AccessLevel.PRIVATE)
 public final class Target {
@@ -95,10 +96,7 @@ public final class Target {
         return builder().name(service).reach(Reach.REMOTE).shownInReport(shown).detail(detail).build();
     }
 
-    /**
-     * @return a JNDI URL being looked up, judged by its host and shown without any user name and password; with no
-     *     host, LDAP, RMI and CORBA use the machine itself, DNS the system's servers
-     */
+    /** @return a JNDI URL looked up, judged by its host, shown without user name or password (see {@link JndiUrls}) */
     public static Target ofJndi(final String url) {
         final String authority = JndiUrls.authority(url);
         return builder().name(JndiUrls.hostOf(authority)).port(JndiUrls.portOf(authority))

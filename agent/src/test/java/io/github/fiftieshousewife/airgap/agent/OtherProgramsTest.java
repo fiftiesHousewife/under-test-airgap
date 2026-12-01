@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.agent.machine.OwnPorts;
+import io.github.fiftieshousewife.airgap.agent.network.OwnPorts;
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.net.InetAddress;

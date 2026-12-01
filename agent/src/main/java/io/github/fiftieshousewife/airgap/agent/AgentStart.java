@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.files.ReadGate;
 import java.io.UnsupportedEncodingException;
 import java.lang.instrument.Instrumentation;
 

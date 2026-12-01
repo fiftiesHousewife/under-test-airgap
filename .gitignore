@@ -1,5 +1,11 @@
 .gradle
 build/
+# Made by the agent's tests, as files git doesn't track, and the files they write
+agent/src/agentTest/untracked/
+.airgap-test-outside/
+agent/airgap-unit-*/
+agent/airgap-written-*
+agent/airgap-copied-*
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/

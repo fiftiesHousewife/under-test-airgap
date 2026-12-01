@@ -4,9 +4,9 @@ import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
-import io.github.fiftieshousewife.airgap.agent.advice.LookupAdvice;
-import io.github.fiftieshousewife.airgap.agent.advice.OwnNameAdvice;
-import io.github.fiftieshousewife.airgap.agent.advice.ReverseLookupAdvice;
+import io.github.fiftieshousewife.airgap.agent.network.advice.LookupAdvice;
+import io.github.fiftieshousewife.airgap.agent.network.advice.OwnNameAdvice;
+import io.github.fiftieshousewife.airgap.agent.network.advice.ReverseLookupAdvice;
 import java.net.InetAddress;
 
 /**

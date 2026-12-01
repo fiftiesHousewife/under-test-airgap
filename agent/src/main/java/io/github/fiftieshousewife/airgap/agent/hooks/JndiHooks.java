@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.agent.hooks;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
-import io.github.fiftieshousewife.airgap.agent.advice.JndiCompositeNameAdvice;
-import io.github.fiftieshousewife.airgap.agent.advice.JndiNameAdvice;
-import io.github.fiftieshousewife.airgap.agent.advice.JndiProviderAdvice;
+import io.github.fiftieshousewife.airgap.agent.network.advice.JndiCompositeNameAdvice;
+import io.github.fiftieshousewife.airgap.agent.network.advice.JndiNameAdvice;
+import io.github.fiftieshousewife.airgap.agent.network.advice.JndiProviderAdvice;
 import javax.naming.Name;
 
 /**

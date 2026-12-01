@@ -38,8 +38,8 @@ public enum Kind {
         return this == HOST_LOOKUP || this == TCP || this == UDP || this == UNIX_SOCKET;
     }
 
-    // Returns the kind of a connection to an address: a Unix socket for anything but an internet address
-    static Kind ofConnection(final SocketAddress address) {
+    /** Returns the kind of a connection to an address: a Unix socket for anything but an internet address */
+    public static Kind ofConnection(final SocketAddress address) {
         return address == null || address instanceof InetSocketAddress ? TCP : UNIX_SOCKET;
     }
 

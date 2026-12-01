@@ -30,6 +30,11 @@ same machine go ahead. Calls to any other machine are refused with the exception
 throw (`UnknownHostException`, `ConnectException`), so the code fails the way it would offline. Each refused call is
 written to a report.
 
+![A test calls your code, which calls a JDBC driver, an HTTP client and a file; under the agent each call to the database, the payments service and the credentials file is refused: as a network that's down, a host that won't resolve and a missing file](docs/diagrams/a-test-run-under-the-agent.svg)
+
+[How it works](docs/how-it-works.md) explains what a Java agent is, how this one changes the JVM, and what happens to
+each call, with diagrams.
+
 | Refused and reported now | Coming |
 |---|---|
 | Host lookups, and reverse lookups of an address's name | Opening files on shared drives: `\\server\share` paths and mapped network drives |
@@ -382,7 +387,8 @@ the build folder; copy it into your project when you want to keep it.
 A run should behave as it would on a fresh checkout on a fresh machine, so reading a file that wouldn't be there is
 refused as a missing file and reported: a `.env` or `application-local.yml` git doesn't track, `~/.aws/credentials`,
 `/etc/myapp/db.properties`. Files git tracks, what the build makes (`build/`, `target/`), the temporary folder, files
-the run wrote itself, the JDK, your dependencies and the operating system's own files are read as usual. A new file
+the run made or wrote over itself, the JDK, your dependencies and the operating system's own files are read as usual.
+Copying, moving or linking a file counts as reading it, and so does opening it to read and write. A new file
 you haven't added to git yet is refused until you `git add` it. To allow a file anyway, add a `file:` entry with its
 name or path (`file:/etc/myapp/*.properties`).
 
@@ -425,7 +431,21 @@ so check the report for those lines, and close tunnels before a run. TIBCO Rende
 Rendezvous itself.
 
 If you allow an HTTP proxy, the JDK's own HTTP clients are still checked by the address behind it, but other clients
-(Apache HttpClient, OkHttp, Netty) are seen only as the proxy, so everything they reach through it goes ahead.
+(Apache HttpClient, OkHttp, Netty) are seen only as the proxy, so everything they reach through it goes ahead. A
+SOCKS proxy is checked by its own address, so one on another machine is refused. A JDK socket going through an allowed
+SOCKS proxy is still checked by its destination; a client that speaks SOCKS itself is seen only as the proxy.
+
+## When a run goes wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| A test fails with `UnknownHostException`, `ConnectException` or a missing file that worked before | The agent refused a call the test makes to another machine, or a file a fresh checkout wouldn't have | Find the call in the report, then [decide what to do about it](#3-decide-what-to-do-about-each-line) |
+| Calls in the report name no test | The JUnit listener isn't on the tests' class path | The Gradle plugin and the Maven extension add it; without them, add `airgap-junit` as a test dependency |
+| "Failed to load JUnit Platform" after adding `airgap-junit` by hand | The test task's class path was replaced, dropping JUnit's launcher | Add `airgap-junit` as a `testRuntimeOnly` dependency rather than replacing the class path |
+| Mockito fails with `AttachNotSupportedException` | The machine refuses the socket Mockito attaches itself through | Load Mockito as an agent at start: `-javaagent:<mockito-core jar>` on the test JVM |
+| A run stops making progress on macOS, with window-server messages | Code that draws images starts AWT | Run the tests with `-Djava.awt.headless=true` |
+| Tests can't find their settings files when run outside the build | They find files through `ClassLoader.getSystemResource`, and the classes are on a launcher's class path, not the JVM's | Put everything on the JVM's own `-cp` |
+| The JVM won't start, naming hooks it couldn't put in place | The JDK has changed where the agent hooks in | See [the check at start](#the-check-at-start) |
 
 ## The check at start
 
@@ -465,6 +485,7 @@ own jars.
 
 ## More information
 
+- [How it works](docs/how-it-works.md): what a Java agent is and what happens to each call, with diagrams.
 - [The design](docs/design.md): each risky call and where it's caught, the report, the allowlist, Spring, other
   agents, approval inside a company, testing and limits.
 - [The decision records](docs/decisions/README.md): the reasons behind each choice.

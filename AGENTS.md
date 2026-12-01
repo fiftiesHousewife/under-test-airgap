@@ -18,6 +18,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | Path | What |
 |---|---|
 | [`docs/design.md`](docs/design.md) | How the agent works, why, and its limits |
+| [`docs/how-it-works.md`](docs/how-it-works.md) | The explainer for users, with the diagrams in `docs/diagrams/` |
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
 | [`schema/`](schema/) | Schemas: the report, its summary, the baseline, the repo's settings, the local-start loop's settings, the backlog |
@@ -68,6 +69,39 @@ Maven comes from Maven Central as an ordinary artifact; the samples' plugins dow
 The README is written for people using the agent. Keep build, quality and contribution details here, and keep version
 numbers out of it.
 
+## The agent's packages
+
+The agent's code is split by the kind of call each part handles, so a new hook touches one package:
+
+| Package (under `io.github.fiftieshousewife.airgap.agent`) | What |
+|---|---|
+| the main package | The core every hook shares: `Gate` (where each hook's call is decided; its `isDeciding`, `decidingStarts` and `decidingEnds` keep the agent's own work unchecked), `Decider`, `Target`, `Kind`, the report and summary, settings, the baseline, `Hook` and the self-check |
+| `network`, `network.advice` | Host lookups, TCP, UDP, SCTP, SOCKS and HTTP proxies, JNDI: their gates, the names and ports they judge by, and the advice copied into the JDK |
+| `files`, `files.advice` | File writes and reads: the gates, the files this JVM wrote, and source control |
+| `system`, `system.advice` | Starting programs, loading native libraries, ending the JVM |
+| `hooks`, `probes` | Each hook's JDK class and methods, by kind, and the self-check's probe for each |
+| `advice.application`, `spring`, `tibco`, `cucumber`, `junit4`, `tests` | Hooks in application classes, loaded if the application loads them, and the running test |
+| `settings`, `text` | The settings file's reader, and ASCII text |
+
+Unit tests sit in the package of the class they test; those that open the gate use the test sources' `TestGate`. The
+classes that only run with the agent attached (the gates of `network`, `system` and SCTP, the advice, the self-check)
+are left out of coverage and mutation testing by name in `agent/build.gradle.kts`: moving one means updating
+`attachedOnly` and `excludedClasses` there.
+
+## Diagrams
+
+The diagrams in `docs/diagrams/` are test maps, as in
+[under-test-lessons](https://github.com/fiftiesHousewife/under-test-lessons): each `.map` file is the source, and an SVG
+for each of its views is drawn from it by the lessons' renderer. To redraw them, build that repo's video tools
+(`./gradlew :lessons:video-tools:jar` there) and run `maintainer-tools/diagrams/RenderMaps.java` with its jar on the class path:
+
+```
+java --class-path <under-test-lessons>/lessons/_shared/video-tools/build/libs/video-tools.jar \
+    maintainer-tools/diagrams/RenderMaps.java docs/diagrams/*.map
+```
+
+Commit the `.map` file and the SVGs together.
+
 ## For reviewers
 
 Reviews here are often done by an AI. Each claim the docs make should be checkable from the repo alone:
@@ -98,7 +132,7 @@ Enforced by `./gradlew check`. The general rules come from the shared
 | No record with more than three components | Checkstyle |
 | Exactly one assertion statement per test: several go in one `assertAll(...)` | PMD |
 | No comment on a field or an enum entry: name it so it needs none, or say it on the class; Javadoc only on public API, `//` comments elsewhere | Checkstyle |
-| No package of more than 20 classes (the agent's main package: 40, since the hooks reach its package-private parts) | java-conventions |
+| No package of more than 20 classes (the agent's main package and its advice packages: 40) | java-conventions |
 | Logging through SLF4J; no `System.out`, no `java.util.logging`. **In the agent itself**, no logging library at all: it writes only its report, so it can't clash with the application's own logging | forbidden-APIs check; review |
 | Time from an injected `java.time.Clock` | forbidden-APIs check |
 | No unsafe, deprecated, internal or non-portable JDK APIs, with no exceptions. The JDK internals the hooks rewrite are named only as text, in the tables in `agent/.../agent/hooks/`, each with the JDKs it applies to, so no compiled code uses them | forbidden-APIs bundled signatures, on every source set; the self-check and `jdkRoutesOnJdk<version>` |

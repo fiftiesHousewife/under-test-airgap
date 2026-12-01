@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.junit4.JUnit4Names;
 import io.github.fiftieshousewife.airgap.agent.tests.RunningTests;
-import java.util.List;
 
 /**
  * Where every hook sends its call. The hooks are copied into the JDK's own methods, so this class is loaded by the
@@ -15,7 +14,7 @@ import java.util.List;
  */
 public final class Gate {
 
-    static final ThreadLocal<Boolean> DECIDING = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> DECIDING = new ThreadLocal<>();
     private static final ThreadLocal<Kind> PROBING = new ThreadLocal<>();
     private static volatile Decider decider;
 
@@ -39,8 +38,23 @@ public final class Gate {
         }
     }
 
-    // Returns the decider, or null before the gate is open
-    static Decider currentDecider() {
+    /** @return whether the agent is deciding a call on this thread, when its own work is never checked */
+    public static boolean isDeciding() {
+        return DECIDING.get() != null;
+    }
+
+    /** The agent starts its own work on this thread, which no hook checks until {@link #decidingEnds}. */
+    public static void decidingStarts() {
+        DECIDING.set(Boolean.TRUE);
+    }
+
+    /** The agent's own work on this thread has ended. */
+    public static void decidingEnds() {
+        DECIDING.remove();
+    }
+
+    /** Returns the decider, or null before the gate is open */
+    public static Decider currentDecider() {
         return decider;
     }
 
@@ -51,25 +65,6 @@ public final class Gate {
     // Puts this thread in probing mode for a kind of hook, or, with null, takes it out.
     static void setProbing(final Kind kind) {
         PROBING.set(kind);
-    }
-
-    /** A program is being started, with the command and arguments given. */
-    public static void process(final List<String> command) {
-        check(Kind.PROCESS, Target.ofCommand(command));
-    }
-
-    /**
-     * The JVM is being ended. Checked only while a test is running on this thread, so test runners and build tools
-     * end their JVMs as usual.
-     *
-     * @param method {@code exit} or {@code halt}
-     * @param status the status
-     */
-    public static void exit(final String method, final int status) {
-        stopIfProbing(Kind.EXIT);
-        if (currentTest() != null) {
-            check(Kind.EXIT, Target.ofExit(method, status));
-        }
     }
 
     /** A test ({@code class.method}), or a test class's set-up, starts on this thread, inside any running there. */
@@ -109,15 +104,15 @@ public final class Gate {
         return target.isLocal() || current != null && current.allows(Kind.TCP, target, RunningTests.context());
     }
 
-    // While probing, stops the call; a library, exit or file write met probing another kind is the JDK's own.
-    static void stopIfProbing(final Kind kind) {
+    /** While probing, stops the call; a library, exit or file write met probing another kind is the JDK's own. */
+    public static void stopIfProbing(final Kind kind) {
         final Kind probing = PROBING.get();
         if (probing != null && (probing == kind || !kind.isTheJdksOwnWork())) {
             throw new Reached(kind);
         }
     }
 
-    static void check(final Kind kind, final Target target) {
+    public static void check(final Kind kind, final Target target) {
         final Throwable refusal = refusal(kind, target);
         if (refusal != null) {
             Gate.<RuntimeException>sneakyThrow(refusal);
@@ -144,7 +139,7 @@ public final class Gate {
     }
 
     @SuppressWarnings("unchecked")
-    static <T extends Throwable> void sneakyThrow(final Throwable thrown) throws T {
+    public static <T extends Throwable> void sneakyThrow(final Throwable thrown) throws T {
         throw (T) thrown;
     }
 }

@@ -11,12 +11,14 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-// The folders a run may write in without a report: the build's root, the temporary folder, the report's folder and
-// the folders the settings list. Each is kept in the form given and in its real form, since on macOS /var
-// and /tmp are links to /private/var and /private/tmp. Writing to the system's null device
-// and standard streams writes no file, so it counts as inside too. Paths are compared without regard to case on
-// Windows. Nothing here writes, so checking a path can't set off a hook.
-final class ProjectFolders {
+/**
+ * The folders a run may write in without a report: the build's root, the temporary folder, the report's folder and
+ * the folders the settings list. Each is kept in the form given and in its real form, since on macOS /var
+ * and /tmp are links to /private/var and /private/tmp. Writing to the system's null device
+ * and standard streams writes no file, so it counts as inside too. Paths are compared without regard to case on
+ * Windows. Nothing here writes, so checking a path can't set off a hook.
+ */
+public final class ProjectFolders {
 
     private static final List<String> NOT_FILES = Collections.unmodifiableList(Arrays.asList("/dev/null",
             "/dev/stdout", "/dev/stderr", "/dev/tty", "nul"));
@@ -39,8 +41,8 @@ final class ProjectFolders {
         }
     }
 
-    // Returns the folders for this machine, whose file system ignores case on Windows
-    static ProjectFolders of(final List<String> folders) {
+    /** Returns the folders for this machine, whose file system ignores case on Windows */
+    public static ProjectFolders of(final List<String> folders) {
         return new ProjectFolders(folders, File.separatorChar == '\\');
     }
 
@@ -61,9 +63,11 @@ final class ProjectFolders {
 
     // Whether a path is inside one of the folders, or writes no file.
     //
-    // path: the path, absolute (see absolute)
-    // Returns true if a write to it goes ahead without a report
-    boolean contains(final String path) {
+    /**
+     * path: the path, absolute (see absolute)
+     * Returns true if a write to it goes ahead without a report
+     */
+    public boolean contains(final String path) {
         return writesNoFile(path) || inAFolder(folded(path));
     }
 
@@ -87,7 +91,7 @@ final class ProjectFolders {
     // Returns the path, absolute
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "The path is one the code under test is writing, only compared, never opened here")
-    static String absolute(final String path) {
+    public static String absolute(final String path) {
         final String absolute = new File(path).getAbsolutePath();
         try {
             return Paths.get(absolute).normalize().toString();

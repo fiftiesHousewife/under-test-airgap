@@ -1,24 +1,21 @@
 package example.airgap.routes;
 
-import io.github.fiftieshousewife.airgap.agent.Hook;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import net.bytebuddy.description.method.MethodDescription;
-import net.bytebuddy.description.type.TypeDescription;
 
 // The JDK's public methods that can reach one of its last steps before a risky call (a native connect, send, lookup,
 // process start, library load, exit, or file open, delete, rename, link or new folder) without passing one of the
 // agent's hooks. LAST_STEPS holds each kind's last steps, the JDK's own native methods by class and name on any
-// supported JDK, as last-steps.txt lists them.
+// supported JDK, as last-steps.txt lists them. A walk back from them ends at a reviewed step inside the JDK, one not
+// public, whose reason the reviewed list gives; a reviewed public method is noted, and walked on from if abstract.
 final class Routes {
 
     static final Map<String, List<String>> LAST_STEPS = lastSteps();
@@ -30,10 +27,12 @@ final class Routes {
 
     private final CallGraph graph;
     private final Set<String> hookedMethods;
+    private final Set<String> reviewed;
 
-    Routes(final CallGraph graph) {
+    Routes(final CallGraph graph, final Set<String> reviewed) {
         this.graph = graph;
-        this.hookedMethods = findHookedMethods();
+        this.hookedMethods = HookedMethods.find();
+        this.reviewed = reviewed;
     }
 
     private static Map<String, List<String>> lastSteps() {
@@ -43,33 +42,6 @@ final class Routes {
             steps.computeIfAbsent(kindAndStep[0], kind -> new ArrayList<>()).add(kindAndStep[1]);
         }
         return Collections.unmodifiableMap(steps);
-    }
-
-    // The methods the agent's refusing hooks rewrite, worked out from the hooks themselves, as the self-check does.
-    // Hooks that only hand a test over to other threads guard nothing, so a route through them goes on.
-    private static Set<String> findHookedMethods() {
-        final Set<String> methods = new HashSet<>();
-        for (final Hook hook : Hook.values()) {
-            if (hook.refuses()) {
-                methods.addAll(methodsOf(hook));
-            }
-        }
-        return methods;
-    }
-
-    // The methods one hook rewrites on this JDK; none if its class isn't on it
-    private static List<String> methodsOf(final Hook hook) {
-        final TypeDescription type;
-        try {
-            type = TypeDescription.ForLoadedType.of(Class.forName(hook.getTypeName(), false, null));
-        } catch (ClassNotFoundException notOnThisJdk) {
-            return Collections.emptyList();
-        }
-        final List<String> methods = new ArrayList<>();
-        for (final MethodDescription method : type.getDeclaredMethods().filter(hook.getMethods())) {
-            methods.add(type.getInternalName() + "." + method.getInternalName() + method.getDescriptor());
-        }
-        return methods;
     }
 
     // Returns the last steps of this kind found on this JDK
@@ -85,6 +57,11 @@ final class Routes {
     // Returns each public method that reaches a last step of the kind, with one route from it to that step
     Map<String, String> unhooked(final String kind) {
         return new Walk(lastStepsOf(kind)).run();
+    }
+
+    // A walk passes a hooked method only to an override that runs in its place, past its hook
+    private boolean passable(final String method, final String caller) {
+        return !hookedMethods.contains(caller) || graph.runsInsteadOf(method, caller);
     }
 
     // Returns the hooked methods found on this JDK
@@ -130,17 +107,27 @@ final class Routes {
                 return;
             }
             final boolean api = graph.isApi(method);
-            if (api) {
+            final boolean reviewedStep = isReviewedStep(method, api);
+            if (api || reviewedStep) {
                 found.put(method, routeTo.get(method));
             }
-            if (!api || graph.isAbstract(method)) {
+            if (walksOnFrom(method, api, reviewedStep)) {
                 walkToCallers(method);
             }
         }
 
+        private boolean isReviewedStep(final String method, final boolean api) {
+            return !api && reviewed.contains(method);
+        }
+
+        // A public method ends the walk unless abstract; a reviewed step inside the JDK ends it
+        private boolean walksOnFrom(final String method, final boolean api, final boolean reviewedStep) {
+            return api ? graph.isAbstract(method) : !reviewedStep;
+        }
+
         private void walkToCallers(final String method) {
             for (final String caller : graph.callersOf(method)) {
-                if (!hookedMethods.contains(caller) && !routeTo.containsKey(caller)) {
+                if (passable(method, caller) && !routeTo.containsKey(caller)) {
                     routeTo.put(caller, caller + " -> " + routeTo.get(method));
                     queue.add(caller);
                 }
