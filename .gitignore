@@ -65,3 +65,6 @@ reports/
 __pycache__/
 *.pyc
 .claude/worktrees/
+
+# The skill evals' results, written by maintainer-tools/skill-evals/run.sh
+.github/evals/results/

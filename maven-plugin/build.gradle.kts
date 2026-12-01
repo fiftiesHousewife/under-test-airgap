@@ -31,13 +31,15 @@ tasks.named<Jar>("jar") {
 
 dependencies {
     // The goal's test applications read a service's answer with each client the loop reads: RestTemplate, RestClient
-    // and WebClient, with Jackson or Gson, and Feign.
+    // and WebClient, with Jackson or Gson, and Feign, with Gson or Jackson 3.
     testImplementation(libs.spring6.web)
     testImplementation(libs.spring6.webflux)
     testImplementation(libs.jackson2.databind)
     testImplementation(libs.gson)
     testImplementation(libs.feign.core)
     testImplementation(libs.feign.gson)
+    testImplementation(libs.feign.jackson3)
+    testImplementation(libs.jackson3.databind)
     bundled(project(":local-start"))
     // Maven provides its own API to every plugin.
     compileOnly(libs.maven.core)

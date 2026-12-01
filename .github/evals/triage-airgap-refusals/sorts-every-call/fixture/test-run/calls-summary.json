@@ -1,0 +1,214 @@
+{
+  "report": "calls.jsonl",
+  "targets": [
+    {
+      "kind": "exit",
+      "target": "1",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.BatchMainTest.failsOnBadInput"
+      ],
+      "callers": [
+        "com.example.orders.BatchMain.main(BatchMain.java:18)"
+      ]
+    },
+    {
+      "kind": "file-read",
+      "target": "$ROOT/config/local-overrides.properties",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.SettingsTest.readsOverrides"
+      ],
+      "callers": [
+        "com.example.orders.Settings.load(Settings.java:33)"
+      ]
+    },
+    {
+      "kind": "file-read",
+      "target": "~/.aws/credentials",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.UploaderTest.uploads"
+      ],
+      "callers": [
+        "com.example.orders.Uploader.client(Uploader.java:28)"
+      ]
+    },
+    {
+      "kind": "file-write",
+      "target": "/var/reports/orders.csv",
+      "calls": 1,
+      "outcomes": {
+        "reported": 1
+      },
+      "tests": [
+        "com.example.orders.ExportJobTest.exports"
+      ],
+      "callers": [
+        "com.example.orders.ExportJob.write(ExportJob.java:52)"
+      ]
+    },
+    {
+      "kind": "host-lookup",
+      "target": "config.example.com",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.OrdersApplicationTest.contextLoads"
+      ],
+      "callers": [
+        "com.example.orders.OrdersApplication.main(OrdersApplication.java:12)"
+      ],
+      "spring_start_up": true
+    },
+    {
+      "kind": "host-lookup",
+      "target": "db-ledger.prd.example.net",
+      "calls": 2,
+      "outcomes": {
+        "refused": 2
+      },
+      "tests": [
+        "com.example.orders.LedgerStoreTest.readsAnEntry",
+        "com.example.orders.LedgerStoreTest.savesAnEntry"
+      ],
+      "callers": [
+        "com.example.orders.LedgerStore.open(LedgerStore.java:22)"
+      ]
+    },
+    {
+      "kind": "host-lookup",
+      "target": "mail.example.com",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.ReceiptMailerTest.sendsAReceipt"
+      ],
+      "callers": [
+        "com.example.orders.ReceiptMailer.send(ReceiptMailer.java:31)"
+      ]
+    },
+    {
+      "kind": "host-lookup",
+      "target": "metrics.example.com",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "callers": [
+        "com.example.orders.Metrics.start(Metrics.java:9)"
+      ]
+    },
+    {
+      "kind": "host-lookup",
+      "target": "rates.example.com",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.QuoteServiceTest.quotesInEuros"
+      ],
+      "callers": [
+        "com.example.orders.RatesClient.fetch(RatesClient.java:40)"
+      ]
+    },
+    {
+      "kind": "native-library",
+      "target": "/tmp/sqlite-3.45.1.0-*-libsqlitejdbc.dylib",
+      "calls": 1,
+      "outcomes": {
+        "reported": 1
+      },
+      "tests": [
+        "com.example.orders.ArchiveTest.storesOld"
+      ],
+      "callers": [
+        "com.example.orders.Archive.open(Archive.java:15)"
+      ]
+    },
+    {
+      "kind": "process",
+      "target": "git",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.ReleaseNotesTest.listsTheChanges"
+      ],
+      "callers": [
+        "com.example.orders.ReleaseNotes.history(ReleaseNotes.java:19)"
+      ]
+    },
+    {
+      "kind": "process",
+      "target": "sendmail",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.NightlyReportJobTest.runsTheJob"
+      ],
+      "callers": [
+        "com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)"
+      ]
+    },
+    {
+      "kind": "tcp",
+      "target": "localhost:15432",
+      "calls": 1,
+      "outcomes": {
+        "allowed": 1
+      },
+      "tests": [
+        "com.example.orders.LedgerStoreTest.savesAnEntry"
+      ],
+      "callers": [
+        "com.example.orders.LedgerStore.open(LedgerStore.java:22)"
+      ]
+    },
+    {
+      "kind": "tcp",
+      "target": "mail.example.com:587",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.ReceiptMailerTest.sendsAReceipt"
+      ],
+      "callers": [
+        "com.example.orders.ReceiptMailer.send(ReceiptMailer.java:31)"
+      ]
+    },
+    {
+      "kind": "tcp",
+      "target": "wiremock.test:8089",
+      "calls": 1,
+      "outcomes": {
+        "refused": 1
+      },
+      "tests": [
+        "com.example.orders.RatesClientTest.readsTheRates"
+      ],
+      "callers": [
+        "com.example.orders.RatesClient.fetch(RatesClient.java:40)"
+      ]
+    }
+  ]
+}

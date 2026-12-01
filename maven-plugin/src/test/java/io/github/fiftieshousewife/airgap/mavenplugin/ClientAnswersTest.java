@@ -14,7 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 // Nothing recorded, for an application reading its answer with each HTTP client and JSON library (RestTemplate,
-// RestClient and WebClient with Jackson, RestTemplate with Gson, Feign with Gson): the first start
+// RestClient and WebClient with Jackson, RestTemplate with Gson, Feign with Gson and with Jackson 3): the first start
 // reads an empty object and fails; the loop builds an answer from the class the application reads it into, the way
 // its library reads it, and the next start is ready. Gson's answers are for a class Jackson can't set, so only an
 // answer built for Gson starts those.
@@ -22,7 +22,7 @@ class ClientAnswersTest {
 
     @ParameterizedTest
     @ValueSource(classes = {RatesApplication.class, RestClientRatesApplication.class, WebClientRatesApplication.class,
-        GsonRatesApplication.class, FeignRatesApplication.class})
+        GsonRatesApplication.class, FeignRatesApplication.class, Jackson3RatesApplication.class})
     void finishesWithAnAnswerBuiltTheWayTheApplicationsLibraryReadsIt(final Class<?> application,
             @TempDir final Path root) throws IOException, URISyntaxException {
         final LocalStartMojo goal = LocalStarts.goal(root, application, LocalStarts.RATES);

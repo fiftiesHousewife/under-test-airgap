@@ -18,8 +18,10 @@ dependencies {
     // The stand-in answers' generator runs on the application's class path, with the application's own Jackson.
     compileOnly(libs.jackson2.databind)
     compileOnly(libs.gson)
+    compileOnly(libs.jackson3.databind)
     testImplementation(libs.jackson2.databind)
     testImplementation(libs.gson)
+    testImplementation(libs.jackson3.databind)
     testImplementation(libs.jackson2.jsr310)
     testImplementation(libs.jackson2.jdk8)
     testCompileOnly(libs.spotbugs.annotations)

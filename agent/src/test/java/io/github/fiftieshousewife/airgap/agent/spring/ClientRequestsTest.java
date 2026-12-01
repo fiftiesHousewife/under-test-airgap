@@ -62,6 +62,10 @@ class ClientRequestsTest {
                 () -> assertThat(Reflected.parser(Arrays.asList(null,
                         new ClientShapes.MappingJackson2HttpMessageConverter(),
                         new ClientShapes.GsonHttpMessageConverter()))).isEqualTo("jackson"),
+                () -> assertThat(Reflected.parser(Collections.singletonList(
+                        new ClientShapes.JacksonJsonHttpMessageConverter()))).isEqualTo("jackson3"),
+                () -> assertThat(Reflected.parser(Collections.singletonList(new ClientShapes.Jackson3Decoder())))
+                        .isEqualTo("jackson3"),
                 () -> assertThat(Reflected.parser(Collections.singletonList(new Object()))).isEmpty());
     }
 }

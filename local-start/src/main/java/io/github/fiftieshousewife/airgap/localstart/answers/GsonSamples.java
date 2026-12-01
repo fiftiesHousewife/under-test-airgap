@@ -17,7 +17,7 @@ import java.util.Set;
 
 // Builds JSON for a type the way Gson reads it: each field of the class and its parents but static and transient
 // ones, by its @SerializedName or its own name; one item in each list, one entry in each map; a value that goes round
-// to a type already being built is left null, as is anything deeper than JsonSamples.DEEPEST. Each field is kept only
+// to a type already being built is left null, as is anything deeper than TreeSamples.DEEPEST. Each field is kept only
 // if Gson reads it back, else null, else it is left out; the answer is kept only if Gson reads it back as the type,
 // otherwise an empty object or list, if those read back. One instance builds one answer.
 final class GsonSamples {
@@ -46,7 +46,7 @@ final class GsonSamples {
         if (example != null) {
             return written(example);
         }
-        return depth > JsonSamples.DEEPEST || open.contains(raw) ? JsonNull.INSTANCE : structure(type, raw, depth);
+        return depth > TreeSamples.DEEPEST || open.contains(raw) ? JsonNull.INSTANCE : structure(type, raw, depth);
     }
 
     // A map with one entry, a list with one item, or an object

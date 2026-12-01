@@ -1,0 +1,11 @@
+{
+  "name": "under-test-airgap",
+  "description": "The airgap agent's AI assistant skills, gathered as one plugin so they can be evaluated with claude plugin eval. maintainer-tools/skill-evals/run.sh runs it on a clean copy of this repo, which moves .github/evals/ to evals/ in the copy; see .github/evals/README.md.",
+  "skills": [
+    "./.github/skills/"
+  ],
+  "experimental": {
+    "evals": "evals"
+  },
+  "version": "0.0.0"
+}

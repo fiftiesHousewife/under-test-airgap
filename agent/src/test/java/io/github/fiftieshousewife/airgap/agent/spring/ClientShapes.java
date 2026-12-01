@@ -102,4 +102,12 @@ final class ClientShapes {
 
     static final class GsonHttpMessageConverter {
     }
+
+    // Spring 7's, for Jackson 3
+    static final class JacksonJsonHttpMessageConverter {
+    }
+
+    // Feign's, for Jackson 3
+    static final class Jackson3Decoder {
+    }
 }

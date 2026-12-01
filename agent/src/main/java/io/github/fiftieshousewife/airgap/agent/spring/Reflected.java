@@ -11,7 +11,8 @@ import java.util.List;
 // method with no arguments returns. Changes nothing; anything that can't be read is null.
 final class Reflected {
 
-    private static final List<String> JACKSONS = Arrays.asList("Jackson2Http", "JacksonJson", "JacksonDecoder");
+    private static final List<String> JACKSON_2S = Arrays.asList("Jackson2Http", "JacksonDecoder");
+    private static final List<String> JACKSON_3S = Arrays.asList("JacksonJsonHttp", "Jackson3Decoder");
 
     private Reflected() {
     }
@@ -64,7 +65,9 @@ final class Reflected {
         return held instanceof Type ? ((Type) held).getTypeName() : null;
     }
 
-    // The JSON library that reads an answer, from the first of a client's converters or decoders that names one
+    // The JSON library that reads an answer, from the first of a client's converters or decoders that names one:
+    // Spring's MappingJackson2HttpMessageConverter or Feign's JacksonDecoder read with Jackson 2, Spring 7's
+    // JacksonJsonHttpMessageConverter or Feign's Jackson3Decoder with Jackson 3
     static String parser(final Iterable<?> readers) {
         for (final Object reader : readers) {
             final String named = reader == null ? "" : parserNamedIn(reader.getClass().getName());
@@ -79,6 +82,9 @@ final class Reflected {
         if (className.contains("Gson")) {
             return "gson";
         }
-        return JACKSONS.stream().anyMatch(className::contains) ? "jackson" : "";
+        if (JACKSON_3S.stream().anyMatch(className::contains)) {
+            return "jackson3";
+        }
+        return JACKSON_2S.stream().anyMatch(className::contains) ? "jackson" : "";
     }
 }

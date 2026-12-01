@@ -25,7 +25,8 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`schema/`](schema/) | Schemas: the report, its summary, the baseline, a project's settings, the local-start loop's settings, its stand-in servers' answers and its log of what they were sent, the backlog |
 | `agent/`, `junit/`, `gradle-plugin/`, `maven-extension/`, `maven-plugin/`, `local-start/` | The agent, the JUnit Platform listener and extension, the Gradle plugin, the Maven core extension, the Maven plugin with the `local-start` goal, and the local-start loop both plugins build into their jars |
 | `examples/` | Old services run end to end under the agent: a Spring Boot service built with Gradle and with Maven, and a plain Java batch job. `./gradlew check` fails if a run's report summary differs from the approved one in `examples/<example>/approved/`; after reading a changed summary, `-PapproveExamples` approves it |
-| `maintainer-tools/` | Repo checks (`./gradlew check`, `buildDecisionIndexes`, `fixDecisionLinks`), the operating-system trace check, and the release script |
+| `maintainer-tools/` | Repo checks (`./gradlew check`, `buildDecisionIndexes`, `fixDecisionLinks`), the operating-system trace check, the skill evals' script, and the release script |
+| [`.github/evals/`](.github/evals/README.md) | The shipped skills' eval cases, run with `claude plugin eval` through `.claude-plugin/plugin.json` |
 | [`.github/workflows/sync-backlog.yml`](.github/workflows/sync-backlog.yml) | Brings the issues and `docs/BACKLOG.md` up to date after a push that changes the backlog, through the shared workflow |
 | [`tools/try-it/airgap.init.gradle`](tools/try-it/airgap.init.gradle) | Runs any Gradle build's tests under the agent, from outside, without changing that build |
 | [`tools/try-it/airgap-mvn.sh`](tools/try-it/airgap-mvn.sh) | The same for any Maven build, through the Maven extension |
@@ -37,10 +38,17 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [work-on-an-item](.github/skills/work-on-an-item/SKILL.md) | Pick up a work item and finish it |
 | [write-a-decision-record](.github/skills/write-a-decision-record/SKILL.md) | Record a decision settled in conversation |
 | [try-on-a-real-project](.github/skills/try-on-a-real-project/SKILL.md) | Run a real project's tests with and without the agent, compare, and record what was found |
+| [adopt-airgap](.github/skills/adopt-airgap/SKILL.md) (shipped) | Add the agent to a project's Gradle or Maven build, with its `testing/airgap.yaml` |
+| [triage-airgap-refusals](.github/skills/triage-airgap-refusals/SKILL.md) (shipped) | Decide what to do about each call in a run's reports: stand in, allow, keep refused, or fix the test |
+| [make-the-application-start-locally](.github/skills/make-the-application-start-locally/SKILL.md) (shipped) | Write the local-start loop's settings from a start's report, run it, and act on why it stopped |
 | grilling (installed by APM) | Interview a person about a decision. In Claude Code, ask one question at a time with the AskUserQuestion tool |
 | architecture-decision-records (installed by APM) | The mechanics of writing a MADR record |
 
-External skills are declared in [`apm.yml`](apm.yml), pinned, and installed with `apm install`. For Claude Code, this
+The skills marked shipped are for the agent's users: [`apm.yml`](apm.yml) makes this repo an APM package, and a
+repo naming it gets the skills linked from `.apm/skills/`. Each links to the guides and schemas on GitHub, so it works
+outside this repo, and has an eval case in [`.github/evals/`](.github/evals/README.md), run with
+`maintainer-tools/skill-evals/run.sh`; a change to a shipped skill is tried on its case. External skills for
+maintaining this repo are its `devDependencies`, pinned, and installed with `apm install`. For Claude Code, this
 repo's own skills are linked into `.claude/skills/`.
 
 ## How the repo is built and tested

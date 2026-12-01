@@ -13,16 +13,17 @@ import java.util.Map;
 /**
  * Builds an answer for each type an application reads its answers into, in a JVM of its own: on the application's
  * class path, so with its own classes and JSON library, and under the agent, so nothing the application's classes do
- * reaches anything. Reads one request a line, {@code <parser>\t<type>}, the parser {@code jackson}, {@code gson} or
- * empty for whichever is there (Jackson first); writes one JSON line for each it built an answer for:
- * {@code {"type", "content_type", "body"}}, the type being the request's whole line. A type read as text gets plain
- * text; a library that isn't on the class path, or a type it can't build an answer for that reads back, gives
- * nothing.
+ * reaches anything. Reads one request a line, {@code <parser>\t<type>}, the parser {@code jackson} (Jackson 2),
+ * {@code jackson3}, {@code gson} or empty for whichever is there, in that order; writes one JSON line for each it
+ * built an answer for: {@code {"type", "content_type", "body"}}, the type being the request's whole line. A type read
+ * as text gets plain text; a library that isn't on the class path, or a type it can't build an answer for that reads
+ * back, gives nothing. Jackson 3 needs Java 17, so on older JDKs it is never there.
  */
 public final class BuiltAnswers {
 
     private static final String[][] BUILDERS = {
         {"jackson", "io.github.fiftieshousewife.airgap.localstart.answers.JacksonAnswers"},
+        {"jackson3", "io.github.fiftieshousewife.airgap.localstart.answers.Jackson3Answers"},
         {"gson", "io.github.fiftieshousewife.airgap.localstart.answers.GsonAnswers"}};
 
     private BuiltAnswers() {
