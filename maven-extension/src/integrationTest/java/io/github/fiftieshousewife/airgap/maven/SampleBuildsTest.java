@@ -42,6 +42,19 @@ class SampleBuildsTest {
                         .contains("\"outcome\":\"refused\"", named("OldSurefireTest")));
     }
 
+    // Surefire's JUnit Platform provider loads the listeners its listener property names, so naming JUnit 4's there
+    // would stop a module with no JUnit 4 before its first test; the platform's own listener names the test instead.
+    @ParameterizedTest(name = "Maven {0}")
+    @MethodSource("io.github.fiftieshousewife.airgap.maven.SampleBuilds#mavens")
+    void runsTestsOnTheJUnitPlatformWithNoJUnit4(final String maven) throws IOException, InterruptedException {
+        final Build build = build(maven, "jupiter-only");
+
+        assertAll(
+                () -> assertThat(build.exit).as(build.output).isZero(),
+                () -> assertThat(build.report("", "surefire-default-test")).contains("\"outcome\":\"refused\"",
+                        named("JupiterOnlyTest")));
+    }
+
     @ParameterizedTest(name = "Maven {0}")
     @MethodSource("io.github.fiftieshousewife.airgap.maven.SampleBuilds#mavens")
     void keepsTheModulesOwnArgLineAndJacoco(final String maven) throws IOException, InterruptedException {

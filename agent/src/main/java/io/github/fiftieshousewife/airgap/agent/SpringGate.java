@@ -72,7 +72,7 @@ public final class SpringGate {
             return call;
         }
         for (final Object environment : environments) {
-            final String[] setting = SpringSettings.holding(environment, target.getName());
+            final String[] setting = SpringSettings.holding(environment, target.getName(), target.getPort());
             if (setting.length > 0) {
                 return call.settingName(setting[0]).settingFrom(setting[1])
                         .profiles(SpringEnvironments.activeProfiles(environment))

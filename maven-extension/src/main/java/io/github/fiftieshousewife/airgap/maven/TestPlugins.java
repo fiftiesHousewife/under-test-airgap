@@ -4,7 +4,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
-import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginExecution;
 import org.apache.maven.project.MavenProject;
@@ -15,8 +14,8 @@ import org.slf4j.LoggerFactory;
 // Adds the agent to a module's Surefire and Failsafe runs, and the JUnit listener to their class path: to the
 // plugin's own configuration (default-cli, which mvn surefire:test uses) and to each execution's. The module's own
 // argLine, such as JaCoCo's, is kept: the agent goes after it. JUNIT4_LISTENER, in Surefire's listener property,
-// gives JUnit 3 and 4 tests run by JUnit 4 itself their class's @AllowCalls. Tests that run inside Maven's own JVM
-// (forkCount=0) can't be given the agent, and are warned about.
+// gives JUnit 3 and 4 tests run by JUnit 4 itself their class's @AllowCalls, where JUnit 4 is there. Tests that run
+// inside Maven's own JVM (forkCount=0) can't be given the agent, and are warned about.
 final class TestPlugins {
 
     static final String JUNIT4_LISTENER = "io.github.fiftieshousewife.airgap.junit.AirgapRunListener";
@@ -93,8 +92,8 @@ final class TestPlugins {
             Configs.set(configuration, ARG_LINE, argLine(Configs.text(configuration, ARG_LINE), guarding.line(run)));
             Configs.addItem(Configs.child(configuration, "additionalClasspathElements"), "additionalClasspathElement",
                     guarding.getListener().getAbsolutePath());
-            // On TestNG, the listener property names TestNG's listeners.
-            if (!usesTestNg(project)) {
+            // On TestNG, the listener property names TestNG's listeners; with no JUnit 4, the listener can't load
+            if (!TestFrameworks.usesTestNg(project) && TestFrameworks.hasJUnit4(project)) {
                 Configs.addToProperty(configuration, "listener", JUNIT4_LISTENER);
             }
             clear(run.getReport());
@@ -122,15 +121,6 @@ final class TestPlugins {
     }
 
     // Returns true if the module's tests run on TestNG
-    static boolean usesTestNg(final MavenProject project) {
-        for (final Dependency dependency : project.getDependencies()) {
-            if ("org.testng".equals(dependency.getGroupId())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // Clears a run's last report and summary, so each build's report is its own, as each Gradle task's is.
     @SuppressFBWarnings(value = "CRLF_INJECTION_LOGS",
             justification = "Logged through Maven's own logger; the path is the report's, in the target folder")

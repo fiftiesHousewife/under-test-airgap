@@ -18,17 +18,19 @@ public final class SpringSettings {
     /**
      * @param environment a Spring {@code ConfigurableEnvironment}
      * @param address the host, or other text, a call tried to reach
+     * @param port the call's port, or a negative number for none
      * @return the property's name and where it was read (or {@code null} if Spring Boot doesn't know), or an
      *     empty array if no property holds it
      */
-    public static String[] holding(final Object environment, final String address) {
+    public static String[] holding(final Object environment, final String address, final int port) {
         final Object sources = SpringEnvironments.call(environment,
                 "org.springframework.core.env.ConfigurableEnvironment", "getPropertySources");
         if (!(sources instanceof Iterable) || address.isEmpty()) {
             return new String[0];
         }
+        final Pattern holds = holdingPattern(address, port);
         for (final Object source : (Iterable<?>) sources) {
-            final String name = propertyHolding(source, address);
+            final String name = propertyHolding(source, holds);
             if (name != null) {
                 return new String[] {name, originOf(source, name)};
             }
@@ -36,7 +38,7 @@ public final class SpringSettings {
         return new String[0];
     }
 
-    private static String propertyHolding(final Object source, final String address) {
+    private static String propertyHolding(final Object source, final Pattern holds) {
         final Object names = SpringEnvironments.call(source, "org.springframework.core.env.EnumerablePropertySource",
                 "getPropertyNames");
         if (!(names instanceof String[])) {
@@ -46,7 +48,7 @@ public final class SpringSettings {
                 "getProperty");
         for (final String name : (String[]) names) {
             final Object value = valueOf(source, getProperty, name);
-            if (value != null && contains(String.valueOf(value), address)) {
+            if (value != null && holds.matcher(String.valueOf(value)).find()) {
                 return name;
             }
         }
@@ -64,9 +66,13 @@ public final class SpringSettings {
         return "_".equals(name) || name.startsWith("JAVA_MAIN_CLASS_");
     }
 
-    // Host names compare without regard to case.
-    private static boolean contains(final String value, final String address) {
-        return Pattern.compile(Pattern.quote(address), Pattern.CASE_INSENSITIVE).matcher(value).find();
+    // A value holds the address if it has it, host names compared without regard to case; with a port, followed by
+    // that port or by none (a URL's default, or a port set apart), but not by another: localhost:8888 doesn't hold a
+    // call to localhost:8761.
+    static Pattern holdingPattern(final String address, final int port) {
+        final String host = Pattern.quote(address);
+        final String after = port < 0 ? "" : "(?::" + port + "(?!\\d)|(?!:\\d))";
+        return Pattern.compile(host + after, Pattern.CASE_INSENSITIVE);
     }
 
     private static String originOf(final Object source, final String name) {
