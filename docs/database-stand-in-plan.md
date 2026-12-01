@@ -24,7 +24,9 @@ What Fineract (apache/fineract, Postgres, about 45 modules) has shown so far:
 |---|---|---|
 | H2 written into the settings | Couldn't: each tenant's JDBC URL is built in code from a host and a port | A database stand-in needs the connection hook, not only settings |
 | The hook, H2 in `MODE=PostgreSQL` | Every connection reached H2; Liquibase failed on its first changeset | Liquibase saw "H2", wrote H2's own SQL (`TINYINT`), which H2's Postgres mode refuses, and skipped the changesets marked for Postgres |
-| The same, the connection saying it is PostgreSQL | Running now | Whether Liquibase's Postgres SQL runs on H2's Postgres mode |
+| The same, the connection saying it is PostgreSQL | Liquibase wrote Postgres's SQL, and failed further on: `setval` | A connection that names the database it stands in for makes each tool write that database's SQL |
+| Rounds of rules, each with a contract case | All ~2,400 changesets ran or were skipped; Fineract started, stayed ready and ran its jobs, no SQL error | Five functions and views, four rewrites (two only after an H2 error), skipping what can change nothing, and one statement a person accepted, were enough |
+| `h2-in-dialect` in the loop, one system entry, H2 taken off its class path | The same: the loop wrote the redirect and put H2 on the class path | The dialect flippers work as a product, with no hand-written files |
 
 ## The rule: a ladder of stand-ins
 
@@ -43,6 +45,30 @@ Every alias, rewrite or listener a statement needed is named in the verdict, so 
 changed to make it run. A statement no rewrite touches passes through unchanged.
 
 The ladder replaces 0033's single choice, so it needs a record of its own, replacing 0033, before it is built.
+
+## Built so far
+
+* Rung 1, as [decision 0034](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md)
+  describes: the `dialects` module (rules as data, a contract case for each, `CaseRunner` for a project's own), the
+  agent's hook on each driver's `connect`, and the loop's `h2-in-dialect` approach.
+* Rung 4 for Postgres: `local-postgres-server`, hardened after the security review.
+* The add-a-dialect-rule skill, shipped.
+
+What the review of Fineract's SQL found still to do (the investigation's report is kept with the trial's results):
+
+* **Run-time SQL:** `INTERVAL '1 day'` has a rule now; `CROSS JOIN LATERAL json_array_elements(...) ->>` (Fineract's
+  `JobExecutionRepository`) can't run on H2; `date_part` and `age` in its stored reports need pack functions.
+* **Differences nothing reports:** an identity column has no `<table>_<column>_seq` in H2, so a `sequenceExists`
+  precondition skips its changeset; text written into a `JSON` column is kept as a JSON string, not parsed; an
+  `UPDATE ... FROM` matching two rows fails in H2 where Postgres updates once. Each needs a rule or a known-limits
+  list.
+* **The record:** statements skipped as no-ops, and those a person accepted, must be in the verdict as skipped, not
+  as passed; a `DO` block can be shown to change nothing by reading its body.
+* **Contract testing beyond each rule:** a replay of a vendored corpus (Fineract's changelogs, Apache 2.0, with its
+  licence and notice) through the flipper, against an approved record of each changeset's fate, so a new rule firing
+  somewhere, or an H2 upgrade, shows as a difference; and the same corpus into a real Postgres, comparing the schemas
+  they leave (tables, columns, keys, indexes, sequences, seeded data) exactly where they can be compared, through a
+  type mapping where not.
 
 ## Steps
 
