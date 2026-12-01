@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,14 +20,30 @@ public final class StandIns {
         {"spring.cloud.consul.", "spring.cloud.consul.enabled"}, {"eureka.client.", "eureka.client.enabled"}};
 
     private final List<ExternalSystem> systems;
-    private final Map<String, Map<String, String>> approachValues;
+    private final StandInValues values;
+    private final StandInServers servers;
     private final java.util.Set<String> standingIn = new java.util.HashSet<>();
 
     /** @param settings the loop's settings: its systems, and the value each approach gives each kind */
     public StandIns(final LocalStartSettings settings) {
+        this(settings, StandInServers.none());
+    }
+
+    /**
+     * @param settings the loop's settings: its systems, and the value each approach gives each kind
+     * @param servers the stand-in servers started for systems that need one
+     */
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The loop's own servers, which it stands in with")
+    public StandIns(final LocalStartSettings settings, final StandInServers servers) {
         this.systems = new java.util.ArrayList<>(settings.getSystems());
-        this.approachValues = settings.getApproachValues();
+        this.values = new StandInValues(settings.getApproachValues(), servers);
+        this.servers = servers;
         this.systems.sort(Comparator.comparing(ExternalSystem::getId));
+    }
+
+    /** @return each request a stand-in server had no recorded answer for, as "system: METHOD path" */
+    public List<String> unanswered() {
+        return servers.unanswered();
     }
 
     /**
@@ -54,7 +72,7 @@ public final class StandIns {
             return Decision.stop("the report names no setting: the address is built in code, so it needs a stand-in"
                     + " bean");
         }
-        final String value = valueFor(system, call.getKind());
+        final String value = values.valueFor(system, call.getKind());
         if (value == null) {
             return Decision.stop("no value for approach '" + system.getApproach() + "' and kind '"
                     + call.getKind() + "'");
@@ -66,7 +84,7 @@ public final class StandIns {
     public Map<String, StandIn> firstPass() {
         final Map<String, StandIn> written = new LinkedHashMap<>();
         for (final ExternalSystem system : systems) {
-            final String value = system.isChosen() ? valueFor(system, "") : null;
+            final String value = system.isChosen() ? values.valueFor(system, "") : null;
             if (value != null && !system.getSettings().isEmpty()) {
                 written.putAll(settingsFor(system, system.getSettings(), value));
                 standingIn.add(system.getId());
@@ -88,19 +106,9 @@ public final class StandIns {
             final String value) {
         final String why = "stands in for system " + system.getId();
         final Map<String, StandIn> written = new LinkedHashMap<>();
-        names.forEach(name -> written.put(name, new StandIn(value, why)));
-        system.getAlso().forEach((name, also) -> written.put(name, new StandIn(also, why)));
+        StandInValues.settingsFor(system, names, value)
+                .forEach((name, set) -> written.put(name, new StandIn(set, why)));
         return written;
-    }
-
-    private String valueFor(final ExternalSystem system, final String callKind) {
-        if (system.getValue() != null) {
-            return system.getValue();
-        }
-        final String kind = system.kindOrFromAddress() == null ? callKind : system.kindOrFromAddress();
-        final String template = approachValues.getOrDefault(system.getApproach(),
-                java.util.Collections.<String, String>emptyMap()).get(kind);
-        return template == null ? null : template.replace("{id}", system.getId());
     }
 
     private ExternalSystem find(final String target) {

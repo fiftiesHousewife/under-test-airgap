@@ -375,6 +375,36 @@ Name the systems and their stand-ins in `testing/airgap-local-start.json`
 }
 ```
 
+Two approaches need nothing more than the system's addresses and settings:
+
+- **`in-process-server`, for a database:** an in-memory H2 database, in the mode of the one it stands in for
+  (`MODE=PostgreSQL` for `jdbc:postgresql:`), with H2's driver, and, for Spring's data source, the schema Hibernate
+  makes from your entities (`spring.jpa.hibernate.ddl-auto=update`). Name a `value`, or settings in `also`, to choose
+  otherwise.
+- **`recorded-responses`, for an HTTP service:** the loop starts a server on your machine for its starts, and points
+  the system's settings at it, keeping the path of its address. It answers what you record in
+  `testing/airgap-stand-ins/<system id>.json` ([schema](schema/airgap-stand-in-responses.schema.json)), and an empty
+  JSON object to anything else. When a start fails, the loop names each request it had no answer for, so you know
+  what to record:
+
+```json
+{"responses": [
+  {"path": "/api/rates", "body": {"GBP": 1.25, "EUR": 1.17}},
+  {"method": "POST", "path": "/api/quotes", "status": 201, "body": "accepted"}
+]}
+```
+
+The servers run only while the loop does.
+
+You often don't need to record anything. When a start fails after a stand-in server answered with an empty object,
+and the application read that answer with Spring's `RestTemplate` and Jackson 2, the loop builds an answer from the
+class the application reads it into: every property Jackson would set, by its JSON name, filled with plausible values
+(text named after its property, `1`, `1.5`, `true`, an enum's first constant, a date, one item in each list), and kept
+only if Jackson reads it back. It builds it in a JVM of its own, on your application's class path, under the agent,
+then starts again. What it built is in `build/airgap/local-start/stand-ins/<system id>.json` (`target/` with Maven):
+check it, and copy what you want to keep into `testing/airgap-stand-ins/`. Gson, `RestClient`, WebClient and Feign
+aren't read yet.
+
 Name the setting the application reads (`spring.datasource.url`), not an environment variable inside its value
 (`${POSTGRES_URL:...}`): a settings file can't override an environment variable. A stand-in needs its library on the
 application's class path: H2 for `jdbc:h2:`. The arguments default to the `local` profile and a free port, so a copy

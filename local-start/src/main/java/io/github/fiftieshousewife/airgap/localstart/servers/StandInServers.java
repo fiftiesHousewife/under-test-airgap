@@ -1,0 +1,122 @@
+package io.github.fiftieshousewife.airgap.localstart.servers;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
+import java.io.Closeable;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The stand-in servers the loop starts on this machine before the first start, and stops when it ends: one for each
+ * system whose stand-in approach is {@link #RECORDED_RESPONSES}, answering from its {@link RecordedResponses}. The
+ * application reaches them as another program on the machine, which the agent allows and reports.
+ */
+@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own files")
+public final class StandInServers implements Closeable {
+
+    public static final String RECORDED_RESPONSES = "recorded-responses";
+
+    private final Map<String, ResponseServer> servers;
+
+    private StandInServers(final Map<String, ResponseServer> servers) {
+        this.servers = Collections.unmodifiableMap(servers);
+    }
+
+    /** @return no servers, for a loop with no system that needs one */
+    public static StandInServers none() {
+        return new StandInServers(Collections.<String, ResponseServer>emptyMap());
+    }
+
+    /**
+     * @param settings the loop's settings, whose systems may need servers
+     * @param root the build's root, under which each system's recorded responses are
+     * @return the servers, started
+     * @throws IOException if a system's answers can't be read, or a server can't start
+     */
+    public static StandInServers start(final LocalStartSettings settings, final File root) throws IOException {
+        final Map<String, ResponseServer> started = new LinkedHashMap<>();
+        try {
+            for (final ExternalSystem system : settings.getSystems()) {
+                if (RECORDED_RESPONSES.equals(system.getApproach())) {
+                    started.put(system.getId(), ResponseServer.start(RecordedResponses.read(root, system.getId())));
+                }
+            }
+        } catch (IOException failed) {
+            started.values().forEach(ResponseServer::close);
+            throw failed;
+        }
+        return new StandInServers(started);
+    }
+
+    /** Returns where the system's server listens, as http://host:port, or null if it has none */
+    public String address(final String system) {
+        final ResponseServer server = servers.get(system);
+        return server == null ? null : server.address();
+    }
+
+    /**
+     * @param parsed requests the application sent, with the types it reads their answers into
+     * @return for each type, the requests to these servers with no answer yet, as {system, METHOD, path}
+     */
+    public Map<String, List<String[]>> wanted(final List<ParsedRequest> parsed) {
+        final Map<String, List<String[]>> wanted = new LinkedHashMap<>();
+        for (final ParsedRequest request : parsed) {
+            servers.forEach((system, server) -> {
+                final String path = pathUnder(server.address(), request.getUrl());
+                if (path != null && !request.getType().isEmpty()
+                        && server.answerTo(request.getMethod(), path) == null) {
+                    wanted.computeIfAbsent(request.getType(), type -> new ArrayList<>())
+                            .add(new String[] {system, request.getMethod(), path});
+                }
+            });
+        }
+        return wanted;
+    }
+
+    // The URL's path, without its query, if the URL is the server's; else null
+    private static String pathUnder(final String address, final String url) {
+        if (!url.startsWith(address + "/")) {
+            return null;
+        }
+        final String rest = url.substring(address.length());
+        final int query = rest.indexOf('?');
+        return query < 0 ? rest : rest.substring(0, query);
+    }
+
+    // From now on, the system's server answers the request, "METHOD path", with the answer
+    void serve(final String system, final String request, final RecordedResponses.Answer answer) {
+        servers.get(system).serve(request, answer);
+    }
+
+    // Writes each system's built answers, in the recorded answers' format, to <folder>/<system>.json
+    void writeBuilt(final File folder) throws IOException {
+        for (final Map.Entry<String, ResponseServer> server : servers.entrySet()) {
+            final Map<String, RecordedResponses.Answer> built = server.getValue().built();
+            if (!built.isEmpty()) {
+                Files.createDirectories(folder.toPath());
+                Files.write(new File(folder, server.getKey() + ".json").toPath(),
+                        RecordedResponses.written(built).getBytes(StandardCharsets.UTF_8));
+            }
+        }
+    }
+
+    /** @return each request a server had no recorded answer for, as "system: METHOD path" */
+    public List<String> unanswered() {
+        final List<String> all = new ArrayList<>();
+        servers.forEach((system, server) -> server.unanswered().forEach(request -> all.add(system + ": " + request)));
+        return all;
+    }
+
+    @Override
+    public void close() {
+        servers.values().forEach(ResponseServer::close);
+    }
+}

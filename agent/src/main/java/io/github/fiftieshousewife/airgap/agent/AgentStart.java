@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.files.ReadGate;
+import io.github.fiftieshousewife.airgap.agent.spring.ParsedAnswers;
 import java.io.UnsupportedEncodingException;
 import java.lang.instrument.Instrumentation;
 
@@ -31,6 +32,7 @@ public final class AgentStart {
         report.checkWritable();
         Runtime.getRuntime().addShutdownHook(new Thread(report::summarise, "airgap-summary"));
         ReadGate.open(settings);
+        ParsedAnswers.open(settings.getReport(), settings.getRun());
         Gate.open(new Decider(settings, report));
         SelfCheck.run(Hooks.install(instrumentation, settings.getWithoutHooks()), settings.getWithoutHooks());
     }

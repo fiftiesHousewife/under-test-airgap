@@ -32,6 +32,8 @@ dependencies {
     // Every line the agent writes is checked against schema/airgap-report.schema.json.
     testImplementation(libs.json.schema.validator)
     testImplementation(libs.jackson3.yaml)
+    // Spring's RestTemplate, whose requests ParsedAnswersTest notes the answer types of.
+    testImplementation(libs.spring.web)
 }
 
 val reportSchema = rootProject.layout.projectDirectory.file("schema/airgap-report.schema.json")

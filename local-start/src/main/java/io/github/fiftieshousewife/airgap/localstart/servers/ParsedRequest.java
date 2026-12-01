@@ -1,0 +1,75 @@
+package io.github.fiftieshousewife.airgap.localstart.servers;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
+import io.github.fiftieshousewife.airgap.localstart.json.Values;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A request the application sent, as the agent noted it in a start by the loop: its method, its URL, and the type the
+ * application reads its answer into, in the file beside the report named {@code <report>-parsed.jsonl}.
+ */
+@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own files")
+public final class ParsedRequest {
+
+    private final String method;
+    private final String url;
+    private final String type;
+
+    private ParsedRequest(final String method, final String url, final String type) {
+        this.method = method;
+        this.url = url;
+        this.type = type;
+    }
+
+    /**
+     * @param report the start's report
+     * @return the file of parsed requests beside it
+     */
+    public static File fileFor(final File report) {
+        return new File(report.getAbsoluteFile().getParentFile(), report.getName().replaceFirst("\\.jsonl$", "")
+                + "-parsed.jsonl");
+    }
+
+    /**
+     * @param file the file of parsed requests
+     * @return each request in it, in order; none if there is no file; a line that can't be read is left out
+     * @throws IOException if the file can't be read
+     */
+    public static List<ParsedRequest> read(final File file) throws IOException {
+        if (!file.isFile()) {
+            return Collections.emptyList();
+        }
+        final List<ParsedRequest> requests = new ArrayList<>();
+        for (final String line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
+            try {
+                final Map<?, ?> read = Values.object(JsonText.parse(line), "a parsed request");
+                requests.add(new ParsedRequest(Values.text(read, "method", "GET"), Values.text(read, "url", ""),
+                        Values.text(read, "type", "")));
+            } catch (IllegalArgumentException cutOff) {
+                // A line cut off as the start was stopped: the request is noted again next start.
+                cutOff.getClass();
+            }
+        }
+        return requests;
+    }
+
+    String getMethod() {
+        return method;
+    }
+
+    String getUrl() {
+        return url;
+    }
+
+    String getType() {
+        return type;
+    }
+}

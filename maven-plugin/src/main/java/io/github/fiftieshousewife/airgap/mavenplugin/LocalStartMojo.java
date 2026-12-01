@@ -1,11 +1,9 @@
 package io.github.fiftieshousewife.airgap.mavenplugin;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.LocalStart;
 import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
-import io.github.fiftieshousewife.airgap.localstart.ProcessStarter;
-import io.github.fiftieshousewife.airgap.localstart.StandIns;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
@@ -81,12 +79,9 @@ public final class LocalStartMojo extends AbstractMojo {
                 .classPath(project.getRuntimeClasspathElements())
                 .mainClass(chooseMainClass(new File(project.getBuild().getOutputDirectory())))
                 .arguments(settings.getArguments()).profileFolder(folder).build().toList();
-        return LocalStart.builder().standIns(new StandIns(settings)).maxStarts(settings.getMaxStarts()).report(report)
-                .profile(new File(folder, "application-local.properties"))
-                .starter(ProcessStarter.builder().command(command).directory(project.getBasedir())
-                        .environment(Collections.<String, String>emptyMap()).readyLog(settings.getReadyLog())
-                        .timeLimitSeconds(settings.getTimeLimitSeconds()).settleSeconds(settings.getSettleSeconds())
-                        .log(new File(folder, "start.log")).build()).build().run();
+        return LoopRun.builder().settings(settings).root(root()).folder(folder).command(command)
+                .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
+                .build().run();
     }
 
     // The build's root: the top-level project's folder, or else this module's.

@@ -17,6 +17,7 @@ import io.github.fiftieshousewife.airgap.agent.advice.application.JUnit4StartAdv
 import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousListenerAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousSendAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousTransportAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.application.RestTemplateAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringEnvironmentAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRefreshAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRunAdvice;
@@ -58,7 +59,11 @@ final class ApplicationHooks {
         final Advice environment = Advice.to(SpringEnvironmentAdvice.class, adviceFiles);
         final Advice refresh = Advice.to(SpringRefreshAdvice.class, adviceFiles);
         final Advice run = Advice.to(SpringRunAdvice.class, adviceFiles);
+        final Advice restTemplate = Advice.to(RestTemplateAdvice.class, adviceFiles);
         return builder
+                .type(named("org.springframework.web.client.RestTemplate"))
+                .transform((type, description, loader, module, domain) -> type
+                        .visit(restTemplate.on(named("doExecute").and(not(isAbstract())))))
                 .type(named("org.springframework.core.env.AbstractEnvironment"))
                 .transform((type, description, loader, module, domain) -> type.visit(environment.on(isConstructor())))
                 .type(named("org.springframework.context.support.AbstractApplicationContext"))

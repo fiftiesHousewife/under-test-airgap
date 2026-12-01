@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftiesHousewife/under-test-airgap/schema/airgap-stand-in-responses.schema.json",
+  "title": "What a stand-in server answers for one system (testing/airgap-stand-ins/<system id>.json)",
+  "description": "For a system whose stand-in approach is recorded-responses, the answers the local-start loop's stand-in server gives, by method and path. A request with no recorded answer gets 200 and an empty JSON object, and the loop names it when a start fails, so a person can record what it should get. Words follow GLOSSARY.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "responses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path"],
+        "additionalProperties": false,
+        "properties": {
+          "method": {"type": "string", "minLength": 1, "default": "GET", "description": "The request's method, in any case."},
+          "path": {"type": "string", "pattern": "^/", "description": "The request's path, without its query, as the application sends it to the server: the path of the system's address and what the application adds."},
+          "status": {"type": "integer", "minimum": 100, "maximum": 599, "default": 200, "description": "The answer's status."},
+          "content_type": {"type": "string", "minLength": 1, "description": "The answer's content type: application/json by default for a body given as JSON, text/plain for one given as text."},
+          "body": {"description": "The answer's body: JSON, written as it is, or text, sent as it is."}
+        }
+      }
+    }
+  }
+}

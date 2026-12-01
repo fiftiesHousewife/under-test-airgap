@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.json;
 
 // A place in JSON text, and how to read its single values: strings, numbers, true, false and null. Read by scanning,
 // so no text can make reading slow.

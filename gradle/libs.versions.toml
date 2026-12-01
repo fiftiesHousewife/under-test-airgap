@@ -7,6 +7,9 @@ lombok = "1.18.48"
 slf4j = "2.0.20"
 log4j = "2.26.1"
 jackson3 = "3.3.0"
+# The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own.
+jackson2 = "2.18.2"
+spring-web = "5.3.39"
 json-schema-validator = "3.0.9"
 # The airgap agent: Byte Buddy inside the agent jar; JUnit 5 for the parts and tests that run on JDK 8.
 byte-buddy = "1.18.17"
@@ -42,6 +45,10 @@ cyclonedx = "3.6.1"
 gradle-plugin-publish = "2.2.1"
 
 [libraries]
+jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson2" }
+jackson2-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson2" }
+jackson2-jdk8 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jdk8", version.ref = "jackson2" }
+spring-web = { module = "org.springframework:spring-web", version.ref = "spring-web" }
 # Spring Boot 2.7, the last to run on JDK 8, for the agent's own tests of its Spring hooks.
 spring-boot = { module = "org.springframework.boot:spring-boot", version = "2.7.18" }
 spotbugs-annotations = { module = "com.github.spotbugs:spotbugs-annotations", version.ref = "spotbugs" }

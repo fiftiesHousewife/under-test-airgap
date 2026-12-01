@@ -166,7 +166,17 @@ it and the calls the build's baseline doesn't list. The root project's `airgapBa
 calls to the baseline, and runs after each guarded task with `-Pairgap.baseline=update`. Each project's
 `airgapLocalStart` makes the application start on its own: it runs the start task's command, with the agent
 refusing, writes a stand-in setting into the `local` profile for each system a start reaches, and starts again,
-until a start is ready with nothing refused or the loop stops for a person. For Maven, the airgap Maven plugin's
+until a start is ready with nothing refused or the loop stops for a person. A system whose stand-in approach is
+`recorded-responses` gets a server, started by the loop on the loopback address for the loop's starts, answering what
+`testing/airgap-stand-ins/<system>.json` records and an empty JSON object to anything else, which the loop names when a
+start fails; the application reaches it as another program on the machine. In a start by the loop, the agent notes,
+for each request Spring's `RestTemplate` sends, the type its message converters read the answer into, from the
+request's own extractor, in `calls-parsed.jsonl` beside the report; after a start that fails with nothing refused, the
+loop builds an answer for each request its servers had none for, from that type, in a JVM of its own on the
+application's class path under the agent, with the application's own Jackson 2: each property Jackson would set, by
+its JSON name, kept only if it reads back. It serves those answers from the next start on, and writes them for a
+person to review. A database whose approach is
+`in-process-server` gets an in-memory H2 one in the same mode, with H2's driver and a schema made from the entities. For Maven, the airgap Maven plugin's
 `local-start` goal runs the same loop around the module's main class on its runtime class path (see
 [The Gradle plugin makes an application start on its own, by a loop that stands in for each system a start reaches](decisions/0031-the-gradle-plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md)). A `JavaExec` task can be left
 unguarded with `airgap { guardJavaExec = false }`. Applied to the root project of a build of several, the plugin applies

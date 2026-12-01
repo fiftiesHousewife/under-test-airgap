@@ -1,9 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
+import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
+import io.github.fiftieshousewife.airgap.localstart.servers.RecordedResponses;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,9 +20,11 @@ import lombok.Builder;
  * each system with a chosen stand-in and the settings that hold its address gets its stand-in. Each start runs under
  * the agent refusing every call it isn't allowed, with the report cleared first. After each, each new system the start
  * reached gets its stand-in, all of them together, in the report's order. It finishes when a start becomes ready, and
- * stays so for a while, with nothing refused; it stops, and says why, when a call it has already stood in for is
- * refused again, when a start fails with nothing refused, when a call needs a person (a system not in the list, one
- * whose stand-in isn't chosen, an address built in code), or after the most starts allowed.
+ * stays so for a while, with nothing refused. A start that fails with nothing refused, after asking its stand-in
+ * servers for what they have no answer to, is followed by one with answers built from the type the application reads
+ * each into (see {@link AnswerRound}), once for each type. It stops, and says why, when a call it has already stood in
+ * for is refused again, when a start fails with nothing refused, when a call needs a person (a system not in the
+ * list, one whose stand-in isn't chosen, an address built in code), or after the most starts allowed.
  */
 @Builder
 public final class LocalStart {
@@ -28,6 +34,7 @@ public final class LocalStart {
     private final File report;
     private final File profile;
     private final int maxStarts;
+    private final AnswerRound answers;
     private final Map<String, StandIn> written = new TreeMap<>();
     private final Set<String> handled = new HashSet<>();
     private final List<String> starts = new ArrayList<>();
@@ -52,6 +59,7 @@ public final class LocalStart {
     private Outcome once(final int number) throws IOException, InterruptedException {
         ProfileFile.write(profile, written);
         Files.deleteIfExists(report.toPath());
+        Files.deleteIfExists(ParsedRequest.fileFor(report).toPath());
         final StartResult result = starter.start();
         final List<RefusedCall> again = new ArrayList<>();
         final List<RefusedCall> fresh = new ArrayList<>();
@@ -75,10 +83,26 @@ public final class LocalStart {
         return handled.contains(call.key()) || standIns.isStoodInFor(call);
     }
 
-    // A start with nothing new refused: finished if it was ready, and stopped otherwise.
-    private Outcome ended(final StartResult result) {
-        return result.isReady() ? outcome(true, "finished: ready, and stayed so, with nothing refused")
-                : outcome(false, "stopped: the start failed with no refused call:" + lines(result.getLastOutput()));
+    // A start with nothing new refused: finished if it was ready; started again if answers could be built for what its
+    // stand-in servers had none for; stopped otherwise.
+    private Outcome ended(final StartResult result) throws IOException, InterruptedException {
+        final List<String> built = result.isReady() || answers == null ? Collections.<String>emptyList()
+                : answers.build();
+        if (!built.isEmpty()) {
+            starts.add("built answers, from the types the application reads them into, for:" + lines(built));
+            return null;
+        }
+        return result.isReady() ? outcome(true, "finished: ready, and stayed so, with nothing refused" + unanswered())
+                : outcome(false, "stopped: the start failed with no refused call:" + lines(result.getLastOutput())
+                        + unanswered());
+    }
+
+    // The requests a stand-in server had no recorded answer for, which may be why a start failed
+    private String unanswered() {
+        final List<String> requests = standIns.unanswered();
+        return requests.isEmpty() ? "" : "\n  A stand-in server answered these with an empty JSON object; record what"
+                + " each should get in " + RecordedResponses.FOLDER + ", in a file named for its system:"
+                + lines(requests);
     }
 
     private Outcome standInFor(final List<RefusedCall> fresh) {

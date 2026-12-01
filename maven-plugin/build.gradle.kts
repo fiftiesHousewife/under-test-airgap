@@ -30,6 +30,9 @@ tasks.named<Jar>("jar") {
 }
 
 dependencies {
+    // An application in the goal's tests reads a service's answer with RestTemplate and Jackson.
+    testImplementation(libs.spring.web)
+    testImplementation(libs.jackson2.databind)
     bundled(project(":local-start"))
     // Maven provides its own API to every plugin.
     compileOnly(libs.maven.core)

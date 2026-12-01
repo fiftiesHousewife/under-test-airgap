@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.json;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -8,9 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Typed reads of read JSON, where a missing value counts as absent, and one of the wrong type, or a key nobody reads,
-// stops the read naming it, so a mistake in the settings is never quietly replaced by a default.
-final class Values {
+/**
+ * Typed reads of read JSON, where a missing value counts as absent, and one of the wrong type, or a key nobody reads,
+ * stops the read naming it, so a mistake in the settings is never quietly replaced by a default.
+ */
+public final class Values {
 
     private static final Map<Class<?>, String> TYPE_NAMES = typeNames();
 
@@ -26,7 +28,7 @@ final class Values {
         return names;
     }
 
-    static String text(final Map<?, ?> object, final String name, final String otherwise) {
+    public static String text(final Map<?, ?> object, final String name, final String otherwise) {
         final Object value = typed(object, name, String.class);
         return value == null ? otherwise : (String) value;
     }
@@ -40,8 +42,8 @@ final class Values {
         return value;
     }
 
-    // keys: every key the object may have; where: what the object is, for the message
-    static void onlyKnown(final Map<?, ?> object, final Collection<String> keys, final String where) {
+    /** keys: every key the object may have; where: what the object is, for the message */
+    public static void onlyKnown(final Map<?, ?> object, final Collection<String> keys, final String where) {
         for (final Object key : object.keySet()) {
             if (!keys.contains(String.valueOf(key))) {
                 throw new IllegalArgumentException(where + " has no setting " + key + "; it may have " + keys);
@@ -49,14 +51,14 @@ final class Values {
         }
     }
 
-    static Map<?, ?> object(final Object value, final String where) {
+    public static Map<?, ?> object(final Object value, final String where) {
         if (!(value instanceof Map)) {
             throw new IllegalArgumentException(where + " should be an object, not " + value);
         }
         return (Map<?, ?>) value;
     }
 
-    static List<String> texts(final Map<?, ?> object, final String name) {
+    public static List<String> texts(final Map<?, ?> object, final String name) {
         final List<String> texts = new ArrayList<>();
         for (final Object each : list(object, name)) {
             texts.add(String.valueOf(each));
@@ -64,12 +66,12 @@ final class Values {
         return texts;
     }
 
-    static Map<?, ?> map(final Map<?, ?> object, final String name) {
+    public static Map<?, ?> map(final Map<?, ?> object, final String name) {
         final Object value = typed(object, name, Map.class);
         return value == null ? Collections.emptyMap() : (Map<?, ?>) value;
     }
 
-    static Map<String, String> textMap(final Map<?, ?> object, final String name) {
+    public static Map<String, String> textMap(final Map<?, ?> object, final String name) {
         final Map<String, String> texts = new LinkedHashMap<>();
         for (final Map.Entry<?, ?> entry : map(object, name).entrySet()) {
             texts.put(String.valueOf(entry.getKey()), String.valueOf(entry.getValue()));
@@ -77,12 +79,12 @@ final class Values {
         return texts;
     }
 
-    static int number(final Map<?, ?> object, final String name, final int otherwise) {
+    public static int number(final Map<?, ?> object, final String name, final int otherwise) {
         final Object value = typed(object, name, Number.class);
         return value == null ? otherwise : ((Number) value).intValue();
     }
 
-    static List<?> list(final Map<?, ?> object, final String name) {
+    public static List<?> list(final Map<?, ?> object, final String name) {
         final Object value = typed(object, name, List.class);
         return value == null ? Collections.emptyList() : (List<?>) value;
     }

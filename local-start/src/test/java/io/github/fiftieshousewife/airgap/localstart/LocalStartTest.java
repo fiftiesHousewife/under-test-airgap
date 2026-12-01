@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.localstart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
+import io.github.fiftieshousewife.airgap.localstart.servers.StandInServersTest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -115,5 +117,24 @@ class LocalStartTest {
     private static List<String> lookup(final String host) {
         return Collections.singletonList("{\"kind\": \"host-lookup\", \"target\": \"" + host + ".example.invalid\", "
                 + "\"outcome\": \"refused\", \"setting\": {\"name\": \"" + host + ".url\"}}");
+    }
+
+    // A start that fails after asking a stand-in server for what it has no answer to: the loop names the request.
+    @Test
+    void namesTheRequestsAStandInServerHadNoAnswerFor(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        final LocalStartSettings settings = LocalStartSettings.parse(StandInServersTest.SETTINGS, folder.toFile());
+        try (StandInServers servers = StandInServers.start(settings, folder.toFile())) {
+            final Starter asks = () -> {
+                Files.write(folder.resolve("calls.jsonl"), new byte[0]);
+                StandInServersTest.answer(servers.address("rates") + "/api/rates", "GET");
+                return FAILED;
+            };
+            final Outcome outcome = LocalStart.builder().standIns(new StandIns(settings, servers)).starter(asks)
+                    .report(folder.resolve("calls.jsonl").toFile())
+                    .profile(folder.resolve("local/application-local.properties").toFile()).maxStarts(1).build().run();
+            assertThat(outcome.getMessage()).contains("the start failed with no refused call",
+                    "testing/airgap-stand-ins, in a file named for its system", "rates: GET /api/rates");
+        }
     }
 }

@@ -12,12 +12,14 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// Each refused call gets the stand-in of the system it reached, the system's own settings first, or a reason to stop;
-// configuration fetched while Spring starts is turned off instead. Systems come from the settings and from an
-// external systems list in CALM form.
-class StandInsTest {
+/**
+ * Each refused call gets the stand-in of the system it reached, the system's own settings first, or a reason to stop;
+ * configuration fetched while Spring starts is turned off instead. Systems come from the settings and from an
+ * external systems list in CALM form.
+ */
+public class StandInsTest {
 
-    static final String SETTINGS = "{\"approach_values\": "
+    public static final String SETTINGS = "{\"approach_values\": "
             + "{\"in-process-server\": {\"database\": \"jdbc:h2:mem:{id}\"}},"
             + " \"systems\": [{\"id\": \"orders\", \"addresses\": [\"jdbc:postgresql://db.example.invalid:5432/o\"],"
             + " \"approach\": \"in-process-server\", \"settings\": [\"spring.datasource.url\"],"
@@ -41,14 +43,16 @@ class StandInsTest {
         assertAll(
                 () -> assertThat(settings.get("spring.datasource.url").getValue()).isEqualTo("jdbc:h2:mem:orders"),
                 () -> assertThat(settings).as("the list's setting, not the environment variable").containsOnlyKeys(
-                        "spring.datasource.url", "database"),
+                        "spring.datasource.url", "database", "spring.datasource.driver-class-name",
+                        "spring.jpa.hibernate.ddl-auto"),
                 () -> assertThat(standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": \"pricing.example."
                         + "invalid:443\", \"outcome\": \"refused\"}")).getStopReason()).contains("not chosen"),
                 () -> assertThat(standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": \"x.example.invalid:1\","
                         + " \"outcome\": \"refused\"}")).getStopReason()).contains("no system"),
                 () -> assertThat(standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": \"smtp.example.invalid:"
                         + "25\", \"outcome\": \"refused\"}")).getStopReason()).contains("built in code"),
-                () -> assertThat(standIns.firstPass()).containsOnlyKeys("spring.datasource.url", "database"));
+                () -> assertThat(standIns.firstPass()).containsOnlyKeys("spring.datasource.url", "database",
+                        "spring.datasource.driver-class-name", "spring.jpa.hibernate.ddl-auto"));
     }
 
     @Test

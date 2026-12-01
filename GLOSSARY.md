@@ -25,6 +25,7 @@ Propose changes by editing this file in a pull request. Check new documents agai
 | **refuse** | Stop a risky call from happening, by throwing the exception an unplugged machine would throw. | block (in prose), deny |
 | **allowlist** | The calls that may go ahead: the JVM itself, other programs on the machine (reported), the stand-ins in the project's settings and a test's own allowance, and the calls the project's baseline lists (reported). | whitelist |
 | **stand-in** | Something a test uses in place of a real system: a local WireMock server, an in-memory fake, a local database. | mock (for a whole system), double |
+| **stand-in server** | A server the local-start loop starts on the machine itself for a system whose stand-in approach is `recorded-responses`, answering the application's requests from recorded answers. | stub server |
 | **connection list** | The list of everything a project's code connects to; the agent's report is its first draft. | dependency map |
 | **report** | `build/airgap/calls.jsonl`: one line per call, refused or allowed, with who made it. Beside it the agent writes the **summary** (each kind and target once, with counts) and the run's **baseline**. | log (for the report itself) |
 | **mode** | How the agent behaves in a run: `refuse` (the default), `report` (record only), `log` (record everything, calls inside the JVM included, in detail; never against production) or `off`. | |
