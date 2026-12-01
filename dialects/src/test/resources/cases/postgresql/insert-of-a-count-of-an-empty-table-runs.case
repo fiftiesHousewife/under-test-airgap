@@ -1,0 +1,12 @@
+# COUNT(*) of an empty table is a row, so an INSERT of it is never taken for one that inserts nothing.
+-- given
+CREATE TABLE things (id INT)
+/
+CREATE TABLE tallies (n BIGINT)
+/
+-- run
+INSERT INTO tallies (n) SELECT COUNT(*) FROM things
+-- then
+SELECT n FROM tallies
+-- gives
+0

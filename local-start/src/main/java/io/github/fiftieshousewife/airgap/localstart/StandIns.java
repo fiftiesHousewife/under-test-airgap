@@ -67,6 +67,11 @@ public final class StandIns {
             return Decision.write(Collections.singletonMap(fetcher, new StandIn("false",
                     "configuration fetched while Spring starts")));
         }
+        if ("process".equals(call.getKind())) {
+            return Decision.stop("a program can't be stood in for: turn off what starts it (Spring Boot's Docker"
+                    + " Compose support: --spring.docker.compose.enabled=false), or allow it in testing/airgap.yaml if"
+                    + " it is safe");
+        }
         final ExternalSystem system = find(call.getTarget());
         if (system == null) {
             return Decision.stop("no system in the list has this address: add one and choose its stand-in");

@@ -102,7 +102,8 @@ Each step ends with the full check passing and a trial on a real application rec
 | Application | Database | What it should prove |
 |---|---|---|
 | Fineract | Postgres, Liquibase, tenants' URLs built in code | The hook, the flip, rungs 1, 2 and 4 |
-| spring-petclinic | Postgres or MySQL, plain JPA | That an ordinary application passes rung 1 untouched |
+| spring-petclinic (6b2ad3e, Spring Boot 4.2) | Postgres, `schema.sql` and `data.sql` | Started and stayed ready on rung 1. Found that skipping an `INSERT ... SELECT` of empty tables up front was wrong (a seed's `SELECT ... WHERE NOT EXISTS` inserts into an empty table): now only after H2 rejects one, and only when its result is surely empty. Gave the built-in rule for an index on `LOWER(column)`; keeps one rule of its own, for `ON CONFLICT (columns) DO NOTHING` |
+| JHipster's Gradle sample (8bdbaac, JHipster 9.4), moved to Postgres as its generator does | Postgres, Liquibase 5 | Started and stayed ready on rung 1, with no rule of its own once its two findings were built in: `SET LOCAL SEARCH_PATH` and Liquibase's `pg_settings` query |
 | An old Oracle application, still to find | Oracle, hand-written SQL | Which rewrites rung 2 needs for Oracle |
 | A MySQL application with `ON DUPLICATE KEY` and backticks | MySQL | H2's MySQL mode against jOOQ |
 

@@ -1,0 +1,12 @@
+# An index on columns only is H2's already, and left as it is.
+-- given
+CREATE TABLE pets (id INT, name TEXT, owner_id INT)
+/
+-- run
+CREATE INDEX IF NOT EXISTS idx_pets_owner_name ON pets (owner_id, name)
+-- becomes
+CREATE INDEX IF NOT EXISTS idx_pets_owner_name ON pets (owner_id, name)
+-- then
+SELECT COUNT(*) FROM information_schema.indexes WHERE LOWER(index_name) = 'idx_pets_owner_name'
+-- gives
+1

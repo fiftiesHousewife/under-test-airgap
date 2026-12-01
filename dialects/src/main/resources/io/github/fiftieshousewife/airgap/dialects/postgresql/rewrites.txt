@@ -12,3 +12,11 @@
 # Postgres takes INTERVAL '1 day', the number and unit in one string; H2 can't parse that constant (22007) and wants
 # INTERVAL '1' DAY.
 [on 22007] (?i)\bINTERVAL\s*'\s*(-?\d+)\s+(year|month|day|hour|minute|second)s?\s*' => INTERVAL '$1' $2
+# Postgres indexes an expression, such as LOWER(name) in a unique index that ignores case; H2 indexes only columns
+# (42001). An index on LOWER or UPPER of a text column is put on a generated column holding that expression instead,
+# invisible so SELECT * and INSERT without a column list don't see it: the same rows are refused or found. Found in
+# spring-petclinic's db/postgres/schema.sql.
+(?i)CREATE\s+(UNIQUE\s+)?INDEX\s+(IF\s+NOT\s+EXISTS\s+)?(\w+)\s+ON\s+([\w.]+)\s*\(([\w\s,]*?)(LOWER|UPPER)\s*\(\s*(\w+)\s*\)([\w\s,]*)\) => ALTER TABLE $4 ADD COLUMN IF NOT EXISTS $3_$7 VARCHAR INVISIBLE GENERATED ALWAYS AS ($6($7)); CREATE $1INDEX $2$3 ON $4 ($5$3_$7$8)
+# Liquibase 5 sets Postgres's schema search path on each connection; H2 sets one schema (42001). Found by the
+# JHipster sample's trial. A single unquoted schema only.
+(?i)^\s*SET\s+(?:LOCAL\s+|SESSION\s+)?SEARCH_PATH\s*(?:TO|=)\s*(\w+)\s*$ => SET SCHEMA $1

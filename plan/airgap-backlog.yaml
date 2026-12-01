@@ -1503,7 +1503,7 @@ items:
       - "Tried on Fineract and on an application whose SQL H2 runs"
     blocked_by:
       - "the-local-start-loop-redirects-jdbc-urls-built-in-code"
-    notes: "Decision 0034 replaces the single choice with a ladder, H2 flipped to the database's dialect first. Built: the dialects module (rules as data, contract cases, CaseRunner), the h2-in-dialect approach, and the add-a-dialect-rule skill. Still to do: recording run-time SQL and the verdict file; skipped statements recorded as skipped; the investigation's run-time and silent-difference findings (docs/database-stand-in-plan.md); a corpus replay and a comparison with a real Postgres."
+    notes: "Decision 0034 replaces the single choice with a ladder, H2 flipped to the database's dialect first. Built: the dialects module (rules as data, contract cases, CaseRunner), the h2-in-dialect approach, and the add-a-dialect-rule skill. Still to do: recording run-time SQL and the verdict file; skipped statements recorded as skipped; the investigation's run-time and silent-difference findings (docs/database-stand-in-plan.md); a corpus replay and a comparison with a real Postgres. Tried on spring-petclinic (6b2ad3e) and JHipster's Gradle sample (8bdbaac, moved to Postgres): both start and stay ready on h2-in-dialect; their general rules are built in (an index on LOWER(column), SET LOCAL SEARCH_PATH, pg_settings), and petclinic found the INSERT no-op skip unsound for seeds, now applied only after H2 rejects a statement whose result is surely empty."
   - key: "the-agent-has-a-security-plan"
     type: "deliverable"
     title: "The airgap agent has a security plan: what two security reviews found, what was fixed, and what is still to do before version 1.0"

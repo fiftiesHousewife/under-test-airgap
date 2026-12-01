@@ -1,0 +1,21 @@
+# Postgres's SET LOCAL search_path TO <schema> makes unqualified names find that schema's tables. Sent by Liquibase 5
+# before each changeset on Postgres; found in the JHipster Gradle sample.
+-- given
+CREATE SCHEMA other
+/
+CREATE TABLE other.t (x INT)
+/
+CREATE TABLE public.t (x INT)
+/
+INSERT INTO public.t VALUES (1)
+/
+SET SCHEMA other
+/
+-- run
+SET LOCAL SEARCH_PATH TO public
+-- becomes
+SET SCHEMA public
+-- then
+SELECT COUNT(*) FROM t
+-- gives
+1

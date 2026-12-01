@@ -71,6 +71,11 @@ final class StandInConnection {
         try {
             return Calls.called(method, on, arguments);
         } catch (Exception rejected) {
+            if (arguments != null && arguments.length > 0 && arguments[0] instanceof String
+                    && statements.isNoOpAfterAll((String) arguments[0])) {
+                return makesStatements(method) ? doingNothing(method.getReturnType(), on.getClass().getClassLoader())
+                        : nothing(method);
+            }
             final String again = arguments != null && arguments.length > 0 && arguments[0] instanceof String
                     ? statements.afterError(Errors.codeOf(rejected), (String) arguments[0]) : null;
             if (again == null) {

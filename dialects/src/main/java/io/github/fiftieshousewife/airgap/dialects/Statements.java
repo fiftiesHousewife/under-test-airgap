@@ -33,7 +33,7 @@ public final class Statements {
      * @throws Exception if the stand-in can't be asked about itself
      */
     public String apply(final String sql) throws Exception {
-        if (sql == null || isSkipped(sql) || NoOps.isNoOp(sql, database)) {
+        if (sql == null || isSkipped(sql) || NoOps.changesNoRows(sql, database)) {
             return null;
         }
         String rewritten = sql;
@@ -56,6 +56,14 @@ public final class Statements {
             }
         }
         return rewritten.equals(sql) ? null : rewritten;
+    }
+
+    /**
+     * @param sql a statement H2 rejected
+     * @return whether it can be skipped all the same, since what it would insert is surely nothing
+     */
+    public boolean isNoOpAfterAll(final String sql) {
+        return NoOps.insertsNoRows(sql, database);
     }
 
     private boolean isSkipped(final String sql) {

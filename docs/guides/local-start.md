@@ -119,6 +119,12 @@ in a JVM of its own, on your application's class path, under the agent, then sta
 into `testing/airgap-stand-ins/`. Code that fetches the text itself and then calls Jackson or Gson isn't read, since
 nothing links the text to its request.
 
+A start with a production Spring profile active stops before it reaches anything, as every run under the agent does.
+To start the application as production configures it, with its databases pointed at stand-ins, list the profiles the
+agent treats as production in `testing/airgap.yaml` (`production_profiles: []` for none), knowing every call is still
+refused. A program the start runs, such as `docker` for Spring Boot's Docker Compose support, can't be stood in for:
+turn off what starts it.
+
 Name the setting the application reads (`spring.datasource.url`), not an environment variable inside its value
 (`${POSTGRES_URL:...}`): a settings file can't override an environment variable. A stand-in needs its library on the
 application's class path: H2 for `jdbc:h2:`. The arguments default to the `local` profile and a free port, so a copy

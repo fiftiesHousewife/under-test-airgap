@@ -1,0 +1,12 @@
+# The column made for an index on an expression is invisible: SELECT * shows the table's own columns only.
+-- given
+CREATE TABLE pets (id INT, name TEXT, owner_id INT)
+/
+-- run
+CREATE UNIQUE INDEX unique_owner_pet_name ON pets (owner_id, LOWER(name))
+-- then
+INSERT INTO pets VALUES (1, 'Leo', 1)
+/
+SELECT name FROM (SELECT * FROM pets) AS p
+-- gives
+Leo
