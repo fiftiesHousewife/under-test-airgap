@@ -11,9 +11,14 @@ public final class SystemGate {
     private SystemGate() {
     }
 
-    /** A program is being started, with the command and arguments given. */
+    /**
+     * A program is being started, with the command and arguments given. An empty command starts nothing: the JDK
+     * fails it itself, as it always does.
+     */
     public static void process(final List<String> command) {
-        Gate.check(Kind.PROCESS, Target.ofCommand(command));
+        if (command != null && !command.isEmpty()) {
+            Gate.check(Kind.PROCESS, Target.ofCommand(command));
+        }
     }
 
     /**

@@ -16,6 +16,7 @@ import java.lang.reflect.Method;
 import java.net.InetAddress;
 import java.net.Socket;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -61,6 +62,13 @@ class RefusedCallsTest {
                         .isInstanceOf(IOException.class).hasMessageContaining(Refusals.REFUSED),
                 () -> assertThatThrownBy(() -> Runtime.getRuntime().exec(new String[] {"sh", "-c", "echo"}))
                         .isInstanceOf(IOException.class).hasMessageContaining(Refusals.REFUSED));
+    }
+
+    // An empty command fails in the JDK before any program could start (found running jPOS's tests).
+    @Test
+    void letsTheJdkFailAnEmptyCommandItself() {
+        assertThatThrownBy(() -> new ProcessBuilder(new ArrayList<String>()).start())
+                .isInstanceOf(IndexOutOfBoundsException.class);
     }
 
     @Test
