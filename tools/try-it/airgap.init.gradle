@@ -2,12 +2,22 @@
 //
 //   ./gradlew test --init-script /path/to/airgap.init.gradle
 //
-// The agent comes from Maven Central, or from the repository named by -Dairgap.repository=<URL> (a company's own
-// repository, say), or from the jar named by -Dairgap.agent=<path>. -Dairgap.version=<version> picks a version.
-// The agent is fetched for this script alone: the build's own repositories and dependencies don't change. Each test
-// task's report goes to <project>/build/airgap/<task name>/calls.jsonl, as the plugin's does; no report means no risky
-// calls. The script doesn't apply the plugin, since the plugin's dependencies would come from the build's own
-// repositories.
+// The agent and its JUnit listener come from Maven Central, or from the repository named by
+// -Dairgap.repository=<URL> (a company's own repository, say), or from the jars named by -Dairgap.agent=<path> and
+// -Dairgap.junit=<path>. -Dairgap.version=<version> picks a version. They are fetched for this script alone: the
+// build's own repositories don't change. The listener goes on each project's test runtime class path, so each call
+// names the test that made it, on the JUnit Platform (JUnit 5 and later) as on JUnit 4. Each test task's report goes
+// to <project>/build/airgap/<task name>/calls.jsonl, as the plugin's does; no report means no risky calls. The script
+// doesn't apply the plugin, since the plugin's dependencies would come from the build's own repositories.
+//
+// Other settings, each a system property:
+//   -Dairgap.mode=<mode>             refuse (the default, or the project's testing/airgap.yaml's), report, log or off
+//   -Dairgap.project=<prefixes>      your code's package prefixes, comma-separated, so each call names your line
+//   -Dairgap.ignoreFailures=true     every test runs, and failing ones don't fail the build: to see every call at once
+//   -Dairgap.enableDisabled=true     tests marked @Disabled run too (JUnit 5 and later), so their calls are seen
+//   -Dairgap.javaagents=<jars>       other agents to load at start, comma-separated: Mockito's, on a machine that
+//                                    refuses the socket it otherwise attaches itself through
+//   -Dairgap.headless=true           java.awt.headless, for code that draws images, which can stall on macOS
 initscript {
     repositories {
         def repository = System.getProperty("airgap.repository")
@@ -24,24 +34,40 @@ initscript {
     if (ownConfiguration) {
         configurations.maybeCreate("airgapAgent")
     }
+    def version = System.getProperty("airgap.version", "0.4.0")
     dependencies {
         if (!System.getProperty("airgap.agent")) {
             add(ownConfiguration ? "airgapAgent" : "classpath",
-                    "io.github.fiftieshousewife.airgap:airgap-agent:${System.getProperty("airgap.version", "0.4.0")}")
+                    "io.github.fiftieshousewife.airgap:airgap-agent:${version}")
+        }
+        // Only its own jar: the JUnit Platform it listens to is the build's own.
+        if (!System.getProperty("airgap.junit")) {
+            add(ownConfiguration ? "airgapAgent" : "classpath",
+                    "io.github.fiftieshousewife.airgap:airgap-junit:${version}") { transitive = false }
         }
     }
 }
 
-def agentJar = System.getProperty("airgap.agent")
-        ? new File(System.getProperty("airgap.agent"))
-        : (initscript.configurations.findByName("airgapAgent") ?: initscript.configurations.classpath).files
-            .find { it.name.startsWith("airgap-agent-") }
+def fetched = (initscript.configurations.findByName("airgapAgent") ?: initscript.configurations.classpath).files
+def jarNamed = { String property, String artifact ->
+    System.getProperty(property) ? new File(System.getProperty(property))
+            : fetched.find { it.name.startsWith(artifact + "-") && !it.name.contains("-plain") }
+}
+def agentJar = jarNamed("airgap.agent", "airgap-agent")
+def junitJar = jarNamed("airgap.junit", "airgap-junit")
 
-// -Dairgap.mode=<mode> picks the mode (log, say); otherwise each project's testing/airgap.yaml, or the nearest one
-// above it up to the build's root, gives it, and refuse is the default.
-def mode = System.getProperty("airgap.mode") ? ";mode=${System.getProperty("airgap.mode")}" : ""
+def setting = { String name -> System.getProperty("airgap." + name) ? ";${name}=${System.getProperty("airgap." + name)}" : "" }
+def agentSettings = setting("mode") + setting("project")
+def otherAgents = (System.getProperty("airgap.javaagents") ?: "").split(",").findAll { it.trim() }
+        .collect { "-javaagent:${it.trim()}".toString() }
+def headless = Boolean.getBoolean("airgap.headless") ? ["-Djava.awt.headless=true"] : []
 
 allprojects {
+    plugins.withId("java") {
+        if (junitJar != null && junitJar.isFile()) {
+            dependencies { testRuntimeOnly files(junitJar) }
+        }
+    }
     tasks.withType(Test).configureEach { test ->
         if (agentJar == null || !agentJar.isFile()) {
             throw new GradleException("airgap agent not found at ${agentJar}: pass -Dairgap.agent=<path to the jar>")
@@ -50,13 +76,20 @@ allprojects {
         test.doFirst {
             report.delete()
         }
-        // The build's root folder is the project's, for file writes. A test JVM may attach agents to itself, as Mockito's inline mock maker does; otherwise, on JDK 9 and later,
-        // Byte Buddy starts a second java program to attach from outside, which the agent refuses. The arguments come
-        // from a provider, not jvmArgs, so a build that sets its own jvmArgs later can't drop them.
+        // The build's root folder is the project's, for file writes. A test JVM may attach agents to itself, as
+        // Mockito's inline mock maker does; otherwise, on JDK 9 and later, Byte Buddy starts a second java program
+        // to attach from outside, which the agent refuses. The arguments come from a provider, not jvmArgs, so a
+        // build that sets its own jvmArgs later can't drop them.
         def agentArguments = ["-Xbootclasspath/a:${agentJar.absolutePath}".toString(),
-                "-javaagent:${agentJar.absolutePath}=report=${report.absolutePath};root=${test.project.rootDir.absolutePath}${mode}".toString(),
-                "-Djdk.attach.allowAttachSelf=true"]
+                "-javaagent:${agentJar.absolutePath}=report=${report.absolutePath};root=${test.project.rootDir.absolutePath}${agentSettings}".toString(),
+                "-Djdk.attach.allowAttachSelf=true"] + otherAgents + headless
         test.jvmArgumentProviders.add({ agentArguments } as CommandLineArgumentProvider)
+        if (Boolean.getBoolean("airgap.ignoreFailures")) {
+            test.ignoreFailures = true
+        }
+        if (Boolean.getBoolean("airgap.enableDisabled")) {
+            test.systemProperty("junit.jupiter.conditions.deactivate", "org.junit.*DisabledCondition")
+        }
         test.outputs.upToDateWhen { false }
         test.doLast {
             if (report.isFile()) {

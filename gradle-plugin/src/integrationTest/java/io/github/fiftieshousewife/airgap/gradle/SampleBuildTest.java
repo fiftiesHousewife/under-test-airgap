@@ -77,6 +77,28 @@ class SampleBuildTest {
                         .contains("\"target\":\"sample-test.invalid\"", "\"outcome\":\"refused\""));
     }
 
+    // The script puts the JUnit listener on the tests' class path: on the JUnit Platform, each call names its test, and
+    // the project's packages name the sample's own line.
+    @ParameterizedTest(name = "Gradle {0}")
+    @MethodSource("gradleVersions")
+    void theInitScriptNamesEachTestOnTheJunitPlatform(final String gradle, final String jdk) throws IOException {
+        SampleBuild.writeJupiter(sample, jdk);
+        runner(gradle).withArguments("test", "--stacktrace", "--init-script",
+                System.getProperty("airgap.it.initScript")).build();
+        assertThat(read("build/airgap/test/calls.jsonl")).contains("\"target\":\"jupiter-test.invalid\"",
+                "\"test\":\"sample.JupiterTest.lookupIsRefused\"", "\"caller\":\"sample.JupiterTest.lookupIsRefused(");
+    }
+
+    // With disabled tests switched back on and failures ignored, every test runs, and the build still passes.
+    @org.junit.jupiter.api.Test
+    void theInitScriptRunsDisabledTestsAndCarriesOnPastFailures() throws IOException {
+        SampleBuild.writeJupiter(sample, System.getProperty("airgap.it.currentJdk"));
+        runner("current").withArguments("test", "-Dairgap.enableDisabled=true", "-Dairgap.ignoreFailures=true",
+                "-Dairgap.headless=true", "--init-script", System.getProperty("airgap.it.initScript")).build();
+        assertThat(read("build/airgap/test/calls.jsonl")).contains("\"target\":\"disabled-test.invalid\"",
+                "\"test\":\"sample.JupiterTest.disabledLookupFails\"");
+    }
+
     // A jar that isn't there is named in the failure, not met with a null pointer.
     @org.junit.jupiter.api.Test
     void theInitScriptSaysSoWhenTheAgentIsMissing() throws IOException {

@@ -87,11 +87,19 @@ The plugin fetches the agent and the JUnit listener through the project's own `r
 `mavenCentral()` or a company copy of it.
 
 To try the agent without editing the build, use [`airgap.init.gradle`](tools/try-it/airgap.init.gradle) instead.
-It adds the agent to the build's tests for one run: `./gradlew test --init-script /path/to/airgap.init.gradle`. The
-script fetches the agent from Maven Central. To fetch it from your company's repository instead, add
-`-Dairgap.repository=<repository URL>`. To use a jar you already have, add `-Dairgap.agent=<path to the jar>`. The
-script can't name your code's packages, so list them in `testing/airgap.yaml` (`packages: [com.example.]`), or the
-report may name a library's line instead of yours.
+It adds the agent, and the JUnit listener that names each call's test, to the build's tests for one run:
+`./gradlew test --init-script /path/to/airgap.init.gradle -Dairgap.project=com.example.`. It fetches both from Maven
+Central; add `-Dairgap.repository=<repository URL>` to fetch them from your company's repository instead, or
+`-Dairgap.agent=<path>` and `-Dairgap.junit=<path>` to use jars you already have. Other options:
+
+| Option | What it does |
+|---|---|
+| `-Dairgap.project=com.example.` | Your code's packages, comma-separated, so the report names your line rather than a library's |
+| `-Dairgap.mode=report` | The mode, as the agent's `mode` setting; otherwise the project's `testing/airgap.yaml`, or `refuse` |
+| `-Dairgap.ignoreFailures=true` | Every test runs, and failing ones don't fail the build, so one run shows every call |
+| `-Dairgap.enableDisabled=true` | Tests marked `@Disabled` run too (JUnit 5 and later), so their calls are seen |
+| `-Dairgap.javaagents=<jars>` | Other agents to load at start, comma-separated: Mockito's, on a machine that refuses the socket it attaches through |
+| `-Dairgap.headless=true` | Runs the tests headless, for code that draws images, which can stall on macOS |
 
 #### With Maven
 
@@ -112,10 +120,11 @@ JaCoCo's. To keep it for good, name it in `.mvn/extensions.xml`:
 To try it for one run, use [`airgap-mvn.sh`](tools/try-it/airgap-mvn.sh) in place of `mvn`, from the project's
 folder: `/path/to/airgap-mvn.sh test`. It fetches the three jars with Maven, then runs the project's `./mvnw` (or
 `mvn`) with them named in `-Dmaven.ext.class.path`. Set `AIRGAP_REPOSITORY=<repository URL>` to fetch from your
-company's repository too. List your code's packages in `testing/airgap.yaml`, as for the init script.
+company's repository too.
 
 Each run's report goes to `target/airgap/<plugin>-<execution>/calls.jsonl`, for example
-`target/airgap/surefire-default-test/calls.jsonl`, and Maven names each report with calls in it as the build ends.
+`target/airgap/surefire-default-test/calls.jsonl`, and Maven names each report with calls in it as the build ends. With
+Maven, name your code's packages in `testing/airgap.yaml` (`packages: [com.example.]`).
 Tests that Maven runs in its own JVM (`forkCount=0`) and `exec:java` can't get the agent this way; the extension warns
 about each. For those, run Maven itself with the agent: see
 [Running the build itself with the agent](docs/guides/running-it-yourself.md#running-the-build-itself-with-the-agent).
@@ -219,8 +228,8 @@ SOCKS proxy is still checked by its destination; a client that speaks SOCKS itse
 | A test fails with `UnknownHostException`, `ConnectException` or a missing file that worked before | The agent refused a call the test makes to another machine, or a file a fresh checkout wouldn't have | Find the call in the report, then [decide what to do about it](#3-decide-what-to-do-about-each-line) |
 | Calls in the report name no test | The JUnit listener isn't on the tests' class path | The Gradle plugin and the Maven extension add it; without them, add `airgap-junit` as a test dependency |
 | "Failed to load JUnit Platform" after adding `airgap-junit` by hand | The test task's class path was replaced, dropping JUnit's launcher | Add `airgap-junit` as a `testRuntimeOnly` dependency rather than replacing the class path |
-| Mockito fails with `AttachNotSupportedException` | The machine refuses the socket Mockito attaches itself through | Load Mockito as an agent at start: `-javaagent:<mockito-core jar>` on the test JVM |
-| A run stops making progress on macOS, with window-server messages | Code that draws images starts AWT | Run the tests with `-Djava.awt.headless=true` |
+| Mockito fails with `AttachNotSupportedException` | The machine refuses the socket Mockito attaches itself through | Load Mockito as an agent at start: `-javaagent:<mockito-core jar>` on the test JVM, or `-Dairgap.javaagents=<mockito-core jar>` with the try-it script |
+| A run stops making progress on macOS, with window-server messages | Code that draws images starts AWT | Run the tests with `-Djava.awt.headless=true`, or `-Dairgap.headless=true` with the try-it script |
 | Tests can't find their settings files when run outside the build | They find files through `ClassLoader.getSystemResource`, and the classes are on a launcher's class path, not the JVM's | Put everything on the JVM's own `-cp` |
 | The JVM won't start, naming hooks it couldn't put in place | The JDK has changed where the agent hooks in | See [the check at start](#the-check-at-start) |
 

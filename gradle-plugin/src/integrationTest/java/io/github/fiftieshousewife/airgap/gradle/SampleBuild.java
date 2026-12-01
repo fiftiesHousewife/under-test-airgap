@@ -44,13 +44,25 @@ final class SampleBuild {
         // Without the plugin, the init script reads where the agent is from system properties. TestKit on Gradle 5
         // and 6 doesn't pass -D arguments on to init scripts, so they go on the Gradle daemon's own command line.
         final String forInitScript = withPlugin ? "" : "org.gradle.jvmargs=-Dairgap.repository=" + repo
-                + " -Dairgap.version=" + System.getProperty("airgap.it.version") + "\n";
+                + " -Dairgap.version=" + System.getProperty("airgap.it.version") + " -Dairgap.project=sample.\n";
         write(folder, "gradle.properties", "org.gradle.java.home=" + jdk.replace("\\", "/") + "\n" + forInitScript);
         write(folder, "settings.gradle", "pluginManagement { repositories { maven { url '" + repo + "' } } }\n"
                 + "rootProject.name = 'sample'\n");
         write(folder, "build.gradle", withPlugin ? buildScript(repo) : plainBuildScript(repo));
         write(folder, "src/main/java/sample/Main.java", MAIN_CLASS);
         write(folder, "src/test/java/sample/SampleTest.java", TEST_CLASS);
+    }
+
+    // The sample on the JUnit Platform, without the plugin: a test whose lookup is refused, and a disabled one that
+    // makes another and then fails
+    static void writeJupiter(final Path folder, final String jdk) throws IOException {
+        write(folder, jdk, false);
+        Files.delete(folder.resolve("src/test/java/sample/SampleTest.java"));
+        write(folder, "build.gradle", "plugins { id 'java' }\n"
+                + "repositories { maven { url '" + repo() + "' } }\n"
+                + "dependencies { testImplementation files(" + jars("airgap.it.jupiter") + ") }\n"
+                + "test { useJUnitPlatform() }\n");
+        write(folder, "src/test/java/sample/JupiterTest.java", JupiterSample.TEST_CLASS);
     }
 
     private static String buildScript(final String repo) {
@@ -81,8 +93,13 @@ final class SampleBuild {
     }
 
     static String junitJars() {
+        return jars("airgap.it.junit");
+    }
+
+    // The jars a system property lists, as a Groovy list's items
+    private static String jars(final String property) {
         final StringBuilder junit = new StringBuilder();
-        for (final String jar : System.getProperty("airgap.it.junit").split(File.pathSeparator)) {
+        for (final String jar : System.getProperty(property).split(File.pathSeparator)) {
             junit.append(junit.length() == 0 ? "" : ", ").append('\'').append(jar.replace("\\", "/")).append('\'');
         }
         return junit.toString();

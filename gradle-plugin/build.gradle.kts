@@ -83,6 +83,10 @@ val integrationTest: SourceSet = sourceSets.create("integrationTest")
 val sampleTestLibraries: Configuration = configurations.create("sampleTestLibraries") {
     isCanBeConsumed = false
 }
+// JUnit 5, which runs on Java 8, for the sample that proves the try-it script names tests on the JUnit Platform.
+val sampleJupiterLibraries: Configuration = configurations.create("sampleJupiterLibraries") {
+    isCanBeConsumed = false
+}
 dependencies {
     "integrationTestImplementation"(gradleTestKit())
     "integrationTestCompileOnly"(libs.spotbugs.annotations)
@@ -92,6 +96,9 @@ dependencies {
     "integrationTestRuntimeOnly"(libs.junit.platform.launcher)
     // The sample build's tests use JUnit 4, handed to it as files so it needs no package repository but the local one.
     sampleTestLibraries(libs.junit4)
+    sampleJupiterLibraries(platform(libs.junit5.bom))
+    sampleJupiterLibraries("org.junit.jupiter:junit-jupiter")
+    sampleJupiterLibraries(libs.junit5.platform.launcher)
 }
 
 // Each Gradle runs on a JDK it supports; the newest is the Gradle running this build.
@@ -113,13 +120,14 @@ val integrationTestTask = tasks.register<Test>("integrationTest") {
     useJUnitPlatform()
     dependsOn(":agent:publishAllPublicationsToIntegrationRepository",
         ":junit:publishAllPublicationsToIntegrationRepository", "publishAllPublicationsToIntegrationRepository")
-    inputs.files(sampleTestLibraries)
+    inputs.files(sampleTestLibraries, sampleJupiterLibraries)
     // The jars the sample builds use, so a change to the agent or the JUnit part runs these tests again.
     inputs.files(fileTree(integrationRepo) { include("**/*.jar") }).withPropertyName("publishedJars")
     val homes = gradleOnJdk.map { (gradle, jdk) -> jdkHome(jdk).map { "$gradle=$it" } }
     val currentJdk = jdkHome("25")
     val repo = integrationRepo
     val libraries = files(sampleTestLibraries)
+    val jupiter = files(sampleJupiterLibraries)
     val version = project.version.toString()
     val distributions = providers.gradleProperty("airgap.gradleDistributions")
     val initScript = rootProject.file("tools/try-it/airgap.init.gradle")
@@ -131,6 +139,7 @@ val integrationTestTask = tasks.register<Test>("integrationTest") {
             "-Dairgap.it.repo=${repo.get().asFile.absolutePath}",
             "-Dairgap.it.version=$version",
             "-Dairgap.it.junit=${libraries.files.joinToString(File.pathSeparator) { it.absolutePath }}",
+            "-Dairgap.it.jupiter=${jupiter.files.joinToString(File.pathSeparator) { it.absolutePath }}",
             "-Dairgap.it.initScript=${initScript.absolutePath}",
             distributions.orNull?.let { "-Dairgap.it.distributions=$it" },
         )
