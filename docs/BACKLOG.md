@@ -36,6 +36,7 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 
 | | Item | Type | Owner | Done by | Waiting on |
 |---|---|---|---|---|---|
+| #109 | [The agent's users get AI assistant skills to adopt it, triage its refusals and make an application start locally, as one APM package](https://github.com/fiftiesHousewife/under-test-airgap/issues/109) | deliverable | Technical Architect | ai | – |
 | #73 | [Decide whether a project's settings file may loosen the mode (report, log, off) on every engineer's machine](https://github.com/fiftiesHousewife/under-test-airgap/issues/73) | decision | Technical Architect | person | – |
 | #102 | [Decide whether each round's new baseline entries wait for a person's approval before the next run lets them through](https://github.com/fiftiesHousewife/under-test-airgap/issues/102) | decision | Technical Architect | person | – |
 | #103 | [Decide whether native libraries known to reach the network or a container engine (Netty's native transports, JNA, junixsocket) are refused by default](https://github.com/fiftiesHousewife/under-test-airgap/issues/103) | decision | Technical Architect | person | – |
