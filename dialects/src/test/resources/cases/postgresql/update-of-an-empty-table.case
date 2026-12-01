@@ -1,0 +1,9 @@
+# An UPDATE of a table with no rows changes nothing, so it is skipped whatever H2 makes of it: a backfill with
+# json_array_elements, which H2 can't run, in Fineract's 0103.
+-- given
+CREATE TABLE batch_custom_job_parameters (id BIGINT, parameter_json VARCHAR(100))
+/
+-- run
+UPDATE batch_custom_job_parameters SET parameter_json = json_build_array(parameter_json) WHERE id IN (SELECT id FROM (SELECT id, json_array_elements(parameter_json) AS j FROM batch_custom_job_parameters) x)
+-- becomes
+SKIPPED

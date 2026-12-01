@@ -1,0 +1,79 @@
+package io.github.fiftieshousewife.airgap.localstart.databases;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * A system H2 stands in for in its dialect is named, by each of its host and port addresses and its dialect, in the
+ * redirects the agent reads beside the report; the start gets H2 on its class path, unless it has it, fetched and
+ * checked like the Postgres stand-in's jars.
+ */
+class DialectStandInsTest {
+
+    private static final String FINERACT = "{\"systems\": [{\"id\": \"fineract-db\", \"addresses\": "
+            + "[\"db.PRD.example.invalid:5432\", \"jdbc:postgresql://db.prd.example.invalid:5432/fineract_tenants\"],"
+            + " \"approach\": \"h2-in-dialect\"}, {\"id\": \"rates\","
+            + " \"addresses\": [\"https://rates.example.invalid\"], \"approach\": \"recorded-responses\"}]}";
+
+    @TempDir
+    Path folder;
+
+    private static ExternalSystem system(final String... addresses) {
+        return ExternalSystem.builder().id("db").addresses(Arrays.asList(addresses)).build();
+    }
+
+    @Test
+    void namesEachHostAndPortWithItsDialectBesideTheReport() throws IOException {
+        final File report = folder.resolve("bootRun/calls.jsonl").toFile();
+        final boolean any = DialectStandIns.writeRedirects(LocalStartSettings.parse(FINERACT, folder.toFile()),
+                report);
+        assertAll(
+                () -> assertThat(any).isTrue(),
+                () -> assertThat(Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"),
+                        StandardCharsets.UTF_8)).containsExactly("db.prd.example.invalid 5432 postgresql"),
+                () -> assertThat(DialectStandIns.writeRedirects(LocalStartSettings.parse("{}", folder.toFile()),
+                        report)).as("no system stands in so").isFalse());
+    }
+
+    @Test
+    void knowsTheDialectByTheUrlsSchemeOrTheDatabasesPort() {
+        assertAll(
+                () -> assertThat(DialectStandIns.dialectOf(system("jdbc:postgresql://db.example.invalid/orders")))
+                        .isEqualTo("postgresql"),
+                () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:5432"))).isEqualTo("postgresql"),
+                () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:15432"))).isNull(),
+                () -> assertThatThrownBy(() -> DialectStandIns.redirects(system(
+                        "jdbc:oracle:thin:@db.example.invalid:1521/orders"))).isInstanceOf(IOException.class)
+                        .hasMessageContaining("no database whose dialect"));
+    }
+
+    @Test
+    void putsH2OnTheClassPathOnlyWhereItIsntAndOnlyTheJarItWasBuiltWith() throws IOException {
+        final List<String> has = Arrays.asList("java", "-cp", "app.jar:h2-2.5.252.jar", "Main");
+        final File other = Files.write(folder.resolve("h2-2.5.252.jar"), new byte[] {1}).toFile();
+        final ServerLibraries fetched = (coordinates, leftOut) -> Collections.singletonList(other);
+        assertAll(
+                () -> assertThat(DialectStandIns.withH2(has, fetched)).isSameAs(has),
+                () -> assertThatThrownBy(() -> DialectStandIns.withH2(Arrays.asList("java", "-cp",
+                        "app.jar:spring-security-oauth2-jose-7.0.jar", "Main"), fetched)).as("oauth2- isn't H2")
+                        .isInstanceOf(IOException.class),
+                () -> assertThat(DialectStandIns.withH2(Arrays.asList("java", "Main"), fetched))
+                        .containsExactly("java", "Main"),
+                () -> assertThatThrownBy(() -> DialectStandIns.withH2(Arrays.asList("java", "-cp", "app.jar", "Main"),
+                        fetched)).isInstanceOf(IOException.class).hasMessageContaining("h2-2.5.252.jar"));
+    }
+}

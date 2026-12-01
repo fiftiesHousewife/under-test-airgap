@@ -39,12 +39,24 @@ public final class RefusedCall {
      */
     public static List<RefusedCall> in(final File report) throws IOException {
         final Map<String, RefusedCall> calls = new TreeMap<>();
-        if (report.isFile()) {
-            for (final String line : Files.readAllLines(report.toPath(), StandardCharsets.UTF_8)) {
-                add(calls, parsed(line));
-            }
+        for (final Map<?, ?> line : lines(report)) {
+            add(calls, line);
         }
         return new ArrayList<>(calls.values());
+    }
+
+    // Each whole line of the report, as a JSON object; none if there is no report
+    static List<Map<?, ?>> lines(final File report) throws IOException {
+        final List<Map<?, ?>> lines = new ArrayList<>();
+        if (report.isFile()) {
+            for (final String line : Files.readAllLines(report.toPath(), StandardCharsets.UTF_8)) {
+                final Object parsed = parsed(line);
+                if (parsed instanceof Map) {
+                    lines.add((Map<?, ?>) parsed);
+                }
+            }
+        }
+        return lines;
     }
 
     // A line cut off when a start was stopped part-way through writing it is no call.
@@ -56,9 +68,9 @@ public final class RefusedCall {
         }
     }
 
-    private static void add(final Map<String, RefusedCall> calls, final Object line) {
-        if (line instanceof Map && "refused".equals(((Map<?, ?>) line).get("outcome"))) {
-            final RefusedCall call = new RefusedCall((Map<?, ?>) line);
+    private static void add(final Map<String, RefusedCall> calls, final Map<?, ?> line) {
+        if ("refused".equals(line.get("outcome"))) {
+            final RefusedCall call = new RefusedCall(line);
             calls.putIfAbsent(call.key(), call);
         }
     }

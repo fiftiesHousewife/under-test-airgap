@@ -21,16 +21,17 @@ import lombok.Getter;
  * task starts the application ({@code bootRun} by default; Maven starts the module's main class), the arguments added
  * to each start (by default the {@code local} profile, and a free port, so a copy already running doesn't stop the
  * start), the log line that says it is ready, how long to wait for it and then for later work, how many starts to try,
- * the systems it reaches with their stand-ins, an external systems list to read more from, and the value each stand-in
- * approach gives each kind of system. {@link #FILE} is where they are, under the build's root.
+ * the systems it reaches with their stand-ins, an external systems list to read more from, the value each stand-in
+ * approach gives each kind of system, and the ports on this machine, besides those the loop opens, a start may connect
+ * to. {@link #FILE} is where they are, under the build's root.
  */
 @Getter
 public final class LocalStartSettings {
 
     public static final String FILE = "testing/airgap-local-start.json";
 
-    private static final List<String> KEYS = Arrays.asList("task", "arguments", "ready_log", "time_limit", "settle",
-            "max_starts", "systems", "external_systems_list", "approach_values");
+    private static final List<String> KEYS = Arrays.asList("$schema", "task", "arguments", "ready_log", "time_limit",
+            "settle", "max_starts", "systems", "external_systems_list", "approach_values", "local_ports");
     private static final int DEFAULT_TIME_LIMIT = 180;
     private static final int DEFAULT_SETTLE = 15;
     private static final int DEFAULT_MAX_STARTS = 30;
@@ -43,6 +44,7 @@ public final class LocalStartSettings {
     private final int maxStarts;
     private final List<ExternalSystem> systems;
     private final Map<String, Map<String, String>> approachValues;
+    private final List<Integer> localPorts;
 
     private LocalStartSettings(final Map<?, ?> read, final List<ExternalSystem> systems) {
         this.task = Values.text(read, "task", "bootRun");
@@ -54,6 +56,7 @@ public final class LocalStartSettings {
         this.maxStarts = Values.number(read, "max_starts", DEFAULT_MAX_STARTS);
         this.systems = Collections.unmodifiableList(systems);
         this.approachValues = readApproachValues(Values.map(read, "approach_values"));
+        this.localPorts = Collections.unmodifiableList(Values.numbers(read, "local_ports"));
     }
 
     /**

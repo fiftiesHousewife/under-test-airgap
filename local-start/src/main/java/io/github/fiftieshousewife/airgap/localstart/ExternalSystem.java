@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,15 +14,16 @@ import lombok.Getter;
  * One system the application reaches, as the loop's settings or the external systems list name it: its addresses,
  * the stand-in approach chosen for it ({@code not-chosen} until a person chooses), the settings that hold its address,
  * the value that stands in for it, its kind (taken from its address when not given) and any other settings its
- * stand-in needs.
+ * stand-in needs, and, for a database server the loop starts, the databases to make in it.
  */
 @Getter
 @Builder
 public final class ExternalSystem {
 
     static final String NOT_CHOSEN = "not-chosen";
+    private static final Pattern PLAIN_ID = Pattern.compile("[A-Za-z0-9._-]+");
     private static final List<String> KEYS = Arrays.asList("id", "addresses", "approach", "settings", "value",
-            "kind", "also");
+            "kind", "also", "databases");
 
     private final String id;
     @Builder.Default
@@ -34,6 +36,8 @@ public final class ExternalSystem {
     private final String kind;
     @Builder.Default
     private final Map<String, String> also = Collections.emptyMap();
+    @Builder.Default
+    private final List<String> databases = Collections.emptyList();
 
     /**
      * @param entry a {@code systems} entry of the loop's settings
@@ -41,10 +45,14 @@ public final class ExternalSystem {
      */
     public static ExternalSystem of(final Map<?, ?> entry) {
         Values.onlyKnown(entry, KEYS, "a system");
-        return builder().id(Values.text(entry, "id", "")).addresses(Values.texts(entry, "addresses"))
+        final String id = Values.text(entry, "id", "");
+        if (!PLAIN_ID.matcher(id).matches()) {
+            throw new IllegalArgumentException("a system's id must be letters, digits, ., _ or -: '" + id + "'");
+        }
+        return builder().id(id).addresses(Values.texts(entry, "addresses"))
                 .approach(Values.text(entry, "approach", NOT_CHOSEN)).settings(Values.texts(entry, "settings"))
                 .value(Values.text(entry, "value", null)).kind(Values.text(entry, "kind", null))
-                .also(Values.textMap(entry, "also")).build();
+                .also(Values.textMap(entry, "also")).databases(Values.texts(entry, "databases")).build();
     }
 
     /**

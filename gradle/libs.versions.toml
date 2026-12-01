@@ -7,6 +7,14 @@ lombok = "1.18.48"
 slf4j = "2.0.20"
 log4j = "2.26.1"
 jackson3 = "3.3.0"
+# The local-start loop's Postgres stand-in: Zonky's embedded Postgres, and the Postgres its binaries hold.
+zonky-embedded-postgres = "2.2.3"
+postgres-binaries = "17.12.0"
+# The logger Zonky's SLF4J 1.7 writes through, so a Postgres stand-in that fails says why in its log.
+zonky-slf4j = "1.7.36"
+# The database stand-ins: H2, which the dialect flippers stand in with, and jOOQ, which translates statements.
+h2 = "2.5.252"
+jooq = "3.21.10"
 # The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own.
 jackson2 = "2.18.2"
 spring-web = "5.3.39"
@@ -73,6 +81,9 @@ log4j-slf4j2-impl = { module = "org.apache.logging.log4j:log4j-slf4j2-impl", ver
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 jackson3-yaml = { module = "tools.jackson.dataformat:jackson-dataformat-yaml", version.ref = "jackson3" }
 jackson3-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson3" }
+zonky-embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "zonky-embedded-postgres" }
+h2 = { module = "com.h2database:h2", version.ref = "h2" }
+jooq = { module = "org.jooq:jooq", version.ref = "jooq" }
 byte-buddy = { module = "net.bytebuddy:byte-buddy", version.ref = "byte-buddy" }
 junit5-bom = { module = "org.junit:junit-bom", version.ref = "junit5" }
 junit5-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api" }

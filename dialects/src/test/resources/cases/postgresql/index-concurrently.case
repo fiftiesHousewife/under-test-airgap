@@ -1,0 +1,8 @@
+# CONCURRENTLY only avoids locking a busy table. Found in Fineract's 0114_create_cob_indices.
+-- given
+CREATE TABLE batch_step_execution (job_execution_id BIGINT, step_name VARCHAR(100))
+/
+-- run
+create index concurrently idx_step on batch_step_execution(job_execution_id, step_name)
+-- becomes
+create index idx_step on batch_step_execution(job_execution_id, step_name)

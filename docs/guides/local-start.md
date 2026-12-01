@@ -40,12 +40,44 @@ Name the systems and their stand-ins in `testing/airgap-local-start.json`
 
 ![Start 2: the loop has written a stand-in setting for each: an in-memory H2 database inside the application, and a stand-in server on your machine answering what you recorded](../diagrams/local-start-with-stand-ins.svg)
 
-Two approaches need nothing more than the system's addresses and settings:
+Four approaches need nothing more than the system's addresses and settings:
 
 - **`in-process-server`, for a database:** an in-memory H2 database, in the mode of the one it stands in for
   (`MODE=PostgreSQL` for `jdbc:postgresql:`), with H2's driver, and, for Spring's data source, the schema Hibernate
   makes from your entities (`spring.jpa.hibernate.ddl-auto=update`). Name a `value`, or settings in `also`, to choose
   otherwise.
+- **`h2-in-dialect`, for a database whose URL your code builds, or whose SQL is its own:** H2 in memory, flipped to
+  the database's dialect (Postgres, for now). No setting is written: the agent sends each JDBC connection to one of
+  the system's host and port addresses to H2, however your code built the URL, and the connection says it is that
+  database, so Liquibase and the like write that database's SQL. The dialect's built-in rules (functions and views
+  H2 lacks, rewrites of what H2 writes otherwise) let it run, and a statement that can change nothing in a new
+  database, such as a backfill of a table with no rows, is skipped. When H2 still refuses a statement, add a rule of
+  your own in `testing/airgap-dialects/<dialect>/`, with a case that proves it: the add-a-dialect-rule skill says
+  how. The loop puts H2 on your application's class path when it has none.
+- **`local-postgres-server`, for a Postgres database that H2 can't stand in for:** a real Postgres, which the loop
+  starts on your machine for its starts and stops after, from Zonky's embedded Postgres
+  (`io.zonky.test:embedded-postgres`). Your build fetches it, with the Postgres binaries for your machine, through its
+  own repositories, the first time a system needs it. It has the database the system's JDBC address names, and each
+  you list in `databases`. A setting holding only a host or a port (`orders.db.host`, `orders.db.port`) gets just that
+  part of its address; any other gets its JDBC URL. List a host setting and a port setting together, never one
+  alone, so no host moved to your machine keeps production's port: the loop won't start otherwise. Postgres runs as a
+  program of its own, not under the agent, so the application never gets its superuser: the server has a user of its
+  own, with a random password, which owns its databases and nothing more, and it takes connections only from your
+  machine, with that password. The loop writes the user and password beside each address setting with a `.` in its
+  name: `spring.datasource.url` gets `spring.datasource.username` and `spring.datasource.password`, and
+  `ledger.tenant.host` gets `ledger.tenant.username` and `ledger.tenant.password`. Name others in `also`, which wins.
+  The build's log shows each password as `(hidden)`:
+
+```json
+{
+  "id": "ledger-db",
+  "addresses": ["jdbc:postgresql://db.prd.example.com:5432/ledger"],
+  "approach": "local-postgres-server",
+  "settings": ["spring.datasource.url", "ledger.tenant.host", "ledger.tenant.port"],
+  "databases": ["ledger_default"]
+}
+```
+
 - **`recorded-responses`, for an HTTP service:** the loop starts a server on your machine for its starts, and points
   the system's settings at it, keeping the path of its address. It answers what you record in
   `testing/airgap-stand-ins/<system id>.json` ([schema](../../schema/airgap-stand-in-responses.schema.json)), and an
@@ -58,6 +90,11 @@ Two approaches need nothing more than the system's addresses and settings:
   {"method": "POST", "path": "/api/quotes", "status": 201, "body": "accepted"}
 ]}
 ```
+
+A start may connect to a port on your machine only if the loop opened it, for a stand-in server or a database
+server. A start that connects to any other stops the loop, naming it: it may be another program, or a tunnel or
+port-forward that leads anywhere, production included. Close it, or, if it is a local service the application needs,
+list its port in `local_ports`: `"local_ports": [6379]`.
 
 The servers run only while the loop does. Every request they are sent, and what each answered, is logged in
 `build/airgap/local-start/stand-in-exchanges.jsonl` (`target/` with Maven), one JSON line each

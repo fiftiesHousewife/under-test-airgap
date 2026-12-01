@@ -10,9 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.net.URI;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The stand-in servers the loop starts on this machine before the first start, and stops when it ends: one for each
@@ -73,6 +76,13 @@ public final class StandInServers implements Closeable {
     public String address(final String system) {
         final ResponseServer server = servers.get(system);
         return server == null ? null : server.address();
+    }
+
+    /** @return the port each server listens on */
+    public Set<Integer> ports() {
+        final Set<Integer> ports = new LinkedHashSet<>();
+        servers.values().forEach(server -> ports.add(URI.create(server.address()).getPort()));
+        return ports;
     }
 
     /**

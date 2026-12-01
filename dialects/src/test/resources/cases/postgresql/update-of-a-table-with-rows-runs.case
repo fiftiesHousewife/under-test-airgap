@@ -1,0 +1,14 @@
+# The same rule never skips an UPDATE of a table with rows.
+-- given
+CREATE TABLE settings (name VARCHAR(10), enabled BOOLEAN)
+/
+INSERT INTO settings VALUES ('a', FALSE)
+/
+-- run
+UPDATE settings SET enabled = TRUE WHERE name = 'a'
+-- becomes
+UPDATE settings SET enabled = TRUE WHERE name = 'a'
+-- then
+SELECT COUNT(*) FROM settings WHERE enabled
+-- gives
+1

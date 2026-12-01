@@ -1,0 +1,2 @@
+# Statements the pack makes unneeded, skipped: the uuid-ossp extension's functions are in the pack.
+^CREATE EXTENSION IF NOT EXISTS "?uuid-ossp"?

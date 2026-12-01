@@ -1,0 +1,13 @@
+# Postgres reads 'true' as a boolean beside a boolean column; H2 refuses (90110), and the rule rewrites it then.
+# Found in a Liquibase precondition of Fineract's 0194_fix_missing_permission.
+-- given
+CREATE TABLE m_permission (code VARCHAR(100), can_maker_checker BOOLEAN)
+/
+INSERT INTO m_permission VALUES ('CREATE_ADDRESS_CHECKER', TRUE)
+/
+-- run
+SELECT COUNT(*) FROM m_permission WHERE code = 'CREATE_ADDRESS_CHECKER' AND can_maker_checker = 'true'
+-- after error 90110 becomes
+SELECT COUNT(*) FROM m_permission WHERE code = 'CREATE_ADDRESS_CHECKER' AND can_maker_checker = true
+-- gives
+1

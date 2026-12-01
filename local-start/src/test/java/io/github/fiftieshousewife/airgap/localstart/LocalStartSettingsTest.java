@@ -39,6 +39,32 @@ class LocalStartSettingsTest {
                         "{\"systems\": [{\"id\": \"a\", \"adresses\": []}]}", ROOT))
                         .hasMessageContaining("a system has no setting adresses"),
                 () -> assertThatThrownBy(() -> LocalStartSettings.parse("[]", ROOT))
-                        .hasMessageContaining("the settings should be an object"));
+                        .hasMessageContaining("the settings should be an object"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"local_ports\": [\"8080\"]}", ROOT))
+                        .hasMessageContaining("each of local_ports should be a number"));
+    }
+
+    // An id names files under the build folder and an H2 database, so it can't reach outside one or add to the other
+    @Test
+    void takesOnlyPlainIds() {
+        assertAll(
+                () -> assertThat(LocalStartSettings.parse("{\"systems\": [{\"id\": \"ledger-db_2.eu\","
+                        + " \"addresses\": []}]}", ROOT).getSystems().get(0).getId()).isEqualTo("ledger-db_2.eu"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"systems\": [{\"id\": \"../../x\","
+                        + " \"addresses\": []}]}", ROOT)).hasMessageContaining("letters, digits"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"systems\": [{\"id\": \"a;INIT=x\","
+                        + " \"addresses\": []}]}", ROOT)).hasMessageContaining("'a;INIT=x'"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"systems\": [{\"addresses\": []}]}",
+                        ROOT)).hasMessageContaining("letters, digits"));
+    }
+
+    @Test
+    void takesItsSchemaAndTheLocalPortsAStartMayReach() throws IOException {
+        final LocalStartSettings settings = LocalStartSettings.parse("{\"$schema\": "
+                + "\"../schema/airgap-local-start.schema.json\", \"local_ports\": [6379, 8200]}", ROOT);
+
+        assertAll(
+                () -> assertThat(settings.getLocalPorts()).containsExactly(6379, 8200),
+                () -> assertThat(LocalStartSettings.parse("{}", ROOT).getLocalPorts()).isEmpty());
     }
 }

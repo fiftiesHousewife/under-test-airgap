@@ -52,6 +52,12 @@
       "minLength": 1,
       "description": "An external systems list in CALM form (FINOS's Common Architecture Language Model, a JSON format for a system's parts and connections), relative to the build's root, whose nodes' metadata.under-test blocks give more systems: addresses, and stand-in.approach, local-value, settings and also."
     },
+    "local_ports": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 1, "maximum": 65535},
+      "uniqueItems": true,
+      "description": "Ports on this machine a start may connect to besides those the loop opens for its stand-in servers and database servers: local services the application needs. A start that connects to any other port on this machine stops the loop, since it may be another program, or a tunnel that leads anywhere, production included."
+    },
     "approach_values": {
       "type": "object",
       "description": "For each stand-in approach, the value each kind of system gets when the system names none, with {id} for the system's id: {\"in-process-server\": {\"database\": \"jdbc:h2:mem:{id}\"}}.",
@@ -67,7 +73,7 @@
       "required": ["id", "addresses"],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string", "minLength": 1, "description": "The system's name."},
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "The system's name: letters, digits, ., _ and - only, since it names files under the build folder and an H2 database."},
         "addresses": {
           "type": "array",
           "items": {"type": "string", "minLength": 1},
@@ -77,7 +83,7 @@
           "type": "string",
           "minLength": 1,
           "default": "not-chosen",
-          "description": "How it is stood in for. in-process-server: a database inside the application, an in-memory H2 one in the mode of the database it stands in for, with H2's driver and, for Spring's data source, a schema made from the entities, unless value or approach_values give another. recorded-responses: an HTTP service, by a server the loop starts on this machine, answering what testing/airgap-stand-ins/<id>.json records (schema/airgap-stand-in-responses.schema.json), else an answer the loop built from the type the application reads it into, else an empty JSON object; its settings point at the server, with the path of its HTTP address. Until a person chooses, not-chosen, and a call to it stops the loop."
+          "description": "How it is stood in for. in-process-server: a database inside the application, an in-memory H2 one in the mode of the database it stands in for, with H2's driver and, for Spring's data source, a schema made from the entities, unless value or approach_values give another. h2-in-dialect: a database whose dialect the agent has rules for (Postgres, for now), by H2 in memory flipped to that dialect: no setting is written; the agent sends each JDBC connection to one of the system's host and port addresses to H2, however the application built the URL, and the loop puts H2 on the application's class path where it has none; the dialect's rules, and the project's own in testing/airgap-dialects/<dialect>/, let its SQL run (decision 0034). local-postgres-server: a Postgres database, by a real Postgres the loop starts on this machine for its length, from Zonky's embedded Postgres (io.zonky.test:embedded-postgres, with the binaries for this machine), which the build fetches through its own repositories only then; Postgres isn't under the agent, so the application never gets its superuser: the server has a user of its own, with a random password, which owns its databases and nothing more, and takes connections only from this machine, with that password; the loop writes the user and password into <prefix>.username and <prefix>.password beside each address setting with a . in its name (spring.datasource.url gets spring.datasource.username and spring.datasource.password), unless also names them. It has the database its JDBC address names (else the first of databases, else its id) and each of databases; a setting that holds only a host or a port gets that part of its address, and a host setting must be listed with a port setting, and the other way round, so no host moved to this machine keeps production's port. recorded-responses: an HTTP service, by a server the loop starts on this machine, answering what testing/airgap-stand-ins/<id>.json records (schema/airgap-stand-in-responses.schema.json), else an answer the loop built from the type the application reads it into, else an empty JSON object; its settings point at the server, with the path of its HTTP address. Until a person chooses, not-chosen, and a call to it stops the loop."
         },
         "settings": {
           "type": "array",
@@ -86,6 +92,11 @@
         },
         "value": {"type": "string", "description": "The value that stands in for it, such as jdbc:h2:mem:orders."},
         "kind": {"type": "string", "description": "Its kind, such as database; taken from its address's scheme when not given."},
+        "databases": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "description": "local-postgres-server only: the databases to make in the server, besides the one its JDBC address names, such as the database of an application's default tenant."
+        },
         "also": {
           "type": "object",
           "additionalProperties": {"type": "string"},

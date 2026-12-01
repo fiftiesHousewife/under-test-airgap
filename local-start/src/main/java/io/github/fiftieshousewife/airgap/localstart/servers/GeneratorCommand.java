@@ -43,8 +43,8 @@ public final class GeneratorCommand {
         return command;
     }
 
-    // The jar or folder this code came from, which holds the generator too
-    private static String ownCode() {
+    /** @return the jar or folder the loop's own code came from, which holds the generator and the Postgres server */
+    public static String ownCode() {
         try {
             return new File(GeneratorCommand.class.getProtectionDomain().getCodeSource().getLocation().toURI())
                     .getAbsolutePath();

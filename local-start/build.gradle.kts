@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     `java-library`
     id("io.github.fiftieshousewife.java-conventions")
@@ -19,12 +21,67 @@ dependencies {
     compileOnly(libs.jackson2.databind)
     compileOnly(libs.gson)
     compileOnly(libs.jackson3.databind)
+    // The Postgres stand-in runs on Zonky's embedded Postgres, which each plugin fetches only when a system uses it.
+    compileOnly(libs.zonky.embedded.postgres)
     testImplementation(libs.jackson2.databind)
     testImplementation(libs.gson)
     testImplementation(libs.jackson3.databind)
     testImplementation(libs.jackson2.jsr310)
     testImplementation(libs.jackson2.jdk8)
     testCompileOnly(libs.spotbugs.annotations)
+    // The Postgres stand-in's test starts a real one, with the binaries for the machine the build runs on.
+    testImplementation(libs.zonky.embedded.postgres) { exclude(group = "io.zonky.test.postgres") }
+    testImplementation("io.zonky.test.postgres:embedded-postgres-binaries-${postgresPlatform()}:" +
+            libs.versions.postgres.binaries.get())
+}
+
+// Zonky's name for this machine, as PostgresLibraries works it out for the loop.
+fun postgresPlatform(): String {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = System.getProperty("os.arch").lowercase()
+    val system = if (os.contains("mac")) "darwin" else if (os.contains("win")) "windows" else "linux"
+    return system + "-" + if (arch.contains("aarch64") || arch.contains("arm64")) "arm64v8" else "amd64"
+}
+
+// Every jar the Postgres stand-in can fetch, on every platform Zonky has binaries for: what each plugin's build tool
+// fetches when a system needs it, as PostgresLibraries names it.
+val postgresJars: Configuration = configurations.create("postgresJars") {
+    isCanBeConsumed = false
+}
+dependencies {
+    postgresJars(libs.zonky.embedded.postgres) { exclude(group = "io.zonky.test.postgres") }
+    listOf("darwin-amd64", "darwin-arm64v8", "linux-amd64", "linux-arm64v8", "windows-amd64").forEach {
+        postgresJars("io.zonky.test.postgres:embedded-postgres-binaries-$it:" + libs.versions.postgres.binaries.get())
+    }
+    postgresJars("org.slf4j:slf4j-simple:" + libs.versions.zonky.slf4j.get())
+    // H2, which the dialect stand-ins put on the application's class path where it has none.
+    postgresJars(libs.h2)
+}
+
+// The SHA-256 of each of those jars, by file name, which the loop checks each fetched jar against before running it.
+val postgresChecksums = tasks.register("postgresChecksums") {
+    val jars: FileCollection = postgresJars
+    val folder = layout.buildDirectory.dir("generated/postgres-checksums")
+    inputs.files(jars)
+    outputs.dir(folder)
+    doLast {
+        val file = folder.get()
+                .file("io/github/fiftieshousewife/airgap/localstart/databases/airgap-postgres-sha256.properties").asFile
+        file.parentFile.mkdirs()
+        file.writeText(jars.files.sortedBy { it.name }.joinToString("") { jar ->
+            val digest = MessageDigest.getInstance("SHA-256").digest(jar.readBytes())
+            jar.name + "=" + digest.joinToString("") { "%02x".format(it) } + "\n"
+        })
+    }
+}
+
+tasks.processResources {
+    val versions = mapOf("zonky" to libs.versions.zonky.embedded.postgres.get(),
+            "postgres" to libs.versions.postgres.binaries.get(), "slf4j" to libs.versions.zonky.slf4j.get(),
+            "h2" to libs.versions.h2.get())
+    inputs.properties(versions)
+    filesMatching("**/airgap-postgres.properties") { expand(versions) }
+    from(postgresChecksums)
 }
 
 tasks.named<JavaCompile>("compileJava") {

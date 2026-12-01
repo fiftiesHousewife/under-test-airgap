@@ -27,6 +27,8 @@ underTest {
 
 dependencies {
     implementation(libs.byte.buddy)
+    // The dialect flippers, carried inside the agent's jar, since they run where its JDBC hook does.
+    implementation(project(":dialects"))
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)
     // Every line the agent writes is checked against schema/airgap-report.schema.json.
@@ -63,6 +65,7 @@ tasks.shadowJar {
     relocate("net.bytebuddy", "io.github.fiftieshousewife.airgap.shaded.bytebuddy")
     dependencies {
         include(dependency("net.bytebuddy:byte-buddy"))
+        include(project(":dialects"))
     }
     exclude("module-info.class", "META-INF/versions/*/module-info.class", "META-INF/maven/**", "META-INF/LICENSE*",
         "META-INF/NOTICE*")
@@ -356,7 +359,7 @@ val attachedOnly = listOf(
     "**/agent/*/advice/**", "**/agent/Gate*", "**/agent/system/NativeGate*",
     "**/agent/network/SctpGate*", "**/agent/HandOver*", "**/agent/files/FileGate*", "**/agent/ApplicationHooks*",
     "**/agent/network/NetworkGate*", "**/agent/files/SecureStreamGate*", "**/agent/probes/**",
-    "**/agent/SpringGate*", "**/agent/spring/**", "**/agent/tibco/RendezvousGate*",
+    "**/agent/SpringGate*", "**/agent/spring/**", "**/agent/tibco/RendezvousGate*", "**/agent/jdbc/JdbcRedirects*",
 )
 listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { task ->
     task.configure {
@@ -371,6 +374,7 @@ tasks.named<JavaExec>("pitest") {
         "AirgapAgent*", "AgentStart*", "Hooks*", "SelfCheck*", "advice.*", "*.advice.*", "Gate*",
         "system.NativeGate*", "network.SctpGate*", "HandOver*", "files.FileGate*", "ApplicationHooks*", "SpringGate*",
         "spring.*", "network.NetworkGate*", "files.SecureStreamGate*", "probes.*", "tibco.RendezvousGate*",
+        "jdbc.JdbcRedirects*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
     val schemas = listOf(reportSchema, summarySchema, settingsSchema).map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {

@@ -44,7 +44,7 @@ final class RunLocalStart implements Action<Task> {
         start.getEnvironment().forEach((name, value) -> environment.put(name, String.valueOf(value)));
         return LoopRun.builder().settings(settings).root(project.getRootDir()).folder(folder)
                 .command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
-                .directory(start.getWorkingDir()).environment(environment)
+                .directory(start.getWorkingDir()).environment(environment).libraries(new GradleLibraries(project))
                 .report(project.getLayout().getBuildDirectory().file("airgap/" + start.getName() + "/calls.jsonl")
                         .get().getAsFile())
                 .build().run();
@@ -53,7 +53,7 @@ final class RunLocalStart implements Action<Task> {
     private static void report(final Task task, final Outcome outcome) {
         outcome.getStarts().forEach(line -> task.getLogger().lifecycle("airgap: {}", line));
         outcome.getStandIns().forEach((name, standIn) -> task.getLogger().lifecycle("airgap: stand-in {}={} ({})",
-                name, standIn.getValue(), standIn.getWhy()));
+                name, standIn.shownAs(name), standIn.getWhy()));
         if (!outcome.isFinished()) {
             throw new GradleException("airgap: " + outcome.getMessage());
         }

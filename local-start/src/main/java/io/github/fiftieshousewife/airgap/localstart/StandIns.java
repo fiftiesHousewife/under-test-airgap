@@ -1,7 +1,10 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
+import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,13 +18,10 @@ import java.util.Map;
  */
 public final class StandIns {
 
-    private static final String[][] START_UP_FETCHERS = {
-        {"spring.cloud.config.", "spring.cloud.config.enabled"}, {"spring.cloud.vault.", "spring.cloud.vault.enabled"},
-        {"spring.cloud.consul.", "spring.cloud.consul.enabled"}, {"eureka.client.", "eureka.client.enabled"}};
-
     private final List<ExternalSystem> systems;
     private final StandInValues values;
     private final StandInServers servers;
+    private final DatabaseServers databases;
     private final java.util.Set<String> standingIn = new java.util.HashSet<>();
 
     /** @param settings the loop's settings: its systems, and the value each approach gives each kind */
@@ -33,11 +33,22 @@ public final class StandIns {
      * @param settings the loop's settings: its systems, and the value each approach gives each kind
      * @param servers the stand-in servers started for systems that need one
      */
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The loop's own servers, which it stands in with")
     public StandIns(final LocalStartSettings settings, final StandInServers servers) {
+        this(settings, servers, DatabaseServers.none());
+    }
+
+    /**
+     * @param settings the loop's settings: its systems, and the value each approach gives each kind
+     * @param servers the stand-in servers started for systems that need one
+     * @param databases the database servers started for systems that need one
+     */
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The loop's own servers, which it stands in with")
+    public StandIns(final LocalStartSettings settings, final StandInServers servers, final DatabaseServers databases) {
         this.systems = new java.util.ArrayList<>(settings.getSystems());
-        this.values = new StandInValues(settings.getApproachValues(), servers);
+        this.values = new StandInValues(settings.getApproachValues(), system -> servers.address(system) != null
+                ? servers.address(system) : databases.address(system));
         this.servers = servers;
+        this.databases = databases;
         this.systems.sort(Comparator.comparing(ExternalSystem::getId));
     }
 
@@ -51,9 +62,10 @@ public final class StandIns {
      * @return the settings that stand in for what it reached, or why the loop must stop
      */
     public Decision decide(final RefusedCall call) {
-        final String fetcher = startUpFetcherOff(call.getSetting());
+        final String fetcher = StartUpFetchers.offSwitch(call.getSetting());
         if (fetcher != null) {
-            return Decision.write(singleton(fetcher, "false", "configuration fetched while Spring starts"));
+            return Decision.write(Collections.singletonMap(fetcher, new StandIn("false",
+                    "configuration fetched while Spring starts")));
         }
         final ExternalSystem system = find(call.getTarget());
         if (system == null) {
@@ -67,7 +79,7 @@ public final class StandIns {
 
     private Decision forSystem(final ExternalSystem system, final RefusedCall call) {
         final List<String> names = system.getSettings().isEmpty() && call.getSetting() != null
-                ? java.util.Collections.singletonList(call.getSetting()) : system.getSettings();
+                ? Collections.singletonList(call.getSetting()) : system.getSettings();
         if (names.isEmpty()) {
             return Decision.stop("the report names no setting: the address is built in code, so it needs a stand-in"
                     + " bean");
@@ -80,10 +92,16 @@ public final class StandIns {
         return Decision.write(settingsFor(system, names, value));
     }
 
-    /** @return the stand-ins for every system with a chosen approach and settings, before any start */
+    /**
+     * @return the stand-ins for every system with a chosen approach and settings, before any start; a system H2 stands
+     *     in for in its dialect is stood in for with no setting, by the agent's redirects
+     */
     public Map<String, StandIn> firstPass() {
         final Map<String, StandIn> written = new LinkedHashMap<>();
         for (final ExternalSystem system : systems) {
+            if (DialectStandIns.APPROACH.equals(system.getApproach())) {
+                standingIn.add(system.getId());
+            }
             final String value = system.isChosen() ? values.valueFor(system, "") : null;
             if (value != null && !system.getSettings().isEmpty()) {
                 written.putAll(settingsFor(system, system.getSettings(), value));
@@ -105,9 +123,10 @@ public final class StandIns {
     private Map<String, StandIn> settingsFor(final ExternalSystem system, final List<String> names,
             final String value) {
         final String why = "stands in for system " + system.getId();
+        final Map<String, String> settings = databases.loginSettings(system.getId(), names);
+        settings.putAll(StandInValues.settingsFor(system, names, value));
         final Map<String, StandIn> written = new LinkedHashMap<>();
-        StandInValues.settingsFor(system, names, value)
-                .forEach((name, set) -> written.put(name, new StandIn(set, why)));
+        settings.forEach((name, set) -> written.put(name, new StandIn(set, why)));
         return written;
     }
 
@@ -120,20 +139,5 @@ public final class StandIns {
             }
         }
         return null;
-    }
-
-    private static String startUpFetcherOff(final String setting) {
-        for (final String[] fetcher : START_UP_FETCHERS) {
-            if (setting != null && setting.startsWith(fetcher[0])) {
-                return fetcher[1];
-            }
-        }
-        return null;
-    }
-
-    private static Map<String, StandIn> singleton(final String name, final String value, final String why) {
-        final Map<String, StandIn> written = new LinkedHashMap<>();
-        written.put(name, new StandIn(value, why));
-        return written;
     }
 }

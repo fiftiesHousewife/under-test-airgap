@@ -1,0 +1,14 @@
+# Rewrites for Postgres's SQL on H2 in its Postgres mode, one a line: <regular expression> => <replacement>.
+# A line begun [on <H2 error code>] applies only after H2 rejects a statement with that error.
+# Postgres lets ALTER TABLE ... RENAME leave out COLUMN; H2 needs it.
+(?i)(ALTER\s+TABLE\s+[\w."]+\s+RENAME\s+)(?!COLUMN\b|CONSTRAINT\b|TO\b)(\w+\s+TO\b) => $1COLUMN $2
+# CONCURRENTLY only avoids locking a busy table; a new local database has none.
+(?i)\b(CREATE\s+(?:UNIQUE\s+)?INDEX|DROP\s+INDEX)\s+CONCURRENTLY\b => $1
+# Postgres reads 'true' and 'false' as booleans beside a boolean; H2 says they aren't comparable (90110).
+[on 90110] (?i)=\s*'(true|false)' => = $1
+# A sequence named in a string keeps its case; the stand-in lower-cases names it makes, so a string naming one in
+# capitals finds none (90036).
+[on 90036] (?i)\b(nextval|currval)\s*\(\s*'(\w+)'\s*\) => $1('{lower $2}')
+# Postgres takes INTERVAL '1 day', the number and unit in one string; H2 can't parse that constant (22007) and wants
+# INTERVAL '1' DAY.
+[on 22007] (?i)\bINTERVAL\s*'\s*(-?\d+)\s+(year|month|day|hour|minute|second)s?\s*' => INTERVAL '$1' $2

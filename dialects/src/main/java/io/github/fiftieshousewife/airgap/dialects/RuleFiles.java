@@ -1,0 +1,98 @@
+package io.github.fiftieshousewife.airgap.dialects;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Properties;
+import java.util.regex.Pattern;
+import lombok.Getter;
+
+// One set of a dialect's rule files: pack.sql, its statements each ended by a line holding only /; rewrites.txt, one
+// Rule a line; skips.txt, one regular expression a line, a statement it finds skipped. A missing file is no rules.
+// Lines begun # are comments.
+@Getter
+final class RuleFiles {
+
+    static final Pattern PLAIN = Pattern.compile("[a-z0-9-]+");
+    private static final String RESOURCES = "/io/github/fiftieshousewife/airgap/dialects/";
+
+    private final List<String> pack;
+    private final List<Rule> rules = new ArrayList<>();
+    private final List<Pattern> skips = new ArrayList<>();
+
+    private RuleFiles(final String pack, final String rewrites, final String skipped) {
+        this.pack = statements(pack);
+        for (final String line : lines(rewrites)) {
+            final Rule rule = Rule.parse(line);
+            if (rule != null) {
+                rules.add(rule);
+            }
+        }
+        lines(skipped).stream().filter(line -> !line.trim().isEmpty() && !line.startsWith("#"))
+                .forEach(line -> skips.add(Pattern.compile(line.trim(), Pattern.DOTALL)));
+    }
+
+    static RuleFiles builtIn(final String dialect) throws IOException {
+        return new RuleFiles(resource(dialect, "pack.sql"), resource(dialect, "rewrites.txt"),
+                resource(dialect, "skips.txt"));
+    }
+
+    static RuleFiles inFolder(final File folder) throws IOException {
+        return new RuleFiles(file(new File(folder, "pack.sql")), file(new File(folder, "rewrites.txt")),
+                file(new File(folder, "skips.txt")));
+    }
+
+    static Properties settings(final String dialect) throws IOException {
+        final String text = resource(dialect, "dialect.properties");
+        if (text.isEmpty()) {
+            throw new IOException("no dialect named " + dialect);
+        }
+        final Properties settings = new Properties();
+        settings.load(new StringReader(text));
+        return settings;
+    }
+
+    private static String resource(final String dialect, final String name) throws IOException {
+        try (InputStream in = RuleFiles.class.getResourceAsStream(RESOURCES + dialect + "/" + name)) {
+            if (in == null) {
+                return "";
+            }
+            final ByteArrayOutputStream read = new ByteArrayOutputStream();
+            final byte[] buffer = new byte[8192];
+            for (int count = in.read(buffer); count >= 0; count = in.read(buffer)) {
+                read.write(buffer, 0, count);
+            }
+            return new String(read.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String file(final File file) throws IOException {
+        return file.isFile() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : "";
+    }
+
+    private static List<String> lines(final String text) {
+        return text.isEmpty() ? Collections.<String>emptyList() : Arrays.asList(text.split("\r?\n"));
+    }
+
+    static List<String> statements(final String text) {
+        final List<String> statements = new ArrayList<>();
+        final StringBuilder current = new StringBuilder();
+        for (final String line : lines(text)) {
+            if ("/".equals(line.trim())) {
+                statements.add(current.toString());
+                current.setLength(0);
+            } else if (!line.startsWith("#")) {
+                current.append(line).append('\n');
+            }
+        }
+        return statements;
+    }
+}

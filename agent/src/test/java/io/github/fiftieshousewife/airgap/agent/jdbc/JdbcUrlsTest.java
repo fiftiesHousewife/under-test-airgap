@@ -1,0 +1,23 @@
+package io.github.fiftieshousewife.airgap.agent.jdbc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import org.junit.jupiter.api.Test;
+
+// A JDBC URL's host and port, as the loop's redirects name them, and the database it asks for: however the
+// application built it, and whatever follows the database's name.
+class JdbcUrlsTest {
+
+    @Test
+    void readsTheAddressAndTheDatabase() {
+        assertAll(
+                () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:postgresql://DB.prd.example.invalid:5432/fineract_"
+                        + "default?ssl=true")).containsExactly("db.prd.example.invalid:5432", "fineract_default"),
+                () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:mysql://db.example.invalid:3306/orders;a=b"))
+                        .containsExactly("db.example.invalid:3306", "orders"),
+                () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:h2:mem:orders")).isEmpty(),
+                () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:postgresql://db.example.invalid:5432")).isEmpty(),
+                () -> assertThat(JdbcUrls.addressAndDatabase("postgresql://db.example.invalid:5432/x")).isEmpty());
+    }
+}

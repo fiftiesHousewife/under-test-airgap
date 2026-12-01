@@ -1,0 +1,11 @@
+# Spring Batch names its sequence in capitals in a string; the stand-in made it lower-case (90036). Found in
+# Fineract's scheduled jobs once it had started.
+-- given
+CREATE SEQUENCE BATCH_JOB_SEQ
+/
+-- run
+select nextval('BATCH_JOB_SEQ')
+-- after error 90036 becomes
+select nextval('batch_job_seq')
+-- gives
+1

@@ -21,6 +21,8 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/how-it-works.md`](docs/how-it-works.md) | The explainer for users, with the diagrams in `docs/diagrams/` |
 | [`docs/guides/`](docs/guides/) | Guides for users, one task each: allowing calls, the baseline, the local-start loop, running the agent yourself |
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
+| [`docs/database-stand-in-plan.md`](docs/database-stand-in-plan.md) | The draft plan for standing in for an application's database: the ladder of stand-ins, the check that chooses one, and the steps |
+| [`docs/security-plan.md`](docs/security-plan.md) | What the security reviews found, for the maintainers and a company's security reviewer, and what is being done about each |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
 | [`schema/`](schema/) | Schemas: the report, its summary, the baseline, a project's settings, the local-start loop's settings, its stand-in servers' answers and its log of what they were sent, the backlog |
 | `agent/`, `junit/`, `gradle-plugin/`, `maven-extension/`, `maven-plugin/`, `local-start/` | The agent, the JUnit Platform listener and extension, the Gradle plugin, the Maven core extension, the Maven plugin with the `local-start` goal, and the local-start loop both plugins build into their jars |

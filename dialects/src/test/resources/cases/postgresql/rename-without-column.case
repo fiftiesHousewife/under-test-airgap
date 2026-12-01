@@ -1,0 +1,12 @@
+# Postgres lets ALTER TABLE ... RENAME leave out COLUMN. Found in Fineract's 0109_spring_batch_5_upgrade.
+-- given
+CREATE TABLE batch_params (type_cd VARCHAR(6))
+/
+-- run
+ALTER TABLE batch_params RENAME type_cd TO parameter_type
+-- becomes
+ALTER TABLE batch_params RENAME COLUMN type_cd TO parameter_type
+-- then
+SELECT COUNT(*) FROM information_schema.columns WHERE LOWER(column_name) = 'parameter_type'
+-- gives
+1

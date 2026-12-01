@@ -1,0 +1,51 @@
+package io.github.fiftieshousewife.airgap.dialects;
+
+import java.util.HashSet;
+import java.util.Properties;
+import java.util.Set;
+
+/**
+ * Connections to H2 standing in for a database, in its dialect: H2's own driver, from the application's class
+ * loader, at the dialect's URL for the database asked for; the dialect's pack run once on each new stand-in database;
+ * and the connection the application gets passing each statement through the dialect's rules, with jOOQ translating
+ * them first where asked.
+ */
+public final class H2StandIns {
+
+    private static final Set<String> PACKED = new HashSet<>();
+
+    private H2StandIns() {
+    }
+
+    /**
+     * @param loader the application's class loader, which has H2 (and jOOQ, if translating)
+     * @param dialect the dialect's rules
+     * @param database the database the application's URL asked for
+     * @param info the user, password and other properties the application gave
+     * @return the stand-in connection
+     * @throws Exception what H2 throws, as a driver would
+     */
+    public static Object connect(final ClassLoader loader, final Dialect dialect, final String database,
+            final Properties info) throws Exception {
+        final String url = dialect.urlFor(database);
+        final Class<?> h2 = Class.forName("org.h2.Driver", true, loader);
+        final Object connection = Calls.called(h2.getMethod("connect", String.class, Properties.class),
+                h2.getMethod("load").invoke(null), new Object[] {url, info});
+        packOnce(url, connection, dialect);
+        final Object translated = dialect.getTranslating() == null ? connection
+                : Translating.from(dialect.getTranslating(), connection, loader);
+        return StandInConnection.of(translated, loader, dialect, new Statements(dialect, connection));
+    }
+
+    private static void packOnce(final String url, final Object connection, final Dialect dialect) throws Exception {
+        synchronized (PACKED) {
+            if (!PACKED.add(url)) {
+                return;
+            }
+            final Object statement = Calls.call(connection, "createStatement", new Class<?>[0]);
+            for (final String sql : dialect.getPack()) {
+                Calls.call(statement, "execute", new Class<?>[] {String.class}, sql);
+            }
+        }
+    }
+}

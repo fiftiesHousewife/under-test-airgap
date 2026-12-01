@@ -66,6 +66,17 @@ public final class Values {
         return texts;
     }
 
+    public static List<Integer> numbers(final Map<?, ?> object, final String name) {
+        final List<Integer> numbers = new ArrayList<>();
+        for (final Object each : list(object, name)) {
+            if (!(each instanceof Number)) {
+                throw new IllegalArgumentException("each of " + name + " should be a number, not " + each);
+            }
+            numbers.add(((Number) each).intValue());
+        }
+        return numbers;
+    }
+
     public static Map<?, ?> map(final Map<?, ?> object, final String name) {
         final Object value = typed(object, name, Map.class);
         return value == null ? Collections.emptyMap() : (Map<?, ?>) value;

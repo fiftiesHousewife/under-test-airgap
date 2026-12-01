@@ -1,0 +1,77 @@
+package io.github.fiftieshousewife.airgap.dialects;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Properties;
+import java.util.regex.Pattern;
+import lombok.Getter;
+
+/**
+ * One dialect's rules, for H2 standing in for that database: H2's mode and URL settings, the name the stand-in gives
+ * as its database, a pack of statements run on each new stand-in database, rewrites, and statements skipped. The
+ * built-in rules are this module's {@code <name>/} resources; a project's own, in {@code testing/airgap-dialects/
+ * <name>/} at the build's root, are added after them, in the same files: {@code pack.sql}, {@code rewrites.txt},
+ * {@code skips.txt}.
+ */
+@Getter
+public final class Dialect {
+
+    private final String name;
+    private final String url;
+    private final String product;
+    private final boolean namingConstraints;
+    private final String translating;
+    private final List<String> pack = new ArrayList<>();
+    private final List<Rule> rules = new ArrayList<>();
+    private final List<Pattern> skips = new ArrayList<>();
+
+    private Dialect(final String name, final Properties settings) {
+        this.name = name;
+        this.url = settings.getProperty("url", "jdbc:h2:mem:{db};DB_CLOSE_DELAY=-1");
+        this.product = settings.getProperty("product");
+        this.namingConstraints = Boolean.parseBoolean(settings.getProperty("names_constraints", "false"));
+        this.translating = settings.getProperty("translating");
+    }
+
+    /**
+     * @param name the dialect's name, as its folder is named: {@code postgresql}
+     * @param project the project's own rules for it, or null for none
+     * @return its rules, built-in then the project's
+     * @throws IOException if a file of rules can't be read, or the dialect isn't one this module has
+     */
+    public static Dialect named(final String name, final File project) throws IOException {
+        if (!RuleFiles.PLAIN.matcher(name).matches()) {
+            throw new IOException("not a dialect's name: " + name);
+        }
+        final Dialect dialect = new Dialect(name, RuleFiles.settings(name));
+        dialect.add(RuleFiles.builtIn(name));
+        if (project != null) {
+            dialect.add(RuleFiles.inFolder(project));
+        }
+        return dialect;
+    }
+
+    private void add(final RuleFiles files) {
+        pack.addAll(files.getPack());
+        rules.addAll(files.getRules());
+        skips.addAll(files.getSkips());
+    }
+
+    /**
+     * @param database the database a URL asked for
+     * @return the H2 URL that stands in for it
+     */
+    public String urlFor(final String database) {
+        return url.replace("{db}", database);
+    }
+
+    /** @return the rules applied to every statement */
+    public List<Rule> always() {
+        final List<Rule> always = new ArrayList<>();
+        rules.stream().filter(rule -> rule.getOnError() == 0).forEach(always::add);
+        return Collections.unmodifiableList(always);
+    }
+}

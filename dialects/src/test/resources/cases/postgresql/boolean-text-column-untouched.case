@@ -1,0 +1,12 @@
+# The same rule never touches a text column compared with 'true': H2 accepts that, so no error, so no rewrite.
+-- given
+CREATE TABLE flags (name VARCHAR(10))
+/
+INSERT INTO flags VALUES ('true')
+/
+-- run
+SELECT COUNT(*) FROM flags WHERE name = 'true'
+-- becomes
+SELECT COUNT(*) FROM flags WHERE name = 'true'
+-- gives
+1

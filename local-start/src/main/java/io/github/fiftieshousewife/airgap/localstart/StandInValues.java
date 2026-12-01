@@ -1,13 +1,15 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
-import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
+import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import java.net.URI;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 // The value that stands in for a system, and the other settings it needs. In order: the value the system names; the
-// address of its stand-in server, with the path of its own HTTP address; the value its approach gives its kind; or,
+// address of its stand-in server, with the path of its own HTTP address, or of its database server, which a setting
+// holding only a host or a port gets that part of; the value its approach gives its kind; or,
 // for a database whose approach is {@link #IN_PROCESS_SERVER}, an in-memory H2 database, in the mode of the one it
 // stands in for. An H2 database gets H2's driver, and, for Spring's data source, a schema Hibernate makes from the
 // application's entities, so a start that only needs the tables to be there finds them.
@@ -21,9 +23,10 @@ final class StandInValues {
         {"jdbc:db2:", "DB2"}};
 
     private final Map<String, Map<String, String>> approachValues;
-    private final StandInServers servers;
+    private final UnaryOperator<String> servers;
 
-    StandInValues(final Map<String, Map<String, String>> approachValues, final StandInServers servers) {
+    // servers: the address of each system's stand-in server, by its id, or null for none
+    StandInValues(final Map<String, Map<String, String>> approachValues, final UnaryOperator<String> servers) {
         this.approachValues = approachValues;
         this.servers = servers;
     }
@@ -33,7 +36,7 @@ final class StandInValues {
         if (system.getValue() != null) {
             return system.getValue();
         }
-        final String served = servers.address(system.getId());
+        final String served = servers.apply(system.getId());
         return served != null ? served + pathOf(system)
                 : fromApproach(system, system.kindOrFromAddress() == null ? callKind : system.kindOrFromAddress());
     }
@@ -69,10 +72,22 @@ final class StandInValues {
     static Map<String, String> settingsFor(final ExternalSystem system, final Iterable<String> names,
             final String value) {
         final Map<String, String> settings = new LinkedHashMap<>();
-        names.forEach(name -> settings.put(name, value));
+        names.forEach(name -> settings.put(name, forSetting(system, name, value)));
         settings.putAll(alsoFor(names, value));
         settings.putAll(system.getAlso());
         return settings;
+    }
+
+    // A setting that holds only a host or a port gets that part of its local database server's address
+    private static String forSetting(final ExternalSystem system, final String name, final String value) {
+        if (!DatabaseServers.LOCAL_POSTGRES_SERVER.equals(system.getApproach()) || !value.startsWith("jdbc:")) {
+            return value;
+        }
+        final URI server = URI.create(value.substring("jdbc:".length()));
+        if (SettingNames.isHost(name)) {
+            return server.getHost();
+        }
+        return SettingNames.isPort(name) ? String.valueOf(server.getPort()) : value;
     }
 
     private static String h2For(final ExternalSystem system) {

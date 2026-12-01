@@ -73,6 +73,13 @@
         <mainClass implementation="java.lang.String">${airgap.mainClass}</mainClass>
         <java implementation="java.lang.String">${airgap.java}</java>
       </configuration>
+      <requirements>
+        <!-- Maven's resolver, which fetches a stand-in database server's jars only when a system needs one. -->
+        <requirement>
+          <role>org.eclipse.aether.RepositorySystem</role>
+          <field-name>repositorySystem</field-name>
+        </requirement>
+      </requirements>
     </mojo>
   </mojos>
 </plugin>

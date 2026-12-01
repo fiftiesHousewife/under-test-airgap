@@ -1,0 +1,10 @@
+# Liquibase preconditions ask Postgres's pg_indexes whether an index exists; the pack has the view. Fineract's 0177.
+-- given
+CREATE TABLE acc_gl_journal_entry (transaction_id VARCHAR(50))
+/
+CREATE INDEX idx_acc_gl_journal_entry_transaction_id ON acc_gl_journal_entry(transaction_id)
+/
+-- run
+SELECT COUNT(*) FROM pg_indexes WHERE tablename='acc_gl_journal_entry' and indexname='idx_acc_gl_journal_entry_transaction_id'
+-- gives
+1

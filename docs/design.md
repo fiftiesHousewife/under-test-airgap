@@ -178,8 +178,16 @@ two minutes, its output in `answers.log` beside the profile) on the
 application's class path under the agent, with the application's own Jackson 2: each property Jackson would set, by
 its JSON name, kept only if it reads back. It serves those answers from the next start on, and writes them for a
 person to review. A database whose approach is
-`in-process-server` gets an in-memory H2 one in the same mode, with H2's driver and a schema made from the entities. For Maven, the airgap Maven plugin's
-`local-start` goal runs the same loop around the module's main class on its runtime class path (see
+`in-process-server` gets an in-memory H2 one in the same mode, with H2's driver and a schema made from the entities;
+one whose approach is `local-postgres-server` gets a real Postgres on the machine for the loop's length, from Zonky's
+embedded Postgres in a JVM of its own, which the build tool fetches through the project's repositories only when a
+system needs it, with the binaries for that machine alone, so neither plugin carries Postgres. Each fetched jar
+must have the SHA-256 recorded when the plugin was built, or it isn't run. Postgres isn't under the agent, so the
+application gets a user of its own, not a superuser, with a random password the loop writes beside each address
+setting and hides in the build's log; the server takes connections only from the machine, with that password. A host
+setting and a port setting must be listed as a pair. A start that connects to a port on the machine the loop didn't
+open, and that `local_ports` doesn't list, stops the loop, since it may be a tunnel to production. For Maven, the airgap
+Maven plugin's `local-start` goal runs the same loop around the module's main class on its runtime class path (see
 [The Gradle plugin makes an application start on its own, by a loop that stands in for each system a start reaches](decisions/0031-the-gradle-plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md)). A `JavaExec` task can be left
 unguarded with `airgap { guardJavaExec = false }`. Applied to the root project of a build of several, the plugin applies
 itself to every project, and each project's `airgap { }` block starts from the root project's. The build JVM

@@ -1,0 +1,100 @@
+# Plan: standing in for an application's database
+
+Draft, for the maintainers. How the [local-start loop](guides/local-start.md) stands in for a database, so that an
+old application starts on a developer's machine with no database it reaches being real, and how each choice of
+stand-in is made the same way every time.
+
+## Where we are
+
+* `in-process-server` stands in with H2 in memory, in the mode of the database the address names. Chosen from the
+  address alone, it is right for many applications and silently wrong for the rest.
+* `local-postgres-server` stands in with a real Postgres, from Zonky's embedded Postgres, which the build fetches
+  only when a system needs it. Written and tested, and being hardened after the security review (its own user and
+  password, checksums, its files in the build folder, host and port settings as a pair): see
+  [the security plan](security-plan.md).
+* A prototype hook on each JDBC driver's `connect` sends a connection to a system's host to its stand-in, however the
+  URL was built, as [decision 0032](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)
+  describes. Not yet committed: it lacks the record's safeguards, its report line and its tests.
+* [Decision 0033](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md)
+  says when H2 may be used: only if every statement the application is known to send compiles in H2.
+
+What Fineract (apache/fineract, Postgres, about 45 modules) has shown so far:
+
+| Try | What happened | What it taught |
+|---|---|---|
+| H2 written into the settings | Couldn't: each tenant's JDBC URL is built in code from a host and a port | A database stand-in needs the connection hook, not only settings |
+| The hook, H2 in `MODE=PostgreSQL` | Every connection reached H2; Liquibase failed on its first changeset | Liquibase saw "H2", wrote H2's own SQL (`TINYINT`), which H2's Postgres mode refuses, and skipped the changesets marked for Postgres |
+| The same, the connection saying it is PostgreSQL | Running now | Whether Liquibase's Postgres SQL runs on H2's Postgres mode |
+
+## The rule: a ladder of stand-ins
+
+The loop tries each stand-in in order and takes the first whose check passes; it writes down why each earlier one
+failed. The check is 0033's: strict (one statement that doesn't compile rules a stand-in out, unless a person lists
+it for that system), on both the migrations and the statements recorded at run time.
+
+| Rung | Stand-in | What makes it pass more applications |
+|---|---|---|
+| 1 | H2 in memory, in the database's mode, the connection saying it is that database | A compatibility pack for each dialect, run when the database is made: `CREATE ALIAS` for missing functions, `CREATE DOMAIN` for missing type names |
+| 2 | H2 in its own mode, behind a translation of each statement | jOOQ's parsing connection for Postgres, MySQL and MariaDB (its free edition), with our own `ParseListener` hooks for syntax it doesn't parse; our own rewrites, on JSqlParser, for Oracle and SQL Server |
+| 3 | HSQLDB in the database's mode (`sql.syntax_pgs`, `sql.syntax_ora`, `sql.syntax_mys`) | A second, independent set of compatibility rules, sometimes passing where H2 fails |
+| 4 | The real database on this machine | Postgres from Zonky today; others when a free embedded build exists. With none, the system stays `not-chosen`, for a person |
+
+Every alias, rewrite or listener a statement needed is named in the verdict, so a reviewer sees exactly what was
+changed to make it run. A statement no rewrite touches passes through unchanged.
+
+The ladder replaces 0033's single choice, so it needs a record of its own, replacing 0033, before it is built.
+
+## Steps
+
+Each step ends with the full check passing and a trial on a real application recorded in the backlog.
+
+1. **Finish the Postgres stand-in's security fixes, and commit it** with 0032 and 0033. Rerun the Fineract trial on
+   rung 4, so there is a known-good fallback before anything else.
+2. **Record the ladder:** decision 0034, replacing 0033, with the rungs, their order, and what each needs on the
+   application's class path. Proposed until the maintainers accept it.
+3. **Build the connection hook properly** (0032): its own settings in the agent's arguments, not a system property;
+   the safeguards it lists (targets checked by the agent, fail closed, only under the loop in `refuse` mode, no
+   passwords written); a `database` report line; tests on every supported JDK; the `;` split fixed first.
+4. **Record the application's SQL** (0033): the hook on preparing, calling, running and batching statements; a lexer
+   for each dialect that replaces literals with `?` and drops what it can't read; `sql.jsonl` in the build folder;
+   `sql: record` in `testing/airgap.yaml` for test runs.
+5. **The check:** run the migrations in a stand-in under the agent, compile every recorded statement against the
+   schema they built, and write `database-stand-in.json`: each rung tried, each statement's result, and what changed
+   it. Fineract is the first case: rung 1 on its own, then with the flip.
+6. **Rung 1's compatibility packs,** starting with Postgres, each entry added because a recorded statement needed it,
+   with a test.
+7. **Rung 2:** jOOQ's parsing connection, fetched through the build's repositories when needed, as Zonky is; then
+   `ParseListener` hooks for what Fineract and the next trial show it can't parse.
+8. **Rung 3:** HSQLDB, tried only if a trial shows it passing where rungs 1 and 2 fail; otherwise left out.
+9. **Our own Oracle rewrites,** on JSqlParser, once an Oracle application's recorded SQL shows which constructs
+   appear: `(+)` joins first, then the common shapes of `CONNECT BY`. PL/SQL stays out of scope.
+10. **The guide and the skill:** the local-start guide explains the ladder and the verdict file;
+    make-the-application-start-locally reads the verdict and never chooses a rung itself.
+
+## Trials
+
+| Application | Database | What it should prove |
+|---|---|---|
+| Fineract | Postgres, Liquibase, tenants' URLs built in code | The hook, the flip, rungs 1, 2 and 4 |
+| spring-petclinic | Postgres or MySQL, plain JPA | That an ordinary application passes rung 1 untouched |
+| An old Oracle application, still to find | Oracle, hand-written SQL | Which rewrites rung 2 needs for Oracle |
+| A MySQL application with `ON DUPLICATE KEY` and backticks | MySQL | H2's MySQL mode against jOOQ |
+
+## Open questions
+
+* Which tool's licence each rung brings into an adopter's build: jOOQ's free edition is Apache 2.0 for open-source
+  databases; JSqlParser is dual Apache 2.0 and LGPL; H2 is MPL 2.0 or EPL 1.0; HSQLDB is BSD-style.
+* Whether a statement that compiles but behaves differently (collation, empty strings as null, timestamp precision)
+  should ever be flagged; 0033 says H2 is for starting locally, not for testing data.
+* Whether the verdict is kept in the build folder only, or committed under `testing/` so a team shares one.
+* How long the check may take on a large application, and whether it runs before every loop or only when the
+  migrations or the recorded SQL change.
+
+## Risks
+
+* Every rung but the last can make an application start and then fail later, on a statement nobody recorded. The
+  verdict says how many statements it rests on, and the guide says to record SQL from a full test run first.
+* The connection hook is the agent's first that changes where an application connects. Its safeguards in 0032 hold,
+  or it doesn't ship.
+* Each translation library is more code in the application's JVM during a local start; each is fetched only when a
+  rung needs it, and checked against the checksums the plugin was built with.

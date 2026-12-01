@@ -1,0 +1,10 @@
+# An INSERT from a query of tables with no rows inserts nothing; its WITH names aren't tables. Fineract's loan 1036.
+-- given
+CREATE TABLE m_loan_transaction (id BIGINT, loan_id BIGINT)
+/
+CREATE TABLE m_loan_transaction_relation (from_id BIGINT, to_id BIGINT)
+/
+-- run
+INSERT INTO m_loan_transaction_relation (from_id, to_id) WITH RECURSIVE orphans AS (SELECT lt.id, lt.loan_id FROM m_loan_transaction lt) SELECT o.id, o.loan_id FROM orphans o
+-- becomes
+SKIPPED

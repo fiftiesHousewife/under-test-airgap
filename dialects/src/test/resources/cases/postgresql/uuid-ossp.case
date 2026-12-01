@@ -1,0 +1,9 @@
+# The uuid-ossp extension isn't needed: its function is in the pack. Found in Fineract's 0061.
+-- run
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp"
+-- becomes
+SKIPPED
+-- then
+SELECT CASE WHEN uuid_generate_v4() IS NULL THEN 'none' ELSE 'made' END
+-- gives
+made

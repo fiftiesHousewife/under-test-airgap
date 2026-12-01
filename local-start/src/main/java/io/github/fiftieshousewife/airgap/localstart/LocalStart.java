@@ -24,7 +24,8 @@ import lombok.Builder;
  * servers for what they have no answer to, is followed by one with answers built from the type the application reads
  * each into (see {@link AnswerRound}), once for each type. It stops, and says why, when a call it has already stood in
  * for is refused again, when a start fails with nothing refused, when a call needs a person (a system not in the
- * list, one whose stand-in isn't chosen, an address built in code), or after the most starts allowed.
+ * list, one whose stand-in isn't chosen, an address built in code), when a start connects to a port on this machine
+ * the loop didn't open (see {@link LocalPorts}), or after the most starts allowed.
  */
 @Builder
 public final class LocalStart {
@@ -35,6 +36,8 @@ public final class LocalStart {
     private final File profile;
     private final int maxStarts;
     private final AnswerRound answers;
+    @Builder.Default
+    private final LocalPorts localPorts = LocalPorts.none();
     private final Map<String, StandIn> written = new TreeMap<>();
     private final Set<String> handled = new HashSet<>();
     private final List<String> starts = new ArrayList<>();
@@ -67,10 +70,19 @@ public final class LocalStart {
             (isAgain(call) ? again : fresh).add(call);
         }
         record(number, result, fresh);
-        if (!again.isEmpty()) {
-            return outcome(false, "stopped: still refused after its stand-in was written:" + lines(reasons(again)));
+        final String stop = stopFor(again);
+        if (stop != null) {
+            return outcome(false, stop);
         }
         return fresh.isEmpty() ? ended(result) : standInFor(fresh);
+    }
+
+    // Why the start stops the loop: it connected to a port on this machine the loop didn't open, or a call was refused
+    // again; else null
+    private String stopFor(final List<RefusedCall> again) throws IOException {
+        final String elsewhere = localPorts.stopFor(report);
+        return elsewhere != null || again.isEmpty() ? elsewhere
+                : "stopped: still refused after its stand-in was written:" + lines(reasons(again));
     }
 
     private void record(final int number, final StartResult result, final List<RefusedCall> fresh) {

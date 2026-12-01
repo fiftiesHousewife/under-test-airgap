@@ -1,0 +1,10 @@
+# Postgres named the unique constraint <table>_<column>_key; H2 named it otherwise. Found in Fineract's 0016.
+-- given
+CREATE TABLE m_savings_account_transaction (ref_no VARCHAR(20) UNIQUE)
+/
+-- run
+ALTER TABLE m_savings_account_transaction DROP CONSTRAINT m_savings_account_transaction_ref_no_key
+-- then
+SELECT COUNT(*) FROM information_schema.table_constraints WHERE LOWER(table_name) = 'm_savings_account_transaction' AND constraint_type = 'UNIQUE'
+-- gives
+0

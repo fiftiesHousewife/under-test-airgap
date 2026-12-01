@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
+import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
@@ -15,6 +16,7 @@ import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.project.MavenProject;
+import org.eclipse.aether.RepositorySystem;
 
 /**
  * The goal {@code local-start}: makes the module's application start on its own, by the local-start loop. Each start
@@ -23,7 +25,7 @@ import org.apache.maven.project.MavenProject;
  * {@code testing/airgap-local-start.json} at the build's root. A loop that stops for a person fails the build, saying
  * why. Its parameters are set by Maven, as {@code plugin.xml} says.
  */
-@SuppressFBWarnings(value = {"UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR", "UWF_UNWRITTEN_FIELD"},
+@SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD",
         justification = "Maven sets each parameter field from the plugin's descriptor")
 public final class LocalStartMojo extends AbstractMojo {
 
@@ -32,6 +34,7 @@ public final class LocalStartMojo extends AbstractMojo {
     private List<Artifact> pluginArtifacts;
     private String mainClass;
     private String java;
+    private RepositorySystem repositorySystem;
 
     // The parameters Maven sets, given directly, as the goal's tests do.
     LocalStartMojo with(final MavenProject module, final List<Artifact> artifacts, final String main) {
@@ -61,7 +64,7 @@ public final class LocalStartMojo extends AbstractMojo {
     private void report(final Outcome outcome) throws MojoFailureException {
         outcome.getStarts().forEach(line -> getLog().info("airgap: " + line));
         outcome.getStandIns().forEach((name, standIn) -> getLog().info("airgap: stand-in " + name + "="
-                + standIn.getValue() + " (" + standIn.getWhy() + ")"));
+                + standIn.shownAs(name) + " (" + standIn.getWhy() + ")"));
         if (!outcome.isFinished()) {
             throw new MojoFailureException("airgap: " + outcome.getMessage());
         }
@@ -81,7 +84,14 @@ public final class LocalStartMojo extends AbstractMojo {
                 .arguments(settings.getArguments()).profileFolder(folder).build().toList();
         return LoopRun.builder().settings(settings).root(root()).folder(folder).command(command)
                 .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
-                .build().run();
+                .libraries(libraries()).build().run();
+    }
+
+    // Maven's resolver, through the project's repositories; none where Maven gave the goal none, as in its tests.
+    private ServerLibraries libraries() {
+        return repositorySystem == null || session == null ? ServerLibraries.none()
+                : new MavenLibraries(repositorySystem, session.getRepositorySession(),
+                        project.getRemoteProjectRepositories());
     }
 
     // The build's root: the top-level project's folder, or else this module's.

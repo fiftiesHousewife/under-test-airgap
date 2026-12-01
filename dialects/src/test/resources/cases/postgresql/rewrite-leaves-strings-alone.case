@@ -1,0 +1,12 @@
+# A rule applied to every statement never changes what a quoted string holds: Fineract stores report SQL as text.
+-- given
+CREATE TABLE stretchy_report (report_sql VARCHAR(200))
+/
+-- run
+INSERT INTO stretchy_report VALUES ('create index concurrently x on y(z)')
+-- becomes
+INSERT INTO stretchy_report VALUES ('create index concurrently x on y(z)')
+-- then
+SELECT report_sql FROM stretchy_report
+-- gives
+create index concurrently x on y(z)
