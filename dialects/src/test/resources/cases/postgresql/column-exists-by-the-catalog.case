@@ -1,0 +1,9 @@
+# Liquibase checks a column exists by Postgres's catalog once it has set the search path; the pack's views answer.
+# Found in Fineract's 0072 under Liquibase 4.33.
+-- given
+CREATE TABLE m_portfolio_command_source (id BIGINT, result VARCHAR(10))
+/
+-- run
+SELECT 1 FROM pg_attribute a WHERE EXISTS (SELECT 1 FROM pg_class JOIN pg_catalog.pg_namespace ns ON ns.oid = pg_class.relnamespace WHERE lower(ns.nspname) = 'public' AND lower(relname) = lower('m_portfolio_command_source') AND pg_class.oid = a.attrelid) AND lower(a.attname) = lower('result')
+-- gives
+1
