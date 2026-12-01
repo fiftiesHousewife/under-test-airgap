@@ -6,23 +6,25 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.lang.reflect.Field;
-import java.lang.reflect.Type;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * What an application parses each answer into, noted for the local-start loop's stand-in servers: for each request
- * Spring's {@code RestTemplate} sends, its method, its URL and the type its message converters read the answer into,
- * as {@code List<com.example.Rate>}. Noted only in a start by the local-start loop, one JSON line each, in the file
- * beside the report named {@code <report>-parsed.jsonl}. Read through the request's own objects, by reflection, since
- * the agent is built without Spring; a request whose type can't be found is left out. Loaded by the bootstrap class
- * loader, like {@link Gate}.
+ * Spring's {@code RestTemplate}, {@code RestClient} or {@code WebClient}, or a Feign client, reads an answer for, its
+ * method, its URL, the type the answer is read into, as {@code List<com.example.Rate>}, and the JSON library that
+ * reads it, {@code jackson} or {@code gson}, if the client says. Noted only in a start by the local-start loop, once
+ * each, one JSON line each, in the file beside the report named {@code <report>-parsed.jsonl}. Read through the
+ * clients' own objects, by reflection, since the agent is built without them; a request whose type can't be found is
+ * left out. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class ParsedAnswers {
 
     private static final String LOCAL_START = "local-start";
+    private static final Set<String> NOTED = new HashSet<>();
     private static volatile File file;
 
     private ParsedAnswers() {
@@ -36,8 +38,11 @@ public final class ParsedAnswers {
      */
     public static void open(final Path report, final String run) {
         final Path name = report.getFileName();
-        if (LOCAL_START.equals(run) && name != null) {
-            file = report.resolveSibling(name.toString().replaceFirst("\\.jsonl$", "") + "-parsed.jsonl").toFile();
+        file = LOCAL_START.equals(run) && name != null
+                ? report.resolveSibling(name.toString().replaceFirst("\\.jsonl$", "") + "-parsed.jsonl").toFile()
+                : null;
+        synchronized (NOTED) {
+            NOTED.clear();
         }
     }
 
@@ -47,82 +52,96 @@ public final class ParsedAnswers {
      * @param arguments its {@code doExecute}'s arguments: among them the URL, the method and the answer's extractor
      */
     public static void restTemplate(final Object... arguments) {
-        final File into = file;
-        if (into == null || Gate.isDeciding() || arguments == null) {
-            return;
+        if (arguments != null && noting()) {
+            try {
+                note(RestTemplates.request(URI.class.getName(), arguments));
+            } finally {
+                Gate.decidingEnds();
+            }
+        }
+    }
+
+    /**
+     * {@code RestClient} is about to read an answer.
+     *
+     * @param spec its response spec
+     * @param type the class or type reference the answer is read into
+     */
+    public static void restClient(final Object spec, final Object type) {
+        if (noting()) {
+            try {
+                note(ClientRequests.restClient(spec, type));
+            } finally {
+                Gate.decidingEnds();
+            }
+        }
+    }
+
+    /**
+     * {@code WebClient} is about to read an answer.
+     *
+     * @param spec its response spec
+     * @param type the class or type reference the answer is read into
+     * @param method the spec's method: a Flux or a list reads a JSON list
+     */
+    public static void webClient(final Object spec, final Object type, final String method) {
+        if (noting()) {
+            try {
+                note(ClientRequests.webClient(spec, type, method));
+            } finally {
+                Gate.decidingEnds();
+            }
+        }
+    }
+
+    /**
+     * A Feign decoder is about to read an answer.
+     *
+     * @param decoder the decoder, whose class says which JSON library reads it
+     * @param response the response, which holds its request
+     * @param type the type the answer is read into
+     */
+    public static void feign(final Object decoder, final Object response, final Object type) {
+        if (noting()) {
+            try {
+                note(ClientRequests.feign(decoder, response, type));
+            } finally {
+                Gate.decidingEnds();
+            }
+        }
+    }
+
+    // In a local start, and not inside the agent's own work: starts the agent's own work, which the caller ends
+    private static boolean noting() {
+        if (file == null || Gate.isDeciding()) {
+            return false;
         }
         Gate.decidingStarts();
+        return true;
+    }
+
+    private static void note(final String[] request) {
+        final File into = file;
+        if (request.length == 0 || into == null) {
+            return;
+        }
+        final Json line = new Json().field("method", request[0]).field("url", request[1]).field("type", request[2]);
+        final String text = (request[3].isEmpty() ? line : line.field("parser", request[3])).toString();
         try {
-            note(into, arguments);
-        } catch (IOException | RuntimeException unknown) {
-            // A request the agent can't read is left out: its answer stays the stand-in server's default.
-            unknown.getClass();
-        } finally {
-            Gate.decidingEnds();
+            write(into, text);
+        } catch (IOException | RuntimeException unwritable) {
+            // A request the agent can't note is left out: its answer stays the stand-in server's default.
+            unwritable.getClass();
         }
     }
 
-    private static void note(final File into, final Object... arguments) throws IOException {
-        final Object url = named(URI.class.getName(), arguments);
-        final Object method = named("HttpMethod", arguments);
-        final String type = typeAmong(arguments);
-        if (url != null && method != null && type != null) {
-            write(into, new Json().field("method", String.valueOf(method)).field("url", String.valueOf(url))
-                    .field("type", type).toString());
-        }
-    }
-
-    // The first argument whose class's name ends so, or null
-    private static Object named(final String ending, final Object... arguments) {
-        for (final Object argument : arguments) {
-            if (argument != null && argument.getClass().getName().endsWith(ending)) {
-                return argument;
+    private static void write(final File into, final String line) throws IOException {
+        synchronized (NOTED) {
+            if (NOTED.add(line)) {
+                try (OutputStream out = new FileOutputStream(into, true)) {
+                    out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+                }
             }
-        }
-        return null;
-    }
-
-    // The answer's type, from the first argument that holds one: the extractor, or the callback, which has the same
-    private static String typeAmong(final Object... arguments) {
-        for (final Object argument : arguments) {
-            final String type = argument == null ? null : answerType(argument, 0);
-            if (type != null) {
-                return type;
-            }
-        }
-        return null;
-    }
-
-    // The type an extractor reads the answer into: its responseType, or its delegate's, as ResponseEntity's has
-    private static String answerType(final Object extractor, final int depth) {
-        final Object type = field(extractor, "responseType");
-        if (type instanceof Type) {
-            return ((Type) type).getTypeName();
-        }
-        final Object delegate = field(extractor, "delegate");
-        return delegate == null || depth > 2 ? null : answerType(delegate, depth + 1);
-    }
-
-    // Reads Spring's own extractor's field, which has no getter, and changes nothing
-    private static Object field(final Object owner, final String name) {
-        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
-            try {
-                final Field field = type.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(owner);
-            } catch (NoSuchFieldException notHere) {
-                // Looked for in its parent next.
-                notHere.getClass();
-            } catch (IllegalAccessException | RuntimeException closed) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private static synchronized void write(final File into, final String line) throws IOException {
-        try (OutputStream out = new FileOutputStream(into, true)) {
-            out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
         }
     }
 }

@@ -17,7 +17,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Builds stand-in answers by running the generator ({@link GeneratorCommand}) in a JVM of its own: the types go to it
- * in a file, one a line, and the answers come back in another, one JSON line each. Its output is kept in
+ * in a file, one a line, each after the JSON library that reads it and a tab if the agent named one, and the answers
+ * come back in another, one JSON line each. Its output is kept in
  * {@code answers.log}, in the loop's folder. A generator that doesn't finish in time is stopped, and builds nothing.
  */
 public final class GeneratedAnswers implements AnswerBuilder {

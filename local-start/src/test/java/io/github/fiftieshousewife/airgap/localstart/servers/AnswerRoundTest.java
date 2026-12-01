@@ -38,12 +38,16 @@ class AnswerRoundTest {
                 "{\"method\":\"GET\",\"url\":\"" + base + "/api/cut"), StandardCharsets.UTF_8).toFile();
     }
 
+    private static StandInServers servers(final Path folder) throws IOException {
+        return StandInServers.start(LocalStartSettings.parse(StandInServersTest.SETTINGS, folder.toFile()),
+                folder.toFile());
+    }
+
     @Test
     void servesAnAnswerBuiltFromTheTypeTheApplicationReadsItInto(@TempDir final Path folder)
             throws IOException, InterruptedException {
         final List<String> asked = new ArrayList<>();
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(StandInServersTest.SETTINGS,
-                folder.toFile()), folder.toFile())) {
+        try (StandInServers servers = servers(folder)) {
             final String base = servers.address("rates");
             final AnswerRound round = AnswerRound.builder().servers(servers).answers(knowingRates(asked))
                     .parsed(parsed(folder, base)).folder(folder.toFile()).build();
@@ -56,6 +60,26 @@ class AnswerRoundTest {
                     () -> assertThat(new String(Files.readAllBytes(folder.resolve("stand-ins/rates.json")),
                             StandardCharsets.UTF_8)).contains("\"path\": \"/api/rates\"", "\"body\": {\"a\":1}"),
                     () -> assertThat(round.build()).as("built for once").isEmpty());
+        }
+    }
+
+    // The agent named Gson as the reader: the generator is asked for Gson's answer, and the report names it.
+    @Test
+    void asksForTheAnswerOfTheLibraryTheAgentNamed(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        final List<String> asked = new ArrayList<>();
+        try (StandInServers servers = servers(folder)) {
+            final File parsed = Files.write(folder.resolve("calls-parsed.jsonl"), Collections.singletonList(
+                    "{\"method\":\"GET\",\"url\":\"" + servers.address("rates") + "/api/rates\",\"type\":\""
+                            + RATES + "\",\"parser\":\"gson\"}"), StandardCharsets.UTF_8).toFile();
+            final List<String> built = AnswerRound.builder().servers(servers).answers(types -> {
+                asked.addAll(types);
+                return Collections.singletonMap("gson\t" + RATES, new RecordedResponses.Answer(200,
+                        "application/json", "{}"));
+            }).parsed(parsed).folder(folder.toFile()).build().build();
+            assertAll(
+                    () -> assertThat(asked).containsExactly("gson\t" + RATES),
+                    () -> assertThat(built).containsExactly("rates: GET /api/rates (gson: " + RATES + ")"));
         }
     }
 

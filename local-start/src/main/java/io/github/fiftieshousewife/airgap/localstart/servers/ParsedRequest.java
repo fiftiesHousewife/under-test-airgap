@@ -13,8 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A request the application sent, as the agent noted it in a start by the loop: its method, its URL, and the type the
- * application reads its answer into, in the file beside the report named {@code <report>-parsed.jsonl}.
+ * A request the application sent, as the agent noted it in a start by the loop: its method, its URL, the type the
+ * application reads its answer into, and the JSON library that reads it ({@code jackson}, {@code gson}, or empty if
+ * the agent couldn't tell), in the file beside the report named {@code <report>-parsed.jsonl}.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own files")
 public final class ParsedRequest {
@@ -22,11 +23,13 @@ public final class ParsedRequest {
     private final String method;
     private final String url;
     private final String type;
+    private final String parser;
 
-    private ParsedRequest(final String method, final String url, final String type) {
-        this.method = method;
-        this.url = url;
-        this.type = type;
+    private ParsedRequest(final String[] methodUrlType, final String parser) {
+        this.method = methodUrlType[0];
+        this.url = methodUrlType[1];
+        this.type = methodUrlType[2];
+        this.parser = parser;
     }
 
     /**
@@ -51,8 +54,8 @@ public final class ParsedRequest {
         for (final String line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
             try {
                 final Map<?, ?> read = Values.object(JsonText.parse(line), "a parsed request");
-                requests.add(new ParsedRequest(Values.text(read, "method", "GET"), Values.text(read, "url", ""),
-                        Values.text(read, "type", "")));
+                requests.add(new ParsedRequest(new String[] {Values.text(read, "method", "GET"),
+                    Values.text(read, "url", ""), Values.text(read, "type", "")}, Values.text(read, "parser", "")));
             } catch (IllegalArgumentException cutOff) {
                 // A line cut off as the start was stopped: the request is noted again next start.
                 cutOff.getClass();
@@ -71,5 +74,10 @@ public final class ParsedRequest {
 
     String getType() {
         return type;
+    }
+
+    // What the generator is asked to build: the type, after the parser and a tab if the agent named one
+    String getWanted() {
+        return parser.isEmpty() ? type : parser + "\t" + type;
     }
 }

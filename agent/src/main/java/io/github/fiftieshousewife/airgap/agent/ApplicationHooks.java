@@ -3,8 +3,10 @@ package io.github.fiftieshousewife.airgap.agent;
 import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.isAbstract;
 import static net.bytebuddy.matcher.ElementMatchers.isConstructor;
+import static net.bytebuddy.matcher.ElementMatchers.isInterface;
 import static net.bytebuddy.matcher.ElementMatchers.isNative;
 import static net.bytebuddy.matcher.ElementMatchers.isStatic;
+import static net.bytebuddy.matcher.ElementMatchers.nameContains;
 import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
@@ -12,15 +14,18 @@ import static net.bytebuddy.matcher.ElementMatchers.not;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 import io.github.fiftieshousewife.airgap.agent.advice.application.CucumberScenarioAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.application.FeignDecoderAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.JUnit4FinishAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.JUnit4StartAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousListenerAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousSendAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.RendezvousTransportAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.application.RestClientAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.RestTemplateAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringEnvironmentAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRefreshAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRunAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.application.WebClientAdvice;
 import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.dynamic.ClassFileLocator;
@@ -33,6 +38,8 @@ import net.bytebuddy.dynamic.ClassFileLocator;
 // TIBCO Rendezvous's transports, sends and listeners are decided themselves, since their daemon on the machine itself
 // carries their messages to the network, where the network hooks see only loopback. Cucumber's runner names each
 // scenario, by feature file and line, as the test behind calls made while it runs, its object factory's start included.
+// Spring's RestTemplate, RestClient and WebClient, and Feign's decoders, note what each answer is read into, for the
+// local-start loop's stand-in servers (see ParsedAnswers); a Feign decoder is any class named like one that is one.
 final class ApplicationHooks {
 
     static final String RUN_NOTIFIER = "org.junit.runner.notification.RunNotifier";
@@ -42,8 +49,8 @@ final class ApplicationHooks {
     }
 
     static AgentBuilder addTo(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
-        return withCucumber(withRendezvous(withSpring(withJUnit4(builder, adviceFiles), adviceFiles), adviceFiles),
-                adviceFiles);
+        return withClients(withCucumber(withRendezvous(withSpring(withJUnit4(builder, adviceFiles), adviceFiles),
+                adviceFiles), adviceFiles), adviceFiles);
     }
 
     private static AgentBuilder withJUnit4(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
@@ -72,6 +79,23 @@ final class ApplicationHooks {
                 .type(named("org.springframework.boot.SpringApplication"))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(run.on(named("run").and(takesArguments(String[].class)).and(not(isStatic())))));
+    }
+
+    private static AgentBuilder withClients(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
+        final Advice restClient = Advice.to(RestClientAdvice.class, adviceFiles);
+        final Advice webClient = Advice.to(WebClientAdvice.class, adviceFiles);
+        final Advice feign = Advice.to(FeignDecoderAdvice.class, adviceFiles);
+        return builder
+                .type(named("org.springframework.web.client.DefaultRestClient$DefaultResponseSpec"))
+                .transform((type, description, loader, module, domain) -> type
+                        .visit(restClient.on(namedOneOf("body", "toEntity").and(takesArguments(1)))))
+                .type(named("org.springframework.web.reactive.function.client.DefaultWebClient$DefaultResponseSpec"))
+                .transform((type, description, loader, module, domain) -> type.visit(webClient.on(
+                        namedOneOf("bodyToMono", "bodyToFlux", "toEntity", "toEntityList", "toEntityFlux")
+                                .and(takesArguments(1)))))
+                .type(nameContains("Decoder").and(not(isInterface())).and(hasSuperType(named("feign.codec.Decoder"))))
+                .transform((type, description, loader, module, domain) -> type
+                        .visit(feign.on(named("decode").and(takesArguments(2)).and(not(isAbstract())))));
     }
 
     private static AgentBuilder withCucumber(final AgentBuilder builder, final ClassFileLocator adviceFiles) {

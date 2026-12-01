@@ -1,12 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
+import io.github.fiftieshousewife.airgap.localstart.servers.Exchanges;
 import io.github.fiftieshousewife.airgap.localstart.servers.GeneratedAnswers;
 import io.github.fiftieshousewife.airgap.localstart.servers.GeneratorCommand;
 import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import java.io.File;
 import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import lombok.Builder;
@@ -32,7 +34,8 @@ public final class LoopRun {
      * @throws InterruptedException if the build is stopped
      */
     public Outcome run() throws IOException, InterruptedException {
-        try (StandInServers servers = StandInServers.start(settings, root)) {
+        try (StandInServers servers = StandInServers.start(settings, root,
+                Exchanges.into(new File(folder, Exchanges.FILE), Clock.systemUTC()))) {
             return LocalStart.builder().standIns(new StandIns(settings, servers)).maxStarts(settings.getMaxStarts())
                     .report(report).profile(new File(folder, "application-local.properties"))
                     .answers(AnswerRound.builder().servers(servers).parsed(ParsedRequest.fileFor(report))

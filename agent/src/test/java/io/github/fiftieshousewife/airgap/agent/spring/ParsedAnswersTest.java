@@ -30,6 +30,10 @@ class ParsedAnswersTest {
         String currency;
     }
 
+    // A converter named as Spring's Gson converter is, standing in for it where Gson isn't on the class path.
+    static final class GsonStringHttpMessageConverter extends StringHttpMessageConverter {
+    }
+
     @AfterEach
     void stopNoting(@TempDir final Path folder) {
         ParsedAnswers.open(folder.resolve("calls.jsonl"), "test");
@@ -58,11 +62,44 @@ class ParsedAnswersTest {
                 "{\"method\":\"POST\",\"url\":\"http://127.0.0.1:1/api/rates\",\"type\":\"java.lang.String\"}");
     }
 
+    // Each client's request is noted once, however often it is sent or however many decoders it passes through.
+    @Test
+    void notesEachClientsRequestOnce(@TempDir final Path folder) throws IOException {
+        ParsedAnswers.open(folder.resolve("calls.jsonl"), "local-start");
+        for (int i = 0; i < 2; i++) {
+            ParsedAnswers.restClient(new ClientShapes.Client(Collections.emptyList()).new SpringSixOneSpec(),
+                    String.class);
+            ParsedAnswers.webClient(new ClientShapes.WebClientSpec(), String.class, "bodyToFlux");
+            ParsedAnswers.feign(new ClientShapes.GsonDecoder(), new ClientShapes.FeignResponse(), Rate.class);
+        }
+
+        assertThat(noted(folder)).containsExactly(
+                "{\"method\":\"GET\",\"url\":\"http://127.0.0.1:1/api/rates\",\"type\":\"java.lang.String\"}",
+                "{\"method\":\"GET\",\"url\":\"http://127.0.0.1:1/api/rates\",\"type\":"
+                        + "\"java.util.List<java.lang.String>\"}",
+                "{\"method\":\"GET\",\"url\":\"http://127.0.0.1:1/api/rates\",\"type\":\"" + Rate.class.getName()
+                        + "\",\"parser\":\"gson\"}");
+    }
+
+    // RestTemplate passes its request callback, which holds the type but no converters, before the extractor: the
+    // JSON library is still that of the RestTemplate's converters.
+    @Test
+    void namesTheLibraryOfTheRestTemplatesConvertersPastItsCallback(@TempDir final Path folder) throws IOException {
+        ParsedAnswers.open(folder.resolve("calls.jsonl"), "local-start");
+        final RestTemplate gson = new RestTemplate(Collections.singletonList(new GsonStringHttpMessageConverter()));
+        ParsedAnswers.restTemplate(URI.create("http://127.0.0.1:1/api/rates"), HttpMethod.GET,
+                gson.acceptHeaderRequestCallback(Rate.class), gson.responseEntityExtractor(Rate.class));
+
+        assertThat(noted(folder)).containsExactly("{\"method\":\"GET\",\"url\":\"http://127.0.0.1:1/api/rates\","
+                + "\"type\":\"" + Rate.class.getName() + "\",\"parser\":\"gson\"}");
+    }
+
     @Test
     void notesNothingOutsideALocalStart(@TempDir final Path folder) throws IOException {
         ParsedAnswers.open(folder.resolve("calls.jsonl"), "test");
         ParsedAnswers.restTemplate(URI.create("http://127.0.0.1:1/"), HttpMethod.GET, null,
                 new RestTemplate().responseEntityExtractor(String.class));
+        ParsedAnswers.feign(new ClientShapes.GsonDecoder(), new ClientShapes.FeignResponse(), Rate.class);
 
         assertThat(noted(folder)).isEmpty();
     }

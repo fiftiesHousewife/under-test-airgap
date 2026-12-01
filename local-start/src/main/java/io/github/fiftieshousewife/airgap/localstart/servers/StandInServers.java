@@ -38,15 +38,28 @@ public final class StandInServers implements Closeable {
     /**
      * @param settings the loop's settings, whose systems may need servers
      * @param root the build's root, under which each system's recorded responses are
-     * @return the servers, started
+     * @return the servers, started, logging nothing
      * @throws IOException if a system's answers can't be read, or a server can't start
      */
     public static StandInServers start(final LocalStartSettings settings, final File root) throws IOException {
+        return start(settings, root, Exchanges.none());
+    }
+
+    /**
+     * @param settings the loop's settings, whose systems may need servers
+     * @param root the build's root, under which each system's recorded responses are
+     * @param log where every request the servers are sent, and its answer, is written
+     * @return the servers, started
+     * @throws IOException if a system's answers can't be read, or a server can't start
+     */
+    public static StandInServers start(final LocalStartSettings settings, final File root, final Exchanges log)
+            throws IOException {
         final Map<String, ResponseServer> started = new LinkedHashMap<>();
         try {
             for (final ExternalSystem system : settings.getSystems()) {
                 if (RECORDED_RESPONSES.equals(system.getApproach())) {
-                    started.put(system.getId(), ResponseServer.start(RecordedResponses.read(root, system.getId())));
+                    started.put(system.getId(), ResponseServer.start(RecordedResponses.read(root, system.getId()),
+                            log.named(system.getId())));
                 }
             }
         } catch (IOException failed) {
@@ -64,7 +77,8 @@ public final class StandInServers implements Closeable {
 
     /**
      * @param parsed requests the application sent, with the types it reads their answers into
-     * @return for each type, the requests to these servers with no answer yet, as {system, METHOD, path}
+     * @return for each type, after its parser and a tab if the agent named one, the requests to these servers with no
+     *     answer yet, as {system, METHOD, path}
      */
     public Map<String, List<String[]>> wanted(final List<ParsedRequest> parsed) {
         final Map<String, List<String[]>> wanted = new LinkedHashMap<>();
@@ -73,7 +87,7 @@ public final class StandInServers implements Closeable {
                 final String path = pathUnder(server.address(), request.getUrl());
                 if (path != null && !request.getType().isEmpty()
                         && server.answerTo(request.getMethod(), path) == null) {
-                    wanted.computeIfAbsent(request.getType(), type -> new ArrayList<>())
+                    wanted.computeIfAbsent(request.getWanted(), type -> new ArrayList<>())
                             .add(new String[] {system, request.getMethod(), path});
                 }
             });

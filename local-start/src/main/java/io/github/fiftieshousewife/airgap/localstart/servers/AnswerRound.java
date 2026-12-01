@@ -29,7 +29,8 @@ public final class AnswerRound {
     private final Set<String> tried = new HashSet<>();
 
     /**
-     * @return each request it built an answer for, as {@code system: METHOD path (type)}; empty if none was new
+     * @return each request it built an answer for, as {@code system: METHOD path (type)}, or
+     *     {@code (parser: type)} if the agent named the JSON library that reads it; empty if none was new
      * @throws IOException if the parsed requests can't be read, or the answers built can't be written
      * @throws InterruptedException if the build is stopped while answers are built
      */
@@ -44,7 +45,7 @@ public final class AnswerRound {
         answers.build(wanted.keySet()).forEach((type, answer) -> {
             for (final String[] request : wanted.getOrDefault(type, Collections.<String[]>emptyList())) {
                 servers.serve(request[0], request[1] + " " + request[2], answer);
-                built.add(request[0] + ": " + request[1] + " " + request[2] + " (" + type + ")");
+                built.add(request[0] + ": " + request[1] + " " + request[2] + " (" + type.replace("\t", ": ") + ")");
             }
         });
         servers.writeBuilt(new File(folder, "stand-ins"));

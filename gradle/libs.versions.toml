@@ -10,6 +10,10 @@ jackson3 = "3.3.0"
 # The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own.
 jackson2 = "2.18.2"
 spring-web = "5.3.39"
+# The local-start loop's end-to-end tests read answers with every client it reads: RestClient needs Spring 6.1.
+spring6 = "6.2.12"
+gson = "2.11.0"
+feign = "13.5"
 json-schema-validator = "3.0.9"
 # The airgap agent: Byte Buddy inside the agent jar; JUnit 5 for the parts and tests that run on JDK 8.
 byte-buddy = "1.18.17"
@@ -49,6 +53,11 @@ jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind", ve
 jackson2-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson2" }
 jackson2-jdk8 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jdk8", version.ref = "jackson2" }
 spring-web = { module = "org.springframework:spring-web", version.ref = "spring-web" }
+spring6-web = { module = "org.springframework:spring-web", version.ref = "spring6" }
+spring6-webflux = { module = "org.springframework:spring-webflux", version.ref = "spring6" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+feign-core = { module = "io.github.openfeign:feign-core", version.ref = "feign" }
+feign-gson = { module = "io.github.openfeign:feign-gson", version.ref = "feign" }
 # Spring Boot 2.7, the last to run on JDK 8, for the agent's own tests of its Spring hooks.
 spring-boot = { module = "org.springframework.boot:spring-boot", version = "2.7.18" }
 spotbugs-annotations = { module = "com.github.spotbugs:spotbugs-annotations", version.ref = "spotbugs" }

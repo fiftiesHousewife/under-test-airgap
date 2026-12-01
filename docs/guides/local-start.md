@@ -59,18 +59,27 @@ Two approaches need nothing more than the system's addresses and settings:
 ]}
 ```
 
-The servers run only while the loop does.
+The servers run only while the loop does. Every request they are sent, and what each answered, is logged in
+`build/airgap/local-start/stand-in-exchanges.jsonl` (`target/` with Maven), one JSON line each
+([schema](../../schema/airgap-stand-in-exchanges.schema.json)): the method, path, query and body the application
+sent, the answer, and whether it was recorded, built, or the default empty object. It starts afresh each time you run
+the loop, so it shows exactly what the application asked for and got.
 
 ![Start 3: where nothing was recorded, the stand-in server gives an answer built from the class the application reads it into, written for you to review; the start is ready](../diagrams/local-start-with-a-built-answer.svg)
 
 You often don't need to record anything. When a start fails after a stand-in server answered with an empty object,
-and the application read that answer with Spring's `RestTemplate` and Jackson 2, the loop builds an answer from the
-class the application reads it into: every property Jackson would set, by its JSON name, filled with plausible values
-(text named after its property, `1`, `1.5`, `true`, an enum's first constant, a date, one item in each list), and kept
-only if Jackson reads it back. It builds it in a JVM of its own, on your application's class path, under the agent,
-then starts again. What it built is in `build/airgap/local-start/stand-ins/<system id>.json` (`target/` with Maven):
-check it, and copy what you want to keep into `testing/airgap-stand-ins/`. Gson, `RestClient`, WebClient and Feign
-aren't read yet.
+the loop builds an answer from the class the application reads it into, if it read it with Spring's `RestTemplate`,
+`RestClient` or `WebClient`, or a Feign client. It builds the answer the way the JSON library that reads it does:
+with Jackson 2, every property Jackson would set, by its JSON name; with Gson, every field Gson would set, by its
+`@SerializedName`. Each is filled with plausible values (text named after its property, `1`, `1.5`, `true`, an enum's
+first constant, a date, one item in each list, one entry in each map), and kept only if that library reads it back.
+An answer read as a `ResponseEntity`, `Optional`, `Mono` or `CompletableFuture` is built for the class inside; a `Flux`
+gets a list. The agent tells which library reads each answer from the client's converters or decoder, and where it
+can't tell, Jackson builds it if it is there. It builds it in a JVM of its own, on your application's class path,
+under the agent, then starts again. What it built is in `build/airgap/local-start/stand-ins/<system id>.json`
+(`target/` with Maven): check it, and copy what you want to keep into `testing/airgap-stand-ins/`. Code that fetches
+the text itself and then calls Jackson or Gson isn't read, since nothing links the text to its request; nor is
+Jackson 3 yet.
 
 Name the setting the application reads (`spring.datasource.url`), not an environment variable inside its value
 (`${POSTGRES_URL:...}`): a settings file can't override an environment variable. A stand-in needs its library on the

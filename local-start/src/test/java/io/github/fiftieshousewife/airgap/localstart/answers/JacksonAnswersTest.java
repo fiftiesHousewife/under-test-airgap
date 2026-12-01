@@ -6,14 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 // An answer is built for each type the way Jackson reads it, and kept only if Jackson reads it back as that type:
 // every property by its JSON name, nested beans, lists and maps filled, a type that refers to itself cut short, text
@@ -22,8 +16,12 @@ class JacksonAnswersTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper().findAndRegisterModules();
 
+    private static String[] answer(final ObjectMapper mapper, final String type) {
+        return new JacksonAnswers(mapper).answer(TypeNames.parse(type));
+    }
+
     private static JsonNode body(final String type) throws IOException {
-        return MAPPER.readTree(JacksonAnswers.answerFor(MAPPER, type).get("body"));
+        return MAPPER.readTree(answer(MAPPER, type)[1]);
     }
 
     @Test
@@ -53,7 +51,7 @@ class JacksonAnswersTest {
     @Test
     void leavesOutOnlyThePropertiesTheMapperCantRead() throws IOException {
         final ObjectMapper bare = new ObjectMapper();
-        final JsonNode rates = bare.readTree(JacksonAnswers.answerFor(bare, Shapes.Rates.class.getName()).get("body"));
+        final JsonNode rates = bare.readTree(answer(bare, Shapes.Rates.class.getName())[1]);
         assertAll(
                 () -> assertThat(rates.get("base").asText()).isEqualTo("base"),
                 () -> assertThat(rates.get("rates").size()).isEqualTo(1),
@@ -71,20 +69,9 @@ class JacksonAnswersTest {
 
     @Test
     void answersTextForTextAndNothingForWhatItCantLoad() {
-        final Map<String, String> text = JacksonAnswers.answerFor(MAPPER, "java.lang.String");
         assertAll(
-                () -> assertThat(text).containsEntry("content_type", "text/plain").containsEntry("body", "text"),
-                () -> assertThat(JacksonAnswers.answerFor(MAPPER, "com.example.NoSuchClass")).isNull(),
-                () -> assertThat(JacksonAnswers.answerFor(MAPPER, Shapes.Rates.class.getName()))
-                        .containsEntry("content_type", "application/json"));
-    }
-
-    @Test
-    void writesOneLineForEachTypeItBuiltAnAnswerFor(@TempDir final Path folder) throws IOException {
-        final Path types = Files.write(folder.resolve("types.txt"), Arrays.asList(Shapes.Rates.class.getName(),
-                "com.example.NoSuchClass", "java.lang.String"), StandardCharsets.UTF_8);
-        JacksonAnswers.main(types.toString(), folder.resolve("answers.jsonl").toString());
-        assertThat(Files.readAllLines(folder.resolve("answers.jsonl"), StandardCharsets.UTF_8)).hasSize(2)
-                .allMatch(line -> line.startsWith("{\"type\":"));
+                () -> assertThat(answer(MAPPER, "java.lang.String")).containsExactly("text/plain", "text"),
+                () -> assertThat(answer(MAPPER, "com.example.NoSuchClass")).isEmpty(),
+                () -> assertThat(answer(MAPPER, Shapes.Rates.class.getName())[0]).isEqualTo("application/json"));
     }
 }

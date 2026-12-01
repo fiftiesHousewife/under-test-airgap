@@ -16,7 +16,7 @@ import java.util.regex.Matcher;
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own files and this code's own")
 public final class GeneratorCommand {
 
-    public static final String GENERATOR = "io.github.fiftieshousewife.airgap.localstart.answers.JacksonAnswers";
+    public static final String GENERATOR = "io.github.fiftieshousewife.airgap.localstart.answers.BuiltAnswers";
 
     private GeneratorCommand() {
     }
