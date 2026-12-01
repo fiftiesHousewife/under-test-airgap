@@ -1,0 +1,39 @@
+# How the local-start loop makes an application start on its own on your machine. Drawn by the under-test-lessons
+# test map renderer (see AGENTS.md); a-test-run.map's header describes each line.
+
+map The local-start loop
+
+caller   loop      "airgapLocalStart"   "or the Maven goal"
+code     app       "Your application"   "started under the agent"
+code     repo      "OrderRepository"    "reads spring.datasource.url"
+code     client    "RatesClient"        "RestTemplate and Jackson"
+store    database  "Orders database"    "PostgreSQL"
+external rates     "Rates service"      "on another machine"
+
+arrow loop -> app
+arrow app -> repo
+arrow app -> client
+arrow repo -> database
+arrow client -> rates
+
+view The first start
+caption The first start is refused at each system it reaches. The report names each call, and the setting that held its address.
+stand-in refusedDb    "Refused"  "named in the report"  for database
+stand-in refusedRates "Refused"  "named in the report"  for rates
+frame "Start 1, under the agent" app repo client
+
+view With stand-ins
+caption The loop writes a stand-in setting into the local profile for each, and starts again: an in-memory database, and a server on your machine answering what you recorded.
+stand-in h2     "H2, in memory"         "in PostgreSQL's mode"   for database
+stand-in server "Stand-in server"       "on your machine"        for rates
+frame "Start 2, under the agent" app repo client
+note h2 "inside the application"
+note server "answers what you recorded"
+
+view With a built answer
+caption Where nothing is recorded, the loop builds the answer from the class the application reads it into, checks Jackson reads it back, and starts again.
+stand-in h2     "H2, in memory"         "in PostgreSQL's mode"   for database
+stand-in server "Stand-in server"       "built answer: Rates"    for rates
+frame "Start 3, ready" app repo client
+note h2 "inside the application"
+note server "written for you to review"

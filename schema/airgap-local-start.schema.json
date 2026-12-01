@@ -50,7 +50,7 @@
     "external_systems_list": {
       "type": "string",
       "minLength": 1,
-      "description": "An external systems list in CALM form, relative to the build's root, whose nodes' metadata.under-test blocks give more systems: addresses, and stand-in.approach, local-value, settings and also."
+      "description": "An external systems list in CALM form (FINOS's Common Architecture Language Model, a JSON format for a system's parts and connections), relative to the build's root, whose nodes' metadata.under-test blocks give more systems: addresses, and stand-in.approach, local-value, settings and also."
     },
     "approach_values": {
       "type": "object",
@@ -77,7 +77,7 @@
           "type": "string",
           "minLength": 1,
           "default": "not-chosen",
-          "description": "How it is stood in for. in-process-server: a database inside the application, an in-memory H2 one in the mode of the database it stands in for, with H2's driver and, for Spring's data source, a schema made from the entities, unless value or approach_values give another. recorded-responses: an HTTP service, by a server the loop starts on this machine, answering what testing/airgap-stand-ins/<id>.json records (schema/airgap-stand-in-responses.schema.json) and an empty JSON object to anything else; its settings point at the server, with the path of its HTTP address. Until a person chooses, not-chosen, and a call to it stops the loop."
+          "description": "How it is stood in for. in-process-server: a database inside the application, an in-memory H2 one in the mode of the database it stands in for, with H2's driver and, for Spring's data source, a schema made from the entities, unless value or approach_values give another. recorded-responses: an HTTP service, by a server the loop starts on this machine, answering what testing/airgap-stand-ins/<id>.json records (schema/airgap-stand-in-responses.schema.json), else an answer the loop built from the type the application reads it into, else an empty JSON object; its settings point at the server, with the path of its HTTP address. Until a person chooses, not-chosen, and a call to it stops the loop."
         },
         "settings": {
           "type": "array",

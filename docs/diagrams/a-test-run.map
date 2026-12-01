@@ -31,6 +31,7 @@ caption Old code reaches whatever its settings name: a production database, a re
 frame "The test's JVM" test orders driver client
 note database "really reached"
 note payments "really reached"
+note secrets "really read"
 
 view Under the agent
 caption Under the agent, every call that would leave the JVM is refused, as an unplugged machine would refuse it, and reported with the test that made it.
@@ -43,4 +44,5 @@ view With stand-ins
 caption Give each system a stand-in, and allow it: the test runs on the machine itself, and only the stand-ins are reached.
 stand-in h2       "H2"        "an in-memory database"  for database
 stand-in wiremock "WireMock"  "answers as the service"  for payments
-frame "The test's JVM, under the agent" test orders driver client h2 wiremock
+stand-in nofile   "Refused"   "allow a test copy with file:"  for secrets
+frame "The test's JVM, under the agent" test orders driver client

@@ -9,7 +9,7 @@
   "properties": {
     "kind": {
       "enum": ["host-lookup", "tcp", "udp", "database", "http", "jndi", "mail", "process", "native-library", "exit", "file-write", "file-read", "tibco-rv", "unix-socket"],
-      "description": "What kind of risky call it was. tibco-rv is a TIBCO Rendezvous transport being made, a message sent or a listener made: Rendezvous sends through a daemon on the machine itself, so the network hooks see only loopback. file-read is reading a file a fresh checkout wouldn't have, such as one git doesn't track or one in the home folder, by its path. unix-socket is a connection to a Unix domain socket, by its path: another program on the machine, or a container engine such as Docker."
+      "description": "What kind of risky call it was. database, http and mail are planned, and not yet written. tibco-rv is a TIBCO Rendezvous transport being made, a message sent or a listener made: Rendezvous sends through a daemon on the machine itself, so the network hooks see only loopback. file-read is reading a file a fresh checkout wouldn't have, such as one git doesn't track or one in the home folder, by its path. unix-socket is a connection to a Unix domain socket, by its path: another program on the machine, or a container engine such as Docker."
     },
     "target": {
       "type": "string",

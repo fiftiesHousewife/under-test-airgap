@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftiesHousewife/under-test-airgap/schema/airgap-stand-in-responses.schema.json",
   "title": "What a stand-in server answers for one system (testing/airgap-stand-ins/<system id>.json)",
-  "description": "For a system whose stand-in approach is recorded-responses, the answers the local-start loop's stand-in server gives, by method and path. A request with no recorded answer gets 200 and an empty JSON object, and the loop names it when a start fails, so a person can record what it should get. Words follow GLOSSARY.md.",
+  "description": "For a system whose stand-in approach is recorded-responses, the answers the local-start loop's stand-in server gives, by method and path. A request with neither a recorded answer nor one the loop built from the type the application reads it into gets 200 and an empty JSON object, and the loop names it when a start fails, so a person can record what it should get. Words follow GLOSSARY.md.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

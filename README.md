@@ -117,7 +117,8 @@ company's repository too. List your code's packages in `testing/airgap.yaml`, as
 Each run's report goes to `target/airgap/<plugin>-<execution>/calls.jsonl`, for example
 `target/airgap/surefire-default-test/calls.jsonl`, and Maven names each report with calls in it as the build ends.
 Tests that Maven runs in its own JVM (`forkCount=0`) and `exec:java` can't get the agent this way; the extension warns
-about each. For those, run Maven itself with the agent, as below.
+about each. For those, run Maven itself with the agent: see
+[Running the build itself with the agent](docs/guides/running-it-yourself.md#running-the-build-itself-with-the-agent).
 
 ### 2. Read the report
 
@@ -143,147 +144,16 @@ Each line in the report is a system the code tried to reach. The agent only find
 (a mock, a fake, an in-memory database, a WireMock server) is up to you and the tools you already use. Run the tests
 again after each change, until the report is empty.
 
-In a Spring application, each line also names the property that held the address and where it was read
-(`"setting":{"name":"spring.datasource.url","from":"class path resource [application.properties] - 3:21"}`), and the
-active `profiles`, so a test profile needs one override per line. Calls made while Spring starts, such as fetching
-configuration from Spring Cloud Config or Vault, are marked `spring_start_up`. A Spring context started with a
-`prod`, `production` or `live` profile active fails to start; name your own production profiles in
-`testing/airgap.yaml` (`production_profiles: [prd]`).
-
-Calls to `localhost` are always allowed. Those to the JVM's own servers aren't reported; those to any other program
-on your machine are, since it may pass them on, and a Docker or Podman socket is refused unless a `unix:` entry
-(`unix:docker.sock`) allows it. To allow anything else, such as a stand-in under its own host name or a
-program a test starts on purpose:
-
-- **for one test class or method**, use `@AllowCalls` from `airgap-junit` (JUnit 5 and later), on the class or the
-  method:
-
-  ```java
-  import io.github.fiftieshousewife.airgap.junit.AllowCalls;
-
-  @AllowCalls("wiremock.test:8089")
-  class PaymentClientTest { ... }
-  ```
-
-  On a class, it covers the class's set-up and tear-down too (`@BeforeAll`, the constructor, Spring's start-up), and
-  applies to subclasses and to `@Nested` classes inside it. On a method, it adds to what the class allows.
-
-- **for the whole project**, list it in `testing/airgap.yaml`, with what it is, so whoever reviews the file knows why
-  it's allowed ([the file's schema](schema/airgap-settings.schema.json)):
-
-  ```yaml
-  allow:
-    - target: wiremock.test:8089
-      reason: WireMock standing in for the payment service
-    - target: process:git
-      reason: The release notes test reads the project's history
-  ```
-
-  The plugin hands the file to the agent, and the agent also finds it on its own in the folder a JVM starts in. A
-  file that's wrong stops the run at start, saying what's wrong and on which line.
-
-- **for one run**, use the agent's `allow` setting (see [Settings](#settings)), for example
-  `allow=wiremock.test:8089,process:git`. It adds to the file's entries.
-
-Each entry is a host (`wiremock.test`), a host and port (`wiremock.test:8089`), a program by its file name or path
-(`process:git`), or a native library (`native:sqlitejdbc`, which matches `libsqlitejdbc.so` and `sqlitejdbc.dll`
-too). Programs and libraries may use `*` for any run of characters: `process:redis-server-*` allows the Redis server
-embedded-redis unpacks. Nothing allows a test to end the JVM.
-
-Native libraries are reported but load, since refusing one can stop a whole test suite, unless the file says
-`native_libraries: refuse`. Then some libraries that unpack native code of their own to a temporary file, with a
-version or random id in its name, need an entry:
-
-| Library | Refused, the tests show | Entry |
-|---|---|---|
-| SQLite's JDBC driver | tests that use the database fail | `native:*sqlitejdbc` |
-| Conscrypt, used by WireMock's web server for TLS | `No Server ALPNProcessors` | `native:*conscrypt*` |
-| Netty's native transports and DNS resolver | nothing: Netty carries on without them | `native:netty_*` if you want them |
-
-Writes outside the project are reported but go ahead, unless the file says `file_writes: refuse`. Inside the project
-means the build's root folder, the temporary folder, the report's folder and any folders the file lists:
-
-```yaml
-file_writes: refuse
-write_folders:
-  - folder: ~/.m2/repository
-    reason: The tests install the library they build
-```
+To let a call go ahead, for a stand-in under its own host name or a program a test starts on purpose: `@AllowCalls`
+on a test class or method (from `airgap-junit`), an entry in `testing/airgap.yaml` for the whole project, or the
+agent's `allow` setting for one run. [Allowing calls](docs/guides/allowing-calls.md) says how, and covers Spring
+settings, native libraries, file writes and reads, and seeing every call.
 
 ### Applications
 
 The plugin also starts every `JavaExec` task with the agent, including Spring Boot's `bootRun`; its report goes to
 `build/airgap/<task name>/calls.jsonl` too. The `airgap` block's `allow` adds anything besides `localhost` that every
 run may reach, such as `allow.add("wiremock.test:8089")`.
-
-### Without the plugin
-
-A Java agent can't be an ordinary dependency. On the class path it does nothing, because the JVM starts an agent only
-when the agent's jar is named on its command line with `-javaagent:`, before any other code runs. The plugin does that
-for every task, and names the jar with `-Xbootclasspath/a:` too: without it, HotSpot 17 and later print a warning about
-class-data sharing in every JVM. For tests it also lets the JVM attach agents to itself, so Mockito's inline mock maker
-doesn't start a second `java` program, which the agent would refuse. Doing the same by hand, for the `test` task:
-
-```kotlin
-val airgapAgent = configurations.create("airgapAgent")
-
-dependencies {
-    airgapAgent("io.github.fiftieshousewife.airgap:airgap-agent:...")
-    testImplementation("io.github.fiftieshousewife.airgap:airgap-junit:...") // for @AllowCalls and test names
-}
-
-tasks.test {
-    val agent = files(airgapAgent)
-    val report = layout.buildDirectory.file("airgap/test/calls.jsonl")
-    inputs.files(agent) // a new agent runs the tests again
-    jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf(
-            "-Xbootclasspath/a:${agent.singleFile}",
-            "-javaagent:${agent.singleFile}=report=${report.get().asFile};project=com.example.",
-            "-Djdk.attach.allowAttachSelf=true", // so Mockito's inline mock maker attaches without starting java
-        )
-    })
-}
-```
-
-Outside a build, name the agent on the `java` command:
-
-```bash
-java -Xbootclasspath/a:airgap-agent.jar -javaagent:airgap-agent.jar="report=build/airgap/calls.jsonl;project=com.example." -jar old-service.jar
-```
-
-### Running the build itself with the agent
-
-An old project's build scripts are code too, and they run before its tests. To run Gradle itself with the agent, add
-it to `org.gradle.jvmargs` in your own `gradle.properties`, in the Gradle user home (`~/.gradle/gradle.properties`, or
-`%USERPROFILE%\.gradle\gradle.properties` on Windows). That file takes precedence over the project's own. Allow your
-package repository, so dependencies can download, and `java`, so Gradle can start its test workers:
-
-```properties
-org.gradle.jvmargs=-Xmx2g -Xbootclasspath/a:/path/to/airgap-agent.jar -javaagent:/path/to/airgap-agent.jar=run=build;report=/path/to/build-calls.jsonl;allow=repo.example.com:443,process:java
-```
-
-`org.gradle.jvmargs` replaces Gradle's default memory setting, so keep an `-Xmx`. Gradle reuses running daemons, so
-stop them with `./gradlew --stop` after changing the file.
-
-For Maven, put the same arguments in `MAVEN_OPTS`, or in the project's `.mvn/jvm.config` for every run, with
-`process:java` allowed so Surefire can start its test JVMs.
-
-### Settings
-
-Settings follow `=` after the agent's jar on the command line, separated by `;`:
-
-| Setting | What it does |
-|---|---|
-| `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there, or else the nearest one in a folder above, up to `root`): its `mode`, `allow` list and other settings. Settings on the command line win over the file's, and `allow` adds to it |
-| `mode=refuse` | Refuse and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, never production. `off` does nothing |
-| `report=build/airgap/calls.jsonl` | Where the report is written (the default shown) |
-| `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name`, `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say) or `unix:path` (a Unix socket, by its file name or path: `unix:docker.sock`) or `file:path` (a file to read that isn't in source control, by its name or path). `localhost` is always allowed |
-| `run=test` | The kind of JVM, for the report: `test`, `application`, `build`, or `local-start` for the local-start loop's starts, for which the baseline doesn't count |
-| `project=com.example.` | Package prefixes of your own code, so the report names the line of your code that made each call |
-| `root=/path/to/build` | The build's root folder, where writes go ahead unreported (the folder the JVM starts in, by default; the plugin sets it) |
-
-A mistyped setting stops the JVM at start.
 
 ### Builds with several modules
 
@@ -292,141 +162,18 @@ above it, up to the root. With Gradle, apply the plugin to the root project and 
 from the root's `airgap { }` block; a project's own block wins. Each module still writes its own reports, and the
 build's output names each one with calls in it.
 
-### Seeing everything, `localhost` included
+### Guides
 
-When you run a service against stand-ins on your own machine, `mode=log` (in the plugin's `airgap { mode = "log" }`,
-`-Dairgap.mode=log` for Maven or the try-it init script) refuses nothing and reports every call, calls to the machine
-itself included. Each line adds the time, the thread, the whole stack and, for a program, its whole command with its
-arguments, so treat the report as you would a log that may hold a password. Never use it against production: it lets
-everything through.
+- [Allowing calls, and files outside source control](docs/guides/allowing-calls.md): `@AllowCalls`, the project's
+  settings file, native libraries, file writes and reads, TIBCO Rendezvous, and `log` mode.
+- [Refusing only new calls: the baseline](docs/guides/baseline.md): for a project with calls it can't yet stand in
+  for, so it can't gain new ones.
+- [Making the application start on its own](docs/guides/local-start.md): `airgapLocalStart` and the Maven plugin's
+  `local-start` goal, stand-in databases and servers, and answers built from your code.
+- [Running the agent yourself](docs/guides/running-it-yourself.md): without the plugin, running the build itself
+  under the agent, and every setting.
+- [How it works](docs/how-it-works.md): what a Java agent is, and what happens to each call.
 
-### Refusing only new calls: the baseline
-
-**Why.** An old project's first run under the agent usually names dozens of calls: databases, message brokers,
-other services, files in someone's home folder. Each needs a stand-in before its tests pass with those calls refused,
-and that takes weeks. Until then you'd have two bad choices: `refuse` mode, where most tests fail and people turn the
-agent off; or `report` mode, where nothing stops a change that adds a *new* call to production. A baseline is the
-list of calls the project already makes, looked at once and committed. Calls it lists go ahead, as they did before
-the agent, and are still reported, with `allowed_by: baseline`. Any call not in it is refused. So the project can't
-get worse, and each stand-in you add lets you remove an entry, so it gets better. A baseline doesn't make the old
-calls safe; it stops new ones while you work through the old.
-
-**Why it takes several runs.** In `refuse` mode a refused call fails as it would on a machine with no network: an
-exception, and usually the code stops there. A test fails, a Spring context doesn't start, a set-up hook ends the
-suite. Whatever would have run after that point doesn't, so its calls aren't seen. The first run can only list the
-calls made before the first refusal on each path; on one real project that was a single lookup, in a hook that ran
-before 3,753 tests. Once those calls are in the baseline, the next run gets past them and meets the next ones. A
-baseline is complete, for what the tests exercise, when a run adds nothing.
-
-Why not one run in `report` mode, which lets everything through? On your machine that run would reach whatever the
-old code names, production included: the very thing the agent is for. Building the baseline round by round in
-`refuse` mode lets through, in each round, only the calls the round before named for a person to look through: look
-before running again, since the next round lets them reach their targets. Where the network is already closed, as on a CI runner
-that can't reach production, one `report` run does build the whole baseline.
-
-**How.** Every guarded run writes `calls-baseline.json` beside its report: each kind and target once, with your home
-folder as `~` and the project's root as `$ROOT`, so it reads the same on every machine.
-
-- **Gradle:** `./gradlew test -Pairgap.baseline=update` runs the tests, then adds every new call to
-  `testing/airgap-baseline.json` at the build's root, starting it if there is none, and names each call it added.
-  Look through them; run again until it says the baseline lists every call; then commit the file. Calls the
-  settings or a test's own allowance let through aren't added, and ending the JVM and writing outside the project
-  never are.
-  `./gradlew airgapBaseline` does the adding on its own, from the last runs.
-- **Maven:** `mvn verify -Dairgap.baseline=update` does the same as the build ends.
-- **Every run**, with a baseline, ends by naming the calls it doesn't list, so a new call is plain in the build's
-  output before anyone opens a report.
-
-One baseline at the build's root serves every module; a module can have its own, which the agent reads in place of the
-root's, while the update adds only to the root's. The local-start loop ignores the baseline: it stands in for every
-system a start reaches.
-
-### Making the application start on its own
-
-A start under the agent stops at the first call to another machine, so one start shows one system the application
-needs. `./gradlew airgapLocalStart`, or with Maven
-`mvn compile io.github.fiftieshousewife.airgap:airgap-maven-plugin:local-start`, does the rest for you, the same way
-every time:
-
-1. It starts the application, as `bootRun` would, or with Maven its main class (the one annotated
-   `@SpringBootApplication`, or name it with `-Dairgap.mainClass=...`; `-Dairgap.java=...` names the `java` to run
-   it with), with the agent refusing, and the `local` profile active. In a build of several modules, run it for the
-   application's: `./gradlew :app:airgapLocalStart`, or `mvn -pl app ...`. It needs the agent on the start task, so
-   it fails if `guardJavaExec = false`.
-2. For each system the start reached, it writes a stand-in setting into that profile, in
-   `build/airgap/local-start/application-local.properties` (`target/` with Maven), and starts again.
-3. It finishes when a start becomes ready, and stays so for a while, with nothing refused. Otherwise it stops and
-   says why, naming the call and your line of code that made it: a system with no stand-in chosen yet, one it doesn't
-   know, an address built in code, a stand-in that didn't take, or a start that failed for another reason.
-
-Name the systems and their stand-ins in `testing/airgap-local-start.json`
-([schema](schema/airgap-local-start.schema.json)), or point it at an external systems list:
-
-```json
-{
-  "arguments": ["--spring.profiles.active=postgres,local", "--server.port=0"],
-  "systems": [{
-    "id": "orders-db",
-    "addresses": ["jdbc:postgresql://db.orders.example.com:5432/orders"],
-    "approach": "in-process-server",
-    "settings": ["spring.datasource.url"],
-    "value": "jdbc:h2:mem:orders"
-  }]
-}
-```
-
-Two approaches need nothing more than the system's addresses and settings:
-
-- **`in-process-server`, for a database:** an in-memory H2 database, in the mode of the one it stands in for
-  (`MODE=PostgreSQL` for `jdbc:postgresql:`), with H2's driver, and, for Spring's data source, the schema Hibernate
-  makes from your entities (`spring.jpa.hibernate.ddl-auto=update`). Name a `value`, or settings in `also`, to choose
-  otherwise.
-- **`recorded-responses`, for an HTTP service:** the loop starts a server on your machine for its starts, and points
-  the system's settings at it, keeping the path of its address. It answers what you record in
-  `testing/airgap-stand-ins/<system id>.json` ([schema](schema/airgap-stand-in-responses.schema.json)), and an empty
-  JSON object to anything else. When a start fails, the loop names each request it had no answer for, so you know
-  what to record:
-
-```json
-{"responses": [
-  {"path": "/api/rates", "body": {"GBP": 1.25, "EUR": 1.17}},
-  {"method": "POST", "path": "/api/quotes", "status": 201, "body": "accepted"}
-]}
-```
-
-The servers run only while the loop does.
-
-You often don't need to record anything. When a start fails after a stand-in server answered with an empty object,
-and the application read that answer with Spring's `RestTemplate` and Jackson 2, the loop builds an answer from the
-class the application reads it into: every property Jackson would set, by its JSON name, filled with plausible values
-(text named after its property, `1`, `1.5`, `true`, an enum's first constant, a date, one item in each list), and kept
-only if Jackson reads it back. It builds it in a JVM of its own, on your application's class path, under the agent,
-then starts again. What it built is in `build/airgap/local-start/stand-ins/<system id>.json` (`target/` with Maven):
-check it, and copy what you want to keep into `testing/airgap-stand-ins/`. Gson, `RestClient`, WebClient and Feign
-aren't read yet.
-
-Name the setting the application reads (`spring.datasource.url`), not an environment variable inside its value
-(`${POSTGRES_URL:...}`): a settings file can't override an environment variable. A stand-in needs its library on the
-application's class path: H2 for `jdbc:h2:`. The arguments default to the `local` profile and a free port, so a copy
-already running doesn't stop the start. When a start fails with nothing refused, the loop shows Spring Boot's own
-diagnosis, or the exceptions, and each start's whole output is in `start.log` beside the profile. The profile stays in
-the build folder; copy it into your project when you want to keep it.
-
-### Files that aren't in source control
-
-A run should behave as it would on a fresh checkout on a fresh machine, so reading a file that wouldn't be there is
-refused as a missing file and reported: a `.env` or `application-local.yml` git doesn't track, `~/.aws/credentials`,
-`/etc/myapp/db.properties`. Files git tracks, what the build makes (`build/`, `target/`), the temporary folder, files
-the run made or wrote over itself, the JDK, your dependencies and the operating system's own files are read as usual.
-Copying, moving or linking a file counts as reading it, and so does opening it to read and write. A new file
-you haven't added to git yet is refused until you `git add` it. To allow a file anyway, add a `file:` entry with its
-name or path (`file:/etc/myapp/*.properties`).
-
-### TIBCO Rendezvous
-
-Rendezvous sends through a daemon on your machine, so the agent can't see its traffic on the network. It hooks
-Rendezvous itself: making a transport is refused, as a machine with no daemon would refuse it, unless a `tibrv:`
-entry allows its service, and each message sent and each listener is reported with its subject.
 
 ## An example report
 

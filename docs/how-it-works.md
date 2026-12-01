@@ -50,17 +50,19 @@ At start, before any of your code runs, the agent:
    exist), and confirms each rewritten method stopped it. If any didn't, because a JDK changed in a way the agent
    doesn't know, the agent stops the JVM rather than guard it partly.
 
-It doesn't look at your classes, or at which classes make a call. It decides by where the call goes: a host and port,
-a file's path, a program's name.
+It doesn't change your classes. It decides mostly by where the call goes: a host and port, a file's path, a program's
+name. Who is asking counts only to let the JDK's own, the build tool's own and the running test's allowed calls go
+ahead.
 
 ## What happens to one call
 
 ![Your code calls Socket.connect, a JDK method rewritten at start. Its first lines are the hook, which asks the decider; the decider writes a line to calls.jsonl. Refused, the method throws, and the other machine is never reached](diagrams/one-call-refused.svg)
 
-The decider looks, in order, at whether the call stays inside the JVM (always allowed, and not reported), whether it
-goes to another program on your machine (allowed, and reported), and whether the settings file, the running test's
-own allowance or the project's baseline allows it. Anything else is refused, in the default `refuse` mode; in `report`
-mode it goes ahead and is only reported.
+The decider looks, in order, at whether the call stays inside the JVM (always allowed, and reported only in `log`
+mode), whether it goes to another program on your machine (allowed, and reported), and whether the settings file, the
+running test's own allowance or the project's baseline allows it. Anything else is refused, in the default `refuse`
+mode, except writes outside the project and native libraries, which are only reported unless the settings file says
+to refuse them; in `report` mode everything goes ahead and is only reported.
 
 ![Allowed, the same method carries on as usual after the hook, and the call is still written to calls.jsonl](diagrams/one-call-allowed.svg)
 
@@ -82,5 +84,5 @@ shows how to read one.
 
 ## The diagrams
 
-The diagrams are drawn from the text files beside them in [diagrams](diagrams), `a-test-run.map` and `one-call.map`,
-in the same hand as the [under-test lessons](https://github.com/fiftiesHousewife/under-test-lessons)' test maps.
+The diagrams are drawn from the text files beside them in [diagrams](diagrams), `a-test-run.map`, `one-call.map` and
+`local-start.map`, in the same hand as the [under-test lessons](https://github.com/fiftiesHousewife/under-test-lessons)' test maps.

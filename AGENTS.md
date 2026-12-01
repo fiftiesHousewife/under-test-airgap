@@ -19,9 +19,10 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 |---|---|
 | [`docs/design.md`](docs/design.md) | How the agent works, why, and its limits |
 | [`docs/how-it-works.md`](docs/how-it-works.md) | The explainer for users, with the diagrams in `docs/diagrams/` |
+| [`docs/guides/`](docs/guides/) | Guides for users, one task each: allowing calls, the baseline, the local-start loop, running the agent yourself |
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
-| [`schema/`](schema/) | Schemas: the report, its summary, the baseline, the repo's settings, the local-start loop's settings and its stand-in servers' answers, the backlog |
+| [`schema/`](schema/) | Schemas: the report, its summary, the baseline, a project's settings, the local-start loop's settings and its stand-in servers' answers, the backlog |
 | `agent/`, `junit/`, `gradle-plugin/`, `maven-extension/`, `maven-plugin/`, `local-start/` | The agent, the JUnit Platform listener and extension, the Gradle plugin, the Maven core extension, the Maven plugin with the `local-start` goal, and the local-start loop both plugins build into their jars |
 | `examples/` | Old services run end to end under the agent: a Spring Boot service built with Gradle and with Maven, and a plain Java batch job. `./gradlew check` fails if a run's report summary differs from the approved one in `examples/<example>/approved/`; after reading a changed summary, `-PapproveExamples` approves it |
 | `maintainer-tools/` | Repo checks (`./gradlew check`, `buildDecisionIndexes`, `fixDecisionLinks`), the operating-system trace check, and the release script |
@@ -66,8 +67,9 @@ The Maven extension's integration tests run sample builds on the latest Maven 3.
 Maven comes from Maven Central as an ordinary artifact; the samples' plugins download into
 `maven-extension/build/maven-it-repo`. Each build's log is in `maven-extension/build/maven-it-work/<version>/<sample>/`.
 
-The README is written for people using the agent. Keep build, quality and contribution details here, and keep version
-numbers out of it.
+The README, [how it works](docs/how-it-works.md) and [the guides](docs/guides/) are written for people using the agent:
+the README is the overview and the quick start, each guide one task in depth. Keep build, quality and contribution
+details here, and keep version numbers out of them.
 
 ## The agent's packages
 
@@ -115,9 +117,9 @@ Reviews here are often done by an AI. Each claim the docs make should be checkab
 - **Decisions not yet accepted.** Records with `status: proposed` describe behaviour the code already has but the
   maintainers haven't approved; the [index](docs/decisions/README.md) lists them by status. Review the record with
   the code.
-- **What a diff must keep.** The standards below are enforced by `./gradlew check`, and the README is for users: a
-  user-visible change updates the README, [the design](docs/design.md), any schema it touches and
-  [the word list](GLOSSARY.md) in the same commit.
+- **What a diff must keep.** The standards below are enforced by `./gradlew check`, and the README and the guides are
+  for users: a user-visible change updates the README or the guide it belongs in, [the design](docs/design.md), any
+  schema it touches, [the word list](GLOSSARY.md), and a diagram it changes, in the same commit.
 
 ## Code standards
 Enforced by `./gradlew check`. The general rules come from the shared

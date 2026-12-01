@@ -169,10 +169,12 @@ refusing, writes a stand-in setting into the `local` profile for each system a s
 until a start is ready with nothing refused or the loop stops for a person. A system whose stand-in approach is
 `recorded-responses` gets a server, started by the loop on the loopback address for the loop's starts, answering what
 `testing/airgap-stand-ins/<system>.json` records and an empty JSON object to anything else, which the loop names when a
-start fails; the application reaches it as another program on the machine. In a start by the loop, the agent notes,
+start fails; the application reaches it as another program on the machine. Configuration fetched as Spring starts
+(Spring Cloud Config, Vault, Consul, Eureka) is switched off by its own `enabled` setting rather than stood in for. In a start by the loop, the agent notes,
 for each request Spring's `RestTemplate` sends, the type its message converters read the answer into, from the
 request's own extractor, in `calls-parsed.jsonl` beside the report; after a start that fails with nothing refused, the
-loop builds an answer for each request its servers had none for, from that type, in a JVM of its own on the
+loop builds an answer for each request its servers had none for, from that type, in a JVM of its own (stopped after
+two minutes, its output in `answers.log` beside the profile) on the
 application's class path under the agent, with the application's own Jackson 2: each property Jackson would set, by
 its JSON name, kept only if it reads back. It serves those answers from the next start on, and writes them for a
 person to review. A database whose approach is
@@ -207,7 +209,7 @@ JDK 22) applies only where that class is. Each is proved by tests on every suppo
 | UDP | `DatagramSocket` and `DatagramChannel` send and connect, and `MulticastSocket`'s send with a time-to-live (also covers DNS done by JNDI). The socket a `DatagramChannel` hands out connects past both public connects from JDK 15, so the channel's inner connect is hooked; a connected channel writes only where its connect was decided. From JDK 15 a `DatagramSocket` passes its calls to a channel, which doesn't decide them again, so each is decided and reported once | `PortUnreachableException`; wrapped in `UncheckedIOException` by `DatagramSocket.connect(InetAddress, int)`, which declares no checked exception, as the JDK does from 14; `SocketException` for an address nobody looked up, as the JDK refuses one |
 | Asynchronous channels | `AsynchronousSocketChannel` connects | a failed future, or the handler's `failed` called, with `ConnectException` |
 | JNDI and LDAP | `InitialContext`'s names: URLs with the `ldap:`, `ldaps:`, `rmi:`, `dns:` and CORBA schemes, and the directory a context's settings name as its provider URL. Names inside the JVM (`java:comp/env`) are left alone; the connections JNDI providers make are caught by the network hooks too | `CommunicationException`, the `NamingException` an unreachable directory gives |
-| Starting a process | `ProcessBuilder.start` (which `Runtime.exec` uses), and from JDK 9 `ProcessBuilder.startPipeline` | `IOException` ("cannot run program") |
+| Starting a process | `ProcessBuilder.start` (which `Runtime.exec` uses), and from JDK 9 `ProcessBuilder.startPipeline`. A start with an empty command starts nothing, and is left for the JDK to fail, unreported | `IOException` ("cannot run program") |
 | Loading native code | `System.loadLibrary`, `System.load` and their `Runtime` versions, called directly or through reflection, and JDK 22's `SymbolLookup.libraryLookup` (which fails with `IllegalArgumentException`), except the JDK's own libraries and the build tool's own (see [Native libraries are refused unless allowed, except the JDK's and the build tool's own](decisions/0012-native-libraries-are-refused-unless-allowed-except-the-jdks-and-the-build-tools-own.md)). A library is the JDK's only when a JDK class loader can see the class asking for it, so a class path library in a JDK-like package, such as JNA's `com.sun.jna`, is not (see [A native library is the JDK's own only when a JDK class loader can see the class asking for it](decisions/0013-a-native-library-is-the-jdks-own-only-when-a-jdk-class-loader-can-see-the-class-asking-for-it.md)). A `native:` entry matches the library's name exactly, or with `*` wildcards (see [A native allow entry matches a library's name exactly, or by wildcards](decisions/0015-a-native-allow-entry-matches-a-librarys-name-exactly-or-by-wildcards.md)) | Reported only, unless the settings say `native_libraries: refuse` and the mode is `refuse` (see [Native libraries are reported, and refused only when the settings say so](decisions/0029-native-libraries-are-reported-and-refused-only-when-the-settings-say-so.md)); then `UnsatisfiedLinkError` |
 | Ending the JVM | `System.exit` (through `Runtime.exit`) and `Runtime.halt`, only while a test or a test class's set-up is running on the thread, so test runners end their JVMs as usual (see [An exit is refused only while a test is running](decisions/0011-an-exit-is-refused-only-while-a-test-is-running.md)) | `SecurityException` naming the airgap agent |
 | Writing files outside the project | Opening a file to write, create or append: `FileOutputStream`'s and `RandomAccessFile`'s private `open`, and the default file system's channels, which `Files`' streams, writers and `FileChannel.open` reach. Deleting, renaming, moving, copying to and linking files, and making folders: `File`'s `delete`, `mkdir`, `renameTo`, `createNewFile` and `createTempFile`, the default file system's own methods for each, and the secure directory stream Unix JDKs hand out, whose paths are relative to its folder. Reading, and changing a file's times, owner or permissions, aren't writes. Inside the project means the build's root folder, the temporary folder, the report's folder and folders the settings list in `write_folders`; the build tool's and the agent's own writes go ahead, and the null device and standard streams are no files (see [Writes outside the project are reported, and refused only when the settings say so](decisions/0019-writes-outside-the-project-are-reported-and-refused-only-when-the-settings-say-so.md)) | Reported only, unless the settings say `file_writes: refuse` and the mode is `refuse`; then as an unwritable folder: `FileNotFoundException` from `java.io`, `AccessDeniedException` from `java.nio.file`, `IOException` from `createNewFile`, and `false` from `File`'s methods that answer with one |
@@ -264,7 +266,8 @@ What may go ahead, from four places:
 4. **The project's baseline,** `testing/airgap-baseline.json` beside the settings file, or at the build's root: the
    calls the project is already known to make, each kind and target once, with the root as `$ROOT` and the home
    folder as `~`. Calls it lists go ahead, reported with `allowed_by: baseline`; only new calls are refused, so a
-   project with calls it can't yet stand in for still can't gain new ones. A run in `refuse` mode stops at the first
+   project with calls it can't yet stand in for still can't gain new ones. Ending the JVM and writing outside the
+   project are never listed, so a baseline can't let them through. A run in `refuse` mode stops at the first
    call it refuses, so the baseline is built in rounds: every run writes `calls-baseline.json` beside its report, the
    build tools add each round's new calls to the committed one for a person to look through, and the next run gets
    further, until a round adds nothing. One `report` run would see everything at once, but would let every call
@@ -322,7 +325,8 @@ JSON object per line, per call, checked against
   trimmed stack;
 - **where the address came from,** for Spring applications: the setting's name and the file and line it
   was read from;
-- **which JVM:** the kind of run (test, application start, build) and its Java version;
+- **which JVM:** the kind of run (test, application start, build, or a start by the local-start loop, for which the
+  baseline doesn't count) and its Java version;
 - **in the `log` mode:** the time, the thread, the whole stack, and the target's detail (a program's whole command,
   arguments included, or a Rendezvous transport's network and daemon).
 
@@ -468,8 +472,9 @@ that impossible to miss (see
   that can't resolve, and has a timeout well short of a network timeout, so a refusal that didn't happen shows as a
   failure.
 - **The agent checks itself at start:** for every hook that applies to the running JDK, it makes a harmless call the
-  hook must stop, or, where no call is harmless (ending the JVM, SCTP, the foreign function API), checks the methods
-  are there to rewrite. If any hook isn't in place it refuses to start, naming the gap: a JDK it can't fully guard
+  hook must stop, or, where no call is harmless or none can be made on every system (ending the JVM, SCTP, the foreign
+  function API, a SOCKS proxy's connection, the secure directory stream, and the hooks that refuse nothing), checks
+  the methods are there to rewrite. If any hook isn't in place it refuses to start, naming the gap: a JDK it can't fully guard
   stops the run rather than being guarded partly.
 - **With the other agents** in the same JVM: JaCoCo, Mockito's inline mock maker and PIT.
 - **On real projects:** before a release, real open-source projects' tests run under the agent through the try-it
@@ -496,9 +501,9 @@ that impossible to miss (see
   round it, isn't caught.
 - **An exit outside a test** isn't refused: with no `airgap-junit` on the tests' class path, or from a shared thread
   pool, the agent can't tell the project's exit from the test runner's.
-- **Relays on the machine itself** are reported, not refused: a connection to another program on the machine goes
+- **Other programs on the machine that pass calls on** are reported, not refused: a connection to another program on the machine goes
   ahead, so a tunnel to a production database still reaches it, with a report line. A port is the JVM's own once any
-  of its sockets has been bound to it, even after that socket closes, so a relay later listening on that same port
+  of its sockets has been bound to it, even after that socket closes, so a program later listening on that same port
   isn't reported. Unix sockets reached through native code (junixsocket, JNA, Netty's native transports) aren't seen
   by the hooks, though loading that native code is reported, and refused with `native_libraries: refuse`.
 - **Programs other than Java** are refused at the point of starting, but if a start is allowed, the program runs

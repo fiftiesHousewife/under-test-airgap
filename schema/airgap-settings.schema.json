@@ -22,7 +22,7 @@
           "target": {
             "type": "string",
             "pattern": "^[^\\s]+$",
-            "description": "host:port (localhost:8089), a host on its own (any port), process:name for a program (its file name or full path), native:name for a native library, tibrv:service for a TIBCO Rendezvous service (7500, say), unix:path for a Unix socket, by its file name or full path (unix:docker.sock), or file:path for a file read that a fresh checkout wouldn't have, by its file name or full path (file:/etc/myapp/*.properties); programs, libraries and sockets exactly, or with * for any run of characters."
+            "description": "host:port (localhost:8089), a host on its own (any port), process:name for a program (its file name or full path), native:name for a native library, tibrv:service for a TIBCO Rendezvous service (7500, say), unix:path for a Unix socket, by its file name or full path (unix:docker.sock), or file:path for a file read that a fresh checkout wouldn't have, by its file name or full path (file:/etc/myapp/*.properties); every entry but a host exactly, or with * for any run of characters."
           },
           "reason": {
             "type": "string",
@@ -45,7 +45,7 @@
     "file_writes": {
       "enum": ["report", "refuse"],
       "default": "report",
-      "description": "Whether writes, deletes, renames and new folders outside the project are only reported (the default) or, when the mode is refuse, refused. Inside the project means the build's root folder, the temporary folder, the report's folder and write_folders."
+      "description": "Whether writes, deletes, renames, moves, copies, links and new folders outside the project are only reported (the default) or, when the mode is refuse, refused. Inside the project means the build's root folder, the temporary folder, the report's folder and write_folders."
     },
     "native_libraries": {
       "enum": ["report", "refuse"],

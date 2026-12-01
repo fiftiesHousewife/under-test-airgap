@@ -7,21 +7,21 @@ caller   code     "Your code"         "or a library"
 code     jdk      "Socket.connect"    "a JDK method, rewritten at start"
 code     hook     "The hook"          "first lines of the method"
 code     decider  "The decider"       "settings, test, baseline"
-file     report   "calls.jsonl"       "one line per call"
+file     report   "calls.jsonl"       "a line for every call"
 external network  "Another machine"
 
 arrow code -> jdk
 arrow jdk -> hook
 arrow hook -> decider
 arrow decider -> report
-arrow jdk -> network
+arrow decider -> network
 
 view Refused
 caption The hook asks before the JDK does anything. Refused, the method throws what an unplugged machine would, and the call never starts.
 stand-in nothing "Never reached"  "no packet leaves"  for network
-frame "Inside the JVM" code jdk hook decider report
+frame "Inside the JVM" code jdk hook decider
 
 view Allowed
 caption Allowed by the settings, the test's own allowance or the baseline, the method carries on as usual, and the call is still reported.
-frame "Inside the JVM" code jdk hook decider report
+frame "Inside the JVM" code jdk hook decider
 note network "reached: a stand-in you allowed"
