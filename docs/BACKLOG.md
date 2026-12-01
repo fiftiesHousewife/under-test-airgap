@@ -8,10 +8,6 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 
 | | Item | Type | Owner | Done by | Waiting on |
 |---|---|---|---|---|---|
-| #92 | [A UDP connect through DatagramChannel.socket() is decided on JDK 15 and later](https://github.com/fiftiesHousewife/under-test-airgap/issues/92) | deliverable | Technical Architect | ai | – |
-| #93 | [The JDK's HttpClient built without a proxy is judged by destination when the system's default proxy carries it](https://github.com/fiftiesHousewife/under-test-airgap/issues/93) | deliverable | Technical Architect | ai | – |
-| #94 | [A socket through a SOCKS proxy is decided by the proxy's address as well as the destination](https://github.com/fiftiesHousewife/under-test-airgap/issues/94) | deliverable | Technical Architect | ai | – |
-| #95 | [Reading a file a fresh checkout wouldn't have is decided however it's read: a read-write open, a copy, a move, a link](https://github.com/fiftiesHousewife/under-test-airgap/issues/95) | deliverable | Technical Architect | ai | – |
 | #61 | [Opening a browser, mail program or other application through java.awt.Desktop is refused and reported](https://github.com/fiftiesHousewife/under-test-airgap/issues/61) | deliverable | Technical Architect | ai | – |
 | #62 | [Printing through the JDK's print services is refused and reported, since a printer may be on another machine](https://github.com/fiftiesHousewife/under-test-airgap/issues/62) | deliverable | Technical Architect | ai | – |
 | #31 | [Opening files on shared drives is refused and reported: \\server\share paths and mapped network drives](https://github.com/fiftiesHousewife/under-test-airgap/issues/31) | deliverable | Technical Architect | ai | – |
