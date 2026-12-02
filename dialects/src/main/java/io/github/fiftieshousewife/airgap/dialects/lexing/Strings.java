@@ -6,11 +6,13 @@ final class Strings {
     private Strings() {
     }
 
-    // A string begun with the quote at the place given: '' inside it is a quote, and so is \' where backslashes escape
+    // A string begun with the quote at the place given (' or, in some dialects, "): the quote doubled inside it is
+    // part of it, and so is a backslash and what follows where backslashes escape
     static int stringEnd(final String sql, final int quote, final boolean backslashes) {
+        final String closing = String.valueOf(sql.charAt(quote));
         int at = quote + 1;
         while (at < sql.length()) {
-            final int step = step(sql, at, backslashes);
+            final int step = step(sql, at, backslashes ? closing + "\\" : closing);
             if (step == 0) {
                 return at + 1;
             }
@@ -19,20 +21,22 @@ final class Strings {
         return -1;
     }
 
-    // How far past the character here to go, inside a string: 0 at its closing quote
-    private static int step(final String sql, final int at, final boolean backslashes) {
+    // How far past the character here to go, inside a string closed by the first of the special characters, which
+    // escapes with the second if it has one: 0 at its closing quote
+    private static int step(final String sql, final int at, final String special) {
         final char each = sql.charAt(at);
-        if (each == '\\' && backslashes || sql.startsWith("''", at)) {
+        if (special.indexOf(each) > 0 || sql.startsWith(special.substring(0, 1) + special.charAt(0), at)) {
             return 2;
         }
-        return each == '\'' ? 0 : 1;
+        return each == special.charAt(0) ? 0 : 1;
     }
 
-    // An identifier in double quotes, "" inside it being a quote
+    // An identifier in double quotes or backticks, the quote doubled inside it being part of it
     static int quotedEnd(final String sql, final int quote) {
-        int at = sql.indexOf('"', quote + 1);
-        while (at >= 0 && sql.startsWith("\"\"", at)) {
-            at = sql.indexOf('"', at + 2);
+        final char closing = sql.charAt(quote);
+        int at = sql.indexOf(closing, quote + 1);
+        while (at >= 0 && at + 1 < sql.length() && sql.charAt(at + 1) == closing) {
+            at = sql.indexOf(closing, at + 2);
         }
         return at < 0 ? -1 : at + 1;
     }

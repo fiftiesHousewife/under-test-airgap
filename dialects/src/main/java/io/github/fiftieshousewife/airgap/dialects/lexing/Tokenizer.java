@@ -59,12 +59,18 @@ final class Tokenizer {
 
     private int token(final char first) {
         if (first == '\'') {
-            return string(at, false);
+            return string(at, rules.hasBackslashStrings());
         }
-        if (first == '"') {
-            return add(Token.Type.QUOTED, Strings.quotedEnd(sql, at), null);
+        if (first == '"' || first == '`') {
+            return quoted(first);
         }
         return first == '$' ? dollar() : numberOrWord();
+    }
+
+    // A name in double quotes or backticks; or, where the dialect writes strings in double quotes, a string
+    private int quoted(final char first) {
+        return first == '"' && rules.hasDoubleQuotedStrings() ? string(at, rules.hasBackslashStrings())
+                : add(Token.Type.QUOTED, Strings.quotedEnd(sql, at), null);
     }
 
     private int dollar() {
@@ -82,7 +88,7 @@ final class Tokenizer {
         }
         final String word = matched(WORD);
         final int quote = quoteAfter(word, at + word.length());
-        return quote < 0 ? add(Token.Type.WORD, at + word.length(), null) : string(quote, rules.escapes(word));
+        return quote < 0 ? add(Token.Type.WORD, at + word.length(), null) : string(quote, rules.escapes(word) || rules.hasBackslashStrings());
     }
 
     // Where a string the word begins starts, or -1: E'..' and the like, N'..', B'..', X'..', U&'..'

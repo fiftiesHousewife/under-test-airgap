@@ -16,18 +16,18 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
-// Each case in lex/<dialect>/ holds: a statement as an application sends it (== sql), and the shape it gets with its
+// Each case in lex/<dialect>/, shaped by that dialect's rules, holds: a statement as an application sends it (== sql), and the shape it gets with its
 // placeholders' kinds (== shape, == placeholders), or why it is dropped (== dropped).
 class LexCasesTest {
 
     @TestFactory
     Stream<DynamicTest> eachStatementGetsTheShapeItsCaseSays() throws IOException, URISyntaxException {
-        final Path folder = Paths.get(LexCasesTest.class.getResource("/lex/postgresql").toURI());
-        final LexerRules rules = LexerRules.named("postgresql");
-        try (Stream<Path> files = Files.list(folder)) {
-            return files.sorted().collect(Collectors.toList()).stream().map(file -> DynamicTest.dynamicTest(
-                    String.valueOf(file.getFileName()), () -> {
+        final Path folder = Paths.get(LexCasesTest.class.getResource("/lex").toURI());
+        try (Stream<Path> files = Files.walk(folder)) {
+            return files.filter(file -> file.toString().endsWith(".lex")).sorted().collect(Collectors.toList())
+                    .stream().map(file -> DynamicTest.dynamicTest(folder.relativize(file).toString(), () -> {
                         final Map<String, String> sections = sections(file);
+                        final LexerRules rules = LexerRules.named(String.valueOf(file.getParent().getFileName()));
                         assertThat(shaped(Literals.shape(sections.get("sql"), rules))).isEqualTo(expected(sections));
                     }));
         }

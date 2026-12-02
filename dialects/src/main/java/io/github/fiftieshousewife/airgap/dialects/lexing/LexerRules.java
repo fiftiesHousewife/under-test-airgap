@@ -11,8 +11,8 @@ import java.util.regex.Pattern;
 
 /**
  * How one dialect writes literals, from its {@code lexer.properties}: whether it has dollar-quoted strings
- * ({@code $tag$...$tag$}), the prefixes of strings whose backslashes escape ({@code E'...'}), whether {@code #} begins
- * a comment, the type names whose sizes in parentheses are kept, not taken for values ({@code varchar(20)}), and the
+ * ({@code $tag$...$tag$}), the prefixes of strings whose backslashes escape ({@code E'...'}), whether every string's
+ * backslashes escape and double quotes make a string, not a name (MySQL's), whether {@code #} begins a comment, the type names whose sizes in parentheses are kept, not taken for values ({@code varchar(20)}), and the
  * type names that make the string after them a typed literal ({@code INTERVAL '1 day'}).
  */
 public final class LexerRules {
@@ -22,6 +22,8 @@ public final class LexerRules {
 
     private final boolean dollarQuotes;
     private final boolean hashComments;
+    private final boolean backslashStrings;
+    private final boolean doubleQuotedStrings;
     private final Set<String> escapePrefixes;
     private final Set<String> sizedTypes;
     private final Set<String> typedLiterals;
@@ -29,6 +31,8 @@ public final class LexerRules {
     private LexerRules(final Properties rules) {
         this.dollarQuotes = Boolean.parseBoolean(rules.getProperty("dollar_quotes", "false"));
         this.hashComments = Boolean.parseBoolean(rules.getProperty("hash_comments", "false"));
+        this.backslashStrings = Boolean.parseBoolean(rules.getProperty("backslash_strings", "false"));
+        this.doubleQuotedStrings = Boolean.parseBoolean(rules.getProperty("double_quoted_strings", "false"));
         this.escapePrefixes = names(rules.getProperty("escape_prefixes", ""));
         this.sizedTypes = names(rules.getProperty("sized_types", ""));
         this.typedLiterals = names(rules.getProperty("typed_literals", ""));
@@ -66,6 +70,14 @@ public final class LexerRules {
 
     boolean hasHashComments() {
         return hashComments;
+    }
+
+    boolean hasBackslashStrings() {
+        return backslashStrings;
+    }
+
+    boolean hasDoubleQuotedStrings() {
+        return doubleQuotedStrings;
     }
 
     boolean escapes(final String prefix) {
