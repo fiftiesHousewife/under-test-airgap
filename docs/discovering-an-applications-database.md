@@ -187,6 +187,30 @@ covering much more of the application than a start does.
   missed, and types that agree. This is how the approach is tested: on applications whose migrations are known, with
   the migrations removed, the guess is scored against what the migrations build.
 
+## The end state: migrations, and the real database
+
+Stand-ins are a bridge, not the destination. The best way for a team to run its application locally is to own its
+schema properly: migrations in source control (Liquibase or Flyway), and tests and local starts against the real
+database, through Testcontainers where Docker is allowed or a locally installed server where it isn't. A stand-in in
+H2 is always an approximation; the approved differences from a real Postgres show where.
+
+The work this document describes is the first step of a cycle:
+
+1. **Stand in for the database.** The application starts on a developer's machine, on H2 in its database's dialect,
+   with its schema from migrations, a dump, or the discovery described here.
+2. **Draw out its behaviour.** With the application running, what it does is recorded and described: the statements
+   it sends, the answers it gives, the features a person can exercise.
+3. **Hold that behaviour in tests.** A large suite of tests, written against the running application, fixes what it
+   does today, so a change that alters it is seen.
+4. **Move to the real database.** The schema becomes Liquibase or Flyway migrations in the database's own dialect,
+   and the application and its tests run against the real database locally. The suite from step 3 is what makes
+   the move safe: the behaviour that passed on the stand-in must pass on the real database.
+
+Every path here is meant to lead to step 4. An inferred schema, or a dump restored on a stand-in, is written as
+reviewable DDL in the database's own dialect, which is the first migration. The migration path offered at the end
+takes a team from that to a Liquibase or Flyway project with its tests run on the real database, so it can cut over
+and stop relying on stand-ins for its database.
+
 ## Open questions
 
 * How much of a real application's schema a start and its tests reach, which only trials will show.
