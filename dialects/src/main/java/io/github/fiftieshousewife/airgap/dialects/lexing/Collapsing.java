@@ -22,13 +22,15 @@ final class Collapsing {
 
     // Where to go on from the token just added, having added the one list it begins, collapsed
     private static int next(final List<Token> tokens, final int at, final List<Token> collapsed) {
-        final boolean opens = at + 1 < tokens.size() && tokens.get(at + 1).isSymbol("(");
-        if (opens && tokens.get(at).isWord("IN") && isPlaceholders(tokens, at + 1)) {
+        if (!(at + 1 < tokens.size() && tokens.get(at + 1).isSymbol("("))) {
+            return at + 1;
+        }
+        if (tokens.get(at).isWord("IN") && isPlaceholders(tokens, at + 1)) {
             collapsed.add(tokens.get(at + 1));
             collapsed.add(tokens.get(at + 2));
             return Brackets.close(tokens, at + 1);
         }
-        return opens && tokens.get(at).isWord("VALUES") ? firstRow(tokens, at + 1, collapsed) : at + 1;
+        return tokens.get(at).isWord("VALUES") ? firstRow(tokens, at + 1, collapsed) : at + 1;
     }
 
     // Whether the brackets opened here hold only placeholders, between commas

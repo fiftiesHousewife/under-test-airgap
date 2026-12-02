@@ -88,7 +88,8 @@ final class Tokenizer {
         }
         final String word = matched(WORD);
         final int quote = quoteAfter(word, at + word.length());
-        return quote < 0 ? add(Token.Type.WORD, at + word.length(), null) : string(quote, rules.escapes(word) || rules.hasBackslashStrings());
+        return quote < 0 ? add(Token.Type.WORD, at + word.length(), null)
+                : string(quote, rules.escapes(word) || rules.hasBackslashStrings());
     }
 
     // Where a string the word begins starts, or -1: E'..' and the like, N'..', B'..', X'..', U&'..'

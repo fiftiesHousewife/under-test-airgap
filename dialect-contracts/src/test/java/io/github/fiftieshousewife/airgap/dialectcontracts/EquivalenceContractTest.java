@@ -9,7 +9,8 @@ import org.junit.jupiter.api.TestFactory;
 
 // Layer 3: each corpus, replayed into H2 through the flipper, leaves what it left in a real Postgres, as recorded in
 // approved/<corpus>/postgres-schema.txt (tables, columns, keys, indexes, sequences, seeded rows, record of changes),
-// but for the differences approved. Needs no database: a real Postgres only records the schema (RealSchemaRecordingTest).
+// but for the differences approved. Needs no database: a real Postgres only records the schema
+// (RealSchemaRecordingTest).
 class EquivalenceContractTest {
 
     @TestFactory

@@ -13,9 +13,8 @@ import org.junit.jupiter.api.Test;
 // keys and indexes by their columns, and rows by value; an index a key made is left out.
 class SnapshotTest {
 
-    @Test
-    void listsTablesColumnsKeysIndexesAndRows() throws SQLException {
-        final List<String> lines;
+    // A schema with two tables, keys, an index and a row, as Snapshot lists it
+    private static List<String> snapshot() throws SQLException {
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:snapshot;DATABASE_TO_LOWER=TRUE");
                 Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA app");
@@ -26,9 +25,13 @@ class SnapshotTest {
                     + " CONSTRAINT child_parent FOREIGN KEY (parent_id) REFERENCES parent (id))");
             statement.execute("CREATE INDEX child_by_parent ON child (parent_id, id)");
             statement.execute("INSERT INTO parent (code, amount) VALUES ('a', 1.50)");
-            lines = Snapshot.of(connection);
+            return Snapshot.of(connection);
         }
-        assertThat(lines).containsExactly(
+    }
+
+    @Test
+    void listsTablesColumnsKeysIndexesAndRows() throws SQLException {
+        assertThat(snapshot()).containsExactly(
                 "column child.id integer not null",
                 "column child.parent_id bigint",
                 "column parent.amount numeric(10,2) default 0",

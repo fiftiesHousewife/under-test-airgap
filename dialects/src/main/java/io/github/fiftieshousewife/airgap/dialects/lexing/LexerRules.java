@@ -12,8 +12,9 @@ import java.util.regex.Pattern;
 /**
  * How one dialect writes literals, from its {@code lexer.properties}: whether it has dollar-quoted strings
  * ({@code $tag$...$tag$}), the prefixes of strings whose backslashes escape ({@code E'...'}), whether every string's
- * backslashes escape and double quotes make a string, not a name (MySQL's), whether {@code #} begins a comment, the type names whose sizes in parentheses are kept, not taken for values ({@code varchar(20)}), and the
- * type names that make the string after them a typed literal ({@code INTERVAL '1 day'}).
+ * backslashes escape and double quotes make a string, not a name (MySQL's), whether {@code #} begins a comment, the
+ * type names whose sizes in parentheses are kept, not taken for values ({@code varchar(20)}), and the type names that
+ * make the string after them a typed literal ({@code INTERVAL '1 day'}).
  */
 public final class LexerRules {
 

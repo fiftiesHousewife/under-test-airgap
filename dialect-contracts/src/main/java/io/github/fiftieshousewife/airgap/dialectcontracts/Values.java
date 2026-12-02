@@ -24,7 +24,7 @@ final class Values {
     private static final Pattern CAST_AS = Pattern.compile("^cast\\((.+) as [a-z ]+(?:\\(\\d+(?:,\\d+)?\\))?\\)$");
     private static final Pattern NOW = Pattern.compile(
             "^(?:now\\(\\)|localtimestamp|current_timestamp(?:\\(\\d\\))?)$");
-    private static final Pattern NUMBER = Pattern.compile("^-?\\d+(?:\\.\\d+)?$");
+    private static final Pattern NUMERIC_TEXT = Pattern.compile("^-?\\d+(?:\\.\\d+)?$");
     static final String MIGRATION_TIME = "(the migration's time)";
 
     private Values() {
@@ -92,6 +92,6 @@ final class Values {
         String normal = WRAPPED.matcher(CAST.matcher(lower).replaceAll("")).replaceAll("$1");
         normal = CAST_AS.matcher(normal).replaceAll("$1");
         normal = NOW.matcher(normal).replaceAll("current_timestamp");
-        return NUMBER.matcher(normal).matches() ? number(normal) : normal;
+        return NUMERIC_TEXT.matcher(normal).matches() ? number(normal) : normal;
     }
 }

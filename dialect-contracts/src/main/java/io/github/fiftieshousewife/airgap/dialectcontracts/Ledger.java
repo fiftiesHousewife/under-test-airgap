@@ -13,7 +13,7 @@ import java.util.Map;
  */
 public final class Ledger implements Outcomes {
 
-    private static final int HEAD = 100;
+    private static final int HEAD_LENGTH = 100;
 
     private final Map<String, List<String>> outcomes = new LinkedHashMap<>();
     private String change = "(before any change)";
@@ -52,6 +52,6 @@ public final class Ledger implements Outcomes {
     // The statement's start, on one line
     static String head(final String sql) {
         final String flat = sql.trim().replaceAll("\\s+", " ");
-        return flat.length() <= HEAD ? flat : flat.substring(0, HEAD) + "...";
+        return flat.length() <= HEAD_LENGTH ? flat : flat.substring(0, HEAD_LENGTH) + "...";
     }
 }

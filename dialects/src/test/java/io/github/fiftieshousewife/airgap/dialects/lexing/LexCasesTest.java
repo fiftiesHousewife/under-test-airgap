@@ -16,8 +16,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
-// Each case in lex/<dialect>/, shaped by that dialect's rules, holds: a statement as an application sends it (== sql), and the shape it gets with its
-// placeholders' kinds (== shape, == placeholders), or why it is dropped (== dropped).
+// Each case in lex/<dialect>/, shaped by that dialect's rules, holds: a statement as an application sends it (== sql),
+// and the shape it gets with its placeholders' kinds (== shape, == placeholders), or why it is dropped (== dropped).
 class LexCasesTest {
 
     @TestFactory

@@ -27,7 +27,7 @@ final class Catalog {
     static final Set<String> LIQUIBASE = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "databasechangelog", "databasechangeloglock")));
 
-    private static final String UNIQUES = "SELECT tc.table_name, tc.constraint_name, kcu.column_name"
+    private static final String UNIQUES_QUERY = "SELECT tc.table_name, tc.constraint_name, kcu.column_name"
             + " FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu"
             + " ON kcu.constraint_name = tc.constraint_name AND kcu.table_name = tc.table_name"
             + " AND kcu.constraint_schema = tc.constraint_schema"
@@ -37,7 +37,7 @@ final class Catalog {
 
     private final Connection connection;
     private final String schema;
-    private final Set<String> generated = new HashSet<>();
+    private final Set<String> generatedSequences = new HashSet<>();
     private Set<String> constraints;
 
     Catalog(final Connection connection, final String schema) {
@@ -46,7 +46,7 @@ final class Catalog {
     }
 
     void generated(final String sequence) {
-        generated.add(sequence);
+        generatedSequences.add(sequence);
     }
 
     Set<String> constraintNames() throws SQLException {
@@ -61,7 +61,7 @@ final class Catalog {
         final List<String> lines = new ArrayList<>(uniques());
         for (final String sequence : column(SEQUENCES)) {
             final String name = sequence.substring(0, sequence.indexOf(' '));
-            if (!generated.contains(name) && !name.startsWith("system_sequence")) {
+            if (!generatedSequences.contains(name) && !name.startsWith("system_sequence")) {
                 lines.add("sequence " + sequence);
             }
         }
@@ -71,7 +71,7 @@ final class Catalog {
 
     private List<String> uniques() throws SQLException {
         final Map<String, List<String>> columns = new TreeMap<>();
-        try (PreparedStatement statement = connection.prepareStatement(UNIQUES)) {
+        try (PreparedStatement statement = connection.prepareStatement(UNIQUES_QUERY)) {
             statement.setString(1, schema);
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {

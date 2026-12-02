@@ -51,14 +51,14 @@ final class Types {
         if ("varchar".equals(base) || "char".equals(base)) {
             return sized(base, size);
         }
-        return "numeric".equals(base) ? numeric(size, digits) : timed(base, digits);
+        return "numeric".equals(base) ? numeric(size, digits) : withDigits(base, digits);
     }
 
     private static String numeric(final int size, final int digits) {
         return size >= NUMERIC_UNBOUNDED ? "numeric" : "numeric(" + size + "," + digits + ")";
     }
 
-    private static String timed(final String base, final int digits) {
+    private static String withDigits(final String base, final int digits) {
         return TIMED.contains(base) ? base + "(" + digits + ")" : base;
     }
 

@@ -76,4 +76,34 @@ public final class Calls {
         return type.getSuperclass() == null ? type.getMethod(name, types)
                 : publicMethod(type.getSuperclass(), name, types);
     }
+
+    static boolean isPlainCreate(final Method method) {
+        return "createStatement".equals(method.getName()) && method.getParameterCount() == 0;
+    }
+
+    static boolean isPlainPrepare(final Method method) {
+        return "prepareStatement".equals(method.getName()) && method.getParameterCount() == 1;
+    }
+
+    static boolean makesStatements(final Method method) {
+        return method.getName().startsWith("createStatement") || method.getName().startsWith("prepare");
+    }
+
+    static Object[] with(final Object[] arguments, final String sql) {
+        final Object[] changed = Arrays.copyOf(arguments, arguments.length);
+        changed[0] = sql;
+        return changed;
+    }
+
+    // What a statement that did nothing answers: no result set, no rows
+    static Object nothing(final Method method) {
+        final Class<?> answer = method.getReturnType();
+        if (answer == boolean.class) {
+            return false;
+        }
+        if (answer == int.class) {
+            return 0;
+        }
+        return answer == long.class ? 0L : null;
+    }
 }

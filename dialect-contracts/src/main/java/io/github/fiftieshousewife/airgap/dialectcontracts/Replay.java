@@ -18,11 +18,11 @@ public final class Replay implements AutoCloseable {
     private static final AtomicInteger DATABASES = new AtomicInteger();
 
     private final Connection connection;
-    private final List<String> ledger;
+    private final List<String> ledgerLines;
 
     private Replay(final Connection connection, final List<String> ledger) {
         this.connection = connection;
-        this.ledger = List.copyOf(ledger);
+        this.ledgerLines = List.copyOf(ledger);
     }
 
     /**
@@ -60,7 +60,7 @@ public final class Replay implements AutoCloseable {
 
     /** @return each change, how it ran, and what the rules did to its statements */
     public List<String> ledger() {
-        return ledger;
+        return ledgerLines;
     }
 
     /**

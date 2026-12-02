@@ -15,10 +15,9 @@ import org.junit.jupiter.api.Test;
 // dialect it stands in for, and then how it ended: 0 if it ran, H2's error if H2 rejected it.
 class StatementListenerTest {
 
-    @Test
-    void tellsEachStatementAsSentAndHowItEnded() throws Exception {
-        final List<String> told = new ArrayList<>();
-        final StatementListener listener = new StatementListener() {
+    // A listener that tells what it is told
+    private static StatementListener telling(final List<String> told) {
+        return new StatementListener() {
             @Override
             public int started(final String dialect, final String sql, final String how) {
                 told.add(dialect + " " + how + ": " + sql);
@@ -30,6 +29,12 @@ class StatementListenerTest {
                 told.add("ended " + entered + " with " + errorCode);
             }
         };
+    }
+
+    @Test
+    void tellsEachStatementAsSentAndHowItEnded() throws Exception {
+        final List<String> told = new ArrayList<>();
+        final StatementListener listener = telling(told);
         try (Connection standIn = (Connection) new H2StandIns(StatementListenerTest.class.getClassLoader(),
                 Dialect.named("postgresql", null)).listeningTo(listener).connect("listener", new Properties());
                 Statement statement = standIn.createStatement()) {

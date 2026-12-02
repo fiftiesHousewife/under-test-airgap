@@ -92,16 +92,21 @@ public final class Snapshot {
     private void columns(final String table) throws SQLException {
         try (ResultSet rows = metadata.getColumns(null, schema, table, "%")) {
             while (rows.next()) {
-                final String column = rows.getString("COLUMN_NAME").toLowerCase(Locale.ROOT);
-                final boolean generated = "YES".equals(rows.getString("IS_AUTOINCREMENT"));
-                if (generated) {
-                    catalog.generated(table + "_" + column + "_seq");
-                }
-                lines.add("column " + table + "." + column + " " + typeOf(rows)
-                        + ("NO".equals(rows.getString("IS_NULLABLE")) ? " not null" : "")
-                        + (generated ? " generated" : Values.defaultOf(rows.getString("COLUMN_DEF"))));
+                column(table, rows);
             }
         }
+    }
+
+    // The column the metadata's row is at: a line for it, and its sequence noted if it is generated
+    private void column(final String table, final ResultSet rows) throws SQLException {
+        final String column = rows.getString("COLUMN_NAME").toLowerCase(Locale.ROOT);
+        final boolean generated = "YES".equals(rows.getString("IS_AUTOINCREMENT"));
+        if (generated) {
+            catalog.generated(table + "_" + column + "_seq");
+        }
+        lines.add("column " + table + "." + column + " " + typeOf(rows)
+                + ("NO".equals(rows.getString("IS_NULLABLE")) ? " not null" : "")
+                + (generated ? " generated" : Values.defaultOf(rows.getString("COLUMN_DEF"))));
     }
 
     private void primaryKey(final String table) throws SQLException {

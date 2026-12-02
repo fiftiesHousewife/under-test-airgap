@@ -13,9 +13,9 @@ import java.util.regex.Pattern;
 public final class Literals {
 
     static final int LONGEST = 64 * 1024;
-    private static final Pattern CREDENTIALS = Pattern.compile("(?i)^\\s*CONNECT\\b|\\b(?:CREATE|ALTER)\\s+(?:USER|ROLE|LOGIN)\\b"
-            + "|\\bIDENTIFIED\\s+(?:BY|WITH)\\b|(?:^|;)\\s*SET\\s+PASSWORD\\b|\\bWITH\\s+(?:ENCRYPTED\\s+)?"
-            + "PASSWORD\\b");
+    private static final Pattern CREDENTIALS = Pattern.compile("(?i)^\\s*CONNECT\\b"
+            + "|\\b(?:CREATE|ALTER)\\s+(?:USER|ROLE|LOGIN)\\b|\\bIDENTIFIED\\s+(?:BY|WITH)\\b"
+            + "|(?:^|;)\\s*SET\\s+PASSWORD\\b|\\bWITH\\s+(?:ENCRYPTED\\s+)?PASSWORD\\b");
 
     private Literals() {
     }
