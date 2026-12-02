@@ -11,7 +11,8 @@ import lombok.Getter;
 
 /**
  * One dialect's rules, for H2 standing in for that database: H2's mode and URL settings, the name the stand-in gives
- * as its database, a pack of statements run on each new stand-in database, rewrites, and statements skipped. The
+ * as its database, whether its results can always be scrolled back (MySQL's driver reads them whole), a pack of
+ * statements run on each new stand-in database, rewrites, and statements skipped. The
  * built-in rules are this module's {@code <name>/} resources; a project's own, in {@code testing/airgap-dialects/
  * <name>/} at the build's root, are added after them, in the same files: {@code pack.sql}, {@code rewrites.txt},
  * {@code skips.txt}.
@@ -24,6 +25,7 @@ public final class Dialect {
     private final String product;
     private final boolean namingConstraints;
     private final String translating;
+    private final boolean scrollingResults;
     private final List<String> pack = new ArrayList<>();
     private final List<Rule> rules = new ArrayList<>();
     private final List<Pattern> skips = new ArrayList<>();
@@ -34,6 +36,7 @@ public final class Dialect {
         this.product = settings.getProperty("product");
         this.namingConstraints = Boolean.parseBoolean(settings.getProperty("names_constraints", "false"));
         this.translating = settings.getProperty("translating");
+        this.scrollingResults = Boolean.parseBoolean(settings.getProperty("scrolls_results", "false"));
     }
 
     /**

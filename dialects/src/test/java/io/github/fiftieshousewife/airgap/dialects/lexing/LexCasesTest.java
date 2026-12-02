@@ -27,7 +27,7 @@ class LexCasesTest {
             return files.filter(file -> file.toString().endsWith(".lex")).sorted().collect(Collectors.toList())
                     .stream().map(file -> DynamicTest.dynamicTest(folder.relativize(file).toString(), () -> {
                         final Map<String, String> sections = sections(file);
-                        final LexerRules rules = LexerRules.named(String.valueOf(file.getParent().getFileName()));
+                        final LexerRules rules = LexerRules.named(folder.relativize(file).getName(0).toString());
                         assertThat(shaped(Literals.shape(sections.get("sql"), rules))).isEqualTo(expected(sections));
                     }));
         }

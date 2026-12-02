@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.dialects;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 
 /**
  * Calls on the application's JDBC objects, by reflection, since this code is the bootstrap class loader's and can't
@@ -12,6 +13,9 @@ import java.lang.reflect.Method;
 @SuppressFBWarnings(value = {"THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION", "BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"},
         justification = "What a JDBC method throws is thrown as it is, whatever it is")
 public final class Calls {
+
+    private static final int SCROLL_INSENSITIVE = 1004;
+    private static final int READ_ONLY = 1007;
 
     private Calls() {
     }
@@ -33,6 +37,25 @@ public final class Calls {
 
     // Calls the method of that name taking the arguments' types, where an Integer is an int; for JDBC's own methods
     // that take strings and ints
+    /**
+     * Makes a statement whose results can be scrolled back, as a database whose driver reads every result whole
+     * allows: {@code createStatement()} or {@code prepareStatement(sql)} with scroll-insensitive, read-only results.
+     *
+     * @param connection the connection
+     * @param method {@code createStatement} or {@code prepareStatement}
+     * @param arguments the method's arguments: none, or the SQL
+     * @return the statement
+     * @throws Exception what the connection throws
+     */
+    public static Object scrollable(final Object connection, final String method, final Object[] arguments)
+            throws Exception {
+        final Object[] scrolled = Arrays.copyOf(arguments == null ? new Object[0] : arguments,
+                (arguments == null ? 0 : arguments.length) + 2);
+        scrolled[scrolled.length - 2] = SCROLL_INSENSITIVE;
+        scrolled[scrolled.length - 1] = READ_ONLY;
+        return call(connection, method, scrolled);
+    }
+
     static Object call(final Object on, final String name, final Object... arguments) throws Exception {
         final Class<?>[] types = new Class<?>[arguments.length];
         for (int each = 0; each < arguments.length; each++) {

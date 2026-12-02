@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.dialects;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
@@ -9,11 +8,8 @@ import java.util.Arrays;
 // dialect gives one, so tools that write SQL for the database they find write that database's; and every statement,
 // given to the connection or to a statement it made, passes through Statements first, a skipped one doing nothing,
 // one H2 rejects tried once more as the rules for that error rewrite it, and one H2 ran told to the rules; a statement
-// skipped as it is prepared is one that does nothing when run. Each statement is told to a StatementListener as it was
-// sent. Built with the JDBC interfaces of the application's
-// class loader.
-@SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
-        justification = "What a JDBC method throws is thrown as it is, whatever it is, as the proxy's caller expects")
+// skipped as it is prepared is one that does nothing when run; each is told to a StatementListener as it was sent;
+// statements are made scrollable where the dialect says. Built with the application's own JDBC interfaces.
 final class StandInConnection {
 
     private static final Object[] SKIP = new Object[0];
@@ -47,11 +43,25 @@ final class StandInConnection {
         if (given == SKIP) {
             return makesStatements(method) ? doingNothing(method.getReturnType()) : null;
         }
-        final Object answer = retried(method, connection, given);
+        final Object answer = scrolls(method) ? Calls.scrollable(connection, method.getName(), given)
+                : retried(method, connection, given);
         if (namesItsDatabase(method)) {
             return Metadata.naming(dialect.getProduct(), answer, loader);
         }
         return makesStatements(method) ? statement(answer, method.getReturnType()) : answer;
+    }
+
+    // A plain createStatement() or prepareStatement(sql), where the dialect's results can always be scrolled back
+    private boolean scrolls(final Method method) {
+        return dialect.isScrollingResults() && (isPlainCreate(method) || isPlainPrepare(method));
+    }
+
+    private static boolean isPlainCreate(final Method method) {
+        return "createStatement".equals(method.getName()) && method.getParameterCount() == 0;
+    }
+
+    private static boolean isPlainPrepare(final Method method) {
+        return "prepareStatement".equals(method.getName()) && method.getParameterCount() == 1;
     }
 
     private boolean namesItsDatabase(final Method method) {
