@@ -23,6 +23,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
 | [`docs/database-stand-in-plan.md`](docs/database-stand-in-plan.md) | The draft plan for standing in for an application's database: the ladder of stand-ins, the check that chooses one, and the steps |
 | [`docs/discovering-an-applications-database.md`](docs/discovering-an-applications-database.md) | The design for finding the database an application needs when no schema is kept: the problem, static analysis and JVM instrumentation compared, and how they are combined |
+| [`docs/exploring-an-application-research.md`](docs/exploring-an-application-research.md) | Research on the tools that explore a whole application from outside, for the behaviour suite: what to try, what's missing, candidate applications |
 | [`docs/schema-discovery-plan.md`](docs/schema-discovery-plan.md) | The draft plan for an application with no schema in source control (inferring it from the SQL it sends, SQL built at run time included) and for a project with only a dump of its database |
 | [`docs/security-plan.md`](docs/security-plan.md) | What the security reviews found, for the maintainers and a company's security reviewer, and what is being done about each |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
