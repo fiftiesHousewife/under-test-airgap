@@ -1671,7 +1671,7 @@ items:
     notes: "From the person: is H2 definitely better than DuckDB, Derby or others, and can another help with the compatibility gaps."
   - key: "each-candidate-engine-is-measured-on-the-conformance-corpora"
     type: "deliverable"
-    title: "Each candidate engine is measured on the same conformance corpora as H2: HSQLDB, DuckDB, and a spike of Postgres compiled to WebAssembly in the JVM"
+    title: "Each candidate engine is measured on the same conformance corpora as H2: HSQLDB, DuckDB, and pglite4j (Postgres compiled to WebAssembly, in the JVM)"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
     horizon: "next"
@@ -1680,7 +1680,7 @@ items:
     done_when:
       - "dialect-contracts replays each corpus into each candidate engine, with an approved ledger and approved differences from the recorded Postgres for each"
       - "A table in the database stand-in plan compares the engines: changesets run, rules needed, statements rejected, lines of difference, and native code"
-      - "A spike says whether PGlite can run in a pure-Java WebAssembly runtime, and how it measures if it can"
+      - "pglite4j measured as the others are, with its limits (single-user, heap, its loopback socket under the agent) stated"
     blocked_by:
       - "decide-which-engine-stands-in-for-a-database"
     notes: "The checks don't depend on the engine, so each is measured on Fineract's changelogs and Spring Batch's and Quartz's schemas, as H2 is."

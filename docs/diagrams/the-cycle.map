@@ -1,0 +1,56 @@
+# The cycle from an application that can't start on a developer's machine to one that runs on its real database
+# locally: stand in for the database, draw out the application's behaviours, hold them in tests, flush out the edge
+# cases, move to the real database. Drawn by the under-test-lessons test map renderer (see AGENTS.md);
+# a-test-run.map's header describes each line.
+
+map From a stand-in to the real database
+
+caller   explorer  "Behaviour explorer"   "every route, every variant"
+caller   suite     "Behaviour suite"      "a large suite of tests"
+code     app       "Your application"     "started under the agent"
+code     driver    "JDBC driver"          "each statement recorded"
+store    database  "Orders database"      "PostgreSQL, in production"
+file     approved  "Approved answers"     "checked once by a person"
+file     sql       "calls-sql.jsonl"      "each statement, no values"
+
+arrow explorer -> app
+arrow suite -> app
+arrow suite -> approved
+arrow app -> driver
+arrow driver -> database
+arrow driver -> sql
+
+view Today
+caption The application can't start on your machine: its database is production's, on another machine, and the agent refuses the call.
+stand-in refused "Refused" "named in the report" for database
+frame "A start, under the agent" app driver
+
+view Stand in for the database
+caption H2 stands in, flipped to PostgreSQL's dialect, its schema from the migrations, a dump, or the SQL the application is recorded sending.
+stand-in h2 "H2, in PostgreSQL's dialect" "inside the application" for database
+frame "A start, under the agent" app driver
+note sql "what the schema is inferred from"
+
+view Draw out its behaviours
+caption An explorer drives the application through every route it can find, through its UI, its APIs and its messages, with every variant of input.
+stand-in h2 "H2, in PostgreSQL's dialect" "inside the application" for database
+frame "Exploring" explorer app driver
+note sql "more statements, more schema"
+
+view Hold them in tests
+caption What each behaviour answered on the stand-in is approved by a person, and the suite holds the application to it.
+stand-in h2 "H2, in PostgreSQL's dialect" "inside the application" for database
+frame "The behaviour suite" suite app driver
+note approved "what the stand-in answered"
+
+view Flush out the edge cases
+caption The same suite runs on the stand-in and on a real PostgreSQL. Each difference is an edge case: a rule to add, a known limit, or a schema guess to correct.
+stand-in local "PostgreSQL, locally" "and H2, in turn" for database
+frame "The suite, on both" suite app driver
+note approved "differences named"
+
+view Move to the real database
+caption The schema becomes Liquibase migrations, and the application and its suite run on a real PostgreSQL on your machine. The stand-in is no longer needed.
+stand-in local "PostgreSQL, locally" "Testcontainers, or installed" for database
+frame "Your application, on its real database" suite app driver
+note approved "still passing"

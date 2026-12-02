@@ -38,9 +38,11 @@ engine, so any engine can be measured on the same corpora.
   Pure Java, with modes for Postgres, Oracle, SQL Server, MySQL and DB2; already rung 3 of the ladder. Unmeasured.
 * **Derby**  
   Pure Java and mature, but strict standard SQL with no compatibility modes: further from Postgres than H2.
-* **Postgres itself, compiled to WebAssembly (PGlite) and run in a pure-Java WebAssembly runtime (such as Chicory)**  
-  Postgres's own behaviour with no native code, closing the gaps at their root. Speculative: PGlite targets
-  JavaScript, and running it in the JVM is unproven. Worth a spike, not a commitment.
+* **Postgres itself, compiled to WebAssembly and run in a pure-Java runtime: pglite4j**  
+  Postgres's own behaviour with no native code, closing the gaps at their root. It exists
+  ([pglite4j](https://github.com/roastedroot/pglite4j): PostgreSQL 17 in a pure-Java WebAssembly runtime, a
+  `jdbc:pglite:memory://` URL, Apache 2.0), but is experimental: single-user, a heap of 1 GB or more, and a loopback
+  socket the agent would see. Worth measuring, not yet a commitment.
 * **Always the real database**  
   Exact, but there is none to run for most databases on a locked-down machine (Zonky's Postgres needs System V shared
   memory, which some machines and sandboxes refuse or run out of).
@@ -48,7 +50,7 @@ engine, so any engine can be measured on the same corpora.
 ## Decision Outcome
 
 Proposed: measure each candidate on the same corpora and levels, and choose per dialect by the result; H2 stands in
-meanwhile. First HSQLDB and DuckDB on the Postgres corpora, then a spike of PGlite in a pure-Java WebAssembly runtime.
+meanwhile. First HSQLDB, DuckDB and pglite4j on the Postgres corpora.
 The ladder of 0034 keeps its order of rungs; which engine fills each rung is what the measurements decide.
 
 ### Consequences

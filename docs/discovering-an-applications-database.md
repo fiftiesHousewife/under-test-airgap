@@ -260,15 +260,30 @@ and stop relying on stand-ins for its database.
 ## Open questions
 
 * Whether H2 is the best engine to stand in with. DuckDB parses with Postgres's own grammar but carries native code;
-  HSQLDB has modes for several databases; Derby has none; real Postgres compiled to WebAssembly and run in a pure-Java
-  runtime would close the gaps at their root, if it can be made to work. The conformance checks run on any engine, so
-  each can be measured on the same corpora.
+  HSQLDB has modes for several databases; Derby has none; pglite4j runs real Postgres, compiled to WebAssembly, in a
+  pure-Java runtime, which would close the gaps at their root, though it is experimental and single-user. The
+  conformance checks run on any engine, so each can be measured on the same corpora (decision 0036).
 
 * How much of a real application's schema a start and its tests reach, which only trials will show.
 * Whether the loop's stand-ins may serve the application's test runs, which would let tests record statements they
   can't send today.
 * Whether names alone should be used as evidence at all.
 * How confidential a team considers its schema's structure, since the result is committed to source control.
+
+## Related work
+
+Recovering a database's structure from the SQL an application sends goes back to Petit and others (ER 1994), and to
+Cleve, Hainaut, Noughi and colleagues at Namur, who captured SQL as programs ran to recover implicit foreign keys and
+how data is handled (WCRE 2008; J. Data Semantics 2011). Their aim was understanding a database that exists; this
+project builds one that doesn't, with no access to the original and no data. Monitoring agents (OpenTelemetry,
+Datadog) and database tools (pg_stat_statements, pt-query-digest) record SQL with its values removed, as this project
+does, but to monitor, not to infer. Commercial service virtualisation (Broadcom DevTest, Parasoft, IBM) stands in for
+a database by replaying recorded answers, supports few writes or none, and needs the real database to record; this
+project runs a real engine on an inferred schema. Making one engine accept another's SQL has precedents in H2's and
+HSQLDB's modes, jOOQ's parsing connection, Babelfish, Datometry Hyper-Q, Spanner's PGAdapter and Postgres compiled to
+WebAssembly (PGlite, pglite4j). The conformance levels draw on ODBC's, on sqllogictest, and on work showing integrity
+constraints behave differently across databases (McMinn and others, TOSEM 2015). Sources, and what the research
+found new, are in [the prior-art research](prior-art-research.md).
 
 ## Related
 
