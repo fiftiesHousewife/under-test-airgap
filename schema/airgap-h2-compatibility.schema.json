@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-h2-compatibility.schema.json",
+  "title": "Whether each statement an application sent compiles in H2 against its database's schema (h2-compatibility.json)",
+  "description": "Written by the local-start loop beside its profile, for each system whose schema it infers, after each start: every statement the application was recorded sending to it, checked on a new H2 stand-in in the database's dialect, with its rules and the schema. A statement that makes, changes or drops a table, index, sequence, schema or view is run; every other is prepared, never run. So a reviewer can see what H2 standing in for the database rests on. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["h2", "systems"],
+  "additionalProperties": false,
+  "properties": {
+    "h2": {"type": "string", "description": "H2's version, as the check ran it."},
+    "systems": {
+      "type": "object",
+      "description": "Each system checked, by its id in the loop's settings.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["schema", "judged", "compiled", "statements"],
+        "additionalProperties": false,
+        "properties": {
+          "schema": {"type": "string", "description": "The schema file it was checked against."},
+          "judged": {"type": "integer", "minimum": 0, "description": "How many statements were checked."},
+          "compiled": {"type": "integer", "minimum": 0, "description": "How many of them compiled."},
+          "statements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "sql", "caller", "compiled"],
+              "additionalProperties": false,
+              "properties": {
+                "id": {"type": "string", "description": "The statement's shape's id, as in <report>-sql.jsonl."},
+                "sql": {"type": "string", "description": "The statement's shape: every literal a ?, so no value."},
+                "caller": {"type": "string", "description": "The project's code that sent it, as class.method(File.java:line)."},
+                "compiled": {"type": "boolean"},
+                "code": {"type": "integer", "description": "H2's error code, where it didn't compile."},
+                "message": {"type": "string", "description": "H2's message, where it didn't compile, without the statement it quotes."}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -90,7 +90,9 @@ nothing into `testing/` unless the person agrees.
 For a system with `"schema": "infer"` (an `h2-in-dialect` system whose project keeps no schema: ask the person
 before adding it), read `schemas/<id>.sql` in the loop's folder: list each line marked `airgap:` (a type to choose, a
 key taken from a name, a column order a positional INSERT depends on, a column that may be in another table) for the
-person to decide, and propose copying the reviewed file to `testing/airgap-schemas/<id>.sql`, made-up rows and all or
+person to decide, and each statement `h2-compatibility.json` beside it says didn't compile in H2 ([schema](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/schema/airgap-h2-compatibility.schema.json)):
+a missing table or column is the schema's to fix, a function or syntax H2 lacks is a dialect rule (the
+add-a-dialect-rule skill). Propose copying the reviewed file to `testing/airgap-schemas/<id>.sql`, made-up rows and all or
 without them, only if they agree. If the application sends its SQL only when used, suggest an `exercise` that calls its
 pages ([the guide](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/docs/guides/local-start.md)).
 

@@ -109,6 +109,10 @@ only when used. On the same application, with no rows of the trial's, it finishe
 tables, 28 of 31 columns and every type found right; the one more column missed is read only after a login, which the
 made-up rows can't match.
 
+Each inferred schema is now checked as well: every statement recorded is prepared on a new H2 in the database's dialect
+against it, a column H2 says is missing is added, and the verdict, statement by statement, is written for a reviewer.
+On this application all 14 statements compiled at every start: the inference had placed every column they name.
+
 ## What has to be found
 
 For each database the application reaches:

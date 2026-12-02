@@ -1,0 +1,75 @@
+package io.github.fiftieshousewife.airgap.localstart.schemas.check;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.schemas.Recorded;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import lombok.Builder;
+
+/**
+ * Runs the statement check (see {@link CheckCommand}) for one database: writes each statement recorded in its
+ * dialect, a line each, with its literals given back, has the check prepare them against its schema with the
+ * project's rules for the dialect, and reads what it said. Its files, and its output, are beside the schema, in
+ * {@code schemas/} in the loop's folder; it is stopped at the time limit.
+ */
+@Builder
+@SuppressFBWarnings(value = {"PATH_TRAVERSAL_IN", "COMMAND_INJECTION"},
+        justification = "The loop's own files, and the start's own java with the agent's jar")
+public final class StatementChecks {
+
+    private final List<String> command;
+    private final File root;
+    private final int timeLimitSeconds;
+
+    /**
+     * @param dialect the database's dialect
+     * @param schema its schema file
+     * @param recorded the statements recorded in its dialect
+     * @return what the check said, or null if there is no check to run or it didn't finish
+     * @throws IOException if its files can't be written or read
+     * @throws InterruptedException if the build is stopped
+     */
+    public Checked run(final String dialect, final File schema, final Recorded recorded)
+            throws IOException, InterruptedException {
+        final String name = schema.getName().replaceFirst("\\.sql$", "");
+        final File input = new File(schema.getParentFile(), name + ".statements.tsv");
+        final File output = new File(schema.getParentFile(), name + ".checked.tsv");
+        if (command.isEmpty()) {
+            return null;
+        }
+        final List<String> lines = new ArrayList<>();
+        recorded.getStatements().forEach((id, statement) -> lines.add(id + "\t"
+                + statement.checkable().replaceAll("[\r\n]+", " ")));
+        Files.write(input.toPath(), lines, StandardCharsets.UTF_8);
+        Files.deleteIfExists(output.toPath());
+        final File log = new File(schema.getParentFile(), name + ".check.log");
+        final boolean finished = check(Arrays.asList(dialect, rules(dialect), schema.getAbsolutePath(),
+                input.getAbsolutePath(), output.getAbsolutePath()), log);
+        return finished && output.isFile() ? new Checked(schema, Files.readAllLines(output.toPath(),
+                StandardCharsets.UTF_8)) : null;
+    }
+
+    // Whether the check ran to its end with no error
+    private boolean check(final List<String> arguments, final File log) throws IOException, InterruptedException {
+        final List<String> run = new ArrayList<>(command);
+        run.addAll(arguments);
+        final Process process = new ProcessBuilder(run).directory(root).redirectErrorStream(true).redirectOutput(log)
+                .start();
+        if (!process.waitFor(timeLimitSeconds, TimeUnit.SECONDS)) {
+            process.destroyForcibly().waitFor();
+            return false;
+        }
+        return process.exitValue() == 0;
+    }
+
+    private String rules(final String dialect) {
+        final File rules = new File(root, "testing/airgap-dialects/" + dialect);
+        return rules.isDirectory() ? rules.getAbsolutePath() : "-";
+    }
+}

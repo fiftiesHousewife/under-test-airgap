@@ -1,0 +1,68 @@
+package io.github.fiftieshousewife.airgap.localstart.schemas;
+
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+// One database's schema, inferred and checked in passes, kept across the loop's starts: inferred from all the SQL
+// recorded, written with a made-up row a table, and every statement checked against it in H2; columns H2 names as
+// missing are added, and it is written and checked again, up to five passes. What the last check said goes with the
+// file as written.
+final class SchemaPasses {
+
+    private static final int PASSES = 5;
+
+    private final String dialect;
+    private final File file;
+    private final StatementChecks checks;
+    private final NamedByH2 named = new NamedByH2();
+    private Checked checked;
+
+    SchemaPasses(final String dialect, final File file, final StatementChecks checks) {
+        this.dialect = dialect;
+        this.file = file;
+        this.checks = checks;
+    }
+
+    String dialect() {
+        return dialect;
+    }
+
+    // What the last check said, or null if there was none
+    Checked checked() {
+        return checked;
+    }
+
+    InferredSchema infer(final Recorded recorded) throws IOException, InterruptedException {
+        InferredSchema schema = fresh(recorded);
+        checked = null;
+        if (schema.getTables().isEmpty()) {
+            return schema;
+        }
+        write(schema);
+        for (int pass = 1; checks != null; pass++) {
+            checked = checks.run(dialect, file, recorded);
+            if (checked == null || pass == PASSES || !named.learn(checked, recorded)) {
+                break;
+            }
+            schema = fresh(recorded);
+            write(schema);
+        }
+        return schema;
+    }
+
+    private InferredSchema fresh(final Recorded recorded) {
+        final InferredSchema schema = Inference.of(recorded);
+        named.addTo(schema);
+        return schema;
+    }
+
+    private void write(final InferredSchema schema) throws IOException {
+        Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
+        Files.write(file.toPath(), (SchemaDdl.of(schema, dialect) + SampleRows.of(schema))
+                .getBytes(StandardCharsets.UTF_8));
+    }
+}

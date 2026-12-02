@@ -259,7 +259,7 @@ where text was bound to a number column; names), keys (a column compared alone i
 given NULL first by position, as MySQL's auto-increment keys are), identities, foreign keys from joins (noted, never
 made), unnamed columns for INSERTs by position, and the DDL with its `airgap:` comments (A5's format, without `sha=`
 merging yet). The key is written first, since an INSERT by position depends on the columns' order, which is otherwise
-the order the application read them in, and is marked a guess. Not yet built: the H2-oracle passes (A3, step 4), the
+the order the application read them in, and is marked a guess. Not yet built: the
 static sources, `schema-evidence.json` and the merge with a person's edits. The loop runs it (A3, A5), more simply
 than planned: a system's `"schema": "infer"` has a `SchemaRound` infer after every start, ready or not, into
 `schemas/<id>.sql` in the loop's folder, with a made-up row a table (an empty table hides columns read only from rows);
@@ -267,6 +267,16 @@ the redirect line's fourth column names the file, which the agent takes only fro
 folder, and H2 makes after the dialect's pack. A file in `testing/airgap-schemas/<id>.sql` is always used instead, and
 the loop never writes there. A changed schema starts the loop again, so its own limit, `max_starts`, bounds the rounds.
 An `exercise` setting runs a program once each start is ready, for SQL sent only when the application is used.
+The H2 check (A3 step 4, A6 step 1) is built too, for inferred schemas: after each inference, the dialects module's
+`StatementCheck` puts every recorded statement, its literals given back by kind, on a new H2 stand-in with the dialect's
+rules and the schema, in a JVM of its own on the agent's jar and H2 (H2 from the start's class path, or fetched and
+checked as for the start). Not under the agent, unlike the plan: its classes sit on the bootstrap class path, where
+JDBC's can't be seen; instead it runs only statements that make, change or drop tables, indexes, sequences, schemas and
+views (never H2's linked tables or Java aliases), and prepares every other, each of which ran under the agent in the
+start that sent it. A column H2 names as missing is added, marked, and kept for later inferences; up to five passes. The
+verdict is `h2-compatibility.json` (its schema `airgap-h2-compatibility.schema.json`), and the loop's message counts the
+statements that compile and names the first few that don't. Not yet: checking a kept schema, or one the application's
+own migrations make; ruling H2 out on a failure, as 0033's strict rule says, and a person's accepted failures.
 
 ### Where it runs
 

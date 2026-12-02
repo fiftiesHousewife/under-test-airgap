@@ -65,6 +65,14 @@ Four approaches need nothing more than the system's addresses and settings:
   loop infers none. A table no code names is never found, and a column read only from rows is found only once the
   table has one.
 
+  Each time, the loop checks every statement your application sent against the schema, on a new H2 in the database's
+  dialect, with its rules: statements that make tables are run, every other is only prepared, so nothing is read or
+  written. A column H2 says is missing is added, marked as named only by H2, and the check runs again. The loop's
+  message gives how many statements compile and names the first few that don't, with the code that sent each and
+  H2's reason; every statement's verdict is in `h2-compatibility.json` in the loop's folder
+  ([schema](../../schema/airgap-h2-compatibility.schema.json)). A statement that fails for a function or syntax H2
+  lacks needs a rule of your own, as above.
+
   Much of an application's SQL is sent only when it is used, not when it starts. Give the loop a program to run once
   each start is ready, such as a script that calls your pages, in `exercise`:
   `"exercise": ["sh", "testing/call-pages.sh"]`. Its output is in `exercise.log` in the loop's folder.

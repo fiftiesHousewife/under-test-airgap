@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.StartResult;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 // After each start, the schema of a database the loop infers is inferred from the SQL recorded sent to it, in its
 // dialect, and written with a made-up row a table to the loop's folder; the same schema again is nothing new. A
-// schema the project keeps is the one made, and the loop infers none for it.
+// schema the project keeps is the one made, and the loop infers none for it. Every statement is checked in H2 against
+// what was inferred: a column H2 says is missing is added, and the verdict written.
 class SchemaRoundTest {
 
     private static final StartResult READY = new StartResult(true, null, Collections.<String>emptyList());
@@ -43,7 +46,8 @@ class SchemaRoundTest {
     }
 
     @Test
-    void writesTheInferredSchemaWithARowATableUntilNothingIsNew(@TempDir final Path root) throws IOException {
+    void writesTheInferredSchemaWithARowATableUntilNothingIsNew(@TempDir final Path root) throws IOException,
+            InterruptedException {
         final File report = root.resolve("build/local-start/calls.jsonl").toFile();
         final File record = record(report);
         final SchemaFiles files = new SchemaFiles(root.toFile(), report.getParentFile());
@@ -52,8 +56,8 @@ class SchemaRoundTest {
         final List<String> first = round.build(READY);
         final String written = new String(Files.readAllBytes(files.inferred(BOOKS).toPath()), StandardCharsets.UTF_8);
         assertAll(
-                () -> assertThat(first).containsExactly("books: 1 tables, 2 columns, 1 with a type to choose, in "
-                        + files.inferred(BOOKS)),
+                () -> assertThat(first).containsExactly("books: 1 tables, 2 columns, 1 with a type to choose;"
+                        + " not checked in H2, in " + files.inferred(BOOKS)),
                 () -> assertThat(record.getName()).isEqualTo("calls-sql.jsonl"),
                 () -> assertThat(written).startsWith("-- airgap-schema: dialect=mysql\n")
                         .contains("CREATE TABLE book_info (\n    book_id bigint AUTO_INCREMENT,")
@@ -64,7 +68,8 @@ class SchemaRoundTest {
     }
 
     @Test
-    void makesTheSchemaTheProjectKeepsAndInfersNone(@TempDir final Path root) throws IOException {
+    void makesTheSchemaTheProjectKeepsAndInfersNone(@TempDir final Path root) throws IOException,
+            InterruptedException {
         Files.createDirectories(root.resolve(SchemaFiles.KEPT));
         final Path kept = root.resolve(SchemaFiles.KEPT).resolve("books.sql");
         Files.write(kept, "CREATE TABLE book_info (book_id bigint);\n".getBytes(StandardCharsets.UTF_8));
@@ -75,5 +80,36 @@ class SchemaRoundTest {
                 () -> assertThat(files.of(BOOKS)).isEqualTo(kept.toFile()),
                 () -> assertThat(files.infers(BOOKS)).isFalse(),
                 () -> assertThat(round.build(READY)).isEmpty());
+    }
+
+    // The check, as H2 would answer: isbn is missing from what the first statement reads
+    private static StatementChecks checks(final Path root) {
+        return StatementChecks.builder().root(root.toFile()).timeLimitSeconds(30).command(Arrays.asList("sh", "-c",
+                "printf '2.5.252\\na\\t42122\\tColumn \\\"isbn\\\" not found\\nb\\t0\\t\\n' > \"$5\"", "check"))
+                .build();
+    }
+
+    @Test
+    void addsTheColumnsH2SaysAreMissingAndWritesItsVerdict(@TempDir final Path root) throws IOException,
+            InterruptedException {
+        final File report = root.resolve("build/local-start/calls.jsonl").toFile();
+        final SchemaFiles files = new SchemaFiles(root.toFile(), report.getParentFile());
+        final List<String> built = SchemaRound.builder().systems(Collections.singletonList(BOOKS)).files(files)
+                .record(record(report)).checks(checks(root)).verdicts(new Verdicts(report.getParentFile())).build()
+                .build(READY);
+        final String verdict = new String(Files.readAllBytes(report.toPath().resolveSibling(Verdicts.FILE)),
+                StandardCharsets.UTF_8);
+        assertAll(
+                () -> assertThat(built.get(0)).contains("1 tables, 3 columns", "; 1 of 2 statements compile in H2"
+                        + " (h2-compatibility.json)\n    rejected: com.example.BookDao.find(BookDao.java:9): Column"
+                        + " \"isbn\" not found"),
+                () -> assertThat(new String(Files.readAllBytes(files.inferred(BOOKS).toPath()), StandardCharsets.UTF_8))
+                        .contains("    isbn varchar(255), -- airgap: choose a type: no evidence of its type;"
+                                + " only named; airgap: named only by H2"),
+                () -> assertThat(files.inferred(BOOKS).toPath().resolveSibling("books.statements.tsv"))
+                        .hasContent("a\tSELECT * FROM book_info WHERE book_id = ?\nb\tINSERT INTO book_info"
+                                + " VALUES(NULL, ?)"),
+                () -> assertThat(verdict).startsWith("{\"h2\":\"2.5.252\",\"systems\":{\"books\":{\"schema\":")
+                        .contains("\"judged\":2,\"compiled\":1,", "\"compiled\":false,\"code\":42122,"));
     }
 }

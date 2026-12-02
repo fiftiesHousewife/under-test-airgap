@@ -1,0 +1,61 @@
+package io.github.fiftieshousewife.airgap.localstart.schemas.check;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * What the statement check said: the schema it checked against, H2's version, and for each statement by its id, H2's
+ * code (0 if it compiled) and message.
+ */
+public final class Checked {
+
+    private final File schema;
+    private final String h2;
+    private final Map<String, String[]> statements = new LinkedHashMap<>();
+
+    Checked(final File schema, final List<String> lines) {
+        this.schema = schema;
+        this.h2 = lines.isEmpty() ? "" : lines.get(0);
+        for (final String line : lines.subList(Math.min(1, lines.size()), lines.size())) {
+            final String[] parts = line.split("\t", 3);
+            statements.put(parts[0], new String[] {parts.length > 1 ? parts[1] : "0",
+                parts.length > 2 ? parts[2] : ""});
+        }
+    }
+
+    /** @return the schema file it checked against */
+    public File getSchema() {
+        return schema;
+    }
+
+    /** @return H2's version */
+    public String getH2() {
+        return h2;
+    }
+
+    /** @return the ids of the statements checked, in order */
+    public List<String> getIds() {
+        return new ArrayList<>(statements.keySet());
+    }
+
+    /** @param id a statement's id @return H2's error code, 0 if it compiled or wasn't checked */
+    public int codeOf(final String id) {
+        return Integer.parseInt(statements.getOrDefault(id, new String[] {"0", ""})[0]);
+    }
+
+    /** @param id a statement's id @return H2's message, empty if it compiled */
+    public String messageOf(final String id) {
+        return statements.getOrDefault(id, new String[] {"0", ""})[1];
+    }
+
+    /** @return the ids of the statements H2 rejected */
+    public List<String> getRejected() {
+        final List<String> rejected = new ArrayList<>();
+        statements.keySet().stream().filter(id -> codeOf(id) != 0).forEach(rejected::add);
+        return Collections.unmodifiableList(rejected);
+    }
+}

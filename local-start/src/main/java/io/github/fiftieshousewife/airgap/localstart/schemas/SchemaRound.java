@@ -5,29 +5,40 @@ import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.Round;
 import io.github.fiftieshousewife.airgap.localstart.StartResult;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.Builder;
 
 /**
- * After each start, ready or not, infers the schema of each database whose schema the loop infers (see
- * {@link SchemaFiles}) from all the SQL the application has been recorded sending to it since the loop began (see
- * {@link Inference}), and writes it, with a made-up row a table, as the loop's schema file, which H2 standing in for
- * the database makes from the next start on. A schema that changed has the loop start again; one that didn't, or with
- * no table yet, doesn't.
+ * After each start, ready or not, infers the schema of each database whose schema the loop infers (see {@link
+ * SchemaFiles}) from all the SQL the application has been recorded sending to it since the loop began (see {@link
+ * Inference}), and writes it, with a made-up row a table, as the loop's schema file, which H2 standing in for the
+ * database makes from the next start on; and checks every statement recorded against it in H2, columns H2 names as
+ * missing added (see {@link SchemaPasses}), the verdict written for a reviewer (see {@link Verdicts}). A schema that
+ * changed has the loop start again; one that didn't, or with no table yet, doesn't.
  */
 @Builder
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own files, in its folder")
 public final class SchemaRound implements Round {
 
+    private static final int REJECTED_SHOWN = 5;
+
     private final List<ExternalSystem> systems;
     private final SchemaFiles files;
     private final File record;
+    private final StatementChecks checks;
+    private final Verdicts verdicts;
+    private final Map<String, SchemaPasses> passes = new HashMap<>();
 
     /**
      * @param report the start's report
@@ -39,7 +50,7 @@ public final class SchemaRound implements Round {
     }
 
     @Override
-    public List<String> build(final StartResult result) throws IOException {
+    public List<String> build(final StartResult result) throws IOException, InterruptedException {
         final List<String> built = new ArrayList<>();
         for (final ExternalSystem system : record.isFile() ? systems : Collections.<ExternalSystem>emptyList()) {
             final String line = infer(system);
@@ -55,18 +66,36 @@ public final class SchemaRound implements Round {
         return "inferred a database's schema from the SQL the application sent, for a person to review, for:";
     }
 
-    // A line saying what was inferred for the system, or null if nothing new was
-    private String infer(final ExternalSystem system) throws IOException {
-        final String dialect = DialectStandIns.dialectOf(system);
-        final InferredSchema schema = Inference.of(Recorded.read(Collections.singletonList(record.toPath()), dialect));
+    // A line saying what was inferred for the system, and how its check went, or null if nothing new was
+    private String infer(final ExternalSystem system) throws IOException, InterruptedException {
         final File file = files.inferred(system);
-        final String text = SchemaDdl.of(schema, dialect) + SampleRows.of(schema);
-        if (schema.getTables().isEmpty() || file.isFile()
-                && text.equals(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8))) {
-            return null;
+        final SchemaPasses schema = passes.computeIfAbsent(system.getId(),
+                id -> new SchemaPasses(DialectStandIns.dialectOf(system), file, checks));
+        final String before = text(file);
+        final Recorded recorded = Recorded.read(Collections.singletonList(record.toPath()), schema.dialect());
+        final InferredSchema inferred = schema.infer(recorded);
+        if (schema.checked() != null && verdicts != null) {
+            verdicts.add(system.getId(), schema.checked(), recorded);
         }
-        Files.createDirectories(file.getParentFile().toPath());
-        Files.write(file.toPath(), text.getBytes(StandardCharsets.UTF_8));
-        return system.getId() + ": " + SchemaDdl.summary(schema) + ", in " + file;
+        return inferred.getTables().isEmpty() || text(file).equals(before) ? null
+                : system.getId() + ": " + SchemaDdl.summary(inferred) + checked(schema.checked(), recorded) + ", in "
+                        + file;
+    }
+
+    // How many statements compiled in H2, and the first few that didn't, with the code that sent each and H2's reason
+    private static String checked(final Checked checked, final Recorded recorded) {
+        if (checked == null) {
+            return "; not checked in H2";
+        }
+        final List<String> rejected = checked.getRejected();
+        final StringBuilder said = new StringBuilder("; " + (checked.getIds().size() - rejected.size()) + " of "
+                + checked.getIds().size() + " statements compile in H2 (" + Verdicts.FILE + ")");
+        rejected.stream().limit(REJECTED_SHOWN).forEach(id -> said.append("\n    rejected: ")
+                .append(recorded.getStatements().get(id).getCaller()).append(": ").append(checked.messageOf(id)));
+        return said.toString();
+    }
+
+    private static String text(final File file) throws IOException {
+        return file.isFile() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : "";
     }
 }

@@ -2,10 +2,14 @@ package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
+import io.github.fiftieshousewife.airgap.localstart.databases.H2Jars;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLaunch;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckCommand;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
 import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
 import io.github.fiftieshousewife.airgap.localstart.servers.Exchanges;
 import io.github.fiftieshousewife.airgap.localstart.servers.GeneratedAnswers;
@@ -60,17 +64,20 @@ public final class LoopRun {
             return LocalStart.builder().standIns(new StandIns(settings, servers, databases))
                     .maxStarts(settings.getMaxStarts())
                     .report(report).profile(new File(folder, "application-local.properties"))
-                    .rounds(Arrays.asList(schemaRound(schemas), AnswerRound.builder().servers(servers)
+                    .rounds(Arrays.asList(schemaRound(schemas, start), AnswerRound.builder().servers(servers)
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
                     .localPorts(localPorts(servers, databases)).starter(starter(start)).build().run();
         }
     }
 
-    private Round schemaRound(final SchemaFiles schemas) {
+    private Round schemaRound(final SchemaFiles schemas, final List<String> start) {
         final List<ExternalSystem> inferred = new ArrayList<>();
         settings.getSystems().stream().filter(schemas::infers).forEach(inferred::add);
-        return SchemaRound.builder().systems(inferred).files(schemas).record(SchemaRound.recordOf(report)).build();
+        return SchemaRound.builder().systems(inferred).files(schemas).record(SchemaRound.recordOf(report))
+                .checks(StatementChecks.builder().command(CheckCommand.of(start, H2Jars.of(start, libraries)))
+                        .root(root).timeLimitSeconds(settings.getTimeLimitSeconds()).build())
+                .verdicts(new Verdicts(folder)).build();
     }
 
     private LocalPorts localPorts(final StandInServers servers, final DatabaseServers databases) {
