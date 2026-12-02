@@ -1,0 +1,102 @@
+package io.github.fiftieshousewife.airgap.agent.jdbc;
+
+import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.Settings;
+import io.github.fiftieshousewife.airgap.dialects.StatementListener;
+import java.nio.file.Path;
+
+/**
+ * Records the SQL an application sends (see {@link SqlFile}), from the advice on every JDBC connection and statement
+ * and from the stand-ins' listener. Only the outermost statement on a thread is recorded, so a statement through a
+ * pool's wrapper, or the stand-in's rewritten statement in H2 beneath it, is recorded once, as the application sent
+ * it; a class from no driver is passed over, for the driver's beneath it to record. The agent's own work is never
+ * recorded. Written to {@code <report>-sql.jsonl}, in a local start always and in test runs with {@code sql: record}.
+ * Loaded by the bootstrap class loader, like {@link Gate}.
+ */
+public final class SqlRecord {
+
+    private static final int PASSED = 0;
+    private static final int NESTED = 1;
+    private static final int OUTERMOST = 2;
+    private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+    private static final ThreadLocal<String[]> SHAPE = ThreadLocal.withInitial(() -> new String[1]);
+    private static volatile SqlFile file;
+
+    /** Told each statement a stand-in is sent, in the dialect it stands in for. */
+    public static final StatementListener LISTENER = new StatementListener() {
+        @Override
+        public int started(final String dialect, final String sql, final String how) {
+            return SqlRecord.started(dialect, sql, how);
+        }
+
+        @Override
+        public void ended(final int entered, final int errorCode) {
+            SqlRecord.ended(entered, errorCode);
+        }
+    };
+
+    private SqlRecord() {
+    }
+
+    /** @param settings the agent's settings: whether to record, the report beside which, the project's packages */
+    public static void open(final Settings settings) {
+        final Path report = settings.getReport();
+        final Path name = report.getFileName();
+        file = settings.recordsSql() && name != null ? new SqlFile(report.resolveSibling(
+                name.toString().replaceFirst("\\.jsonl$", "") + "-sql.jsonl").toFile(), settings.getRun(),
+                settings.getProject()) : null;
+    }
+
+    /**
+     * A connection or statement is being sent SQL.
+     *
+     * @param sender the connection or statement
+     * @param sql the statement
+     * @param how the method
+     * @return what to give {@link #left}
+     */
+    public static int entering(final Object sender, final String sql, final String how) {
+        return file == null ? PASSED : started(SqlDialects.of(sender.getClass().getName()), sql, how);
+    }
+
+    /**
+     * @param entered what {@link #entering} gave
+     * @param thrown what the method threw, or null
+     */
+    public static void left(final int entered, final Throwable thrown) {
+        ended(entered, thrown == null ? 0 : SqlErrors.codeOf(thrown));
+    }
+
+    static int started(final String dialect, final String sql, final String how) {
+        final SqlFile into = file;
+        if (into == null || dialect == null || sql == null || Gate.isDeciding()) {
+            return PASSED;
+        }
+        if (++DEPTH.get()[0] > 1) {
+            return NESTED;
+        }
+        Gate.decidingStarts();
+        try {
+            SHAPE.get()[0] = into.sent(dialect, sql, how);
+        } finally {
+            Gate.decidingEnds();
+        }
+        return OUTERMOST;
+    }
+
+    static void ended(final int entered, final int errorCode) {
+        if (entered == PASSED) {
+            return;
+        }
+        DEPTH.get()[0]--;
+        final SqlFile into = file;
+        if (entered == OUTERMOST && errorCode != 0 && into != null) {
+            Gate.decidingStarts();
+            try {
+                into.rejected(SHAPE.get()[0], errorCode);
+            } finally {
+                Gate.decidingEnds();
+            }
+        }
+    }
+}

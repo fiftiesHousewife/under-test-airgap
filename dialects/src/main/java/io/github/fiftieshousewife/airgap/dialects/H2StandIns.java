@@ -19,6 +19,7 @@ public final class H2StandIns {
     private final ClassLoader loader;
     private final Dialect dialect;
     private Outcomes outcomes = Outcomes.NONE;
+    private StatementListener listener = StatementListener.NONE;
 
     /**
      * @param loader the application's class loader, which has H2 (and jOOQ, if translating)
@@ -39,6 +40,15 @@ public final class H2StandIns {
     }
 
     /**
+     * @param told told each statement as the application sent it, on every connection made after
+     * @return these stand-ins, telling it
+     */
+    public H2StandIns listeningTo(final StatementListener told) {
+        this.listener = told;
+        return this;
+    }
+
+    /**
      * @param database the database the application's URL asked for
      * @param info the user, password and other properties the application gave
      * @return the stand-in connection
@@ -53,7 +63,7 @@ public final class H2StandIns {
         final Object translated = dialect.getTranslating() == null ? connection
                 : Translating.from(dialect.getTranslating(), connection, loader);
         return new StandInConnection(loader, dialect, new Statements(dialect, connection).recordingTo(outcomes))
-                .of(translated);
+                .listeningTo(listener).of(translated);
     }
 
     private static void packOnce(final String url, final Object connection, final Dialect dialect) throws Exception {

@@ -18,8 +18,9 @@ import java.util.function.BiConsumer;
  * reason it's allowed; the project's own {@code packages}, so the report names the project's line that made each call
  * however the agent is started; the folders outside the project its tests may write in ({@code write_folders}), each
  * with its reason; and whether writes elsewhere ({@code file_writes}) and native libraries ({@code native_libraries})
- * are refused or only reported, as they are by default; and {@code production_profiles}, the Spring profiles that
- * fail start-up.
+ * are refused or only reported, as they are by default; {@code production_profiles}, the Spring profiles that fail
+ * start-up; and {@code sql}, whether test runs record the SQL the application sends ({@code record}; {@code off} by
+ * default, since a local start always records it).
  */
 public final class SettingsFile {
 
@@ -38,7 +39,7 @@ public final class SettingsFile {
     private final List<String> writeFolders = new ArrayList<>();
     private final List<String> packages = new ArrayList<>();
     private List<String> productionProfiles = DEFAULT_PRODUCTION_PROFILES;
-    private final Set<String> refused = new HashSet<>();
+    private final Set<String> switchedOn = new HashSet<>();
 
     private SettingsFile() {
     }
@@ -49,15 +50,14 @@ public final class SettingsFile {
         keys.put("allow", SettingsFile::setAllow);
         keys.put("packages", SettingsFile::setPackages);
         keys.put("production_profiles", SettingsFile::setProductionProfiles);
-        keys.put("file_writes", (file, value) -> file.setRefused("file_writes", value));
-        keys.put("native_libraries", (file, value) -> file.setRefused("native_libraries", value));
+        keys.put("file_writes", (file, value) -> file.setOn("file_writes", value, "refuse"));
+        keys.put("native_libraries", (file, value) -> file.setOn("native_libraries", value, "refuse"));
+        keys.put("sql", (file, value) -> file.setOn("sql", value, "record"));
         keys.put("write_folders", SettingsFile::setWriteFolders);
         return Collections.unmodifiableMap(keys);
     }
 
     /**
-     * Reads and checks a settings file's text.
-     *
      * @param text the file's text
      * @return its settings
      * @throws IllegalArgumentException saying what is wrong, and on which line where the YAML itself is wrong
@@ -108,9 +108,10 @@ public final class SettingsFile {
         }
     }
 
-    private void setRefused(final String key, final Object value) {
-        if ("refuse".equals(SettingsEntries.oneOf(key, value, "report", "refuse"))) {
-            refused.add(key);
+    // A key with two values: the default, and the one that turns it on (refuse, for file_writes; record, for sql)
+    private void setOn(final String key, final Object value, final String on) {
+        if (on.equals(SettingsEntries.oneOf(key, value, "sql".equals(key) ? "off" : "report", on))) {
+            switchedOn.add(key);
         }
     }
 
@@ -135,11 +136,11 @@ public final class SettingsFile {
     }
 
     /**
-     * @param key {@code file_writes} or {@code native_libraries}
-     * @return true if the file sets it to {@code refuse}; both are {@code report} by default
+     * @param key {@code file_writes}, {@code native_libraries} or {@code sql}
+     * @return true if the file sets it to {@code refuse}, or {@code sql} to {@code record}; none is by default
      */
-    public boolean refuses(final String key) {
-        return refused.contains(key);
+    public boolean isOn(final String key) {
+        return switchedOn.contains(key);
     }
 
     /** @return the Spring profiles that mean production: those the file names, or prod, production and live */

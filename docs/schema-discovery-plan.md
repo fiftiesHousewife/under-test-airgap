@@ -137,7 +137,8 @@ What still varies: dynamic *identifiers*, such as per-tenant or per-month tables
 
 ### `sql.jsonl` format
 
-It sits beside `calls.jsonl` in the report folder (`build/airgap/...`), never committed. Its schema is **`schema/airgap-sql.schema.json`**, and every line carries `"line"` as the discriminator:
+It sits beside `calls.jsonl` in the report folder (`build/airgap/...`), never committed. (Built as
+`<report>-sql.jsonl`, so `calls-sql.jsonl`, as the summary is named after its report.) Its schema is **`schema/airgap-sql.schema.json`**, and every line carries `"line"` as the discriminator:
 
 ```json
 {"line":"statement","id":"3f9a…","sql":"SELECT o.id, o.status FROM orders o WHERE o.id = ? AND o.status = ?","dialect":"postgresql","how":"prepare","placeholders":["param","string"],"via":"spring-jdbc","caller":"com.acme.OrderDao.find(OrderDao.java:42)","generated_keys":["id"],"run":"local-start","system":"orders-db"}

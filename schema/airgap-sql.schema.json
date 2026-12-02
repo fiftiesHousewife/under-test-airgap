@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-sql.schema.json",
+  "title": "One line of the SQL an application sends, as the airgap agent records it (<report>-sql.jsonl)",
+  "description": "Written beside the report, in a start by the local-start loop always, and in test runs with sql: record in testing/airgap.yaml. Each line is one JSON object: a distinct statement's shape, a kind of statement dropped, an error a statement was rejected with, or the limit reached. No value written in a statement or bound to one is ever recorded. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["line"],
+  "oneOf": [
+    {
+      "properties": {"line": {"const": "statement"}},
+      "required": ["line", "id", "sql", "dialect", "how", "placeholders", "via", "caller", "run"]
+    },
+    {
+      "properties": {"line": {"const": "dropped"}},
+      "required": ["line", "why", "dialect", "via", "caller"]
+    },
+    {
+      "properties": {"line": {"const": "rejected"}},
+      "required": ["line", "id", "code"]
+    },
+    {
+      "properties": {"line": {"const": "limit"}},
+      "required": ["line", "shapes"]
+    }
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "line": {
+      "enum": ["statement", "dropped", "rejected", "limit"],
+      "description": "What the line records."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$",
+      "description": "The statement's shape's id: the first 16 hex digits of the SHA-256 of its text."
+    },
+    "sql": {
+      "type": "string",
+      "description": "The statement's shape: every string, number and typed literal a ?, comments dropped, lists of values one long, spaces one way."
+    },
+    "dialect": {
+      "type": "string",
+      "description": "The dialect of the connection it was sent on, from its driver: postgresql, h2, oracle, mysql, sqlserver and the like. Under the local-start loop, the dialect a stand-in stands in for."
+    },
+    "how": {
+      "type": "string",
+      "description": "The JDBC method it was sent by: prepareStatement, prepareCall, nativeSQL, execute, executeQuery, executeUpdate, executeLargeUpdate or addBatch."
+    },
+    "placeholders": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^(param|string|number|typed:[a-z]+)$"},
+      "description": "The kind of each ? in order: param for one the application wrote, string, number, or typed:<type> for a typed literal such as INTERVAL '1 day'."
+    },
+    "via": {
+      "type": "string",
+      "description": "The library nearest the driver it went through: hibernate, eclipselink, spring-jdbc, spring-batch, mybatis, jooq, liquibase, flyway, quartz, or jdbc for none."
+    },
+    "caller": {
+      "type": "string",
+      "description": "The project's code that sent it, as class.method(File.java:line), or (unknown)."
+    },
+    "run": {
+      "type": "string",
+      "description": "The kind of JVM, as in the report: test, application, build or local-start."
+    },
+    "why": {
+      "enum": ["unlexable", "credentials", "too-long", "no-lexer"],
+      "description": "Why a statement was dropped, nothing of it kept: it couldn't be read to its end, it may hold a credential, it was over 64 KiB, or its dialect has no lexer yet."
+    },
+    "code": {
+      "type": "integer",
+      "description": "The error the database rejected the statement with."
+    },
+    "shapes": {
+      "type": "integer",
+      "description": "The number of shapes written before recording stopped."
+    }
+  }
+}

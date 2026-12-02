@@ -21,10 +21,13 @@ public final class Literals {
 
     /**
      * @param sql a statement as the application sent it
-     * @param rules how its dialect writes literals
+     * @param rules how its dialect writes literals, or null for a dialect with none, whose statements are dropped
      * @return its shape, or why it was dropped
      */
     public static Shape shape(final String sql, final LexerRules rules) {
+        if (rules == null) {
+            return Shape.dropped("no-lexer");
+        }
         if (sql.length() > LONGEST) {
             return Shape.dropped("too-long");
         }

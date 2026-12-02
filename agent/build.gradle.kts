@@ -41,10 +41,12 @@ dependencies {
 val reportSchema = rootProject.layout.projectDirectory.file("schema/airgap-report.schema.json")
 val summarySchema = rootProject.layout.projectDirectory.file("schema/airgap-summary.schema.json")
 val settingsSchema = rootProject.layout.projectDirectory.file("schema/airgap-settings.schema.json")
+val sqlSchema = rootProject.layout.projectDirectory.file("schema/airgap-sql.schema.json")
 tasks.test {
     systemProperty("airgap.schema", reportSchema.asFile.absolutePath)
     systemProperty("airgap.summarySchema", summarySchema.asFile.absolutePath)
     systemProperty("airgap.settingsSchema", settingsSchema.asFile.absolutePath)
+    systemProperty("airgap.sqlSchema", sqlSchema.asFile.absolutePath)
     filter {
         excludeTestsMatching("*AgentTestReportsMatchSchemaTest")
         excludeTestsMatching("*OsTraceMatchesReportsTest")
@@ -122,6 +124,7 @@ dependencies {
     "agentTestImplementation"(libs.okhttp)
     "agentTestImplementation"(libs.netty.transport)
     "agentTestRuntimeOnly"(libs.postgresql)
+    "agentTestRuntimeOnly"(libs.h2)
     "agentTestRuntimeOnly"(libs.mysql.connector)
     // Mockito's inline mock maker, the other agent most tests carry, in the same JVM. Its Byte Buddy is the current
     // one, as a project's own build would resolve it, so it reads every supported JDK's classes.
@@ -360,6 +363,7 @@ val attachedOnly = listOf(
     "**/agent/network/SctpGate*", "**/agent/HandOver*", "**/agent/files/FileGate*", "**/agent/ApplicationHooks*",
     "**/agent/network/NetworkGate*", "**/agent/files/SecureStreamGate*", "**/agent/probes/**",
     "**/agent/SpringGate*", "**/agent/spring/**", "**/agent/tibco/RendezvousGate*", "**/agent/jdbc/JdbcRedirects*",
+    "**/agent/jdbc/SqlRecord*",
 )
 listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { task ->
     task.configure {
@@ -374,15 +378,15 @@ tasks.named<JavaExec>("pitest") {
         "AirgapAgent*", "AgentStart*", "Hooks*", "SelfCheck*", "advice.*", "*.advice.*", "Gate*",
         "system.NativeGate*", "network.SctpGate*", "HandOver*", "files.FileGate*", "ApplicationHooks*", "SpringGate*",
         "spring.*", "network.NetworkGate*", "files.SecureStreamGate*", "probes.*", "tibco.RendezvousGate*",
-        "jdbc.JdbcRedirects*",
+        "jdbc.JdbcRedirects*", "jdbc.SqlRecord*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
-    val schemas = listOf(reportSchema, summarySchema, settingsSchema).map { it.asFile.absolutePath }
+    val schemas = listOf(reportSchema, summarySchema, settingsSchema, sqlSchema).map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(
             "--excludedClasses", excludedClasses,
             "--excludedTestClasses", "*AgentTestReportsMatchSchemaTest,*OsTraceMatchesReportsTest",
             "--jvmArgs", "-Dairgap.schema=${schemas[0]},-Dairgap.summarySchema=${schemas[1]}," +
-                "-Dairgap.settingsSchema=${schemas[2]}",
+                "-Dairgap.settingsSchema=${schemas[2]},-Dairgap.sqlSchema=${schemas[3]}",
         )
     })
 }

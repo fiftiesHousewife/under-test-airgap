@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.files.ReadGate;
 import io.github.fiftieshousewife.airgap.agent.jdbc.JdbcRedirects;
+import io.github.fiftieshousewife.airgap.agent.jdbc.SqlRecord;
 import io.github.fiftieshousewife.airgap.agent.spring.ParsedAnswers;
 import java.io.UnsupportedEncodingException;
 import java.lang.instrument.Instrumentation;
@@ -35,6 +36,7 @@ public final class AgentStart {
         ReadGate.open(settings);
         ParsedAnswers.open(settings.getReport(), settings.getRun());
         JdbcRedirects.open(settings.getReport(), settings.getRun(), settings.getProjectFolders().get(0));
+        SqlRecord.open(settings);
         Gate.open(new Decider(settings, report));
         SelfCheck.run(Hooks.install(instrumentation, settings.getWithoutHooks()), settings.getWithoutHooks());
     }

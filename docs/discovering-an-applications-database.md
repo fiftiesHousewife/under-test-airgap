@@ -25,6 +25,46 @@ The third case is common in old applications. The schema was created by hand, or
 and lives only in the databases the application reaches. Nobody on the team may know all of it. The question is how
 to find out, from the application alone, enough of the schema for it to start and run locally.
 
+## Conformance levels
+
+A stand-in is an approximation of the database it stands in for, so how close it comes is measured, not assumed. Like
+ODBC's conformance levels and a JDBC driver's compatibility kit, each dialect's stand-in is held to levels, each
+checked by the build:
+
+| Level | The stand-in | Checked by |
+|---|---|---|
+| 1. Migrations run | Runs every migration of a known corpus, through the dialect's rules, and records what each rule did to each statement | Replaying the corpus into the stand-in, against an approved ledger of each change and each rule that fired |
+| 2. Statements compile | Accepts every statement the application is known to send | Preparing each recorded statement on the stand-in (decision 0033's check) |
+| 3. Schemas match | Is left with the schema and seeded rows the real database is left with | Comparing the stand-in's catalog and rows with a recording made once from the real database, against an approved list of differences |
+| 4. Behaviours match | Answers the application's behaviours as the real database does | Running the behaviour suite on both (to be built) |
+
+Each level's approved file is the stand-in's conformance report for that corpus: what differs, stated, and held. A
+rule that fixes a difference shows as lines gone from it; a rule that breaks something shows as lines added. Only
+recording a schema needs the real database; every other check runs on Java alone.
+
+## Where Postgres stands
+
+Postgres is the first dialect. H2 stands in for it, flipped to its dialect: the connection names itself Postgres, so
+tools write Postgres's SQL; a pack adds the functions and views H2 lacks; rewrites cover what H2 writes differently;
+statements that can change nothing in a new database are skipped; and each constraint H2 names itself gets the name
+Postgres would give it.
+
+| Corpus | Level 1 | Level 3 |
+|---|---|---|
+| Apache Fineract's tenant changelogs, about 2,400 Liquibase changesets | All run: 2,135 executed, 36 marked ran by their own preconditions; about 165 statements changed or skipped by rules | 70 lines of difference from a real Postgres 17, each approved and explained |
+| Quartz's Postgres schema | Runs with no rule | No difference |
+| Spring Batch's Postgres schema | Runs with no rule | No difference |
+
+Fineract's remaining differences, in kind: indexes H2 makes for every foreign key, so changesets that create an index
+"if none exists on these columns" are marked ran (harmless); four preconditions that look for sequences behind
+identity columns; Postgres's large-object `oid` columns made integers, and `TIME` keeping whole seconds (both change
+what can be stored); one name over 63 characters, which Postgres cuts; and H2's catalog showing an old column name
+after a rename. Three applications start and stay ready on the stand-in with nothing refused: Fineract, Spring
+Petclinic and JHipster's sample, moved to Postgres.
+
+Level 2 waits on recording SQL, now built: the agent records each distinct statement an application sends, its values
+removed, under the local-start loop and in test runs that ask for it.
+
 ## What has to be found
 
 For each database the application reaches:
@@ -218,6 +258,11 @@ takes a team from that to a Liquibase or Flyway project with its tests run on th
 and stop relying on stand-ins for its database.
 
 ## Open questions
+
+* Whether H2 is the best engine to stand in with. DuckDB parses with Postgres's own grammar but carries native code;
+  HSQLDB has modes for several databases; Derby has none; real Postgres compiled to WebAssembly and run in a pure-Java
+  runtime would close the gaps at their root, if it can be made to work. The conformance checks run on any engine, so
+  each can be measured on the same corpora.
 
 * How much of a real application's schema a start and its tests reach, which only trials will show.
 * Whether the loop's stand-ins may serve the application's test runs, which would let tests record statements they

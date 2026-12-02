@@ -14,19 +14,14 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
- * The agent's settings, from the text after {@code =} on its command line, {@code key=value} pairs separated by
- * {@code ;}, and from the project's settings file. Unknown keys stop the JVM at start, so a mistyped setting is never
- * ignored. The keys: {@code settings}, the project's settings file ({@link SettingsFile}), by default
- * {@code testing/airgap.yaml} in the folder the JVM starts in or the nearest folder above it, up to the root, whose
- * {@code mode} counts unless the command line gives one, and to whose stand-ins the command line's {@code allow} adds
- * (one named but missing, or wrong, stops the JVM); {@code mode} (see {@link Mode}, {@code refuse} by default);
- * {@code report}, where to write the report, {@code build/airgap/calls.jsonl} by default; {@code allow},
- * comma-separated stand-ins (see {@link Allowlist}); {@code run}, {@code test} (the default),
- * {@code application}, {@code build} or {@code local-start} (a start by the local-start loop, for which the
- * baseline doesn't count); {@code project}, package prefixes of the project's own code, adding to the file's
- * {@code packages}; {@code root}, the build's root folder, inside which writes go ahead unreported, as they do in
- * the temporary folder, the report's folder and the file's {@code write_folders} (relative to the root, or to the
- * home folder with {@code ~/}); {@code withoutHooks}, hooks not to install, only for testing the self-check.
+ * The agent's settings: {@code key=value} pairs after {@code =} on its command line, separated by {@code ;}, and the
+ * project's settings file; an unknown key stops the JVM. {@code settings}: the file ({@link SettingsFile}), by default
+ * the nearest {@code testing/airgap.yaml} at or above the starting folder; one named but missing, or wrong, stops the
+ * JVM. {@code mode} ({@link Mode}): the file's unless given here; {@code refuse} by default. {@code report}:
+ * {@code build/airgap/calls.jsonl} by default. {@code allow}: stand-ins ({@link Allowlist}), added to the file's.
+ * {@code run}: {@code test} (the default), {@code application}, {@code build} or {@code local-start} (the local-start
+ * loop's starts, where the baseline doesn't count). {@code project}: the project's package prefixes, added to the
+ * file's. {@code root}: the build's root, where writes go unreported. {@code withoutHooks}: to test the self-check.
  */
 public final class Settings {
 
@@ -129,8 +124,8 @@ public final class Settings {
 
     /** @return whether a kind is refused: file writes and native libraries only if the file says so, others always */
     public boolean refuses(final Kind kind) {
-        return kind == Kind.FILE_WRITE ? file.refuses("file_writes")
-                : kind != Kind.NATIVE_LIBRARY || file.refuses("native_libraries");
+        return kind == Kind.FILE_WRITE ? file.isOn("file_writes")
+                : kind != Kind.NATIVE_LIBRARY || file.isOn("native_libraries");
     }
 
     /** @return the folders writes go ahead in unreported, absolute (see {@code root} and {@code write_folders}) */
@@ -141,6 +136,11 @@ public final class Settings {
     /** @return the Spring profiles that mean production: a context started with one active fails to start */
     public List<String> getProductionProfiles() {
         return Collections.unmodifiableList(productionProfiles);
+    }
+
+    /** @return whether to record the SQL the application sends: always in a local start, else if the file says */
+    public boolean recordsSql() {
+        return "local-start".equals(run) || file.isOn("sql");
     }
 
     /** @return the hooks to leave out, by name; empty except when testing the self-check */

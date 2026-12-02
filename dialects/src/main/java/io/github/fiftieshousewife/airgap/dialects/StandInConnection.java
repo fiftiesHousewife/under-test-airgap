@@ -9,7 +9,8 @@ import java.util.Arrays;
 // dialect gives one, so tools that write SQL for the database they find write that database's; and every statement,
 // given to the connection or to a statement it made, passes through Statements first, a skipped one doing nothing,
 // one H2 rejects tried once more as the rules for that error rewrite it, and one H2 ran told to the rules; a statement
-// skipped as it is prepared is one that does nothing when run. Built with the JDBC interfaces of the application's
+// skipped as it is prepared is one that does nothing when run. Each statement is told to a StatementListener as it was
+// sent. Built with the JDBC interfaces of the application's
 // class loader.
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "What a JDBC method throws is thrown as it is, whatever it is, as the proxy's caller expects")
@@ -20,17 +21,25 @@ final class StandInConnection {
     private final ClassLoader loader;
     private final Dialect dialect;
     private final Statements statements;
+    private ListenedCall listened;
 
     StandInConnection(final ClassLoader loader, final Dialect dialect, final Statements statements) {
         this.loader = loader;
         this.dialect = dialect;
         this.statements = statements;
+        this.listened = new ListenedCall(StatementListener.NONE, dialect.getName());
+    }
+
+    StandInConnection listeningTo(final StatementListener listener) {
+        this.listened = new ListenedCall(listener, dialect.getName());
+        return this;
     }
 
     Object of(final Object connection) throws ClassNotFoundException {
         final Class<?> type = Class.forName("java.sql.Connection", false, loader);
         return Proxy.newProxyInstance(loader, new Class<?>[] {type},
-                (proxy, method, arguments) -> answer(connection, method, arguments));
+                (proxy, method, arguments) -> listened.call(method, arguments,
+                        () -> answer(connection, method, arguments)));
     }
 
     private Object answer(final Object connection, final Method method, final Object[] arguments) throws Exception {
@@ -55,7 +64,8 @@ final class StandInConnection {
 
     private Object statement(final Object statement, final Class<?> type) {
         return Proxy.newProxyInstance(loader, new Class<?>[] {type},
-                (proxy, method, arguments) -> run(statement, method, arguments));
+                (proxy, method, arguments) -> listened.call(method, arguments,
+                        () -> run(statement, method, arguments)));
     }
 
     // A statement's call, its SQL through the rules; once H2 has run SQL, the rules are told it ran
@@ -66,7 +76,7 @@ final class StandInConnection {
         }
         final Object answer = retried(method, statement, given);
         if (method.getName().startsWith("execute")) {
-            statements.ran(sqlOf(given));
+            statements.ran(ListenedCall.sqlOf(given));
         }
         return answer;
     }
@@ -78,7 +88,7 @@ final class StandInConnection {
 
     // The arguments with a method's SQL, its first argument, rewritten; SKIP if the SQL is skipped
     private Object[] rewritten(final Method method, final Object[] arguments) throws Exception {
-        final String sql = takesSql(method.getName()) ? sqlOf(arguments) : null;
+        final String sql = ListenedCall.takesSql(method.getName()) ? ListenedCall.sqlOf(arguments) : null;
         if (sql == null) {
             return arguments;
         }
@@ -86,22 +96,11 @@ final class StandInConnection {
         return applied == null ? SKIP : with(arguments, applied);
     }
 
-    private static boolean takesSql(final String name) {
-        return name.startsWith("execute") || name.startsWith("prepare") || "addBatch".equals(name)
-                || "nativeSQL".equals(name);
-    }
-
-    // The SQL a call was given, its first argument; null if it was given none
-    private static String sqlOf(final Object[] arguments) {
-        return arguments != null && arguments.length > 0 && arguments[0] instanceof String ? (String) arguments[0]
-                : null;
-    }
-
     private Object retried(final Method method, final Object on, final Object[] arguments) throws Exception {
         try {
             return Calls.called(method, on, arguments);
         } catch (Exception rejected) {
-            final String sql = sqlOf(arguments);
+            final String sql = ListenedCall.sqlOf(arguments);
             if (sql != null && statements.isNoOpAfterAll(sql)) {
                 return makesStatements(method) ? doingNothing(method.getReturnType()) : nothing(method);
             }

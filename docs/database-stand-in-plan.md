@@ -46,6 +46,10 @@ changed to make it run. A statement no rewrite touches passes through unchanged.
 
 The ladder replaces 0033's single choice, so it needs a record of its own, replacing 0033, before it is built.
 
+Which engine fills each rung is measured, not assumed: [decision 0036](decisions/0036-the-engine-that-stands-in-for-a-database-is-chosen-by-measuring-each-on-the-same-corpora-h2-until-another-measures-better.md)
+proposes measuring HSQLDB, DuckDB and a WebAssembly build of Postgres on the same corpora and conformance levels as
+H2, which stands in meanwhile.
+
 ## Built so far
 
 * Rung 1, as [decision 0034](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md)

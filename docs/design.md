@@ -309,7 +309,8 @@ or text over several lines, stops the run with the line it's on, rather than bei
 checks the file by the schema's rules itself, and its tests hold those checks to agree with the schema, file by file.
 A file that's named but missing, isn't YAML it can read, or breaks the schema's rules stops the JVM at start, saying
 what's wrong. `production_profiles` names the Spring profiles that fail start-up (see
-[Spring applications](#spring-applications)).
+[Spring applications](#spring-applications)). `sql: record` has test runs record the SQL the application sends (see
+[The SQL an application sends](#the-sql-an-application-sends)); a start by the local-start loop always does.
 
 `packages` lists the project's own package prefixes, so the report names the project's line that made each call
 however the agent is started; the run's `project` setting, and the Gradle plugin's `packages`, add to them. Without
@@ -360,6 +361,24 @@ a summary that can't be written is removed too, since a wrong summary is worse t
 Some libraries, sqlite-jdbc and Netty among them, unpack their native code to a new file each run, named with a random
 id. In the summary, each such id in a native library's file name (a UUID, or eight or more digits) becomes `*`, so one
 library is one target, and its name is the `native:` entry that would allow it. The report keeps each file's path.
+
+### The SQL an application sends
+
+Beside the report, `calls-sql.jsonl` (`<name>-sql.jsonl`, [schema](../schema/airgap-sql.schema.json)) records each
+distinct SQL statement the application sends: in a start by the local-start loop always, and in a test run when
+`testing/airgap.yaml` says `sql: record`. It is what the database stand-ins are checked against, and what a schema is
+inferred from where none is kept ([the design](discovering-an-applications-database.md)).
+
+A hook on every JDBC connection's and statement's methods that are sent SQL, and the stand-ins' own listener, see
+each statement. Only the outermost on a thread is recorded, so one sent through a connection pool's wrapper, or the
+stand-in's rewritten statement in H2 beneath it, is recorded once, as the application sent it. Each is recorded as its
+**shape**: every string, number and typed literal a `?`, comments dropped, lists of values made one long, by a lexer
+for its dialect. A statement it can't read to its end, one over 64 KiB, and one that may hold a credential without
+quotes marking it (`IDENTIFIED BY`) are dropped, and only why is kept. Values bound to statements are never read. Each
+shape is written once, with the library it went through and the project's code that sent it; a statement the
+database rejected adds a line with the error. After 20,000 shapes, recording stops and a line says so. A statement
+seen before is known from its text at once, with no lexing and no stack, so recording costs little once an
+application has sent its statements once.
 
 ## Knowing which test made a call
 

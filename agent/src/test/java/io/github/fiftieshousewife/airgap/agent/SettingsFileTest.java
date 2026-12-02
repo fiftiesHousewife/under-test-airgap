@@ -54,13 +54,21 @@ class SettingsFileTest {
 
         assertAll(
                 () -> assertThat(file.getWriteFolders()).containsExactly("~/.m2/repository", "/srv/exports"),
-                () -> assertThat(file.refuses("file_writes")).isTrue(),
-                () -> assertThat(SettingsFile.read("file_writes: report\n").refuses("file_writes")).isFalse(),
-                () -> assertThat(SettingsFile.read("").refuses("file_writes")).as("reported by default").isFalse(),
-                () -> assertThat(SettingsFile.read("native_libraries: refuse\n").refuses("native_libraries")).isTrue(),
-                () -> assertThat(SettingsFile.read("").refuses("native_libraries")).as("reported by default")
+                () -> assertThat(file.isOn("file_writes")).isTrue(),
+                () -> assertThat(SettingsFile.read("file_writes: report\n").isOn("file_writes")).isFalse(),
+                () -> assertThat(SettingsFile.read("").isOn("file_writes")).as("reported by default").isFalse(),
+                () -> assertThat(SettingsFile.read("native_libraries: refuse\n").isOn("native_libraries")).isTrue(),
+                () -> assertThat(SettingsFile.read("").isOn("native_libraries")).as("reported by default")
                         .isFalse(),
                 () -> assertThat(SettingsFile.read("").getWriteFolders()).isEmpty());
+    }
+
+    @Test
+    void recordsSqlOnlyIfTheFileSaysSo() {
+        assertAll(
+                () -> assertThat(SettingsFile.read("sql: record\n").isOn("sql")).isTrue(),
+                () -> assertThat(SettingsFile.read("sql: off\n").isOn("sql")).isFalse(),
+                () -> assertThat(SettingsFile.read("").isOn("sql")).as("off by default").isFalse());
     }
 
     // Each file, and the problem the agent finds in it, or null for none

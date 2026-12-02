@@ -1,0 +1,41 @@
+package example.airgap;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+// A program that sends SQL to an H2 database of its own, as an application with an embedded database does: a table
+// made, rows inserted with their values written in and bound, a query, a batch, and a statement H2 rejects.
+public final class SqlStatements {
+
+    private SqlStatements() {
+    }
+
+    public static void main(final String... arguments) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:recorded");
+                Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE orders (id BIGINT PRIMARY KEY, status VARCHAR(10), note VARCHAR(50))");
+            statement.executeUpdate("INSERT INTO orders VALUES (1, 'open', 'card 4111 1111 1111 1111')");
+            statement.executeUpdate("INSERT INTO orders VALUES (2, 'shipped', 'a secret note')");
+            try (PreparedStatement insert = connection.prepareStatement("INSERT INTO orders VALUES (?, ?, ?)")) {
+                insert.setLong(1, 3);
+                insert.setString(2, "open");
+                insert.setString(3, "bound, never recorded");
+                insert.executeUpdate();
+            }
+            statement.addBatch("UPDATE orders SET status = 'closed' WHERE id = 1");
+            statement.executeBatch();
+            statement.executeQuery("SELECT id FROM orders WHERE status IN ('open', 'closed')").close();
+            try (ResultSet invoices = statement.executeQuery("SELECT total FROM invoices")) {
+                if (invoices.next()) {
+                    throw new IllegalStateException("H2 has no invoices table, so this query is rejected");
+                }
+            } catch (SQLException rejected) {
+                rejected.getClass();
+            }
+        }
+    }
+}
