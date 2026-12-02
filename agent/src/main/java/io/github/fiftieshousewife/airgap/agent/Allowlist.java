@@ -13,8 +13,9 @@ import java.util.Map;
  * file name or full path), {@code native:name} for a native library (see {@link LibraryNames}),
  * {@code tibrv:service} for a TIBCO Rendezvous service, or {@code unix:path} for a Unix socket, such as
  * {@code unix:docker.sock} (its file name or full path), or {@code file:path} for a file read that a fresh checkout
- * wouldn't have (its file name or full path); all but hosts exactly, or with {@code *} wildcards. Names
- * are compared without regard to case. The machine itself is always allowed, and isn't listed here.
+ * wouldn't have (its file name or full path); each exactly, or with {@code *} wildcards (for hosts, see
+ * {@link HostEntries}). Names are compared without regard to case. The machine itself is always allowed, and isn't
+ * listed here.
  * Nothing allows a test to end the JVM. File writes are allowed by folder, in the settings file's
  * {@code write_folders}, not here.
  */
@@ -33,11 +34,16 @@ public final class Allowlist {
      * An allowlist.
      *
      * @param entries its entries, as the settings or a test give them
+     * @throws IllegalArgumentException for a host entry whose {@code *} would match nearly any host
      */
     public Allowlist(final List<String> entries) {
         final List<String> lower = new ArrayList<>();
         for (final String entry : entries) {
-            lower.add(Ascii.lowerCase(entry.trim()));
+            final String each = Ascii.lowerCase(entry.trim());
+            if (isHostEntry(each)) {
+                HostEntries.check(each);
+            }
+            lower.add(each);
         }
         this.entries = Collections.unmodifiableList(lower);
     }
@@ -110,16 +116,8 @@ public final class Allowlist {
         return LibraryNames.wildcardMatch(allowed, fileName(path)) || LibraryNames.wildcardMatch(allowed, path);
     }
 
-    // An entry with one colon names a host and port; with none, or with several (an IPv6 address), only a host.
     private static boolean isHost(final String entry, final String host, final int port) {
-        if (!isHostEntry(entry)) {
-            return false;
-        }
-        final int colon = entry.lastIndexOf(':');
-        if (colon < 0 || entry.indexOf(':') != colon) {
-            return entry.equals(host);
-        }
-        return entry.substring(0, colon).equals(host) && portMatches(entry.substring(colon + 1), port);
+        return isHostEntry(entry) && HostEntries.matches(entry, host, port);
     }
 
     private static boolean isHostEntry(final String entry) {
@@ -129,11 +127,6 @@ public final class Allowlist {
             }
         }
         return true;
-    }
-
-    // A call with no port, such as a lookup, matches any port.
-    private static boolean portMatches(final String allowed, final int port) {
-        return port < 0 || allowed.equals(String.valueOf(port));
     }
 
     /** @return the entries, in lower case */

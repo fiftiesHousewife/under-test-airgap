@@ -284,9 +284,16 @@ What may go ahead, from four places:
 
 An entry is a host, a host and port, `process:` and a program's file name or full path, `native:` and a library's
 name, `tibrv:` and a Rendezvous service, `unix:` and a Unix socket's file name or full path, or `file:` and a file's
-name or full path, to read; all but hosts exactly, or with `*` wildcards. Programs unpacked to a new, randomly named folder each
-run, as embedded-redis's are, are listed once in the summary, with `*` for the random part. An allowed call is
-still reported, so the report always shows everything the code touched.
+name or full path, to read; each exactly, or with `*` wildcards. A host takes `*` only at its start, before at least
+two names: `*.stand-ins.example.com` matches every name below that domain, but not the domain itself; `*` alone, or
+`*.com`, would match nearly anything, and stops the JVM. Programs unpacked to a new, randomly named folder each run,
+as embedded-redis's are, are listed once in the summary, with `*` for the random part. An allowed call is still
+reported, so the report always shows everything the code touched.
+
+The settings file's `never` list names what must never be reached, in the same forms (`*.prod.example.com`,
+`ledger.example.com:5432`, `process:kubectl`): a call to one is refused in every mode, `report` and `log` included,
+whatever the settings, a test's allowance or the baseline allow, and reported as refused. It is a safety net for the
+systems that matter most: production can stay unreachable even in a run whose mode lets everything else through.
 
 Some libraries unpack a native library of their own to a temporary file and load it: SQLite's JDBC driver, Conscrypt
 (which WireMock's web server uses for TLS) and Netty's native transports and DNS resolver. Refused, some fail

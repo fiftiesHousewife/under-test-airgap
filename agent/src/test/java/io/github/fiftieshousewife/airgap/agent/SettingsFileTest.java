@@ -64,6 +64,14 @@ class SettingsFileTest {
     }
 
     @Test
+    void readsTheTargetsNeverToBeReached() {
+        assertAll(
+                () -> assertThat(SettingsFile.read("never: [\"*.prod.example.invalid\", process:kubectl]\n").getNever())
+                        .containsExactly("*.prod.example.invalid", "process:kubectl"),
+                () -> assertThat(SettingsFile.read("").getNever()).isEmpty());
+    }
+
+    @Test
     void recordsSqlOnlyIfTheFileSaysSo() {
         assertAll(
                 () -> assertThat(SettingsFile.read("sql: record\n").isOn("sql")).isTrue(),

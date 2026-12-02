@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * Decides each risky call: allowed (by the machine, the settings, the test or the project's baseline), refused, or
- * (in {@link Mode#REPORT} and {@link Mode#LOG}) let through and reported; and records it. Calls inside this JVM are
+ * (in {@link Mode#REPORT} and {@link Mode#LOG}) let through and reported, unless the settings' {@code never} list
+ * names it (see {@link Permissions}); and records it. Calls inside this JVM are
  * recorded only in {@link Mode#LOG}, which records each in detail; connections to another program on the machine are
  * allowed and recorded, except the build tool's own. File writes and native libraries are refused only when the
  * settings file says so.
@@ -17,7 +18,7 @@ public final class Decider {
     private final Report report;
     private final ProjectFolders folders;
     private final CallLines lines;
-    private final Baseline baseline;
+    private final Permissions permissions;
 
     /**
      * A decider whose detailed lines carry the time from the system clock.
@@ -41,7 +42,8 @@ public final class Decider {
         this.report = report;
         this.lines = new CallLines(settings, new Callers(settings.getProject()), clock);
         this.folders = ProjectFolders.of(settings.getProjectFolders());
-        this.baseline = Baseline.forRun(settings.getRun(), settings.getProjectFolders().get(0));
+        this.permissions = new Permissions(settings, Baseline.forRun(settings.getRun(),
+                settings.getProjectFolders().get(0)));
     }
 
     /**
@@ -56,8 +58,8 @@ public final class Decider {
         if (unrecorded(target)) {
             return null;
         }
-        final String allowedBy = allowedBy(kind, target, context);
-        final boolean refused = allowedBy == null && refuses(kind);
+        final String allowedBy = permissions.allowedBy(kind, target, context);
+        final boolean refused = allowedBy == null && permissions.refuses(kind, target);
         try {
             report.record(lines.line(kind, target, context).outcome(outcome(refused, allowedBy)).allowedBy(allowedBy)
                     .build());
@@ -74,12 +76,6 @@ public final class Decider {
                 && BuildTools.madeTheCall(settings.getRun(), new Throwable().getStackTrace()));
     }
 
-    // Whether the settings refuse what they don't allow: every kind in refuse mode, but file writes and native
-    // libraries only if the settings file asks.
-    private boolean refuses(final Kind kind) {
-        return settings.getMode() == Mode.REFUSE && settings.refuses(kind);
-    }
-
     /**
      * Whether a call would be allowed, without recording anything.
      *
@@ -89,7 +85,7 @@ public final class Decider {
      * @return true if the settings or the test allow it
      */
     public boolean allows(final Kind kind, final Target target, final CallContext context) {
-        return allowedBy(kind, target, context) != null;
+        return permissions.allowedBy(kind, target, context) != null;
     }
 
     /**
@@ -110,26 +106,6 @@ public final class Decider {
      */
     public boolean isProjects(final String path) {
         return folders.contains(path);
-    }
-
-    // This JVM, which only the log mode records, is allowed always, and so is another program on the machine.
-    private String allowedBy(final Kind kind, final Target target, final CallContext context) {
-        if (target.isLocal()) {
-            return "always";
-        }
-        final String listed = listedBy(kind, target, context);
-        return listed == null && target.isOnThisMachine() ? "this-machine" : listed;
-    }
-
-    // The settings, the test's own allowance or the project's baseline, whichever lists the call first.
-    private String listedBy(final Kind kind, final Target target, final CallContext context) {
-        if (settings.getAllowlist().allows(kind, target)) {
-            return "settings";
-        }
-        if (context.getAllowances().allows(kind, target)) {
-            return "test";
-        }
-        return baseline.contains(kind, target) ? "baseline" : null;
     }
 
     private static String outcome(final boolean refused, final String allowedBy) {

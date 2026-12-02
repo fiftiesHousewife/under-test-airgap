@@ -36,9 +36,7 @@ public final class Settings {
     private List<String> project = Collections.emptyList();
     private Set<String> withoutHooks = Collections.emptySet();
     private String root = System.getProperty("user.dir", ".");
-    private List<String> writeFolders = Collections.emptyList();
     private SettingsFile file = SettingsFile.read("");
-    private List<String> productionProfiles = SettingsFile.DEFAULT_PRODUCTION_PROFILES;
 
     private Settings() {
     }
@@ -86,15 +84,11 @@ public final class Settings {
             return;
         }
         final SettingsFile read = SettingsSources.readFile(file);
-        if (read.getMode() != null) {
-            mode = read.getMode();
-        }
+        mode = read.getMode() == null ? mode : read.getMode();
         fileAllow = read.getAllow();
         allowlist = new Allowlist(fileAllow);
-        writeFolders = read.getWriteFolders();
         project = read.getPackages();
         this.file = read;
-        productionProfiles = read.getProductionProfiles();
     }
 
     /** @return how the agent behaves */
@@ -130,17 +124,22 @@ public final class Settings {
 
     /** @return the folders writes go ahead in unreported, absolute (see {@code root} and {@code write_folders}) */
     public List<String> getProjectFolders() {
-        return SettingsSources.projectFolders(root, report, writeFolders);
+        return SettingsSources.projectFolders(root, report, file.getWriteFolders());
     }
 
     /** @return the Spring profiles that mean production: a context started with one active fails to start */
     public List<String> getProductionProfiles() {
-        return Collections.unmodifiableList(productionProfiles);
+        return file.getProductionProfiles();
     }
 
     /** @return whether to record the SQL the application sends: always in a local start, else if the file says */
     public boolean recordsSql() {
         return "local-start".equals(run) || file.isOn("sql");
+    }
+
+    /** @return what the file's {@code never} list names: refused in every mode, whatever else allows it */
+    public Allowlist getNever() {
+        return new Allowlist(file.getNever());
     }
 
     /** @return the hooks to leave out, by name; empty except when testing the self-check */

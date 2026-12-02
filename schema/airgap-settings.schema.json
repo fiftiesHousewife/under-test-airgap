@@ -22,7 +22,7 @@
           "target": {
             "type": "string",
             "pattern": "^[^\\s]+$",
-            "description": "host:port (localhost:8089), a host on its own (any port), process:name for a program (its file name or full path), native:name for a native library, tibrv:service for a TIBCO Rendezvous service (7500, say), unix:path for a Unix socket, by its file name or full path (unix:docker.sock), or file:path for a file read that a fresh checkout wouldn't have, by its file name or full path (file:/etc/myapp/*.properties); every entry but a host exactly, or with * for any run of characters."
+            "description": "host:port (localhost:8089), a host on its own (any port), process:name for a program (its file name or full path), native:name for a native library, tibrv:service for a TIBCO Rendezvous service (7500, say), unix:path for a Unix socket, by its file name or full path (unix:docker.sock), or file:path for a file read that a fresh checkout wouldn't have, by its file name or full path (file:/etc/myapp/*.properties); each exactly, or with * for any run of characters, except a host, which takes * only at its start, before at least two names (*.stand-ins.example.com)."
           },
           "reason": {
             "type": "string",
@@ -51,6 +51,11 @@
       "enum": ["report", "refuse"],
       "default": "report",
       "description": "Whether native libraries the project loads (not the JDK's or the build tool's own) are only reported (the default) or, when the mode is refuse, refused unless a native: entry allows them. Refusing one can stop a whole test suite, so it is asked for."
+    },
+    "never": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[^\\s]+$", "minLength": 1},
+      "description": "Targets refused in every mode, report and log included, whatever allow, a test's own allowance or the baseline says: in the forms allow takes, such as *.prod.example.com, ledger.example.com:5432 or process:kubectl. For the systems that must never be reached from a test or a local start."
     },
     "sql": {
       "enum": ["off", "record"],

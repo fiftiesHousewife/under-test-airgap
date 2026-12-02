@@ -53,7 +53,18 @@ program a test starts on purpose:
 Each entry is a host (`wiremock.test`), a host and port (`wiremock.test:8089`), a program by its file name or path
 (`process:git`), or a native library (`native:sqlitejdbc`, which matches `libsqlitejdbc.so` and `sqlitejdbc.dll`
 too). Programs and libraries may use `*` for any run of characters: `process:redis-server-*` allows the Redis server
-embedded-redis unpacks. Nothing allows a test to end the JVM.
+embedded-redis unpacks. A host may begin with `*.`, before at least two names: `*.stand-ins.example.com` allows every
+name below that domain. Nothing allows a test to end the JVM.
+
+## Never reaching production
+
+List what must never be reached in `never`, in the same forms. A call to one is refused in every mode, `report` and
+`log` included, whatever `allow`, `@AllowCalls` or the baseline say, so production stays out of reach even in a run
+that lets everything else through:
+
+```yaml
+never: ["*.prod.example.com", "ledger.example.com:5432", "process:kubectl"]
+```
 
 ## Native libraries
 

@@ -17,25 +17,21 @@ import java.util.function.BiConsumer;
  * {@code schema/airgap-settings.schema.json}: its mode, and the stand-ins its {@code allow} list names, each with the
  * reason it's allowed; the project's own {@code packages}, so the report names the project's line that made each call
  * however the agent is started; the folders outside the project its tests may write in ({@code write_folders}), each
- * with its reason; and whether writes elsewhere ({@code file_writes}) and native libraries ({@code native_libraries})
+ * with its reason; the targets refused in every mode, whatever else allows them ({@code never}); and whether
+ * writes elsewhere ({@code file_writes}) and native libraries ({@code native_libraries})
  * are refused or only reported, as they are by default; {@code production_profiles}, the Spring profiles that fail
  * start-up; and {@code sql}, whether test runs record the SQL the application sends ({@code record}; {@code off} by
  * default, since a local start always records it).
  */
 public final class SettingsFile {
 
-    private static final SettingsEntries ALLOW = new SettingsEntries("allow entry", "target",
-            "what the stand-in is, for example '- target: localhost:8089' with"
-                    + " 'reason: WireMock standing in for the postcode service' below it");
-    private static final SettingsEntries WRITE_FOLDERS = new SettingsEntries("write_folders entry", "folder",
-            "why the tests write there, for example '- folder: ~/.m2/repository' with"
-                    + " 'reason: the tests install the library they build' below it");
     private static final Map<String, BiConsumer<SettingsFile, Object>> KEYS = setters();
     public static final List<String> DEFAULT_PRODUCTION_PROFILES = Collections.unmodifiableList(
             Arrays.asList("prod", "production", "live"));
 
     private Mode mode;
     private final List<String> allow = new ArrayList<>();
+    private final List<String> never = new ArrayList<>();
     private final List<String> writeFolders = new ArrayList<>();
     private final List<String> packages = new ArrayList<>();
     private List<String> productionProfiles = DEFAULT_PRODUCTION_PROFILES;
@@ -47,13 +43,14 @@ public final class SettingsFile {
     private static Map<String, BiConsumer<SettingsFile, Object>> setters() {
         final Map<String, BiConsumer<SettingsFile, Object>> keys = new LinkedHashMap<>();
         keys.put("mode", SettingsFile::setMode);
-        keys.put("allow", SettingsFile::setAllow);
+        keys.put("allow", (file, value) -> file.allow.addAll(ListedSettings.allow(value)));
+        keys.put("never", (file, value) -> file.never.addAll(ListedSettings.never(value)));
         keys.put("packages", SettingsFile::setPackages);
         keys.put("production_profiles", SettingsFile::setProductionProfiles);
         keys.put("file_writes", (file, value) -> file.setOn("file_writes", value, "refuse"));
         keys.put("native_libraries", (file, value) -> file.setOn("native_libraries", value, "refuse"));
         keys.put("sql", (file, value) -> file.setOn("sql", value, "record"));
-        keys.put("write_folders", SettingsFile::setWriteFolders);
+        keys.put("write_folders", (file, value) -> file.writeFolders.addAll(ListedSettings.writeFolders(value)));
         return Collections.unmodifiableMap(keys);
     }
 
@@ -78,21 +75,6 @@ public final class SettingsFile {
     private void setMode(final Object value) {
         mode = Mode.valueOf(SettingsEntries.oneOf("mode", value, "refuse", "report", "log", "off")
                 .toUpperCase(Locale.ROOT));
-    }
-
-    private void setAllow(final Object value) {
-        for (final Object entry : SettingsEntries.list("allow", value, "stand-ins, each with a target and a reason")) {
-            final int number = allow.size() + 1;
-            final String target = ALLOW.entry(number, entry);
-            allow.add(SettingsEntries.noSpaces(ALLOW.getName() + " " + number + "'s target", target));
-        }
-    }
-
-    private void setWriteFolders(final Object value) {
-        for (final Object entry : SettingsEntries.list("write_folders", value,
-                "folders, each with a folder and a reason")) {
-            writeFolders.add(WRITE_FOLDERS.entry(writeFolders.size() + 1, entry));
-        }
     }
 
     private void setPackages(final Object value) {
@@ -123,6 +105,11 @@ public final class SettingsFile {
     /** @return the targets its {@code allow} list names */
     public List<String> getAllow() {
         return Collections.unmodifiableList(allow);
+    }
+
+    /** @return the targets its {@code never} list names, refused whatever else allows them */
+    public List<String> getNever() {
+        return Collections.unmodifiableList(never);
     }
 
     /** @return the folders its {@code write_folders} list names, as written */
