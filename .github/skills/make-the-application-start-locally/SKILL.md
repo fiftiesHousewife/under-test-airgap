@@ -93,7 +93,9 @@ key taken from a name, a column order a positional INSERT depends on, a column t
 person to decide, and each statement `h2-compatibility.json` beside it says didn't compile in H2 ([schema](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/schema/airgap-h2-compatibility.schema.json)):
 a missing table or column is the schema's to fix, a function or syntax H2 lacks is a dialect rule (the
 add-a-dialect-rule skill). Propose copying the reviewed file to `testing/airgap-schemas/<id>.sql`, made-up rows and all or
-without them, only if they agree. If the application sends its SQL only when used, suggest an `exercise` that calls its
+without them, only if they agree. If the application needs rows to get past its login, suggest keeping them in
+`testing/airgap-schemas/<id>.rows.sql`, with the person's own test values, never production's. If the application
+sends its SQL only when used, suggest an `exercise` that calls its
 pages ([the guide](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/docs/guides/local-start.md)).
 
 ## 5. Report

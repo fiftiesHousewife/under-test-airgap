@@ -7,7 +7,7 @@ import java.util.List;
 // them; and write_folders, each a folder with its reason.
 final class ListedSettings {
 
-    private static final SettingsEntries ALLOW = new SettingsEntries("allow entry", "target",
+    private static final SettingsEntries ALLOW_ENTRIES = new SettingsEntries("allow entry", "target",
             "what the stand-in is, for example '- target: localhost:8089' with"
                     + " 'reason: WireMock standing in for the postcode service' below it");
     private static final SettingsEntries WRITE_FOLDERS = new SettingsEntries("write_folders entry", "folder",
@@ -21,8 +21,8 @@ final class ListedSettings {
         final List<String> allow = new ArrayList<>();
         for (final Object entry : SettingsEntries.list("allow", value, "stand-ins, each with a target and a reason")) {
             final int number = allow.size() + 1;
-            final String target = ALLOW.entry(number, entry);
-            allow.add(SettingsEntries.noSpaces(ALLOW.getName() + " " + number + "'s target", target));
+            final String target = ALLOW_ENTRIES.entry(number, entry);
+            allow.add(SettingsEntries.noSpaces(ALLOW_ENTRIES.getName() + " " + number + "'s target", target));
         }
         return allow;
     }

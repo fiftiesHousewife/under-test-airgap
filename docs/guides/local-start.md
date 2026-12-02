@@ -65,6 +65,11 @@ Four approaches need nothing more than the system's addresses and settings:
   loop infers none. A table no code names is never found, and a column read only from rows is found only once the
   table has one.
 
+  Where the application needs particular rows to get anywhere, such as a user its login looks up, keep them in
+  `testing/airgap-schemas/<system id>.rows.sql`: INSERTs that list their columns, each ending in `;`. The loop goes on
+  inferring, and writes each row in place of that table's made-up one once the table and every column it names have
+  been inferred; until then the row is a comment in the file saying what is missing, so it never stops a start.
+
   Each time, the loop checks every statement your application sent against the schema, on a new H2 in the database's
   dialect, with its rules: statements that make tables are run, every other is only prepared, so nothing is read or
   written. A column H2 says is missing is added, marked as named only by H2, and the check runs again. The loop's

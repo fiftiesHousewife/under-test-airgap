@@ -15,7 +15,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 // Each distinct statement's shape is written once, with no value it held, the code that sent it and how; statements
 // that differ only in their values are one; a statement that can't be shaped is dropped, with only why; a rejection
-// is written once for each error; a dialect with no lexer drops its statements; a column read by name is written
+// is written once for each error; a dialect with no lexer drops its statements; a statement seen before is known as it
+// was, kept or dropped; no more than the limit of shapes is written; a column read by name is written
 // once for each statement and getter; a placeholder's setter once for each statement, position and setter.
 class SqlFileTest {
 
@@ -65,7 +66,22 @@ class SqlFileTest {
             sql.sent("h2", "SELECT c" + each + " FROM t", "execute");
         }
         final List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
-        assertThat(lines.subList(lines.size() - 1, lines.size()))
-                .containsExactly("{\"line\":\"limit\",\"shapes\":" + SqlFile.SHAPES + "}");
+        assertAll(
+                () -> assertThat(lines).hasSize(SqlFile.SHAPES + 1),
+                () -> assertThat(lines.get(SqlFile.SHAPES))
+                        .isEqualTo("{\"line\":\"limit\",\"shapes\":" + SqlFile.SHAPES + "}"));
+    }
+
+    @Test
+    void knowsAStatementSeenBeforeAsItWasFirstKnown(@TempDir final Path folder) {
+        final SqlFile sql = new SqlFile(folder.resolve("calls-sql.jsonl").toFile(), "test",
+                Collections.<String>emptyList());
+        final String first = sql.sent("postgresql", "SELECT a FROM t WHERE b = 'x'", "executeQuery");
+        assertAll(
+                () -> assertThat(sql.sent("postgresql", "SELECT a FROM t WHERE b = 'x'", "executeQuery"))
+                        .isEqualTo(first).isNotEmpty(),
+                () -> assertThat(sql.sent("postgresql", "SELECT 'never closed", "execute")).isNull(),
+                () -> assertThat(sql.sent("postgresql", "SELECT 'never closed", "execute")).as("dropped again")
+                        .isNull());
     }
 }

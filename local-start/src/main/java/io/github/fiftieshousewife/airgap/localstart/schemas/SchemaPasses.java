@@ -18,13 +18,15 @@ final class SchemaPasses {
     private final String dialect;
     private final File file;
     private final StatementChecks checks;
+    private final KeptRows kept;
     private final NamedByH2 named = new NamedByH2();
     private Checked checked;
 
-    SchemaPasses(final String dialect, final File file, final StatementChecks checks) {
+    SchemaPasses(final String dialect, final File file, final StatementChecks checks, final KeptRows kept) {
         this.dialect = dialect;
         this.file = file;
         this.checks = checks;
+        this.kept = kept;
     }
 
     String dialect() {
@@ -64,7 +66,7 @@ final class SchemaPasses {
 
     private void write(final InferredSchema schema) throws IOException {
         Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
-        Files.write(file.toPath(), (SchemaDdl.of(schema, dialect) + SampleRows.of(schema))
+        Files.write(file.toPath(), (SchemaDdl.of(schema, dialect) + SampleRows.of(schema, kept))
                 .getBytes(StandardCharsets.UTF_8));
     }
 }

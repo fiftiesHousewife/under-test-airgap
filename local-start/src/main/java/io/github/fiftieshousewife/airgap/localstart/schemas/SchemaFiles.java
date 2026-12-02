@@ -44,6 +44,11 @@ public final class SchemaFiles {
         return system.isInferringSchema() && inferred(system).equals(of(system));
     }
 
+    /** @param system a system @return the rows the project keeps for its inferred schema, if it keeps any */
+    public File rows(final ExternalSystem system) {
+        return new File(root, KEPT + "/" + system.getId() + ".rows.sql");
+    }
+
     /** @param system a system @return the file the loop writes its inferred schema to */
     public File inferred(final ExternalSystem system) {
         return new File(folder, "schemas/" + system.getId() + ".sql");

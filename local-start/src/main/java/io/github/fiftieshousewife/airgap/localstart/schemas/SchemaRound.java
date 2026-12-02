@@ -69,8 +69,9 @@ public final class SchemaRound implements Round {
     // A line saying what was inferred for the system, and how its check went, or null if nothing new was
     private String infer(final ExternalSystem system) throws IOException, InterruptedException {
         final File file = files.inferred(system);
-        final SchemaPasses schema = passes.computeIfAbsent(system.getId(),
-                id -> new SchemaPasses(DialectStandIns.dialectOf(system), file, checks));
+        final SchemaPasses schema = passes.get(system.getId()) != null ? passes.get(system.getId())
+                : new SchemaPasses(DialectStandIns.dialectOf(system), file, checks, KeptRows.read(files.rows(system)));
+        passes.put(system.getId(), schema);
         final String before = text(file);
         final Recorded recorded = Recorded.read(Collections.singletonList(record.toPath()), schema.dialect());
         final InferredSchema inferred = schema.infer(recorded);

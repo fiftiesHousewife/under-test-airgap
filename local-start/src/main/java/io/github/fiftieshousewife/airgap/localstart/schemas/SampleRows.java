@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 // One made-up row a table, written after the tables, so that what lists a table reads its columns from a row: an
-// empty table hides the columns an application reads only from rows. Marked as made up, never the application's data;
+// empty table hides the columns an application reads only from rows. A table the project keeps rows for gets those
+// instead (see KeptRows). Marked as made up, never the application's data;
 // a key the database gives values to is left to it. Each value by its column's type: 1, 'airgap', a day in 2000,
 // midnight, false, one byte; NULL for a type a person wrote that the loop doesn't know.
 final class SampleRows {
@@ -25,11 +26,12 @@ final class SampleRows {
     private SampleRows() {
     }
 
-    static String of(final InferredSchema schema) {
+    static String of(final InferredSchema schema, final KeptRows kept) {
         final StringBuilder rows = new StringBuilder("\n-- airgap: a made-up row a table, so what lists a table reads"
                 + " its columns; not the application's data\n");
-        schema.getTables().forEach(table -> row(rows, table));
-        return rows.toString();
+        schema.getTables().stream().filter(table -> !kept.isFor(table.getName())).forEach(table -> row(rows, table));
+        final String keptRows = kept.of(schema);
+        return keptRows.isEmpty() ? rows.toString() : rows + "\n-- the rows the project keeps\n" + keptRows;
     }
 
     private static void row(final StringBuilder rows, final InferredTable table) {
