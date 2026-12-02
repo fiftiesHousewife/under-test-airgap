@@ -22,12 +22,12 @@ public final class Shape {
 
     private final String text;
     private final List<String> placeholders;
-    private final String dropped;
+    private final String whyDropped;
 
     private Shape(final String text, final List<String> placeholders, final String dropped) {
         this.text = text;
         this.placeholders = placeholders;
-        this.dropped = dropped;
+        this.whyDropped = dropped;
     }
 
     static Shape of(final String text, final List<String> placeholders) {
@@ -50,7 +50,7 @@ public final class Shape {
 
     /** @return why the statement was dropped ({@code unlexable}, {@code credentials}, {@code too-long}), or null */
     public String getDropped() {
-        return dropped;
+        return whyDropped;
     }
 
     /** @return the shape's id, or null for a statement dropped */

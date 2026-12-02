@@ -15,13 +15,13 @@ final class Tokenizer {
 
     private static final Pattern DOLLAR_TAG = Pattern.compile("\\$(?:[A-Za-z_][A-Za-z_0-9]*)?\\$");
     private static final Pattern NUMBER = Pattern.compile("(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?");
-    private static final Pattern WORD = Pattern.compile("[A-Za-z_][A-Za-z_0-9$]*|\\$\\d+");
+    private static final Pattern NAME = Pattern.compile("[A-Za-z_][A-Za-z_0-9$]*|\\$\\d+");
     private static final String[] SYMBOLS = {"->>", "#>>", "::", "<=", ">=", "<>", "!=", "||", "->", "#>", "@>", "<@",
         ":="};
 
     private final String sql;
     private final LexerRules rules;
-    private final List<Token> tokens = new ArrayList<>();
+    private final List<Token> found = new ArrayList<>();
     private int at;
 
     private Tokenizer(final String sql, final LexerRules rules) {
@@ -38,7 +38,7 @@ final class Tokenizer {
             }
             tokenizer.at = end;
         }
-        return tokenizer.tokens;
+        return tokenizer.found;
     }
 
     // Where what begins here ends, having added its token; -1 if it never ends
@@ -83,10 +83,10 @@ final class Tokenizer {
     }
 
     private int word() {
-        if (!matches(WORD)) {
+        if (!matches(NAME)) {
             return symbol();
         }
-        final String word = matched(WORD);
+        final String word = matched(NAME);
         final int quote = quoteAfter(word, at + word.length());
         return quote < 0 ? add(Token.Type.WORD, at + word.length(), null)
                 : string(quote, rules.escapes(word) || rules.hasBackslashStrings());
@@ -126,7 +126,7 @@ final class Tokenizer {
         if (end < 0) {
             return -1;
         }
-        tokens.add(new Token(type, sql.substring(at, end), kind));
+        found.add(new Token(type, sql.substring(at, end), kind));
         return end;
     }
 
