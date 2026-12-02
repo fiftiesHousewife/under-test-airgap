@@ -19,7 +19,8 @@ underTest {
     // The hooks reach package-private parts of the agent, so they share one package.
     maxClassesPerPackage = 40
     minMutationScore = libs.versions.min.mutation.score.map { it.toInt() }
-    mutationTestingInCheck = true
+    // PIT runs in mutationTests, not check, since its output drowns the rest; CI runs it as a step of its own.
+    mutationTestingInCheck = false
     // The JDK route check's ASM visitors override ASM's own methods, whose signatures take more than three
     // parameters; that one file is kept out of the code-quality checks.
     codeStyleExcludes.add("**/routes/ClassFileVisitors.java")
@@ -272,6 +273,13 @@ dependencies {
     "pitUnderAgentRuntimeOnly"("org.junit.jupiter:junit-jupiter-engine")
     "pitUnderAgentRuntimeOnly"(libs.junit5.platform.launcher)
 }
+// Mutation testing, kept out of check: PIT on the agent's own code, held to min-mutation-score, and PIT run under the
+// agent on every JDK from 11.
+val mutationTests = tasks.register("mutationTests") {
+    group = "verification"
+    description = "Runs PIT on the agent's code, and PIT under the agent on each JDK from 11."
+    dependsOn(tasks.named("pitest"))
+}
 testJdks.get().filter { it.toInt() >= 11 }.forEach { jdk ->
     val out = layout.buildDirectory.dir("pit-under-agent/jdk$jdk")
     val minions = layout.buildDirectory.file("pit-under-agent/jdk$jdk/minions-calls.jsonl")
@@ -314,9 +322,7 @@ testJdks.get().filter { it.toInt() >= 11 }.forEach { jdk ->
             }
         }
     }
-    tasks.check {
-        dependsOn(task)
-    }
+    mutationTests.configure { dependsOn(task) }
 }
 
 // Every line the agent wrote during its own tests, on every JDK, must match the report's schema.

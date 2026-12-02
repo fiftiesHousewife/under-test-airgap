@@ -144,7 +144,7 @@ Enforced by `./gradlew check`. The general rules come from the shared
 
 | Standard | Enforced by |
 |---|---|
-| Line coverage at least 80% per project; and in the agent, PIT must catch at least 90% of the bugs it plants in the code that decides, refuses and reports calls (`min-mutation-score` in the version catalog), as part of `check` | JaCoCo; PIT |
+| Line coverage at least 80% per project; and in the agent, PIT must catch at least 90% of the bugs it plants in the code that decides, refuses and reports calls (`min-mutation-score` in the version catalog), in `./gradlew :agent:mutationTests` and its own CI step, not `check`: run it before pushing a change to that code | JaCoCo; PIT |
 | No more than **three parameters** for any method or constructor. Use a Lombok `@Builder` instead | Checkstyle, PMD |
 | No record with more than three components | Checkstyle |
 | Exactly one assertion statement per test: several go in one `assertAll(...)` | PMD |
