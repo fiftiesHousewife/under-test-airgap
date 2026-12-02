@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,22 +22,24 @@ final class Rows {
     private Rows() {
     }
 
-    static List<String> of(final Connection connection, final String table) throws SQLException {
+    static List<String> of(final Connection connection, final String table, final LocalDateTime clockAfter)
+            throws SQLException {
         final List<String> lines = new ArrayList<>();
         try (Statement statement = connection.createStatement();
                 ResultSet rows = statement.executeQuery("SELECT * FROM " + table)) {
             final ResultSetMetaData columns = rows.getMetaData();
             while (rows.next()) {
-                lines.add("row " + table + ": " + row(rows, columns));
+                lines.add("row " + table + ": " + row(rows, columns, clockAfter));
             }
         }
         return lines;
     }
 
-    private static String row(final ResultSet rows, final ResultSetMetaData columns) throws SQLException {
+    private static String row(final ResultSet rows, final ResultSetMetaData columns, final LocalDateTime clockAfter)
+            throws SQLException {
         final Map<String, String> values = new TreeMap<>();
         for (int column = 1; column <= columns.getColumnCount(); column++) {
-            values.put(columns.getColumnLabel(column).toLowerCase(Locale.ROOT), Values.of(rows, column));
+            values.put(columns.getColumnLabel(column).toLowerCase(Locale.ROOT), Values.of(rows, column, clockAfter));
         }
         final StringBuilder row = new StringBuilder();
         values.forEach((name, value) -> row.append(row.length() == 0 ? "" : "; ").append(name).append('=')

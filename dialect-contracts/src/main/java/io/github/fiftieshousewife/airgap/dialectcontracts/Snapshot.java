@@ -5,6 +5,8 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -29,9 +31,11 @@ public final class Snapshot {
     private final String schema;
     private final Catalog catalog;
     private final Keys keys;
+    private final LocalDateTime clockAfter;
     private final List<String> lines = new ArrayList<>();
 
-    private Snapshot(final Connection connection) throws SQLException {
+    private Snapshot(final Connection connection, final Clock clock) throws SQLException {
+        this.clockAfter = LocalDateTime.now(clock).minusDays(1);
         this.connection = connection;
         this.metadata = connection.getMetaData();
         this.schema = connection.getSchema();
@@ -45,7 +49,18 @@ public final class Snapshot {
      * @throws SQLException if the database can't be read
      */
     public static List<String> of(final Connection connection) throws SQLException {
-        final Snapshot snapshot = new Snapshot(connection);
+        return of(connection, Clock.systemUTC());
+    }
+
+    /**
+     * @param connection the database, after its migrations
+     * @param clock the time now, in the time zone both databases keep, so a time the migrations set from the clock is
+     *     known as that
+     * @return what they left, a line each, sorted
+     * @throws SQLException if the database can't be read
+     */
+    public static List<String> of(final Connection connection, final Clock clock) throws SQLException {
+        final Snapshot snapshot = new Snapshot(connection, clock);
         for (final String table : snapshot.tables()) {
             snapshot.table(table);
         }
@@ -71,7 +86,7 @@ public final class Snapshot {
         primaryKey(table);
         lines.addAll(keys.foreign(table));
         lines.addAll(keys.indexes(table, catalog.constraintNames()));
-        lines.addAll(Rows.of(connection, table));
+        lines.addAll(Rows.of(connection, table, clockAfter));
     }
 
     private void columns(final String table) throws SQLException {

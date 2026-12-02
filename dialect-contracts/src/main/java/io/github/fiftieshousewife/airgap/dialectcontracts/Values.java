@@ -5,41 +5,63 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 // A column's value, or a column's default, written the same way whichever database gave it: a number by its value
 // (1, 1.0 and 1.00 alike), a boolean as true or false, a timestamp as a local date and time, bytes in hex, the rest
-// as the database's text for it. A default loses Postgres's casts (::character varying) and its spelling of the time
-// now, and a default of null is none.
+// as the database's text for it, on one line. A timestamp within a day of the snapshot was set by the clock as the
+// migrations ran, so it is written as that, not as the time, which would differ every run. A default loses each
+// database's casts and parentheses, the time now is current_timestamp however spelled, a number is its value, and a
+// default of null is none.
 @SuppressFBWarnings(value = {"IMPROPER_UNICODE", "REDOS"},
         justification = "Defaults from a database catalog, written alike to compare, in a test")
 final class Values {
 
     private static final Pattern CAST = Pattern.compile("::[a-z ]+(?:\\(\\d+(?:,\\d+)?\\))?(?:\\[\\])?");
     private static final Pattern WRAPPED = Pattern.compile("^\\((.*)\\)$");
+    private static final Pattern CAST_AS = Pattern.compile("^cast\\((.+) as [a-z ]+(?:\\(\\d+(?:,\\d+)?\\))?\\)$");
+    private static final Pattern NOW = Pattern.compile(
+            "^(?:now\\(\\)|localtimestamp|current_timestamp(?:\\(\\d\\))?)$");
+    private static final Pattern NUMBER = Pattern.compile("^-?\\d+(?:\\.\\d+)?$");
+    static final String MIGRATION_TIME = "(the migration's time)";
 
     private Values() {
     }
 
-    static String of(final ResultSet rows, final int column) throws SQLException {
+    static String of(final ResultSet rows, final int column, final LocalDateTime clockAfter) throws SQLException {
         final Object value = rows.getObject(column);
         if (value == null || value instanceof Boolean) {
             return String.valueOf(value);
         }
-        final String plain = plain(value);
+        final String plain = plain(value, clockAfter);
         if (plain != null) {
             return plain;
         }
-        return value instanceof byte[] ? bytes(rows, column, (byte[]) value) : rows.getString(column);
+        return value instanceof byte[] ? bytes(rows, column, (byte[]) value) : escaped(rows.getString(column));
     }
 
-    // A number or a timestamp, written alike whichever database gave it; null for any other value
-    private static String plain(final Object value) {
+    // Text on one line, so each row is one line of a snapshot: a backslash, line break or tab written as in Java
+    static String escaped(final String text) {
+        return text.replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t");
+    }
+
+    // A number or a timestamp, written alike whichever database gave it; a timestamp after the time given, which only
+    // the clock as the migrations ran can have set, as that; null for any other value
+    private static String plain(final Object value, final LocalDateTime clockAfter) {
         if (value instanceof Number) {
-            return new BigDecimal(value.toString()).stripTrailingZeros().toPlainString();
+            return number(value.toString());
         }
-        return value instanceof Timestamp ? ((Timestamp) value).toLocalDateTime().toString() : null;
+        if (!(value instanceof Timestamp)) {
+            return null;
+        }
+        final LocalDateTime time = ((Timestamp) value).toLocalDateTime();
+        return time.isAfter(clockAfter) ? MIGRATION_TIME : time.toString();
+    }
+
+    private static String number(final String number) {
+        return new BigDecimal(number).stripTrailingZeros().toPlainString();
     }
 
     // Bytes in hex, unless they are JSON, which H2 gives as bytes and Postgres as text
@@ -60,8 +82,16 @@ final class Values {
         if (written == null) {
             return "";
         }
-        String normal = CAST.matcher(written.trim().toLowerCase(Locale.ROOT)).replaceAll("");
-        normal = WRAPPED.matcher(normal).replaceAll("$1").replace("now()", "current_timestamp");
+        final String normal = normalised(written.trim().toLowerCase(Locale.ROOT));
         return "null".equals(normal) ? "" : " default " + normal;
+    }
+
+    // A default without casts, either database's (::numeric, CAST(0 AS DECFLOAT)) or wrapping parentheses; the time
+    // now as current_timestamp, however spelled; a number by its value
+    private static String normalised(final String lower) {
+        String normal = WRAPPED.matcher(CAST.matcher(lower).replaceAll("")).replaceAll("$1");
+        normal = CAST_AS.matcher(normal).replaceAll("$1");
+        normal = NOW.matcher(normal).replaceAll("current_timestamp");
+        return NUMBER.matcher(normal).matches() ? number(normal) : normal;
     }
 }

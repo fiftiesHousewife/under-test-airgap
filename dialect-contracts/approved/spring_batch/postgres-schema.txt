@@ -1,0 +1,64 @@
+column batch_job_execution.create_time timestamp(6) not null
+column batch_job_execution.end_time timestamp(6)
+column batch_job_execution.exit_code varchar(2500)
+column batch_job_execution.exit_message varchar(2500)
+column batch_job_execution.job_execution_id bigint not null
+column batch_job_execution.job_instance_id bigint not null
+column batch_job_execution.last_updated timestamp(6)
+column batch_job_execution.start_time timestamp(6)
+column batch_job_execution.status varchar(10)
+column batch_job_execution.version bigint
+column batch_job_execution_context.job_execution_id bigint not null
+column batch_job_execution_context.serialized_context text
+column batch_job_execution_context.short_context varchar(2500) not null
+column batch_job_execution_params.identifying char(1) not null
+column batch_job_execution_params.job_execution_id bigint not null
+column batch_job_execution_params.parameter_name varchar(100) not null
+column batch_job_execution_params.parameter_type varchar(100) not null
+column batch_job_execution_params.parameter_value varchar(2500)
+column batch_job_instance.job_instance_id bigint not null
+column batch_job_instance.job_key varchar(32) not null
+column batch_job_instance.job_name varchar(100) not null
+column batch_job_instance.version bigint
+column batch_step_execution.commit_count bigint
+column batch_step_execution.create_time timestamp(6) not null
+column batch_step_execution.end_time timestamp(6)
+column batch_step_execution.exit_code varchar(2500)
+column batch_step_execution.exit_message varchar(2500)
+column batch_step_execution.filter_count bigint
+column batch_step_execution.job_execution_id bigint not null
+column batch_step_execution.last_updated timestamp(6)
+column batch_step_execution.process_skip_count bigint
+column batch_step_execution.read_count bigint
+column batch_step_execution.read_skip_count bigint
+column batch_step_execution.rollback_count bigint
+column batch_step_execution.start_time timestamp(6)
+column batch_step_execution.status varchar(10)
+column batch_step_execution.step_execution_id bigint not null
+column batch_step_execution.step_name varchar(100) not null
+column batch_step_execution.version bigint not null
+column batch_step_execution.write_count bigint
+column batch_step_execution.write_skip_count bigint
+column batch_step_execution_context.serialized_context text
+column batch_step_execution_context.short_context varchar(2500) not null
+column batch_step_execution_context.step_execution_id bigint not null
+foreign key batch_job_execution.job_inst_exec_fk (job_instance_id) references batch_job_instance (job_instance_id) on update no action on delete no action
+foreign key batch_job_execution_context.job_exec_ctx_fk (job_execution_id) references batch_job_execution (job_execution_id) on update no action on delete no action
+foreign key batch_job_execution_params.job_exec_params_fk (job_execution_id) references batch_job_execution (job_execution_id) on update no action on delete no action
+foreign key batch_step_execution.job_exec_step_fk (job_execution_id) references batch_job_execution (job_execution_id) on update no action on delete no action
+foreign key batch_step_execution_context.step_exec_ctx_fk (step_execution_id) references batch_step_execution (step_execution_id) on update no action on delete no action
+primary key batch_job_execution (job_execution_id)
+primary key batch_job_execution_context (job_execution_id)
+primary key batch_job_instance (job_instance_id)
+primary key batch_step_execution (step_execution_id)
+primary key batch_step_execution_context (step_execution_id)
+sequence batch_job_execution_seq start 1 by 1
+sequence batch_job_seq start 1 by 1
+sequence batch_step_execution_seq start 1 by 1
+table batch_job_execution
+table batch_job_execution_context
+table batch_job_execution_params
+table batch_job_instance
+table batch_step_execution
+table batch_step_execution_context
+unique batch_job_instance (job_name, job_key)

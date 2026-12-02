@@ -68,6 +68,26 @@ The ladder replaces 0033's single choice, so it needs a record of its own, repla
   after reading it, `-PapproveDialectContracts` approves it. Not compared: check constraints, triggers, partial and
   expression indexes' predicates, collations, grants.
 
+What layer 3 found, on its first recording (each is in the approved `differences.txt`, so a fix shows as lines
+gone):
+
+* **Spring Batch:** H2 leaves exactly what Postgres does.
+* **Constraints Postgres names itself:** an unnamed foreign key or unique constraint is `<table>_<columns>_fkey` or
+  `_key` in Postgres, `constraint_<n>` in H2. Quartz's ten differences are only that. In Fineract it changes behaviour:
+  0242's precondition looks for `m_tellers_name_key`, H2 hasn't one by that name, so the changeset is marked ran and a
+  teller's name stays unique across all offices, where Postgres makes it unique within an office (0092 likewise).
+  Fix: the flipper gives an unnamed constraint Postgres's name as it is made, which also retires the drop-time rename.
+* **Indexes H2 makes for itself:** H2 makes an index for every foreign key's columns, so 13 Fineract changesets whose
+  precondition is "no index on these columns" are marked ran, and their 15 indexes are missing. Lookups are still
+  indexed, by H2's own; only the names differ.
+* **Sequences behind identity columns:** four `sequenceExists` preconditions (working capital 0028, 0029) find no
+  `<table>_id_seq` in H2, so their `setval`s are marked ran; harmless on a new database.
+* **Types:** Postgres's `oid` (large objects: OAuth tokens, credit reports) is `integer` in H2, and `TIME` keeps
+  microseconds in Postgres but whole seconds in H2. Both change what the application can store.
+* **Identifiers over 63 characters:** Postgres cuts them to 63; H2 keeps them whole (one foreign key's name).
+* **H2's catalog after a column is renamed:** a unique constraint still lists the old name (`implementationkey`);
+  the constraint itself is on the renamed column.
+
 What the review of Fineract's SQL found still to do (the investigation's report is kept with the trial's results):
 
 * **Run-time SQL:** `INTERVAL '1 day'` has a rule now; `CROSS JOIN LATERAL json_array_elements(...) ->>` (Fineract's
