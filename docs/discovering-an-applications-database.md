@@ -201,7 +201,13 @@ The work this document describes is the first step of a cycle:
 2. **Draw out its behaviour.** With the application running, what it does is recorded and described: the statements
    it sends, the answers it gives, the features a person can exercise.
 3. **Hold that behaviour in tests.** A large suite of tests, written against the running application, fixes what it
-   does today, so a change that alters it is seen.
+   does today, so a change that alters it is seen. Its other purpose is to flush out edge cases: run on the stand-in
+   and on the real database, every difference is one (an H2 quirk a rule fixes, a behaviour the stand-in can't have,
+   a schema guess to correct). Its behaviours come from the application's interface description where it has one
+   (requests generated for every endpoint, with boundary values, nulls and each enum's values), from recorded
+   sessions, from its existing tests, and from behaviours written from its code; each is checked by approving what
+   the first run answered, so the suite is large without each answer written by hand. Every run also records the
+   SQL the application sends, so a wider suite finds more of the schema.
 4. **Move to the real database.** The schema becomes Liquibase or Flyway migrations in the database's own dialect,
    and the application and its tests run against the real database locally. The suite from step 3 is what makes
    the move safe: the behaviour that passed on the stand-in must pass on the real database.
