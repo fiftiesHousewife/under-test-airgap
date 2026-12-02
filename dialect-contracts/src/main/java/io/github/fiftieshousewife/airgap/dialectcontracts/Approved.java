@@ -55,6 +55,25 @@ public final class Approved {
                 + made.resolve(name) + ":\n" + difference(expected, lines);
     }
 
+    /**
+     * @param name the file's path in the approved folder
+     * @param lines what to keep there, as a recording, approved by being written
+     * @throws IOException if it can't be written
+     */
+    public void record(final String name, final List<String> lines) throws IOException {
+        write(approved.resolve(name), lines);
+    }
+
+    /**
+     * @param name the file's path in the approved folder
+     * @return its lines, or null if there is none
+     * @throws IOException if it can't be read
+     */
+    public List<String> recorded(final String name) throws IOException {
+        final Path file = approved.resolve(name);
+        return Files.isRegularFile(file) ? Files.readAllLines(file, StandardCharsets.UTF_8) : null;
+    }
+
     private static void write(final Path file, final List<String> lines) throws IOException {
         final Path folder = file.getParent();
         if (folder != null) {

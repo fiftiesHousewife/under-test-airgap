@@ -6,8 +6,9 @@ plugins {
 // The dialect flippers' contract tests beyond each rule's case, never published. Layer 2 replays real migrations
 // (corpora/, and schemas read from Spring Batch's and Quartz's jars) through the flipper into H2, and checks what
 // happened to each change and each statement against an approved ledger. Layer 3 replays the same into a real
-// Postgres, compares the schemas and seeded data the two leave, and checks the differences against an approved list.
-// Run with -PapproveDialectContracts to approve what a run makes, after reading it.
+// Postgres's recorded schema, compares what H2 leaves with it, and checks the differences against an approved list.
+// Run with -PapproveDialectContracts to approve what a run makes, after reading it, and with -PrecordRealSchemas to
+// record each corpus's schema from a real Postgres, which only that needs.
 group = "io.github.fiftieshousewife.airgap"
 
 underTest {
@@ -44,8 +45,10 @@ tasks.named<Test>("test") {
     systemProperty("airgap.corpora", corpora.asFile.absolutePath)
     systemProperty("airgap.approved", approved.asFile.absolutePath)
     systemProperty("airgap.approve", providers.gradleProperty("approveDialectContracts").isPresent)
+    systemProperty("airgap.recordRealSchemas", providers.gradleProperty("recordRealSchemas").isPresent)
     systemProperty("user.timezone", "UTC")
-    if (providers.gradleProperty("approveDialectContracts").isPresent) {
+    if (providers.gradleProperty("approveDialectContracts").isPresent
+            || providers.gradleProperty("recordRealSchemas").isPresent) {
         outputs.upToDateWhen { false }
     }
 }
