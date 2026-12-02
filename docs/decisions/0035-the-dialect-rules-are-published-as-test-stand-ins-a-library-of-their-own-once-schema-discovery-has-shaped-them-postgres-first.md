@@ -4,7 +4,7 @@ decision-makers: Airgap maintainers
 group: How it works
 ---
 
-# The dialect rules are published as a library of their own, once schema discovery has shaped them, Postgres first
+# The dialect rules are published as Test Stand-Ins, a library of their own, once schema discovery has shaped them, Postgres first
 
 **Decided by:** Airgap maintainers · **Status:** proposed
 
