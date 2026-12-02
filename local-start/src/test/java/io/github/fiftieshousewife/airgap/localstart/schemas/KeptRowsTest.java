@@ -38,7 +38,8 @@ class KeptRowsTest {
                                 + " 'admin', '21232f297a57a5a743894a0e4a801fc3');\n",
                         "-- airgap: a kept row not made yet, since t_user has no column salary\n",
                         "-- airgap: a kept row not made yet, since no table auth_role is inferred"),
-                () -> assertThat(written).doesNotContain("INSERT INTO t_user (id, username, password) VALUES ('airgap'"),
+                () -> assertThat(written).doesNotContain("INSERT INTO t_user (id, username, password) VALUES"
+                        + " ('airgap'"),
                 () -> assertThat(SampleRows.of(schema(), KeptRows.read(folder.resolve("none.sql").toFile())))
                         .contains("INSERT INTO t_user (id, username, password) VALUES (1, 'airgap', 'airgap');")
                         .doesNotContain("kept"));

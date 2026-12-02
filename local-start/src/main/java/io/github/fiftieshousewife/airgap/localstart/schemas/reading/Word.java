@@ -9,23 +9,23 @@ final class Word {
     enum Kind { NAME, QUOTED, PLACEHOLDER, NUMBER, SYMBOL }
 
     private final Kind kind;
-    private final String text;
+    private final String written;
 
     Word(final Kind kind, final String text) {
         this.kind = kind;
-        this.text = text;
+        this.written = text;
     }
 
     String text() {
-        return text;
+        return written;
     }
 
     boolean is(final String keywordOrSymbol) {
-        return kind != Kind.QUOTED && text.equals(keywordOrSymbol);
+        return kind != Kind.QUOTED && written.equals(keywordOrSymbol);
     }
 
     boolean isIn(final Set<String> keywordsOrSymbols) {
-        return kind != Kind.QUOTED && keywordsOrSymbols.contains(text);
+        return kind != Kind.QUOTED && keywordsOrSymbols.contains(written);
     }
 
     boolean isPlaceholder() {
@@ -33,11 +33,15 @@ final class Word {
     }
 
     boolean isName() {
-        return kind == Kind.QUOTED || (kind == Kind.NAME && !Keywords.isKeyword(text));
+        return kind == Kind.QUOTED || (kind == Kind.NAME && !Keywords.isKeyword(written));
     }
 
     // What may come before an alias written without AS: a name, a closing bracket, a placeholder, a number or END
     boolean endsAnExpression() {
-        return isName() || isPlaceholder() || kind == Kind.NUMBER || is(")") || is("end");
+        return isName() || isValue() || is(")") || is("end");
+    }
+
+    private boolean isValue() {
+        return isPlaceholder() || kind == Kind.NUMBER;
     }
 }

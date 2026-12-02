@@ -52,15 +52,20 @@ public final class ExternalSystem {
         if (!PLAIN_ID.matcher(id).matches()) {
             throw new IllegalArgumentException("a system's id must be letters, digits, ., _ or -: '" + id + "'");
         }
+        return builder().id(id).schema(schemaOf(entry, id)).addresses(Values.texts(entry, "addresses"))
+                .approach(Values.text(entry, "approach", NOT_CHOSEN)).settings(Values.texts(entry, "settings"))
+                .value(Values.text(entry, "value", null)).kind(Values.text(entry, "kind", null))
+                .also(Values.textMap(entry, "also")).databases(Values.texts(entry, "databases")).build();
+    }
+
+    // The entry's schema setting, null or infer
+    private static String schemaOf(final Map<?, ?> entry, final String id) {
         final String schema = Values.text(entry, "schema", null);
         if (schema != null && !INFER.equals(schema)) {
             throw new IllegalArgumentException("system '" + id + "' has schema '" + schema + "'; it may only be"
                     + " infer");
         }
-        return builder().id(id).schema(schema).addresses(Values.texts(entry, "addresses"))
-                .approach(Values.text(entry, "approach", NOT_CHOSEN)).settings(Values.texts(entry, "settings"))
-                .value(Values.text(entry, "value", null)).kind(Values.text(entry, "kind", null))
-                .also(Values.textMap(entry, "also")).databases(Values.texts(entry, "databases")).build();
+        return schema;
     }
 
     /**

@@ -46,7 +46,7 @@ final class KeysAndJoins {
 
     private void key(final Map.Entry<String, Integer> count) {
         final String[] tableAndColumn = count.getKey().split(" ");
-        final InferredTable table = resolver.schema().table(tableAndColumn[0]);
+        final InferredTable table = resolver.getSchema().table(tableAndColumn[0]);
         if (table.key() == null) {
             table.column(tableAndColumn[1]).setKey("compared alone with a value in the WHERE clause of "
                     + count.getValue() + " statements");
@@ -56,7 +56,7 @@ final class KeysAndJoins {
     private void values(final ReadStatement read) {
         final List<String> tables = read.getTables();
         final InferredTable table = "insert".equals(read.getKind()) && !tables.isEmpty()
-                ? resolver.schema().find(tables.get(0)) : null;
+                ? resolver.getSchema().find(tables.get(0)) : null;
         if (table != null) {
             leftOut(table, read.getValues());
             unnamed(table, read.getValues().getPositional());
@@ -121,11 +121,11 @@ final class KeysAndJoins {
 
     private void joined(final String left, final String right, final String caller) {
         if (isKey(right)) {
-            resolver.schema().note(foreignKey(left, right, caller));
+            resolver.getSchema().note(foreignKey(left, right, caller));
         } else if (isKey(left)) {
-            resolver.schema().note(foreignKey(right, left, caller));
+            resolver.getSchema().note(foreignKey(right, left, caller));
         } else {
-            resolver.schema().note("airgap: joined, so perhaps a foreign key: " + left + " = " + right + " (a join"
+            resolver.getSchema().note("airgap: joined, so perhaps a foreign key: " + left + " = " + right + " (a join"
                     + " sent by " + caller + ")");
         }
     }
@@ -136,7 +136,7 @@ final class KeysAndJoins {
 
     private boolean isKey(final String tableAndColumn) {
         final int dot = tableAndColumn.lastIndexOf('.');
-        final InferredTable table = resolver.schema().find(tableAndColumn.substring(0, dot));
+        final InferredTable table = resolver.getSchema().find(tableAndColumn.substring(0, dot));
         final String column = tableAndColumn.substring(dot + 1);
         return table != null && table.has(column) && table.column(column).getKey() != null;
     }

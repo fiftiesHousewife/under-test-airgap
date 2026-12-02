@@ -123,8 +123,8 @@ class DatabaseServersTest {
     void givesTheApplicationNoSuperuserAndLetsNobodyElseIn(@TempDir final Path folder)
             throws IOException, InterruptedException {
         try (DatabaseServers servers = start(folder)) {
-            final String address = servers.address("fineract-db");
             final Map<String, StandIn> written = written(folder, servers);
+            final String address = servers.address("fineract-db");
             assertAll(
                     () -> assertThatThrownBy(() -> databases(address, "postgres", ""))
                             .isInstanceOf(SQLException.class),

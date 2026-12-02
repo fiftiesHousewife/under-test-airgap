@@ -1,8 +1,9 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.starting;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.StartResult;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

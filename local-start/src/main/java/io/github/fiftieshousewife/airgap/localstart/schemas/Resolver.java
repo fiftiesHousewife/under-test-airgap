@@ -19,7 +19,7 @@ final class Resolver {
         this.made = made;
     }
 
-    InferredSchema schema() {
+    InferredSchema getSchema() {
         return schema;
     }
 

@@ -52,8 +52,7 @@ class LexCasesTest {
                 section = line.substring(3).trim();
                 sections.put(section, "");
             } else if (section != null) {
-                final String sofar = sections.get(section);
-                sections.put(section, sofar.isEmpty() ? line : sofar + "\n" + line);
+                sections.merge(section, line, (sofar, next) -> sofar.isEmpty() ? next : sofar + "\n" + next);
             }
         }
         sections.replaceAll((name, text) -> text.trim());

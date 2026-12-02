@@ -69,18 +69,28 @@ public final class SchemaRound implements Round {
     // A line saying what was inferred for the system, and how its check went, or null if nothing new was
     private String infer(final ExternalSystem system) throws IOException, InterruptedException {
         final File file = files.inferred(system);
-        final SchemaPasses schema = passes.get(system.getId()) != null ? passes.get(system.getId())
-                : new SchemaPasses(DialectStandIns.dialectOf(system), file, checks, KeptRows.read(files.rows(system)));
-        passes.put(system.getId(), schema);
+        final SchemaPasses schema = passesOf(system, file);
         final String before = text(file);
-        final Recorded recorded = Recorded.read(Collections.singletonList(record.toPath()), schema.dialect());
+        final Recorded recorded = Recorded.read(Collections.singletonList(record.toPath()), schema.getDialect());
         final InferredSchema inferred = schema.infer(recorded);
-        if (schema.checked() != null && verdicts != null) {
-            verdicts.add(system.getId(), schema.checked(), recorded);
+        if (schema.getChecked() != null && verdicts != null) {
+            verdicts.add(system.getId(), schema.getChecked(), recorded);
         }
         return inferred.getTables().isEmpty() || text(file).equals(before) ? null
-                : system.getId() + ": " + SchemaDdl.summary(inferred) + checked(schema.checked(), recorded) + ", in "
+                : system.getId() + ": " + SchemaDdl.summary(inferred) + checked(schema.getChecked(), recorded) + ", in "
                         + file;
+    }
+
+    // The system's passes, kept from the starts before, or new ones
+    private SchemaPasses passesOf(final ExternalSystem system, final File file) throws IOException {
+        final SchemaPasses kept = passes.get(system.getId());
+        if (kept != null) {
+            return kept;
+        }
+        final SchemaPasses made = SchemaPasses.builder().dialect(DialectStandIns.dialectOf(system)).file(file)
+                .checks(checks).kept(KeptRows.read(files.rows(system))).build();
+        passes.put(system.getId(), made);
+        return made;
     }
 
     // How many statements compiled in H2, and the first few that didn't, with the code that sent each and H2's reason

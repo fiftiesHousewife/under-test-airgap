@@ -6,11 +6,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import lombok.Builder;
 
 // One database's schema, inferred and checked in passes, kept across the loop's starts: inferred from all the SQL
 // recorded, written with a made-up row a table, and every statement checked against it in H2; columns H2 names as
 // missing are added, and it is written and checked again, up to five passes. What the last check said goes with the
 // file as written.
+@Builder
 final class SchemaPasses {
 
     private static final int PASSES = 5;
@@ -22,19 +24,12 @@ final class SchemaPasses {
     private final NamedByH2 named = new NamedByH2();
     private Checked checked;
 
-    SchemaPasses(final String dialect, final File file, final StatementChecks checks, final KeptRows kept) {
-        this.dialect = dialect;
-        this.file = file;
-        this.checks = checks;
-        this.kept = kept;
-    }
-
-    String dialect() {
+    String getDialect() {
         return dialect;
     }
 
     // What the last check said, or null if there was none
-    Checked checked() {
+    Checked getChecked() {
         return checked;
     }
 

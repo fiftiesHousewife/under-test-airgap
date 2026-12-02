@@ -50,7 +50,7 @@ public final class Inference {
                 .forEach(read -> evidence.add(read.getKey(), read.getValue()));
         inference.results(false);
         new KeysAndJoins(inference.reads, recorded, inference.resolver).find();
-        return inference.resolver.schema();
+        return inference.resolver.getSchema();
     }
 
     private void read(final String id, final String sql) {
@@ -62,9 +62,9 @@ public final class Inference {
     private void tables(final String id, final ReadStatement read) {
         final List<String> tables = read.getTables();
         tables.removeAll(made);
-        tables.forEach(table -> resolver.schema().table(table).sentBy(recorded.getStatements().get(id).getCaller()));
+        tables.forEach(table -> resolver.getSchema().table(table).sentBy(recorded.getStatements().get(id).getCaller()));
         if (WRITES.contains(read.getKind()) && !tables.isEmpty() && tables.get(0).equals(read.getTables().get(0))) {
-            resolver.schema().table(tables.get(0)).setWritten();
+            resolver.getSchema().table(tables.get(0)).setWritten();
         }
     }
 

@@ -4,6 +4,8 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Comparison;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 // What one statement says of its columns: each column it names, and the type of each one a placeholder is compared
@@ -34,20 +36,28 @@ final class StatementEvidence {
 
     private List<Evidence> compared(final RecordedStatement statement, final String id,
             final Comparison comparison) {
-        final List<Evidence> evidence = new ArrayList<>();
         final String kind = statement.kindOf(comparison.getPlaceholder());
-        final String loosely = comparison.isLoose() ? " in a LIKE" : "";
         if ("param".equals(kind)) {
-            for (final String setter : recorded.setters(id, statement.positionOf(comparison.getPlaceholder()))) {
-                final String type = SqlTypes.ofSetter(setter);
-                evidence.add(new Evidence(setter.startsWith("setNull(") ? Evidence.SQL_TYPE : rank(type, comparison),
-                        type, setter + loosely));
-            }
-        } else {
-            final String type = SqlTypes.ofLiteral(kind);
-            evidence.add(new Evidence(rank(type, comparison), type, "a " + kind + " literal" + loosely));
+            return bound(recorded.setters(id, statement.positionOf(comparison.getPlaceholder())), comparison);
+        }
+        final String type = SqlTypes.ofLiteral(kind);
+        return Collections.singletonList(new Evidence(rank(type, comparison), type, "a " + kind + " literal"
+                + loosely(comparison)));
+    }
+
+    // The evidence of the setters a placeholder's values were bound by
+    private static List<Evidence> bound(final Collection<String> setters, final Comparison comparison) {
+        final List<Evidence> evidence = new ArrayList<>();
+        for (final String setter : setters) {
+            final String type = SqlTypes.ofSetter(setter);
+            evidence.add(new Evidence(setter.startsWith("setNull(") ? Evidence.SQL_TYPE : rank(type, comparison),
+                    type, setter + loosely(comparison)));
         }
         return evidence;
+    }
+
+    private static String loosely(final Comparison comparison) {
+        return comparison.isLoose() ? " in a LIKE" : "";
     }
 
     // Text is weak evidence where a value is compared or written, since databases convert it to dates and numbers

@@ -42,10 +42,15 @@ public final class CheckCommand {
     private static String agentJar(final List<String> start) {
         for (final String part : start) {
             if (part.startsWith("-javaagent:") && part.contains("airgap-agent")) {
-                final int options = part.indexOf('=');
-                return part.substring("-javaagent:".length(), options < 0 ? part.length() : options);
+                return jarOf(part);
             }
         }
         return null;
+    }
+
+    // The jar a -javaagent: option names, without the agent's options after =
+    private static String jarOf(final String option) {
+        final int options = option.indexOf('=');
+        return option.substring("-javaagent:".length(), options < 0 ? option.length() : options);
     }
 }

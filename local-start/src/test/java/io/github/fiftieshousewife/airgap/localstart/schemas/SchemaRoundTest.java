@@ -82,6 +82,10 @@ class SchemaRoundTest {
                 () -> assertThat(round.build(READY)).isEmpty());
     }
 
+    private static String text(final Path file) throws IOException {
+        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+    }
+
     // The check, as H2 would answer: isbn is missing from what the first statement reads
     private static StatementChecks checks(final Path root) {
         return StatementChecks.builder().root(root.toFile()).timeLimitSeconds(30).command(Arrays.asList("sh", "-c",
@@ -97,13 +101,12 @@ class SchemaRoundTest {
         final List<String> built = SchemaRound.builder().systems(Collections.singletonList(BOOKS)).files(files)
                 .record(record(report)).checks(checks(root)).verdicts(new Verdicts(report.getParentFile())).build()
                 .build(READY);
-        final String verdict = new String(Files.readAllBytes(report.toPath().resolveSibling(Verdicts.FILE)),
-                StandardCharsets.UTF_8);
+        final String verdict = text(report.toPath().resolveSibling(Verdicts.FILE));
         assertAll(
                 () -> assertThat(built.get(0)).contains("1 tables, 3 columns", "; 1 of 2 statements compile in H2"
                         + " (h2-compatibility.json)\n    rejected: com.example.BookDao.find(BookDao.java:9): Column"
                         + " \"isbn\" not found"),
-                () -> assertThat(new String(Files.readAllBytes(files.inferred(BOOKS).toPath()), StandardCharsets.UTF_8))
+                () -> assertThat(text(files.inferred(BOOKS).toPath()))
                         .contains("    isbn varchar(255), -- airgap: choose a type: no evidence of its type;"
                                 + " only named; airgap: named only by H2"),
                 () -> assertThat(files.inferred(BOOKS).toPath().resolveSibling("books.statements.tsv"))

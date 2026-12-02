@@ -60,8 +60,13 @@ public final class DialectStandIns {
             throw new IOException("system '" + system.getId() + "' stands in with " + APPROACH + ", but its addresses"
                     + " name no database whose dialect H2 can stand in for: Postgres or MySQL, for now");
         }
+        return linesFor(system.getAddresses(), dialect, schema);
+    }
+
+    // The redirect line for each address that names a host and port, each once
+    private static List<String> linesFor(final List<String> addresses, final String dialect, final File schema) {
         final List<String> lines = new ArrayList<>();
-        for (final String address : system.getAddresses()) {
+        for (final String address : addresses) {
             final String line = lineFor(address, dialect, schema);
             if (line != null && !lines.contains(line)) {
                 lines.add(line);

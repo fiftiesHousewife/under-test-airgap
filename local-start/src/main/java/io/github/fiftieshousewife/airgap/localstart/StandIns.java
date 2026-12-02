@@ -108,8 +108,8 @@ public final class StandIns {
     }
 
     private Map<String, StandIn> firstPassOf(final ExternalSystem system) {
-        final String value = system.isChosen() ? values.valueFor(system, "") : null;
-        final boolean bySettings = value != null && !system.getSettings().isEmpty();
+        final String value = values.firstPassValue(system);
+        final boolean bySettings = value != null;
         if (bySettings || DialectStandIns.APPROACH.equals(system.getApproach())) {
             standingIn.add(system.getId());
         }

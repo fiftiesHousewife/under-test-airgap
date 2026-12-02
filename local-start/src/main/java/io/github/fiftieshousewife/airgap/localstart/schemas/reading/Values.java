@@ -15,7 +15,7 @@ public final class Values {
     private final List<String> columns = new ArrayList<>();
     private final List<Integer> nulls = new ArrayList<>();
     private final Map<Integer, Integer> placeholders = new HashMap<>();
-    private int count;
+    private int given;
 
     /** @return the columns an INSERT lists, in order, or none */
     public List<String> getColumns() {
@@ -24,7 +24,7 @@ public final class Values {
 
     /** @return how many values an INSERT gives by position, with no columns listed, or 0 */
     public int getPositional() {
-        return columns.isEmpty() ? count : 0;
+        return columns.isEmpty() ? given : 0;
     }
 
     /** @return the positions, from 0, of the values written as NULL */
@@ -38,7 +38,7 @@ public final class Values {
     }
 
     int count() {
-        return count;
+        return given;
     }
 
     void addColumn(final String column) {
@@ -47,11 +47,11 @@ public final class Values {
 
     void addValue(final boolean isNull, final Integer placeholder) {
         if (isNull) {
-            nulls.add(count);
+            nulls.add(given);
         }
         if (placeholder != null) {
-            placeholders.put(count, placeholder);
+            placeholders.put(given, placeholder);
         }
-        count++;
+        given++;
     }
 }

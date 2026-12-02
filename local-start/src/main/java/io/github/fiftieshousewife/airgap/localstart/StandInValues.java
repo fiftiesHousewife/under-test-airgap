@@ -31,6 +31,11 @@ final class StandInValues {
         this.servers = servers;
     }
 
+    // The value the system's settings get before any start, or null if it has no approach chosen or no settings
+    String firstPassValue(final ExternalSystem system) {
+        return system.isChosen() && !system.getSettings().isEmpty() ? valueFor(system, "") : null;
+    }
+
     // Returns the system's stand-in value, or null if nothing gives one
     String valueFor(final ExternalSystem system, final String callKind) {
         if (system.getValue() != null) {
