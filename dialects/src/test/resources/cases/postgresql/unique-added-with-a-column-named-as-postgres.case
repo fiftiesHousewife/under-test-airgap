@@ -1,0 +1,12 @@
+# A unique constraint added with its column is named as Postgres names it, and so is its index: Fineract's working
+# capital 0004 adds account_no so, and 0092 looks for m_wc_loan_account_no_key to drop it.
+-- given
+CREATE TABLE m_wc_loan (id BIGINT PRIMARY KEY)
+/
+-- run
+ALTER TABLE public.m_wc_loan ADD account_no VARCHAR(20) NOT NULL UNIQUE
+-- then
+SELECT LOWER(index_name) FROM information_schema.indexes WHERE LOWER(table_name) = 'm_wc_loan' ORDER BY 1
+-- gives
+m_wc_loan_account_no_key
+m_wc_loan_pkey

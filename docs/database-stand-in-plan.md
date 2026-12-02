@@ -73,10 +73,12 @@ gone):
 
 * **Spring Batch:** H2 leaves exactly what Postgres does.
 * **Constraints Postgres names itself:** an unnamed foreign key or unique constraint is `<table>_<columns>_fkey` or
-  `_key` in Postgres, `constraint_<n>` in H2. Quartz's ten differences are only that. In Fineract it changes behaviour:
-  0242's precondition looks for `m_tellers_name_key`, H2 hasn't one by that name, so the changeset is marked ran and a
-  teller's name stays unique across all offices, where Postgres makes it unique within an office (0092 likewise).
-  Fix: the flipper gives an unnamed constraint Postgres's name as it is made, which also retires the drop-time rename.
+  `_key` in Postgres, and was `constraint_<n>` in H2, which changed behaviour: Fineract's 0242 looks for
+  `m_tellers_name_key`, so H2 kept a teller's name unique across all offices. Fixed: the dialect rules now give each
+  constraint H2 names itself Postgres's name once its statement has run, and the index behind a key the key's name;
+  Quartz now matches Postgres exactly, and 0242 and 0092 run as on Postgres. One line is left: after 0092 drops
+  `m_wc_loan_account_no_key`, H2 keeps a unique index of that name, harmless since 0092 adds a named unique constraint
+  on the same column.
 * **Indexes H2 makes for itself:** H2 makes an index for every foreign key's columns, so 13 Fineract changesets whose
   precondition is "no index on these columns" are marked ran, and their 15 indexes are missing. Lookups are still
   indexed, by H2's own; only the names differ.

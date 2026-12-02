@@ -1,0 +1,12 @@
+# Where the name Postgres would make is taken, it puts a number after the label: a second unique constraint on the
+# same column is <table>_<column>_key1.
+-- given
+CREATE TABLE t (code VARCHAR(5) UNIQUE)
+/
+-- run
+ALTER TABLE t ADD UNIQUE (code)
+-- then
+SELECT LOWER(constraint_name) FROM information_schema.table_constraints WHERE LOWER(table_name) = 't' AND constraint_type = 'UNIQUE' ORDER BY 1
+-- gives
+t_code_key
+t_code_key1

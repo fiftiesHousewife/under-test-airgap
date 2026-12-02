@@ -16,8 +16,6 @@
 + change db/changelog/tenant/module/workingcapitalloan/parts/0029_drop_legacy_wc_configuration_tables.xml::wclp-0029-0-1-sync-wc-delinquency-configuration-sequence-postgresql::fineract MARK_RAN
 - change db/changelog/tenant/module/workingcapitalloan/parts/0029_drop_legacy_wc_configuration_tables.xml::wclp-0029-3-2-sync-wc-breach-configuration-sequence-postgresql::fineract EXECUTED
 + change db/changelog/tenant/module/workingcapitalloan/parts/0029_drop_legacy_wc_configuration_tables.xml::wclp-0029-3-2-sync-wc-breach-configuration-sequence-postgresql::fineract MARK_RAN
-- change db/changelog/tenant/module/workingcapitalloan/parts/0092_wc_loan_account_no_named_unique.xml::wcl-0092-3-pg::fineract EXECUTED
-+ change db/changelog/tenant/module/workingcapitalloan/parts/0092_wc_loan_account_no_named_unique.xml::wcl-0092-3-pg::fineract MARK_RAN
 - change db/changelog/tenant/parts/0114_create_cob_indices.xml::3::fineract EXECUTED
 + change db/changelog/tenant/parts/0114_create_cob_indices.xml::3::fineract MARK_RAN
 - change db/changelog/tenant/parts/0115_create_index_from_loan_transaction_id.xml::1::fineract EXECUTED
@@ -38,8 +36,6 @@
 + change db/changelog/tenant/parts/0200_add_journal_entry_aggregation_tables.xml::13::fineract MARK_RAN
 - change db/changelog/tenant/parts/0200_add_journal_entry_aggregation_tables.xml::19::fineract EXECUTED
 + change db/changelog/tenant/parts/0200_add_journal_entry_aggregation_tables.xml::19::fineract MARK_RAN
-- change db/changelog/tenant/parts/0242_update_m_tellers_unique_key.xml::1::fineract EXECUTED
-+ change db/changelog/tenant/parts/0242_update_m_tellers_unique_key.xml::1::fineract MARK_RAN
 + column m_calendar.meeting_time time(0)
 - column m_calendar.meeting_time time(6)
 + column m_creditreport.credit_reports integer
@@ -69,7 +65,6 @@
 - index m_loan_transaction_relation.idx_m_loan_transaction_relation_from_loan_transaction_id (from_loan_transaction_id)
 - index m_loan_transaction_relation.idx_m_loan_transaction_relation_to_loan_charge_id (to_loan_charge_id)
 - index m_loan_transaction_relation.idx_m_loan_transaction_relation_to_loan_transaction_id (to_loan_transaction_id)
++ index m_wc_loan.m_wc_loan_account_no_key unique (account_no)
 - unique m_creditbureau (name, product, country, implementation_key)
 + unique m_creditbureau (name, product, country, implementationkey)
-+ unique m_tellers (name)
-- unique m_tellers (office_id, name)

@@ -8,8 +8,9 @@ import java.util.Arrays;
 // A stand-in connection as the application sees it: its metadata names the database it stands in for, when the
 // dialect gives one, so tools that write SQL for the database they find write that database's; and every statement,
 // given to the connection or to a statement it made, passes through Statements first, a skipped one doing nothing,
-// one H2 rejects tried once more as the rules for that error rewrite it; a statement skipped as it is prepared is
-// one that does nothing when run. Built with the JDBC interfaces of the application's class loader.
+// one H2 rejects tried once more as the rules for that error rewrite it, and one H2 ran told to the rules; a statement
+// skipped as it is prepared is one that does nothing when run. Built with the JDBC interfaces of the application's
+// class loader.
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "What a JDBC method throws is thrown as it is, whatever it is, as the proxy's caller expects")
 final class StandInConnection {
@@ -53,10 +54,21 @@ final class StandInConnection {
     }
 
     private Object statement(final Object statement, final Class<?> type) {
-        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> {
-            final Object[] given = rewritten(method, arguments);
-            return given == SKIP ? nothing(method) : retried(method, statement, given);
-        });
+        return Proxy.newProxyInstance(loader, new Class<?>[] {type},
+                (proxy, method, arguments) -> run(statement, method, arguments));
+    }
+
+    // A statement's call, its SQL through the rules; once H2 has run SQL, the rules are told it ran
+    private Object run(final Object statement, final Method method, final Object[] arguments) throws Exception {
+        final Object[] given = rewritten(method, arguments);
+        if (given == SKIP) {
+            return nothing(method);
+        }
+        final Object answer = retried(method, statement, given);
+        if (method.getName().startsWith("execute")) {
+            statements.ran(sqlOf(given));
+        }
+        return answer;
     }
 
     // A statement whose every call does nothing: what a skipped one is, prepared

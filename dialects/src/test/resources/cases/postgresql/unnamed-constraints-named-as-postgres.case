@@ -1,0 +1,14 @@
+# Postgres names an unnamed primary key <table>_pkey, a unique constraint <table>_<columns>_key and a foreign key
+# <table>_<columns>_fkey; a constraint given a name keeps it.
+-- given
+CREATE TABLE parent (id BIGINT PRIMARY KEY)
+/
+-- run
+CREATE TABLE child (id BIGINT PRIMARY KEY, parent_id BIGINT REFERENCES parent (id), code VARCHAR(5), kind INT, CONSTRAINT child_code_given UNIQUE (code), UNIQUE (code, kind))
+-- then
+SELECT LOWER(constraint_name) FROM information_schema.table_constraints WHERE LOWER(table_name) = 'child' AND constraint_type <> 'CHECK' ORDER BY 1
+-- gives
+child_code_given
+child_code_kind_key
+child_parent_id_fkey
+child_pkey

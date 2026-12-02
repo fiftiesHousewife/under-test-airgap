@@ -1044,7 +1044,6 @@ db/changelog/tenant/parts/0015_add_business_date.xml::3::fineract EXECUTED
 db/changelog/tenant/parts/0015_add_business_date.xml::4::fineract EXECUTED
 db/changelog/tenant/parts/0015_add_business_date.xml::5::fineract EXECUTED
 db/changelog/tenant/parts/0016_changed_unique_constraint_of_ref_no.xml::1::fineract EXECUTED
-    rewritten: a constraint dropped by the database's name for it gets H2's | ALTER TABLE public.m_savings_account_transaction DROP CONSTRAINT m_savings_account_transaction_ref_n...
 db/changelog/tenant/parts/0017_fix_stretchy_reports.xml::1::fineract EXECUTED
 db/changelog/tenant/parts/0017_fix_stretchy_reports.xml::2::fineract EXECUTED
 db/changelog/tenant/parts/0017_fix_stretchy_reports.xml::3::fineract EXECUTED
@@ -1596,7 +1595,7 @@ db/changelog/tenant/parts/0240_add_retained_earning_global_configuration.xml::1:
 db/changelog/tenant/parts/0242_fix_group_summary_report_parameters.xml::add-group-summary-counts-group-id-parameter::fineract EXECUTED
 db/changelog/tenant/parts/0242_fix_group_summary_report_parameters.xml::add-group-summary-amounts-group-id-parameter::fineract EXECUTED
 db/changelog/tenant/parts/0242_fix_group_summary_report_parameters.xml::add-group-saving-summary-group-id-parameter::fineract EXECUTED
-db/changelog/tenant/parts/0242_update_m_tellers_unique_key.xml::1::fineract MARK_RAN
+db/changelog/tenant/parts/0242_update_m_tellers_unique_key.xml::1::fineract EXECUTED
 db/changelog/tenant/parts/0243_remove_mix_module.xml::1::fineract EXECUTED
 db/changelog/tenant/parts/0243_remove_mix_module.xml::2::fineract EXECUTED
 db/changelog/tenant/parts/0243_remove_mix_module.xml::3::fineract EXECUTED
@@ -2277,7 +2276,7 @@ db/changelog/tenant/module/workingcapitalloan/parts/0091_wc_clear_dependent_grac
     skipped: it changes no rows, the table it changes having none | UPDATE public.m_wc_loan SET breach_grace_days = NULL, breach_start_type = NULL WHERE breach_id IS NU...
 db/changelog/tenant/module/workingcapitalloan/parts/0092_wc_loan_account_no_named_unique.xml::wcl-0092-1::fineract EXECUTED
 db/changelog/tenant/module/workingcapitalloan/parts/0092_wc_loan_account_no_named_unique.xml::wcl-0092-2::fineract EXECUTED
-db/changelog/tenant/module/workingcapitalloan/parts/0092_wc_loan_account_no_named_unique.xml::wcl-0092-3-pg::fineract MARK_RAN
+db/changelog/tenant/module/workingcapitalloan/parts/0092_wc_loan_account_no_named_unique.xml::wcl-0092-3-pg::fineract EXECUTED
 db/changelog/tenant/module/workingcapitalloan/parts/0093_wc_loan_accounts_stayed_locked_external_event.xml::wc-loan-accounts-stayed-locked-event::fineract EXECUTED
 db/changelog/tenant/module/workingcapitalloan/parts/0094_wc_loan_foreign_key_indexes.xml::wcl-0094-1-pg::fineract EXECUTED
     rewritten by (?i)\b(CREATE\s+(?:UNIQUE\s+)?INDEX|DROP\s+INDEX)\s+CONCURRENTLY\b => $1 | CREATE INDEX CONCURRENTLY idx_wc_loan_charge_loan_id ON m_wc_loan_charge(loan_id)

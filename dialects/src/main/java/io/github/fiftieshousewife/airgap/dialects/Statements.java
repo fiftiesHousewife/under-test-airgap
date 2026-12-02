@@ -6,8 +6,9 @@ import java.util.regex.Pattern;
 
 /**
  * What happens to each statement on one stand-in connection before H2 sees it: skipped, if a skip finds it or it can
- * change nothing in the database as it is; otherwise rewritten by the dialect's rules, and a dropped constraint given
- * H2's name for it where the dialect's database names constraints itself. After H2 rejects one, the rules for that
+ * change nothing in the database as it is; otherwise rewritten by the dialect's rules. Once H2 has run one that makes
+ * or changes a table, each constraint H2 named itself is given the name the dialect's database would have given it,
+ * where that database names constraints itself. After H2 rejects one, the rules for that
  * error rewrite it, to be tried once more.
  */
 @SuppressFBWarnings(value = {"EI_EXPOSE_REP2", "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"},
@@ -17,7 +18,7 @@ public final class Statements {
 
     private final Dialect dialect;
     private final Lookups database;
-    private final boolean namesConstraints;
+    private final ConstraintNaming naming;
     private Outcomes outcomes = Outcomes.NONE;
 
     /**
@@ -27,7 +28,7 @@ public final class Statements {
     public Statements(final Dialect dialect, final Object connection) {
         this.dialect = dialect;
         this.database = new Lookups(connection);
-        this.namesConstraints = dialect.isNamingConstraints();
+        this.naming = dialect.isNamingConstraints() ? new ConstraintNaming(database) : null;
     }
 
     /**
@@ -52,7 +53,7 @@ public final class Statements {
         for (final Rule rule : dialect.always()) {
             rewritten = applied(rule, rewritten, "rewritten by ");
         }
-        return namesConstraints ? renamed(rewritten) : rewritten;
+        return rewritten;
     }
 
     private String applied(final Rule rule, final String sql, final String how) {
@@ -63,12 +64,14 @@ public final class Statements {
         return changed;
     }
 
-    private String renamed(final String sql) throws Exception {
-        final String renamed = ConstraintNames.renamed(sql, database);
-        if (!renamed.equals(sql)) {
-            outcomes.record(sql, "rewritten: a constraint dropped by the database's name for it gets H2's");
+    /**
+     * @param sql a statement H2 has run
+     * @throws Exception if the stand-in can't be asked about itself, or a constraint it named itself can't be renamed
+     */
+    public void ran(final String sql) throws Exception {
+        if (naming != null && sql != null) {
+            naming.after(sql);
         }
-        return renamed;
     }
 
     /**

@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.dialects;
 
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 
-// What the stand-in database itself says: whether a table has rows, and H2's name for a constraint. Through the
+// What the stand-in database itself says, and statements run on it past the rules: whether a table has rows, and the
+// rows a query of its catalog answers. Through the
 // stand-in's own connection, by reflection.
 final class Lookups {
 
@@ -24,22 +26,26 @@ final class Lookups {
         }
     }
 
-    // H2's name for the table's constraint of the type on the column, or null if it has none
-    String constraintName(final String table, final String column, final String type) throws Exception {
-        final Object statement = Calls.call(connection, "prepareStatement",
-                "SELECT c.CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS c"
-                        + " JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE k ON k.CONSTRAINT_NAME = c.CONSTRAINT_NAME"
-                        + " AND k.TABLE_NAME = c.TABLE_NAME WHERE LOWER(c.TABLE_NAME) = ? AND c.CONSTRAINT_TYPE = ?"
-                        + " AND LOWER(k.COLUMN_NAME) = ?");
-        set(statement, 1, table.toLowerCase(Locale.ROOT));
-        set(statement, 2, type);
-        set(statement, 3, column.toLowerCase(Locale.ROOT));
-        final Object rows = Calls.call(statement, "executeQuery");
-        return (Boolean) Calls.call(rows, "next")
-                ? (String) Calls.call(rows, "getString", 1) : null;
+    // Each row a query answers, its first columns as text, the query given its text parameters in order
+    List<String[]> rows(final String sql, final int columns, final String... parameters) throws Exception {
+        final Object statement = Calls.call(connection, "prepareStatement", sql);
+        for (int each = 0; each < parameters.length; each++) {
+            Calls.call(statement, "setString", each + 1, parameters[each]);
+        }
+        final Object answer = Calls.call(statement, "executeQuery");
+        final List<String[]> rows = new ArrayList<>();
+        while ((Boolean) Calls.call(answer, "next")) {
+            final String[] row = new String[columns];
+            for (int column = 0; column < columns; column++) {
+                row[column] = (String) Calls.call(answer, "getString", column + 1);
+            }
+            rows.add(row);
+        }
+        return rows;
     }
 
-    private static void set(final Object statement, final int index, final String value) throws Exception {
-        Calls.call(statement, "setString", index, value);
+    // Runs a statement on the stand-in itself, past the rules
+    void run(final String sql) throws Exception {
+        Calls.call(Calls.call(connection, "createStatement"), "execute", sql);
     }
 }
