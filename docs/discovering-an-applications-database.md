@@ -1,0 +1,204 @@
+# Discovering the database an application needs
+
+A design document, for the people who maintain the airgap agent and for teams deciding whether to use it. It states
+the problem, the two ways of discovering what an application needs from its database, what each can and can't find,
+and how they are combined. How each step is built is in [the schema discovery plan](schema-discovery-plan.md).
+
+## Problem statement
+
+Many old Java applications can't be started on a developer's machine. They reach databases and services that exist
+only in shared or production environments, and they fail when those can't be reached. The airgap agent refuses
+every such call, so nothing the application does can reach a real system. The
+[local-start loop](guides/local-start.md) then starts the application with a stand-in for each system it tried to
+reach, until it starts and stays ready.
+
+A database stand-in is only useful if it has the tables the application uses. Where that schema comes from depends on
+what the project keeps:
+
+| The project keeps | Where the stand-in's schema comes from | State |
+|---|---|---|
+| Migrations (Liquibase, Flyway, `schema.sql`) | Running the migrations on the stand-in | Built: H2 in the database's dialect, checked against a real Postgres |
+| A dump of the database's structure | Restoring the dump on the stand-in, then making migrations from it | Planned |
+| Neither | Working out from the application itself which tables, columns and types it needs | Planned; the subject of this document |
+
+The third case is common in old applications. The schema was created by hand, or by tools no longer in the project,
+and lives only in the databases the application reaches. Nobody on the team may know all of it. The question is how
+to find out, from the application alone, enough of the schema for it to start and run locally.
+
+## What has to be found
+
+For each database the application reaches:
+
+* the tables it reads and writes, and the schemas they are in;
+* each table's columns, with a type close enough for the application's statements to be accepted;
+* primary keys and sequences, which the application relies on to insert rows;
+* the unique constraints and foreign keys some statements depend on (an `ON CONFLICT` clause, for example);
+* which statements it sends, so the guess can be checked against them.
+
+Indexes, check constraints, triggers, grants and storage settings are not needed to start an application, and are
+not looked for.
+
+Rows are not looked for either. Some applications need reference data before they work (Fineract needs a row for each
+tenant), which a person supplies. That is outside this document.
+
+## Constraints
+
+* **No data is collected.** What is discovered is structure: names and types. Values in statements are removed before
+  anything is written, and values bound to statements are never read.
+* **Nothing is sent anywhere.** Discovery runs on the developer's machine, under the agent, with every call to another
+  machine refused.
+* **It runs where the application does,** including locked-down Windows machines with no Docker and no database
+  server: Java only.
+* **Every guess can be reviewed.** The result is a file a person reads, with the evidence for each table and column,
+  and the columns whose type couldn't be told marked for a person to choose.
+
+## Approach 1: static analysis
+
+Reading the application's code and resources without running it.
+
+### What it reads
+
+| Source | What it gives |
+|---|---|
+| JPA entities (annotations, `orm.xml`, `hbm.xml`) | Tables, columns, Java types, keys, sequences, relationships |
+| MyBatis and iBATIS mapper files | Statements, and column types where the mapper names them |
+| Spring Data native queries, named native queries | Statements |
+| jOOQ's generated classes | Close to the whole schema, where the project generated them |
+| SQL scripts in test resources | Often a test database's schema, in another dialect |
+| String constants in compiled classes | Statements written in the code |
+
+### Strengths
+
+* The application doesn't have to start. Discovery works on applications that can't run at all yet, which are the ones
+  that need it most.
+* It sees every code path, including those no start or test reaches.
+* It needs no running environment, no test data, and no time beyond reading the files.
+* It handles no values at all, so there is nothing to remove.
+* ORM mappings carry the information statements don't: declared types, lengths, nullability and keys.
+
+### Weaknesses
+
+* **It misses SQL built while the application runs.** A statement put together from pieces, or with a table name
+  chosen at run time, can't be read from the code as a whole. Only its fixed parts can.
+* **It misses SQL the frameworks generate.** Hibernate writes its SQL from the mappings, the naming strategy and the
+  database dialect in use. Reading the annotations gives the mapping, but not the exact table and column names
+  Hibernate will use unless the naming strategy is worked out too.
+* **It misses SQL kept outside the code:** in configuration, in files loaded at run time, or in the database itself.
+  Fineract keeps the SQL of its reports in a table.
+* **It finds dead code.** Statements in code that never runs are evidence for tables that may no longer exist.
+* **Each framework needs its own reader.** Hibernate annotations, XML mappings, MyBatis, Spring Data and jOOQ each
+  store their information differently, and each has versions.
+* **Types are often missing.** A statement in a string says which columns exist, but rarely what type they are.
+
+## Approach 2: JVM instrumentation
+
+Recording the statements the application sends, as it runs, with the agent's hooks on the JDBC classes every Java
+database library sends its SQL through.
+
+### What it records
+
+| Recorded | What it gives |
+|---|---|
+| Each statement's text, with values replaced by `?` | The tables and columns it uses, exactly as sent |
+| The code that sent it, and the library it went through (Hibernate, JdbcTemplate, MyBatis, Liquibase) | Where the evidence comes from; which statements are the application's own |
+| The type of each value bound (`setLong`, `setTimestamp`), never the value | Column types |
+| The database's rejections of statements on the stand-in | Which table or column is missing |
+
+### Strengths
+
+* **It sees SQL built at run time,** whatever built it: string concatenation, ORM-generated SQL, SQL read from
+  configuration or from the database.
+* **It needs no reader per framework.** Every library ends in JDBC, so one hook covers them all, including ones not
+  yet seen.
+* **It records what actually runs,** with the names Hibernate's naming strategy actually produced.
+* **It names the code behind each statement,** as the agent's report names the code behind each refused call.
+* **It uses what the agent already does:** hooks added to classes as they load, on every supported JDK.
+
+### Weaknesses
+
+* **It sees only what runs.** Statements on code paths the start or the tests never reach are not recorded. How much
+  of the schema is found depends on how much of the application is exercised.
+* **The application has to run, and it stops at the first missing table.** An application that can't start without
+  its tables never reaches the statements it would send after. This is handled in rounds: record until the first
+  failure, add what is missing, start again. Each round costs a start.
+* **Statements carry values,** which must be removed before anything is written. This needs a lexer per dialect, and a
+  statement it can't read is dropped rather than kept with its values. Statements that carry credentials (`CREATE USER
+  ... IDENTIFIED BY`) are dropped whole.
+* **It adds work to every statement the application sends.** Repeated statements are recognised and skipped quickly,
+  but the cost needs measuring.
+* **The agent has to be attached,** on a JDK it supports (Java 8 and later).
+* **Under the agent, statements to the real database are never sent,** so a test run in `refuse` mode records only
+  what reaches databases that are allowed or stood in for.
+
+## Comparison
+
+| | Static analysis | JVM instrumentation |
+|---|---|---|
+| Application must start | No | Yes, in rounds |
+| SQL built at run time | Missed | Recorded |
+| ORM-generated SQL | Inferred from mappings | Recorded as sent |
+| Code paths never run | Found, dead code included | Missed |
+| Column types | From mappings; rarely from SQL | From the types of values bound |
+| Keys and nullability | From mappings | Inferred from how statements use columns |
+| Values handled | None | Removed before writing |
+| Work per framework | A reader each | None |
+| Cost | Reading files | A small cost per statement, and several starts |
+
+Neither approach is enough alone. Static analysis can't see what is decided at run time; instrumentation can't see
+what doesn't run.
+
+## How they are combined
+
+The two are combined as evidence, each piece ranked by how much it can be trusted:
+
+1. A real database's catalog, where someone has one (a dump, or a catalog-only export a DBA produces).
+2. What the application's own tools say of its schema: the DDL Hibernate writes when asked, and DDL the application
+   itself sends.
+3. Mappings read statically: JPA annotations, mapper files, test scripts.
+4. Statements recorded at run time.
+5. The types of values bound to recorded statements.
+6. Statements found statically but never seen at run time.
+7. Names alone (`*_id` is probably a number), always marked for a person.
+
+Where evidence disagrees, the higher rank wins. Within a rank, a type is widened (an integer seen as a bigint
+elsewhere becomes a bigint); where the kinds disagree, the column is made text and marked for a person.
+
+One technique sits between the two approaches. JPA can be asked to write the DDL for its own mappings when the
+application starts. This uses the application's own mapping and naming, as instrumentation does, but needs only the
+start to reach the point where the ORM is set up, not the statements that come after.
+
+The discovery then runs in rounds:
+
+1. Before the first start, static analysis and the mappings give a first schema.
+2. The application starts on a stand-in with that schema, under the agent, which records each statement.
+3. If a statement is rejected for a missing table or column, the statement itself says what is missing. Every
+   recorded statement is checked against the schema on a fresh stand-in, and what they need is added, until nothing
+   new is missing.
+4. The application starts again, until it starts and stays ready, or a round adds nothing.
+
+The application's own tests, run under the agent with recording turned on, are a second source of statements, often
+covering much more of the application than a start does.
+
+## Checking the result
+
+* **Every recorded statement must be accepted** by the stand-in with the inferred schema. One that isn't is named,
+  with the database's reason.
+* **Where the real schema is known,** the guess is scored against it: tables and columns found, found wrongly, and
+  missed, and types that agree. This is how the approach is tested: on applications whose migrations are known, with
+  the migrations removed, the guess is scored against what the migrations build.
+
+## Open questions
+
+* How much of a real application's schema a start and its tests reach, which only trials will show.
+* Whether the loop's stand-ins may serve the application's test runs, which would let tests record statements they
+  can't send today.
+* Whether names alone should be used as evidence at all.
+* How confidential a team considers its schema's structure, since the result is committed to source control.
+
+## Related
+
+* [The schema discovery plan](schema-discovery-plan.md): the steps, classes and trials.
+* [The database stand-in plan](database-stand-in-plan.md): stand-ins for databases whose schema is known.
+* [H2 stands in for a database only if every SQL statement the application is known to send compiles in H2](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md)
+* [Refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md):
+  why a missing table is never answered with an empty result.

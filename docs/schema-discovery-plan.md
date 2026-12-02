@@ -4,7 +4,8 @@ Draft, for the maintainers. Two of the three database scenarios of [the database
 **Part A**, an application with no schema in source control, whose schema is inferred from the SQL it sends, SQL built
 at run time included (backlog item `the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in`); and
 **Part B**, a project with a dump of its database but no migrations (`the-local-start-loop-makes-migrations-from-a-database-dump`).
-Part C says what the two share. The first scenario, migrations in source control, is the stand-in plan's. Line numbers
+Part C says what the two share. Why, and the two approaches compared, are in
+[the design](discovering-an-applications-database.md). The first scenario, migrations in source control, is the stand-in plan's. Line numbers
 cited are as the plan was written; the code has the final word.
 
 ---
