@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-sql.schema.json",
   "title": "One line of the SQL an application sends, as the airgap agent records it (<report>-sql.jsonl)",
-  "description": "Written beside the report, in a start by the local-start loop always, and in test runs with sql: record in testing/airgap.yaml. Each line is one JSON object: a distinct statement's shape, a kind of statement dropped, an error a statement was rejected with, a column read by name from a statement's results, or the limit reached. No value written in a statement or bound to one is ever recorded. Words follow GLOSSARY.md.",
+  "description": "Written beside the report, in a start by the local-start loop always, and in test runs with sql: record in testing/airgap.yaml. Each line is one JSON object: a distinct statement's shape, a kind of statement dropped, an error a statement was rejected with, a column read by name from a statement's results, the setter a prepared statement's placeholder had its value bound by, or the limit reached. No value written in a statement or bound to one is ever recorded. Words follow GLOSSARY.md.",
   "type": "object",
   "required": ["line"],
   "oneOf": [
@@ -23,6 +23,10 @@
       "required": ["line", "id", "column", "read_as"]
     },
     {
+      "properties": {"line": {"const": "bound"}},
+      "required": ["line", "id", "position", "set_as"]
+    },
+    {
       "properties": {"line": {"const": "limit"}},
       "required": ["line", "shapes"]
     }
@@ -30,7 +34,7 @@
   "additionalProperties": false,
   "properties": {
     "line": {
-      "enum": ["statement", "dropped", "rejected", "column", "limit"],
+      "enum": ["statement", "dropped", "rejected", "column", "bound", "limit"],
       "description": "What the line records."
     },
     "id": {
@@ -74,6 +78,15 @@
     "read_as": {
       "type": "string",
       "description": "The result-set getter it was read by, such as getString, getLong or getTimestamp: evidence of its type. The value is never read."
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Which of the placeholders the application wrote (those of kind param) a value was bound to, from 1, as JDBC counts them."
+    },
+    "set_as": {
+      "type": "string",
+      "description": "The prepared statement's setter the value was bound by, such as setInt, setString, setTimestamp, setNull or setObject: evidence of the type of the column it is compared with or written to. The value is never read."
     },
     "why": {
       "enum": ["unlexable", "credentials", "too-long", "no-lexer"],

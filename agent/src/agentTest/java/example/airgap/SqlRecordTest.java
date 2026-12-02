@@ -16,7 +16,8 @@ import org.junit.jupiter.api.io.TempDir;
 // With sql: record, a JVM's agent records each distinct statement it sends to its databases, once, as its shape:
 // no value written in a statement or bound to one is recorded; the code that sent it is named; a statement the
 // database rejected is recorded with the error; each column read by its name from a statement's results, by a plain
-// statement's query or a prepared one's, is recorded against it. Without sql: record, nothing is written.
+// statement's query or a prepared one's, is recorded against it, and the setter each placeholder's value is bound by.
+// Without sql: record, nothing is written.
 @Timeout(value = 60, unit = TimeUnit.SECONDS)
 class SqlRecordTest {
 
@@ -38,7 +39,7 @@ class SqlRecordTest {
         final String all = String.join("\n", lines);
         assertAll(
                 () -> assertThat(run.exitCode).as(run.output).isZero(),
-                () -> assertThat(all).doesNotContain("4111", "secret", "bound", "'open'", "shipped"),
+                () -> assertThat(all).doesNotContain("4111", "secret", "private", "'open'", "shipped"),
                 () -> assertThat(lines.stream().filter(line -> line.contains("\"line\":\"statement\""))).extracting(
                         line -> line.replaceAll(".*\"sql\":\"([^\"]*)\".*", "$1")).containsExactly(
                         "CREATE TABLE orders(id BIGINT PRIMARY KEY, status VARCHAR(10), note VARCHAR(50))",
@@ -54,7 +55,11 @@ class SqlRecordTest {
                         && line.contains("\"code\":42102")),
                 () -> assertThat(lines.stream().filter(line -> line.contains("\"line\":\"column\""))).extracting(
                         line -> line.replaceAll(".*\"column\":\"([^\"]*)\",\"read_as\":\"([^\"]*)\".*", "$1 $2"))
-                        .containsExactly("id getLong", "status getString", "note getString"));
+                        .containsExactly("id getLong", "status getString", "note getString"),
+                () -> assertThat(lines.stream().filter(line -> line.contains("\"line\":\"bound\""))).extracting(
+                        line -> line.replaceAll(".*\"position\":(\\d+),\"set_as\":\"([^\"]*)\".*", "$1 $2"))
+                        .containsExactly("1 setLong", "2 setString", "3 setString", "1 setObject(java.lang.Long)",
+                                "3 setNull(12)", "1 setLong"));
     }
 
     @Test

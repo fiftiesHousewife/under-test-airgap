@@ -21,8 +21,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * The SQL an application sends, one JSON line for each distinct statement's shape (see {@link Literals}), with the
  * code that sent it and the library it went through; one for each kind of statement dropped, by why and who sent it,
  * with nothing of the statement; one for each error a statement was rejected with; and one for each column read
- * by its name from a statement's results, with the getter, never the value. A statement seen before is
- * known from its text at once, with no lexing and no stack. After 20,000 shapes, one line says the limit was reached
+ * by its name from a statement's results, with the getter, and for each placeholder of a prepared statement with the
+ * setter its value was bound by, never the value (see {@link SqlLines}). A statement seen before is known from its
+ * text at once, with no lexing and no stack. After 20,000 shapes, one line says the limit was reached
  * and no more are written. A line that can't be written is left out.
  */
 public final class SqlFile {
@@ -64,9 +65,9 @@ public final class SqlFile {
         final Shape shape = shape(dialect, sql);
         final StackTraceElement[] frames = new Throwable().getStackTrace();
         if (shape.getDropped() == null) {
-            write(shape.getId(), statement(shape, dialect, how, frames), true);
+            write(shape.getId(), SqlLines.statement(shape, new String[] {dialect, how, run}, project, frames), true);
         } else {
-            write(null, dropped(shape.getDropped(), dialect, frames), false);
+            write(null, SqlLines.dropped(shape.getDropped(), dialect, project, frames), false);
         }
         remember(text, shape.getId());
         return shape.getId();
@@ -92,6 +93,16 @@ public final class SqlFile {
                 .field("column", column).field("read_as", getter), false);
     }
 
+    /**
+     * @param id the shape of the prepared statement it was bound to
+     * @param position the placeholder's position, from 1
+     * @param setter the setter its value was bound by, such as {@code setInt}
+     */
+    public void bound(final String id, final int position, final String setter) {
+        write(id + " " + position + " " + setter, new Json().field("line", "bound").field("id", id)
+                .number("position", position).field("set_as", setter), false);
+    }
+
     private Shape shape(final String dialect, final String sql) {
         return Literals.shape(sql, rulesOf(dialect));
     }
@@ -105,19 +116,6 @@ public final class SqlFile {
             }
         }
         return rules.get(dialect);
-    }
-
-    private Json statement(final Shape shape, final String dialect, final String how,
-            final StackTraceElement[] frames) {
-        return new Json().field("line", "statement").field("id", shape.getId()).field("sql", shape.getText())
-                .field("dialect", dialect).field("how", how).array("placeholders", shape.getPlaceholders())
-                .field("via", SqlFrames.via(frames)).field("caller", SqlFrames.caller(project, frames))
-                .field("run", run);
-    }
-
-    private Json dropped(final String why, final String dialect, final StackTraceElement[] frames) {
-        return new Json().field("line", "dropped").field("why", why).field("dialect", dialect)
-                .field("via", SqlFrames.via(frames)).field("caller", SqlFrames.caller(project, frames));
     }
 
     private void remember(final String text, final String id) {

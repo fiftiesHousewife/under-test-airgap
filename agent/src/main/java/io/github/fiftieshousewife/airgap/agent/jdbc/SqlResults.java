@@ -4,12 +4,13 @@ import io.github.fiftieshousewife.airgap.agent.Gate;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.BiConsumer;
 
 /**
  * Which statement's results each column is read from: every prepared statement, and every result set, is noted
  * against the shape of the statement it came from, as it is made; each column the application then reads from a
  * result set by its name ({@code getString("author")}) is recorded against that shape, with the getter it was read by,
- * never the value. Noted weakly, so nothing is kept alive by it. Loaded by the bootstrap class loader, like
+ * and each placeholder of a prepared statement with the setter its value is bound by ({@code setInt}), never the value. Noted weakly, so nothing is kept alive by it. Loaded by the bootstrap class loader, like
  * {@link Gate}.
  */
 public final class SqlResults {
@@ -46,17 +47,56 @@ public final class SqlResults {
      * @param getter the method it is read by
      */
     public static void read(final Object results, final String column, final String getter) {
+        if (column != null) {
+            record(results, (into, shape) -> into.column(shape, column, getter));
+        }
+    }
+
+    /**
+     * A value is being bound to one of a prepared statement's placeholders. Only the setter is recorded.
+     *
+     * @param statement the prepared statement
+     * @param position the placeholder's position, from 1
+     * @param setter the method it is bound by, such as {@code setInt}
+     */
+    public static void bound(final Object statement, final int position, final String setter) {
+        record(statement, (into, shape) -> into.bound(shape, position, setter));
+    }
+
+    /**
+     * A placeholder is being set to null.
+     *
+     * @param statement the prepared statement
+     * @param position the placeholder's position, from 1
+     * @param sqlType the {@code java.sql.Types} number it is set to null as
+     */
+    public static void boundNull(final Object statement, final int position, final int sqlType) {
+        bound(statement, position, "setNull(" + sqlType + ")");
+    }
+
+    /**
+     * A value is being bound to a placeholder by {@code setObject}. Only the value's class is recorded.
+     *
+     * @param statement the prepared statement
+     * @param position the placeholder's position, from 1
+     * @param value the value, whose class alone is recorded
+     */
+    public static void boundObject(final Object statement, final int position, final Object value) {
+        bound(statement, position, "setObject(" + (value == null ? "null" : value.getClass().getName()) + ")");
+    }
+
+    private static void record(final Object from, final BiConsumer<SqlFile, String> line) {
         final SqlFile into = SqlRecord.recording();
-        if (into == null || column == null || Gate.isDeciding()) {
+        if (into == null || Gate.isDeciding()) {
             return;
         }
-        final String shape = SHAPES.get(results);
+        final String shape = SHAPES.get(from);
         if (shape == null) {
             return;
         }
         Gate.decidingStarts();
         try {
-            into.column(shape, column, getter);
+            line.accept(into, shape);
         } finally {
             Gate.decidingEnds();
         }

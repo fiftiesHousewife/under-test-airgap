@@ -63,8 +63,8 @@ after a rename. Three applications start and stay ready on the stand-in with not
 Petclinic and JHipster's sample, moved to Postgres.
 
 Level 2 waits on recording SQL, now built: the agent records each distinct statement an application sends, its values
-removed, under the local-start loop and in test runs that ask for it, and each column it reads by name from the
-results.
+removed, under the local-start loop and in test runs that ask for it, each column it reads by name from the results
+with the getter it reads it by, and the setter each value bound to a placeholder is bound by, never the value.
 
 ## First trial of discovery
 

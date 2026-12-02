@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 
 // A program that sends SQL to an H2 database of its own, as an application with an embedded database does: a table
 // made, rows inserted with their values written in and bound, a query, a batch, and a statement H2 rejects.
@@ -23,7 +24,11 @@ public final class SqlStatements {
             try (PreparedStatement insert = connection.prepareStatement("INSERT INTO orders VALUES (?, ?, ?)")) {
                 insert.setLong(1, 3);
                 insert.setString(2, "open");
-                insert.setString(3, "bound, never recorded");
+                insert.setString(3, "kept private, never recorded");
+                insert.executeUpdate();
+                insert.setObject(1, 4L);
+                insert.setString(2, "open");
+                insert.setNull(3, Types.VARCHAR);
                 insert.executeUpdate();
             }
             statement.addBatch("UPDATE orders SET status = 'closed' WHERE id = 1");

@@ -90,7 +90,7 @@ Lexing rules:
 4. **All comments are dropped**, Oracle hints included.
 5. `IN (?, ?, ?)` and multi-row `VALUES (..),(..)` are collapsed to one, so dynamically sized lists dedupe.
 6. **Dropped outright:** any statement that can't be lexed (an unterminated string or comment), and any statement matching credential patterns, recorded as a count only. The patterns: `CREATE|ALTER USER|ROLE|LOGIN`, `IDENTIFIED BY`, `SET PASSWORD`, `GRANT .. TO .. IDENTIFIED`, `ALTER SESSION SET .. PASSWORD`, `CONNECT`. Oracle's `IDENTIFIED BY pw` takes a bare identifier, so stripping literals alone would not remove the password.
-7. **Bound values are never read.** Parameter evidence is the setter's *name* (`setLong` → `bigint`), `setNull`'s `java.sql.Types` int, and for `setObject` the value's **class name** only.
+7. **Bound values are never read.** Parameter evidence is the setter's *name* (`setLong` → `bigint`), `setNull`'s `java.sql.Types` int, and for `setObject` the value's **class name** only. Built: a `bound` line for each statement, position and setter (`setLong`, `setNull(12)`, `setObject(java.lang.Long)`); no K-execution cut-off yet, since each line is written once.
 
 Every lexer has `.lex` contract cases (input, then expected shape, or "dropped") in `dialects/src/test/resources/lex/<dialect>/`, run like `ContractCasesTest`. PIT covers it, since it decides what is written.
 
