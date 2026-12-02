@@ -63,7 +63,27 @@ after a rename. Three applications start and stay ready on the stand-in with not
 Petclinic and JHipster's sample, moved to Postgres.
 
 Level 2 waits on recording SQL, now built: the agent records each distinct statement an application sends, its values
-removed, under the local-start loop and in test runs that ask for it.
+removed, under the local-start loop and in test runs that ask for it, and each column it reads by name from the
+results.
+
+## First trial of discovery
+
+Books-Management-System (Spring MVC, JdbcTemplate, MySQL) keeps no schema; its author's dump was removed and kept as
+the answer. Started under the agent on an empty H2 standing in for MySQL, every route called from outside, then in
+rounds, a script standing in for the inference not yet built (tables from what was recorded, a seed row each, start
+again), it settled after seven rounds:
+
+| | Found |
+|---|---|
+| Tables | 5 of 6; the sixth is named by no code |
+| Columns | 29 of 31; both missed are the unused table's |
+| Types, by family | 28 of 29; the one wrong was only ever compared to a bound value |
+| Columns invented | none |
+
+Its statements alone named 7 of the columns: it reads with `SELECT *` and inserts by position. The columns it reads
+by name from its results named nearly all the rest. The rounds also found a behaviour to stand in for (MySQL lets an
+application scroll back through results; H2 didn't) and a fault in the agent (its credential filter dropped a
+statement comparing a `password` column to a bound value, hiding a table).
 
 ## What has to be found
 

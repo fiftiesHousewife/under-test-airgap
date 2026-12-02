@@ -14,7 +14,7 @@ public final class Literals {
 
     static final int LONGEST = 64 * 1024;
     private static final Pattern CREDENTIALS = Pattern.compile("(?i)^\\s*CONNECT\\b|\\b(?:CREATE|ALTER)\\s+(?:USER|ROLE|LOGIN)\\b"
-            + "|\\bIDENTIFIED\\s+(?:BY|WITH)\\b|\\bSET\\s+PASSWORD\\b|\\bPASSWORD\\s*=|\\bWITH\\s+(?:ENCRYPTED\\s+)?"
+            + "|\\bIDENTIFIED\\s+(?:BY|WITH)\\b|(?:^|;)\\s*SET\\s+PASSWORD\\b|\\bWITH\\s+(?:ENCRYPTED\\s+)?"
             + "PASSWORD\\b");
 
     private Literals() {
