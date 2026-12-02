@@ -8,12 +8,17 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A dialect's rules are read from its files: a rule a line, comments and other lines left out; a rule after an error
- * kept apart; the project's own rules after the built-in ones; and only dialects this module has.
+ * kept apart; the project's own rules after the built-in ones; only dialects this module has; and a database's schema
+ * made after the pack, its comments left out.
  */
 class RulesTest {
 
@@ -56,5 +61,27 @@ class RulesTest {
                         .hasMessageContaining("no dialect named oracle"),
                 () -> assertThatThrownBy(() -> Dialect.named("../postgresql", null)).isInstanceOf(IOException.class)
                         .hasMessageContaining("not a dialect's name"));
+    }
+
+    @Test
+    void makesADatabasesSchemaAfterThePack() throws Exception {
+        final Path schema = project.resolve("orders.sql");
+        Files.write(schema, ("-- airgap-schema: dialect=mysql\nCREATE TABLE orders (\n    id bigint AUTO_INCREMENT,"
+                + " -- key; seen twice\n    note varchar(255) -- getString; setString\n);\nINSERT INTO orders (note)"
+                + " VALUES ('airgap');\n").getBytes(StandardCharsets.UTF_8));
+        final Dialect dialect = Dialect.named("mysql", null);
+        final int packed = dialect.getPack().size();
+        dialect.withSchema(schema.toFile()).withSchema(project.resolve("none.sql").toFile()).withSchema(null);
+        final Connection connection = (Connection) new H2StandIns(getClass().getClassLoader(),
+                dialect).connect("schema_test", new Properties());
+        try (Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT id, note FROM orders")) {
+            assertAll(
+                    () -> assertThat(dialect.getPack()).hasSize(packed + 2),
+                    () -> assertThat(dialect.getPack().get(packed)).isEqualTo("CREATE TABLE orders (\n    id bigint"
+                            + " AUTO_INCREMENT,\n    note varchar(255)\n)"),
+                    () -> assertThat(rows.next()).isTrue(),
+                    () -> assertThat(rows.getString("note")).isEqualTo("airgap"));
+        }
     }
 }

@@ -32,7 +32,7 @@ public final class SchemaDdl {
         return ddl.toString();
     }
 
-    private static String summary(final InferredSchema schema) {
+    static String summary(final InferredSchema schema) {
         final List<InferredTable> tables = schema.getTables();
         final long columns = tables.stream().mapToLong(table -> table.getColumns().size()).sum();
         final long asks = tables.stream().flatMap(table -> table.getColumns().stream())

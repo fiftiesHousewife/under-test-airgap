@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.databases;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +19,8 @@ import java.util.regex.Pattern;
  * Systems whose stand-in approach is {@link #APPROACH}: H2 in memory, flipped to the dialect of the database the
  * system's address names, by the agent's JDBC hook, however the application builds its URL, and so with no setting
  * written. The loop names each of the system's host and port addresses, with its dialect, in
- * {@code jdbc-redirects.txt} beside the start's report, where the agent reads them; and puts H2 on the start's class
+ * {@code jdbc-redirects.txt} beside the start's report, where the agent reads them, with the file of its schema, if
+ * it has one (see {@link SchemaFiles}); and puts H2 on the start's class
  * path where the application has none, fetched through the build's repositories and checked like the Postgres
  * stand-in's jars.
  */
@@ -28,7 +30,8 @@ public final class DialectStandIns {
     public static final String APPROACH = "h2-in-dialect";
     private static final Pattern HOST_AND_PORT = Pattern.compile("(?:^|//)([A-Za-z0-9.-]+):(\\d+)");
     private static final Pattern H2_JAR = Pattern.compile("h2-\\d[\\w.-]*\\.jar");
-    private static final String[][] DIALECTS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"}};
+    private static final String[][] DIALECTS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"},
+        {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}};
 
     private DialectStandIns() {
     }
@@ -36,14 +39,16 @@ public final class DialectStandIns {
     /**
      * @param settings the loop's settings
      * @param report the start's report, beside which the agent reads the redirects
+     * @param schemas where each system's schema is, if it has one
      * @return whether any system stands in so
      * @throws IOException if the redirects can't be written, or a system names no dialect this module has
      */
-    public static boolean writeRedirects(final LocalStartSettings settings, final File report) throws IOException {
+    public static boolean writeRedirects(final LocalStartSettings settings, final File report,
+            final SchemaFiles schemas) throws IOException {
         final List<String> lines = new ArrayList<>();
         for (final ExternalSystem system : settings.getSystems()) {
             if (APPROACH.equals(system.getApproach())) {
-                lines.addAll(redirects(system));
+                lines.addAll(redirects(system, schemas.of(system)));
             }
         }
         final File file = new File(report.getParentFile(), "jdbc-redirects.txt");
@@ -52,15 +57,15 @@ public final class DialectStandIns {
         return !lines.isEmpty();
     }
 
-    static List<String> redirects(final ExternalSystem system) throws IOException {
+    static List<String> redirects(final ExternalSystem system, final File schema) throws IOException {
         final String dialect = dialectOf(system);
         if (dialect == null) {
             throw new IOException("system '" + system.getId() + "' stands in with " + APPROACH + ", but its addresses"
-                    + " name no database whose dialect H2 can stand in for: Postgres, for now");
+                    + " name no database whose dialect H2 can stand in for: Postgres or MySQL, for now");
         }
         final List<String> lines = new ArrayList<>();
         for (final String address : system.getAddresses()) {
-            final String line = lineFor(address, dialect);
+            final String line = lineFor(address, dialect, schema);
             if (line != null && !lines.contains(line)) {
                 lines.add(line);
             }
@@ -68,14 +73,22 @@ public final class DialectStandIns {
         return lines;
     }
 
-    // The redirect line for one address, its host and port and the dialect; null if it names neither
-    private static String lineFor(final String address, final String dialect) {
+    // The redirect line for one address, its host and port, the dialect and any schema file; null if it names neither
+    private static String lineFor(final String address, final String dialect, final File schema) {
         final Matcher found = HOST_AND_PORT.matcher(address);
-        return found.find() ? found.group(1).toLowerCase(Locale.ROOT) + " " + found.group(2) + " " + dialect : null;
+        if (!found.find()) {
+            return null;
+        }
+        final String line = found.group(1).toLowerCase(Locale.ROOT) + " " + found.group(2) + " " + dialect;
+        return schema == null ? line : line + " " + schema.getAbsolutePath();
     }
 
-    // The dialect of the database the system's addresses name, by a JDBC URL's scheme or the database's usual port
-    static String dialectOf(final ExternalSystem system) {
+    /**
+     * @param system a system
+     * @return the dialect of the database its addresses name, by a JDBC URL's scheme or the database's usual port, or
+     *     null if they name none H2 can stand in for
+     */
+    public static String dialectOf(final ExternalSystem system) {
         for (final String[] dialect : DIALECTS) {
             if (system.getAddresses().stream().anyMatch(address -> names(address, dialect[0]))) {
                 return dialect[1];

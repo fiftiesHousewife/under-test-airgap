@@ -52,6 +52,11 @@
       "minLength": 1,
       "description": "An external systems list in CALM form (FINOS's Common Architecture Language Model, a JSON format for a system's parts and connections), relative to the build's root, whose nodes' metadata.under-test blocks give more systems: addresses, and stand-in.approach, local-value, settings and also."
     },
+    "exercise": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "A program to run, in the build's root, once a start is ready, such as [\"sh\", \"testing/call-pages.sh\"]: something that uses the application, so it sends what it sends only when used, such as most of its SQL. Its output is in exercise.log in the loop's folder; it is stopped at the time limit."
+    },
     "local_ports": {
       "type": "array",
       "items": {"type": "integer", "minimum": 1, "maximum": 65535},
@@ -96,6 +101,10 @@
           "type": "array",
           "items": {"type": "string", "minLength": 1},
           "description": "local-postgres-server only: the databases to make in the server, besides the one its JDBC address names, such as the database of an application's default tenant."
+        },
+        "schema": {
+          "const": "infer",
+          "description": "h2-in-dialect only: infer the database's schema from the SQL the application sends, after each start, into schemas/<id>.sql in the loop's folder, which H2 makes from the next start on, with a made-up row a table, for a person to review and copy to testing/airgap-schemas/<id>.sql. A schema kept there is always the one made, and none is inferred."
         },
         "also": {
           "type": "object",

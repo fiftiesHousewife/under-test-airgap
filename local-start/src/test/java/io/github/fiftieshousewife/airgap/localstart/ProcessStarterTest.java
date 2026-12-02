@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A start is ready when its log says so, and is stopped after the waiting period; one that ends first isn't ready.
+// A start is ready when its log says so, and is stopped after the waiting period; one that ends first isn't ready. The
+// project's exercise runs once it is ready, and is stopped at the time limit.
 class ProcessStarterTest {
 
     private static StartResult start(final String script) throws java.io.IOException, InterruptedException {
@@ -66,5 +67,20 @@ class ProcessStarterTest {
                 () -> assertThat(ended.isReady()).isFalse(),
                 () -> assertThat(ended.getExitStatus()).isEqualTo(3),
                 () -> assertThat(ended.getLastOutput()).containsExactly("failing"));
+    }
+
+    @Test
+    void runsTheExerciseOnceTheApplicationIsReady(@TempDir final Path folder) throws IOException,
+            InterruptedException {
+        final Path log = folder.resolve("exercise.log");
+        final Exercise exercise = Exercise.builder().command(Arrays.asList("sh", "-c", "echo called; sleep 30"))
+                .directory(folder.toFile()).timeLimitSeconds(1).log(log.toFile()).build();
+        final StartResult ready = ProcessStarter.builder().command(Arrays.asList("sh", "-c",
+                "echo 'Started Orders in 1.5 seconds'; sleep 30")).directory(folder.toFile()).readyLog(Pattern.compile(
+                "Started \\S+ in [0-9.]+ seconds")).timeLimitSeconds(10).settleSeconds(0).exercise(exercise).build()
+                .start();
+        assertAll(
+                () -> assertThat(ready.isReady()).isTrue(),
+                () -> assertThat(Files.readAllLines(log, StandardCharsets.UTF_8)).containsExactly("called"));
     }
 }

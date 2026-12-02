@@ -4,6 +4,8 @@ import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLaunch;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
+import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
+import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
 import io.github.fiftieshousewife.airgap.localstart.servers.Exchanges;
 import io.github.fiftieshousewife.airgap.localstart.servers.GeneratedAnswers;
@@ -12,7 +14,10 @@ import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +26,9 @@ import lombok.Builder;
 
 /**
  * One run of the loop, as the Gradle plugin and the Maven plugin both make it: the stand-in servers and database
- * servers started for its length, each start the build tool's start command, its profile, generator's files and start
- * log in its folder. The libraries are how the build tool fetches what a database server runs on.
+ * servers started for its length, each start the build tool's start command, its profile, generator's files, start log,
+ * exercise log and inferred schemas in its folder; the record of the SQL sent cleared before the first start. The
+ * libraries are how the build tool fetches what a database server runs on.
  */
 @Builder
 public final class LoopRun {
@@ -43,8 +49,10 @@ public final class LoopRun {
      * @throws InterruptedException if the build is stopped
      */
     public Outcome run() throws IOException, InterruptedException {
-        final List<String> start = DialectStandIns.writeRedirects(settings, report)
+        final SchemaFiles schemas = new SchemaFiles(root, folder);
+        final List<String> start = DialectStandIns.writeRedirects(settings, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
+        Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
         try (StandInServers servers = StandInServers.start(settings, root,
                 Exchanges.into(new File(folder, Exchanges.FILE), Clock.systemUTC()));
                 DatabaseServers databases = DatabaseServers.start(settings, ServerLaunch.builder()
@@ -52,11 +60,17 @@ public final class LoopRun {
             return LocalStart.builder().standIns(new StandIns(settings, servers, databases))
                     .maxStarts(settings.getMaxStarts())
                     .report(report).profile(new File(folder, "application-local.properties"))
-                    .answers(AnswerRound.builder().servers(servers).parsed(ParsedRequest.fileFor(report))
-                            .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder))
-                            .folder(folder).build())
+                    .rounds(Arrays.asList(schemaRound(schemas), AnswerRound.builder().servers(servers)
+                            .parsed(ParsedRequest.fileFor(report)).folder(folder)
+                            .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
                     .localPorts(localPorts(servers, databases)).starter(starter(start)).build().run();
         }
+    }
+
+    private Round schemaRound(final SchemaFiles schemas) {
+        final List<ExternalSystem> inferred = new ArrayList<>();
+        settings.getSystems().stream().filter(schemas::infers).forEach(inferred::add);
+        return SchemaRound.builder().systems(inferred).files(schemas).record(SchemaRound.recordOf(report)).build();
     }
 
     private LocalPorts localPorts(final StandInServers servers, final DatabaseServers databases) {
@@ -68,6 +82,9 @@ public final class LoopRun {
     private ProcessStarter starter(final List<String> start) {
         return ProcessStarter.builder().command(start).directory(directory).environment(environment)
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
-                .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log")).build();
+                .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
+                .exercise(settings.getExercise().isEmpty() ? null : Exercise.builder().command(settings.getExercise())
+                        .directory(root).timeLimitSeconds(settings.getTimeLimitSeconds())
+                        .log(new File(folder, "exercise.log")).build()).build();
     }
 }

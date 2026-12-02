@@ -41,7 +41,9 @@ class LocalStartSettingsTest {
                 () -> assertThatThrownBy(() -> LocalStartSettings.parse("[]", ROOT))
                         .hasMessageContaining("the settings should be an object"),
                 () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"local_ports\": [\"8080\"]}", ROOT))
-                        .hasMessageContaining("each of local_ports should be a number"));
+                        .hasMessageContaining("each of local_ports should be a number"),
+                () -> assertThatThrownBy(() -> LocalStartSettings.parse("{\"systems\": [{\"id\": \"a\","
+                        + " \"schema\": \"guess\"}]}", ROOT)).hasMessageContaining("it may only be infer"));
     }
 
     // An id names files under the build folder and an H2 database, so it can't reach outside one or add to the other
@@ -59,12 +61,16 @@ class LocalStartSettingsTest {
     }
 
     @Test
-    void takesItsSchemaAndTheLocalPortsAStartMayReach() throws IOException {
+    void takesItsSchemaTheLocalPortsAStartMayReachAndItsExercise() throws IOException {
         final LocalStartSettings settings = LocalStartSettings.parse("{\"$schema\": "
-                + "\"../schema/airgap-local-start.schema.json\", \"local_ports\": [6379, 8200]}", ROOT);
+                + "\"../schema/airgap-local-start.schema.json\", \"local_ports\": [6379, 8200], \"exercise\": [\"sh\","
+                + " \"testing/call-pages.sh\"], \"systems\": [{\"id\": \"db\", \"schema\": \"infer\"}]}", ROOT);
 
         assertAll(
                 () -> assertThat(settings.getLocalPorts()).containsExactly(6379, 8200),
+                () -> assertThat(settings.getExercise()).containsExactly("sh", "testing/call-pages.sh"),
+                () -> assertThat(settings.getSystems().get(0).isInferringSchema()).isTrue(),
+                () -> assertThat(LocalStartSettings.parse("{}", ROOT).getExercise()).isEmpty(),
                 () -> assertThat(LocalStartSettings.parse("{}", ROOT).getLocalPorts()).isEmpty());
     }
 }

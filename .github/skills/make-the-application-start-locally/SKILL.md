@@ -71,6 +71,7 @@ Run it (step 1's command) and read the line it ends with:
 | `no value for approach ...` | Give the system a `value`, or the approach a value in `approach_values` |
 | `still refused after its stand-in was written` | The setting didn't take: another profile, an environment variable, or a second setting names the address; check the setting's `from` |
 | `the start failed with no refused call` | Read what it shows (Spring Boot's diagnosis, or the root cause) and `start.log` beside the profile: a missing table, a missing answer, a missing bean |
+| `inferred a database's schema ...` (between starts) | Nothing yet; the loop starts again. At the end, step 4's schema review |
 | `still refusing calls after <n> starts` | Raise `max_starts` only if each start found a new system |
 
 The loop's files are in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven): the profile
@@ -85,6 +86,13 @@ working. For each, and each built answer in `stand-ins/<id>.json`, propose what 
 `testing/airgap-stand-ins/<id>.json` ([schema](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/schema/airgap-stand-in-responses.schema.json)),
 by method and path: copy a built answer as it is, and write the person's own data only where they give it. Copy
 nothing into `testing/` unless the person agrees.
+
+For a system with `"schema": "infer"` (an `h2-in-dialect` system whose project keeps no schema: ask the person
+before adding it), read `schemas/<id>.sql` in the loop's folder: list each line marked `airgap:` (a type to choose, a
+key taken from a name, a column order a positional INSERT depends on, a column that may be in another table) for the
+person to decide, and propose copying the reviewed file to `testing/airgap-schemas/<id>.sql`, made-up rows and all or
+without them, only if they agree. If the application sends its SQL only when used, suggest an `exercise` that calls its
+pages ([the guide](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/docs/guides/local-start.md)).
 
 ## 5. Report
 

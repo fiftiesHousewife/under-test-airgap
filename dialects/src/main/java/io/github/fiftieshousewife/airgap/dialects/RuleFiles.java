@@ -82,6 +82,21 @@ final class RuleFiles {
         return text.isEmpty() ? Collections.<String>emptyList() : Arrays.asList(text.split("\r?\n"));
     }
 
+    // A schema file's statements: each ends with ; at the end of a line, once its -- comment is taken off
+    static List<String> schema(final File file) throws IOException {
+        final List<String> statements = new ArrayList<>();
+        final StringBuilder current = new StringBuilder();
+        for (final String line : lines(file(file))) {
+            final String code = line.replaceFirst("\\s*--.*$", "");
+            current.append(code).append('\n');
+            if (code.trim().endsWith(";")) {
+                statements.add(current.toString().trim().replaceFirst(";$", ""));
+                current.setLength(0);
+            }
+        }
+        return statements;
+    }
+
     static List<String> statements(final String text) {
         final List<String> statements = new ArrayList<>();
         final StringBuilder current = new StringBuilder();

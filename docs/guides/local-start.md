@@ -47,13 +47,27 @@ Four approaches need nothing more than the system's addresses and settings:
   makes from your entities (`spring.jpa.hibernate.ddl-auto=update`). Name a `value`, or settings in `also`, to choose
   otherwise.
 - **`h2-in-dialect`, for a database whose URL your code builds, or whose SQL is its own:** H2 in memory, flipped to
-  the database's dialect (Postgres, for now). No setting is written: the agent sends each JDBC connection to one of
+  the database's dialect (Postgres or MySQL, for now). No setting is written: the agent sends each JDBC connection to one of
   the system's host and port addresses to H2, however your code built the URL, and the connection says it is that
   database, so Liquibase and the like write that database's SQL. The dialect's built-in rules (functions and views
   H2 lacks, rewrites of what H2 writes otherwise) let it run, and a statement that can change nothing in a new
   database, such as a backfill of a table with no rows, is skipped. When H2 still refuses a statement, add a rule of
   your own in `testing/airgap-dialects/<dialect>/`, with a case that proves it: the add-a-dialect-rule skill says
   how. The loop puts H2 on your application's class path when it has none.
+
+  When your project keeps no schema for the database (no Liquibase, Flyway or `schema.sql`; the tables exist only in
+  production), add `"schema": "infer"` to the system. After each start the loop infers the tables, columns, types and
+  keys from the SQL your application sent, writes them to `schemas/<system id>.sql` in its folder, with a made-up row
+  in each table so that what lists a table reads its columns, and starts again, until a start adds nothing. Every
+  guess in the file says what it came from, and the ones you should check are marked `airgap:`: a column whose type
+  couldn't be told, a key taken from its name, a column order an INSERT by position depends on. Review it, then copy it
+  to `testing/airgap-schemas/<system id>.sql` and commit it: a schema kept there is always the one H2 makes, and the
+  loop infers none. A table no code names is never found, and a column read only from rows is found only once the
+  table has one.
+
+  Much of an application's SQL is sent only when it is used, not when it starts. Give the loop a program to run once
+  each start is ready, such as a script that calls your pages, in `exercise`:
+  `"exercise": ["sh", "testing/call-pages.sh"]`. Its output is in `exercise.log` in the loop's folder.
 - **`local-postgres-server`, for a Postgres database that H2 can't stand in for:** a real Postgres, which the loop
   starts on your machine for its starts and stops after, from Zonky's embedded Postgres
   (`io.zonky.test:embedded-postgres`). Your build fetches it, with the Postgres binaries for your machine, through its

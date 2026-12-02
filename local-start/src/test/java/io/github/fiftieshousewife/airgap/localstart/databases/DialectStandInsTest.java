@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -19,8 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A system H2 stands in for in its dialect is named, by each of its host and port addresses and its dialect, in the
- * redirects the agent reads beside the report; the start gets H2 on its class path, unless it has it, fetched and
- * checked like the Postgres stand-in's jars.
+ * redirects the agent reads beside the report, with its schema file where the loop infers one; the start gets H2 on its
+ * class path, unless it has it, fetched and checked like the Postgres stand-in's jars.
  */
 class DialectStandInsTest {
 
@@ -39,14 +40,21 @@ class DialectStandInsTest {
     @Test
     void namesEachHostAndPortWithItsDialectBesideTheReport() throws IOException {
         final File report = folder.resolve("bootRun/calls.jsonl").toFile();
+        final SchemaFiles schemas = new SchemaFiles(folder.toFile(), report.getParentFile());
         final boolean any = DialectStandIns.writeRedirects(LocalStartSettings.parse(FINERACT, folder.toFile()),
-                report);
+                report, schemas);
+        final List<String> fineract = Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"),
+                StandardCharsets.UTF_8);
+        DialectStandIns.writeRedirects(LocalStartSettings.parse(FINERACT.replace("\"h2-in-dialect\"}",
+                "\"h2-in-dialect\", \"schema\": \"infer\"}"), folder.toFile()), report, schemas);
         assertAll(
                 () -> assertThat(any).isTrue(),
+                () -> assertThat(fineract).containsExactly("db.prd.example.invalid 5432 postgresql"),
                 () -> assertThat(Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"),
-                        StandardCharsets.UTF_8)).containsExactly("db.prd.example.invalid 5432 postgresql"),
+                        StandardCharsets.UTF_8)).containsExactly("db.prd.example.invalid 5432 postgresql "
+                        + folder.resolve("bootRun/schemas/fineract-db.sql").toFile().getAbsolutePath()),
                 () -> assertThat(DialectStandIns.writeRedirects(LocalStartSettings.parse("{}", folder.toFile()),
-                        report)).as("no system stands in so").isFalse());
+                        report, schemas)).as("no system stands in so").isFalse());
     }
 
     @Test
@@ -56,8 +64,11 @@ class DialectStandInsTest {
                         .isEqualTo("postgresql"),
                 () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:5432"))).isEqualTo("postgresql"),
                 () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:15432"))).isNull(),
+                () -> assertThat(DialectStandIns.dialectOf(system("jdbc:mysql://db.example.invalid/library")))
+                        .isEqualTo("mysql"),
+                () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:3306"))).isEqualTo("mysql"),
                 () -> assertThatThrownBy(() -> DialectStandIns.redirects(system(
-                        "jdbc:oracle:thin:@db.example.invalid:1521/orders"))).isInstanceOf(IOException.class)
+                        "jdbc:oracle:thin:@db.example.invalid:1521/orders"), null)).isInstanceOf(IOException.class)
                         .hasMessageContaining("no database whose dialect"));
     }
 

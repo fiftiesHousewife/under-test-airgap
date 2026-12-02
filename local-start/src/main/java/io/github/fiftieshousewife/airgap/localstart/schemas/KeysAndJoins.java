@@ -9,11 +9,11 @@ import java.util.Map;
 
 // What statements say of tables as a whole. A table's key: the column compared alone with a value in the WHERE clause
 // of two statements or more, or, given NULL first in an INSERT by position as MySQL's auto-increment keys are, one
-// named id or <table>_id. A key is given values by the database where an INSERT leaves it out or gives it NULL first.
-// A table an INSERT gives more values by position than it has columns named gets unnamed ones. Columns compared with
-// each other in two tables are joins, which, where one is a key, suggest a foreign key: noted for a person, never
-// created, since an enforced one would stop rows being written to an empty stand-in (Namur's heuristics; see the
-// prior art research).
+// named id or <table>_id, or for its first word. A key is given values by the database where an INSERT leaves it out or
+// gives it NULL first. A table an INSERT gives more values by position than it has columns named gets unnamed ones.
+// Columns compared with each other in two tables are joins, which, where one is a key, suggest a foreign key: noted for
+// a person, never created, since an enforced one would stop rows being written to an empty stand-in (Namur's
+// heuristics; see the prior art research).
 final class KeysAndJoins {
 
     private static final int KEY_STATEMENTS = 2;
@@ -96,10 +96,11 @@ final class KeysAndJoins {
         }
     }
 
-    // With no key found, the column named id or <table>_id, if there is one, given NULL first as a key would be
+    // With no key found, the column named id or <table>_id (book_id for books or book_info), given NULL first as a key
     private static void namedAsKey(final InferredTable table) {
         final String name = table.getName().substring(table.getName().lastIndexOf('.') + 1);
-        for (final String key : new String[] {"id", name + "_id", name.replaceFirst("s$", "") + "_id"}) {
+        for (final String key : new String[] {"id", name + "_id", name.replaceFirst("s$", "") + "_id",
+            name.split("_")[0] + "_id"}) {
             if (table.has(key) && table.key() == null) {
                 table.column(key).setKey("given NULL first in an INSERT by position, as an auto-increment key is");
             }

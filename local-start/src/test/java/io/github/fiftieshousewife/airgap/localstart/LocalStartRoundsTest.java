@@ -1,0 +1,57 @@
+package io.github.fiftieshousewife.airgap.localstart;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// After a start with nothing refused, ready or not, the loop tries each round in turn: the first that builds something
+// new has it start again, and says what was built; once none does, a ready start finishes it.
+class LocalStartRoundsTest {
+
+    private static final StartResult READY = new StartResult(true, null, Collections.<String>emptyList());
+
+    // Builds one thing, then nothing new; says what it was asked about
+    private static Round once(final String what, final List<String> asked) {
+        return new Round() {
+            private boolean built;
+
+            @Override
+            public List<String> build(final StartResult result) {
+                asked.add(what);
+                final List<String> lines = built ? Collections.<String>emptyList() : Collections.singletonList(what);
+                built = true;
+                return lines;
+            }
+
+            @Override
+            public String saying() {
+                return "built " + what + " for:";
+            }
+        };
+    }
+
+    @Test
+    void startsAgainWhileARoundBuildsSomethingNew(@TempDir final Path folder) throws IOException,
+            InterruptedException {
+        final List<String> asked = new ArrayList<>();
+        final List<StartResult> ends = new ArrayList<>(Arrays.asList(READY, READY, READY));
+        final Outcome outcome = LocalStart.builder().standIns(new StandIns(LocalStartSettings.parse("{}",
+                folder.toFile()))).starter(() -> ends.remove(0)).report(folder.resolve("calls.jsonl").toFile())
+                .profile(folder.resolve("application-local.properties").toFile()).maxStarts(5)
+                .rounds(Arrays.asList(once("a schema", asked), once("answers", asked))).build().run();
+        assertAll(
+                () -> assertThat(outcome.isFinished()).isTrue(),
+                () -> assertThat(outcome.getStarts()).containsExactly("start 1: ready, 0 new refused",
+                        "built a schema for:\n  a schema", "start 2: ready, 0 new refused",
+                        "built answers for:\n  answers", "start 3: ready, 0 new refused"),
+                () -> assertThat(asked).containsExactly("a schema", "a schema", "answers", "a schema", "answers"));
+    }
+}

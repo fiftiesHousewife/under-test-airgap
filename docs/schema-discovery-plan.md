@@ -260,7 +260,13 @@ given NULL first by position, as MySQL's auto-increment keys are), identities, f
 made), unnamed columns for INSERTs by position, and the DDL with its `airgap:` comments (A5's format, without `sha=`
 merging yet). The key is written first, since an INSERT by position depends on the columns' order, which is otherwise
 the order the application read them in, and is marked a guess. Not yet built: the H2-oracle passes (A3, step 4), the
-static sources, `schema-evidence.json`, the merge with a person's edits, and the loop running it.
+static sources, `schema-evidence.json` and the merge with a person's edits. The loop runs it (A3, A5), more simply
+than planned: a system's `"schema": "infer"` has a `SchemaRound` infer after every start, ready or not, into
+`schemas/<id>.sql` in the loop's folder, with a made-up row a table (an empty table hides columns read only from rows);
+the redirect line's fourth column names the file, which the agent takes only from under `testing/` or the loop's
+folder, and H2 makes after the dialect's pack. A file in `testing/airgap-schemas/<id>.sql` is always used instead, and
+the loop never writes there. A changed schema starts the loop again, so its own limit, `max_starts`, bounds the rounds.
+An `exercise` setting runs a program once each start is ready, for SQL sent only when the application is used.
 
 ### Where it runs
 

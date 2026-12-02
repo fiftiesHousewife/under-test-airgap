@@ -24,6 +24,7 @@ import java.util.Set;
  */
 public final class Recorded {
 
+    private final String dialect;
     private final Map<String, RecordedStatement> statements = new LinkedHashMap<>();
     private final List<String[]> columns = new ArrayList<>();
     private final Map<String, Set<String>> bound = new HashMap<>();
@@ -35,7 +36,18 @@ public final class Recorded {
      * @throws IllegalArgumentException if a line isn't JSON
      */
     public static Recorded read(final List<Path> files) throws IOException {
-        final Recorded recorded = new Recorded();
+        return read(files, null);
+    }
+
+    /**
+     * @param files the record's files, oldest first
+     * @param dialect the dialect of the statements to read, or null for all
+     * @return what they hold of that dialect's statements
+     * @throws IOException if one can't be read
+     * @throws IllegalArgumentException if a line isn't JSON
+     */
+    public static Recorded read(final List<Path> files, final String dialect) throws IOException {
+        final Recorded recorded = new Recorded(dialect);
         for (final Path file : files) {
             for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
                 if (!line.trim().isEmpty()) {
@@ -46,11 +58,19 @@ public final class Recorded {
         return recorded;
     }
 
+    Recorded(final String dialect) {
+        this.dialect = dialect;
+    }
+
+    Recorded() {
+        this(null);
+    }
+
     @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Columns' names matched ignoring case, as SQL does")
     void add(final Map<?, ?> line) {
         final String kind = Values.text(line, "line", "");
         final String id = Values.text(line, "id", "");
-        if ("statement".equals(kind)) {
+        if ("statement".equals(kind) && isOfDialect(line)) {
             statements.putIfAbsent(id, new RecordedStatement(Values.text(line, "sql", ""),
                     Values.texts(line, "placeholders"), Values.text(line, "caller", "(unknown)")));
         } else if ("column".equals(kind)) {
@@ -60,6 +80,10 @@ public final class Recorded {
             bound.computeIfAbsent(id + " " + Values.number(line, "position", 0), key -> new LinkedHashSet<>())
                     .add(Values.text(line, "set_as", ""));
         }
+    }
+
+    private boolean isOfDialect(final Map<?, ?> line) {
+        return dialect == null || dialect.equals(Values.text(line, "dialect", ""));
     }
 
     /** @return each statement by its shape's id, in the order first recorded */

@@ -18,9 +18,10 @@ import java.util.regex.Pattern;
 import lombok.Builder;
 
 /**
- * Starts the application as a program: waits for the log line that says it is ready, or for it to end, or for the
- * time limit; once ready, waits a while longer for work that starts later (scheduled jobs, clients that connect on
- * first use); then stops it. Its whole output goes to the log file given, if one is.
+ * Starts the application as a program: waits for the log line that says it is ready, or for it to end, or for the time
+ * limit; once ready, runs the project's exercise, if it has one (see {@link Exercise}), then waits a while longer for
+ * work that starts later (scheduled jobs, clients that connect on first use); then stops it. Its whole output goes to
+ * the log file given, if one is.
  */
 @Builder
 public final class ProcessStarter implements Starter {
@@ -34,6 +35,7 @@ public final class ProcessStarter implements Starter {
     private final int timeLimitSeconds;
     private final int settleSeconds;
     private final File log;
+    private final Exercise exercise;
 
     // Stopped by Ctrl-C, a cancelled build or an error, the start is stopped too, never left running.
     @Override
@@ -68,6 +70,9 @@ public final class ProcessStarter implements Starter {
         reader.setDaemon(true);
         reader.start();
         final boolean wasReady = awaitReadyOrEnd(process, ready);
+        if (wasReady && exercise != null) {
+            exercise.run();
+        }
         if (wasReady) {
             process.waitFor(settleSeconds, TimeUnit.SECONDS);
         }

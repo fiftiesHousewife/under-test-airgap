@@ -31,7 +31,7 @@ public final class LocalStartSettings {
     public static final String FILE = "testing/airgap-local-start.json";
 
     private static final List<String> KEYS = Arrays.asList("$schema", "task", "arguments", "ready_log", "time_limit",
-            "settle", "max_starts", "systems", "external_systems_list", "approach_values", "local_ports");
+            "settle", "max_starts", "systems", "external_systems_list", "approach_values", "local_ports", "exercise");
     private static final int DEFAULT_TIME_LIMIT = 180;
     private static final int DEFAULT_SETTLE = 15;
     private static final int DEFAULT_MAX_STARTS = 30;
@@ -45,6 +45,7 @@ public final class LocalStartSettings {
     private final List<ExternalSystem> systems;
     private final Map<String, Map<String, String>> approachValues;
     private final List<Integer> localPorts;
+    private final List<String> exercise;
 
     private LocalStartSettings(final Map<?, ?> read, final List<ExternalSystem> systems) {
         this.task = Values.text(read, "task", "bootRun");
@@ -57,6 +58,7 @@ public final class LocalStartSettings {
         this.systems = Collections.unmodifiableList(systems);
         this.approachValues = readApproachValues(Values.map(read, "approach_values"));
         this.localPorts = Collections.unmodifiableList(Values.numbers(read, "local_ports"));
+        this.exercise = Collections.unmodifiableList(Values.texts(read, "exercise"));
     }
 
     /**

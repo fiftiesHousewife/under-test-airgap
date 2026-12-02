@@ -1,0 +1,51 @@
+package io.github.fiftieshousewife.airgap.localstart.schemas;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
+import java.io.File;
+
+/**
+ * Where a database's schema is, for H2 standing in for it: the project's own, in {@code testing/airgap-schemas/
+ * <system>.sql}, which a person keeps and the loop never writes; or, for a system whose schema the loop infers and the
+ * project keeps none, the loop's, in {@code schemas/<system>.sql} in its folder, for a person to review and copy.
+ */
+@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Systems' ids are plain names, checked when read")
+public final class SchemaFiles {
+
+    /** The folder, under the build's root, of the schemas a project keeps. */
+    public static final String KEPT = "testing/airgap-schemas";
+
+    private final File root;
+    private final File folder;
+
+    /**
+     * @param root the build's root
+     * @param folder the loop's folder
+     */
+    public SchemaFiles(final File root, final File folder) {
+        this.root = root;
+        this.folder = folder;
+    }
+
+    /**
+     * @param system a system H2 stands in for
+     * @return the file of its schema the stand-in makes, or null if it has none
+     */
+    public File of(final ExternalSystem system) {
+        final File kept = new File(root, KEPT + "/" + system.getId() + ".sql");
+        if (kept.isFile()) {
+            return kept;
+        }
+        return system.isInferringSchema() ? inferred(system) : null;
+    }
+
+    /** @param system a system @return whether the loop infers its schema: it is asked to, and the project keeps none */
+    public boolean infers(final ExternalSystem system) {
+        return system.isInferringSchema() && inferred(system).equals(of(system));
+    }
+
+    /** @param system a system @return the file the loop writes its inferred schema to */
+    public File inferred(final ExternalSystem system) {
+        return new File(folder, "schemas/" + system.getId() + ".sql");
+    }
+}

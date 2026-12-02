@@ -15,7 +15,7 @@ import lombok.Getter;
  * statements run on each new stand-in database, rewrites, and statements skipped. The
  * built-in rules are this module's {@code <name>/} resources; a project's own, in {@code testing/airgap-dialects/
  * <name>/} at the build's root, are added after them, in the same files: {@code pack.sql}, {@code rewrites.txt},
- * {@code skips.txt}.
+ * {@code skips.txt}. A database's schema may be added to the pack (see {@link #withSchema}).
  */
 @Getter
 public final class Dialect {
@@ -55,6 +55,20 @@ public final class Dialect {
             dialect.add(RuleFiles.inFolder(project));
         }
         return dialect;
+    }
+
+    /**
+     * @param schema a database schema to make on each new stand-in database after the pack, such as the local-start
+     *     loop infers or a person keeps in {@code testing/airgap-schemas/}: statements each ending in {@code ;} at the
+     *     end of a line, {@code --} comments allowed; null, or a file that isn't there, for none
+     * @return these rules, with it
+     * @throws IOException if it can't be read
+     */
+    public Dialect withSchema(final File schema) throws IOException {
+        if (schema != null && schema.isFile()) {
+            pack.addAll(RuleFiles.schema(schema));
+        }
+        return this;
     }
 
     private void add(final RuleFiles files) {

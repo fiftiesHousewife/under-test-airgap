@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent.jdbc;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import io.github.fiftieshousewife.airgap.dialects.H2StandIns;
@@ -10,16 +11,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashMap;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.agent.text.Ascii;
 import java.util.Map;
 import java.util.Properties;
 
 /**
  * Under the local-start loop, sends a JDBC connection to a system's host and port to H2 standing in for it, however
- * the application built the URL. The rules, one a line, {@code <host> <port> <dialect>}, are in
- * {@code jdbc-redirects.txt} beside the report, written by the loop; the dialect's rules are the dialects module's,
- * then the project's own in {@code testing/airgap-dialects/<dialect>/}. Any other URL is left to the driver, and so to
+ * the application built the URL. The rules, one a line, {@code <host> <port> <dialect>} and the database's schema
+ * file, if it has one (see {@link RedirectLines}), are in {@code jdbc-redirects.txt} beside the report, written by the
+ * loop; the dialect's rules are the dialects module's, then the project's own in
+ * {@code testing/airgap-dialects/<dialect>/}, then the schema. Any other URL is left to the driver, and so to
  * the network hooks. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own file and the project's own rules")
@@ -43,7 +43,7 @@ public final class JdbcRedirects {
         }
         Gate.decidingStarts();
         try {
-            rules = read(file, new File(root, "testing/airgap-dialects"));
+            rules = read(file, new File(root), report);
         } catch (IOException unread) {
             rules = Collections.emptyMap();
         } finally {
@@ -51,13 +51,13 @@ public final class JdbcRedirects {
         }
     }
 
-    private static Map<String, Dialect> read(final Path file, final File projectRules) throws IOException {
+    private static Map<String, Dialect> read(final Path file, final File root, final Path report) throws IOException {
         final Map<String, Dialect> read = new HashMap<>();
         for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            final String[] parts = line.trim().split("\\s+");
-            if (parts.length == 3 && !line.startsWith("#")) {
-                read.put(Ascii.lowerCase(parts[0]) + ":" + parts[1],
-                        Dialect.named(parts[2], new File(projectRules, parts[2])));
+            final String[] redirect = RedirectLines.read(line, root, report);
+            if (redirect.length == 3) {
+                read.put(redirect[0], Dialect.named(redirect[1], new File(root, "testing/airgap-dialects/"
+                        + redirect[1])).withSchema(redirect[2] == null ? null : new File(redirect[2])));
             }
         }
         return read;
