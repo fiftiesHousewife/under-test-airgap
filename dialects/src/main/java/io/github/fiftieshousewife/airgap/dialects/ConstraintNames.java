@@ -26,9 +26,16 @@ final class ConstraintNames {
         if (!drop.group(2).regionMatches(true, 0, prefix, 0, prefix.length())) {
             return sql;
         }
-        final String kind = drop.group(3);
         final String own = database.constraintName(bare, drop.group(2).substring(bare.length() + 1),
-                "pkey".equals(kind) ? "PRIMARY KEY" : "fkey".equals(kind) ? "FOREIGN KEY" : "UNIQUE");
+                typeOf(drop.group(3)));
         return own == null ? sql : "ALTER TABLE " + drop.group(1) + " DROP CONSTRAINT \"" + own + "\"" + drop.group(4);
+    }
+
+    // The constraint type the end of the database's name for it means
+    private static String typeOf(final String kind) {
+        if ("pkey".equals(kind)) {
+            return "PRIMARY KEY";
+        }
+        return "fkey".equals(kind) ? "FOREIGN KEY" : "UNIQUE";
     }
 }

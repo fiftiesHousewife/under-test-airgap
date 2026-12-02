@@ -53,14 +53,16 @@ final class PostgresLibraries {
 
     static void check(final List<File> fetched, final Properties checksums) throws IOException {
         for (final File jar : fetched) {
-            final String expected = checksums.getProperty(jar.getName());
-            if (expected == null) {
-                throw new IOException(jar + " isn't a jar the loop was built with, so it isn't run");
-            }
-            if (!expected.equals(sha256(jar))) {
-                throw new IOException(jar + " isn't the jar the loop was built with: its SHA-256 differs, so it isn't"
-                        + " run");
-            }
+            checkOne(jar, checksums.getProperty(jar.getName()));
+        }
+    }
+
+    private static void checkOne(final File jar, final String expected) throws IOException {
+        if (expected == null) {
+            throw new IOException(jar + " isn't a jar the loop was built with, so it isn't run");
+        }
+        if (!expected.equals(sha256(jar))) {
+            throw new IOException(jar + " isn't the jar the loop was built with: its SHA-256 differs, so it isn't run");
         }
     }
 

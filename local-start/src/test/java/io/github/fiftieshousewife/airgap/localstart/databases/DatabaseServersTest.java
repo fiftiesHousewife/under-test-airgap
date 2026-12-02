@@ -27,14 +27,12 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * A system whose approach is local-postgres-server gets a real Postgres on this machine, from Zonky's embedded
- * Postgres, with its databases made, for the loop's length: as Fineract needs, whose tenants' database is named in a
- * JDBC URL and whose default tenant's database is found by a host and port setting. The application gets a user of
- * its own, with a password, which isn't a superuser, and the superuser can't connect at all. The servers run on the
- * jars of the test's own class path the loop was built with, which are Zonky and the binaries for this machine, as a
- * build would fetch them. The tests that start a real Postgres need shared memory, which some sandboxes refuse.
- */
+// A system whose approach is local-postgres-server gets a real Postgres on this machine, from Zonky's embedded
+// Postgres, with its databases made, for the loop's length: as Fineract needs, whose tenants' database is named in a
+// JDBC URL and whose default tenant's database is found by a host and port setting. The application gets a user of
+// its own, with a password, which isn't a superuser, and the superuser can't connect at all. The servers run on the
+// jars of the test's own class path the loop was built with, which are Zonky and the binaries for this machine, as a
+// build would fetch them. The tests that start a real Postgres need shared memory, which some sandboxes refuse.
 @SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "DMI_CONSTANT_DB_PASSWORD", "SQL_INJECTION_JDBC"},
         justification = "Trying the superuser as Postgres makes it, with no password, and a wrong password; the SQL is"
                 + " the test's own")
@@ -89,8 +87,7 @@ class DatabaseServersTest {
     }
 
     @Test
-    void startsARealPostgresWithItsDatabasesAndPointsEachSettingAtIt(@TempDir final Path folder)
-            throws IOException, InterruptedException {
+    void startsARealPostgresWithItsDatabases(@TempDir final Path folder) throws IOException, InterruptedException {
         try (DatabaseServers servers = start(folder)) {
             final String address = servers.address("fineract-db");
             final Map<String, StandIn> written = written(folder, servers);
@@ -105,10 +102,19 @@ class DatabaseServersTest {
                     () -> assertThat(written.get("fineract.tenant.password").getValue()).isEqualTo(password),
                     () -> assertThat(databases(address, user, password)).contains("fineract_tenants",
                             "fineract_default"),
+                    () -> assertThat(servers.ports()).hasSize(1));
+        }
+    }
+
+    @Test
+    void pointsEachSettingAtIt(@TempDir final Path folder) throws IOException, InterruptedException {
+        try (DatabaseServers servers = start(folder)) {
+            final String address = servers.address("fineract-db");
+            final Map<String, StandIn> written = written(folder, servers);
+            assertAll(
                     () -> assertThat(written.get("spring.datasource.hikari.jdbcUrl").getValue()).isEqualTo(address),
                     () -> assertThat(written.get("fineract.tenant.host").getValue()).isEqualTo("localhost"),
                     () -> assertThat(address).contains(":" + written.get("fineract.tenant.port").getValue() + "/"),
-                    () -> assertThat(servers.ports()).hasSize(1),
                     () -> assertThat(servers.address("nobody")).isNull());
         }
     }

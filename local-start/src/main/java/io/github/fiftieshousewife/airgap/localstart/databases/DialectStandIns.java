@@ -60,9 +60,7 @@ public final class DialectStandIns {
         }
         final List<String> lines = new ArrayList<>();
         for (final String address : system.getAddresses()) {
-            final Matcher found = HOST_AND_PORT.matcher(address);
-            final String line = found.find() ? found.group(1).toLowerCase(Locale.ROOT) + " " + found.group(2) + " "
-                    + dialect : null;
+            final String line = lineFor(address, dialect);
             if (line != null && !lines.contains(line)) {
                 lines.add(line);
             }
@@ -70,17 +68,25 @@ public final class DialectStandIns {
         return lines;
     }
 
+    // The redirect line for one address, its host and port and the dialect; null if it names neither
+    private static String lineFor(final String address, final String dialect) {
+        final Matcher found = HOST_AND_PORT.matcher(address);
+        return found.find() ? found.group(1).toLowerCase(Locale.ROOT) + " " + found.group(2) + " " + dialect : null;
+    }
+
     // The dialect of the database the system's addresses name, by a JDBC URL's scheme or the database's usual port
     static String dialectOf(final ExternalSystem system) {
         for (final String[] dialect : DIALECTS) {
-            for (final String address : system.getAddresses()) {
-                if (address.startsWith(dialect[0]) || address.endsWith(dialect[0])
-                        || address.contains(dialect[0] + "/")) {
-                    return dialect[1];
-                }
+            if (system.getAddresses().stream().anyMatch(address -> names(address, dialect[0]))) {
+                return dialect[1];
             }
         }
         return null;
+    }
+
+    // Whether the address begins with the dialect's JDBC scheme, or names its database's usual port
+    private static boolean names(final String address, final String sign) {
+        return address.startsWith(sign) || address.endsWith(sign) || address.contains(sign + "/");
     }
 
     /**

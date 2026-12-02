@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
@@ -9,80 +10,101 @@ import java.util.Arrays;
 // given to the connection or to a statement it made, passes through Statements first, a skipped one doing nothing,
 // one H2 rejects tried once more as the rules for that error rewrite it; a statement skipped as it is prepared is
 // one that does nothing when run. Built with the JDBC interfaces of the application's class loader.
+@SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
+        justification = "What a JDBC method throws is thrown as it is, whatever it is, as the proxy's caller expects")
 final class StandInConnection {
 
     private static final Object[] SKIP = new Object[0];
 
-    private StandInConnection() {
+    private final ClassLoader loader;
+    private final Dialect dialect;
+    private final Statements statements;
+
+    StandInConnection(final ClassLoader loader, final Dialect dialect, final Statements statements) {
+        this.loader = loader;
+        this.dialect = dialect;
+        this.statements = statements;
     }
 
-    static Object of(final Object connection, final ClassLoader loader, final Dialect dialect,
-            final Statements statements) throws ClassNotFoundException {
+    Object of(final Object connection) throws ClassNotFoundException {
         final Class<?> type = Class.forName("java.sql.Connection", false, loader);
-        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> {
-            final Object[] given = rewritten(method, arguments, statements);
-            if (given == SKIP) {
-                return makesStatements(method) ? doingNothing(method.getReturnType(), loader) : null;
-            }
-            final Object answer = retried(method, connection, given, statements);
-            if ("getMetaData".equals(method.getName()) && dialect.getProduct() != null) {
-                return Metadata.naming(dialect.getProduct(), answer, method.getReturnType(), loader);
-            }
-            return makesStatements(method) ? statement(answer, method.getReturnType(), loader, statements) : answer;
-        });
+        return Proxy.newProxyInstance(loader, new Class<?>[] {type},
+                (proxy, method, arguments) -> answer(connection, method, arguments));
+    }
+
+    private Object answer(final Object connection, final Method method, final Object[] arguments) throws Exception {
+        final Object[] given = rewritten(method, arguments);
+        if (given == SKIP) {
+            return makesStatements(method) ? doingNothing(method.getReturnType()) : null;
+        }
+        final Object answer = retried(method, connection, given);
+        if (namesItsDatabase(method)) {
+            return Metadata.naming(dialect.getProduct(), answer, loader);
+        }
+        return makesStatements(method) ? statement(answer, method.getReturnType()) : answer;
+    }
+
+    private boolean namesItsDatabase(final Method method) {
+        return "getMetaData".equals(method.getName()) && dialect.getProduct() != null;
     }
 
     private static boolean makesStatements(final Method method) {
         return method.getName().startsWith("createStatement") || method.getName().startsWith("prepare");
     }
 
-    private static Object statement(final Object statement, final Class<?> type, final ClassLoader loader,
-            final Statements statements) {
+    private Object statement(final Object statement, final Class<?> type) {
         return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> {
-            final Object[] given = rewritten(method, arguments, statements);
-            return given == SKIP ? nothing(method) : retried(method, statement, given, statements);
+            final Object[] given = rewritten(method, arguments);
+            return given == SKIP ? nothing(method) : retried(method, statement, given);
         });
     }
 
     // A statement whose every call does nothing: what a skipped one is, prepared
-    private static Object doingNothing(final Class<?> type, final ClassLoader loader) {
+    private Object doingNothing(final Class<?> type) {
         return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> nothing(method));
     }
 
     // The arguments with a method's SQL, its first argument, rewritten; SKIP if the SQL is skipped
-    private static Object[] rewritten(final Method method, final Object[] arguments, final Statements statements)
-            throws Exception {
-        if (!takesSql(method, arguments)) {
+    private Object[] rewritten(final Method method, final Object[] arguments) throws Exception {
+        final String sql = takesSql(method.getName()) ? sqlOf(arguments) : null;
+        if (sql == null) {
             return arguments;
         }
-        final String sql = statements.apply((String) arguments[0]);
-        return sql == null ? SKIP : with(arguments, sql);
+        final String applied = statements.apply(sql);
+        return applied == null ? SKIP : with(arguments, applied);
     }
 
-    private static boolean takesSql(final Method method, final Object[] arguments) {
-        final String name = method.getName();
-        return arguments != null && arguments.length > 0 && arguments[0] instanceof String
-                && (name.startsWith("execute") || name.startsWith("prepare") || "addBatch".equals(name)
-                        || "nativeSQL".equals(name));
+    private static boolean takesSql(final String name) {
+        return name.startsWith("execute") || name.startsWith("prepare") || "addBatch".equals(name)
+                || "nativeSQL".equals(name);
     }
 
-    private static Object retried(final Method method, final Object on, final Object[] arguments,
-            final Statements statements) throws Exception {
+    // The SQL a call was given, its first argument; null if it was given none
+    private static String sqlOf(final Object[] arguments) {
+        return arguments != null && arguments.length > 0 && arguments[0] instanceof String ? (String) arguments[0]
+                : null;
+    }
+
+    private Object retried(final Method method, final Object on, final Object[] arguments) throws Exception {
         try {
             return Calls.called(method, on, arguments);
         } catch (Exception rejected) {
-            if (arguments != null && arguments.length > 0 && arguments[0] instanceof String
-                    && statements.isNoOpAfterAll((String) arguments[0])) {
-                return makesStatements(method) ? doingNothing(method.getReturnType(), on.getClass().getClassLoader())
-                        : nothing(method);
+            final String sql = sqlOf(arguments);
+            if (sql != null && statements.isNoOpAfterAll(sql)) {
+                return makesStatements(method) ? doingNothing(method.getReturnType()) : nothing(method);
             }
-            final String again = arguments != null && arguments.length > 0 && arguments[0] instanceof String
-                    ? statements.afterError(Errors.codeOf(rejected), (String) arguments[0]) : null;
+            final Object[] again = again(arguments, sql, rejected);
             if (again == null) {
                 throw rejected;
             }
-            return Calls.called(method, on, with(arguments, again));
+            return Calls.called(method, on, again);
         }
+    }
+
+    // The arguments with the SQL rewritten by the rules for the error H2 gave; null if none changes it
+    private Object[] again(final Object[] arguments, final String sql, final Exception rejected) {
+        final String rewritten = sql == null ? null : statements.afterError(Errors.codeOf(rejected), sql);
+        return rewritten == null ? null : with(arguments, rewritten);
     }
 
     private static Object[] with(final Object[] arguments, final String sql) {

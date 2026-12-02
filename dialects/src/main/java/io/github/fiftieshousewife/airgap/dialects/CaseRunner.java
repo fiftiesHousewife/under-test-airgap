@@ -41,16 +41,22 @@ public final class CaseRunner {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The project's own folders, from its build")
     public static void main(final String... arguments) throws IOException {
         final Dialect dialect = Dialect.named(arguments[0], "-".equals(arguments[1]) ? null : new File(arguments[1]));
+        final List<String> failed = failures(dialect, new File(arguments[2]).toPath());
+        if (!failed.isEmpty()) {
+            throw new IllegalStateException("dialect cases that don't hold:\n  " + String.join("\n  ", failed));
+        }
+    }
+
+    // Why each case in the folder doesn't hold, one line a case
+    static List<String> failures(final Dialect dialect, final Path folder) throws IOException {
         final List<String> failed = new ArrayList<>();
-        for (final Path file : cases(new File(arguments[2]).toPath())) {
+        for (final Path file : cases(folder)) {
             final String failure = check(dialect, ContractCase.read(file));
             if (failure != null) {
                 failed.add(failure);
             }
         }
-        if (!failed.isEmpty()) {
-            throw new IllegalStateException("dialect cases that don't hold:\n  " + String.join("\n  ", failed));
-        }
+        return failed;
     }
 
     static List<Path> cases(final Path folder) throws IOException {
@@ -68,19 +74,20 @@ public final class CaseRunner {
      * @return why the case doesn't hold, or null if it does
      */
     public static String check(final Dialect dialect, final ContractCase contract) {
-        try (Connection standIn = (Connection) H2StandIns.connect(CaseRunner.class.getClassLoader(), dialect,
-                "case_" + DATABASES.incrementAndGet(), new Properties())) {
+        try (Connection standIn = (Connection) new H2StandIns(CaseRunner.class.getClassLoader(), dialect)
+                .connect("case_" + DATABASES.incrementAndGet(), new Properties())) {
             run(standIn, contract.getGiven());
             final String becomes = becomes(new Statements(dialect, standIn), contract);
-            if (contract.getBecomes() != null && !contract.getBecomes().equals(becomes)) {
-                return contract.getName() + ": became " + becomes;
-            }
-            final List<String> answer = answer(standIn, contract);
-            return contract.getGives().isEmpty() || contract.getGives().equals(answer) ? null
-                    : contract.getName() + ": gave " + answer;
+            return contract.becameAsSaid(becomes) ? gave(standIn, contract)
+                    : contract.getName() + ": became " + becomes;
         } catch (Exception failed) {
             return contract.getName() + ": " + Objects.toString(failed.getMessage(), failed.toString());
         }
+    }
+
+    private static String gave(final Connection standIn, final ContractCase contract) throws SQLException {
+        final List<String> answer = answer(standIn, contract);
+        return contract.gaveAsSaid(answer) ? null : contract.getName() + ": gave " + answer;
     }
 
     private static String becomes(final Statements statements, final ContractCase contract) throws Exception {

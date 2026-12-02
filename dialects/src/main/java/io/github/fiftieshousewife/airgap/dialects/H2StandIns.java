@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.HashSet;
 import java.util.Properties;
 import java.util.Set;
@@ -10,23 +11,30 @@ import java.util.Set;
  * and the connection the application gets passing each statement through the dialect's rules, with jOOQ translating
  * them first where asked.
  */
+@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "A dialect's rules, read once and never changed")
 public final class H2StandIns {
 
     private static final Set<String> PACKED = new HashSet<>();
 
-    private H2StandIns() {
-    }
+    private final ClassLoader loader;
+    private final Dialect dialect;
 
     /**
      * @param loader the application's class loader, which has H2 (and jOOQ, if translating)
      * @param dialect the dialect's rules
+     */
+    public H2StandIns(final ClassLoader loader, final Dialect dialect) {
+        this.loader = loader;
+        this.dialect = dialect;
+    }
+
+    /**
      * @param database the database the application's URL asked for
      * @param info the user, password and other properties the application gave
      * @return the stand-in connection
      * @throws Exception what H2 throws, as a driver would
      */
-    public static Object connect(final ClassLoader loader, final Dialect dialect, final String database,
-            final Properties info) throws Exception {
+    public Object connect(final String database, final Properties info) throws Exception {
         final String url = dialect.urlFor(database);
         final Class<?> h2 = Class.forName("org.h2.Driver", true, loader);
         final Object connection = Calls.called(h2.getMethod("connect", String.class, Properties.class),
@@ -34,7 +42,7 @@ public final class H2StandIns {
         packOnce(url, connection, dialect);
         final Object translated = dialect.getTranslating() == null ? connection
                 : Translating.from(dialect.getTranslating(), connection, loader);
-        return StandInConnection.of(translated, loader, dialect, new Statements(dialect, connection));
+        return new StandInConnection(loader, dialect, new Statements(dialect, connection)).of(translated);
     }
 
     private static void packOnce(final String url, final Object connection, final Dialect dialect) throws Exception {
@@ -42,9 +50,9 @@ public final class H2StandIns {
             if (!PACKED.add(url)) {
                 return;
             }
-            final Object statement = Calls.call(connection, "createStatement", new Class<?>[0]);
+            final Object statement = Calls.call(connection, "createStatement");
             for (final String sql : dialect.getPack()) {
-                Calls.call(statement, "execute", new Class<?>[] {String.class}, sql);
+                Calls.call(statement, "execute", sql);
             }
         }
     }

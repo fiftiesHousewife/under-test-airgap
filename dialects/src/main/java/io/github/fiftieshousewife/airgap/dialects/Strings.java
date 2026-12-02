@@ -40,13 +40,15 @@ final class Strings {
     // Where the string begun at start ends, after its closing quote; the statement's end if it has none
     private static int endOf(final String sql, final int start) {
         int at = start + 1;
-        while (at < sql.length()) {
-            if (sql.charAt(at) == '\'' && (at + 1 >= sql.length() || sql.charAt(at + 1) != '\'')) {
-                return at + 1;
-            }
+        while (at < sql.length() && !closesAt(sql, at)) {
             at += sql.charAt(at) == '\'' ? 2 : 1;
         }
-        return sql.length();
+        return Math.min(at + 1, sql.length());
+    }
+
+    // Whether a quote at this place closes the string: one not doubled
+    private static boolean closesAt(final String sql, final int at) {
+        return sql.charAt(at) == '\'' && (at + 1 >= sql.length() || sql.charAt(at + 1) != '\'');
     }
 
     String restored(final String rewritten) {

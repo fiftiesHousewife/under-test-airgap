@@ -62,7 +62,7 @@ public final class StandIns {
      * @return the settings that stand in for what it reached, or why the loop must stop
      */
     public Decision decide(final RefusedCall call) {
-        final String fetcher = StartUpFetchers.offSwitch(call.getSetting());
+        final String fetcher = SettingNames.offSwitch(call.getSetting());
         if (fetcher != null) {
             return Decision.write(Collections.singletonMap(fetcher, new StandIn("false",
                     "configuration fetched while Spring starts")));
@@ -103,17 +103,17 @@ public final class StandIns {
      */
     public Map<String, StandIn> firstPass() {
         final Map<String, StandIn> written = new LinkedHashMap<>();
-        for (final ExternalSystem system : systems) {
-            if (DialectStandIns.APPROACH.equals(system.getApproach())) {
-                standingIn.add(system.getId());
-            }
-            final String value = system.isChosen() ? values.valueFor(system, "") : null;
-            if (value != null && !system.getSettings().isEmpty()) {
-                written.putAll(settingsFor(system, system.getSettings(), value));
-                standingIn.add(system.getId());
-            }
-        }
+        systems.forEach(system -> written.putAll(firstPassOf(system)));
         return written;
+    }
+
+    private Map<String, StandIn> firstPassOf(final ExternalSystem system) {
+        final String value = system.isChosen() ? values.valueFor(system, "") : null;
+        final boolean bySettings = value != null && !system.getSettings().isEmpty();
+        if (bySettings || DialectStandIns.APPROACH.equals(system.getApproach())) {
+            standingIn.add(system.getId());
+        }
+        return bySettings ? settingsFor(system, system.getSettings(), value) : Collections.emptyMap();
     }
 
     /**

@@ -12,7 +12,9 @@ final class Metadata {
     private Metadata() {
     }
 
-    static Object naming(final String database, final Object metadata, final Class<?> type, final ClassLoader loader) {
+    static Object naming(final String database, final Object metadata, final ClassLoader loader)
+            throws ClassNotFoundException {
+        final Class<?> type = Class.forName("java.sql.DatabaseMetaData", false, loader);
         return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> {
             switch (method.getName()) {
                 case "getDatabaseProductName":

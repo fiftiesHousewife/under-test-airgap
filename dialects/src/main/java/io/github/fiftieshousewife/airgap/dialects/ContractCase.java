@@ -38,33 +38,46 @@ final class ContractCase {
         this.run = sections.getOrDefault("run", "").trim();
         final String errorKey = sections.keySet().stream().filter(key -> AFTER_ERROR.matcher(key).matches())
                 .findFirst().orElse(null);
-        final Matcher error = errorKey == null ? null : AFTER_ERROR.matcher(errorKey);
-        this.afterError = error != null && error.matches() ? Integer.parseInt(error.group(1)) : 0;
-        final String expected = errorKey == null ? sections.get("becomes") : sections.get(errorKey);
-        this.becomes = expected == null ? null : expected.trim();
+        this.afterError = errorCode(errorKey);
+        this.becomes = trimmed(sections.get(errorKey == null ? "becomes" : errorKey));
         this.then = RuleFiles.statements(withLastEnded(sections.getOrDefault("then", "")));
         this.gives = lines(sections.getOrDefault("gives", ""));
     }
 
     static ContractCase read(final Path file) throws IOException {
-        final Map<String, String> sections = new LinkedHashMap<>();
-        String section = null;
-        final StringBuilder text = new StringBuilder();
+        final Map<String, StringBuilder> sections = new LinkedHashMap<>();
+        StringBuilder text = new StringBuilder();
         for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             if (line.startsWith("-- ")) {
-                if (section != null) {
-                    sections.put(section, text.toString());
-                }
-                section = line.substring(3).trim();
-                text.setLength(0);
+                text = new StringBuilder();
+                sections.put(line.substring(3).trim(), text);
             } else if (!line.startsWith("#")) {
                 text.append(line).append('\n');
             }
         }
-        if (section != null) {
-            sections.put(section, text.toString());
-        }
-        return new ContractCase(String.valueOf(file.getFileName()).replace(".case", ""), sections);
+        final Map<String, String> read = new LinkedHashMap<>();
+        sections.forEach((section, body) -> read.put(section, body.toString()));
+        return new ContractCase(String.valueOf(file.getFileName()).replace(".case", ""), read);
+    }
+
+    // Whether the rules made of the statement what the case says, if it says
+    boolean becameAsSaid(final String became) {
+        return becomes == null || becomes.equals(became);
+    }
+
+    // Whether the query answered what the case says, if it says
+    boolean gaveAsSaid(final List<String> answer) {
+        return gives.isEmpty() || gives.equals(answer);
+    }
+
+    // The code in an "after error <code> becomes" section's name; 0 for none
+    private static int errorCode(final String errorKey) {
+        final Matcher error = errorKey == null ? null : AFTER_ERROR.matcher(errorKey);
+        return error != null && error.matches() ? Integer.parseInt(error.group(1)) : 0;
+    }
+
+    private static String trimmed(final String text) {
+        return text == null ? null : text.trim();
     }
 
     // The section's last statement needs no /

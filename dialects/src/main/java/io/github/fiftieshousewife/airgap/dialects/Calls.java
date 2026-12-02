@@ -31,8 +31,13 @@ public final class Calls {
         }
     }
 
-    static Object call(final Object on, final String name, final Class<?>[] types, final Object... arguments)
-            throws Exception {
+    // Calls the method of that name taking the arguments' types, where an Integer is an int; for JDBC's own methods
+    // that take strings and ints
+    static Object call(final Object on, final String name, final Object... arguments) throws Exception {
+        final Class<?>[] types = new Class<?>[arguments.length];
+        for (int each = 0; each < arguments.length; each++) {
+            types[each] = arguments[each] instanceof Integer ? int.class : arguments[each].getClass();
+        }
         return called(publicMethod(on.getClass(), name, types), on, arguments);
     }
 

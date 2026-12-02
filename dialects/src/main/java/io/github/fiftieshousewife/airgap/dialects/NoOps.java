@@ -2,7 +2,9 @@ package io.github.fiftieshousewife.airgap.dialects;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -40,9 +42,14 @@ final class NoOps {
     }
 
     static boolean insertsNoRows(final String sql, final Lookups database) {
-        return INSERTS_FROM_QUERY.matcher(sql).matches() && count(SELECT, sql) <= count(FROM, sql)
-                && (!AGGREGATE.matcher(sql).find() || GROUP_BY.matcher(sql).find())
+        return INSERTS_FROM_QUERY.matcher(sql).matches() && givesNoRowOfItsOwn(sql)
                 && readsOnlyEmptyTables(sql, database);
+    }
+
+    // Every SELECT reads FROM a table, and no aggregate is without a GROUP BY
+    private static boolean givesNoRowOfItsOwn(final String sql) {
+        return count(SELECT, sql) <= count(FROM, sql)
+                && (!AGGREGATE.matcher(sql).find() || GROUP_BY.matcher(sql).find());
     }
 
     private static int count(final Pattern word, final String sql) {
@@ -55,22 +62,24 @@ final class NoOps {
     }
 
     private static boolean readsOnlyEmptyTables(final String sql, final Lookups database) {
+        final List<String> tables = tablesRead(sql);
+        return !tables.isEmpty() && tables.stream().allMatch(database::isEmpty);
+    }
+
+    // The tables the query reads, leaving out the names its WITH defines
+    private static List<String> tablesRead(final String sql) {
         final Set<String> defined = new HashSet<>();
         final Matcher definition = DEFINES.matcher(sql);
         while (definition.find()) {
             defined.add(definition.group(1).toLowerCase(Locale.ROOT));
         }
+        final List<String> tables = new ArrayList<>();
         final Matcher read = READS.matcher(sql);
-        boolean any = false;
         while (read.find()) {
-            final String table = read.group(1);
-            if (!defined.contains(table.replace("\"", "").toLowerCase(Locale.ROOT))) {
-                if (!database.isEmpty(table)) {
-                    return false;
-                }
-                any = true;
+            if (!defined.contains(read.group(1).replace("\"", "").toLowerCase(Locale.ROOT))) {
+                tables.add(read.group(1));
             }
         }
-        return any;
+        return tables;
     }
 }

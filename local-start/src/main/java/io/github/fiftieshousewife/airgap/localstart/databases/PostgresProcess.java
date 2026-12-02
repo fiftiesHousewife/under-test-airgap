@@ -6,6 +6,7 @@ import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ final class PostgresProcess implements Closeable {
     private static final long TIME_LIMIT_MILLIS = TimeUnit.MINUTES.toMillis(5);
     private static final long POLL_MILLIS = 200;
     private static final int STOP_SECONDS = 30;
+    private static final int LOG_LINES = 15;
 
     private final Process process;
     @Getter
@@ -59,9 +61,9 @@ final class PostgresProcess implements Closeable {
         command.add(SERVER);
         command.add(folder.getAbsolutePath());
         command.addAll(databases);
-        final Process process = new ProcessBuilder(command).redirectErrorStream(true)
-                .redirectOutput(new File(launch.getFolder(), "postgres-" + system + ".log")).start();
-        return new PostgresProcess(process, onceReady(process, new File(folder, PostgresServer.SERVER_FILE), system));
+        final File log = new File(launch.getFolder(), "postgres-" + system + ".log");
+        final Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start();
+        return new PostgresProcess(process, onceReady(process, new File(folder, PostgresServer.SERVER_FILE), log));
     }
 
     // The plugin's own code first, so no fetched jar can stand in for the server, then the fetched jars, checked
@@ -75,14 +77,13 @@ final class PostgresProcess implements Closeable {
         return String.join(File.pathSeparator, path);
     }
 
-    private static Properties onceReady(final Process process, final File serverFile, final String system)
+    private static Properties onceReady(final Process process, final File serverFile, final File log)
             throws IOException, InterruptedException {
         final long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(TIME_LIMIT_MILLIS);
         while (!serverFile.isFile()) {
             if (!process.isAlive() || System.nanoTime() > until) {
                 process.destroyForcibly().waitFor();
-                throw new IOException("the Postgres server for system '" + system + "' didn't start: see postgres-"
-                        + system + ".log");
+                throw new IOException("the Postgres server didn't start: the end of " + log + ":\n" + endOf(log));
             }
             Thread.sleep(POLL_MILLIS);
         }
@@ -91,6 +92,12 @@ final class PostgresProcess implements Closeable {
             server.load(in);
         }
         return server;
+    }
+
+    // The log's last lines, where a server that didn't start says why
+    private static String endOf(final File log) throws IOException {
+        final List<String> lines = Files.readAllLines(log.toPath(), StandardCharsets.UTF_8);
+        return String.join("\n", lines.subList(Math.max(0, lines.size() - LOG_LINES), lines.size()));
     }
 
     private static void removed(final Path folder) throws IOException {

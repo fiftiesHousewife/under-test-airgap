@@ -33,7 +33,7 @@ public final class Statements {
      * @throws Exception if the stand-in can't be asked about itself
      */
     public String apply(final String sql) throws Exception {
-        if (sql == null || isSkipped(sql) || NoOps.changesNoRows(sql, database)) {
+        if (isSkippedWhole(sql)) {
             return null;
         }
         String rewritten = sql;
@@ -64,6 +64,11 @@ public final class Statements {
      */
     public boolean isNoOpAfterAll(final String sql) {
         return NoOps.insertsNoRows(sql, database);
+    }
+
+    // Whether the statement is skipped as it is: none given, a skip finds it, or it can change no rows
+    private boolean isSkippedWhole(final String sql) {
+        return sql == null || isSkipped(sql) || NoOps.changesNoRows(sql, database);
     }
 
     private boolean isSkipped(final String sql) {
