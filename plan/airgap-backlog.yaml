@@ -1912,6 +1912,7 @@ items:
       - "The local-start guide and the make-the-application-start-locally skill say when to choose it, and that a library's own switch, where it has one, is better"
     notes: "From the BOS trial: Ehcache 2.6's update check (www.terracotta.org, on its CacheManager thread, with no application code on the stack) stopped the loop at its first start, twice, although the application works with it refused. The trial turned it off with -Dnet.sf.ehcache.skipUpdateCheck=true; Quartz's is org.terracotta.quartz.skipUpdateCheck."
   - key: "made-up-rows-agree-across-joins"
+    status: "done"
     type: "task"
     title: "The made-up rows in an inferred schema agree with each other where tables are joined"
     parent: "the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in"
@@ -1921,7 +1922,7 @@ items:
     done_by: "ai"
     done_when:
       - "A column joined to another table's key, or named for it (staff_id for bc_staff.id), gets that table's type and the same made-up value as its row's key"
-    notes: "From the BOS trial: bc_decidedzone.staff_id was guessed bigint from its name and given 1, while bc_staff.id, typed by setString, was given 'airgap', so a page that loads the zone's staff failed with Hibernate's No row with the given identifier exists. Joins are already found and noted as foreign keys; they could give the type and the value."
+    notes: "From the BOS trial: bc_decidedzone.staff_id was guessed bigint from its name and given 1, while bc_staff.id, typed by setString, was given 'airgap', so a page that loads the zone's staff failed with Hibernate's No row with the given identifier exists. Joins are already found and noted as foreign keys; they could give the type and the value. Done: a column compared with another takes the other's type, where more than a name tells it, as evidence as strong as text bound to it (weaker than its own getters and setters, stronger than its name), so their made-up values match. On BOS's record from the alias fix on, the rows already agreed, since getters typed both sides; its two pages still failing are the trial script's, which edits ids 1 where the made-up rows have 'airgap'. Books-Management-System is unchanged: 5 tables, 29 of 31 columns, 29 of 29 types."
   - key: "the-local-start-loop-stands-in-for-a-mail-server"
     type: "task"
     title: "The local-start loop can stand in for a mail server, keeping what the application sends"

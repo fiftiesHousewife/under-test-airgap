@@ -60,7 +60,7 @@ class InferenceTest {
     void infersTypesFromTheStrongestEvidence() {
         final String ddl = ddl(LINES);
         assertAll(
-                () -> assertThat(ddl).contains("-- 3 tables, 14 columns, 7 with a type to choose"),
+                () -> assertThat(ddl).contains("-- 3 tables, 14 columns, 6 with a type to choose"),
                 () -> assertThat(ddl).contains("    shipped timestamp, -- setNull(93)\n"),
                 () -> assertThat(ddl).contains("    status varchar(255), -- getString, a string literal\n"),
                 () -> assertThat(ddl).contains("    placed date, -- getDate, setString\n"),
@@ -102,6 +102,21 @@ class InferenceTest {
                 "{\"line\":\"column\",\"id\":\"h\",\"column\":\"n3_\",\"read_as\":\"getLong\"}");
         assertThat(ddl).contains("-- 1 tables, 2 columns, 1 with a type to choose\n")
                 .contains("CREATE TABLE bills (\n    built timestamp, -- getTimestamp\n    id bigint -- airgap:");
+    }
+
+    @Test
+    void givesAColumnJoinedToAnotherItsTypeAndTheSameMadeUpValue(@TempDir final Path folder) throws IOException {
+        final Recorded recorded = new Recorded();
+        Arrays.asList(statement("j", "SELECT z.name FROM zones z JOIN staff s ON z.staff_id = s.id WHERE s.id = ?",
+                "\"param\""), "{\"line\":\"bound\",\"id\":\"j\",\"position\":1,\"set_as\":\"setString\"}")
+                .forEach(line -> recorded.add((Map<?, ?>) JsonText.parse(line)));
+        final InferredSchema schema = Inference.of(recorded);
+        final KeptRows none = KeptRows.read(folder.resolve("none.sql").toFile());
+        assertAll(
+                () -> assertThat(SchemaDdl.of(schema, "mysql")).contains("    staff_id varchar(255) -- a join\n"),
+                () -> assertThat(SampleRows.of(schema, none)).contains(
+                        "INSERT INTO zones (name, staff_id) VALUES ('airgap', 'airgap');",
+                        "INSERT INTO staff (id) VALUES ('airgap');"));
     }
 
     @Test

@@ -11,7 +11,8 @@ import java.util.Map;
 // of two statements or more, or, given NULL first in an INSERT by position as MySQL's auto-increment keys are, one
 // named id or <table>_id, or for its first word. A key is given values by the database where an INSERT leaves it out or
 // gives it NULL first. A table an INSERT gives more values by position than it has columns named gets unnamed ones.
-// Columns compared with each other in two tables are joins, which, where one is a key, suggest a foreign key: noted for
+// Columns compared with each other in two tables are joins: each takes the other's type, and, where one is a key, they
+// suggest a foreign key: noted for
 // a person, never created, since an enforced one would stop rows being written to an empty stand-in (Namur's
 // heuristics; see the prior art research).
 final class KeysAndJoins {
@@ -116,6 +117,7 @@ final class KeysAndJoins {
         final String right = resolver.tableOf(read, pair[1]);
         if (left != null && right != null && !left.equals(right)) {
             joined(left + "." + pair[0].getColumn(), right + "." + pair[1].getColumn(), caller);
+            InferredColumn.joined(resolver.column(read, pair[0]), resolver.column(read, pair[1]));
         }
     }
 

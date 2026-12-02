@@ -62,6 +62,20 @@ public final class InferredColumn {
         }
     }
 
+    // Two columns compared with each other hold the same kind of value, so each takes the other's type, where more than
+    // a name tells it, as evidence weaker than its own use but stronger than its name; then their made-up rows agree
+    static void joined(final InferredColumn one, final InferredColumn other) {
+        final TypeChoice ones = one.getType();
+        one.takeJoined(other.getType());
+        other.takeJoined(ones);
+    }
+
+    private void takeJoined(final TypeChoice other) {
+        if (other.getAsk() == null) {
+            add(new Evidence(Evidence.LOOSE, other.getType(), "a join"));
+        }
+    }
+
     void note(final String note) {
         notes.add(note);
     }
