@@ -101,7 +101,7 @@ Every lexer has `.lex` contract cases (input, then expected shape, or "dropped")
 - The fast path is one volatile read: is any statement waiting for types? A statement waits only until its parameters have been typed for K = 3 executions.
 - `SqlRecord` keeps a synchronised `WeakHashMap<Object, String>` from statement object to shape id, filled at `prepareStatement` exit (`@Advice.Return`) only for shapes still waiting.
 
-**ResultSet getters are cut from v1** (§A10). They are the hottest path, and on the stand-in they only repeat what the inferred schema already says.
+**ResultSet getters were cut from v1, and are put back** (the Books-Management-System trial: 7 of 33 columns named in its statements, 22 read by name from results; backlog item `the-agent-records-the-columns-an-application-reads-by-name`). They were first cut (§A10) as the hottest path, and on the view that they only repeat what the inferred schema says; but where an application reads with `SELECT *`, the statements say nothing of the columns, and the getters say nearly everything.
 
 ### Dedup, size limits and performance
 
