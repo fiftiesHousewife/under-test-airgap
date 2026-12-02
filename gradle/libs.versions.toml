@@ -14,6 +14,8 @@ postgres-binaries = "17.12.0"
 zonky-slf4j = "1.7.36"
 # The database stand-ins: H2, which the dialect flippers stand in with, and jOOQ, which translates statements.
 h2 = "2.5.252"
+# H2's last line that runs on Java 8, for the agent's tests on JDK 8 only: from 2.2, H2 needs Java 11.
+h2forjava8 = "2.1.214"
 jooq = "3.21.10"
 # The dialect flippers' contract tests replay real migrations: Fineract's with the Liquibase it pins, and the schemas
 # Spring Batch and Quartz publish for Postgres, read from their jars.
@@ -88,6 +90,7 @@ jackson3-yaml = { module = "tools.jackson.dataformat:jackson-dataformat-yaml", v
 jackson3-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson3" }
 zonky-embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "zonky-embedded-postgres" }
 h2 = { module = "com.h2database:h2", version.ref = "h2" }
+h2forjava8 = { module = "com.h2database:h2", version.ref = "h2forjava8" }
 jooq = { module = "org.jooq:jooq", version.ref = "jooq" }
 liquibase-core = { module = "org.liquibase:liquibase-core", version.ref = "liquibase" }
 spring-batch-core = { module = "org.springframework.batch:spring-batch-core", version.ref = "spring-batch" }

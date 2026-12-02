@@ -15,9 +15,9 @@ import java.util.regex.Pattern;
 // it references, and its rules; an index by its name, uniqueness and columns, unless it is one a key or a constraint
 // made: its name is a constraint's (Postgres), or H2's for one (PRIMARY_KEY_1A, <constraint>_INDEX_8). Each line is
 // begun with what it is about and its columns follow in order, so lines of one key or index are joined by name.
+// RULES are JDBC's importedKey constants, by their values.
 final class Keys {
 
-    // JDBC's importedKey constants, by their values
     private static final String[] RULES = {"cascade", "restrict", "set null", "no action", "set default"};
     private static final Pattern H2_MADE = Pattern.compile("^primary_key_[0-9a-f]+$|_index_[0-9a-f]+$");
 

@@ -142,13 +142,22 @@ val agentJar = tasks.shadowJar.flatMap { it.archiveFile }
 // A settings file, as a project would have in testing/airgap.yaml, so the tests prove the agent reads one.
 val agentTestSettings = layout.projectDirectory.file("src/agentTest/airgap.yaml")
 
+// H2 2.2 and later need Java 11, so on JDK 8 the tests that send SQL to H2 have its last line for Java 8 instead.
+val h2ForJava8: Configuration = configurations.create("h2ForJava8") {
+    isCanBeConsumed = false
+}
+dependencies {
+    h2ForJava8(libs.h2forjava8)
+}
+val withJava8H2 = agentTest.runtimeClasspath.filter { !it.name.startsWith("h2-") } + h2ForJava8
+
 testJdks.get().forEach { jdk ->
     val reportFile = layout.buildDirectory.file("airgap-tests/jdk$jdk/calls.jsonl")
     val task = tasks.register<Test>("agentTestOnJdk$jdk") {
         group = "verification"
         description = "Runs the agent's tests on JDK $jdk, with the agent attached."
         testClassesDirs = agentTest.output.classesDirs
-        classpath = agentTest.runtimeClasspath
+        classpath = if (jdk == "8") withJava8H2 else agentTest.runtimeClasspath
         useJUnitPlatform()
         filter { excludeTestsMatching("*OtherAgentsTest") }
         val jdkHome = providers.gradleProperty("airgap.jdk$jdk")
