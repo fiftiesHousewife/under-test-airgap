@@ -106,6 +106,10 @@ What the review of Fineract's SQL found still to do (the investigation's report 
 
 ## Steps
 
+An application with no schema in source control, and a project with only a dump of its database, are planned in
+[the schema discovery plan](schema-discovery-plan.md).
+
+
 Each step ends with the full check passing and a trial on a real application recorded in the backlog.
 
 1. **Finish the Postgres stand-in's security fixes, and commit it** with 0032 and 0033. Rerun the Fineract trial on

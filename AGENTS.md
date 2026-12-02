@@ -22,6 +22,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/guides/`](docs/guides/) | Guides for users, one task each: allowing calls, the baseline, the local-start loop, running the agent yourself |
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
 | [`docs/database-stand-in-plan.md`](docs/database-stand-in-plan.md) | The draft plan for standing in for an application's database: the ladder of stand-ins, the check that chooses one, and the steps |
+| [`docs/schema-discovery-plan.md`](docs/schema-discovery-plan.md) | The draft plan for an application with no schema in source control (inferring it from the SQL it sends, SQL built at run time included) and for a project with only a dump of its database |
 | [`docs/security-plan.md`](docs/security-plan.md) | What the security reviews found, for the maintainers and a company's security reviewer, and what is being done about each |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
 | [`schema/`](schema/) | Schemas: the report, its summary, the baseline, a project's settings, the local-start loop's settings, its stand-in servers' answers and its log of what they were sent, the backlog |
