@@ -95,4 +95,11 @@ public final class RefusedCall {
                         + " profile; name the property that reads it in the system's settings"
                 : toString();
     }
+
+    // Why each of the calls' stand-ins didn't take
+    static List<String> whyEachNotTaken(final List<RefusedCall> calls) {
+        final List<String> reasons = new ArrayList<>();
+        calls.forEach(call -> reasons.add(call.whyNotTaken()));
+        return reasons;
+    }
 }

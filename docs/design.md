@@ -186,7 +186,9 @@ must have the SHA-256 recorded when the plugin was built, or it isn't run. Postg
 application gets a user of its own, not a superuser, with a random password the loop writes beside each address
 setting and hides in the build's log; the server takes connections only from the machine, with that password. A host
 setting and a port setting must be listed as a pair. A start that connects to a port on the machine the loop didn't
-open, and that `local_ports` doesn't list, stops the loop, since it may be a tunnel to production. For Maven, the airgap
+open, and that `local_ports` doesn't list, stops the loop, since it may be a tunnel to production. A system whose
+approach is `keep-refused`, such as a library's update check, is never stood in for: its calls stay refused, and the
+loop goes on past them, naming each when it ends. For Maven, the airgap
 Maven plugin's `local-start` goal runs the same loop around the module's main class on its runtime class path (see
 [The Gradle plugin makes an application start on its own, by a loop that stands in for each system a start reaches](decisions/0031-the-gradle-plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md)). A `JavaExec` task can be left
 unguarded with `airgap { guardJavaExec = false }`. Applied to the root project of a build of several, the plugin applies

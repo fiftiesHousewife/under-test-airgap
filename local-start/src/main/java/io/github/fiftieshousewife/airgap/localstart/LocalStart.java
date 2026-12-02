@@ -19,12 +19,13 @@ import lombok.Builder;
  * system with a chosen stand-in and the settings that hold its address gets its stand-in. Each start runs under the
  * agent refusing every call it isn't allowed, with the report cleared first. After each, each new system the start
  * reached gets its stand-in, all of them together, in the report's order. It finishes when a start becomes ready, and
- * stays so for a while, with nothing refused, and its rounds build nothing new (see {@link Round}): after a start with
- * nothing refused, each round in turn may build something for the next (a database's schema inferred from the SQL it
- * sent; answers for its stand-in servers), and the first that does has the loop start again. It stops, and says why,
- * when a call it has already stood in for is refused again, when a start fails with nothing refused, when a call needs
- * a person (a system not in the list, one whose stand-in isn't chosen, an address built in code), when a start connects
- * to a port on this machine the loop didn't open (see {@link LocalPorts}), or after the most starts allowed.
+ * stays so for a while, with nothing refused but the calls to systems kept refused, and its rounds build nothing new
+ * (see {@link Round}): after a start with nothing refused, each round in turn may build something for the next (a
+ * database's schema inferred from the SQL it sent; answers for its stand-in servers), and the first that does has the
+ * loop start again. It stops, and says why, when a call it has already stood in for is refused again, when a start
+ * fails with nothing refused, when a call needs a person (a system not in the list, one whose stand-in isn't chosen, an
+ * address built in code), when a start connects to a port on this machine the loop didn't open (see {@link
+ * LocalPorts}), or after the most starts allowed.
  */
 @Builder
 public final class LocalStart {
@@ -41,6 +42,7 @@ public final class LocalStart {
     private final Map<String, StandIn> written = new TreeMap<>();
     private final Set<String> handled = new HashSet<>();
     private final List<String> starts = new ArrayList<>();
+    private final KeptRefused kept = new KeptRefused();
 
     /**
      * @return how the loop ended
@@ -66,7 +68,7 @@ public final class LocalStart {
         final StartResult result = starter.start();
         final List<RefusedCall> again = new ArrayList<>();
         final List<RefusedCall> fresh = new ArrayList<>();
-        for (final RefusedCall call : RefusedCall.in(report)) {
+        for (final RefusedCall call : kept.without(RefusedCall.in(report), standIns)) {
             (isAgain(call) ? again : fresh).add(call);
         }
         record(number, result, fresh);
@@ -82,7 +84,7 @@ public final class LocalStart {
     private String stopFor(final List<RefusedCall> again) throws IOException {
         final String elsewhere = localPorts.stopFor(report);
         return elsewhere != null || again.isEmpty() ? elsewhere
-                : "stopped: still refused after its stand-in was written:" + lines(reasons(again));
+                : "stopped: still refused after its stand-in was written:" + lines(RefusedCall.whyEachNotTaken(again));
     }
 
     private void record(final int number, final StartResult result, final List<RefusedCall> fresh) {
@@ -110,12 +112,13 @@ public final class LocalStart {
                         + unanswered());
     }
 
-    // The requests a stand-in server had no recorded answer for, which may be why a start failed
+    // The calls kept refused, and the requests a stand-in server had no recorded answer for, which may be why a start
+    // failed
     private String unanswered() {
         final List<String> requests = standIns.unanswered();
-        return requests.isEmpty() ? "" : "\n  A stand-in server answered these with an empty JSON object; record what"
-                + " each should get in " + RecordedResponses.FOLDER + ", in a file named for its system:"
-                + lines(requests);
+        return kept.saying() + (requests.isEmpty() ? "" : "\n  A stand-in server answered these with an empty JSON"
+                + " object; record what each should get in " + RecordedResponses.FOLDER + ", in a file named for its"
+                + " system:" + lines(requests));
     }
 
     private Outcome standInFor(final List<RefusedCall> fresh) {
@@ -134,12 +137,6 @@ public final class LocalStart {
 
     private Outcome outcome(final boolean finished, final String message) {
         return new Outcome(finished, message, new ArrayList<>(starts), new TreeMap<>(written));
-    }
-
-    private static List<String> reasons(final List<RefusedCall> calls) {
-        final List<String> reasons = new ArrayList<>();
-        calls.forEach(call -> reasons.add(call.whyNotTaken()));
-        return reasons;
     }
 
     private static String lines(final List<?> items) {

@@ -22,6 +22,7 @@ import lombok.Getter;
 public final class ExternalSystem {
 
     static final String NOT_CHOSEN = "not-chosen";
+    static final String KEEP_REFUSED = "keep-refused";
     private static final Pattern PLAIN_ID = Pattern.compile("[A-Za-z0-9._-]+");
     private static final List<String> KEYS = Arrays.asList("id", "addresses", "approach", "settings", "value",
             "kind", "also", "databases", "schema");
@@ -87,6 +88,11 @@ public final class ExternalSystem {
     /** @return whether the loop infers its database's schema from the SQL the application sends */
     public boolean isInferringSchema() {
         return INFER.equals(schema);
+    }
+
+    /** @return whether its calls stay refused, and the loop starts again past them, as for a library's update check */
+    public boolean isKeptRefused() {
+        return KEEP_REFUSED.equals(approach);
     }
 
     /** @return whether a person has chosen how to stand in for it */

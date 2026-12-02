@@ -27,7 +27,7 @@ class LocalStartTest {
             Collections.singletonList("BeanCreationException"));
 
     // Each start writes its lines to the report and ends as given.
-    private static Starter playback(final Path report, final List<List<String>> lines, final List<StartResult> ends) {
+    static Starter playback(final Path report, final List<List<String>> lines, final List<StartResult> ends) {
         final Iterator<List<String>> each = lines.iterator();
         final Iterator<StartResult> end = ends.iterator();
         return () -> {
@@ -40,7 +40,7 @@ class LocalStartTest {
         };
     }
 
-    private static Outcome run(final Path folder, final String settings, final Starter starter)
+    static Outcome run(final Path folder, final String settings, final Starter starter)
             throws IOException, InterruptedException {
         return LocalStart.builder().standIns(new StandIns(LocalStartSettings.parse(settings, folder.toFile())))
                 .starter(starter).report(folder.resolve("calls.jsonl").toFile())

@@ -135,7 +135,7 @@ public final class StandIns {
         return written;
     }
 
-    private ExternalSystem find(final String target) {
+    ExternalSystem find(final String target) {
         for (final ExternalSystem system : systems) {
             for (final String address : system.getAddresses()) {
                 if (Addresses.match(target, address)) {

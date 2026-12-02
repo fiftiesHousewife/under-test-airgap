@@ -67,6 +67,7 @@ Run it (step 1's command) and read the line it ends with:
 | `finished: ready, and stayed so, with nothing refused` | Step 4 |
 | `no system in the list has this address` | Add the system, as step 2 says, and run again |
 | `the stand-in for system '<id>' is not chosen` | Ask the person to choose its approach; never choose one for a production host alone |
+| `no system in the list has this address`, for a library's own call (an update check, usage statistics: the stack shows no application code) | Prefer the library's own switch to turn the call off; else ask the person whether to give it a system with `"approach": "keep-refused"`, which leaves it refused and goes on |
 | `the report names no setting: the address is built in code` | The code needs a stand-in bean or a setting to read the address from; say where (the call's caller) |
 | `no value for approach ...` | Give the system a `value`, or the approach a value in `approach_values` |
 | `still refused after its stand-in was written` | The setting didn't take: another profile, an environment variable, or a second setting names the address; check the setting's `from` |

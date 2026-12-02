@@ -1900,6 +1900,7 @@ items:
       - "With the switch on, any allowed_by: this-machine line fails the run"
     notes: "From the adopter's security review, ranked medium: these runs only warn or report today, so an unguarded run can look like a safe one. The local-start loop's local_ports rule is the loop's own version. Builds on every-guarded-run-proves-the-agent-started."
   - key: "a-call-can-be-kept-refused-in-the-local-start-loop"
+    status: "done"
     type: "task"
     title: "A call that is fine refused, such as a library's update check, doesn't stop the local-start loop"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
@@ -1910,7 +1911,7 @@ items:
     done_when:
       - "A system in the loop's settings can say its calls stay refused, and the loop starts again past them, naming them in its message"
       - "The local-start guide and the make-the-application-start-locally skill say when to choose it, and that a library's own switch, where it has one, is better"
-    notes: "From the BOS trial: Ehcache 2.6's update check (www.terracotta.org, on its CacheManager thread, with no application code on the stack) stopped the loop at its first start, twice, although the application works with it refused. The trial turned it off with -Dnet.sf.ehcache.skipUpdateCheck=true; Quartz's is org.terracotta.quartz.skipUpdateCheck."
+    notes: "From the BOS trial: Ehcache 2.6's update check (www.terracotta.org, on its CacheManager thread, with no application code on the stack) stopped the loop at its first start, twice, although the application works with it refused. The trial turned it off with -Dnet.sf.ehcache.skipUpdateCheck=true; Quartz's is org.terracotta.quartz.skipUpdateCheck. Done: the approach keep-refused; the loop leaves out the calls to such a system before it decides on any, and names each once when it ends, finished or stopped; the guide shows Ehcache's switch and the approach, and the skill asks the person which, for a library's own call."
   - key: "made-up-rows-agree-across-joins"
     status: "done"
     type: "task"

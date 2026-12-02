@@ -118,6 +118,15 @@ Four approaches need nothing more than the system's addresses and settings:
 ]}
 ```
 
+When a call is fine refused, because the application works without it, as with a library checking for its own
+updates, give its system the approach `keep-refused`: its calls stay refused, the loop goes on past them, and its
+message names each when it ends. Where the library has its own switch, such as Ehcache's
+`-Dnet.sf.ehcache.skipUpdateCheck=true`, use that instead, so the call isn't made at all:
+
+```json
+{"id": "ehcache-update-check", "addresses": ["www.terracotta.org"], "approach": "keep-refused"}
+```
+
 A start may connect to a port on your machine only if the loop opened it, for a stand-in server or a database
 server. A start that connects to any other stops the loop, naming it: it may be another program, or a tunnel or
 port-forward that leads anywhere, production included. Close it, or, if it is a local service the application needs,
