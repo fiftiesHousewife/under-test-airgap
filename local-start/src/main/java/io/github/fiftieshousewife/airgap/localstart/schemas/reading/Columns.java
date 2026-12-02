@@ -4,7 +4,8 @@ import java.util.List;
 
 // Finds the columns a statement names: each name that isn't a keyword, a table or its alias, a function (a name
 // before a bracket), a type after ::, or a name given to a result (after AS, or straight after an expression, as in
-// SELECT b.name title). A name before a dot qualifies the column after it.
+// SELECT b.name title), with the column it names if the result is one. A name before a dot qualifies the column after
+// it.
 final class Columns {
 
     private final List<Word> words;
@@ -33,7 +34,7 @@ final class Columns {
             return qualified(at);
         }
         if (isResultName(at)) {
-            read.addResultName(words.get(at).text());
+            read.addResultName(words.get(at).text(), resultColumn(at));
         } else {
             read.addReference(at, new Reference(null, words.get(at).text()));
         }
@@ -46,6 +47,11 @@ final class Columns {
             read.addReference(at + 2, new Reference(words.get(at).text(), column.text()));
         }
         return at + 2;
+    }
+
+    // The column a result named at this position is, the word before its name or before AS, or null if it is no column
+    private Reference resultColumn(final int at) {
+        return read.referenceAt(at - (Words.at(words, at - 1).is("as") ? 2 : 1));
     }
 
     private boolean isResultName(final int at) {

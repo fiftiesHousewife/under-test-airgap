@@ -15,7 +15,8 @@ import java.util.Set;
  * Infers the schema a database must have for an application, from the SQL the agent recorded it sending (see the
  * schema discovery plan), one statement at a time into one partial schema, as Namur's work did. In order: the tables
  * each statement names, but for those the application makes itself; the columns read by name from one table's
- * results, in the order read, since an application reads a row's columns in the order its table has them, mostly;
+ * results, or by the name a result was given ({@code SELECT b.title AS title2_0_}, as Hibernate reads), in the order
+ * read, since an application reads a row's columns in the order its table has them, mostly;
  * then each statement's columns and the evidence of their types, statements on fewer tables first, so a column named
  * without its table is placed where one-table statements put it; the columns read from several tables' results; and
  * last, keys, unnamed columns and joins (see {@link KeysAndJoins}). Never complete: a table no code names is never
@@ -78,7 +79,8 @@ public final class Inference {
     }
 
     private void result(final ReadStatement read, final String column, final String getter) {
-        final InferredColumn found = resolver.column(read, new Reference(null, column));
+        final Reference named = read.resultColumn(column);
+        final InferredColumn found = resolver.column(read, named == null ? new Reference(null, column) : named);
         if (found != null) {
             found.add(new Evidence(Evidence.SEEN, SqlTypes.ofGetter(getter), getter));
         }

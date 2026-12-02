@@ -50,15 +50,15 @@ class InferenceTest {
                 + placeholders + "],\"caller\":\"com.example.Dao.m(Dao.java:1)\"}";
     }
 
-    private static String ddl() {
+    private static String ddl(final String... lines) {
         final Recorded recorded = new Recorded();
-        Arrays.stream(LINES).forEach(line -> recorded.add((Map<?, ?>) JsonText.parse(line)));
+        Arrays.stream(lines).forEach(line -> recorded.add((Map<?, ?>) JsonText.parse(line)));
         return SchemaDdl.of(Inference.of(recorded), "mysql");
     }
 
     @Test
     void infersTypesFromTheStrongestEvidence() {
-        final String ddl = ddl();
+        final String ddl = ddl(LINES);
         assertAll(
                 () -> assertThat(ddl).contains("-- 3 tables, 14 columns, 7 with a type to choose"),
                 () -> assertThat(ddl).contains("    shipped timestamp, -- setNull(93)\n"),
@@ -77,7 +77,7 @@ class InferenceTest {
 
     @Test
     void infersKeysIdentitiesAndJoins() {
-        final String ddl = ddl();
+        final String ddl = ddl(LINES);
         assertAll(
                 () -> assertThat(ddl).contains("CREATE TABLE orders (\n    id bigint AUTO_INCREMENT, -- getInt,"
                         + " setObject(java.lang.Long); key: compared alone with a value in the WHERE clause of 2"
@@ -92,6 +92,16 @@ class InferenceTest {
                 () -> assertThat(ddl).contains("CREATE TABLE books (\n    book_id bigint AUTO_INCREMENT,"),
                 () -> assertThat(ddl).contains("    unnamed_3 varchar(255), -- airgap: choose a type: no evidence"),
                 () -> assertThat(ddl).contains("-- airgap: an INSERT gives values by position"));
+    }
+
+    @Test
+    void takesTheTypeOfAColumnReadByTheNameItsResultWasGiven() {
+        final String ddl = ddl(statement("h", "select b0_.id as id1_0_, b0_.built as built2_0_, count(*) as n3_"
+                + " from bills b0_", ""),
+                "{\"line\":\"column\",\"id\":\"h\",\"column\":\"built2_0_\",\"read_as\":\"getTimestamp\"}",
+                "{\"line\":\"column\",\"id\":\"h\",\"column\":\"n3_\",\"read_as\":\"getLong\"}");
+        assertThat(ddl).contains("-- 1 tables, 2 columns, 1 with a type to choose\n").contains("CREATE TABLE bills (\n"
+                + "    built timestamp, -- getTimestamp\n    id bigint -- airgap: choose a type: only its name suggests");
     }
 
     @Test

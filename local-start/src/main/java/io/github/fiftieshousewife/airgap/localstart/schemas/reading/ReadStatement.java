@@ -24,7 +24,7 @@ public final class ReadStatement {
     private final Map<Integer, Reference> references = new LinkedHashMap<>();
     private final List<Comparison> comparisons = new ArrayList<>();
     private final List<Reference[]> joins = new ArrayList<>();
-    private final Set<String> resultNames = new HashSet<>();
+    private final Map<String, Reference> resultNames = new HashMap<>();
     private final Set<String> made = new HashSet<>();
     private final Set<Integer> taken = new HashSet<>();
     private final Values values = new Values();
@@ -58,7 +58,7 @@ public final class ReadStatement {
     public List<Reference> getReferences() {
         final List<Reference> columns = new ArrayList<>();
         references.values().stream().filter(reference -> reference.getQualifier() != null
-                || !resultNames.contains(reference.getColumn())).forEach(columns::add);
+                || !resultNames.containsKey(reference.getColumn())).forEach(columns::add);
         return columns;
     }
 
@@ -74,7 +74,15 @@ public final class ReadStatement {
 
     /** @param column a column read by name from its results @return whether that is a name the statement gave */
     public boolean namesResult(final String column) {
-        return resultNames.contains(column);
+        return resultNames.containsKey(column);
+    }
+
+    /**
+     * @param name a name the statement gives a result ({@code o.status AS status3_0_}, as Hibernate writes)
+     * @return the column that result is, or null if it is no column, or the statement gives no such name
+     */
+    public Reference resultColumn(final String name) {
+        return resultNames.get(name);
     }
 
     /** @return the tables it makes itself (CREATE TABLE), which are never inferred, and its CTEs */
@@ -123,8 +131,8 @@ public final class ReadStatement {
         joins.add(new Reference[] {left, right});
     }
 
-    void addResultName(final String name) {
-        resultNames.add(name);
+    void addResultName(final String name, final Reference column) {
+        resultNames.put(name, column);
     }
 
     void take(final int at) {
