@@ -52,10 +52,14 @@ class LexCasesTest {
                 section = line.substring(3).trim();
                 sections.put(section, "");
             } else if (section != null) {
-                sections.merge(section, line, (sofar, next) -> sofar.isEmpty() ? next : sofar + "\n" + next);
+                sections.put(section, joined(sections.get(section), line));
             }
         }
         sections.replaceAll((name, text) -> text.trim());
         return sections;
+    }
+
+    private static String joined(final String sofar, final String line) {
+        return sofar.isEmpty() ? line : sofar + "\n" + line;
     }
 }
