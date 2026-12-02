@@ -70,11 +70,8 @@ public final class ProcessStarter implements Starter {
         reader.setDaemon(true);
         reader.start();
         final boolean wasReady = awaitReadyOrEnd(process, ready);
-        if (wasReady && exercise != null) {
-            exercise.run();
-        }
         if (wasReady) {
-            process.waitFor(settleSeconds, TimeUnit.SECONDS);
+            exercised(process);
         }
         final Integer status = process.isAlive() ? null : process.exitValue();
         stop(process);
@@ -82,6 +79,14 @@ public final class ProcessStarter implements Starter {
         final List<String> all = copy(output);
         writeLog(all);
         return new StartResult(wasReady && status == null, status, Failures.shown(all, log));
+    }
+
+    // Runs the project's exercise, if it has one, then waits for work that starts later
+    private void exercised(final Process process) throws IOException, InterruptedException {
+        if (exercise != null) {
+            exercise.run();
+        }
+        process.waitFor(settleSeconds, TimeUnit.SECONDS);
     }
 
     // Ready first, or the program ended, or the time ran out.

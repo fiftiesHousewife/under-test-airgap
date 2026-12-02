@@ -43,15 +43,17 @@ final class SchemaPasses {
             return schema;
         }
         write(schema);
-        for (int pass = 1; checks != null; pass++) {
-            checked = checks.run(dialect, file, recorded);
-            if (checked == null || pass == PASSES || !named.learn(checked, recorded)) {
-                break;
-            }
+        for (int pass = 1; checks != null && isNamingMore(recorded, pass); pass++) {
             schema = fresh(recorded);
             write(schema);
         }
         return schema;
+    }
+
+    // Checks the schema as written: whether H2 named a column it lacks, and another pass may add it
+    private boolean isNamingMore(final Recorded recorded, final int pass) throws IOException, InterruptedException {
+        checked = checks.run(dialect, file, recorded);
+        return checked != null && pass < PASSES && named.learn(checked, recorded);
     }
 
     private InferredSchema fresh(final Recorded recorded) {

@@ -8,11 +8,9 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import lombok.Builder;
 
-/**
- * A program the project gives the loop to run once a start is ready, such as a script calling the application's pages,
- * so the application sends what it sends only when used, as Books-Management-System sends all its SQL. Run in the
- * build's root, its output to a log; stopped at the time limit.
- */
+// A program the project gives the loop to run once a start is ready, such as a script calling the application's pages,
+// so the application sends what it sends only when used, as Books-Management-System sends all its SQL. Run in the
+// build's root, its output to a log; stopped at the time limit.
 @Builder
 final class Exercise {
 

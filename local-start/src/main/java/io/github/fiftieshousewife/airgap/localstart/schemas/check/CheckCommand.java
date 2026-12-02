@@ -8,11 +8,11 @@ import java.util.List;
 /**
  * The command that checks a database's statements in H2 (the dialects module's statement check): the start's own java,
  * with the agent's jar, which carries the dialects module, and H2 on its class path. Not under the agent: the agent's
- * classes sit where JDBC's can't be seen, and the check runs nothing the start didn't (see the check itself).
+ * classes sit where JDBC's can't be seen, and the check runs nothing the start didn't (see the check itself). The
+ * check, {@code CHECK}, is named rather than referred to, since it runs with H2 and the loop doesn't.
  */
 public final class CheckCommand {
 
-    /** The statement check, named rather than referred to, since it runs with H2 and the loop doesn't. */
     public static final String CHECK = "io.github.fiftieshousewife.airgap.dialects.StatementCheck";
 
     private CheckCommand() {

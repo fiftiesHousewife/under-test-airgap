@@ -62,12 +62,13 @@ public final class SqlFile {
         if (id != null) {
             return id.isEmpty() ? null : id;
         }
-        final Shape shape = shape(dialect, sql);
+        final Shape shape = Literals.shape(sql, rulesOf(dialect));
         final StackTraceElement[] frames = new Throwable().getStackTrace();
+        final String[] origin = {SqlFrames.via(frames), SqlFrames.caller(project, frames)};
         if (shape.getDropped() == null) {
-            write(shape.getId(), SqlLines.statement(shape, new String[] {dialect, how, run}, project, frames), true);
+            write(shape.getId(), SqlLines.statement(shape, new String[] {dialect, how, run}, origin), true);
         } else {
-            write(null, SqlLines.dropped(shape.getDropped(), dialect, project, frames), false);
+            write(null, SqlLines.dropped(shape.getDropped(), dialect, origin), false);
         }
         remember(text, shape.getId());
         return shape.getId();
@@ -103,10 +104,6 @@ public final class SqlFile {
                 .number("position", position).field("set_as", setter), false);
     }
 
-    private Shape shape(final String dialect, final String sql) {
-        return Literals.shape(sql, rulesOf(dialect));
-    }
-
     private synchronized LexerRules rulesOf(final String dialect) {
         if (!rules.containsKey(dialect)) {
             try {
@@ -128,11 +125,15 @@ public final class SqlFile {
     // Writes the line once for its key, or for itself where it has none; a shape counts towards the limit
     private synchronized void write(final String key, final Json line, final boolean isShape) {
         final String text = line.toString();
-        if (shapes > SHAPES || !written.add(key == null ? text : key)) {
+        if (!isNew(key == null ? text : key)) {
             return;
         }
         shapes += isShape ? 1 : 0;
         append(shapes > SHAPES ? new Json().field("line", "limit").number("shapes", SHAPES).toString() : text);
+    }
+
+    private boolean isNew(final String key) {
+        return shapes <= SHAPES && written.add(key);
     }
 
     private void append(final String line) {

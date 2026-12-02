@@ -21,39 +21,51 @@ public final class SqlStatements {
             statement.execute("CREATE TABLE orders (id BIGINT PRIMARY KEY, status VARCHAR(10), note VARCHAR(50))");
             statement.executeUpdate("INSERT INTO orders VALUES (1, 'open', 'card 4111 1111 1111 1111')");
             statement.executeUpdate("INSERT INTO orders VALUES (2, 'shipped', 'a secret note')");
-            try (PreparedStatement insert = connection.prepareStatement("INSERT INTO orders VALUES (?, ?, ?)")) {
-                insert.setLong(1, 3);
-                insert.setString(2, "open");
-                insert.setString(3, "kept private, never recorded");
-                insert.executeUpdate();
-                insert.setObject(1, 4L);
-                insert.setString(2, "open");
-                insert.setNull(3, Types.VARCHAR);
-                insert.executeUpdate();
-            }
+            insertBound(connection);
             statement.addBatch("UPDATE orders SET status = 'closed' WHERE id = 1");
             statement.executeBatch();
-            try (ResultSet orders = statement.executeQuery("SELECT * FROM orders WHERE status IN ('open', 'closed')")) {
-                while (orders.next()) {
-                    orders.getLong("id");
-                    orders.getString("status");
+            readByName(statement, connection);
+            rejected(statement);
+        }
+    }
+
+    private static void insertBound(final Connection connection) throws SQLException {
+        try (PreparedStatement insert = connection.prepareStatement("INSERT INTO orders VALUES (?, ?, ?)")) {
+            insert.setLong(1, 3);
+            insert.setString(2, "open");
+            insert.setString(3, "kept private, never recorded");
+            insert.executeUpdate();
+            insert.setObject(1, 4L);
+            insert.setString(2, "open");
+            insert.setNull(3, Types.VARCHAR);
+            insert.executeUpdate();
+        }
+    }
+
+    private static void readByName(final Statement statement, final Connection connection) throws SQLException {
+        try (ResultSet orders = statement.executeQuery("SELECT * FROM orders WHERE status IN ('open', 'closed')")) {
+            while (orders.next()) {
+                orders.getLong("id");
+                orders.getString("status");
+            }
+        }
+        try (PreparedStatement byId = connection.prepareStatement("SELECT * FROM orders WHERE id = ?")) {
+            byId.setLong(1, 3);
+            try (ResultSet order = byId.executeQuery()) {
+                while (order.next()) {
+                    order.getString("note");
                 }
             }
-            try (PreparedStatement byId = connection.prepareStatement("SELECT * FROM orders WHERE id = ?")) {
-                byId.setLong(1, 3);
-                try (ResultSet order = byId.executeQuery()) {
-                    while (order.next()) {
-                        order.getString("note");
-                    }
-                }
+        }
+    }
+
+    private static void rejected(final Statement statement) {
+        try (ResultSet invoices = statement.executeQuery("SELECT total FROM invoices")) {
+            if (invoices.next()) {
+                throw new IllegalStateException("H2 has no invoices table, so this query is rejected");
             }
-            try (ResultSet invoices = statement.executeQuery("SELECT total FROM invoices")) {
-                if (invoices.next()) {
-                    throw new IllegalStateException("H2 has no invoices table, so this query is rejected");
-                }
-            } catch (SQLException rejected) {
-                rejected.getClass();
-            }
+        } catch (SQLException expected) {
+            expected.getClass();
         }
     }
 }

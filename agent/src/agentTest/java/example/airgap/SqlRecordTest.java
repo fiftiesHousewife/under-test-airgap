@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,33 +32,40 @@ class SqlRecordTest {
                 System.getProperty("java.class.path"), SqlStatements.class.getName());
     }
 
+    // What the lines of a kind record, each as the expression's groups make it
+    private static List<String> each(final List<String> lines, final String kind, final String groups) {
+        return lines.stream().filter(line -> line.contains("\"line\":\"" + kind + "\"")).map(line -> line.replaceAll(
+                groups, "$1 $2").trim()).collect(Collectors.toList());
+    }
+
     @Test
     void recordsEachStatementsShapeOnceWithNoValues(@TempDir final Path folder)
             throws IOException, InterruptedException {
         final JavaRuns.Result run = run(folder, "sql: record\n");
         final List<String> lines = Files.readAllLines(folder.resolve("calls-sql.jsonl"), StandardCharsets.UTF_8);
-        final String all = String.join("\n", lines);
         assertAll(
                 () -> assertThat(run.exitCode).as(run.output).isZero(),
-                () -> assertThat(all).doesNotContain("4111", "secret", "private", "'open'", "shipped"),
-                () -> assertThat(lines.stream().filter(line -> line.contains("\"line\":\"statement\""))).extracting(
-                        line -> line.replaceAll(".*\"sql\":\"([^\"]*)\".*", "$1")).containsExactly(
+                () -> assertThat(String.join("\n", lines)).doesNotContain("4111", "secret", "private", "'open'",
+                        "shipped"),
+                () -> assertThat(each(lines, "statement", ".*\"sql\":\"([^\"]*)\"().*")).containsExactly(
                         "CREATE TABLE orders(id BIGINT PRIMARY KEY, status VARCHAR(10), note VARCHAR(50))",
-                        "INSERT INTO orders VALUES(?, ?, ?)",
-                        "UPDATE orders SET status = ? WHERE id = ?",
-                        "SELECT * FROM orders WHERE status IN(?)",
-                        "SELECT * FROM orders WHERE id = ?",
+                        "INSERT INTO orders VALUES(?, ?, ?)", "UPDATE orders SET status = ? WHERE id = ?",
+                        "SELECT * FROM orders WHERE status IN(?)", "SELECT * FROM orders WHERE id = ?",
                         "SELECT total FROM invoices"),
-                () -> assertThat(lines).allMatch(line -> !line.contains("\"line\":\"statement\"")
-                        || line.contains("\"caller\":\"example.airgap.SqlStatements.main(") && line.contains(
-                                "\"dialect\":\"h2\"")),
-                () -> assertThat(lines).anyMatch(line -> line.contains("\"line\":\"rejected\"")
-                        && line.contains("\"code\":42102")),
-                () -> assertThat(lines.stream().filter(line -> line.contains("\"line\":\"column\""))).extracting(
-                        line -> line.replaceAll(".*\"column\":\"([^\"]*)\",\"read_as\":\"([^\"]*)\".*", "$1 $2"))
+                () -> assertThat(each(lines, "statement", ".*\"dialect\":\"([^\"]*)\".*\"caller\":\"(example\\"
+                        + ".airgap\\.SqlStatements)\\.[^\"]*\".*")).containsOnly("h2 example.airgap.SqlStatements"),
+                () -> assertThat(each(lines, "rejected", ".*\"code\":(\\d+)().*")).containsExactly("42102"));
+    }
+
+    @Test
+    void recordsTheColumnsReadByNameAndTheSettersOfBoundValues(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        run(folder, "sql: record\n");
+        final List<String> lines = Files.readAllLines(folder.resolve("calls-sql.jsonl"), StandardCharsets.UTF_8);
+        assertAll(
+                () -> assertThat(each(lines, "column", ".*\"column\":\"([^\"]*)\",\"read_as\":\"([^\"]*)\".*"))
                         .containsExactly("id getLong", "status getString", "note getString"),
-                () -> assertThat(lines.stream().filter(line -> line.contains("\"line\":\"bound\""))).extracting(
-                        line -> line.replaceAll(".*\"position\":(\\d+),\"set_as\":\"([^\"]*)\".*", "$1 $2"))
+                () -> assertThat(each(lines, "bound", ".*\"position\":(\\d+),\"set_as\":\"([^\"]*)\".*"))
                         .containsExactly("1 setLong", "2 setString", "3 setString", "1 setObject(java.lang.Long)",
                                 "3 setNull(12)", "1 setLong"));
     }

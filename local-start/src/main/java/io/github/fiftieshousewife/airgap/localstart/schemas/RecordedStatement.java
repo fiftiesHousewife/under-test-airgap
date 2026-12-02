@@ -57,18 +57,13 @@ public final class RecordedStatement {
         return checkable.toString();
     }
 
-    /**
-     * @param placeholder a placeholder, from 0, in the order the shape has them
-     * @return its kind: param for one the application wrote, string, number or typed:type for a literal
-     */
+    // A placeholder's kind, by its place from 0 in the shape: param for one the application wrote, string, number or
+    // typed:<type> for a literal
     String kindOf(final int placeholder) {
         return placeholder < placeholders.size() ? placeholders.get(placeholder) : "param";
     }
 
-    /**
-     * @param placeholder a placeholder the application wrote, from 0, in the order the shape has them
-     * @return its position as JDBC counts the placeholders a value is bound to, from 1
-     */
+    // A placeholder's position, by its place from 0 in the shape, as JDBC counts those a value is bound to, from 1
     int positionOf(final int placeholder) {
         int position = 0;
         for (int each = 0; each <= placeholder && each < placeholders.size(); each++) {

@@ -7,11 +7,11 @@ import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 
 /**
- * Which statement's results each column is read from: every prepared statement, and every result set, is noted
- * against the shape of the statement it came from, as it is made; each column the application then reads from a
- * result set by its name ({@code getString("author")}) is recorded against that shape, with the getter it was read by,
- * and each placeholder of a prepared statement with the setter its value is bound by ({@code setInt}), never the value. Noted weakly, so nothing is kept alive by it. Loaded by the bootstrap class loader, like
- * {@link Gate}.
+ * Which statement's results each column is read from: every prepared statement, and every result set, is noted against
+ * the shape of the statement it came from, as it is made; each column the application then reads from a result set by
+ * its name ({@code getString("author")}) is recorded against that shape, with the getter it was read by, and each
+ * placeholder of a prepared statement with the setter its value is bound by ({@code setInt}), never the value. Noted
+ * weakly, so nothing is kept alive by it. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class SqlResults {
 

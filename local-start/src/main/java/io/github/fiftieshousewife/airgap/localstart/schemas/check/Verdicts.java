@@ -18,10 +18,10 @@ import java.util.TreeMap;
  * compiles asks: {@code h2-compatibility.json} beside the profile, so a reviewer can see what it rests on: H2's
  * version, and for each system, the schema it was checked against, how many statements were judged and how many
  * compiled, and each statement, the code that sent it, and whether it compiled, with H2's code and message if not.
+ * {@code FILE} is its name.
  */
 public final class Verdicts {
 
-    /** The verdicts' file's name, beside the profile. */
     public static final String FILE = "h2-compatibility.json";
 
     private final File file;

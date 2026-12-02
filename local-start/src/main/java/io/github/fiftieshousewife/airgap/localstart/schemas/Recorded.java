@@ -91,16 +91,12 @@ public final class Recorded {
         return Collections.unmodifiableMap(statements);
     }
 
-    /** @return each column read by name: the statement's id, the column, lowercased, and the getter */
+    // Each column read by name: the statement's id, the column, lowercased, and the getter
     List<String[]> getColumns() {
         return Collections.unmodifiableList(columns);
     }
 
-    /**
-     * @param id a statement's id
-     * @param position a placeholder's position, from 1
-     * @return the setters its values were bound by
-     */
+    // The setters the values of a statement's placeholder, by its position from 1, were bound by
     Set<String> setters(final String id, final int position) {
         return bound.getOrDefault(id + " " + position, Collections.emptySet());
     }

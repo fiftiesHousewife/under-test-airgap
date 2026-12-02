@@ -1,10 +1,8 @@
 package io.github.fiftieshousewife.airgap.agent;
 
-/**
- * Who allows a call, if anyone: the machine itself, always; the settings, the running test's own allowance, or the
- * project's baseline, whichever lists it first; or another program on the machine. A target the settings file's
- * {@code never} list names is allowed by nobody, and refused in every mode, whatever else lists it.
- */
+// Who allows a call, if anyone: the machine itself, always; the settings, the running test's own allowance, or the
+// project's baseline, whichever lists it first; or another program on the machine. A target the settings file's never
+// list names is allowed by nobody, and refused in every mode, whatever else lists it.
 final class Permissions {
 
     private final Settings settings;

@@ -10,7 +10,8 @@ import java.nio.file.Path;
  * and from the stand-ins' listener. Only the outermost statement on a thread is recorded, so a statement through a
  * pool's wrapper, or the stand-in's rewritten statement in H2 beneath it, is recorded once, as the application sent
  * it; a class from no driver is passed over, for the driver's beneath it to record. The agent's own work is never
- * recorded. Written to {@code <report>-sql.jsonl}, in a local start always and in test runs with {@code sql: record}.
+ * recorded. Its {@code LISTENER} is told each statement a stand-in is sent, in the dialect it stands in for. Written
+ * to {@code <report>-sql.jsonl}, in a local start always and in test runs with {@code sql: record}.
  * Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class SqlRecord {
@@ -22,7 +23,6 @@ public final class SqlRecord {
     private static final ThreadLocal<String[]> SHAPE = ThreadLocal.withInitial(() -> new String[1]);
     private static volatile SqlFile file;
 
-    /** Told each statement a stand-in is sent, in the dialect it stands in for. */
     public static final StatementListener LISTENER = new StatementListener() {
         @Override
         public int started(final String dialect, final String sql, final String how) {
@@ -78,7 +78,7 @@ public final class SqlRecord {
 
     static int started(final String dialect, final String sql, final String how) {
         final SqlFile into = file;
-        if (into == null || dialect == null || sql == null || Gate.isDeciding()) {
+        if (into == null || isPassedOver(dialect, sql)) {
             return PASSED;
         }
         if (++DEPTH.get()[0] > 1) {
@@ -91,6 +91,10 @@ public final class SqlRecord {
             Gate.decidingEnds();
         }
         return OUTERMOST;
+    }
+
+    private static boolean isPassedOver(final String dialect, final String sql) {
+        return dialect == null || sql == null || Gate.isDeciding();
     }
 
     static void ended(final int entered, final int errorCode) {

@@ -8,11 +8,11 @@ import java.io.File;
  * Where a database's schema is, for H2 standing in for it: the project's own, in {@code testing/airgap-schemas/
  * <system>.sql}, which a person keeps and the loop never writes; or, for a system whose schema the loop infers and the
  * project keeps none, the loop's, in {@code schemas/<system>.sql} in its folder, for a person to review and copy.
+ * {@code KEPT} is the folder, under the build's root, of the schemas a project keeps.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Systems' ids are plain names, checked when read")
 public final class SchemaFiles {
 
-    /** The folder, under the build's root, of the schemas a project keeps. */
     public static final String KEPT = "testing/airgap-schemas";
 
     private final File root;

@@ -28,16 +28,9 @@ class SqlFileTest {
         sql.sent("postgresql", "SELECT a FROM t WHERE b = 'secret'", "executeQuery");
         sql.sent("postgresql", "SELECT a FROM t WHERE b = 'never closed", "executeQuery");
         sql.sent("oracle", "SELECT 1 FROM dual", "executeQuery");
-        sql.rejected(id, 42102);
-        sql.rejected(id, 42102);
-        sql.rejected(null, 42102);
-        sql.column(id, "b", "getString");
-        sql.column(id, "b", "getString");
-        sql.bound(id, 1, "setInt");
-        sql.bound(id, 1, "setInt");
         final List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
         assertAll(
-                () -> assertThat(lines).hasSize(6),
+                () -> assertThat(lines).hasSize(3),
                 () -> assertThat(String.join("\n", lines)).doesNotContain("secret", "other", "never closed"),
                 () -> assertThat(lines.get(0)).contains("\"line\":\"statement\"", "\"id\":\"" + id + "\"",
                         "\"sql\":\"SELECT a FROM t WHERE b = ?\"", "\"dialect\":\"postgresql\"",
@@ -45,13 +38,23 @@ class SqlFileTest {
                         "\"caller\":\"io.github.fiftieshousewife.airgap.agent.jdbc.SqlFileTest.", "\"run\":\"test\""),
                 () -> assertThat(lines.get(1)).contains("\"line\":\"dropped\"", "\"why\":\"unlexable\""),
                 () -> assertThat(lines.get(2)).contains("\"line\":\"dropped\"", "\"why\":\"no-lexer\"",
-                        "\"dialect\":\"oracle\""),
-                () -> assertThat(lines.get(3))
-                        .isEqualTo("{\"line\":\"rejected\",\"id\":\"" + id + "\",\"code\":42102}"),
-                () -> assertThat(lines.get(4)).isEqualTo("{\"line\":\"column\",\"id\":\"" + id
-                        + "\",\"column\":\"b\",\"read_as\":\"getString\"}"),
-                () -> assertThat(lines.get(5)).isEqualTo("{\"line\":\"bound\",\"id\":\"" + id
-                        + "\",\"position\":1,\"set_as\":\"setInt\"}"));
+                        "\"dialect\":\"oracle\""));
+    }
+
+    @Test
+    void writesEachRejectionColumnAndSetterOnce(@TempDir final Path folder) throws IOException {
+        final File file = folder.resolve("calls-sql.jsonl").toFile();
+        final SqlFile sql = new SqlFile(file, "test", Collections.<String>emptyList());
+        for (int twice = 0; twice < 2; twice++) {
+            sql.rejected("0123456789abcdef", 42102);
+            sql.rejected(null, 42102);
+            sql.column("0123456789abcdef", "b", "getString");
+            sql.bound("0123456789abcdef", 1, "setInt");
+        }
+        assertThat(Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)).containsExactly(
+                "{\"line\":\"rejected\",\"id\":\"0123456789abcdef\",\"code\":42102}",
+                "{\"line\":\"column\",\"id\":\"0123456789abcdef\",\"column\":\"b\",\"read_as\":\"getString\"}",
+                "{\"line\":\"bound\",\"id\":\"0123456789abcdef\",\"position\":1,\"set_as\":\"setInt\"}");
     }
 
     @Test
