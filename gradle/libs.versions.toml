@@ -15,6 +15,11 @@ zonky-slf4j = "1.7.36"
 # The database stand-ins: H2, which the dialect flippers stand in with, and jOOQ, which translates statements.
 h2 = "2.5.252"
 jooq = "3.21.10"
+# The dialect flippers' contract tests replay real migrations: Fineract's with the Liquibase it pins, and the schemas
+# Spring Batch and Quartz publish for Postgres, read from their jars.
+liquibase = "4.33.0"
+spring-batch = "5.2.2"
+quartz = "2.5.0"
 # The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own.
 jackson2 = "2.18.2"
 spring-web = "5.3.39"
@@ -84,6 +89,9 @@ jackson3-databind = { module = "tools.jackson.core:jackson-databind", version.re
 zonky-embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "zonky-embedded-postgres" }
 h2 = { module = "com.h2database:h2", version.ref = "h2" }
 jooq = { module = "org.jooq:jooq", version.ref = "jooq" }
+liquibase-core = { module = "org.liquibase:liquibase-core", version.ref = "liquibase" }
+spring-batch-core = { module = "org.springframework.batch:spring-batch-core", version.ref = "spring-batch" }
+quartz = { module = "org.quartz-scheduler:quartz", version.ref = "quartz" }
 byte-buddy = { module = "net.bytebuddy:byte-buddy", version.ref = "byte-buddy" }
 junit5-bom = { module = "org.junit:junit-bom", version.ref = "junit5" }
 junit5-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api" }

@@ -18,6 +18,7 @@ public final class H2StandIns {
 
     private final ClassLoader loader;
     private final Dialect dialect;
+    private Outcomes outcomes = Outcomes.NONE;
 
     /**
      * @param loader the application's class loader, which has H2 (and jOOQ, if translating)
@@ -26,6 +27,15 @@ public final class H2StandIns {
     public H2StandIns(final ClassLoader loader, final Dialect dialect) {
         this.loader = loader;
         this.dialect = dialect;
+    }
+
+    /**
+     * @param told told what the rules do to each statement they change or skip, on every connection made after
+     * @return these stand-ins, telling it
+     */
+    public H2StandIns recordingTo(final Outcomes told) {
+        this.outcomes = told;
+        return this;
     }
 
     /**
@@ -42,7 +52,8 @@ public final class H2StandIns {
         packOnce(url, connection, dialect);
         final Object translated = dialect.getTranslating() == null ? connection
                 : Translating.from(dialect.getTranslating(), connection, loader);
-        return new StandInConnection(loader, dialect, new Statements(dialect, connection)).of(translated);
+        return new StandInConnection(loader, dialect, new Statements(dialect, connection).recordingTo(outcomes))
+                .of(translated);
     }
 
     private static void packOnce(final String url, final Object connection, final Dialect dialect) throws Exception {

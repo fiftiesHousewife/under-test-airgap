@@ -1,0 +1,3 @@
+# Fineract's own, as a project keeps it: its PL/pgSQL DO blocks are backfills (0233_backfill_repayment_start_date_type_on_loan
+# and the like), which update no rows in a new database. Accepted by a person, as the add-a-dialect-rule skill says.
+^DO \$\$

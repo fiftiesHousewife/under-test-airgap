@@ -1,0 +1,9 @@
+org/springframework/batch/core/schema-postgresql.sql::1 EXECUTED
+org/springframework/batch/core/schema-postgresql.sql::2 EXECUTED
+org/springframework/batch/core/schema-postgresql.sql::3 EXECUTED
+org/springframework/batch/core/schema-postgresql.sql::4 EXECUTED
+org/springframework/batch/core/schema-postgresql.sql::5 EXECUTED
+org/springframework/batch/core/schema-postgresql.sql::6 EXECUTED
+org/springframework/batch/core/schema-postgresql.sql::7 EXECUTED
+org/springframework/batch/core/schema-postgresql.sql::8 EXECUTED
+org/springframework/batch/core/schema-postgresql.sql::9 EXECUTED

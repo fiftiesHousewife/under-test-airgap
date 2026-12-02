@@ -53,6 +53,16 @@ The ladder replaces 0033's single choice, so it needs a record of its own, repla
   agent's hook on each driver's `connect`, and the loop's `h2-in-dialect` approach.
 * Rung 4 for Postgres: `local-postgres-server`, hardened after the security review.
 * The add-a-dialect-rule skill, shipped.
+* Contract testing beyond each rule, in `dialect-contracts` (not published), run by `./gradlew check`. Its corpora are
+  Fineract's tenant changelogs (`dialect-contracts/corpora/fineract`, Apache 2.0, with its licence and notice) and the
+  Postgres schemas Spring Batch and Quartz publish in their jars. **Layer 2** replays each through the flipper into H2
+  and holds a ledger of each change and how it ran, with every statement a rule changed or skipped and what did it,
+  to the approved one in `dialect-contracts/approved/<corpus>/ledger.txt`. **Layer 3** replays each into a real Postgres
+  too, and holds the differences between what the two leave (tables, columns by a shared type name, keys, indexes,
+  unique constraints, sequences, every seeded row, and each change's record) to the approved
+  `differences.txt`. A run writes what it made to `dialect-contracts/build/dialect-contracts/`; after reading it,
+  `-PapproveDialectContracts` approves it. Not compared: check constraints, triggers, partial and expression indexes'
+  predicates, collations, grants.
 
 What the review of Fineract's SQL found still to do (the investigation's report is kept with the trial's results):
 
@@ -64,11 +74,9 @@ What the review of Fineract's SQL found still to do (the investigation's report 
   list.
 * **The record:** statements skipped as no-ops, and those a person accepted, must be in the verdict as skipped, not
   as passed; a `DO` block can be shown to change nothing by reading its body.
-* **Contract testing beyond each rule:** a replay of a vendored corpus (Fineract's changelogs, Apache 2.0, with its
-  licence and notice) through the flipper, against an approved record of each changeset's fate, so a new rule firing
-  somewhere, or an H2 upgrade, shows as a difference; and the same corpus into a real Postgres, comparing the schemas
-  they leave (tables, columns, keys, indexes, sequences, seeded data) exactly where they can be compared, through a
-  type mapping where not.
+* **Contract testing beyond what is built:** each rule's case run on a real Postgres too, proving its statement is
+  real Postgres; statements each rule must leave alone; and the corpora's other databases' schemas (Spring Batch's and
+  Quartz's jars hold Oracle, SQL Server, MySQL and DB2 versions) through H2 in those modes, once their dialects exist.
 
 ## Steps
 

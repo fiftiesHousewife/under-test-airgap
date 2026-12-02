@@ -19,11 +19,13 @@ public final class Rule {
     private final Pattern pattern;
     private final String replacement;
     private final int onError;
+    private final String line;
 
-    private Rule(final Pattern pattern, final String replacement, final int onError) {
+    private Rule(final Pattern pattern, final int onError, final String line) {
         this.pattern = pattern;
-        this.replacement = replacement;
+        this.replacement = line.substring(line.indexOf(ARROW) + ARROW.length());
         this.onError = onError;
+        this.line = line;
     }
 
     /**
@@ -38,8 +40,13 @@ public final class Rule {
         }
         final Matcher on = ON_ERROR.matcher(line.substring(0, arrow));
         final String expression = on.matches() ? on.group(2) : line.substring(0, arrow);
-        return new Rule(Pattern.compile(expression), line.substring(arrow + ARROW.length()),
-                on.matches() ? Integer.parseInt(on.group(1)) : 0);
+        return new Rule(Pattern.compile(expression), on.matches() ? Integer.parseInt(on.group(1)) : 0, line);
+    }
+
+    /** @return the rule as it was written */
+    @Override
+    public String toString() {
+        return line;
     }
 
     /** @return the H2 error code it is applied after, or 0 for a rule applied to every statement */

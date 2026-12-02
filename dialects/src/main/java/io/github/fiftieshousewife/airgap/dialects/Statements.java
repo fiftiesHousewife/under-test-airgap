@@ -10,12 +10,15 @@ import java.util.regex.Pattern;
  * H2's name for it where the dialect's database names constraints itself. After H2 rejects one, the rules for that
  * error rewrite it, to be tried once more.
  */
-@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "A dialect's rules, read once and never changed")
+@SuppressFBWarnings(value = {"EI_EXPOSE_REP2", "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"},
+        justification = "A dialect's rules, read once and never changed; what the stand-in throws when asked about"
+                + " itself is thrown as it is")
 public final class Statements {
 
     private final Dialect dialect;
     private final Lookups database;
     private final boolean namesConstraints;
+    private Outcomes outcomes = Outcomes.NONE;
 
     /**
      * @param dialect the dialect's rules
@@ -25,6 +28,15 @@ public final class Statements {
         this.dialect = dialect;
         this.database = new Lookups(connection);
         this.namesConstraints = dialect.isNamingConstraints();
+    }
+
+    /**
+     * @param told told what the rules do to each statement they change or skip
+     * @return these statements, telling it
+     */
+    public Statements recordingTo(final Outcomes told) {
+        this.outcomes = told;
+        return this;
     }
 
     /**
@@ -38,9 +50,25 @@ public final class Statements {
         }
         String rewritten = sql;
         for (final Rule rule : dialect.always()) {
-            rewritten = rule.applyTo(rewritten);
+            rewritten = applied(rule, rewritten, "rewritten by ");
         }
-        return namesConstraints ? ConstraintNames.renamed(rewritten, database) : rewritten;
+        return namesConstraints ? renamed(rewritten) : rewritten;
+    }
+
+    private String applied(final Rule rule, final String sql, final String how) {
+        final String changed = rule.applyTo(sql);
+        if (!changed.equals(sql)) {
+            outcomes.record(sql, how + rule);
+        }
+        return changed;
+    }
+
+    private String renamed(final String sql) throws Exception {
+        final String renamed = ConstraintNames.renamed(sql, database);
+        if (!renamed.equals(sql)) {
+            outcomes.record(sql, "rewritten: a constraint dropped by the database's name for it gets H2's");
+        }
+        return renamed;
     }
 
     /**
@@ -52,7 +80,7 @@ public final class Statements {
         String rewritten = sql;
         for (final Rule rule : dialect.getRules()) {
             if (rule.getOnError() == code) {
-                rewritten = rule.applyTo(rewritten);
+                rewritten = applied(rule, rewritten, "rewritten after error " + code + " by ");
             }
         }
         return rewritten.equals(sql) ? null : rewritten;
@@ -63,21 +91,36 @@ public final class Statements {
      * @return whether it can be skipped all the same, since what it would insert is surely nothing
      */
     public boolean isNoOpAfterAll(final String sql) {
-        return NoOps.insertsNoRows(sql, database);
+        final boolean noOp = NoOps.insertsNoRows(sql, database);
+        if (noOp) {
+            outcomes.record(sql, "skipped after H2 rejected it: what it inserts is surely nothing");
+        }
+        return noOp;
     }
 
     // Whether the statement is skipped as it is: none given, a skip finds it, or it can change no rows
     private boolean isSkippedWhole(final String sql) {
-        return sql == null || isSkipped(sql) || NoOps.changesNoRows(sql, database);
+        if (sql == null) {
+            return true;
+        }
+        final Pattern skip = skipFinding(sql.trim());
+        if (skip != null) {
+            outcomes.record(sql, "skipped by " + skip.pattern());
+            return true;
+        }
+        final boolean noOp = NoOps.changesNoRows(sql, database);
+        if (noOp) {
+            outcomes.record(sql, "skipped: it changes no rows, the table it changes having none");
+        }
+        return noOp;
     }
 
-    private boolean isSkipped(final String sql) {
-        final String trimmed = sql.trim();
+    private Pattern skipFinding(final String sql) {
         for (final Pattern skip : dialect.getSkips()) {
-            if (skip.matcher(trimmed).find()) {
-                return true;
+            if (skip.matcher(sql).find()) {
+                return skip;
             }
         }
-        return false;
+        return null;
     }
 }
