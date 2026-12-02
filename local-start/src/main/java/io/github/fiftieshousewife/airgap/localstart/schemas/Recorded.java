@@ -1,0 +1,83 @@
+package io.github.fiftieshousewife.airgap.localstart.schemas;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
+import io.github.fiftieshousewife.airgap.localstart.json.Values;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What the agent recorded of the SQL an application sent, from one or more of its {@code <report>-sql.jsonl} files:
+ * each statement's shape, the columns read by name from each one's results with their getters, and the setters each
+ * placeholder's value was bound by. The lines it has no use for are passed over.
+ */
+public final class Recorded {
+
+    private final Map<String, RecordedStatement> statements = new LinkedHashMap<>();
+    private final List<String[]> columns = new ArrayList<>();
+    private final Map<String, Set<String>> bound = new HashMap<>();
+
+    /**
+     * @param files the record's files, oldest first
+     * @return what they hold
+     * @throws IOException if one can't be read
+     * @throws IllegalArgumentException if a line isn't JSON
+     */
+    public static Recorded read(final List<Path> files) throws IOException {
+        final Recorded recorded = new Recorded();
+        for (final Path file : files) {
+            for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                if (!line.trim().isEmpty()) {
+                    recorded.add(Values.object(JsonText.parse(line), file.toString()));
+                }
+            }
+        }
+        return recorded;
+    }
+
+    @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Columns' names matched ignoring case, as SQL does")
+    void add(final Map<?, ?> line) {
+        final String kind = Values.text(line, "line", "");
+        final String id = Values.text(line, "id", "");
+        if ("statement".equals(kind)) {
+            statements.putIfAbsent(id, new RecordedStatement(Values.text(line, "sql", ""),
+                    Values.texts(line, "placeholders"), Values.text(line, "caller", "(unknown)")));
+        } else if ("column".equals(kind)) {
+            columns.add(new String[] {id, Values.text(line, "column", "").toLowerCase(Locale.ROOT),
+                    Values.text(line, "read_as", "")});
+        } else if ("bound".equals(kind)) {
+            bound.computeIfAbsent(id + " " + Values.number(line, "position", 0), key -> new LinkedHashSet<>())
+                    .add(Values.text(line, "set_as", ""));
+        }
+    }
+
+    /** @return each statement by its shape's id, in the order first recorded */
+    public Map<String, RecordedStatement> getStatements() {
+        return Collections.unmodifiableMap(statements);
+    }
+
+    /** @return each column read by name: the statement's id, the column, lowercased, and the getter */
+    List<String[]> getColumns() {
+        return Collections.unmodifiableList(columns);
+    }
+
+    /**
+     * @param id a statement's id
+     * @param position a placeholder's position, from 1
+     * @return the setters its values were bound by
+     */
+    Set<String> setters(final String id, final int position) {
+        return bound.getOrDefault(id + " " + position, Collections.emptySet());
+    }
+}

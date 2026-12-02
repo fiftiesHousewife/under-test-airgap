@@ -1,0 +1,109 @@
+package io.github.fiftieshousewife.airgap.localstart.schemas;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// A schema is inferred from the record of the SQL an application sent: tables, but not those it makes itself; columns
+// in the order read, the key first; types from the strongest evidence (setNull's SQL type, then setters, getters and
+// literals, then text bound or compared and LIKE comparisons, then names), widened in a family and asked of a person
+// across two; keys from columns compared alone in two statements, or given NULL first by position; identities where
+// an INSERT leaves the key out; foreign keys from joins, noted and never made; a column named without its table
+// placed, and marked.
+class InferenceTest {
+
+    private static final String[] LINES = {
+        statement("s1", "SELECT * FROM orders WHERE id = ?", "\"param\""),
+        "{\"line\":\"column\",\"id\":\"s1\",\"column\":\"STATUS\",\"read_as\":\"getString\"}",
+        "{\"line\":\"column\",\"id\":\"s1\",\"column\":\"id\",\"read_as\":\"getInt\"}",
+        "{\"line\":\"column\",\"id\":\"s1\",\"column\":\"code\",\"read_as\":\"getString\"}",
+        "{\"line\":\"bound\",\"id\":\"s1\",\"position\":1,\"set_as\":\"setObject(java.lang.Long)\"}",
+        statement("s2", "UPDATE orders SET shipped = ?, code = ? WHERE id = ?", "\"param\",\"param\",\"param\""),
+        "{\"line\":\"bound\",\"id\":\"s2\",\"position\":1,\"set_as\":\"setNull(93)\"}",
+        "{\"line\":\"bound\",\"id\":\"s2\",\"position\":2,\"set_as\":\"setInt\"}",
+        statement("s10", "UPDATE orders SET placed = ? WHERE status = ?", "\"param\",\"string\""),
+        "{\"line\":\"bound\",\"id\":\"s10\",\"position\":1,\"set_as\":\"setString\"}",
+        "{\"line\":\"column\",\"id\":\"s1\",\"column\":\"placed\",\"read_as\":\"getDate\"}",
+        statement("s3", "SELECT count(*) FROM orders WHERE note LIKE ? OR kind = ? OR customer_id = ? OR misc IS"
+                + " NULL", "\"param\",\"number\",\"param\""),
+        "{\"line\":\"bound\",\"id\":\"s3\",\"position\":1,\"set_as\":\"setString\"}",
+        statement("s4", "INSERT INTO orders(status, note) VALUES(?, ?)", "\"param\",\"param\""),
+        statement("s5", "SELECT o.id, sku FROM orders o JOIN lines l ON l.order_id = o.id", ""),
+        statement("s6", "CREATE TABLE audit(id BIGINT)", ""),
+        statement("s7", "INSERT INTO audit VALUES(?)", "\"param\""),
+        statement("s8", "SELECT book_id, title FROM books WHERE title = ?", "\"string\""),
+        statement("s9", "INSERT INTO books VALUES(NULL, ?, ?)", "\"param\",\"param\""),
+    };
+
+    private static String statement(final String id, final String sql, final String placeholders) {
+        return "{\"line\":\"statement\",\"id\":\"" + id + "\",\"sql\":\"" + sql + "\",\"placeholders\":["
+                + placeholders + "],\"caller\":\"com.example.Dao.m(Dao.java:1)\"}";
+    }
+
+    private static String ddl() {
+        final Recorded recorded = new Recorded();
+        Arrays.stream(LINES).forEach(line -> recorded.add((Map<?, ?>) JsonText.parse(line)));
+        return SchemaDdl.of(Inference.of(recorded), "mysql");
+    }
+
+    @Test
+    void infersTypesFromTheStrongestEvidence() {
+        final String ddl = ddl();
+        assertAll(
+                () -> assertThat(ddl).contains("-- 3 tables, 14 columns, 7 with a type to choose"),
+                () -> assertThat(ddl).contains("    shipped timestamp, -- setNull(93)\n"),
+                () -> assertThat(ddl).contains("    status varchar(255), -- getString, a string literal\n"),
+                () -> assertThat(ddl).contains("    placed date, -- getDate, setString\n"),
+                () -> assertThat(ddl).contains("    note varchar(255), -- setString in a LIKE\n"),
+                () -> assertThat(ddl).contains("    kind integer, -- a number literal\n"),
+                () -> assertThat(ddl).contains("    code varchar(255), -- airgap: choose a type: seen as varchar(255)"
+                        + " (getString), integer (setInt); getString, setInt\n"),
+                () -> assertThat(ddl).contains("    customer_id bigint, -- airgap: choose a type: only its name"
+                        + " suggests bigint; only named\n"),
+                () -> assertThat(ddl).contains("    misc varchar(255), -- airgap: choose a type: no evidence of its"
+                        + " type; only named\n"),
+                () -> assertThat(ddl).doesNotContain("audit"));
+    }
+
+    @Test
+    void infersKeysIdentitiesAndJoins() {
+        final String ddl = ddl();
+        assertAll(
+                () -> assertThat(ddl).contains("CREATE TABLE orders (\n    id bigint AUTO_INCREMENT, -- getInt,"
+                        + " setObject(java.lang.Long); key: compared alone with a value in the WHERE clause of 2"
+                        + " statements\n"),
+                () -> assertThat(ddl).contains("    PRIMARY KEY (id)\n);\n"),
+                () -> assertThat(ddl).contains("-- airgap: foreign key not created: lines.order_id -> orders.id (a"
+                        + " join sent by com.example.Dao.m(Dao.java:1))"),
+                () -> assertThat(ddl).contains("    sku varchar(255), -- airgap: choose a type: no evidence of its"
+                        + " type; only named; airgap: may be in lines instead"),
+                () -> assertThat(ddl).contains("-- airgap: only ever read, so it may be a view; made as a table\n"
+                        + "CREATE TABLE lines ("),
+                () -> assertThat(ddl).contains("CREATE TABLE books (\n    book_id bigint AUTO_INCREMENT,"),
+                () -> assertThat(ddl).contains("    unnamed_3 varchar(255), -- airgap: choose a type: no evidence"),
+                () -> assertThat(ddl).contains("-- airgap: an INSERT gives values by position"));
+    }
+
+    @Test
+    void writesTheSchemaFromTheRecordsFiles(@TempDir final Path folder) throws IOException {
+        final Path record = folder.resolve("calls-sql.jsonl");
+        Files.write(record, Arrays.asList(LINES), StandardCharsets.UTF_8);
+        final Path written = folder.resolve("schema.sql");
+        InferSchema.main("postgresql", written.toString(), record.toString());
+        assertThat(new String(Files.readAllBytes(written), StandardCharsets.UTF_8))
+                .startsWith("-- airgap-schema: dialect=postgresql\n")
+                .contains("id bigint GENERATED BY DEFAULT AS IDENTITY,")
+                .isEqualTo(SchemaDdl.of(Inference.of(Recorded.read(Collections.singletonList(record))),
+                        "postgresql"));
+    }
+}

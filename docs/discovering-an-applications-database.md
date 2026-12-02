@@ -70,8 +70,8 @@ with the getter it reads it by, and the setter each value bound to a placeholder
 
 Books-Management-System (Spring MVC, JdbcTemplate, MySQL) keeps no schema; its author's dump was removed and kept as
 the answer. Started under the agent on an empty H2 standing in for MySQL, every route called from outside, then in
-rounds, a script standing in for the inference not yet built (tables from what was recorded, a seed row each, start
-again), it settled after seven rounds:
+rounds, a script standing in for the inference then not yet built (tables from what was recorded, a seed row each,
+start again), it settled after seven rounds:
 
 | | Found |
 |---|---|
@@ -84,6 +84,23 @@ Its statements alone named 7 of the columns: it reads with `SELECT *` and insert
 by name from its results named nearly all the rest. The rounds also found a behaviour to stand in for (MySQL lets an
 application scroll back through results; H2 didn't) and a fault in the agent (its credential filter dropped a
 statement comparing a `password` column to a bound value, hiding a table).
+
+The agent's own inference was then built from what those rounds taught (see the schema discovery plan), and the
+rounds run again with it in the script's place, the agent now also recording the setter each bound value is set by:
+
+| | Script | The agent's inference |
+|---|---|---|
+| Tables | 5 of 6 | 5 of 6 |
+| Columns | 29 of 31 | 29 of 31 |
+| Types, by family | 28 of 29 | 29 of 29 |
+| Columns invented | none | none |
+| Keys | | 2 of 5 on the tables found, none wrong |
+
+The setters settled the column the script got wrong: it is bound with an `Integer` by `setObject`, as Spring binds
+numbers. The rounds changed two rules: text bound to a column is weak evidence, since databases convert it (the
+application writes dates as text), and the key is written first, since it inserts by position. They also showed that
+an empty table hides the columns read only from its rows: the trial seeds one row a table, and the loop will need to
+as well.
 
 ## What has to be found
 

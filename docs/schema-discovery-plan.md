@@ -247,6 +247,21 @@ A **"lenient discovery start"** was considered and is **not proposed for v1**. I
 
 ## A4. Inferring the schema
 
+**Built, in a first form** (from the Books-Management-System trial's lessons), differently from what follows in two
+ways. It lives in the local-start module, package `io.github.fiftieshousewife.airgap.localstart.schemas`, which both
+plugins already carry, run as `InferSchema <dialect> <out.sql> <record files>`. And it reads statements with a small
+reader of its own (`schemas.reading`) over the recorded shapes, not JSqlParser: a shape has no strings or comments
+left, so tables, aliases, column references, comparisons with placeholders, INSERT values, a column compared alone in
+a WHERE clause and joins can be read from its words, with nothing to fetch and no second JVM. JSqlParser stays the
+choice if the reader proves too weak on real applications' SQL. Built: the rules table below for tables, columns,
+types (ranks 4 to 7: `setNull`'s SQL type; setters, getters and literals; LIKE comparisons, made weaker by the trial,
+where text was bound to a number column; names), keys (a column compared alone in two statements' WHERE clauses, or
+given NULL first by position, as MySQL's auto-increment keys are), identities, foreign keys from joins (noted, never
+made), unnamed columns for INSERTs by position, and the DDL with its `airgap:` comments (A5's format, without `sha=`
+merging yet). The key is written first, since an INSERT by position depends on the columns' order, which is otherwise
+the order the application read them in, and is marked a guess. Not yet built: the H2-oracle passes (A3, step 4), the
+static sources, `schema-evidence.json`, the merge with a person's edits, and the loop running it.
+
 ### Where it runs
 
 A new module, **`schema-inference/`**: Java 8 bytecode, bundled in both plugins' jars as `local-start` is, and run as **its own JVM** under the agent on the application's class path (which has H2, since `DialectStandIns.withH2`). Its libraries are fetched through `ServerLibraries` and checked against checksums built in, as Zonky's jars are:
