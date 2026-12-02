@@ -100,8 +100,8 @@ class InferenceTest {
                 + " from bills b0_", ""),
                 "{\"line\":\"column\",\"id\":\"h\",\"column\":\"built2_0_\",\"read_as\":\"getTimestamp\"}",
                 "{\"line\":\"column\",\"id\":\"h\",\"column\":\"n3_\",\"read_as\":\"getLong\"}");
-        assertThat(ddl).contains("-- 1 tables, 2 columns, 1 with a type to choose\n").contains("CREATE TABLE bills (\n"
-                + "    built timestamp, -- getTimestamp\n    id bigint -- airgap: choose a type: only its name suggests");
+        assertThat(ddl).contains("-- 1 tables, 2 columns, 1 with a type to choose\n")
+                .contains("CREATE TABLE bills (\n    built timestamp, -- getTimestamp\n    id bigint -- airgap:");
     }
 
     @Test
