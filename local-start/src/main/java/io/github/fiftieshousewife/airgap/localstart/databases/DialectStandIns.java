@@ -11,8 +11,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -28,7 +26,6 @@ import java.util.regex.Pattern;
 public final class DialectStandIns {
 
     public static final String APPROACH = "h2-in-dialect";
-    private static final Pattern HOST_AND_PORT = Pattern.compile("(?:^|//)([A-Za-z0-9.-]+):(\\d+)");
     private static final Pattern H2_JAR = Pattern.compile("h2-\\d[\\w.-]*\\.jar");
     private static final String[][] DIALECTS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"},
         {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}};
@@ -75,11 +72,11 @@ public final class DialectStandIns {
 
     // The redirect line for one address, its host and port, the dialect and any schema file; null if it names neither
     private static String lineFor(final String address, final String dialect, final File schema) {
-        final Matcher found = HOST_AND_PORT.matcher(address);
-        if (!found.find()) {
+        final String hostAndPort = JdbcAddresses.hostAndPort(address);
+        if (hostAndPort == null) {
             return null;
         }
-        final String line = found.group(1).toLowerCase(Locale.ROOT) + " " + found.group(2) + " " + dialect;
+        final String line = hostAndPort + " " + dialect;
         return schema == null ? line : line + " " + schema.getAbsolutePath();
     }
 

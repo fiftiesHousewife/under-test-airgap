@@ -67,6 +67,12 @@ class DialectStandInsTest {
                 () -> assertThat(DialectStandIns.dialectOf(system("jdbc:mysql://db.example.invalid/library")))
                         .isEqualTo("mysql"),
                 () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:3306"))).isEqualTo("mysql"),
+                () -> assertThat(DialectStandIns.redirects(system("jdbc:mysql:///bos?characterEncoding=utf-8",
+                        "jdbc:mysql://:3307/shop", "jdbc:mysql://Shop.example.invalid/shop"), null))
+                        .containsExactly("localhost 3306 mysql", "localhost 3307 mysql",
+                                "shop.example.invalid 3306 mysql"),
+                () -> assertThat(DialectStandIns.redirects(system("jdbc:postgresql://db.example.invalid/orders"), null))
+                        .containsExactly("db.example.invalid 5432 postgresql"),
                 () -> assertThatThrownBy(() -> DialectStandIns.redirects(system(
                         "jdbc:oracle:thin:@db.example.invalid:1521/orders"), null)).isInstanceOf(IOException.class)
                         .hasMessageContaining("no database whose dialect"));
