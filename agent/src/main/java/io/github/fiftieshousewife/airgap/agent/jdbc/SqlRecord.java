@@ -62,9 +62,18 @@ public final class SqlRecord {
     /**
      * @param entered what {@link #entering} gave
      * @param thrown what the method threw, or null
+     * @param returned what it returned: a prepared statement or a result set, noted against the statement's shape
      */
-    public static void left(final int entered, final Throwable thrown) {
+    public static void left(final int entered, final Throwable thrown, final Object returned) {
+        if (entered != PASSED && thrown == null) {
+            SqlResults.came(returned, SHAPE.get()[0]);
+        }
         ended(entered, thrown == null ? 0 : SqlErrors.codeOf(thrown));
+    }
+
+    // The record being written, or null when nothing is recorded
+    static SqlFile recording() {
+        return file;
     }
 
     static int started(final String dialect, final String sql, final String how) {

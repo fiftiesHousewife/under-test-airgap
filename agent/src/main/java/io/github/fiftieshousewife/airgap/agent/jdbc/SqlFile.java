@@ -20,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The SQL an application sends, one JSON line for each distinct statement's shape (see {@link Literals}), with the
  * code that sent it and the library it went through; one for each kind of statement dropped, by why and who sent it,
- * with nothing of the statement; and one for each error a statement was rejected with. A statement seen before is
+ * with nothing of the statement; one for each error a statement was rejected with; and one for each column read
+ * by its name from a statement's results, with the getter, never the value. A statement seen before is
  * known from its text at once, with no lexing and no stack. After 20,000 shapes, one line says the limit was reached
  * and no more are written. A line that can't be written is left out.
  */
@@ -79,6 +80,16 @@ public final class SqlFile {
         if (id != null && code != 0) {
             write(id + " " + code, new Json().field("line", "rejected").field("id", id).number("code", code), false);
         }
+    }
+
+    /**
+     * @param id the shape of the statement whose results it was read from
+     * @param column the column's name, as the application read it
+     * @param getter the getter it was read by, such as {@code getString}
+     */
+    public void column(final String id, final String column, final String getter) {
+        write(id + " " + column + " " + getter, new Json().field("line", "column").field("id", id)
+                .field("column", column).field("read_as", getter), false);
     }
 
     private Shape shape(final String dialect, final String sql) {

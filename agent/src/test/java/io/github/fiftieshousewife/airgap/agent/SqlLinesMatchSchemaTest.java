@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// Every kind of line the SQL record holds (a statement, one dropped, a rejection) matches
+// Every kind of line the SQL record holds (a statement, one dropped, a rejection, a column read) matches
 // schema/airgap-sql.schema.json.
 class SqlLinesMatchSchemaTest {
 
@@ -21,8 +21,9 @@ class SqlLinesMatchSchemaTest {
     void eachKindOfLineMatchesTheSchema(@TempDir final Path folder) throws IOException {
         final File file = folder.resolve("calls-sql.jsonl").toFile();
         final SqlFile sql = new SqlFile(file, "test", Collections.<String>emptyList());
-        sql.rejected(sql.sent("postgresql", "SELECT * FROM t WHERE d > DATE '2024-01-01' AND id = ?", "execute"),
-                42102);
+        final String id = sql.sent("postgresql", "SELECT * FROM t WHERE d > DATE '2024-01-01' AND id = ?", "execute");
+        sql.rejected(id, 42102);
+        sql.column(id, "author", "getString");
         sql.sent("postgresql", "ALTER USER app IDENTIFIED BY secret", "execute");
         final ReportSchema schema = new ReportSchema("airgap.sqlSchema");
         assertThat(Files.readAllLines(file.toPath(), StandardCharsets.UTF_8).stream()

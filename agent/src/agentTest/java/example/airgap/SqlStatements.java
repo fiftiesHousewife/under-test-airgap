@@ -28,7 +28,20 @@ public final class SqlStatements {
             }
             statement.addBatch("UPDATE orders SET status = 'closed' WHERE id = 1");
             statement.executeBatch();
-            statement.executeQuery("SELECT id FROM orders WHERE status IN ('open', 'closed')").close();
+            try (ResultSet orders = statement.executeQuery("SELECT * FROM orders WHERE status IN ('open', 'closed')")) {
+                while (orders.next()) {
+                    orders.getLong("id");
+                    orders.getString("status");
+                }
+            }
+            try (PreparedStatement byId = connection.prepareStatement("SELECT * FROM orders WHERE id = ?")) {
+                byId.setLong(1, 3);
+                try (ResultSet order = byId.executeQuery()) {
+                    while (order.next()) {
+                        order.getString("note");
+                    }
+                }
+            }
             try (ResultSet invoices = statement.executeQuery("SELECT total FROM invoices")) {
                 if (invoices.next()) {
                     throw new IllegalStateException("H2 has no invoices table, so this query is rejected");

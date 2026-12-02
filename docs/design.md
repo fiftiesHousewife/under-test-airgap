@@ -383,7 +383,10 @@ stand-in's rewritten statement in H2 beneath it, is recorded once, as the applic
 for its dialect. A statement it can't read to its end, one over 64 KiB, and one that may hold a credential without
 quotes marking it (`IDENTIFIED BY`) are dropped, and only why is kept. Values bound to statements are never read. Each
 shape is written once, with the library it went through and the project's code that sent it; a statement the
-database rejected adds a line with the error. After 20,000 shapes, recording stops and a line says so. A statement
+database rejected adds a line with the error. Each prepared statement and result set is noted against the shape of
+the statement it came from, so each column the application reads from results by its name (`getString("author")`) is
+recorded against that statement, with the getter, which says something of its type; the value is never read. An
+application that reads with `SELECT *` names few columns in its statements, and nearly all in its getters. After 20,000 shapes, recording stops and a line says so. A statement
 seen before is known from its text at once, with no lexing and no stack, so recording costs little once an
 application has sent its statements once.
 

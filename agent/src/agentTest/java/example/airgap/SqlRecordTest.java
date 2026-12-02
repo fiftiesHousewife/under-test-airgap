@@ -15,7 +15,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 // With sql: record, a JVM's agent records each distinct statement it sends to its databases, once, as its shape:
 // no value written in a statement or bound to one is recorded; the code that sent it is named; a statement the
-// database rejected is recorded with the error. Without sql: record, nothing is written.
+// database rejected is recorded with the error; each column read by its name from a statement's results, by a plain
+// statement's query or a prepared one's, is recorded against it. Without sql: record, nothing is written.
 @Timeout(value = 60, unit = TimeUnit.SECONDS)
 class SqlRecordTest {
 
@@ -43,13 +44,17 @@ class SqlRecordTest {
                         "CREATE TABLE orders(id BIGINT PRIMARY KEY, status VARCHAR(10), note VARCHAR(50))",
                         "INSERT INTO orders VALUES(?, ?, ?)",
                         "UPDATE orders SET status = ? WHERE id = ?",
-                        "SELECT id FROM orders WHERE status IN(?)",
+                        "SELECT * FROM orders WHERE status IN(?)",
+                        "SELECT * FROM orders WHERE id = ?",
                         "SELECT total FROM invoices"),
                 () -> assertThat(lines).allMatch(line -> !line.contains("\"line\":\"statement\"")
                         || line.contains("\"caller\":\"example.airgap.SqlStatements.main(") && line.contains(
                                 "\"dialect\":\"h2\"")),
                 () -> assertThat(lines).anyMatch(line -> line.contains("\"line\":\"rejected\"")
-                        && line.contains("\"code\":42102")));
+                        && line.contains("\"code\":42102")),
+                () -> assertThat(lines.stream().filter(line -> line.contains("\"line\":\"column\""))).extracting(
+                        line -> line.replaceAll(".*\"column\":\"([^\"]*)\",\"read_as\":\"([^\"]*)\".*", "$1 $2"))
+                        .containsExactly("id getLong", "status getString", "note getString"));
     }
 
     @Test

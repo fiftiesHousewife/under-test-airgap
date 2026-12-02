@@ -11,7 +11,6 @@ import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
 import static net.bytebuddy.matcher.ElementMatchers.not;
-import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 import io.github.fiftieshousewife.airgap.agent.advice.application.CucumberScenarioAdvice;
@@ -27,7 +26,6 @@ import io.github.fiftieshousewife.airgap.agent.advice.application.RestTemplateAd
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringEnvironmentAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRefreshAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRunAdvice;
-import io.github.fiftieshousewife.airgap.agent.advice.application.StatementSqlAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.WebClientAdvice;
 import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.Advice;
@@ -43,7 +41,7 @@ import net.bytebuddy.dynamic.ClassFileLocator;
 // scenario, by feature file and line, as the test behind calls made while it runs, its object factory's start included.
 // Spring's RestTemplate, RestClient and WebClient, and Feign's decoders, note what each answer is read into, for the
 // local-start loop's stand-in servers (see ParsedAnswers); a Feign decoder is any class named like one that is one.
-// Every JDBC connection and statement records the SQL it is sent (see SqlRecord).
+// Every JDBC connection, statement and result set records what the SQL hooks note (see SqlHooks).
 final class ApplicationHooks {
 
     static final String RUN_NOTIFIER = "org.junit.runner.notification.RunNotifier";
@@ -53,19 +51,9 @@ final class ApplicationHooks {
     }
 
     static AgentBuilder addTo(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
-        return withSql(withJdbc(withClients(withCucumber(withRendezvous(withSpring(withJUnit4(builder, adviceFiles),
-                adviceFiles), adviceFiles), adviceFiles), adviceFiles), adviceFiles), adviceFiles);
-    }
-
-    // Each JDBC connection's and statement's methods that are sent SQL, for recording it (see SqlRecord); the agent's
-    // own classes, and interfaces, excepted
-    private static AgentBuilder withSql(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
-        final Advice sql = Advice.to(StatementSqlAdvice.class, adviceFiles);
-        return builder.type(hasSuperType(namedOneOf("java.sql.Connection", "java.sql.Statement"))
-                        .and(not(isInterface())).and(not(nameStartsWith("io.github.fiftieshousewife.airgap."))))
-                .transform((type, description, loader, module, domain) -> type.visit(sql.on(namedOneOf(
-                        "prepareStatement", "prepareCall", "nativeSQL", "execute", "executeQuery", "executeUpdate",
-                        "executeLargeUpdate", "addBatch").and(takesArgument(0, String.class)).and(not(isAbstract())))));
+        final AgentBuilder spring = withSpring(withJUnit4(builder, adviceFiles), adviceFiles);
+        return SqlHooks.addTo(withJdbc(withClients(withCucumber(withRendezvous(spring, adviceFiles), adviceFiles),
+                adviceFiles), adviceFiles), adviceFiles);
     }
 
     // Each JDBC driver's connect, for the local-start loop's database stand-ins (see JdbcRedirects); H2's own excepted

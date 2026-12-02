@@ -121,8 +121,8 @@ nothing links the text to its request.
 
 Each start records the SQL the application sends, in `calls-sql.jsonl` beside the report
 ([schema](../../schema/airgap-sql.schema.json)): each distinct statement once, with every value in it removed, the
-library it went through and your line of code that sent it. Statements a stand-in rejected are marked with the
-error. Your tests can record it too, with `sql: record` in `testing/airgap.yaml`; in `log` mode that includes what they
+library it went through and your line of code that sent it, and each column read by its name from its results.
+Statements a stand-in rejected are marked with the error. Your tests can record it too, with `sql: record` in `testing/airgap.yaml`; in `log` mode that includes what they
 send to real databases. Nothing in the file holds a value from your data, and it stays in the build folder.
 
 A start with a production Spring profile active stops before it reaches anything, as every run under the agent does.

@@ -363,7 +363,7 @@ val attachedOnly = listOf(
     "**/agent/network/SctpGate*", "**/agent/HandOver*", "**/agent/files/FileGate*", "**/agent/ApplicationHooks*",
     "**/agent/network/NetworkGate*", "**/agent/files/SecureStreamGate*", "**/agent/probes/**",
     "**/agent/SpringGate*", "**/agent/spring/**", "**/agent/tibco/RendezvousGate*", "**/agent/jdbc/JdbcRedirects*",
-    "**/agent/jdbc/SqlRecord*",
+    "**/agent/jdbc/SqlRecord*", "**/agent/jdbc/SqlResults*", "**/agent/SqlHooks*",
 )
 listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { task ->
     task.configure {
@@ -378,7 +378,7 @@ tasks.named<JavaExec>("pitest") {
         "AirgapAgent*", "AgentStart*", "Hooks*", "SelfCheck*", "advice.*", "*.advice.*", "Gate*",
         "system.NativeGate*", "network.SctpGate*", "HandOver*", "files.FileGate*", "ApplicationHooks*", "SpringGate*",
         "spring.*", "network.NetworkGate*", "files.SecureStreamGate*", "probes.*", "tibco.RendezvousGate*",
-        "jdbc.JdbcRedirects*", "jdbc.SqlRecord*",
+        "jdbc.JdbcRedirects*", "jdbc.SqlRecord*", "jdbc.SqlResults*", "SqlHooks*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
     val schemas = listOf(reportSchema, summarySchema, settingsSchema, sqlSchema).map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {

@@ -15,7 +15,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 // Each distinct statement's shape is written once, with no value it held, the code that sent it and how; statements
 // that differ only in their values are one; a statement that can't be shaped is dropped, with only why; a rejection
-// is written once for each error; a dialect with no lexer drops its statements.
+// is written once for each error; a dialect with no lexer drops its statements; a column read by name is written
+// once for each statement and getter.
 class SqlFileTest {
 
     @Test
@@ -30,9 +31,11 @@ class SqlFileTest {
         sql.rejected(id, 42102);
         sql.rejected(id, 42102);
         sql.rejected(null, 42102);
+        sql.column(id, "b", "getString");
+        sql.column(id, "b", "getString");
         final List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
         assertAll(
-                () -> assertThat(lines).hasSize(4),
+                () -> assertThat(lines).hasSize(5),
                 () -> assertThat(String.join("\n", lines)).doesNotContain("secret", "other", "never closed"),
                 () -> assertThat(lines.get(0)).contains("\"line\":\"statement\"", "\"id\":\"" + id + "\"",
                         "\"sql\":\"SELECT a FROM t WHERE b = ?\"", "\"dialect\":\"postgresql\"",
@@ -41,7 +44,10 @@ class SqlFileTest {
                 () -> assertThat(lines.get(1)).contains("\"line\":\"dropped\"", "\"why\":\"unlexable\""),
                 () -> assertThat(lines.get(2)).contains("\"line\":\"dropped\"", "\"why\":\"no-lexer\"",
                         "\"dialect\":\"oracle\""),
-                () -> assertThat(lines.get(3)).isEqualTo("{\"line\":\"rejected\",\"id\":\"" + id + "\",\"code\":42102}"));
+                () -> assertThat(lines.get(3))
+                        .isEqualTo("{\"line\":\"rejected\",\"id\":\"" + id + "\",\"code\":42102}"),
+                () -> assertThat(lines.get(4)).isEqualTo("{\"line\":\"column\",\"id\":\"" + id
+                        + "\",\"column\":\"b\",\"read_as\":\"getString\"}"));
     }
 
     @Test

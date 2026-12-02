@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.agent.advice.application;
 
 import io.github.fiftieshousewife.airgap.agent.jdbc.SqlRecord;
 import net.bytebuddy.asm.Advice;
+import net.bytebuddy.implementation.bytecode.assign.Assigner;
 
 /**
  * Copied into each JDBC connection's and statement's methods that are sent SQL ({@code prepareStatement},
@@ -21,7 +22,8 @@ public final class StatementSqlAdvice {
     }
 
     @Advice.OnMethodExit(onThrowable = Throwable.class)
-    static void exit(@Advice.Enter final int entered, @Advice.Thrown final Throwable thrown) {
-        SqlRecord.left(entered, thrown);
+    static void exit(@Advice.Enter final int entered, @Advice.Thrown final Throwable thrown,
+            @Advice.Return(typing = Assigner.Typing.DYNAMIC) final Object returned) {
+        SqlRecord.left(entered, thrown, returned);
     }
 }
