@@ -7,7 +7,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -54,6 +56,18 @@ final class ExampleRuns {
         final Path schema = build.resolve("build/airgap/local-start/schemas/" + system + ".sql");
         return new String(Files.readAllBytes(schema), StandardCharsets.UTF_8).replaceAll("(?m)\\s*--.*$", "")
                 .replaceAll("(?m)^\\s*\\n", "");
+    }
+
+    // The last line of the loop's explore log: its last start's summary, or how its replay of the approved behaviours
+    // went. If this run approves, what the start answered is approved first, as the example's kept behaviours.
+    static String replayed(final Path build, final String example) throws IOException {
+        final Path folder = build.resolve("build/airgap/local-start");
+        if (Boolean.getBoolean("airgap.examples.approve")) {
+            Files.copy(folder.resolve("behaviours.json"), Paths.get(System.getProperty("airgap.examples"), example,
+                    "testing", "airgap-behaviours.json"), StandardCopyOption.REPLACE_EXISTING);
+        }
+        final List<String> log = Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8);
+        return log.get(log.size() - 1);
     }
 
     private static void run(final Path build, final String task) throws IOException {

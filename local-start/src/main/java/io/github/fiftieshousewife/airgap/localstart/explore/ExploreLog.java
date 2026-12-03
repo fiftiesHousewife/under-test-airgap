@@ -18,7 +18,8 @@ import java.util.Map;
 // What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the names of the
 // fields it gave, never their values, since a login's may be among them; the status, where it ended; and how many
 // statements the application sent for the first time. A last line sums up each start's run: routes found, tried and
-// answered, statements found, and each route never answered with a 2xx. A loop's first run writes the file afresh, and
+// answered, statements found, and each route never answered with a 2xx; or, if the start replayed the approved
+// behaviours, how many answered as approved and how each other differed. A loop's first run writes the file afresh, and
 // each later start's run is added after it, so a start that found statements keeps its lines.
 final class ExploreLog implements Closeable {
 
@@ -51,6 +52,23 @@ final class ExploreLog implements Closeable {
         summary.put("statements", statements);
         summary.put("never_answered", unanswered);
         write(Collections.singletonMap("summary", summary));
+    }
+
+    // A replay's last line: how many approved behaviours were sent again, how many answered as approved, and how each
+    // other differed
+    void compared(final List<Behaviour> approved, final List<Behaviour> answered) throws IOException {
+        final List<String> differed = new ArrayList<>();
+        for (int each = 0; each < answered.size(); each++) {
+            final String difference = answered.get(each).differenceFrom(approved.get(each));
+            if (difference != null) {
+                differed.add(difference);
+            }
+        }
+        final Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("replayed", answered.size());
+        summary.put("as_approved", answered.size() - differed.size());
+        summary.put("differed", differed);
+        write(Collections.singletonMap("replay", summary));
     }
 
     private void write(final Map<String, ?> line) throws IOException {

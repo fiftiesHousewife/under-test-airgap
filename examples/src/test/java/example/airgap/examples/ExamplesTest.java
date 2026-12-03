@@ -1,6 +1,7 @@
 package example.airgap.examples;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -9,7 +10,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 // Each example old service, run end to end under the agent, reaches exactly what its approved report summary says:
 // the systems, how each call ended, and which tests and lines of the service made them. Petclinic, kept with no schema,
-// is started by the local-start loop, which infers the schema its approved copy says.
+// is started by the local-start loop, which infers the schema its approved copy says, replaying the behaviours it
+// keeps, each answered as approved.
 class ExamplesTest {
 
     @TempDir
@@ -34,8 +36,12 @@ class ExamplesTest {
     }
 
     @Test
-    void petclinicsSchemaIsInferredAsApproved() throws IOException {
-        final String made = ExampleRuns.localStart(ExampleRuns.copy("petclinic", folder), "petclinic-db");
-        assertThat(made).isEqualTo(ExampleRuns.approvedIn("petclinic", "petclinic-db.sql", made));
+    void petclinicsSchemaIsInferredAsApprovedAndItAnswersItsApprovedBehaviours() throws IOException {
+        final Path build = ExampleRuns.copy("petclinic", folder);
+        final String made = ExampleRuns.localStart(build, "petclinic-db");
+        final String replayed = ExampleRuns.replayed(build, "petclinic");
+        assertAll(
+                () -> assertThat(made).isEqualTo(ExampleRuns.approvedIn("petclinic", "petclinic-db.sql", made)),
+                () -> assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]"));
     }
 }

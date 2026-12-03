@@ -107,6 +107,15 @@ Four approaches need nothing more than the system's addresses and settings:
   "explore": {"base": "http://localhost:8080", "start": ["/login.jsp"],
               "values": {"username": "admin", "password": "the kept user's"}, "avoid": ["editpassword"]}
   ```
+
+  Each start's requests are also kept as behaviours, in `behaviours.json` in the loop's folder
+  ([schema](../../schema/airgap-behaviours.schema.json)), one a line: what was sent, with its values (but for those
+  `values` gives, which are only named), the status, where it ended, and the SQL it made the application send for the
+  first time. Read them, and approve them by copying the file to `testing/airgap-behaviours.json` and committing it.
+  From then on, each start sends those requests again, in order, instead of exploring, writes what they answered to
+  `behaviours.json` in the same form, and ends `explore.jsonl` with a line saying how many answered as approved and
+  how each other differed: another status, another page, or other SQL. Answers' text is not compared yet, and a form's
+  hidden value, such as a token against forged requests, is sent as approved. To explore again, remove the file.
 - **`local-postgres-server`, for a Postgres database that H2 can't stand in for:** a real Postgres, which the loop
   starts on your machine for its starts and stops after, from Zonky's embedded Postgres
   (`io.zonky.test:embedded-postgres`). Your build fetches it, with the Postgres binaries for your machine, through its

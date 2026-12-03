@@ -47,7 +47,16 @@ final class Browser {
         }
     }
 
-    Page send(final Route route, final Map<String, String> values) throws IOException {
+    // The route's answer, or status 0 and no body if it wasn't answered, so one failed request doesn't end the rest
+    Page answer(final Route route, final Map<String, String> values) {
+        try {
+            return send(route, values);
+        } catch (IOException unanswered) {
+            return new Page(route.getUrl(), 0, "");
+        }
+    }
+
+    private Page send(final Route route, final Map<String, String> values) throws IOException {
         final String form = encoded(values);
         if ("POST".equals(route.getMethod())) {
             return follow(route.getUrl(), form, 0);

@@ -35,6 +35,24 @@
           }
         }
       }
+    },
+    {
+      "type": "object",
+      "required": ["replay"],
+      "additionalProperties": false,
+      "properties": {
+        "replay": {
+          "type": "object",
+          "required": ["replayed", "as_approved", "differed"],
+          "additionalProperties": false,
+          "description": "Written instead of a start's requests and summary when testing/airgap-behaviours.json holds approved behaviours, which the start sent again in order.",
+          "properties": {
+            "replayed": {"type": "integer", "description": "The approved behaviours sent again."},
+            "as_approved": {"type": "integer", "description": "Those answered with the approved status, at the approved address, sending the approved SQL."},
+            "differed": {"type": "array", "items": {"type": "string"}, "description": "Each other, as its method and address and how it differed."}
+          }
+        }
+      }
     }
   ]
 }

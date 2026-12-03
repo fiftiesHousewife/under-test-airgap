@@ -1,0 +1,64 @@
+package io.github.fiftieshousewife.airgap.localstart.explore;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// A behaviour keeps what was sent, but only the names of the values the settings give, and sends those from the
+// settings again; read back from its file it is the same; and it differs from an approved one only by status, where it
+// ended, or the SQL it sent, in any order.
+class BehaviourTest {
+
+    private static Behaviour login() throws IOException {
+        final Map<String, String> values = new LinkedHashMap<>();
+        values.put("username", "admin");
+        values.put("city", "Leeds");
+        final Route route = new Route("POST", URI.create("http://127.0.0.1:8080/login.action").toURL());
+        final Page page = new Page(URI.create("http://127.0.0.1:8080/index.jsp").toURL(), 200, "");
+        return Behaviour.sent(route, values, Collections.singletonMap("username", "admin"))
+                .answered(page, Arrays.asList("select 1", "select 2"));
+    }
+
+    @Test
+    void keepsTheSettingsValuesOnlyByName() throws IOException {
+        final Behaviour login = login();
+        assertAll(
+                () -> assertThat(login.getValues()).containsOnlyKeys("city"),
+                () -> assertThat(login.getGiven()).containsExactly("username"),
+                () -> assertThat(login.valuesWith(Collections.singletonMap("username", "again")))
+                        .containsEntry("username", "again").containsEntry("city", "Leeds"));
+    }
+
+    @Test
+    void readsBackAsWritten(@TempDir final Path folder) throws IOException {
+        final File file = folder.resolve(Behaviours.FILE).toFile();
+        Behaviours.write(file, Collections.singletonList(login()));
+        final List<Behaviour> read = Behaviours.read(file);
+        assertAll(
+                () -> assertThat(read).hasSize(1),
+                () -> assertThat(read.get(0).differenceFrom(login())).isNull(),
+                () -> assertThat(read.get(0).getValues()).isEqualTo(login().getValues()));
+    }
+
+    @Test
+    void differsOnlyByWhatItAnswered() throws IOException {
+        final Behaviour login = login();
+        final Behaviour reordered = login.toBuilder().statements(Arrays.asList("select 2", "select 1")).build();
+        final Behaviour failed = login.toBuilder().status(500).endedAt("/error").build();
+        assertAll(
+                () -> assertThat(reordered.differenceFrom(login)).isNull(),
+                () -> assertThat(failed.differenceFrom(login)).isEqualTo("POST /login.action: status 500, approved 200;"
+                        + " ended at /error, approved /index.jsp"));
+    }
+}

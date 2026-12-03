@@ -136,7 +136,7 @@ public final class LoopRun {
             final List<Resource> pages = new ArrayList<>();
             files.stream().filter(file -> Explorer.reads(file.getName())).forEach(pages::add);
             return Explorer.builder().settings(settings.getExplore()).record(SchemaRound.recordOf(report))
-                    .log(new File(folder, "explore.jsonl")).pages(pages).build();
+                    .log(new File(folder, "explore.jsonl")).approved(Explorer.approvedIn(root)).pages(pages).build();
         }
         return settings.getExercise().isEmpty() ? null : Exercise.builder().command(settings.getExercise())
                 .directory(root).timeLimitSeconds(settings.getTimeLimitSeconds())

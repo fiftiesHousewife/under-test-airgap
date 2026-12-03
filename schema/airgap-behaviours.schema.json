@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-behaviours.schema.json",
+  "title": "The behaviours of an application the local-start loop explored or replayed (behaviours.json, testing/airgap-behaviours.json)",
+  "description": "Written by the local-start loop in its folder after each start it explored or replayed: each request, in the order sent, and what the application did with it. A person approves them by copying the file to testing/airgap-behaviours.json; each start then sends them again in that order instead of exploring, and its explore.jsonl says which answered otherwise. A value the explore settings give, such as a login's, is named, never written. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": [
+    "behaviours"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "behaviours": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "method",
+          "address",
+          "values",
+          "given",
+          "status",
+          "ended_at",
+          "statements"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "enum": [
+              "GET",
+              "POST"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "description": "The address's path and any query it had before the values were added, from the application's root."
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The values sent, by field name, in the query or the form, but for those the explore settings give."
+          },
+          "given": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The fields whose values the explore settings give, sent from them again on a replay."
+          },
+          "status": {
+            "type": "integer",
+            "description": "The HTTP status, after any redirects; 0 if it wasn't answered."
+          },
+          "ended_at": {
+            "type": "string",
+            "description": "The path and query it ended at, after any redirects."
+          },
+          "statements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The SQL of each statement the application sent for the first time since it started, by the agent's record; compared in any order."
+          }
+        }
+      }
+    }
+  }
+}

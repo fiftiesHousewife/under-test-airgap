@@ -47,6 +47,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [A database gets the first stand-in on a ladder whose check passes, H2 flipped to its dialect first](0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md) | accepted, in conversation; replaces the single choice in [H2 stands in for a database only if every SQL statement the application is known to send compiles in H2](0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md), keeping its check | Airgap maintainers |
 | [The dialect rules are published as Test Stand-Ins, a library of their own, once schema discovery has shaped them, Postgres first](0035-the-dialect-rules-are-published-as-test-stand-ins-a-library-of-their-own-once-schema-discovery-has-shaped-them-postgres-first.md) | proposed | Airgap maintainers |
 | [The engine that stands in for a database is chosen by measuring each on the same corpora, H2 until another measures better](0036-the-engine-that-stands-in-for-a-database-is-chosen-by-measuring-each-on-the-same-corpora-h2-until-another-measures-better.md) | proposed | Airgap maintainers |
+| [The explorer's requests are kept as behaviours a person approves, and each start replays them in order](0039-the-explorers-requests-are-kept-as-behaviours-a-person-approves-and-each-start-replays-them-in-order.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 
