@@ -40,7 +40,7 @@ final class JavaProgram {
         }
     }
 
-    static String of(final JavaExec task) {
+    private static String of(final JavaExec task) {
         if (task.getExecutable() != null) {
             return task.getExecutable();
         }

@@ -38,15 +38,14 @@ final class RunLocalStart implements Action<Task> {
 
     private Outcome loop() throws IOException, InterruptedException {
         final LocalStartSettings settings = LocalStartTask.settings(project);
-        final JavaExec start = LocalStartTask.startTask(project);
+        final JavaExec start = LocalStartTask.startTask(project, settings);
         final File folder = project.getLayout().getBuildDirectory().dir("airgap/local-start").get().getAsFile();
         final Map<String, String> environment = new LinkedHashMap<>();
         start.getEnvironment().forEach((name, value) -> environment.put(name, String.valueOf(value)));
         return LoopRun.builder().settings(settings).root(project.getRootDir()).folder(folder)
                 .command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
                 .directory(start.getWorkingDir()).environment(environment).libraries(new GradleLibraries(project))
-                .report(project.getLayout().getBuildDirectory().file("airgap/" + start.getName() + "/calls.jsonl")
-                        .get().getAsFile())
+                .report(AnnounceReports.reportOf(project, start.getName()).get().getAsFile())
                 .build().run();
     }
 

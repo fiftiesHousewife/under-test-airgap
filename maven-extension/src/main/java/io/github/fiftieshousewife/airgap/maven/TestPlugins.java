@@ -120,7 +120,6 @@ final class TestPlugins {
         }
     }
 
-    // Returns true if the module's tests run on TestNG
     // Clears a run's last report and summary, so each build's report is its own, as each Gradle task's is.
     @SuppressFBWarnings(value = "CRLF_INJECTION_LOGS",
             justification = "Logged through Maven's own logger; the path is the report's, in the target folder")

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.maven;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
+import java.util.function.Function;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginExecution;
 import org.apache.maven.project.MavenProject;
@@ -41,17 +42,19 @@ final class RunPlugins {
 
     private static void guardSpringBoot(final MavenProject project, final Guarding guarding, final Plugin plugin) {
         final String line = guarding.line(guarding.run(project, "spring-boot-run", "application"));
-        plugin.setConfiguration(springBoot(plugin.getConfiguration(), line, guarding));
-        for (final PluginExecution execution : plugin.getExecutions()) {
-            execution.setConfiguration(springBoot(execution.getConfiguration(), line, guarding));
-        }
+        configureEach(plugin, given -> springBoot(given, line, guarding));
     }
 
     private static void guardExec(final MavenProject project, final Guarding guarding, final Plugin plugin) {
         final GuardedRun run = guarding.run(project, "exec-exec", "application");
-        plugin.setConfiguration(exec(plugin.getConfiguration(), run, guarding));
+        configureEach(plugin, given -> exec(given, run, guarding));
+    }
+
+    // The plugin's own configuration, then each execution's.
+    private static void configureEach(final Plugin plugin, final Function<Object, Xpp3Dom> change) {
+        plugin.setConfiguration(change.apply(plugin.getConfiguration()));
         for (final PluginExecution execution : plugin.getExecutions()) {
-            execution.setConfiguration(exec(execution.getConfiguration(), run, guarding));
+            execution.setConfiguration(change.apply(execution.getConfiguration()));
         }
     }
 

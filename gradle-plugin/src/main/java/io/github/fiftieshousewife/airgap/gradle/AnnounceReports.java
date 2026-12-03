@@ -8,8 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.gradle.api.Action;
+import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.file.Directory;
+import org.gradle.api.file.RegularFile;
 import org.gradle.api.provider.Provider;
 
 // The action of each project's airgapReports task, which runs after every guarded task in the project, even one whose
@@ -20,6 +22,7 @@ import org.gradle.api.provider.Provider;
 final class AnnounceReports implements Action<Task> {
 
     static final String RAN = ".ran";
+    private static final String REPORT = "calls.jsonl";
 
     private final Provider<Directory> reports;
     private final File baseline;
@@ -29,6 +32,22 @@ final class AnnounceReports implements Action<Task> {
     AnnounceReports(final Provider<Directory> reports, final File baseline) {
         this.reports = reports;
         this.baseline = baseline;
+    }
+
+    // A project's report folders' folder, build/airgap.
+    static Provider<Directory> folderOf(final Project project) {
+        return project.getLayout().getBuildDirectory().dir("airgap");
+    }
+
+    // The report of one of a project's guarded tasks, build/airgap/<task>/calls.jsonl.
+    static Provider<RegularFile> reportOf(final Project project, final String task) {
+        return project.getLayout().getBuildDirectory().file("airgap/" + task + "/" + REPORT);
+    }
+
+    // The run folders in a report folders' folder, none if it isn't there.
+    static File[] runsIn(final File reports) {
+        final File[] runs = reports.listFiles(File::isDirectory);
+        return runs == null ? new File[0] : runs;
     }
 
     @Override
@@ -44,9 +63,8 @@ final class AnnounceReports implements Action<Task> {
 
     // The report folders of the tasks that ran in this build, whose markers are removed.
     private List<File> runsThatRan() throws IOException {
-        final File[] runs = reports.get().getAsFile().listFiles(File::isDirectory);
         final List<File> ran = new ArrayList<>();
-        for (final File run : runs == null ? new File[0] : runs) {
+        for (final File run : runsIn(reports.get().getAsFile())) {
             if (Files.deleteIfExists(new File(run, RAN).toPath())) {
                 ran.add(run);
             }
@@ -55,7 +73,7 @@ final class AnnounceReports implements Action<Task> {
     }
 
     private void announce(final Task task, final File run) throws IOException {
-        final File report = new File(run, "calls.jsonl");
+        final File report = new File(run, REPORT);
         if (!report.isFile()) {
             return;
         }

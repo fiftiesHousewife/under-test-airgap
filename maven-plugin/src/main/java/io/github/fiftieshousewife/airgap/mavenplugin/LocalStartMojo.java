@@ -74,15 +74,16 @@ public final class LocalStartMojo extends AbstractMojo {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The module's own folders, from Maven's model")
     private Outcome loop() throws IOException, InterruptedException, DependencyResolutionRequiredException,
             MojoExecutionException {
-        final LocalStartSettings settings = LocalStartSettings.read(root());
+        final File root = root();
+        final LocalStartSettings settings = LocalStartSettings.read(root);
         final File folder = new File(project.getBuild().getDirectory(), "airgap/local-start");
         final File report = new File(folder, "calls.jsonl");
         final List<String> command = MavenStartCommand.builder().java(javaProgram(java))
-                .agent(Agents.jar(pluginArtifacts)).report(report).root(root())
+                .agent(Agents.jar(pluginArtifacts)).report(report).root(root)
                 .classPath(project.getRuntimeClasspathElements())
                 .mainClass(chooseMainClass(new File(project.getBuild().getOutputDirectory())))
                 .arguments(settings.getArguments()).profileFolder(folder).build().toList();
-        return LoopRun.builder().settings(settings).root(root()).folder(folder).command(command)
+        return LoopRun.builder().settings(settings).root(root).folder(folder).command(command)
                 .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
                 .libraries(libraries()).build().run();
     }

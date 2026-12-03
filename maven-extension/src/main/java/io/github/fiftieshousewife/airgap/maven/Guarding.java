@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.maven;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
+import java.util.List;
 import java.util.Properties;
 import lombok.Builder;
 import lombok.Getter;
@@ -43,7 +44,7 @@ final class Guarding {
     }
 
     // Returns the arguments that start a run with the agent, each on its own
-    java.util.List<String> arguments(final GuardedRun run) {
+    List<String> arguments(final GuardedRun run) {
         return AgentLine.arguments(agent, run);
     }
 

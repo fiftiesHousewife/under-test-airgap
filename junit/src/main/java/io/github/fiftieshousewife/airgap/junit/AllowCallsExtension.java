@@ -12,8 +12,6 @@ public final class AllowCallsExtension implements BeforeEachCallback {
 
     @Override
     public void beforeEach(final ExtensionContext context) {
-        if (context.getTestMethod().isPresent()) {
-            GateBridge.agent().allow(Allowances.on(context.getTestMethod().get()));
-        }
+        context.getTestMethod().ifPresent(method -> GateBridge.agent().allow(Allowances.on(method)));
     }
 }

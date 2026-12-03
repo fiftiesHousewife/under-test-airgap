@@ -21,7 +21,7 @@ final class MainClasses {
     private MainClasses() {
     }
 
-    // Returns the main class's name, or null if none or several could be
+    // Returns the main class's name, or null if there is none, or several
     static String find(final File classes) throws IOException {
         if (!classes.isDirectory()) {
             return null;

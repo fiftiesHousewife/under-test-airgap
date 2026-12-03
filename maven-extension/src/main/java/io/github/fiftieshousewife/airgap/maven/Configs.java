@@ -2,10 +2,13 @@ package io.github.fiftieshousewife.airgap.maven;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
 
 // Reading and changing a plugin's or an execution's <configuration>, in memory.
 final class Configs {
+
+    private static final Pattern COMMA = Pattern.compile("\\s*,\\s*");
 
     private Configs() {
     }
@@ -42,9 +45,7 @@ final class Configs {
             listed.removeChild(i);
         }
         for (final String value : values) {
-            final Xpp3Dom added = new Xpp3Dom(item);
-            added.setValue(value);
-            listed.addChild(added);
+            addItem(listed, item, value);
         }
         for (final Xpp3Dom kept : existing) {
             listed.addChild(kept);
@@ -77,9 +78,9 @@ final class Configs {
 
     private static void addValue(final Xpp3Dom property, final String value) {
         final String values = text(property, "value");
-        if (values == null || values.trim().isEmpty()) {
+        if (values == null) {
             set(property, "value", value);
-        } else if (!Arrays.asList(values.split("\\s*,\\s*")).contains(value)) {
+        } else if (!Arrays.asList(COMMA.split(values)).contains(value)) {
             set(property, "value", values + "," + value);
         }
     }

@@ -61,12 +61,12 @@ public final class AirgapPlugin implements Plugin<Project> {
         final File baseline = new File(project.getRootDir(), BaselineFile.COMMITTED);
         project.getTasks().register(REPORTS_TASK, reports -> {
             alwaysRuns(reports, "Names the airgap reports of the guarded tasks that ran, and new calls.");
-            reports.doLast(new AnnounceReports(project.getLayout().getBuildDirectory().dir("airgap"), baseline));
+            reports.doLast(new AnnounceReports(AnnounceReports.folderOf(project), baseline));
         });
         if (AddToBaseline.keptBy(project)) {
             final ConfigurableFileCollection reports = project.files();
             for (final Project each : project.getAllprojects()) {
-                reports.from(each.getLayout().getBuildDirectory().dir("airgap"));
+                reports.from(AnnounceReports.folderOf(each));
             }
             project.getTasks().register(BASELINE_TASK, update -> {
                 alwaysRuns(update, "Adds the calls the guarded tasks made to the build's airgap baseline.");
@@ -124,7 +124,7 @@ public final class AirgapPlugin implements Plugin<Project> {
         }
 
         Provider<RegularFile> report(final Task task) {
-            return project.getLayout().getBuildDirectory().file("airgap/" + task.getName() + "/calls.jsonl");
+            return AnnounceReports.reportOf(project, task.getName());
         }
 
         void apply(final Task task, final JavaForkOptions options, final String run) {

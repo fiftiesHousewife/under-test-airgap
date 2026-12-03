@@ -66,8 +66,7 @@ final class AddToBaseline implements Action<Task> {
     private Set<String> newCalls(final Set<String> known) throws IOException {
         final Set<String> added = new TreeSet<>();
         for (final File folder : reports.getFiles()) {
-            final File[] runs = folder.listFiles(File::isDirectory);
-            for (final File run : runs == null ? new File[0] : runs) {
+            for (final File run : AnnounceReports.runsIn(folder)) {
                 added.addAll(BaselineFile.newIn(run, known));
             }
         }

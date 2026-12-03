@@ -34,10 +34,10 @@ import org.gradle.process.CommandLineArgumentProvider;
 @Builder
 public final class AgentArguments implements CommandLineArgumentProvider {
 
-    private final FileCollection agent;
-    private final Property<String> mode;
     public static final String ALLOW_ATTACH_SELF = "-Djdk.attach.allowAttachSelf=true";
 
+    private final FileCollection agent;
+    private final Property<String> mode;
     private final ListProperty<String> allow;
     private final ListProperty<String> packages;
     private final String run;

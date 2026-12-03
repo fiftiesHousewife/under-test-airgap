@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.gradle;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
 import org.gradle.api.Action;
 import org.gradle.api.Task;
 import org.gradle.api.file.RegularFile;
@@ -21,9 +23,9 @@ final class ClearReport implements Action<Task> {
     @Override
     public void execute(final Task task) {
         try {
-            final java.nio.file.Path file = report.get().getAsFile().toPath();
+            final Path file = report.get().getAsFile().toPath();
             Files.deleteIfExists(file);
-            Files.createDirectories(java.util.Objects.requireNonNull(file.getParent(), "the report's folder"));
+            Files.createDirectories(Objects.requireNonNull(file.getParent(), "the report's folder"));
             Files.write(file.resolveSibling(AnnounceReports.RAN), new byte[0]);
         } catch (IOException e) {
             throw new UncheckedIOException("airgap: can't delete the old report " + report.get(), e);

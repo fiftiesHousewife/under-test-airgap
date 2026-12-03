@@ -29,8 +29,11 @@ final class LocalStartTask {
 
     // The start task the settings name.
     static JavaExec startTask(final Project project) throws IOException {
-        final String name = settings(project).getTask();
-        return (JavaExec) project.getTasks().getByName(name);
+        return startTask(project, settings(project));
+    }
+
+    static JavaExec startTask(final Project project, final LocalStartSettings settings) {
+        return (JavaExec) project.getTasks().getByName(settings.getTask());
     }
 
     static LocalStartSettings settings(final Project project) throws IOException {
