@@ -37,6 +37,25 @@ Finding routes where there is no description: [springdoc-openapi](https://github
 Boot's mappings and listeners; [mitmproxy2swagger](https://github.com/alufers/mitmproxy2swagger) turns captured
 traffic into OpenAPI, the only route for applications not on Spring Boot.
 
+## Static route finders, tried
+
+Two tools list an application's routes from its source without running it.
+[OWASP Noir](https://owasp-noir.github.io/noir/usage/supported/language_and_frameworks/) is a Crystal program, not on
+Maven Central; its docs disagree on whether it reads Struts 2. It wasn't tried.
+[OWASP Attack Surface Detector](https://owasp.org/projects/attack-surface-detector)'s engine is on Maven Central as
+`com.github.secdec.astam-correlator:threadfix-ham` (last released in 2022), and reads JSP, Spring MVC and Struts for
+Java. It was run on two trial applications:
+
+| Application | Routes found | What it missed |
+|---|---|---|
+| [Books-Management-System](https://github.com/withstars/Books-Management-System), Spring MVC | 34 paths from the controllers' annotations | Every parameter: none was found for any route |
+| [BOS logistics](https://github.com/RayXBuilds/BOS), Struts 2 with Spring | 17 to 19: its JSP files only | Every Struts action. Its actions are Spring beans with wildcard names (`userAction_*`), which it doesn't follow; the local-start loop's explorer found 82 routes |
+
+It also fetches the DTD each `struts.xml` names from `struts.apache.org` as it reads the file: a call to the internet
+from a tool meant to read local source, which a locked-down machine refuses, and which made it read no Struts
+configuration at all until the `DOCTYPE` was removed. It brings Hibernate and log4j with it. So it is no source of
+routes for the loop: what old applications register at run time, read from inside the JVM, is.
+
 ## What doesn't exist, and would be built
 
 1. **Routes discovered from inside an application not on Spring Boot**: servlet and Struts mappings, JAX-RS resources,
