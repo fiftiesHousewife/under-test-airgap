@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
@@ -39,8 +40,7 @@ public final class Exchanges {
      */
     public static Exchanges into(final File file, final Clock clock) throws IOException {
         if (file != null) {
-            Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
-            Files.write(file.toPath(), Collections.<String>emptyList(), StandardCharsets.UTF_8);
+            TextFiles.write(file, Collections.<String>emptyList());
         }
         return new Exchanges(file, clock);
     }

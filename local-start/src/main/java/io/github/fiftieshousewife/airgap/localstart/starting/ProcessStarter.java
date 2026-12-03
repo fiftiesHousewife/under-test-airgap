@@ -1,15 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.starting;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.StartResult;
-import io.github.fiftieshousewife.airgap.localstart.Starter;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -119,9 +116,7 @@ public final class ProcessStarter implements Starter {
 
     private static void stop(final Process process) throws InterruptedException {
         process.destroy();
-        if (!process.waitFor(STOP_SECONDS, TimeUnit.SECONDS)) {
-            process.destroyForcibly().waitFor();
-        }
+        Processes.finished(process, STOP_SECONDS);
     }
 
     private static List<String> copy(final List<String> output) {
@@ -133,8 +128,7 @@ public final class ProcessStarter implements Starter {
     // The start's whole output, for a person to read when the loop stops.
     private void writeLog(final List<String> all) throws IOException {
         if (log != null) {
-            Files.createDirectories(log.getAbsoluteFile().getParentFile().toPath());
-            Files.write(log.toPath(), all, StandardCharsets.UTF_8);
+            TextFiles.write(log, all);
         }
     }
 }

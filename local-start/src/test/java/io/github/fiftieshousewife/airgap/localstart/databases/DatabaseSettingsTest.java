@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
-import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.StandIn;
 import io.github.fiftieshousewife.airgap.localstart.StandIns;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;

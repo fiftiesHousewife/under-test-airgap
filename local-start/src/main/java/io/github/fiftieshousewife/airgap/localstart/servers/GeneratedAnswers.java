@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.starting.Processes;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
@@ -13,7 +14,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Builds stand-in answers by running the generator ({@link GeneratorCommand}) in a JVM of its own: the types go to it
@@ -54,8 +54,7 @@ public final class GeneratedAnswers implements AnswerBuilder {
         run.add(out.getAbsolutePath());
         final Process process = new ProcessBuilder(run).redirectErrorStream(true)
                 .redirectOutput(new File(folder, "answers.log")).start();
-        if (!process.waitFor(TIME_LIMIT_SECONDS, TimeUnit.SECONDS)) {
-            process.destroyForcibly().waitFor();
+        if (!Processes.finished(process, TIME_LIMIT_SECONDS)) {
             return Collections.emptyMap();
         }
         return read(out);

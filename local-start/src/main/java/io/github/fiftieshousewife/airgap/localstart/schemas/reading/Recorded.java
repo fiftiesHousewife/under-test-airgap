@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.schemas;
+package io.github.fiftieshousewife.airgap.localstart.schemas.reading;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
@@ -47,27 +47,35 @@ public final class Recorded {
      * @throws IllegalArgumentException if a line isn't JSON
      */
     public static Recorded read(final List<Path> files, final String dialect) throws IOException {
-        final Recorded recorded = new Recorded(dialect);
+        final List<String> lines = new ArrayList<>();
         for (final Path file : files) {
-            for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                if (!line.trim().isEmpty()) {
-                    recorded.add(Values.object(JsonText.parse(line), file.toString()));
-                }
+            lines.addAll(Files.readAllLines(file, StandardCharsets.UTF_8));
+        }
+        return of(lines, dialect);
+    }
+
+    /**
+     * @param lines the record's lines, in order
+     * @param dialect the dialect of the statements to read, or null for all
+     * @return what they hold of that dialect's statements
+     * @throws IllegalArgumentException if a line isn't JSON
+     */
+    public static Recorded of(final List<String> lines, final String dialect) {
+        final Recorded recorded = new Recorded(dialect);
+        for (final String line : lines) {
+            if (!line.trim().isEmpty()) {
+                recorded.add(Values.object(JsonText.parse(line), "a line of the SQL record"));
             }
         }
         return recorded;
     }
 
-    Recorded(final String dialect) {
+    private Recorded(final String dialect) {
         this.dialect = dialect;
     }
 
-    Recorded() {
-        this(null);
-    }
-
     @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Columns' names matched ignoring case, as SQL does")
-    void add(final Map<?, ?> line) {
+    private void add(final Map<?, ?> line) {
         final String kind = Values.text(line, "line", "");
         final String id = Values.text(line, "id", "");
         if ("statement".equals(kind) && isOfDialect(line)) {
@@ -91,13 +99,17 @@ public final class Recorded {
         return Collections.unmodifiableMap(statements);
     }
 
-    // Each column read by name: the statement's id, the column, lowercased, and the getter
-    List<String[]> getColumns() {
+    /** @return each column read by name: the statement's id, the column, lowercased, and the getter */
+    public List<String[]> getColumns() {
         return Collections.unmodifiableList(columns);
     }
 
-    // The setters the values of a statement's placeholder, by its position from 1, were bound by
-    Set<String> setters(final String id, final int position) {
+    /**
+     * @param id a statement's id
+     * @param position a placeholder's position, from 1
+     * @return the setters its values were bound by
+     */
+    public Set<String> setters(final String id, final int position) {
         return bound.getOrDefault(id + " " + position, Collections.emptySet());
     }
 }

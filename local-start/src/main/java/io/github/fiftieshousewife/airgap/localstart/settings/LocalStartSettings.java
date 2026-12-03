@@ -1,13 +1,12 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.settings;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.ExploreSettings;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -72,8 +71,7 @@ public final class LocalStartSettings {
      */
     public static LocalStartSettings read(final File root) throws IOException {
         final File file = new File(root, FILE);
-        final String text = file.isFile()
-                ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : "{}";
+        final String text = TextFiles.readOr(file, "{}");
         try {
             return parse(text, root);
         } catch (IllegalArgumentException wrong) {
@@ -104,7 +102,7 @@ public final class LocalStartSettings {
     }
 
     private static List<ExternalSystem> fromCalm(final File list) throws IOException {
-        final Object calm = JsonText.parse(new String(Files.readAllBytes(list.toPath()), StandardCharsets.UTF_8));
+        final Object calm = JsonText.parse(TextFiles.read(list));
         final List<ExternalSystem> systems = new ArrayList<>();
         for (final Object node : Values.list(calm instanceof Map ? (Map<?, ?>) calm : Collections.emptyMap(),
                 "nodes")) {

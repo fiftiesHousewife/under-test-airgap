@@ -1,13 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -74,7 +73,7 @@ public final class RecordedResponses {
             return new RecordedResponses(Collections.<String, Answer>emptyMap());
         }
         try {
-            return parse(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+            return parse(TextFiles.read(file));
         } catch (IllegalArgumentException wrong) {
             throw new IOException(file + " isn't right: " + wrong.getMessage(), wrong);
         }

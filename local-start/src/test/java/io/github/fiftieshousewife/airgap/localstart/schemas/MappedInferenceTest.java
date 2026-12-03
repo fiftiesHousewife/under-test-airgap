@@ -3,11 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappingsTest;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.util.Arrays;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // The tables an application's mapping files name come first, in the order mapped, typed by their mapping, the
@@ -17,11 +16,10 @@ class MappedInferenceTest {
 
     @Test
     void takesMappedTablesBeforeAndAboveTheRecordedSql() {
-        final Recorded recorded = new Recorded();
-        Arrays.asList("{\"line\":\"statement\",\"id\":\"s\",\"sql\":\"SELECT o.total AS t1 FROM orders o\","
-                + "\"placeholders\":[],\"caller\":\"com.example.Dao.m(Dao.java:1)\"}",
-                "{\"line\":\"column\",\"id\":\"s\",\"column\":\"t1\",\"read_as\":\"getString\"}")
-                .forEach(line -> recorded.add((Map<?, ?>) JsonText.parse(line)));
+        final Recorded recorded = Recorded.of(Arrays.asList("{\"line\":\"statement\",\"id\":\"s\",\"sql\":"
+                + "\"SELECT o.total AS t1 FROM orders o\",\"placeholders\":[],"
+                + "\"caller\":\"com.example.Dao.m(Dao.java:1)\"}",
+                "{\"line\":\"column\",\"id\":\"s\",\"column\":\"t1\",\"read_as\":\"getString\"}"), null);
         final String ddl = SchemaDdl.of(Inference.of(recorded, HbmMappings.of(Arrays.asList(
                 new Resource("com/example/Order.hbm.xml", HbmMappingsTest.ORDER),
                 new Resource("com/example/Customer.hbm.xml", HbmMappingsTest.CUSTOMER)))), "mysql");

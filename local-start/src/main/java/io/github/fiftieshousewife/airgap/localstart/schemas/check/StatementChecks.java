@@ -1,7 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.check;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.schemas.Recorded;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
+import io.github.fiftieshousewife.airgap.localstart.starting.Processes;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -9,7 +10,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import lombok.Builder;
 
 /**
@@ -61,11 +61,7 @@ public final class StatementChecks {
         run.addAll(arguments);
         final Process process = new ProcessBuilder(run).directory(root).redirectErrorStream(true).redirectOutput(log)
                 .start();
-        if (!process.waitFor(timeLimitSeconds, TimeUnit.SECONDS)) {
-            process.destroyForcibly().waitFor();
-            return false;
-        }
-        return process.exitValue() == 0;
+        return Processes.finished(process, timeLimitSeconds) && process.exitValue() == 0;
     }
 
     private String rules(final String dialect) {

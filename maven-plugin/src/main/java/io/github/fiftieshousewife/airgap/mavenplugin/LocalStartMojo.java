@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.mavenplugin;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import io.github.fiftieshousewife.airgap.shared.RunningJava;
 import java.io.File;

@@ -3,14 +3,14 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.RecordedStatement;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -51,9 +51,7 @@ class InferenceTest {
     }
 
     private static String ddl(final String... lines) {
-        final Recorded recorded = new Recorded();
-        Arrays.stream(lines).forEach(line -> recorded.add((Map<?, ?>) JsonText.parse(line)));
-        return SchemaDdl.of(Inference.of(recorded), "mysql");
+        return SchemaDdl.of(Inference.of(Recorded.of(Arrays.asList(lines), null)), "mysql");
     }
 
     @Test
@@ -106,10 +104,9 @@ class InferenceTest {
 
     @Test
     void givesAColumnJoinedToAnotherItsTypeAndTheSameMadeUpValue(@TempDir final Path folder) throws IOException {
-        final Recorded recorded = new Recorded();
-        Arrays.asList(statement("j", "SELECT z.name FROM zones z JOIN staff s ON z.staff_id = s.id WHERE s.id = ?",
-                "\"param\""), "{\"line\":\"bound\",\"id\":\"j\",\"position\":1,\"set_as\":\"setString\"}")
-                .forEach(line -> recorded.add((Map<?, ?>) JsonText.parse(line)));
+        final Recorded recorded = Recorded.of(Arrays.asList(statement("j",
+                "SELECT z.name FROM zones z JOIN staff s ON z.staff_id = s.id WHERE s.id = ?", "\"param\""),
+                "{\"line\":\"bound\",\"id\":\"j\",\"position\":1,\"set_as\":\"setString\"}"), null);
         final InferredSchema schema = Inference.of(recorded);
         final KeptRows none = KeptRows.read(folder.resolve("none.sql").toFile());
         assertAll(

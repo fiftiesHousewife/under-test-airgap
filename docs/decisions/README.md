@@ -58,4 +58,5 @@ records by `./gradlew buildDecisionIndexes`.
 | [The backlog syncs to the issues in GitHub Actions after each push, and pushes are plain git pushes after the checks](0021-the-backlog-syncs-to-the-issues-in-github-actions-after-each-push-and-pushes-are-plain-git-pushes-after-the-checks.md) | accepted (chosen in discussion) | Airgap maintainers |
 | [The code-quality rules come from the shared java-conventions plugin, pinned to a version](0023-the-code-quality-rules-come-from-the-shared-java-conventions-plugin-pinned-to-a-version.md) | accepted (chosen in discussion) | Airgap maintainers |
 | [Mutation testing runs in a task and a CI step of its own, not in check](0037-mutation-testing-runs-in-a-task-and-a-ci-step-of-its-own-not-in-check.md) | accepted | Airgap maintainers |
+| [Code the build tools share is one module each builds into its jar, and the loop's packages depend one way](0038-code-the-build-tools-share-is-one-module-each-builds-into-its-jar-and-the-loops-packages-depend-one-way.md) | proposed | Airgap maintainers |
 

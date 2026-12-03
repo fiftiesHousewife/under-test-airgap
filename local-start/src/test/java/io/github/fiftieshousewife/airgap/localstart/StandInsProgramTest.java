@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;

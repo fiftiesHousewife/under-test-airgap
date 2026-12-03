@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.starting;
 
 import java.util.List;
 import lombok.Value;

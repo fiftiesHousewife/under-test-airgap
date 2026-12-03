@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Comparison;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.RecordedStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import java.util.ArrayList;
 import java.util.Collection;

@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;

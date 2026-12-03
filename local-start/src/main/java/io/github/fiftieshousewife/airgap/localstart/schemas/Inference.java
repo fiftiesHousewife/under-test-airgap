@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedColumn;

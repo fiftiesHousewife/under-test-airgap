@@ -1,9 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.localstart.classpath.OwnCode;
 import java.io.File;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -14,7 +12,6 @@ import java.util.regex.Matcher;
  * application's class path and this code's, running {@link #GENERATOR}, so it reads types with the application's own
  * classes and Jackson, under the agent. The generator is named rather than referred to, since it needs that Jackson.
  */
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own files and this code's own")
 public final class GeneratorCommand {
 
     public static final String GENERATOR = "io.github.fiftieshousewife.airgap.localstart.answers.BuiltAnswers";
@@ -39,26 +36,8 @@ public final class GeneratorCommand {
                     ? part.replaceAll("report=[^;]*", Matcher.quoteReplacement("report=" + report)) : part);
         }
         command.add("-cp");
-        command.add(start.get(classPath + 1) + File.pathSeparator + ownCode());
+        command.add(start.get(classPath + 1) + File.pathSeparator + OwnCode.classPath());
         command.add(GENERATOR);
         return command;
-    }
-
-    /**
-     * @return the class path of the loop's own code, which holds the generator and the Postgres server: the jar or
-     *     folder it came from, and the shared code's, which a plugin's jar holds too but the repo's builds keep apart
-     */
-    public static String ownCode() {
-        final String loop = codeOf(GeneratorCommand.class);
-        final String shared = codeOf(JsonWriting.class);
-        return loop.equals(shared) ? loop : loop + File.pathSeparator + shared;
-    }
-
-    private static String codeOf(final Class<?> type) {
-        try {
-            return new File(type.getProtectionDomain().getCodeSource().getLocation().toURI()).getAbsolutePath();
-        } catch (URISyntaxException | RuntimeException unknown) {
-            throw new IllegalStateException("airgap: can't tell where the local-start loop's own code is", unknown);
-        }
     }
 }

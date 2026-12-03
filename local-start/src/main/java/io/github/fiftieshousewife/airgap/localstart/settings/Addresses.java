@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.settings;
 
 /**
  * Whether a call's target is one of a system's addresses: the same host, and the same port where both name one. A

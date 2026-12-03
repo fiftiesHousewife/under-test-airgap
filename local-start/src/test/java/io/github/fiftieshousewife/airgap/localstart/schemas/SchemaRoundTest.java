@@ -3,10 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
-import io.github.fiftieshousewife.airgap.localstart.StartResult;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.starting.StartResult;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

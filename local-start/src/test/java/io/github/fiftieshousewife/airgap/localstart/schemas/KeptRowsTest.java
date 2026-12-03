@@ -3,12 +3,12 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,12 +17,10 @@ import org.junit.jupiter.api.io.TempDir;
 class KeptRowsTest {
 
     private static InferredSchema schema() {
-        final Recorded recorded = new Recorded();
-        recorded.add((Map<?, ?>) JsonText.parse("{\"line\":\"statement\",\"id\":\"a\",\"sql\":\"SELECT id, username,"
-                + " password FROM t_user WHERE username = ?\",\"placeholders\":[\"param\"]}"));
-        recorded.add((Map<?, ?>) JsonText.parse("{\"line\":\"statement\",\"id\":\"b\",\"sql\":\"SELECT name FROM"
-                + " bc_region\",\"placeholders\":[]}"));
-        return Inference.of(recorded);
+        return Inference.of(Recorded.of(Arrays.asList("{\"line\":\"statement\",\"id\":\"a\",\"sql\":\"SELECT id,"
+                + " username, password FROM t_user WHERE username = ?\",\"placeholders\":[\"param\"]}",
+                "{\"line\":\"statement\",\"id\":\"b\",\"sql\":\"SELECT name FROM bc_region\",\"placeholders\":[]}"),
+                null));
     }
 
     @Test

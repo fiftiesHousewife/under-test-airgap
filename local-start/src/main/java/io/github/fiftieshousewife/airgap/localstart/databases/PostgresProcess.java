@@ -1,7 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.databases;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.servers.GeneratorCommand;
+import io.github.fiftieshousewife.airgap.localstart.classpath.OwnCode;
+import io.github.fiftieshousewife.airgap.localstart.starting.Processes;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
@@ -72,7 +73,7 @@ final class PostgresProcess implements Closeable {
                 System.getProperty("os.arch")), PostgresLibraries.BINARIES_GROUP);
         PostgresLibraries.check(fetched);
         final List<String> path = new ArrayList<>();
-        path.add(GeneratorCommand.ownCode());
+        path.add(OwnCode.classPath());
         fetched.forEach(jar -> path.add(jar.getAbsolutePath()));
         return String.join(File.pathSeparator, path);
     }
@@ -115,9 +116,7 @@ final class PostgresProcess implements Closeable {
     public void close() throws IOException {
         process.getOutputStream().close();
         try {
-            if (!process.waitFor(STOP_SECONDS, TimeUnit.SECONDS)) {
-                process.destroyForcibly().waitFor();
-            }
+            Processes.finished(process, STOP_SECONDS);
         } catch (InterruptedException stopped) {
             process.destroyForcibly();
             Thread.currentThread().interrupt();

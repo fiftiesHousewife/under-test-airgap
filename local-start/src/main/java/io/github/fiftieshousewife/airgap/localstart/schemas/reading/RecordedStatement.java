@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.schemas;
+package io.github.fiftieshousewife.airgap.localstart.schemas.reading;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,7 +23,12 @@ public final class RecordedStatement {
     private final List<String> placeholders;
     private final String caller;
 
-    RecordedStatement(final String sql, final List<String> placeholders, final String caller) {
+    /**
+     * @param sql its shape
+     * @param placeholders each placeholder's kind, in order
+     * @param caller where in the application it was sent from
+     */
+    public RecordedStatement(final String sql, final List<String> placeholders, final String caller) {
         this.sql = sql;
         this.placeholders = new ArrayList<>(placeholders);
         this.caller = caller;
@@ -57,14 +62,19 @@ public final class RecordedStatement {
         return checkable.toString();
     }
 
-    // A placeholder's kind, by its place from 0 in the shape: param for one the application wrote, string, number or
-    // typed:<type> for a literal
-    String kindOf(final int placeholder) {
+    /**
+     * @param placeholder a placeholder's place from 0 in the shape
+     * @return its kind: param for one the application wrote, string, number or typed:&lt;type&gt; for a literal
+     */
+    public String kindOf(final int placeholder) {
         return placeholder < placeholders.size() ? placeholders.get(placeholder) : "param";
     }
 
-    // A placeholder's position, by its place from 0 in the shape, as JDBC counts those a value is bound to, from 1
-    int positionOf(final int placeholder) {
+    /**
+     * @param placeholder a placeholder's place from 0 in the shape
+     * @return its position as JDBC counts those a value is bound to, from 1
+     */
+    public int positionOf(final int placeholder) {
         int position = 0;
         for (int each = 0; each <= placeholder && each < placeholders.size(); each++) {
             position += "param".equals(placeholders.get(each)) ? 1 : 0;

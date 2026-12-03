@@ -1,12 +1,11 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.check;
 
-import io.github.fiftieshousewife.airgap.localstart.schemas.Recorded;
-import io.github.fiftieshousewife.airgap.localstart.schemas.RecordedStatement;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.RecordedStatement;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,8 +51,7 @@ public final class Verdicts {
         final Map<String, Object> all = new LinkedHashMap<>();
         all.put("h2", h2);
         all.put("systems", systems);
-        Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
-        Files.write(file.toPath(), JsonWriting.of(all).getBytes(StandardCharsets.UTF_8));
+        TextFiles.write(file, JsonWriting.of(all));
     }
 
     private static Map<String, Object> statement(final String id, final Checked checked,

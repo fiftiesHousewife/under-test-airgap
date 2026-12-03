@@ -4,9 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
-import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
+import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -60,13 +61,13 @@ class DialectStandInsTest {
     @Test
     void knowsTheDialectByTheUrlsSchemeOrTheDatabasesPort() {
         assertAll(
-                () -> assertThat(DialectStandIns.dialectOf(system("jdbc:postgresql://db.example.invalid/orders")))
+                () -> assertThat(Dialects.of(system("jdbc:postgresql://db.example.invalid/orders")))
                         .isEqualTo("postgresql"),
-                () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:5432"))).isEqualTo("postgresql"),
-                () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:15432"))).isNull(),
-                () -> assertThat(DialectStandIns.dialectOf(system("jdbc:mysql://db.example.invalid/library")))
+                () -> assertThat(Dialects.of(system("db.example.invalid:5432"))).isEqualTo("postgresql"),
+                () -> assertThat(Dialects.of(system("db.example.invalid:15432"))).isNull(),
+                () -> assertThat(Dialects.of(system("jdbc:mysql://db.example.invalid/library")))
                         .isEqualTo("mysql"),
-                () -> assertThat(DialectStandIns.dialectOf(system("db.example.invalid:3306"))).isEqualTo("mysql"),
+                () -> assertThat(Dialects.of(system("db.example.invalid:3306"))).isEqualTo("mysql"),
                 () -> assertThat(DialectStandIns.redirects(system("jdbc:mysql:///bos?characterEncoding=utf-8",
                         "jdbc:mysql://:3307/shop", "jdbc:mysql://Shop.example.invalid/shop"), null))
                         .containsExactly("localhost 3306 mysql", "localhost 3307 mysql",

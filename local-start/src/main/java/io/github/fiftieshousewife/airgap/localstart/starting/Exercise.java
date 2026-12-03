@@ -5,7 +5,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import lombok.Builder;
 
 /**
@@ -27,8 +26,6 @@ public final class Exercise implements Exerciser {
         Files.createDirectories(log.getAbsoluteFile().getParentFile().toPath());
         final Process process = new ProcessBuilder(command).directory(directory).redirectErrorStream(true)
                 .redirectOutput(log).start();
-        if (!process.waitFor(timeLimitSeconds, TimeUnit.SECONDS)) {
-            process.destroyForcibly().waitFor();
-        }
+        Processes.finished(process, timeLimitSeconds);
     }
 }

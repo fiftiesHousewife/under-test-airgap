@@ -1,18 +1,18 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
-import io.github.fiftieshousewife.airgap.localstart.Round;
-import io.github.fiftieshousewife.airgap.localstart.StartResult;
-import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
+import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.starting.Round;
+import io.github.fiftieshousewife.airgap.localstart.starting.StartResult;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -90,7 +90,7 @@ public final class SchemaRound implements Round {
         if (kept != null) {
             return kept;
         }
-        final SchemaPasses made = SchemaPasses.builder().dialect(DialectStandIns.dialectOf(system)).file(file)
+        final SchemaPasses made = SchemaPasses.builder().dialect(Dialects.of(system)).file(file)
                 .checks(checks).kept(KeptRows.read(files.rows(system))).mapped(mapped).build();
         passes.put(system.getId(), made);
         return made;
@@ -110,6 +110,6 @@ public final class SchemaRound implements Round {
     }
 
     private static String text(final File file) throws IOException {
-        return file.isFile() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : "";
+        return TextFiles.readOr(file, "");
     }
 }

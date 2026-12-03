@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.Round;
-import io.github.fiftieshousewife.airgap.localstart.StartResult;
+import io.github.fiftieshousewife.airgap.localstart.starting.Round;
+import io.github.fiftieshousewife.airgap.localstart.starting.StartResult;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;

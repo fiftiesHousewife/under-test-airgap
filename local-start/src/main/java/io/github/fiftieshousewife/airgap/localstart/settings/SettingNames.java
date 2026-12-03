@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.settings;
 
 import java.util.Arrays;
 import java.util.regex.Pattern;
@@ -31,8 +31,11 @@ public final class SettingNames {
         return PORT.matcher(name).find();
     }
 
-    // The setting that turns off what is fetched by the setting given, or null if none is
-    static String offSwitch(final String setting) {
+    /**
+     * @param setting a setting's name
+     * @return the setting that turns off what is fetched by the setting given, or null if none is
+     */
+    public static String offSwitch(final String setting) {
         return setting == null ? null : Arrays.stream(FETCHERS).filter(fetcher -> setting.startsWith(fetcher[0]))
                 .map(fetcher -> fetcher[1]).findFirst().orElse(null);
     }

@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.databases;
 
-import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
-import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
-import io.github.fiftieshousewife.airgap.localstart.SettingNames;
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.settings.SettingNames;
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayList;

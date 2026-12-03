@@ -1,13 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
-import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -124,9 +123,7 @@ public final class StandInServers implements Closeable {
         for (final Map.Entry<String, ResponseServer> server : servers.entrySet()) {
             final Map<String, RecordedResponses.Answer> built = server.getValue().built();
             if (!built.isEmpty()) {
-                Files.createDirectories(folder.toPath());
-                Files.write(new File(folder, server.getKey() + ".json").toPath(),
-                        RecordedResponses.written(built).getBytes(StandardCharsets.UTF_8));
+                TextFiles.write(new File(folder, server.getKey() + ".json"), RecordedResponses.written(built));
             }
         }
     }

@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import java.io.File;
 
 /**

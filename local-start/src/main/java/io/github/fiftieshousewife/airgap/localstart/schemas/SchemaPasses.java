@@ -1,12 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas;
 
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
@@ -65,8 +65,6 @@ final class SchemaPasses {
     }
 
     private void write(final InferredSchema schema) throws IOException {
-        Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
-        Files.write(file.toPath(), (SchemaDdl.of(schema, dialect) + SampleRows.of(schema, kept))
-                .getBytes(StandardCharsets.UTF_8));
+        TextFiles.write(file, SchemaDdl.of(schema, dialect) + SampleRows.of(schema, kept));
     }
 }

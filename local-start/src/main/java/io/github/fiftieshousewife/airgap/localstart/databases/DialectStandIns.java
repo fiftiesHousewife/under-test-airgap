@@ -1,12 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.databases;
 
-import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
-import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
+import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,8 +22,6 @@ import java.util.List;
 public final class DialectStandIns {
 
     public static final String APPROACH = "h2-in-dialect";
-    private static final String[][] DIALECTS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"},
-        {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}};
 
     private DialectStandIns() {
     }
@@ -44,13 +42,12 @@ public final class DialectStandIns {
             }
         }
         final File file = new File(report.getParentFile(), "jdbc-redirects.txt");
-        Files.createDirectories(file.getParentFile().toPath());
-        Files.write(file.toPath(), lines, StandardCharsets.UTF_8);
+        TextFiles.write(file, lines);
         return !lines.isEmpty();
     }
 
     static List<String> redirects(final ExternalSystem system, final File schema) throws IOException {
-        final String dialect = dialectOf(system);
+        final String dialect = Dialects.of(system);
         if (dialect == null) {
             throw new IOException("system '" + system.getId() + "' stands in with " + APPROACH + ", but its addresses"
                     + " name no database whose dialect H2 can stand in for: Postgres or MySQL, for now");
@@ -78,25 +75,6 @@ public final class DialectStandIns {
         }
         final String line = hostAndPort + " " + dialect;
         return schema == null ? line : line + " " + schema.getAbsolutePath();
-    }
-
-    /**
-     * @param system a system
-     * @return the dialect of the database its addresses name, by a JDBC URL's scheme or the database's usual port, or
-     *     null if they name none H2 can stand in for
-     */
-    public static String dialectOf(final ExternalSystem system) {
-        for (final String[] dialect : DIALECTS) {
-            if (system.getAddresses().stream().anyMatch(address -> names(address, dialect[0]))) {
-                return dialect[1];
-            }
-        }
-        return null;
-    }
-
-    // Whether the address begins with the dialect's JDBC scheme, or names its database's usual port
-    private static boolean names(final String address, final String sign) {
-        return address.startsWith(sign) || address.endsWith(sign) || address.contains(sign + "/");
     }
 
     /**

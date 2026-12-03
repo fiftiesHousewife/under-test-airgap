@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.settings;
 
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Arrays;

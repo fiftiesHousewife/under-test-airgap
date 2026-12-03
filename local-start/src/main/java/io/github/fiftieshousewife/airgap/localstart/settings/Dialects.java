@@ -1,0 +1,29 @@
+package io.github.fiftieshousewife.airgap.localstart.settings;
+
+/** The SQL dialect a system's database speaks, from its addresses: a JDBC scheme, or the usual port of a database. */
+public final class Dialects {
+
+    private static final String[][] SIGNS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"},
+        {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}};
+
+    private Dialects() {
+    }
+
+    /**
+     * @param system a system from the settings
+     * @return its database's dialect, postgresql or mysql, or null if its addresses name neither
+     */
+    public static String of(final ExternalSystem system) {
+        for (final String[] dialect : SIGNS) {
+            if (system.getAddresses().stream().anyMatch(address -> names(address, dialect[0]))) {
+                return dialect[1];
+            }
+        }
+        return null;
+    }
+
+    // Whether the address begins with the dialect's JDBC scheme, or names its database's usual port
+    private static boolean names(final String address, final String sign) {
+        return address.startsWith(sign) || address.endsWith(sign) || address.contains(sign + "/");
+    }
+}
