@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // A behaviour keeps what was sent, but only the names of the values the settings give, and sends those from the
-// settings again; read back from its file it is the same; and it differs from an approved one only by status, where it
-// ended, or the SQL it sent, in any order.
+// settings again; it keeps where it ended without the session id the server wrote in; read back from its file it is
+// the same; and it differs from an approved one only by status, where it ended, or the SQL it sent, in any order.
 class BehaviourTest {
 
     private static Behaviour login() throws IOException {
@@ -25,7 +25,7 @@ class BehaviourTest {
         values.put("username", "admin");
         values.put("city", "Leeds");
         final Route route = new Route("POST", URI.create("http://127.0.0.1:8080/login.action").toURL());
-        final Page page = new Page(URI.create("http://127.0.0.1:8080/index.jsp").toURL(), 200, "");
+        final Page page = new Page(URI.create("http://127.0.0.1:8080/index.jsp;jsessionid=A11DC").toURL(), 200, "");
         return Behaviour.sent(route, values, Collections.singletonMap("username", "admin"))
                 .answered(page, Arrays.asList("select 1", "select 2"));
     }
@@ -36,6 +36,7 @@ class BehaviourTest {
         assertAll(
                 () -> assertThat(login.getValues()).containsOnlyKeys("city"),
                 () -> assertThat(login.getGiven()).containsExactly("username"),
+                () -> assertThat(login.getEndedAt()).isEqualTo("/index.jsp"),
                 () -> assertThat(login.valuesWith(Collections.singletonMap("username", "again")))
                         .containsEntry("username", "again").containsEntry("city", "Leeds"));
     }

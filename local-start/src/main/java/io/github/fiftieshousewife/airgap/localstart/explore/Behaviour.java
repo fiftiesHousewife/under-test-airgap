@@ -6,16 +6,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import lombok.Builder;
 import lombok.Getter;
 
 // One request the explorer sent and what the application did with it: the method, the address, the values it gave
 // (those that are the explore settings' own, such as a login's, named but never written, since a replay takes them
 // from the settings again), the status, the address it ended at, and the SQL it sent for the first time since it
-// started. A person approves a start's behaviours, and a replay sends each again and compares what it answered.
+// started. A session id written into an address is left out. A person approves a start's behaviours, and a replay
+// sends each again and compares what it answered.
 @Builder(toBuilder = true)
 @Getter
 final class Behaviour {
+
+    private static final Pattern SESSION = Pattern.compile(";jsessionid=[^?#/]*", Pattern.CASE_INSENSITIVE);
 
     private final String method;
     private final String address;
@@ -38,12 +42,17 @@ final class Behaviour {
             }
         });
         given.forEach(written::remove);
-        return builder().method(route.getMethod()).address(route.getUrl().getFile()).values(written).given(given)
-                .build();
+        return builder().method(route.getMethod()).address(plain(route.getUrl().getFile())).values(written)
+                .given(given).build();
     }
 
     Behaviour answered(final Page page, final List<String> sent) {
-        return toBuilder().status(page.getStatus()).endedAt(page.getUrl().getFile()).statements(sent).build();
+        return toBuilder().status(page.getStatus()).endedAt(plain(page.getUrl().getFile())).statements(sent).build();
+    }
+
+    // The address without a session id a server wrote into it (";jsessionid=..."), which differs on every start
+    private static String plain(final String address) {
+        return SESSION.matcher(address).replaceAll("");
     }
 
     // The values to send again: those written, and those the settings give
