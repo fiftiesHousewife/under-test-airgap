@@ -33,15 +33,7 @@ public final class StandIns {
 
     /** @param settings the loop's settings: its systems, and the value each approach gives each kind */
     public StandIns(final LocalStartSettings settings) {
-        this(settings, StandInServers.none());
-    }
-
-    /**
-     * @param settings the loop's settings: its systems, and the value each approach gives each kind
-     * @param servers the stand-in servers started for systems that need one
-     */
-    public StandIns(final LocalStartSettings settings, final StandInServers servers) {
-        this(settings, servers, DatabaseServers.none());
+        this(settings, StandInServers.none(), DatabaseServers.none());
     }
 
     /**

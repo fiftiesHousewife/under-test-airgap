@@ -11,13 +11,12 @@ import java.util.TreeSet;
  * A baseline file (schema/airgap-baseline.schema.json), as the agent writes one beside each report and reads the
  * project's from testing/airgap-baseline.json: {@code {"baseline":[}, then one {@code {"kind":...,"target":...}} entry
  * to a line, sorted, with a comma after all but the last, then {@code ]}}. Entries are compared as JSON, however the
- * file spaces or orders them.
+ * file spaces or orders them. The project's is {@link #COMMITTED}, from its root; a run writes
+ * {@link #WRITTEN_BY_A_RUN} beside its report.
  */
 public final class BaselineFile {
 
-    /** The project's baseline, from its root. */
     public static final String COMMITTED = "testing/airgap-baseline.json";
-    /** The baseline a run writes beside its report. */
     public static final String WRITTEN_BY_A_RUN = "calls-baseline.json";
 
     private BaselineFile() {

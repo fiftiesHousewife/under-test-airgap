@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServersTest;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -133,7 +134,8 @@ class LocalStartTest {
                 StandInServersTest.answer(servers.address("rates") + "/api/rates", "GET");
                 return FAILED;
             };
-            final Outcome outcome = LocalStart.builder().standIns(new StandIns(settings, servers)).starter(asks)
+            final Outcome outcome = LocalStart.builder()
+                    .standIns(new StandIns(settings, servers, DatabaseServers.none())).starter(asks)
                     .report(folder.resolve("calls.jsonl").toFile())
                     .profile(folder.resolve("local/application-local.properties").toFile()).maxStarts(1).build().run();
             assertThat(outcome.getMessage()).contains("the start failed with no refused call",

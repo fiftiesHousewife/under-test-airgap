@@ -41,38 +41,41 @@ class PackagesTest {
             final List<Path> sources = files.filter(each -> each.toString().endsWith(".java"))
                     .collect(Collectors.toList());
             for (final Path file : sources) {
-                final String from = packageOf(file);
-                final Set<String> to = graph.computeIfAbsent(from, name -> new TreeSet<>());
-                final Matcher imported = IMPORT.matcher(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
-                while (imported.find()) {
-                    final String found = imported.group(1);
-                    final String target = found.isEmpty() ? "(main)" : found.substring(0, found.length() - 1);
-                    if (!target.equals(from)) {
-                        to.add(target);
-                    }
-                }
+                graph.computeIfAbsent(packageOf(file), name -> new TreeSet<>()).addAll(importedBy(file));
             }
         }
         return graph;
     }
 
-    // Each package that reaches itself through the packages it imports
-    private static List<String> inCycles(final Map<String, Set<String>> graph) {
-        final List<String> cyclic = new ArrayList<>();
-        for (final Map.Entry<String, Set<String>> start : graph.entrySet()) {
-            final Set<String> seen = new HashSet<>();
-            final List<String> next = new ArrayList<>(start.getValue());
-            while (!next.isEmpty()) {
-                final String each = next.remove(next.size() - 1);
-                if (seen.add(each)) {
-                    next.addAll(graph.getOrDefault(each, new TreeSet<>()));
-                }
-            }
-            if (seen.contains(start.getKey())) {
-                cyclic.add(start.getKey() + " -> " + start.getValue());
+    // The other packages a file imports from
+    private static Set<String> importedBy(final Path file) throws IOException {
+        final Set<String> packages = new TreeSet<>();
+        final Matcher imported = IMPORT.matcher(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+        while (imported.find()) {
+            final String found = imported.group(1);
+            packages.add(found.isEmpty() ? "(main)" : found.substring(0, found.length() - 1));
+        }
+        packages.remove(packageOf(file));
+        return packages;
+    }
+
+    // Every package reached from those given, through the packages each imports
+    private static Set<String> reached(final Map<String, Set<String>> graph, final Set<String> from) {
+        final Set<String> seen = new HashSet<>();
+        final List<String> next = new ArrayList<>(from);
+        while (!next.isEmpty()) {
+            final String each = next.remove(next.size() - 1);
+            if (seen.add(each)) {
+                next.addAll(graph.getOrDefault(each, new TreeSet<>()));
             }
         }
-        return cyclic;
+        return seen;
+    }
+
+    // Each package that reaches itself through the packages it imports
+    private static List<String> inCycles(final Map<String, Set<String>> graph) {
+        return graph.entrySet().stream().filter(each -> reached(graph, each.getValue()).contains(each.getKey()))
+                .map(each -> each.getKey() + " -> " + each.getValue()).collect(Collectors.toList());
     }
 
     @Test

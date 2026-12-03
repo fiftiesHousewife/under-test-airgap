@@ -48,7 +48,8 @@ class TestPluginsTest {
                 () -> assertThat(argLine).startsWith("@{argLine} -Xbootclasspath/a:" + Sample.AGENT.getAbsolutePath()),
                 () -> assertThat(argLine).contains("-javaagent:" + Sample.AGENT.getAbsolutePath() + "=report="
                         + new File(folder.toFile(), "target/airgap/surefire-default-test/calls.jsonl").getPath()
-                        + ";root=" + folder.toFile().getAbsolutePath() + ";run=test", AgentCommandLine.ALLOW_ATTACH_SELF),
+                        + ";root=" + folder.toFile().getAbsolutePath() + ";run=test",
+                        AgentCommandLine.ALLOW_ATTACH_SELF),
                 () -> assertThat(project.getProperties().getProperty("argLine")).as("so @{argLine} is replaced")
                         .isEmpty(),
                 () -> assertThat(((Xpp3Dom) test.getConfiguration()).getChild("additionalClasspathElements")

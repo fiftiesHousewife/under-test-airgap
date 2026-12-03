@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.StandIns;
 import io.github.fiftieshousewife.airgap.localstart.StandInsTest;
+import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -72,7 +73,8 @@ public class StandInServersTest {
     void pointsTheSystemsSettingAtItsServerWithThePathOfItsAddress(@TempDir final Path root) throws IOException {
         try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()),
                 root.toFile())) {
-            final StandIns standIns = new StandIns(LocalStartSettings.parse(SETTINGS, root.toFile()), servers);
+            final StandIns standIns = new StandIns(LocalStartSettings.parse(SETTINGS, root.toFile()), servers,
+                    DatabaseServers.none());
             assertThat(standIns.firstPass().get("rates.url").getValue()).isEqualTo(servers.address("rates") + "/api");
         }
     }

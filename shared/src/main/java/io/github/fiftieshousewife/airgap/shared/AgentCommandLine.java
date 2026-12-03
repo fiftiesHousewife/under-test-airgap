@@ -11,15 +11,15 @@ import lombok.Builder;
  * The JVM arguments that start a program with the agent: the jar on the bootstrap class path as well as named as the
  * agent, since added later, by the agent, it makes HotSpot 17 and later print a class-data sharing warning; where it
  * reports, the build's root, the settings file if there is one, then the rest of its settings in the order given. A
- * test JVM may also attach agents to itself, as Mockito's inline mock maker does: otherwise, on JDK 9 and later, Byte
- * Buddy starts a second {@code java} program to attach from outside, which the agent refuses.
+ * test JVM may also attach agents to itself ({@link #ALLOW_ATTACH_SELF}), as Mockito's inline mock maker does:
+ * otherwise, on JDK 9 and later, Byte Buddy starts a second {@code java} program to attach from outside, which the
+ * agent refuses. A start the local-start loop runs has the settings {@link #LOCAL_START}: it is reported as such, and
+ * refuses every call not allowed.
  */
 @Builder
 public final class AgentCommandLine {
 
-    /** Lets a JVM attach an agent to itself, from inside, with no second program. */
     public static final String ALLOW_ATTACH_SELF = "-Djdk.attach.allowAttachSelf=true";
-    /** The settings of a start the local-start loop runs: reported as such, and refusing every call not allowed. */
     public static final List<String> LOCAL_START = Collections.unmodifiableList(
             Arrays.asList("run=local-start", "mode=refuse"));
 

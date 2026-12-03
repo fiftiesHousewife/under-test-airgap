@@ -4,19 +4,16 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
 
 /**
- * The names of the agent's report files in a build's output folder: {@code airgap/<run>/calls.jsonl}, with its
- * summary and the run's baseline beside it, and the local-start loop's folder among the runs.
+ * The names of the agent's report files in a build's output folder: a folder ({@link #FOLDER}) holding a folder for
+ * each run, which holds the run's report ({@link #REPORT}, a JSON line a call) and its summary ({@link #SUMMARY});
+ * the local-start loop's run is named {@link #LOCAL_START}, as is its folder.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build tool's own output folder, only read")
 public final class ReportFiles {
 
-    /** The folder in the build's output folder that holds a folder for each run. */
     public static final String FOLDER = "airgap";
-    /** The report, a JSON line a call. */
     public static final String REPORT = "calls.jsonl";
-    /** The report's summary. */
     public static final String SUMMARY = "calls-summary.json";
-    /** The local-start loop's run, and its folder. */
     public static final String LOCAL_START = "local-start";
 
     private ReportFiles() {
