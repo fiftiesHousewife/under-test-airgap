@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
 /**
  * The Spring profiles a start runs with, as Spring finds them: an argument ({@code --spring.profiles.active=a,b} or
  * {@code -Dspring.profiles.active=a,b}), the {@code SPRING_PROFILES_ACTIVE} environment variable, or
- * {@code spring.profiles.active} in the application's own {@code application.properties} or {@code application.yml}.
+ * {@code spring.profiles.active} in the application's own {@code application.properties} or {@code application.yml},
+ * the first of those that names any winning, as Spring's order of its settings has it.
  * A profile's settings file ({@code application-<profile>.properties}, {@code .yml} or {@code .yaml}) counts only when
  * its profile is active.
  */
@@ -38,11 +39,27 @@ public final class Profiles {
             final List<Resource> files) {
         final Profiles profiles = new Profiles();
         command.stream().map(ARGUMENT::matcher).filter(Matcher::matches).forEach(each -> profiles.add(each.group(1)));
-        profiles.add(environment.get("SPRING_PROFILES_ACTIVE"));
-        files.stream().filter(file -> file.getName().matches("(?:.*/)?application\\.(?:properties|ya?ml)"))
-                .map(file -> SETTING.matcher(file.getText())).filter(Matcher::find)
-                .forEach(each -> profiles.add(each.group(1)));
+        if (profiles.active.isEmpty()) {
+            profiles.add(environment.get("SPRING_PROFILES_ACTIVE"));
+        }
+        if (profiles.active.isEmpty()) {
+            files.stream().filter(Profiles::isSettings).map(file -> SETTING.matcher(file.getText()))
+                    .filter(Matcher::find).forEach(each -> profiles.add(each.group(1)));
+        }
         return profiles;
+    }
+
+    /**
+     * @param file one of the application's files
+     * @return whether it is the application's own settings file, {@code application.properties} or {@code .yml}
+     */
+    public static boolean isSettings(final Resource file) {
+        return file.getName().matches("(?:.*/)?application\\.(?:properties|ya?ml)");
+    }
+
+    /** @param profile a profile's name @return whether it is active */
+    public boolean isActive(final String profile) {
+        return active.contains(profile);
     }
 
     private void add(final String names) {

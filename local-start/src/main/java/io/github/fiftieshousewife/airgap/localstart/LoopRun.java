@@ -65,7 +65,8 @@ public final class LoopRun {
      * @return how the loop ended
      * @throws IOException if a stand-in or database server can't start, or the loop's files can't be read or written
      * @throws InterruptedException if the build is stopped
-     * @throws IllegalArgumentException if the start's report isn't in the loop's folder
+     * @throws IllegalArgumentException if the start's report isn't in the loop's folder, or a Spring application
+     *     wouldn't read the stand-ins the loop gives it as settings
      */
     public Outcome run() throws IOException, InterruptedException {
         reportsInItsFolder();
@@ -76,9 +77,11 @@ public final class LoopRun {
         final List<Resource> files = ClassPathResources.of(Places.of(start, root),
                 name -> SchemaSources.wants(name) || HbmMappings.wants(name) || Explorer.reads(name));
         final List<MappedTable> mapped = HbmMappings.of(files);
+        final Profiles profiles = Profiles.of(start, environment, files);
+        LocalProfile.checkActive(settings.getSystems(), profiles, files);
         final Outcome outcome = loop(start, schemaRound(schemas, start, mapped), starter(start, files));
         final List<String> starts = new ArrayList<>(outcome.getStarts());
-        starts.add(0, SchemaSources.verdict(SchemaSources.of(files, Profiles.of(start, environment, files)), mapped));
+        starts.add(0, SchemaSources.verdict(SchemaSources.of(files, profiles), mapped));
         return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns());
     }
 

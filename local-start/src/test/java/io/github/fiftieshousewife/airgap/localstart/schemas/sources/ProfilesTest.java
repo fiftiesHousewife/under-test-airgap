@@ -9,9 +9,9 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-// A profile's settings file counts only when its profile is active, from an argument, the environment or the
-// application's own settings; so Petclinic's MySQL profile, which runs its SQL at start, doesn't speak for a start on
-// Postgres.
+// A profile's settings file counts only when its profile is active, from an argument, else the environment, else the
+// application's own settings, as Spring has it; so Petclinic's MySQL profile, which runs its SQL at start, doesn't
+// speak for a start on Postgres.
 class ProfilesTest {
 
     private static final List<Resource> FILES = Arrays.asList(
@@ -28,7 +28,8 @@ class ProfilesTest {
                 Collections.<String, String>emptyMap(), FILES);
         assertAll(
                 () -> assertThat(postgres.counts("application-postgres.properties")).isTrue(),
-                () -> assertThat(postgres.counts("BOOT-INF/classes/application-audit.yml")).isTrue(),
+                () -> assertThat(postgres.counts("BOOT-INF/classes/application-audit.yml")).isFalse(),
+                () -> assertThat(postgres.isActive("local")).isTrue(),
                 () -> assertThat(postgres.counts("application-mysql.properties")).isFalse(),
                 () -> assertThat(postgres.counts("application.properties")).isTrue(),
                 () -> assertThat(inSettings.counts("application-cloud.yaml")).isTrue(),

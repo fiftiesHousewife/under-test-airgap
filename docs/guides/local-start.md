@@ -23,7 +23,10 @@ every time:
    know, an address built in code, a stand-in that didn't take, or a start that failed for another reason.
 
 Name the systems and their stand-ins in `testing/airgap-local-start.json`
-([schema](../../schema/airgap-local-start.schema.json)), or point it at an external systems list:
+([schema](../../schema/airgap-local-start.schema.json)), or point it at an external systems list. Arguments you give
+replace the defaults, so keep `local` among the profiles: the loop's settings are in the `local` profile, and before
+the first start it stops a Spring application whose arguments, environment or own settings leave it out, while a
+stand-in is given as a setting:
 
 ```json
 {
