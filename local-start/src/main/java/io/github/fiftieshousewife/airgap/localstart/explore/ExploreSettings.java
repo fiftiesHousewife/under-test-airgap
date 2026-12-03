@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.json.Values;
+import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.json;
+package io.github.fiftieshousewife.airgap.shared.json;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

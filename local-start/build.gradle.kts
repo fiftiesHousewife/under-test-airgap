@@ -16,6 +16,7 @@ underTest {
 }
 
 dependencies {
+    api(project(":shared"))
     compileOnly(libs.spotbugs.annotations)
     // The stand-in answers' generator runs on the application's class path, with the application's own Jackson.
     compileOnly(libs.jackson2.databind)

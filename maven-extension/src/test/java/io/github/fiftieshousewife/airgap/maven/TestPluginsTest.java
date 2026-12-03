@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.maven;
 
+import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
@@ -47,7 +48,7 @@ class TestPluginsTest {
                 () -> assertThat(argLine).startsWith("@{argLine} -Xbootclasspath/a:" + Sample.AGENT.getAbsolutePath()),
                 () -> assertThat(argLine).contains("-javaagent:" + Sample.AGENT.getAbsolutePath() + "=report="
                         + new File(folder.toFile(), "target/airgap/surefire-default-test/calls.jsonl").getPath()
-                        + ";root=" + folder.toFile().getAbsolutePath() + ";run=test", AgentLine.ALLOW_ATTACH_SELF),
+                        + ";root=" + folder.toFile().getAbsolutePath() + ";run=test", AgentCommandLine.ALLOW_ATTACH_SELF),
                 () -> assertThat(project.getProperties().getProperty("argLine")).as("so @{argLine} is replaced")
                         .isEmpty(),
                 () -> assertThat(((Xpp3Dom) test.getConfiguration()).getChild("additionalClasspathElements")
@@ -124,7 +125,7 @@ class TestPluginsTest {
 
         assertAll(
                 () -> assertThat(Sample.text(surefire.getConfiguration(), "argLine"))
-                        .contains(";settings=" + settings.toFile().getAbsolutePath() + ";run=test"),
+                        .contains(";settings=" + settings.toFile().getCanonicalPath() + ";run=test"),
                 () -> assertThat(old.resolve("calls.jsonl")).doesNotExist(),
                 () -> assertThat(old.resolve("calls-summary.json")).doesNotExist());
     }

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.maven;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
@@ -124,7 +125,7 @@ final class TestPlugins {
     @SuppressFBWarnings(value = "CRLF_INJECTION_LOGS",
             justification = "Logged through Maven's own logger; the path is the report's, in the target folder")
     static void clear(final File report) {
-        final File summary = new File(report.getParentFile(), "calls-summary.json");
+        final File summary = new File(report.getParentFile(), ReportFiles.SUMMARY);
         for (final File old : new File[] {report, summary}) {
             if (old.isFile() && !old.delete()) {
                 LOG.warn("airgap: couldn't clear {}", old);

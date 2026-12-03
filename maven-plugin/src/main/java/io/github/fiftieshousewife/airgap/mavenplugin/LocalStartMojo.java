@@ -5,6 +5,8 @@ import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
+import io.github.fiftieshousewife.airgap.shared.ReportFiles;
+import io.github.fiftieshousewife.airgap.shared.RunningJava;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
@@ -62,9 +64,7 @@ public final class LocalStartMojo extends AbstractMojo {
     }
 
     private void report(final Outcome outcome) throws MojoFailureException {
-        outcome.getStarts().forEach(line -> getLog().info("airgap: " + line));
-        outcome.getStandIns().forEach((name, standIn) -> getLog().info("airgap: stand-in " + name + "="
-                + standIn.shownAs(name) + " (" + standIn.getWhy() + ")"));
+        outcome.lines().forEach(line -> getLog().info("airgap: " + line));
         if (!outcome.isFinished()) {
             throw new MojoFailureException("airgap: " + outcome.getMessage());
         }
@@ -76,8 +76,8 @@ public final class LocalStartMojo extends AbstractMojo {
             MojoExecutionException {
         final File root = root();
         final LocalStartSettings settings = LocalStartSettings.read(root);
-        final File folder = new File(project.getBuild().getDirectory(), "airgap/local-start");
-        final File report = new File(folder, "calls.jsonl");
+        final File report = ReportFiles.reportOf(new File(project.getBuild().getDirectory()), ReportFiles.LOCAL_START);
+        final File folder = report.getParentFile();
         final List<String> command = MavenStartCommand.builder().java(javaProgram(java))
                 .agent(Agents.jar(pluginArtifacts)).report(report).root(root)
                 .classPath(project.getRuntimeClasspathElements())
@@ -111,7 +111,6 @@ public final class LocalStartMojo extends AbstractMojo {
     }
 
     private static String javaProgram(final String given) {
-        return given == null || given.isEmpty()
-                ? new File(System.getProperty("java.home"), "bin" + File.separator + "java").getAbsolutePath() : given;
+        return given == null || given.isEmpty() ? RunningJava.program() : given;
     }
 }

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.maven;
 
+import io.github.fiftieshousewife.airgap.shared.BaselineFile;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;

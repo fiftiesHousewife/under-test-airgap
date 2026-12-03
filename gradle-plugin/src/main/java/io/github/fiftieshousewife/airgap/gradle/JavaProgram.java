@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
+import io.github.fiftieshousewife.airgap.shared.RunningJava;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -52,13 +53,9 @@ final class JavaProgram {
             }
         } catch (ReflectiveOperationException beforeGradle67) {
             // No toolchain launcher: the java Gradle itself runs on, as Gradle would use.
-            return gradlesJava();
+            return RunningJava.program();
         }
-        return gradlesJava();
-    }
-
-    private static String gradlesJava() {
-        return new File(System.getProperty("java.home"), "bin" + File.separator + "java").getAbsolutePath();
+        return RunningJava.program();
     }
 
     private static Object call(final Object target, final String method) throws ReflectiveOperationException {

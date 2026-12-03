@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.mavenplugin;
 
+import io.github.fiftieshousewife.airgap.localstart.LoopRun;
+import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,17 +23,15 @@ final class MavenStartCommand {
     private final File profileFolder;
 
     List<String> toList() {
-        final String jar = agent.getAbsolutePath();
         final List<String> command = new ArrayList<>();
         command.add(java);
-        command.add("-Xbootclasspath/a:" + jar);
-        command.add("-javaagent:" + jar + "=report=" + report.getAbsolutePath() + ";root=" + root.getAbsolutePath()
-                + ";run=local-start;mode=refuse");
+        command.addAll(AgentCommandLine.builder().jar(agent).report(report).root(root)
+                .settings(AgentCommandLine.LOCAL_START).build().arguments());
         command.add("-cp");
         command.add(String.join(File.pathSeparator, classPath));
         command.add(mainClass);
         command.addAll(arguments);
-        command.add("--spring.config.additional-location=file:" + profileFolder.getAbsolutePath() + File.separator);
+        command.add(LoopRun.profileArgument(profileFolder));
         return command;
     }
 }

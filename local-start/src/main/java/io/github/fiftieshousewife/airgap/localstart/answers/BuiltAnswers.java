@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.answers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

@@ -1,7 +1,7 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.shared;
 
-import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
-import io.github.fiftieshousewife.airgap.localstart.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;

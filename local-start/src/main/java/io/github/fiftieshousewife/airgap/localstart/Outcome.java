@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import lombok.Value;
@@ -14,4 +15,12 @@ public class Outcome {
     String message;
     List<String> starts;
     Map<String, StandIn> standIns;
+
+    /** @return what the build tool shows: each start's line, then each stand-in written, with why */
+    public List<String> lines() {
+        final List<String> lines = new ArrayList<>(starts);
+        standIns.forEach((name, standIn) -> lines.add("stand-in " + name + "=" + standIn.shownAs(name) + " ("
+                + standIn.getWhy() + ")"));
+        return lines;
+    }
 }

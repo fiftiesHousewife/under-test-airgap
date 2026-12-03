@@ -58,6 +58,14 @@ public final class LoopRun {
     private final ServerLibraries libraries = ServerLibraries.none();
 
     /**
+     * @param folder the loop's folder
+     * @return the argument that gives a Spring application the local profile the loop writes in its folder
+     */
+    public static String profileArgument(final File folder) {
+        return "--spring.config.additional-location=file:" + folder.getAbsolutePath() + File.separator;
+    }
+
+    /**
      * @return how the loop ended
      * @throws IOException if a stand-in or database server can't start, or the loop's files can't be read or written
      * @throws InterruptedException if the build is stopped

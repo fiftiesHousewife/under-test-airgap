@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.check;
 
-import io.github.fiftieshousewife.airgap.localstart.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.localstart.schemas.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.RecordedStatement;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

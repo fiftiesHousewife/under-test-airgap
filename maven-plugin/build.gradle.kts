@@ -40,6 +40,7 @@ dependencies {
     testImplementation(libs.feign.gson)
     testImplementation(libs.feign.jackson3)
     testImplementation(libs.jackson3.databind)
+    bundled(project(":shared"))
     bundled(project(":local-start"))
     // Maven provides its own API to every plugin.
     compileOnly(libs.maven.core)

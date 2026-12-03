@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.util.Collections;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

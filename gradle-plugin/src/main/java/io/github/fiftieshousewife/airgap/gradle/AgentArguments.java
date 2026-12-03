@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -26,15 +27,13 @@ import org.gradle.process.CommandLineArgumentProvider;
  * projects the nearest one above it, up to the build's root, is named to the agent when it's there, and the content of
  * each that may be is one of the task's inputs. So is the build's root folder, inside which writes go ahead
  * unreported. The report's, the settings file's and the root's paths are left out of the task's inputs, so moving the
- * project doesn't make the task run again. Test JVMs get {@link #ALLOW_ATTACH_SELF}, which lets a JVM attach an agent
- * to itself, from inside, with no second program.
+ * project doesn't make the task run again. Test JVMs may attach agents to themselves (see AgentCommandLine).
  */
 @SuppressFBWarnings(value = "EI_EXPOSE_REP",
         justification = "Gradle reads and sets these properties through the getters, so they return the live objects")
 @Builder
 public final class AgentArguments implements CommandLineArgumentProvider {
 
-    public static final String ALLOW_ATTACH_SELF = "-Djdk.attach.allowAttachSelf=true";
 
     private final FileCollection agent;
     private final Property<String> mode;
@@ -115,16 +114,9 @@ public final class AgentArguments implements CommandLineArgumentProvider {
         if (!isGuarded()) {
             return Collections.emptyList();
         }
-        final String jar = agent.getSingleFile().getAbsolutePath();
-        final File file = nearestSettingsFile();
-        final String named = file == null ? "" : "settings=" + file.getAbsolutePath() + ";";
-        final List<String> arguments = new ArrayList<>(Arrays.asList("-Xbootclasspath/a:" + jar,
-                "-javaagent:" + jar + "=report=" + reportFile().getAbsolutePath() + ";root="
-                        + rootDir.getAbsolutePath() + ";" + named + getSettings()));
-        if ("test".equals(run)) {
-            arguments.add(ALLOW_ATTACH_SELF);
-        }
-        return arguments;
+        return AgentCommandLine.builder().jar(agent.getSingleFile()).report(report.get().getAsFile()).root(rootDir)
+                .settingsFile(nearestSettingsFile()).settings(Arrays.asList(getSettings().split(";"))).build()
+                .arguments();
     }
 
     // The first settings file that's there: the project's own, or else the nearest above it, up to the build's root.
@@ -135,10 +127,6 @@ public final class AgentArguments implements CommandLineArgumentProvider {
             }
         }
         return null;
-    }
-
-    private File reportFile() {
-        return report.get().getAsFile();
     }
 
     private static void add(final List<String> settings, final String key, final ListProperty<String> values) {

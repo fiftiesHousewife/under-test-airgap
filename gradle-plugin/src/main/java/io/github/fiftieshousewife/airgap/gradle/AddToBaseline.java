@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
+import io.github.fiftieshousewife.airgap.shared.BaselineFile;
+import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -66,7 +68,7 @@ final class AddToBaseline implements Action<Task> {
     private Set<String> newCalls(final Set<String> known) throws IOException {
         final Set<String> added = new TreeSet<>();
         for (final File folder : reports.getFiles()) {
-            for (final File run : AnnounceReports.runsIn(folder)) {
+            for (final File run : ReportFiles.runsIn(folder)) {
                 added.addAll(BaselineFile.newIn(run, known));
             }
         }

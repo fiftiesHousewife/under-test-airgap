@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
-import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;

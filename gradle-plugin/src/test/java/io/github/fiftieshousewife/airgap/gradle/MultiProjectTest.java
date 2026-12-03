@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
+import io.github.fiftieshousewife.airgap.shared.SettingsFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
@@ -80,7 +81,7 @@ class MultiProjectTest {
     @org.junit.jupiter.api.Test
     void looksForTheSettingsFileInEachFolderUpToTheRootNearestFirst() throws IOException {
         final File top = root.getRootDir();
-        assertThat(SettingsFiles.candidates(orders)).containsExactly(
+        assertThat(SettingsFiles.candidates(orders.getProjectDir(), orders.getRootDir())).containsExactly(
                 new File(top, "services/orders/testing/airgap.yaml"), new File(top, "services/testing/airgap.yaml"),
                 new File(top, "testing/airgap.yaml"));
     }

@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
-import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappingsTest;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.util.Arrays;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

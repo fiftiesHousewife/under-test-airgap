@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.maven;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.shared.BaselineFile;
+import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -70,10 +72,9 @@ public final class AirgapLifecycle extends AbstractMavenLifecycleParticipant {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "The folders come from Maven's own model of the build, only read")
     private static List<File> reports(final MavenProject project) {
-        final File[] runs = new File(project.getBuild().getDirectory(), "airgap").listFiles(File::isDirectory);
         final List<File> reports = new ArrayList<>();
-        for (final File run : runs == null ? new File[0] : runs) {
-            final File report = new File(run, "calls.jsonl");
+        for (final File run : ReportFiles.runsIn(new File(project.getBuild().getDirectory(), ReportFiles.FOLDER))) {
+            final File report = new File(run, ReportFiles.REPORT);
             if (report.isFile()) {
                 reports.add(report);
             }

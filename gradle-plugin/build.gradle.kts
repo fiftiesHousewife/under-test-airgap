@@ -38,7 +38,7 @@ gradlePlugin {
     }
 }
 
-// The local-start loop's classes travel inside the plugin's own jar, so the plugin still brings no dependency into the
+// The local-start loop's classes, and those it shares with the Maven plugins, travel inside the plugin's own jar, so the plugin still brings no dependency into the
 // builds that apply it.
 val bundled: Configuration = configurations.create("bundled") {
     isCanBeConsumed = false
@@ -55,6 +55,7 @@ tasks.named<PluginUnderTestMetadata>("pluginUnderTestMetadata") {
 }
 
 dependencies {
+    bundled(project(":shared"))
     bundled(project(":local-start"))
     compileOnly(libs.gradle.api.oldest.supported)
     compileOnly(libs.spotbugs.annotations)

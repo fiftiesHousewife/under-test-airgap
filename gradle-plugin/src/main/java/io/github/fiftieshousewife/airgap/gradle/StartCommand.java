@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
+import io.github.fiftieshousewife.airgap.localstart.LoopRun;
+import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,13 +31,13 @@ final class StartCommand {
                     + " can't see what it reaches; apply the plugin, and don't set guardJavaExec = false");
         }
         command.addAll(arguments);
-        command.add("--spring.config.additional-location=file:" + profileFolder.getAbsolutePath() + File.separator);
+        command.add(LoopRun.profileArgument(profileFolder));
         return command;
     }
 
     private static String refusing(final String agent) {
         final String withoutModeAndRun = MODE_AND_RUN.matcher(agent).replaceAll("");
         return (withoutModeAndRun.endsWith(";") ? withoutModeAndRun : withoutModeAndRun + ";")
-                + "run=local-start;mode=refuse";
+                + String.join(";", AgentCommandLine.LOCAL_START);
     }
 }

@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
+import io.github.fiftieshousewife.airgap.shared.BaselineFile;
+import io.github.fiftieshousewife.airgap.shared.SettingsFiles;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -135,15 +137,11 @@ public final class AirgapPlugin implements Plugin<Project> {
                 task.finalizedBy(AddToBaseline.pathFor(project));
             }
             options.getJvmArgumentProviders().add(AgentArguments.builder()
-                    .agent(agent)
-                    .mode(settings.getMode())
-                    .allow(settings.getAllow())
-                    .packages(settings.getPackages())
-                    .run(run)
-                    .guarded("test".equals(run) ? project.provider(() -> true) : settings.getGuardJavaExec())
-                    .report(report)
-                    .settingsFile(project.files(SettingsFiles.candidates(project)))
-                    .rootDir(project.getRootDir())
+                    .agent(agent).mode(settings.getMode())
+                    .allow(settings.getAllow()).packages(settings.getPackages())
+                    .run(run).guarded("test".equals(run) ? project.provider(() -> true) : settings.getGuardJavaExec())
+                    .report(report).rootDir(project.getRootDir()).settingsFile(project.files(
+                            SettingsFiles.candidates(project.getProjectDir(), project.getRootDir())))
                     .build());
         }
     }

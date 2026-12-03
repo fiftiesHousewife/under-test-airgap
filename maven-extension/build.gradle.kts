@@ -44,7 +44,7 @@ tasks.named<Jar>("jar") {
     from(provider { bundled.map { zipTree(it) } })
 }
 dependencies {
-    bundled(project(":local-start"))
+    bundled(project(":shared"))
 }
 
 tasks.named<JavaCompile>("compileJava") {

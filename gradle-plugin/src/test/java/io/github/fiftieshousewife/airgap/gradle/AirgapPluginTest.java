@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
+import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
@@ -47,7 +48,7 @@ class AirgapPluginTest {
                 "-Xbootclasspath/a:" + agentJar.getAbsolutePath(),
                 "-javaagent:" + agentJar.getAbsolutePath() + "=report=" + report + ";root="
                         + project.getRootDir().getAbsolutePath() + ";run=test",
-                AgentArguments.ALLOW_ATTACH_SELF);
+                AgentCommandLine.ALLOW_ATTACH_SELF);
     }
 
     @org.junit.jupiter.api.Test
@@ -55,7 +56,7 @@ class AirgapPluginTest {
         final JavaExec run = project.getTasks().register("bootRun", JavaExec.class).get();
         assertThat(String.join(" ", arguments(run)))
                 .contains("build/airgap/bootRun/calls.jsonl;root=", ";run=application")
-                .as("only test JVMs attach agents to themselves").doesNotContain(AgentArguments.ALLOW_ATTACH_SELF);
+                .as("only test JVMs attach agents to themselves").doesNotContain(AgentCommandLine.ALLOW_ATTACH_SELF);
     }
 
     @org.junit.jupiter.api.Test

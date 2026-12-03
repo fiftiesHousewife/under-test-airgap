@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.maven;
 
+import io.github.fiftieshousewife.airgap.shared.BaselineFile;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 

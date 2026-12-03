@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.maven;
 
+import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
@@ -39,7 +40,7 @@ class RunPluginsTest {
         assertAll(
                 () -> assertThat(Sample.text(springBoot.getConfiguration(), "jvmArguments"))
                         .startsWith("-Xbootclasspath/a:").contains("airgap/spring-boot-run/calls.jsonl",
-                                ";run=application").doesNotContain(AgentLine.ALLOW_ATTACH_SELF),
+                                ";run=application").doesNotContain(AgentCommandLine.ALLOW_ATTACH_SELF),
                 () -> assertThat(Sample.text(start.getConfiguration(), "jvmArguments")).startsWith("-Xmx512m -X"));
     }
 

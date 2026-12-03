@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
-import io.github.fiftieshousewife.airgap.localstart.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;

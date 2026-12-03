@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
-import io.github.fiftieshousewife.airgap.localstart.json.Values;
+import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;

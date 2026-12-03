@@ -50,9 +50,7 @@ final class RunLocalStart implements Action<Task> {
     }
 
     private static void report(final Task task, final Outcome outcome) {
-        outcome.getStarts().forEach(line -> task.getLogger().lifecycle("airgap: {}", line));
-        outcome.getStandIns().forEach((name, standIn) -> task.getLogger().lifecycle("airgap: stand-in {}={} ({})",
-                name, standIn.shownAs(name), standIn.getWhy()));
+        outcome.lines().forEach(line -> task.getLogger().lifecycle("airgap: {}", line));
         if (!outcome.isFinished()) {
             throw new GradleException("airgap: " + outcome.getMessage());
         }

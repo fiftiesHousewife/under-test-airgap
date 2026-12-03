@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
@@ -43,11 +44,19 @@ public final class GeneratorCommand {
         return command;
     }
 
-    /** @return the jar or folder the loop's own code came from, which holds the generator and the Postgres server */
+    /**
+     * @return the class path of the loop's own code, which holds the generator and the Postgres server: the jar or
+     *     folder it came from, and the shared code's, which a plugin's jar holds too but the repo's builds keep apart
+     */
     public static String ownCode() {
+        final String loop = codeOf(GeneratorCommand.class);
+        final String shared = codeOf(JsonWriting.class);
+        return loop.equals(shared) ? loop : loop + File.pathSeparator + shared;
+    }
+
+    private static String codeOf(final Class<?> type) {
         try {
-            return new File(GeneratorCommand.class.getProtectionDomain().getCodeSource().getLocation().toURI())
-                    .getAbsolutePath();
+            return new File(type.getProtectionDomain().getCodeSource().getLocation().toURI()).getAbsolutePath();
         } catch (URISyntaxException | RuntimeException unknown) {
             throw new IllegalStateException("airgap: can't tell where the local-start loop's own code is", unknown);
         }

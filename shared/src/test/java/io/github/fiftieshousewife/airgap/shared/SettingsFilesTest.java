@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.maven;
+package io.github.fiftieshousewife.airgap.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -11,7 +11,8 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// In a build of several modules, each finds the build's settings file above it, unless it has its own.
+// In a build of several projects, each finds the build's settings file above it, unless it has its own, and looks no
+// higher than the build's root.
 class SettingsFilesTest {
 
     private static File settingsIn(final Path folder) throws IOException {
@@ -31,7 +32,12 @@ class SettingsFilesTest {
 
         assertAll(
                 () -> assertThat(none).as("nothing above the root counts").isNull(),
-                () -> assertThat(SettingsFiles.nearest(orders, root.toFile())).isEqualTo(rootFile),
-                () -> assertThat(SettingsFiles.nearest(billing.toFile(), root.toFile())).isEqualTo(ownFile));
+                () -> assertThat(SettingsFiles.nearest(orders, root.toFile())).isEqualTo(rootFile.getCanonicalFile()),
+                () -> assertThat(SettingsFiles.nearest(billing.toFile(), root.toFile()))
+                        .isEqualTo(ownFile.getCanonicalFile()),
+                () -> assertThat(SettingsFiles.candidates(orders, root.toFile())).containsExactly(
+                        new File(orders.getCanonicalFile(), "testing/airgap.yaml"),
+                        new File(orders.getCanonicalFile().getParentFile(), "testing/airgap.yaml"),
+                        new File(root.toFile().getCanonicalFile(), "testing/airgap.yaml")));
     }
 }
