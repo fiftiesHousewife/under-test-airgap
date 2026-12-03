@@ -68,6 +68,13 @@ Four approaches need nothing more than the system's addresses and settings:
   loop infers none. A table no code names is never found, and a column read only from rows is found only once the
   table has one.
 
+  Beside it the loop writes the same schema as a Liquibase changelog in formatted SQL, `schemas/<system id>.changelog.sql`:
+  a changeset for each schema and table, each with the statement that undoes it, and the made-up rows in a changeset
+  of their own, with the context `airgap-made-up-rows`. Review it as you would the schema, remove the rows' changeset
+  (or leave that context out of every other run), and commit it as the first of your database's migrations. Its text
+  is plain SQL too, so you can keep it as `testing/airgap-schemas/<system id>.sql`, and a local Postgres stand-in
+  makes the database from it before each start, as Liquibase would.
+
   Before the first start, the loop says whether your application makes its own schema: Liquibase's changelogs
   (`db/changelog`), Flyway's migrations (`db/migration`), `spring.sql.init.mode=always`, or Hibernate making tables
   (`ddl-auto` or `hibernate.hbm2ddl.auto` of `create`, `create-drop` or `update`). It reads your class path, any jar or

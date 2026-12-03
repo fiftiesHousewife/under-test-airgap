@@ -37,21 +37,24 @@ class ExamplesTest {
     }
 
     @Test
-    void petclinicsSchemaIsInferredAsApprovedAndItAnswersItsApprovedBehaviours() throws IOException {
+    void petclinicsSchemaAndChangelogAreInferredAsApprovedAndItAnswersItsApprovedBehaviours() throws IOException {
         final Path build = ExampleRuns.copy("petclinic", folder);
-        final String made = ExampleRuns.localStart(build, "petclinic-db");
-        final String replayed = ExampleRuns.replayed(build);
-        ExampleRuns.approveBehaviours(build, "petclinic");
+        final String made = LoopRuns.localStart(build, "petclinic-db");
+        final String changelog = LoopRuns.changelog(build, "petclinic-db");
+        final String replayed = LoopRuns.replayed(build);
+        LoopRuns.approveBehaviours(build, "petclinic");
         assertAll(
                 () -> assertThat(made).isEqualTo(ExampleRuns.approvedIn("petclinic", "petclinic-db.sql", made)),
+                () -> assertThat(changelog).isEqualTo(ExampleRuns.approvedIn("petclinic",
+                        "petclinic-db.changelog.sql", changelog)),
                 () -> assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]"));
     }
 
     @Test
-    void petclinicOnARealPostgresAnswersItsBehavioursAsApproved() throws IOException {
-        final Path build = ExampleRuns.overlaid(ExampleRuns.copy("petclinic", folder), "petclinic", "on-postgres");
-        ExampleRuns.loop(build);
-        final String replayed = ExampleRuns.replayed(build);
+    void petclinicOnARealPostgresMadeByItsApprovedChangelogAnswersItsBehavioursAsApproved() throws IOException {
+        final Path build = LoopRuns.overlaid(ExampleRuns.copy("petclinic", folder), "petclinic", "on-postgres");
+        LoopRuns.loop(build);
+        final String replayed = LoopRuns.replayed(build);
         assertThat(replayed).isEqualTo(ExampleRuns.approvedIn("petclinic", "on-postgres-replay.json", replayed));
     }
 }

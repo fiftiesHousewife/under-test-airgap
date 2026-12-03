@@ -14,7 +14,7 @@ import lombok.Builder;
 // One database's schema, inferred and checked in passes, kept across the loop's starts: inferred from all the SQL
 // recorded, written with a made-up row a table, and every statement checked against it in H2; columns H2 names as
 // missing are added, and it is written and checked again, up to five passes. What the last check said goes with the
-// file as written.
+// file as written. Beside it, if given, the same schema as a Liquibase changelog (see SchemaChangelog).
 @Builder
 final class SchemaPasses {
 
@@ -22,6 +22,7 @@ final class SchemaPasses {
 
     private final String dialect;
     private final File file;
+    private final File changelog;
     private final StatementChecks checks;
     private final KeptRows kept;
     @Builder.Default
@@ -65,6 +66,10 @@ final class SchemaPasses {
     }
 
     private void write(final InferredSchema schema) throws IOException {
-        TextFiles.write(file, SchemaDdl.of(schema, dialect) + SampleRows.of(schema, kept));
+        final String rows = SampleRows.of(schema, kept);
+        TextFiles.write(file, SchemaDdl.of(schema, dialect) + rows);
+        if (changelog != null) {
+            TextFiles.write(changelog, SchemaChangelog.of(schema, dialect, rows));
+        }
     }
 }

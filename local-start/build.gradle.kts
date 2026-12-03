@@ -30,6 +30,8 @@ dependencies {
     testImplementation(libs.jackson2.jsr310)
     testImplementation(libs.jackson2.jdk8)
     testCompileOnly(libs.spotbugs.annotations)
+    // The inferred schema's changelog is run by Liquibase itself in a test, on a real Postgres.
+    testImplementation(libs.liquibase.core)
     // The Postgres stand-in's test starts a real one, with the binaries for the machine the build runs on.
     testImplementation(libs.zonky.embedded.postgres) { exclude(group = "io.zonky.test.postgres") }
     testImplementation("io.zonky.test.postgres:embedded-postgres-binaries-${postgresPlatform()}:" +

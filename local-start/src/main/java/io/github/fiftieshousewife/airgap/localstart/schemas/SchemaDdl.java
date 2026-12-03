@@ -40,7 +40,7 @@ public final class SchemaDdl {
         return tables.size() + " tables, " + columns + " columns, " + asks + " with a type to choose";
     }
 
-    private static void table(final StringBuilder ddl, final InferredTable table, final String dialect) {
+    static void table(final StringBuilder ddl, final InferredTable table, final String dialect) {
         header(ddl, table);
         ddl.append("CREATE TABLE ").append(table.getName()).append(" (\n");
         final InferredColumn key = table.key();

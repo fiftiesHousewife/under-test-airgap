@@ -91,7 +91,8 @@ public final class SchemaRound implements Round {
             return kept;
         }
         final SchemaPasses made = SchemaPasses.builder().dialect(Dialects.of(system)).file(file)
-                .checks(checks).kept(KeptRows.read(files.rows(system))).mapped(mapped).build();
+                .changelog(files.changelog(system)).checks(checks).kept(KeptRows.read(files.rows(system)))
+                .mapped(mapped).build();
         passes.put(system.getId(), made);
         return made;
     }

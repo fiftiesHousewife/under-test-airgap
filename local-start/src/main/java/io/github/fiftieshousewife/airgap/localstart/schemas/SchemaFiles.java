@@ -7,7 +7,8 @@ import java.io.File;
 /**
  * Where a database's schema is, for H2 standing in for it: the project's own, in {@code testing/airgap-schemas/
  * <system>.sql}, which a person keeps and the loop never writes; or, for a system whose schema the loop infers and the
- * project keeps none, the loop's, in {@code schemas/<system>.sql} in its folder, for a person to review and copy.
+ * project keeps none, the loop's, in {@code schemas/<system>.sql} in its folder, for a person to review and copy, with
+ * the same schema as a Liquibase changelog beside it, in {@code schemas/<system>.changelog.sql}.
  * {@code KEPT} is the folder, under the build's root, of the schemas a project keeps.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Systems' ids are plain names, checked when read")
@@ -52,5 +53,10 @@ public final class SchemaFiles {
     /** @param system a system @return the file the loop writes its inferred schema to */
     public File inferred(final ExternalSystem system) {
         return new File(folder, "schemas/" + system.getId() + ".sql");
+    }
+
+    /** @param system a system @return the file the loop writes its inferred schema to as a Liquibase changelog */
+    public File changelog(final ExternalSystem system) {
+        return new File(folder, "schemas/" + system.getId() + ".changelog.sql");
     }
 }
