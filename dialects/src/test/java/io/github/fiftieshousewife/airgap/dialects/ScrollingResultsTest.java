@@ -14,8 +14,7 @@ import org.junit.jupiter.api.Test;
 
 // Where the dialect's database lets results be scrolled back (MySQL's driver reads them whole), a stand-in's plain
 // statements' results can be moved back through, as an old application on MySQL does with beforeFirst() once it
-// has read a row; where it doesn't
-// (Postgres), H2's forward-only results stay so.
+// has read a row; where it doesn't (Postgres), H2's forward-only results stay so.
 class ScrollingResultsTest {
 
     private static Connection standIn(final String dialect) throws Exception {

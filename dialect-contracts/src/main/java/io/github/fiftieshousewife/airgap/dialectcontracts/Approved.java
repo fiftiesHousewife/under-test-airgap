@@ -5,9 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * A run's result held against the approved one, a file of lines. What the run made is always written beside the build
@@ -82,14 +80,10 @@ public final class Approved {
         Files.write(file, lines, StandardCharsets.UTF_8);
     }
 
-    static String difference(final List<String> expected, final List<String> actual) {
-        final Set<String> was = new HashSet<>(expected);
-        final Set<String> is = new HashSet<>(actual);
+    private static String difference(final List<String> expected, final List<String> actual) {
         final List<String> lines = new ArrayList<>();
-        expected.stream().filter(line -> !is.contains(line)).limit(SHOWN).forEach(line -> lines.add("  approved only: "
-                + line));
-        actual.stream().filter(line -> !was.contains(line)).limit(SHOWN).forEach(line -> lines.add("  now only: "
-                + line));
+        Differences.onlyIn(expected, actual).limit(SHOWN).forEach(line -> lines.add("  approved only: " + line));
+        Differences.onlyIn(actual, expected).limit(SHOWN).forEach(line -> lines.add("  now only: " + line));
         return lines.isEmpty() ? "  the same lines, in another order" : String.join("\n", lines);
     }
 }

@@ -36,10 +36,10 @@ final class ContractCase {
         this.name = name;
         this.given = RuleFiles.statements(sections.getOrDefault("given", ""));
         this.run = sections.getOrDefault("run", "").trim();
-        final String errorKey = sections.keySet().stream().filter(key -> AFTER_ERROR.matcher(key).matches())
+        final Matcher error = sections.keySet().stream().map(AFTER_ERROR::matcher).filter(Matcher::matches)
                 .findFirst().orElse(null);
-        this.afterError = errorCode(errorKey);
-        this.becomes = trimmed(sections.get(errorKey == null ? "becomes" : errorKey));
+        this.afterError = error == null ? 0 : Integer.parseInt(error.group(1));
+        this.becomes = trimmed(sections.get(error == null ? "becomes" : error.group()));
         this.then = RuleFiles.statements(withLastEnded(sections.getOrDefault("then", "")));
         this.gives = lines(sections.getOrDefault("gives", ""));
     }
@@ -70,19 +70,14 @@ final class ContractCase {
         return gives.isEmpty() || gives.equals(answer);
     }
 
-    // The code in an "after error <code> becomes" section's name; 0 for none
-    private static int errorCode(final String errorKey) {
-        final Matcher error = errorKey == null ? null : AFTER_ERROR.matcher(errorKey);
-        return error != null && error.matches() ? Integer.parseInt(error.group(1)) : 0;
-    }
-
     private static String trimmed(final String text) {
         return text == null ? null : text.trim();
     }
 
     // The section's last statement needs no /
     private static String withLastEnded(final String text) {
-        return text.trim().isEmpty() || text.trim().endsWith("\n/") || "/".equals(text.trim()) ? text : text + "/\n";
+        final String trimmed = text.trim();
+        return trimmed.isEmpty() || trimmed.endsWith("\n/") || "/".equals(trimmed) ? text : text + "/\n";
     }
 
     private static List<String> lines(final String text) {

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 // Every row a table holds, a line each, its columns in order of name, each value as Values writes it, so the rows
 // migrations seeded compare whatever order each database returns them in.
@@ -41,9 +42,7 @@ final class Rows {
         for (int column = 1; column <= columns.getColumnCount(); column++) {
             values.put(columns.getColumnLabel(column).toLowerCase(Locale.ROOT), Values.of(rows, column, clockAfter));
         }
-        final StringBuilder row = new StringBuilder();
-        values.forEach((name, value) -> row.append(row.length() == 0 ? "" : "; ").append(name).append('=')
-                .append(value));
-        return row.toString();
+        return values.entrySet().stream().map(value -> value.getKey() + "=" + value.getValue())
+                .collect(Collectors.joining("; "));
     }
 }

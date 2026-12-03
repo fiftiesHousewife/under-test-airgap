@@ -18,12 +18,14 @@ public final class Rule {
 
     private final Pattern pattern;
     private final String replacement;
+    private final boolean lowers;
     private final int onError;
     private final String line;
 
     private Rule(final Pattern pattern, final int onError, final String line) {
         this.pattern = pattern;
         this.replacement = line.substring(line.indexOf(ARROW) + ARROW.length());
+        this.lowers = LOWER.matcher(replacement).find();
         this.onError = onError;
         this.line = line;
     }
@@ -38,9 +40,12 @@ public final class Rule {
         if (line.startsWith("#") || arrow <= 0) {
             return null;
         }
-        final Matcher on = ON_ERROR.matcher(line.substring(0, arrow));
-        final String expression = on.matches() ? on.group(2) : line.substring(0, arrow);
-        return new Rule(Pattern.compile(expression), on.matches() ? Integer.parseInt(on.group(1)) : 0, line);
+        final String expression = line.substring(0, arrow);
+        final Matcher on = ON_ERROR.matcher(expression);
+        if (on.matches()) {
+            return new Rule(Pattern.compile(on.group(2)), Integer.parseInt(on.group(1)), line);
+        }
+        return new Rule(Pattern.compile(expression), 0, line);
     }
 
     /** @return the rule as it was written */
@@ -70,7 +75,7 @@ public final class Rule {
         final Matcher match = pattern.matcher(sql);
         final StringBuffer out = new StringBuffer();
         while (match.find()) {
-            match.appendReplacement(out, lowered(match));
+            match.appendReplacement(out, lowers ? lowered(match) : replacement);
         }
         match.appendTail(out);
         return out.toString();

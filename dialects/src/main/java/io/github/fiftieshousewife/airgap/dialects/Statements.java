@@ -1,15 +1,15 @@
 package io.github.fiftieshousewife.airgap.dialects;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
  * What happens to each statement on one stand-in connection before H2 sees it: skipped, if a skip finds it or it can
  * change nothing in the database as it is; otherwise rewritten by the dialect's rules. Once H2 has run one that makes
  * or changes a table, each constraint H2 named itself is given the name the dialect's database would have given it,
- * where that database names constraints itself. After H2 rejects one, the rules for that
- * error rewrite it, to be tried once more.
+ * where that database names constraints itself. After H2 rejects one, the rules for that error rewrite it, to be
+ * tried once more.
  */
 @SuppressFBWarnings(value = {"EI_EXPOSE_REP2", "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"},
         justification = "A dialect's rules, read once and never changed; what the stand-in throws when asked about"
@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 public final class Statements {
 
     private final Dialect dialect;
+    private final List<Rule> always;
     private final Lookups database;
     private final ConstraintNaming naming;
     private Outcomes outcomes = Outcomes.NONE;
@@ -27,6 +28,7 @@ public final class Statements {
      */
     public Statements(final Dialect dialect, final Object connection) {
         this.dialect = dialect;
+        this.always = dialect.always();
         this.database = new Lookups(connection);
         this.naming = dialect.isNamingConstraints() ? new ConstraintNaming(database) : null;
     }
@@ -50,7 +52,7 @@ public final class Statements {
             return null;
         }
         String rewritten = sql;
-        for (final Rule rule : dialect.always()) {
+        for (final Rule rule : always) {
             rewritten = applied(rule, rewritten, "rewritten by ");
         }
         return rewritten;

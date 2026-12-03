@@ -90,7 +90,7 @@ final class StandInConnection {
 
     // The arguments with a method's SQL, its first argument, rewritten; SKIP if the SQL is skipped
     private Object[] rewritten(final Method method, final Object[] arguments) throws Exception {
-        final String sql = ListenedCall.takesSql(method.getName()) ? ListenedCall.sqlOf(arguments) : null;
+        final String sql = ListenedCall.sqlGiven(method, arguments);
         if (sql == null) {
             return arguments;
         }
@@ -128,5 +128,4 @@ final class StandInConnection {
         final String rewritten = sql == null ? null : statements.afterError(Errors.codeOf(rejected), sql);
         return rewritten == null ? null : Calls.with(arguments, rewritten);
     }
-
 }

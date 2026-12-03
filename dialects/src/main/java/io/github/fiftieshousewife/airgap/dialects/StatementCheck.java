@@ -21,10 +21,10 @@ import java.util.regex.Pattern;
  * making its own tables sends) is run, in the order given; every other is prepared and never run, so nothing is read
  * or written, and nothing an application can't send to a database (H2's linked tables, Java aliases) runs. Run in a
  * JVM of its own, with this module and H2 on its class path: every statement it is given ran first, under the agent, in
- * the start that sent it. As a program: the dialect, the project's rules folder
- * or {@code -}, the schema file or {@code -}, the file of statements (one a line: its id, a tab, its SQL), and the file
- * to write: H2's version on the first line, then one line a statement: its id, a tab, H2's error code (0 if it
- * compiled), a tab, H2's message on one line.
+ * the start that sent it. As a program: the dialect, the project's rules folder or {@code -}, the schema file or
+ * {@code -}, the file of statements (one a line: its id, a tab, its SQL), and the file to write: H2's version on the
+ * first line, then one line a statement: its id, a tab, H2's error code (0 if it compiled), a tab, H2's message on
+ * one line.
  */
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC",
     "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING", "PATH_TRAVERSAL_IN"},
@@ -34,6 +34,7 @@ public final class StatementCheck {
 
     private static final Pattern CHANGES_SCHEMA = Pattern.compile("(?i)^\\s*(?:CREATE\\s+(?:TABLE|(?:UNIQUE\\s+)?INDEX"
             + "|SEQUENCE|SCHEMA|VIEW)|ALTER\\s+TABLE|DROP\\s+(?:TABLE|INDEX|SEQUENCE|VIEW))\\b");
+    private static final Pattern SPACES = Pattern.compile("\\s+");
 
     private StatementCheck() {
     }
@@ -92,6 +93,6 @@ public final class StatementCheck {
     private static String oneLine(final String message) {
         final String text = message == null ? "" : message;
         final int quoted = text.indexOf("; SQL statement:");
-        return (quoted < 0 ? text : text.substring(0, quoted)).replaceAll("\\s+", " ").trim();
+        return SPACES.matcher(quoted < 0 ? text : text.substring(0, quoted)).replaceAll(" ").trim();
     }
 }

@@ -10,9 +10,10 @@ final class Strings {
     // part of it, and so is a backslash and what follows where backslashes escape
     static int stringEnd(final String sql, final int quote, final boolean backslashes) {
         final String closing = String.valueOf(sql.charAt(quote));
+        final String special = backslashes ? closing + "\\" : closing;
         int at = quote + 1;
         while (at < sql.length()) {
-            final int step = step(sql, at, backslashes ? closing + "\\" : closing);
+            final int step = step(sql, at, special);
             if (step == 0) {
                 return at + 1;
             }

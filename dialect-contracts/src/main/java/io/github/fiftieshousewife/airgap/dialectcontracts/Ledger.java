@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * What happened to a replayed corpus: each change and how it ran, and under it each statement the rules changed or
@@ -14,6 +15,7 @@ import java.util.Map;
 public final class Ledger implements Outcomes {
 
     private static final int HEAD_LENGTH = 100;
+    private static final Pattern SPACES = Pattern.compile("\\s+");
 
     private final Map<String, List<String>> outcomes = new LinkedHashMap<>();
     private String change = "(before any change)";
@@ -50,8 +52,8 @@ public final class Ledger implements Outcomes {
     }
 
     // The statement's start, on one line
-    static String head(final String sql) {
-        final String flat = sql.trim().replaceAll("\\s+", " ");
+    private static String head(final String sql) {
+        final String flat = SPACES.matcher(sql.trim()).replaceAll(" ");
         return flat.length() <= HEAD_LENGTH ? flat : flat.substring(0, HEAD_LENGTH) + "...";
     }
 }

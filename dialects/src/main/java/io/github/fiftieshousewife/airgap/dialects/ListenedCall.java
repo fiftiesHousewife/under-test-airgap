@@ -16,7 +16,7 @@ final class ListenedCall {
     }
 
     Object call(final Method method, final Object[] arguments, final Callable<Object> call) throws Exception {
-        final String sql = takesSql(method.getName()) ? sqlOf(arguments) : null;
+        final String sql = sqlGiven(method, arguments);
         if (sql == null) {
             return call.call();
         }
@@ -31,7 +31,12 @@ final class ListenedCall {
         }
     }
 
-    static boolean takesSql(final String name) {
+    // The SQL a method that takes SQL was given; null for any other method
+    static String sqlGiven(final Method method, final Object[] arguments) {
+        return takesSql(method.getName()) ? sqlOf(arguments) : null;
+    }
+
+    private static boolean takesSql(final String name) {
         return name.startsWith("execute") || name.startsWith("prepare") || "addBatch".equals(name)
                 || "nativeSQL".equals(name);
     }

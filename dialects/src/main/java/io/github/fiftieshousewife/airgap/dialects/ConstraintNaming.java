@@ -75,9 +75,10 @@ final class ConstraintNaming {
         database.rows(TAKEN, 1, schema, schema).forEach(row -> taken.add(row[0].toLowerCase(Locale.ROOT)));
         final String label = label(constraint[3]);
         final String columns = "PRIMARY KEY".equals(constraint[3]) ? "" : constraint[5].toLowerCase(Locale.ROOT);
-        String name = objectName(constraint[1].toLowerCase(Locale.ROOT), columns, label);
+        final String table = constraint[1].toLowerCase(Locale.ROOT);
+        String name = objectName(table, columns, label);
         for (int pass = 1; taken.contains(name); pass++) {
-            name = objectName(constraint[1].toLowerCase(Locale.ROOT), columns, label + pass);
+            name = objectName(table, columns, label + pass);
         }
         return name;
     }
@@ -90,7 +91,7 @@ final class ConstraintNaming {
     }
 
     // Postgres's makeObjectName: <table>_<columns>_<label>, the longer of the first two parts cut first to fit
-    static String objectName(final String table, final String columns, final String label) {
+    private static String objectName(final String table, final String columns, final String label) {
         int tableChars = table.length();
         int columnChars = columns.length();
         final int room = LONGEST - label.length() - 1 - (columns.isEmpty() ? 0 : 1);

@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // What the stand-in database itself says, and statements run on it past the rules: whether a table has rows, and the
-// rows a query of its catalog answers. Through the
-// stand-in's own connection, by reflection.
+// rows a query of its catalog answers. Through the stand-in's own connection, by reflection.
 final class Lookups {
 
     private final Object connection;

@@ -74,19 +74,20 @@ final class Tokenizer {
     }
 
     private int dollar() {
-        return rules.hasDollarQuotes() && matches(DOLLAR_TAG)
-                ? string(Strings.dollarQuotedEnd(sql, at, matched(DOLLAR_TAG))) : word();
+        final String tag = rules.hasDollarQuotes() ? matched(DOLLAR_TAG) : "";
+        return tag.isEmpty() ? word() : string(Strings.dollarQuotedEnd(sql, at, tag));
     }
 
     private int numberOrWord() {
-        return matches(NUMBER) ? add(Token.Type.NUMBER, at + matched(NUMBER).length(), null) : word();
+        final String number = matched(NUMBER);
+        return number.isEmpty() ? word() : add(Token.Type.NUMBER, at + number.length(), null);
     }
 
     private int word() {
-        if (!matches(NAME)) {
+        final String word = matched(NAME);
+        if (word.isEmpty()) {
             return symbol();
         }
-        final String word = matched(NAME);
         final int quote = quoteAfter(word, at + word.length());
         return quote < 0 ? add(Token.Type.WORD, at + word.length(), null)
                 : string(quote, rules.escapes(word) || rules.hasBackslashStrings());
@@ -130,10 +131,7 @@ final class Tokenizer {
         return end;
     }
 
-    private boolean matches(final Pattern pattern) {
-        return pattern.matcher(sql).region(at, sql.length()).lookingAt();
-    }
-
+    // What the pattern matches here, or "" if nothing: none of the patterns matches no text
     private String matched(final Pattern pattern) {
         final Matcher matcher = pattern.matcher(sql).region(at, sql.length());
         return matcher.lookingAt() ? matcher.group() : "";

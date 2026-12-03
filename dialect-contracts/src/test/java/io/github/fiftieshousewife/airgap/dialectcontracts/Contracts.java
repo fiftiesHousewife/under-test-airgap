@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.dialectcontracts;
 
 import java.io.File;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 
 // The corpora and approved files the build names, and where each run's files are written.
@@ -16,7 +15,7 @@ final class Contracts {
     }
 
     static Approved approved() {
-        return new Approved(Paths.get(System.getProperty("airgap.approved", "approved")),
+        return new Approved(Path.of(System.getProperty("airgap.approved", "approved")),
                 Path.of("build", "dialect-contracts"), Boolean.getBoolean("airgap.approve"));
     }
 }

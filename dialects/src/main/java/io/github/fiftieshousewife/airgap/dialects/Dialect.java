@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.Getter;
 
 /**
@@ -87,8 +88,7 @@ public final class Dialect {
 
     /** @return the rules applied to every statement */
     public List<Rule> always() {
-        final List<Rule> always = new ArrayList<>();
-        rules.stream().filter(rule -> rule.getOnError() == 0).forEach(always::add);
-        return Collections.unmodifiableList(always);
+        return Collections.unmodifiableList(rules.stream().filter(rule -> rule.getOnError() == 0)
+                .collect(Collectors.toList()));
     }
 }

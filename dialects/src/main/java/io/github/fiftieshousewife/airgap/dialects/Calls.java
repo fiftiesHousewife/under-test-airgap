@@ -35,8 +35,6 @@ public final class Calls {
         }
     }
 
-    // Calls the method of that name taking the arguments' types, where an Integer is an int; for JDBC's own methods
-    // that take strings and ints
     /**
      * Makes a statement whose results can be scrolled back, as a database whose driver reads every result whole
      * allows: {@code createStatement()} or {@code prepareStatement(sql)} with scroll-insensitive, read-only results.
@@ -49,13 +47,15 @@ public final class Calls {
      */
     public static Object scrollable(final Object connection, final String method, final Object[] arguments)
             throws Exception {
-        final Object[] scrolled = Arrays.copyOf(arguments == null ? new Object[0] : arguments,
-                (arguments == null ? 0 : arguments.length) + 2);
+        final Object[] given = arguments == null ? new Object[0] : arguments;
+        final Object[] scrolled = Arrays.copyOf(given, given.length + 2);
         scrolled[scrolled.length - 2] = SCROLL_INSENSITIVE;
         scrolled[scrolled.length - 1] = READ_ONLY;
         return call(connection, method, scrolled);
     }
 
+    // Calls the method of that name taking the arguments' types, where an Integer is an int; for JDBC's own methods
+    // that take strings and ints
     static Object call(final Object on, final String name, final Object... arguments) throws Exception {
         final Class<?>[] types = new Class<?>[arguments.length];
         for (int each = 0; each < arguments.length; each++) {

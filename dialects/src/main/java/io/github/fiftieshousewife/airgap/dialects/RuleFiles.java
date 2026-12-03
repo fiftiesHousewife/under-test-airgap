@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.regex.Pattern;
 import lombok.Getter;
@@ -23,6 +24,9 @@ final class RuleFiles {
 
     static final Pattern PLAIN = Pattern.compile("[a-z0-9-]+");
     private static final String RESOURCES = "/io/github/fiftieshousewife/airgap/dialects/";
+    private static final Pattern LINE_BREAK = Pattern.compile("\r?\n");
+    private static final Pattern LINE_COMMENT = Pattern.compile("\\s*--.*$");
+    private static final Pattern ENDING = Pattern.compile(";$");
 
     private final List<String> pack;
     private final List<Rule> rules = new ArrayList<>();
@@ -30,12 +34,7 @@ final class RuleFiles {
 
     private RuleFiles(final String pack, final String rewrites, final String skipped) {
         this.pack = statements(pack);
-        for (final String line : lines(rewrites)) {
-            final Rule rule = Rule.parse(line);
-            if (rule != null) {
-                rules.add(rule);
-            }
-        }
+        lines(rewrites).stream().map(Rule::parse).filter(Objects::nonNull).forEach(rules::add);
         lines(skipped).stream().filter(line -> !line.trim().isEmpty() && !line.startsWith("#"))
                 .forEach(line -> skips.add(Pattern.compile(line.trim(), Pattern.DOTALL)));
     }
@@ -79,7 +78,7 @@ final class RuleFiles {
     }
 
     private static List<String> lines(final String text) {
-        return text.isEmpty() ? Collections.<String>emptyList() : Arrays.asList(text.split("\r?\n"));
+        return text.isEmpty() ? Collections.<String>emptyList() : Arrays.asList(LINE_BREAK.split(text));
     }
 
     // A schema file's statements: each ends with ; at the end of a line, once its -- comment is taken off
@@ -87,10 +86,10 @@ final class RuleFiles {
         final List<String> statements = new ArrayList<>();
         final StringBuilder current = new StringBuilder();
         for (final String line : lines(file(file))) {
-            final String code = line.replaceFirst("\\s*--.*$", "");
+            final String code = LINE_COMMENT.matcher(line).replaceFirst("");
             current.append(code).append('\n');
             if (code.trim().endsWith(";")) {
-                statements.add(current.toString().trim().replaceFirst(";$", ""));
+                statements.add(ENDING.matcher(current.toString().trim()).replaceFirst(""));
                 current.setLength(0);
             }
         }
