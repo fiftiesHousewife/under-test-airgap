@@ -43,7 +43,7 @@ class DatabaseServersTest {
             + " \"approach\": \"local-postgres-server\", \"settings\": [\"spring.datasource.hikari.jdbcUrl\","
             + " \"fineract.tenant.host\", \"fineract.tenant.port\"], \"databases\": [\"fineract_default\"]}]}";
 
-    private static final ServerLibraries TEST_CLASS_PATH = (coordinates, leftOut) -> {
+    static final ServerLibraries TEST_CLASS_PATH = (coordinates, leftOut) -> {
         final Properties built = new Properties();
         try (InputStream in = PostgresLibraries.class.getResourceAsStream(PostgresLibraries.CHECKSUMS)) {
             built.load(in);

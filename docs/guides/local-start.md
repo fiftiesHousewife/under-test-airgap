@@ -128,7 +128,11 @@ Four approaches need nothing more than the system's addresses and settings:
   machine, with that password. The loop writes the user and password beside each address setting with a `.` in its
   name: `spring.datasource.url` gets `spring.datasource.username` and `spring.datasource.password`, and
   `ledger.tenant.host` gets `ledger.tenant.username` and `ledger.tenant.password`. Name others in `also`, which wins.
-  The build's log shows each password as `(hidden)`:
+  The build's log shows each password as `(hidden)`. Before each start its database is made fresh: what the last
+  start wrote is dropped, and the system's schema, kept in `testing/airgap-schemas/<system id>.sql` or inferred, is
+  made, its rows with it, so every start begins on the same data, as with H2. A schema statement Postgres refuses
+  stops the loop with Postgres's reason. So the same approved behaviours can be replayed on H2 and on a real Postgres,
+  and each that answers otherwise on one is an edge case to name:
 
 ```json
 {

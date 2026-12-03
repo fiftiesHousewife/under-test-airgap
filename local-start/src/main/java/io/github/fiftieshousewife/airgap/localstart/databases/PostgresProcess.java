@@ -21,8 +21,8 @@ import lombok.Getter;
 // One running PostgresServer, in its own JVM, in postgres-<system>/ in the loop's folder: started with the databases
 // to make, on the plugin's own code first and the fetched jars, each checked against the checksums the plugin was
 // built with; ready once it has written its port, user and password; stopped by closing its input. Data a killed run
-// left is removed first. Its output is kept in postgres-<system>.log. The first start on a machine unpacks Postgres,
-// so it is given minutes.
+// left is removed first. Before each start its database is made fresh, the schema given made. Its output is kept in
+// postgres-<system>.log. The first start on a machine unpacks Postgres, so it is given minutes.
 @SuppressFBWarnings(value = {"COMMAND_INJECTION", "PATH_TRAVERSAL_IN"},
         justification = "The build's own java and the loop's own jars and files")
 final class PostgresProcess implements Closeable {
@@ -41,8 +41,11 @@ final class PostgresProcess implements Closeable {
     @Getter
     private final String password;
 
-    private PostgresProcess(final Process process, final Properties server) {
+    private final FreshRequests requests;
+
+    private PostgresProcess(final Process process, final Properties server, final File folder) {
         this.process = process;
+        this.requests = new FreshRequests(process, new File(folder, PostgresServer.FRESH_FILE), TIME_LIMIT_MILLIS);
         this.port = Integer.parseInt(server.getProperty("port", "0").trim());
         this.user = server.getProperty("user");
         this.password = server.getProperty("password");
@@ -64,7 +67,8 @@ final class PostgresProcess implements Closeable {
         command.addAll(databases);
         final File log = new File(launch.getFolder(), "postgres-" + system + ".log");
         final Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start();
-        return new PostgresProcess(process, onceReady(process, new File(folder, PostgresServer.SERVER_FILE), log));
+        return new PostgresProcess(process, onceReady(process, new File(folder, PostgresServer.SERVER_FILE), log),
+                folder);
     }
 
     // The plugin's own code first, so no fetched jar can stand in for the server, then the fetched jars, checked
@@ -110,6 +114,11 @@ final class PostgresProcess implements Closeable {
                 Files.delete(each);
             }
         }
+    }
+
+    // Has the database made fresh, its user's objects dropped and the schema, if any, made
+    void fresh(final String database, final File schema) throws IOException, InterruptedException {
+        requests.ask(database, schema);
     }
 
     @Override

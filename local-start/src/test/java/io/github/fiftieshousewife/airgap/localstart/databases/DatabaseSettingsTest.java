@@ -35,7 +35,7 @@ class DatabaseSettingsTest {
             throws IOException {
         final DatabaseServers servers = new DatabaseServers(Collections.singletonMap("fineract-db",
                 new ServerAccess("jdbc:postgresql://localhost:15432/fineract_tenants", "airgap", "pw")),
-                Collections.<PostgresProcess>emptyList());
+                Collections.<ExternalSystem, PostgresProcess>emptyMap(), null);
         final Map<String, StandIn> written = new StandIns(LocalStartSettings.parse(SETTINGS.replace(
                 "\"databases\"", "\"also\": {\"fineract.tenant.username\": \"app\"}, \"databases\""),
                 folder.toFile()), StandInServers.none(), servers).firstPass();
@@ -60,8 +60,8 @@ class DatabaseSettingsTest {
                         .hasMessageContaining("system 'fineract-db' lists a host setting but no port setting"),
                 () -> assertThatThrownBy(() -> start(folder, portOnly)).isInstanceOf(IOException.class)
                         .hasMessageContaining("lists a port setting but no host setting"),
-                () -> DatabaseServers.checkPairs(LocalStartSettings.parse(SETTINGS, folder.toFile()).getSystems()),
-                () -> DatabaseServers.checkPairs(LocalStartSettings.parse(SETTINGS.replace("local-postgres-server",
+                () -> PostgresSystems.checkPairs(LocalStartSettings.parse(SETTINGS, folder.toFile()).getSystems()),
+                () -> PostgresSystems.checkPairs(LocalStartSettings.parse(SETTINGS.replace("local-postgres-server",
                         "in-process-server").replace(", \"fineract.tenant.port\"", ""), folder.toFile())
                         .getSystems()));
     }
@@ -76,10 +76,10 @@ class DatabaseSettingsTest {
         final ExternalSystem named = ExternalSystem.builder().id("orders").addresses(Collections.singletonList(
                 "jdbc:postgresql://db.example.invalid:5432/orders_live?ssl=true")).build();
         assertAll(
-                () -> assertThat(DatabaseServers.databaseOf(plain)).isEqualTo("orders"),
-                () -> assertThat(DatabaseServers.databaseOf(listed)).isEqualTo("ledger"),
-                () -> assertThat(DatabaseServers.databaseOf(named)).isEqualTo("orders_live"),
-                () -> assertThat(DatabaseServers.toMake("ledger", Arrays.asList("ledger", "postgres", "audit")))
+                () -> assertThat(PostgresSystems.databaseOf(plain)).isEqualTo("orders"),
+                () -> assertThat(PostgresSystems.databaseOf(listed)).isEqualTo("ledger"),
+                () -> assertThat(PostgresSystems.databaseOf(named)).isEqualTo("orders_live"),
+                () -> assertThat(PostgresSystems.toMake("ledger", Arrays.asList("ledger", "postgres", "audit")))
                         .containsExactly("ledger", "audit"));
     }
 }

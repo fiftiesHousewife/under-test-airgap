@@ -11,7 +11,8 @@ import org.junit.jupiter.api.io.TempDir;
 // Each example old service, run end to end under the agent, reaches exactly what its approved report summary says:
 // the systems, how each call ended, and which tests and lines of the service made them. Petclinic, kept with no schema,
 // is started by the local-start loop, which infers the schema its approved copy says, replaying the behaviours it
-// keeps, each answered as approved.
+// keeps, each answered as approved; then on a real Postgres, made with that schema, where each behaviour answered
+// otherwise than on H2 is an edge case, approved as such.
 class ExamplesTest {
 
     @TempDir
@@ -39,9 +40,18 @@ class ExamplesTest {
     void petclinicsSchemaIsInferredAsApprovedAndItAnswersItsApprovedBehaviours() throws IOException {
         final Path build = ExampleRuns.copy("petclinic", folder);
         final String made = ExampleRuns.localStart(build, "petclinic-db");
-        final String replayed = ExampleRuns.replayed(build, "petclinic");
+        final String replayed = ExampleRuns.replayed(build);
+        ExampleRuns.approveBehaviours(build, "petclinic");
         assertAll(
                 () -> assertThat(made).isEqualTo(ExampleRuns.approvedIn("petclinic", "petclinic-db.sql", made)),
                 () -> assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]"));
+    }
+
+    @Test
+    void petclinicOnARealPostgresAnswersItsBehavioursAsApproved() throws IOException {
+        final Path build = ExampleRuns.overlaid(ExampleRuns.copy("petclinic", folder), "petclinic", "on-postgres");
+        ExampleRuns.loop(build);
+        final String replayed = ExampleRuns.replayed(build);
+        assertThat(replayed).isEqualTo(ExampleRuns.approvedIn("petclinic", "on-postgres-replay.json", replayed));
     }
 }

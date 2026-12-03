@@ -96,14 +96,16 @@ public final class LoopRun {
         try (StandInServers servers = StandInServers.start(settings, root,
                 Exchanges.into(new File(folder, Exchanges.FILE), Clock.systemUTC()));
                 DatabaseServers databases = DatabaseServers.start(settings, ServerLaunch.builder()
-                        .java(command.get(0)).libraries(libraries).folder(folder).build())) {
+                        .java(command.get(0)).libraries(libraries).folder(folder)
+                        .schemas(new SchemaFiles(root, folder)).build())) {
             return LocalStart.builder().standIns(new StandIns(settings, servers, databases))
                     .maxStarts(settings.getMaxStarts())
                     .report(report).profile(new File(folder, "application-local.properties"))
                     .rounds(Arrays.asList(schemaRound, AnswerRound.builder().servers(servers)
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
-                    .localPorts(localPorts(servers, databases)).starter(starter).build().run();
+                    .localPorts(localPorts(servers, databases))
+                    .starter(starter.toBuilder().before(databases::fresh).build()).build().run();
         }
     }
 

@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.gradle.testkit.runner.GradleRunner;
 
@@ -52,22 +53,47 @@ final class ExampleRuns {
     // Runs the local-start loop, and reads the schema it inferred for the system, without the comments on its
     // evidence, which name lines of code and counts a reviewer reads but the approval needn't pin
     static String localStart(final Path build, final String system) throws IOException {
-        run(build, "airgapLocalStart");
+        loop(build);
         final Path schema = build.resolve("build/airgap/local-start/schemas/" + system + ".sql");
         return new String(Files.readAllBytes(schema), StandardCharsets.UTF_8).replaceAll("(?m)\\s*--.*$", "")
                 .replaceAll("(?m)^\\s*\\n", "");
     }
 
     // The last line of the loop's explore log: its last start's summary, or how its replay of the approved behaviours
-    // went. If this run approves, what the start answered is approved first, as the example's kept behaviours.
-    static String replayed(final Path build, final String example) throws IOException {
-        final Path folder = build.resolve("build/airgap/local-start");
-        if (Boolean.getBoolean("airgap.examples.approve")) {
-            Files.copy(folder.resolve("behaviours.json"), Paths.get(System.getProperty("airgap.examples"), example,
-                    "testing", "airgap-behaviours.json"), StandardCopyOption.REPLACE_EXISTING);
-        }
-        final List<String> log = Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8);
+    // went
+    static String replayed(final Path build) throws IOException {
+        final List<String> log = Files.readAllLines(build.resolve("build/airgap/local-start/explore.jsonl"),
+                StandardCharsets.UTF_8);
         return log.get(log.size() - 1);
+    }
+
+    // If this run approves, what the loop's last start answered becomes the example's kept behaviours
+    static void approveBehaviours(final Path build, final String example) throws IOException {
+        if (Boolean.getBoolean("airgap.examples.approve")) {
+            Files.copy(build.resolve("build/airgap/local-start/behaviours.json"), Paths.get(
+                    System.getProperty("airgap.examples"), example, "testing", "airgap-behaviours.json"),
+                    StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    // The example's files for another run, such as on a real database, over the copy, with its approved schema kept
+    static Path overlaid(final Path build, final String example, final String variant) throws IOException {
+        final Path examples = Paths.get(System.getProperty("airgap.examples"), example);
+        copy(example + "/" + variant, build);
+        final Path kept = build.resolve("testing/airgap-schemas");
+        Files.createDirectories(kept);
+        try (Stream<Path> files = Files.list(examples.resolve("approved"))) {
+            final List<Path> schemas = files.filter(each -> each.toString().endsWith(".sql"))
+                    .collect(Collectors.toList());
+            for (final Path schema : schemas) {
+                Files.copy(schema, kept.resolve(examples.resolve("approved").relativize(schema).toString()));
+            }
+        }
+        return build;
+    }
+
+    static void loop(final Path build) throws IOException {
+        run(build, "airgapLocalStart");
     }
 
     private static void run(final Path build, final String task) throws IOException {

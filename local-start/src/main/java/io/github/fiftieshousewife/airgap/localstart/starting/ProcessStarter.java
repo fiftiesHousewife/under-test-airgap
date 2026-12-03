@@ -17,12 +17,12 @@ import java.util.regex.Pattern;
 import lombok.Builder;
 
 /**
- * Starts the application as a program: waits for the log line that says it is ready, or for it to end, or for the time
- * limit; once ready, runs the project's exercise, if it has one (see {@link Exercise}), then waits a while longer for
- * work that starts later (scheduled jobs, clients that connect on first use); then stops it. Its whole output goes to
- * the log file given, if one is.
+ * Starts the application as a program, after what must come first, if anything (a database made fresh): waits for
+ * the log line that says it is ready, or for it to end, or for the time limit; once ready, runs the project's
+ * exercise, if it has one (see {@link Exercise}), then waits a while longer for work that starts later (scheduled
+ * jobs, clients that connect on first use); then stops it. Its whole output goes to the log file given, if one is.
  */
-@Builder
+@Builder(toBuilder = true)
 public final class ProcessStarter implements Starter {
 
     private static final int STOP_SECONDS = 20;
@@ -35,12 +35,16 @@ public final class ProcessStarter implements Starter {
     private final int settleSeconds;
     private final File log;
     private final Exerciser exercise;
+    private final Exerciser before;
 
     // Stopped by Ctrl-C, a cancelled build or an error, the start is stopped too, never left running.
     @Override
     @SuppressFBWarnings(value = "COMMAND_INJECTION",
             justification = "The build's own start task's command, which the build would run itself")
     public StartResult start() throws IOException, InterruptedException {
+        if (before != null) {
+            before.run();
+        }
         final ProcessBuilder builder = new ProcessBuilder(command).directory(directory).redirectErrorStream(true);
         builder.environment().putAll(environment == null ? Collections.<String, String>emptyMap() : environment);
         final Process process = builder.start();

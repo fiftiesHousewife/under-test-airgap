@@ -11,3 +11,5 @@ Changed for the example:
   application needs, with this repo's plugin.
 * `testing/airgap-local-start.json` is the loop's settings, and `testing/airgap-behaviours.json` the behaviours its
   explorer found, approved, which each start replays.
+* `on-postgres/` holds the settings for a run on a real Postgres, made with the approved schema, which replays the
+  same behaviours.
