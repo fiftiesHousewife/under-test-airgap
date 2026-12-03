@@ -37,7 +37,7 @@ public final class ProcessStarter implements Starter {
     private final int timeLimitSeconds;
     private final int settleSeconds;
     private final File log;
-    private final Exercise exercise;
+    private final Exerciser exercise;
 
     // Stopped by Ctrl-C, a cancelled build or an error, the start is stopped too, never left running.
     @Override

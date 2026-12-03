@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-explore.schema.json",
+  "title": "Each request the local-start loop's explorer sent, and what it found (explore.jsonl)",
+  "description": "Written by the local-start loop in its folder when its settings say how to explore, one JSON object a line: each request after a start was ready, in the order sent, then a summary. A field's value is never written, since a login's may be among them. Words follow GLOSSARY.md.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["method", "path", "fields", "status", "ended_at", "new_statements"],
+      "additionalProperties": false,
+      "properties": {
+        "method": {"enum": ["GET", "POST"]},
+        "path": {"type": "string", "description": "The address's path, without its query."},
+        "fields": {"type": "array", "items": {"type": "string"}, "description": "The names of the fields given, in the query or the form."},
+        "status": {"type": "integer", "description": "The HTTP status, after any redirects; 0 if it wasn't answered, or the address was off the application's host and port."},
+        "ended_at": {"type": "string", "description": "The path it ended at, after any redirects."},
+        "new_statements": {"type": "integer", "minimum": 0, "description": "How many statements the application sent for the first time, by the agent's record of its SQL."}
+      }
+    },
+    {
+      "type": "object",
+      "required": ["summary"],
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "object",
+          "required": ["routes", "tried", "answered", "statements", "never_answered"],
+          "additionalProperties": false,
+          "properties": {
+            "routes": {"type": "integer", "description": "The routes found: a method and a path."},
+            "tried": {"type": "integer", "description": "The routes sent at least once."},
+            "answered": {"type": "integer", "description": "The routes answered with a 2xx at least once."},
+            "statements": {"type": "integer", "description": "The distinct statements the agent recorded the application sending, by the end."},
+            "never_answered": {"type": "array", "items": {"type": "string"}, "description": "Each route never answered with a 2xx, as its method and path: a page behind a check the explorer didn't pass, or one that failed."}
+          }
+        }
+      }
+    }
+  ]
+}

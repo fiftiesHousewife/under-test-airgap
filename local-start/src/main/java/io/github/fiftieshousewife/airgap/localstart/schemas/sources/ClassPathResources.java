@@ -43,7 +43,7 @@ public final class ClassPathResources {
                 fromFolder(place.toPath(), wanted, found);
             } else if (place.isFile()) {
                 try (ZipInputStream archive = new ZipInputStream(new FileInputStream(place))) {
-                    fromArchive(archive, wanted, found, true);
+                    fromArchive(archive, wanted, found);
                 }
             }
         }
@@ -62,14 +62,24 @@ public final class ClassPathResources {
         }
     }
 
-    // An archive's wanted entries, and, in an outer archive, those of each jar inside it
+    // An archive's wanted entries, and those of each jar inside it
     private static void fromArchive(final ZipInputStream archive, final Predicate<String> wanted,
-            final List<Resource> found, final boolean outer) throws IOException {
+            final List<Resource> found) throws IOException {
         for (ZipEntry entry = archive.getNextEntry(); entry != null; entry = archive.getNextEntry()) {
-            if (outer && entry.getName().endsWith(".jar")) {
-                fromArchive(new ZipInputStream(archive), wanted, found, false);
+            if (entry.getName().endsWith(".jar")) {
+                fromInner(new ZipInputStream(archive), wanted, found);
             } else if (wanted.test(entry.getName())) {
                 read(archive, entry.getName(), found);
+            }
+        }
+    }
+
+    // A jar inside an archive's wanted entries; a jar inside that isn't opened
+    private static void fromInner(final ZipInputStream jar, final Predicate<String> wanted, final List<Resource> found)
+            throws IOException {
+        for (ZipEntry entry = jar.getNextEntry(); entry != null; entry = jar.getNextEntry()) {
+            if (wanted.test(entry.getName())) {
+                read(jar, entry.getName(), found);
             }
         }
     }

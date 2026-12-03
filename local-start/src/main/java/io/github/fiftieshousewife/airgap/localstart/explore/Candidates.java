@@ -1,0 +1,81 @@
+package io.github.fiftieshousewife.airgap.localstart.explore;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+// The values the explorer gives a field, best first: the settings' value for its name, the page's own, values the
+// application has answered with under a name like it (an id a list returned, for a field ending in id), then the
+// edges: the made-up rows' text and number, empty, a date, zero, a negative and a long text. Tries go in rounds: every
+// field at its best, then each field changed alone, in turn, so a new statement can be put down to the field that
+// caused it.
+final class Candidates {
+
+    private static final List<String> EDGES = Arrays.asList("airgap", "1", "", "2000-01-01", "0", "-1",
+            String.join("", java.util.Collections.nCopies(300, "x")));
+    private static final Pattern ANSWERED = Pattern.compile(
+            "\"(\\w+)\"\\s*:\\s*(?:\"([^\"\\\\]{1,64})\"|(-?\\d{1,18})\\b)");
+    private static final int MOST_SEEN = 5;
+
+    private final Map<String, String> known;
+    private final Map<String, Set<String>> seen = new HashMap<>();
+
+    Candidates(final Map<String, String> known) {
+        this.known = known;
+    }
+
+    // Keeps the values a JSON answer gives under each name, a few of each
+    void harvest(final String body) {
+        final Matcher value = ANSWERED.matcher(body);
+        while (value.find()) {
+            final Set<String> values = seen.computeIfAbsent(value.group(1).toLowerCase(Locale.ROOT),
+                    name -> new LinkedHashSet<>());
+            if (values.size() < MOST_SEEN) {
+                values.add(value.group(2) != null ? value.group(2) : value.group(3));
+            }
+        }
+    }
+
+    Map<String, String> forTry(final Route route) {
+        final Map<String, String> values = new LinkedHashMap<>();
+        final List<String> names = new ArrayList<>(route.getFields().keySet());
+        // Each round of tries starts with every field at its best, so a try that failed for a passing reason is tried
+        // again; then each field in turn gets the next of its candidates, the others their best
+        final int round = route.getTries() / (names.size() + 1);
+        final int changed = route.getTries() % (names.size() + 1) - 1;
+        for (int at = 0; at < names.size(); at++) {
+            final List<String> each = of(names.get(at), route.getFields().get(names.get(at)));
+            values.put(names.get(at), each.get(at == changed ? 1 + round % (each.size() - 1) : 0));
+        }
+        return values;
+    }
+
+    private List<String> of(final String field, final String given) {
+        final Set<String> values = new LinkedHashSet<>();
+        if (known.containsKey(field)) {
+            values.add(known.get(field));
+        }
+        if (!given.isEmpty()) {
+            values.add(given);
+        }
+        alike(field).forEach(name -> values.addAll(seen.getOrDefault(name, new LinkedHashSet<>())));
+        values.addAll(EDGES);
+        return new ArrayList<>(values);
+    }
+
+    // Names a field's value may have been answered under: its own, its last part (staff.id: id), and id for one
+    // ending in it (decidedzoneId)
+    private static List<String> alike(final String field) {
+        final String name = field.toLowerCase(Locale.ROOT);
+        final String last = name.substring(name.lastIndexOf('.') + 1);
+        return last.endsWith("id") ? Arrays.asList(name, last, "id") : Arrays.asList(name, last);
+    }
+}

@@ -89,6 +89,22 @@ Four approaches need nothing more than the system's addresses and settings:
   Much of an application's SQL is sent only when it is used, not when it starts. Give the loop a program to run once
   each start is ready, such as a script that calls your pages, in `exercise`:
   `"exercise": ["sh", "testing/call-pages.sh"]`. Its output is in `exercise.log` in the loop's folder.
+
+  Or let the loop explore the application itself, in place of a script, with `explore`: from the pages you name, it
+  reads every form, link and address in a page's scripts, and tries each with values chosen to differ: yours, by the
+  field's name, first (a login's user and password, for a user your kept rows hold), then the page's own, values the
+  application answered with (an id a list returned), then edge cases such as empty, zero, negative and long. A route that
+  has just made the application send a statement it hadn't sent before is tried again first, and it stops after a run of
+  requests that find nothing new. It sends nothing off the application's host and port, and never requests an address
+  holding a word to avoid: always `logout`, `exit` and a login's picture check (`captcha`, `validatecode` and the like),
+  which it never fetches, and any you add, such as one that changes its own password. Each request is in
+  `explore.jsonl` in the loop's folder ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
+  it gave, never their values, and a last line naming the routes never answered:
+
+  ```json
+  "explore": {"base": "http://localhost:8080", "start": ["/login.jsp"],
+              "values": {"username": "admin", "password": "the kept user's"}, "avoid": ["editpassword"]}
+  ```
 - **`local-postgres-server`, for a Postgres database that H2 can't stand in for:** a real Postgres, which the loop
   starts on your machine for its starts and stops after, from Zonky's embedded Postgres
   (`io.zonky.test:embedded-postgres`). Your build fetches it, with the Postgres binaries for your machine, through its

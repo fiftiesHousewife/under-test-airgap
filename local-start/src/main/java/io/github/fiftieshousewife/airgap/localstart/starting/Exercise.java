@@ -14,7 +14,7 @@ import lombok.Builder;
  * the build's root, its output to a log; stopped at the time limit.
  */
 @Builder
-public final class Exercise {
+public final class Exercise implements Exerciser {
 
     private final List<String> command;
     private final File directory;
@@ -22,7 +22,8 @@ public final class Exercise {
     private final File log;
 
     @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "The project's own command, from its settings")
-    void run() throws IOException, InterruptedException {
+    @Override
+    public void run() throws IOException, InterruptedException {
         Files.createDirectories(log.getAbsoluteFile().getParentFile().toPath());
         final Process process = new ProcessBuilder(command).directory(directory).redirectErrorStream(true)
                 .redirectOutput(log).start();

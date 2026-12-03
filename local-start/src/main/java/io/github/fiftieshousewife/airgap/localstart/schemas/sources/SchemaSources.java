@@ -29,8 +29,11 @@ public final class SchemaSources {
      * @return whether it may say how the schema is made: a settings file, a changelog or a migration
      */
     public static boolean wants(final String name) {
-        return name.endsWith(".properties") || name.endsWith(".yml") || name.endsWith(".yaml")
-                || name.endsWith(".xml") || name.contains(CHANGELOGS) || name.contains(MIGRATIONS);
+        return isSettings(name) || name.contains(CHANGELOGS) || name.contains(MIGRATIONS);
+    }
+
+    private static boolean isSettings(final String name) {
+        return name.endsWith(".properties") || name.endsWith(".yml") || name.endsWith(".yaml") || name.endsWith(".xml");
     }
 
     /**

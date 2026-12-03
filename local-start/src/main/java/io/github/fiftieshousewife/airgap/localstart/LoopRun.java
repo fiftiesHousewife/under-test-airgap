@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.databases.H2Jars;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLaunch;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
+import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckCommand;
@@ -23,6 +24,7 @@ import io.github.fiftieshousewife.airgap.localstart.servers.GeneratorCommand;
 import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exercise;
+import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
 import java.io.File;
 import java.io.IOException;
@@ -106,12 +108,23 @@ public final class LoopRun {
         return new LocalPorts(opened, settings.getLocalPorts());
     }
 
-    private ProcessStarter starter(final List<String> start) {
+    private ProcessStarter starter(final List<String> start) throws IOException {
         return ProcessStarter.builder().command(start).directory(directory).environment(environment)
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
                 .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
-                .exercise(settings.getExercise().isEmpty() ? null : Exercise.builder().command(settings.getExercise())
-                        .directory(root).timeLimitSeconds(settings.getTimeLimitSeconds())
-                        .log(new File(folder, "exercise.log")).build()).build();
+                .exercise(exerciser(start)).build();
+    }
+
+    // The explorer, with the application's own pages, if the settings say how to explore; else the project's own
+    // exercise, if it has one
+    private Exerciser exerciser(final List<String> start) throws IOException {
+        if (settings.getExplore() != null) {
+            return Explorer.builder().settings(settings.getExplore()).record(SchemaRound.recordOf(report))
+                    .log(new File(folder, "explore.jsonl")).pages(ClassPathResources.of(Places.of(start, root),
+                            name -> name.endsWith(".jsp") || name.endsWith(".html"))).build();
+        }
+        return settings.getExercise().isEmpty() ? null : Exercise.builder().command(settings.getExercise())
+                .directory(root).timeLimitSeconds(settings.getTimeLimitSeconds())
+                .log(new File(folder, "exercise.log")).build();
     }
 }

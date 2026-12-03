@@ -57,6 +57,20 @@
       "items": {"type": "string", "minLength": 1},
       "description": "A program to run, in the build's root, once a start is ready, such as [\"sh\", \"testing/call-pages.sh\"]: something that uses the application, so it sends what it sends only when used, such as most of its SQL. Its output is in exercise.log in the loop's folder; it is stopped at the time limit."
     },
+    "explore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base"],
+      "description": "Explore the application once each start is ready, in place of exercise: from the start pages, every form, link and address in a page's scripts is tried with values chosen to differ, and a route that makes the application send a statement it hadn't sent before is tried again first, so it sends the SQL it sends only when used. Nothing is sent off the application's host and port. Each request is logged in explore.jsonl in the loop's folder (schema/airgap-explore.schema.json), with the names of the fields it gave, never their values.",
+      "properties": {
+        "base": {"type": "string", "pattern": "^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?(/.*)?$", "description": "The application's address, on this machine: http://localhost:<port>."},
+        "start": {"type": "array", "items": {"type": "string", "minLength": 1}, "default": ["/"], "description": "The pages to start from, relative to base, such as [\"/login.jsp\"]."},
+        "values": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The value to give a field, by its name, tried first: a login's user name and password, for a user the stand-in's kept rows hold."},
+        "avoid": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Words, lower-case, of addresses never to request, besides logout, exit and a login's picture check (captcha, kaptcha, validatecode, verifycode), which are never requested: changing the explorer's own password, pages that reach a system that isn't stood in for."},
+        "requests": {"type": "integer", "minimum": 1, "default": 400, "description": "The most requests to send after each start."},
+        "patience": {"type": "integer", "minimum": 1, "default": 80, "description": "How many requests in a row may make the application send nothing new before exploring stops."}
+      }
+    },
     "local_ports": {
       "type": "array",
       "items": {"type": "integer", "minimum": 1, "maximum": 65535},
