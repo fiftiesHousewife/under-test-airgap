@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Writes an inferred schema as DDL for a person to review and the stand-in to run: a CREATE TABLE for each table,
@@ -24,12 +25,16 @@ public final class SchemaDdl {
         final StringBuilder ddl = new StringBuilder("-- airgap-schema: dialect=" + dialect + "\n")
                 .append("-- Inferred by the airgap agent from the SQL the application was recorded sending. Review")
                 .append(" each line marked airgap:\n-- ").append(summary(schema)).append('\n');
-        schema.getTables().stream().map(InferredTable::getName).filter(name -> name.contains("."))
-                .map(name -> name.substring(0, name.lastIndexOf('.'))).distinct()
-                .forEach(name -> ddl.append("CREATE SCHEMA IF NOT EXISTS ").append(name).append(";\n"));
+        schemasOf(schema).forEach(name -> ddl.append("CREATE SCHEMA IF NOT EXISTS ").append(name).append(";\n"));
         schema.getTables().forEach(table -> table(ddl, table, dialect));
         schema.getNotes().forEach(note -> ddl.append("-- ").append(note).append('\n'));
         return ddl.toString();
+    }
+
+    // The schemas the tables are in, other than the default one, each once
+    static List<String> schemasOf(final InferredSchema schema) {
+        return schema.getTables().stream().map(InferredTable::getName).filter(name -> name.contains("."))
+                .map(name -> name.substring(0, name.lastIndexOf('.'))).distinct().collect(Collectors.toList());
     }
 
     static String summary(final InferredSchema schema) {

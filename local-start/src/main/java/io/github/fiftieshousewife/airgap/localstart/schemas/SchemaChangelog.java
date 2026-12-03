@@ -29,9 +29,7 @@ public final class SchemaChangelog {
                 .append(" sending. Review each line marked airgap: before committing it\n-- ")
                 .append(SchemaDdl.summary(schema)).append('\n');
         schema.getNotes().forEach(note -> log.append("-- ").append(note).append('\n'));
-        schema.getTables().stream().map(InferredTable::getName).filter(name -> name.contains("."))
-                .map(name -> name.substring(0, name.lastIndexOf('.'))).distinct()
-                .forEach(name -> log.append('\n').append(AUTHOR).append("schema-").append(name)
+        SchemaDdl.schemasOf(schema).forEach(name -> log.append('\n').append(AUTHOR).append("schema-").append(name)
                         .append("\nCREATE SCHEMA IF NOT EXISTS ").append(name).append(";\n-- rollback DROP SCHEMA ")
                         .append(name).append(";\n"));
         schema.getTables().forEach(table -> {
