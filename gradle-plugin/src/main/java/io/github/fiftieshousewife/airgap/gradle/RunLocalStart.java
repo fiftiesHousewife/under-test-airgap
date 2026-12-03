@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.gradle;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -39,14 +40,15 @@ final class RunLocalStart implements Action<Task> {
     private Outcome loop() throws IOException, InterruptedException {
         final LocalStartSettings settings = LocalStartTask.settings(project);
         final JavaExec start = LocalStartTask.startTask(project, settings);
-        final File folder = project.getLayout().getBuildDirectory().dir("airgap/local-start").get().getAsFile();
+        final File report = ReportFiles.reportOf(project.getLayout().getBuildDirectory().get().getAsFile(),
+                ReportFiles.LOCAL_START);
+        final File folder = report.getParentFile();
         final Map<String, String> environment = new LinkedHashMap<>();
         start.getEnvironment().forEach((name, value) -> environment.put(name, String.valueOf(value)));
         return LoopRun.builder().settings(settings).root(project.getRootDir()).folder(folder)
                 .command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
                 .directory(start.getWorkingDir()).environment(environment).libraries(new GradleLibraries(project))
-                .report(AnnounceReports.reportOf(project, start.getName()).get().getAsFile())
-                .build().run();
+                .report(report).build().run();
     }
 
     private static void report(final Task task, final Outcome outcome) {

@@ -31,4 +31,14 @@ class CandidatesTest {
                 () -> assertThat(tries.get(1)).containsOnlyKeys("name").doesNotContainEntry("name", "given"),
                 () -> assertThat(tries.get(2)).containsEntry("name", "given").containsEntry("staff.id", "1"));
     }
+
+    @Test
+    void givesAFieldTheValueItsNameSuggestsFirst() throws MalformedURLException {
+        final Route form = new Route("POST", URI.create("http://localhost:8080/owners/new").toURL());
+        form.addField("telephone", "");
+        form.addField("email", "");
+        form.addField("lastName", "");
+        assertThat(new Candidates(Collections.emptyMap()).forTry(form)).containsEntry("telephone", "0123456789")
+                .containsEntry("email", "airgap@example.invalid").containsEntry("lastName", "airgap");
+    }
 }

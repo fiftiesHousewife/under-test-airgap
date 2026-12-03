@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.mavenplugin;
 
-import io.github.fiftieshousewife.airgap.localstart.LoopRun;
+import io.github.fiftieshousewife.airgap.localstart.ProfileFile;
 import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;
@@ -31,7 +31,7 @@ final class MavenStartCommand {
         command.add(String.join(File.pathSeparator, classPath));
         command.add(mainClass);
         command.addAll(arguments);
-        command.add(LoopRun.profileArgument(profileFolder));
+        command.add(ProfileFile.argument(profileFolder));
         return command;
     }
 }

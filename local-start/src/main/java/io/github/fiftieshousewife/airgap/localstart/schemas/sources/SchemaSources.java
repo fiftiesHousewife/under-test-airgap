@@ -39,13 +39,13 @@ public final class SchemaSources {
 
     /**
      * @param resources the files read
+     * @param profiles the start's Spring profiles, so a profile's settings count only when it is active
      * @return each way the application makes its schema, with the file that says so; empty if it makes none
      */
-    public static Set<String> of(final List<Resource> resources) {
+    public static Set<String> of(final List<Resource> resources, final Profiles profiles) {
         final Set<String> found = new LinkedHashSet<>();
-        for (final Resource resource : resources) {
-            found.addAll(inFile(resource));
-        }
+        resources.stream().filter(resource -> profiles.counts(resource.getName()))
+                .forEach(resource -> found.addAll(inFile(resource)));
         return found;
     }
 

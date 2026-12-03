@@ -16,8 +16,8 @@ import java.util.regex.Pattern;
 
 // The routes a page names: each form, with its method and fields (inputs, selects and text areas, by name, with the
 // values the page gives them); and each link, script or address in its scripts' strings that names a page or an action
-// (a .action, .do, .jsp, .html or .json address, as an old application's scripts name the requests they send), with
-// the fields of its query. A JSP's ${...} before an address is dropped. Stylesheets, scripts and images are passed
+// (a .action, .do, .jsp, .html or .json address, as an old application's scripts name the requests they send), with the
+// fields of its query, as a template writes it made plain (see Templates). Stylesheets, scripts and images are passed
 // over. A field a script names, as a data grid names its columns ({@code field: 'arrivecity'}), is one the script
 // sends: a form's own if named inside it, else an optional one of each address the page's scripts name.
 @SuppressFBWarnings(value = "REDOS", justification = "Run only on the pages of the application on this machine,"
@@ -32,7 +32,6 @@ final class PageReader {
             "[\"']((?:\\$\\{[^}]*}\\s*)?/?[\\w./-]+\\.(?:action|do|jsp|json|html?)(?:\\?[^\"'\\s]*)?)[\"']");
     private static final Pattern STATIC = Pattern.compile("\\.(?:css|js|png|gif|jpe?g|ico|svg|woff2?|ttf)$", FLAGS);
     private static final Pattern SCRIPT_FIELD = Pattern.compile("\\bfield\\s*:\\s*[\"']([\\w.]+)[\"']");
-    private static final Pattern EXPRESSION = Pattern.compile("^\\$\\{[^}]*}\\s*");
     private static final Map<String, Pattern> ATTRIBUTES = new ConcurrentHashMap<>();
     private static final List<String> BUTTONS = Arrays.asList("submit", "button", "image", "reset", "file");
 
@@ -105,8 +104,12 @@ final class PageReader {
 
     // The route an address names, from the page it is on, its query's fields added; null if it isn't one
     private static Route route(final URL page, final String address, final String method) {
+        final String plain = Templates.plain(address);
+        if (plain == null) {
+            return null;
+        }
         try {
-            final URL url = new URL(page, EXPRESSION.matcher(address.trim()).replaceFirst(""));
+            final URL url = new URL(page, plain);
             final Route route = new Route("POST".equals(method) ? method : "GET",
                     new URL(url.getProtocol(), url.getHost(), url.getPort(), url.getPath()));
             query(url.getQuery(), route);

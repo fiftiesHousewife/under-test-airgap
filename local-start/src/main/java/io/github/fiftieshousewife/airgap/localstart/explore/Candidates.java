@@ -13,11 +13,12 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// The values the explorer gives a field, best first: the settings' value for its name, the page's own, values the
-// application has answered with under a name like it (an id a list returned, for a field ending in id), then the
-// edges: the made-up rows' text and number, empty, a date, zero, a negative and a long text. Tries go in rounds: every
-// field at its best, then each field changed alone, in turn, so a new statement can be put down to the field that
-// caused it. An optional field is sent only in its own turn.
+// The values the explorer gives a field, best first: the settings' value for its name, the page's own, a value its name
+// suggests a form takes (a telephone's ten digits, an email address, a postcode, a date), values the application has
+// answered with under a name like it (an id a list returned, for a field ending in id), then the edges: the made-up
+// rows' text and number, empty, a date, zero, a negative and a long text. Tries go in rounds: every field at its best,
+// then each field changed alone, in turn, so a new statement can be put down to the field that caused it. An optional
+// field is sent only in its own turn.
 final class Candidates {
 
     private static final List<String> EDGES = Arrays.asList("airgap", "1", "", "2000-01-01", "0", "-1",
@@ -25,6 +26,9 @@ final class Candidates {
     private static final Pattern ANSWERED = Pattern.compile(
             "\"(\\w+)\"\\s*:\\s*(?:\"([^\"\\\\]{1,64})\"|(-?\\d{1,18})\\b)");
     private static final int MOST_SEEN = 5;
+    private static final String[][] HINTS = {{"phone", "0123456789"}, {"tel", "0123456789"},
+        {"mail", "airgap@example.invalid"}, {"zip", "12345"}, {"post", "12345"}, {"date", "2000-01-01"},
+        {"birth", "2000-01-01"}};
 
     private final Map<String, String> known;
     private final Map<String, Set<String>> seen = new HashMap<>();
@@ -74,9 +78,22 @@ final class Candidates {
         if (!given.isEmpty()) {
             values.add(given);
         }
+        values.addAll(hinted(field));
         alike(field).forEach(name -> values.addAll(seen.getOrDefault(name, new LinkedHashSet<>())));
         values.addAll(EDGES);
         return new ArrayList<>(values);
+    }
+
+    // A value a field's name suggests a form will take: a telephone's ten digits, an email address, a postcode, a date
+    private static List<String> hinted(final String field) {
+        final String name = field.toLowerCase(Locale.ROOT);
+        final List<String> values = new ArrayList<>();
+        for (final String[] hint : HINTS) {
+            if (name.contains(hint[0])) {
+                values.add(hint[1]);
+            }
+        }
+        return values;
     }
 
     // Names a field's value may have been answered under: its own, its last part (staff.id: id), and id for one

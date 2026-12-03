@@ -16,6 +16,7 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementCheck
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Profiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.SchemaSources;
 import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
 import io.github.fiftieshousewife.airgap.localstart.servers.Exchanges;
@@ -61,19 +62,13 @@ public final class LoopRun {
     private final ServerLibraries libraries = ServerLibraries.none();
 
     /**
-     * @param folder the loop's folder
-     * @return the argument that gives a Spring application the local profile the loop writes in its folder
-     */
-    public static String profileArgument(final File folder) {
-        return "--spring.config.additional-location=file:" + folder.getAbsolutePath() + File.separator;
-    }
-
-    /**
      * @return how the loop ended
      * @throws IOException if a stand-in or database server can't start, or the loop's files can't be read or written
      * @throws InterruptedException if the build is stopped
+     * @throws IllegalArgumentException if the start's report isn't in the loop's folder
      */
     public Outcome run() throws IOException, InterruptedException {
+        reportsInItsFolder();
         final SchemaFiles schemas = new SchemaFiles(root, folder);
         final List<String> start = DialectStandIns.writeRedirects(settings, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
@@ -83,8 +78,16 @@ public final class LoopRun {
         final List<MappedTable> mapped = HbmMappings.of(files);
         final Outcome outcome = loop(start, schemaRound(schemas, start, mapped), starter(start, files));
         final List<String> starts = new ArrayList<>(outcome.getStarts());
-        starts.add(0, SchemaSources.verdict(SchemaSources.of(files), mapped));
+        starts.add(0, SchemaSources.verdict(SchemaSources.of(files, Profiles.of(start, environment, files)), mapped));
         return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns());
+    }
+
+    // The agent runs a schema only from under testing/ or the report's own folder, so the loop's folder must hold it
+    private void reportsInItsFolder() {
+        if (!folder.getAbsoluteFile().equals(report.getAbsoluteFile().getParentFile())) {
+            throw new IllegalArgumentException("airgap: the start's report must be in the loop's folder, " + folder
+                    + ", where the loop writes the schemas the agent may run: " + report);
+        }
     }
 
     // The loop itself, with its servers for its length

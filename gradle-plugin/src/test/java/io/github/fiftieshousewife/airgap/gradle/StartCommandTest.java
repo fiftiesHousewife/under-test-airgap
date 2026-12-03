@@ -21,8 +21,9 @@ class StartCommandTest {
                 Collections.singletonList("--spring.profiles.active=local"), new File("build", "local"));
 
         assertAll(
-                () -> assertThat(command.get(1)).isEqualTo(
-                        "-javaagent:airgap-agent-0.5.0.jar=report=r;run=local-start;mode=refuse"),
+                () -> assertThat(command.get(1)).isEqualTo("-javaagent:airgap-agent-0.5.0.jar=report="
+                        + new File(new File("build", "local"), "calls.jsonl").getAbsolutePath()
+                        + ";run=local-start;mode=refuse"),
                 () -> assertThat(command.subList(5, 7)).containsExactly("--spring.profiles.active=local",
                         "--spring.config.additional-location=file:" + new File("build", "local").getAbsolutePath()
                                 + File.separator),
