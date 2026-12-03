@@ -22,6 +22,8 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/guides/`](docs/guides/) | Guides for users, one task each: allowing calls, the baseline, the local-start loop, running the agent yourself |
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
 | [`docs/database-stand-in-plan.md`](docs/database-stand-in-plan.md) | The draft plan for standing in for an application's database: the ladder of stand-ins, the check that chooses one, and the steps |
+| [`docs/database-dialects.md`](docs/database-dialects.md) | What H2 does in each database's dialect under the local-start loop, rule by rule, and what it can't do yet |
+| [`docs/stored-procedure-stubs-plan.md`](docs/stored-procedure-stubs-plan.md) | The draft plan for stubbing stored procedures, each call answered with rows a person gives, on H2 and a real Postgres, for every dialect |
 | [`docs/discovering-an-applications-database.md`](docs/discovering-an-applications-database.md) | The design for finding the database an application needs when no schema is kept: the problem, static analysis and JVM instrumentation compared, and how they are combined |
 | [`docs/prior-art-research.md`](docs/prior-art-research.md) | Research on the prior art for the approach: schema discovery from SQL, dialect emulation, database stand-ins, refusing calls in tests, and what looks new |
 | [`docs/exploring-an-application-research.md`](docs/exploring-an-application-research.md) | Research on the tools that explore a whole application from outside, for the behaviour suite: what to try, what's missing, candidate applications |

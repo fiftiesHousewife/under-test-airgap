@@ -1,0 +1,99 @@
+# What H2 does in each database's dialect
+
+Under the local-start loop, a system whose approach is `h2-in-dialect` is stood in for by H2 in memory, flipped to
+the dialect of the database its address names. This page says what that flip is, rule by rule, for each dialect
+built in, and what it still can't do. Why H2 comes first is in
+[A database gets the first stand-in on a ladder whose check passes, H2 flipped to its dialect first](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md).
+
+The rules are data, in the `dialects` module's resources, one folder for each dialect
+(`dialects/src/main/resources/io/github/fiftieshousewife/airgap/dialects/<dialect>/`), each rule with a comment
+saying why it's there. A project adds its own in `testing/airgap-dialects/<dialect>/`, in the same files, run after
+the built-in ones; the add-a-dialect-rule skill says how, with a case that proves each.
+
+## How a connection becomes H2
+
+1. **Which dialect.** The loop reads it from the system's addresses: a `jdbc:postgresql:` URL or port 5432 is
+   `postgresql`; `jdbc:mysql:`, `jdbc:mariadb:` or port 3306 is `mysql`. Any other address stops the loop before the
+   first start, saying H2 can't stand in for it yet.
+2. **Where connections go.** The loop writes each of the system's host-and-port addresses to `jdbc-redirects.txt`
+   with the dialect and the schema file, if any. The agent's JDBC hook sends any connection to one of them to H2 in
+   memory, at the dialect's URL, however the application built its URL
+   ([Under the local-start loop, a JDBC connection to a system's host goes to its stand-in, however the URL was built](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)).
+3. **What H2 is told it is** (`dialect.properties`): H2's own mode and settings in its URL, the product name the
+   connection gives (so Liquibase and the like write that database's SQL), whether it names constraints as the
+   database does, and whether results can always be scrolled back.
+4. **What's made first.** On each new database: the dialect's pack (`pack.sql`), then the project's, then the
+   system's schema, kept or inferred.
+5. **Every statement on the way in** passes through, in order:
+   - **skips** (`skips.txt`): a statement matching one does nothing;
+   - **no-ops**, in every dialect: an `UPDATE` or `DELETE` of a table with no rows is skipped, and an
+     `INSERT ... SELECT` whose result is surely empty is skipped once H2 has rejected it, as a migration's backfill of
+     a new database changes nothing;
+   - **rewrites** (`rewrites.txt`): a regular expression and its replacement; one marked `[on <H2 error code>]` is
+     tried only after H2 rejects the statement with that error, and the statement is run again as rewritten;
+   - H2 itself.
+6. **Afterwards,** for a dialect that names constraints, each constraint H2 named itself is renamed as the database
+   would have named it.
+
+Every statement, and what was done to it, is in the agent's SQL record, and every statement the loop recorded is
+checked against the schema in a new H2 made the same way, with the verdict in `h2-compatibility.json`
+([H2 stands in for a database only if every SQL statement the application is known to send compiles in H2](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md)).
+
+## Postgres (`postgresql`)
+
+**H2's settings:**
+
+| Setting | Why |
+|---|---|
+| `MODE=PostgreSQL` | Postgres's syntax and behaviour where H2 has them |
+| `DATABASE_TO_LOWER=TRUE` | Unquoted names fold to lower case, as Postgres folds them |
+| `DEFAULT_NULL_ORDERING=HIGH` | Nulls sort last ascending, as in Postgres |
+| `NON_KEYWORDS=VALUE,KEY,YEAR,MONTH,DAY,HOUR,MINUTE,SECOND` | Postgres lets columns have these names; H2 would read them as keywords |
+| `SCHEMA_SEARCH_PATH=public,pg_catalog` | Queries of `pg_class`, `pg_attribute`, `pg_index` and the rest, such as Liquibase's, find H2's own |
+| product `PostgreSQL`, version 16.0 | Tools write Postgres's SQL, and those that check a version find one recent enough |
+| names constraints | A constraint given no name is renamed `<table>_pkey`, `<table>_<columns>_key` or `<table>_<columns>_fkey`, cut to 63 characters as Postgres cuts them, so a migration that later drops it by that name finds it |
+
+**The pack:** `setval` (on a sequence, or on an identity column through its `<table>_<column>_seq` name);
+`uuid_generate_v4`; the views `pg_indexes` and `pg_settings`, empty of what H2 can't say.
+
+**Rewrites:**
+
+| Postgres writes | H2 is given | When |
+|---|---|---|
+| `ALTER TABLE t RENAME a TO b` | `... RENAME COLUMN a TO b` | Always |
+| `CREATE INDEX CONCURRENTLY` | `CREATE INDEX` | Always: a new local database has no load to avoid |
+| `= 'true'` beside a boolean | `= true` | After error 90110 |
+| `nextval('SEQ')` | `nextval('seq')` | After error 90036 |
+| `INTERVAL '1 day'` | `INTERVAL '1' day` | After error 22007 |
+| An index on `LOWER(col)` or `UPPER(col)` | An invisible generated column holding it, and the index on that | Always |
+| `SET [LOCAL] search_path TO s` | `SET SCHEMA s` | A single unquoted schema only |
+
+**Skips:** `CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`, whose function is in the pack.
+
+## MySQL and MariaDB (`mysql`)
+
+| Setting | Why |
+|---|---|
+| `MODE=MySQL` | MySQL's syntax and behaviour where H2 has them |
+| `DATABASE_TO_LOWER=TRUE` | Names fold to lower case, as MySQL's do on most systems |
+| product `MySQL` | Tools write MySQL's SQL |
+| results always scrollable | MySQL's driver reads each result whole, so applications move back through results they made forward-only; H2 would refuse |
+
+No pack, rewrites or skips yet: the first MySQL trial was an application with no schema in source control, whose
+statements were recorded and checked, not run as migrations.
+
+## What no dialect does yet
+
+* **Stored procedures and functions** written in the database's own language (PL/pgSQL, MySQL's procedures) aren't
+  run, and a call to one fails. Stubbing them, with the rows each call returns given by a person, is planned in
+  [stubbing stored procedures](stored-procedure-stubs-plan.md).
+* **Triggers, rules and row-level policies** aren't made, so what they would do on the real database doesn't happen.
+* **Syntax H2 lacks,** such as Postgres's `LATERAL` joins, fails until a rule is added for it, and the check names
+  each such statement.
+* **Differences that raise no error:** collation and case-sensitivity of comparisons, timestamp precision and time
+  zones, integer division, the order of rows a query doesn't sort, and text compared with trailing spaces. These are
+  what the behaviour replay on a real database is for (see the local-start guide).
+* **Other databases.** Oracle, Sybase and SQL Server have no dialect yet. H2 has an `Oracle` and an `MSSQLServer`
+  mode, and none for Sybase, whose SQL is closest to SQL Server's.
+* **jOOQ's translation.** A dialect can name a `translating` dialect, and then each statement is read by jOOQ's parser
+  from the application's class path and written as H2's. No built-in dialect uses it yet.

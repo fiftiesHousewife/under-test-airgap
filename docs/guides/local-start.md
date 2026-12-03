@@ -56,7 +56,8 @@ Four approaches need nothing more than the system's addresses and settings:
   H2 lacks, rewrites of what H2 writes otherwise) let it run, and a statement that can change nothing in a new
   database, such as a backfill of a table with no rows, is skipped. When H2 still refuses a statement, add a rule of
   your own in `testing/airgap-dialects/<dialect>/`, with a case that proves it: the add-a-dialect-rule skill says
-  how. The loop puts H2 on your application's class path when it has none.
+  how. [What H2 does in each database's dialect](../database-dialects.md) lists every built-in rule, and what no
+  dialect does yet, such as running stored procedures. The loop puts H2 on your application's class path when it has none.
 
   When your project keeps no schema for the database (no Liquibase, Flyway or `schema.sql`; the tables exist only in
   production), add `"schema": "infer"` to the system. After each start the loop infers the tables, columns, types and
