@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.ArrayList;

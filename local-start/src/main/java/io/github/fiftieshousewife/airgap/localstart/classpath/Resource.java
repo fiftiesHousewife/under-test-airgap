@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
+package io.github.fiftieshousewife.airgap.localstart.classpath;
 
 import lombok.Value;
 

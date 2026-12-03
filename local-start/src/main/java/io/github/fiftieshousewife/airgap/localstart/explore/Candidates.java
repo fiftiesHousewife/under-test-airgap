@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -20,7 +21,7 @@ import java.util.regex.Pattern;
 final class Candidates {
 
     private static final List<String> EDGES = Arrays.asList("airgap", "1", "", "2000-01-01", "0", "-1",
-            String.join("", java.util.Collections.nCopies(300, "x")));
+            String.join("", Collections.nCopies(300, "x")));
     private static final Pattern ANSWERED = Pattern.compile(
             "\"(\\w+)\"\\s*:\\s*(?:\"([^\"\\\\]{1,64})\"|(-?\\d{1,18})\\b)");
     private static final int MOST_SEEN = 5;

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -26,7 +27,7 @@ class PageReaderTest {
         final URL page = URI.create("http://localhost:8080/zone.jsp").toURL();
         final Map<String, Route> routes = PageReader.routes(new Page(page, 200, PAGE)).stream()
                 .collect(Collectors.toMap(Route::key, route -> route, (one, other) -> one));
-        final List<String> form = new java.util.ArrayList<>(routes.get("POST /zone_add.action").getFields().keySet());
+        final List<String> form = new ArrayList<>(routes.get("POST /zone_add.action").getFields().keySet());
         assertAll(
                 () -> assertThat(form).containsExactly("name", "subareaid"),
                 () -> assertThat(routes.get("GET /order_add.action").getFields())

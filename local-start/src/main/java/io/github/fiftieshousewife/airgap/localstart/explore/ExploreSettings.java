@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.json.Values;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -7,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.Getter;
 
@@ -59,6 +61,16 @@ public final class ExploreSettings {
         } catch (MalformedURLException wrong) {
             throw new IllegalArgumentException("explore's base isn't an address: " + wrong.getMessage(), wrong);
         }
+    }
+
+    // Whether the explorer may send a request to the address: on the application's host and port, holding no word to
+    // avoid, in any case
+    @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "An address is matched to the words to avoid in"
+            + " any case, so that more is avoided, never less")
+    boolean allows(final URL url) {
+        final String address = url.toString().toLowerCase(Locale.ROOT);
+        return base.getHost().equals(url.getHost()) && base.getPort() == url.getPort()
+                && avoid.stream().noneMatch(address::contains);
     }
 
     private static ExploreSettings onThisMachine(final ExploreSettings settings) {

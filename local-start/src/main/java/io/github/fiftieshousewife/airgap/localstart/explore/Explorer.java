@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Resource;
+import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import java.io.File;
 import java.io.IOException;
@@ -11,7 +10,6 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -41,9 +39,17 @@ public final class Explorer implements Exerciser {
     private final Set<String> starts = new HashSet<>();
     private final AtomicBoolean logged = new AtomicBoolean();
 
+    /**
+     * @param name a file's path in the application's war or class path
+     * @return whether it is a page the explorer reads for the requests it names: a JSP or an HTML page
+     */
+    public static boolean reads(final String name) {
+        return name.endsWith(".jsp") || name.endsWith(".html") || name.endsWith(".htm") || name.endsWith(".xhtml");
+    }
+
     @Override
     public void run() throws IOException, InterruptedException {
-        final Browser browser = new Browser(settings.getBase());
+        final Browser browser = new Browser(settings);
         browser.awaitAnswer(new URL(settings.getBase(), settings.getStart().get(0)));
         seed();
         try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true))) {
@@ -117,14 +123,8 @@ public final class Explorer implements Exerciser {
         PageReader.routes(page).forEach(this::add);
     }
 
-    @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "An address is matched to the words to avoid in"
-            + " any case, so that more is avoided, never less")
     private void add(final Route route) {
-        final URL url = route.getUrl();
-        final String address = url.toString().toLowerCase(Locale.ROOT);
-        final boolean own = settings.getBase().getHost().equals(url.getHost())
-                && settings.getBase().getPort() == url.getPort();
-        if (own && settings.getAvoid().stream().noneMatch(address::contains)) {
+        if (settings.allows(route.getUrl())) {
             routes.merge(route.key(), route, (kept, other) -> {
                 kept.merge(other);
                 return kept;

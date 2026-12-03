@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
@@ -83,7 +84,7 @@ class ExplorerTest {
     }
 
     private static byte[] readAll(final HttpExchange exchange) throws IOException {
-        final java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         final byte[] buffer = new byte[1024];
         for (int read = exchange.getRequestBody().read(buffer); read >= 0;
                 read = exchange.getRequestBody().read(buffer)) {

@@ -16,10 +16,11 @@ import java.util.List;
 import java.util.Map;
 
 // Sends the explorer's requests, keeping the application's cookies, as a browser keeps its session, and following its
-// redirects. It never sends one to another host or port than the application's: a link elsewhere gets status 0.
+// redirects. It sends none the settings don't allow, to another host or port than the application's or to an address
+// to avoid, even when redirected there: such a request gets status 0.
 @SuppressFBWarnings(value = {"URLCONNECTION_SSRF_FD", "IMPROPER_UNICODE"}, justification = "Only the application's"
-        + " own address, on this machine, checked by ExploreSettings and by isOwn before each request; header names are"
-        + " ASCII, matched in any case as HTTP says")
+        + " own address, on this machine, checked by ExploreSettings before each request; header names are ASCII,"
+        + " matched in any case as HTTP says")
 final class Browser {
 
     private static final int MOST_BYTES = 1 << 20;
@@ -27,11 +28,11 @@ final class Browser {
     private static final int TIMEOUT_MILLIS = 30_000;
     private static final int AWAIT_SECONDS = 120;
 
-    private final URL base;
+    private final ExploreSettings settings;
     private final Map<String, String> cookies = new LinkedHashMap<>();
 
-    Browser(final URL base) {
-        this.base = base;
+    Browser(final ExploreSettings settings) {
+        this.settings = settings;
     }
 
     // Waits until the application answers at the address, as a server may listen a little after it says it started
@@ -46,10 +47,6 @@ final class Browser {
         }
     }
 
-    boolean isOwn(final URL url) {
-        return base.getHost().equals(url.getHost()) && base.getPort() == url.getPort();
-    }
-
     Page send(final Route route, final Map<String, String> values) throws IOException {
         final String form = encoded(values);
         if ("POST".equals(route.getMethod())) {
@@ -60,7 +57,7 @@ final class Browser {
 
     // Sends a POST of the form given, or else a GET, and follows where it is redirected, as a GET
     private Page follow(final URL url, final String form, final int redirects) throws IOException {
-        if (!isOwn(url)) {
+        if (!settings.allows(url)) {
             return new Page(url, 0, "");
         }
         final HttpURLConnection connection = open(url, form);

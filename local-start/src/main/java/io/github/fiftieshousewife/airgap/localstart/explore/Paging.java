@@ -26,9 +26,7 @@ final class Paging {
     }
 
     static void offer(final Route route, final Page page) {
-        final String body = page.getBody().trim();
-        final boolean json = body.startsWith("{") || body.startsWith("[");
-        if (page.getStatus() / 100 == 2 && json && !route.getFields().keySet().containsAll(FIELDS.keySet())) {
+        if (page.getStatus() / 100 == 2 && page.isJson() && !route.getFields().keySet().containsAll(FIELDS.keySet())) {
             FIELDS.forEach(route::addField);
         }
     }

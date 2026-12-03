@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import java.util.Arrays;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;

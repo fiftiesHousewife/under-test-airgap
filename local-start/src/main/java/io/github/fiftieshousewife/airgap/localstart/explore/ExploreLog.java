@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +50,7 @@ final class ExploreLog implements Closeable {
         summary.put("answered", routes.size() - unanswered.size());
         summary.put("statements", statements);
         summary.put("never_answered", unanswered);
-        write(java.util.Collections.singletonMap("summary", summary));
+        write(Collections.singletonMap("summary", summary));
     }
 
     private void write(final Map<String, ?> line) throws IOException {

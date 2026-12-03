@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 
+import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;

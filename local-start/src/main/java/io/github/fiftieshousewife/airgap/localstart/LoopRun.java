@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
+import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
+import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.databases.H2Jars;
@@ -11,11 +14,8 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckCommand;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
-import io.github.fiftieshousewife.airgap.localstart.schemas.sources.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
-import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Places;
-import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Resource;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.SchemaSources;
 import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
 import io.github.fiftieshousewife.airgap.localstart.servers.Exchanges;
@@ -67,17 +67,17 @@ public final class LoopRun {
         final List<String> start = DialectStandIns.writeRedirects(settings, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
         Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
-        final List<Resource> sources = ClassPathResources.of(Places.of(start, root),
-                name -> SchemaSources.wants(name) || HbmMappings.wants(name));
-        final List<MappedTable> mapped = HbmMappings.of(sources);
-        final Outcome outcome = loop(schemas, start, mapped);
+        final List<Resource> files = ClassPathResources.of(Places.of(start, root),
+                name -> SchemaSources.wants(name) || HbmMappings.wants(name) || Explorer.reads(name));
+        final List<MappedTable> mapped = HbmMappings.of(files);
+        final Outcome outcome = loop(start, schemaRound(schemas, start, mapped), starter(start, files));
         final List<String> starts = new ArrayList<>(outcome.getStarts());
-        starts.add(0, SchemaSources.verdict(SchemaSources.of(sources), mapped));
+        starts.add(0, SchemaSources.verdict(SchemaSources.of(files), mapped));
         return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns());
     }
 
     // The loop itself, with its servers for its length
-    private Outcome loop(final SchemaFiles schemas, final List<String> start, final List<MappedTable> mapped)
+    private Outcome loop(final List<String> start, final Round schemaRound, final ProcessStarter starter)
             throws IOException, InterruptedException {
         try (StandInServers servers = StandInServers.start(settings, root,
                 Exchanges.into(new File(folder, Exchanges.FILE), Clock.systemUTC()));
@@ -86,10 +86,10 @@ public final class LoopRun {
             return LocalStart.builder().standIns(new StandIns(settings, servers, databases))
                     .maxStarts(settings.getMaxStarts())
                     .report(report).profile(new File(folder, "application-local.properties"))
-                    .rounds(Arrays.asList(schemaRound(schemas, start, mapped), AnswerRound.builder().servers(servers)
+                    .rounds(Arrays.asList(schemaRound, AnswerRound.builder().servers(servers)
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
-                    .localPorts(localPorts(servers, databases)).starter(starter(start)).build().run();
+                    .localPorts(localPorts(servers, databases)).starter(starter).build().run();
         }
     }
 
@@ -108,20 +108,21 @@ public final class LoopRun {
         return new LocalPorts(opened, settings.getLocalPorts());
     }
 
-    private ProcessStarter starter(final List<String> start) throws IOException {
+    private ProcessStarter starter(final List<String> start, final List<Resource> files) {
         return ProcessStarter.builder().command(start).directory(directory).environment(environment)
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
                 .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
-                .exercise(exerciser(start)).build();
+                .exercise(exerciser(files)).build();
     }
 
     // The explorer, with the application's own pages, if the settings say how to explore; else the project's own
     // exercise, if it has one
-    private Exerciser exerciser(final List<String> start) throws IOException {
+    private Exerciser exerciser(final List<Resource> files) {
         if (settings.getExplore() != null) {
+            final List<Resource> pages = new ArrayList<>();
+            files.stream().filter(file -> Explorer.reads(file.getName())).forEach(pages::add);
             return Explorer.builder().settings(settings.getExplore()).record(SchemaRound.recordOf(report))
-                    .log(new File(folder, "explore.jsonl")).pages(ClassPathResources.of(Places.of(start, root),
-                            name -> name.endsWith(".jsp") || name.endsWith(".html"))).build();
+                    .log(new File(folder, "explore.jsonl")).pages(pages).build();
         }
         return settings.getExercise().isEmpty() ? null : Exercise.builder().command(settings.getExercise())
                 .directory(root).timeLimitSeconds(settings.getTimeLimitSeconds())

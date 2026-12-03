@@ -9,4 +9,9 @@ class Page {
     URL url;
     int status;
     String body;
+
+    boolean isJson() {
+        final String text = body.trim();
+        return text.startsWith("{") || text.startsWith("[");
+    }
 }

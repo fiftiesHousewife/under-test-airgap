@@ -6,8 +6,11 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,7 +33,8 @@ final class PageReader {
     private static final Pattern STATIC = Pattern.compile("\\.(?:css|js|png|gif|jpe?g|ico|svg|woff2?|ttf)$", FLAGS);
     private static final Pattern SCRIPT_FIELD = Pattern.compile("\\bfield\\s*:\\s*[\"']([\\w.]+)[\"']");
     private static final Pattern EXPRESSION = Pattern.compile("^\\$\\{[^}]*}\\s*");
-    private static final List<String> BUTTONS = java.util.Arrays.asList("submit", "button", "image", "reset", "file");
+    private static final Map<String, Pattern> ATTRIBUTES = new ConcurrentHashMap<>();
+    private static final List<String> BUTTONS = Arrays.asList("submit", "button", "image", "reset", "file");
 
     private PageReader() {
     }
@@ -61,9 +65,7 @@ final class PageReader {
 
     // What an address the page names is relative to: the page, or, for a JSON answer, which a page loads, the root
     private static URL from(final Page page) {
-        final String body = page.getBody().trim();
-        final boolean json = body.startsWith("{") || body.startsWith("[");
-        return json ? route(page.getUrl(), "/", "GET").getUrl() : page.getUrl();
+        return page.isJson() ? route(page.getUrl(), "/", "GET").getUrl() : page.getUrl();
     }
 
     private static List<Route> forms(final Page page) {
@@ -125,8 +127,8 @@ final class PageReader {
     }
 
     private static String attribute(final String attributes, final String name) {
-        final Matcher value = Pattern.compile("\\b" + name + "\\s*=\\s*[\"']([^\"']*)[\"']", FLAGS)
-                .matcher(attributes);
+        final Matcher value = ATTRIBUTES.computeIfAbsent(name,
+                each -> Pattern.compile("\\b" + each + "\\s*=\\s*[\"']([^\"']*)[\"']", FLAGS)).matcher(attributes);
         return value.find() ? value.group(1) : "";
     }
 }
