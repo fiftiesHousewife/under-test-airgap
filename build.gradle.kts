@@ -22,3 +22,24 @@ dependencies {
     listOf(":agent", ":junit", ":maven-extension", ":maven-plugin", ":gradle-plugin")
         .forEach { "nmcpAggregation"(project(it)) }
 }
+
+// Lombok reaches javac's internals through sun.misc.Unsafe, which a JDK from 24 on warns about on every compile. From
+// 23 on the JVM can be told the access is expected, but only as it starts, so javac runs in a process of its own, told
+// so when its JDK knows the option. The JDK is read only when javac starts, after each project has chosen it.
+class LombokOnNewJdks(@get:Input val version: Provider<Int>) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> =
+        if (version.get() >= 23) listOf("--sun-misc-unsafe-memory-access=allow") else emptyList()
+}
+
+subprojects {
+    tasks.withType<JavaCompile>().configureEach {
+        options.isFork = true
+        options.forkOptions.jvmArgumentProviders.add(
+                LombokOnNewJdks(javaCompiler.map { it.metadata.languageVersion.asInt() }))
+    }
+    // The advice PMD gives (a stream rather than a for-each loop) is in each project's advice report; printed too, it
+    // buries the build's own output.
+    tasks.withType<Pmd>().matching { it.name == "pmdAdvice" }.configureEach {
+        isConsoleOutput = false
+    }
+}

@@ -26,19 +26,26 @@ dependencies {
     lombokTool(lombok)
 }
 val mainSources = sourceSets.main.get()
+// Only the .java files, so delombok meets no folder of tools' own files (such as an editor's hidden folders), which
+// it names one by one as it passes them.
+val delombokSources = tasks.register<Sync>("delombokSources") {
+    from(mainSources.java.sourceDirectories) { include("**/*.java") }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir("delombok-sources"))
+}
 val delombok = tasks.register<JavaExec>("delombok") {
     description = "Writes the main sources out with Lombok's generated code, for Javadoc."
-    val sources = mainSources.java.sourceDirectories.filter { it.isDirectory }
+    val sources = delombokSources.map { it.destinationDir }
     val output = layout.buildDirectory.dir("delombok")
     val compileClasspath = mainSources.compileClasspath
-    inputs.files(sources).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(delombokSources).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(compileClasspath).withNormalizer(ClasspathNormalizer::class.java)
     outputs.dir(output)
     classpath = lombokTool
     mainClass = "lombok.launch.Main"
+    jvmArgumentProviders.add(LombokOnNewJdks(javaLauncher.map { it.metadata.languageVersion.asInt() }))
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf("delombok") + sources.files.map { it.path } +
-            listOf("-d", output.get().asFile.path, "--classpath", compileClasspath.asPath)
+        listOf("delombok", sources.get().path, "-d", output.get().asFile.path, "--classpath", compileClasspath.asPath)
     })
 }
 tasks.named<Javadoc>("javadoc") {
@@ -103,4 +110,11 @@ signing {
         useInMemoryPgpKeys(signingKey.get(), providers.gradleProperty("signingInMemoryKeyPassword").orNull)
         sign(publishing.publications)
     }
+}
+
+// Lombok reaches javac's internals through sun.misc.Unsafe, which a JDK from 24 on warns about each time; from 23 on
+// it can be told the access is expected. Older JDKs don't know the option.
+class LombokOnNewJdks(@get:Input val version: Provider<Int>) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> =
+        if (version.get() >= 23) listOf("--sun-misc-unsafe-memory-access=allow") else emptyList()
 }
