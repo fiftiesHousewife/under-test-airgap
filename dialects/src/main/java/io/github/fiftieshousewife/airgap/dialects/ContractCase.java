@@ -4,13 +4,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.Getter;
 
 // One contract case for a dialect's rule, read from a .case file (see CaseRunner): what the stand-in database has
@@ -81,12 +82,7 @@ final class ContractCase {
     }
 
     private static List<String> lines(final String text) {
-        final List<String> lines = new ArrayList<>();
-        for (final String line : text.split("\n")) {
-            if (!line.trim().isEmpty()) {
-                lines.add(line.trim());
-            }
-        }
-        return Collections.unmodifiableList(lines);
+        return Collections.unmodifiableList(Arrays.stream(text.split("\n")).map(String::trim)
+                .filter(line -> !line.isEmpty()).collect(Collectors.toList()));
     }
 }

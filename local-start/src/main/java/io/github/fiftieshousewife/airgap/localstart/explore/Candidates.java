@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 // The values the explorer gives a field, best first: the settings' value for its name, the page's own, a value its name
 // suggests a form takes (a telephone's ten digits, an email address, a postcode, a date), values the application has
@@ -87,13 +88,8 @@ final class Candidates {
     // A value a field's name suggests a form will take: a telephone's ten digits, an email address, a postcode, a date
     private static List<String> hinted(final String field) {
         final String name = field.toLowerCase(Locale.ROOT);
-        final List<String> values = new ArrayList<>();
-        for (final String[] hint : HINTS) {
-            if (name.contains(hint[0])) {
-                values.add(hint[1]);
-            }
-        }
-        return values;
+        return Arrays.stream(HINTS).filter(hint -> name.contains(hint[0])).map(hint -> hint[1])
+                .collect(Collectors.toList());
     }
 
     // Names a field's value may have been answered under: its own, its last part (staff.id: id), and id for one

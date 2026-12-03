@@ -71,9 +71,7 @@ public final class LocalStart {
         final StartResult result = starter.start();
         final List<RefusedCall> again = new ArrayList<>();
         final List<RefusedCall> fresh = new ArrayList<>();
-        for (final RefusedCall call : kept.without(RefusedCall.in(report), standIns)) {
-            (isAgain(call) ? again : fresh).add(call);
-        }
+        kept.without(RefusedCall.in(report), standIns).forEach(call -> (isAgain(call) ? again : fresh).add(call));
         record(number, result, fresh);
         final String stop = stopFor(again);
         if (stop != null) {

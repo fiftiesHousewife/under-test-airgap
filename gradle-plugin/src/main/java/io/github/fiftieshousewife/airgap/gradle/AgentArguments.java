@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFile;
@@ -84,11 +85,8 @@ public final class AgentArguments implements CommandLineArgumentProvider {
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     public List<File> getBaselineFiles() {
-        final List<File> baselines = new ArrayList<>();
-        for (final File file : settingsFile) {
-            baselines.add(new File(file.getParentFile(), "airgap-baseline.json"));
-        }
-        return baselines;
+        return settingsFile.getFiles().stream().map(file -> new File(file.getParentFile(), "airgap-baseline.json"))
+                .collect(Collectors.toList());
     }
 
     /** @return the build's root folder; left out of the inputs, so moving the build doesn't run the task again */

@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.artifact.DefaultArtifact;
 import org.eclipse.aether.graph.Dependency;
@@ -51,12 +52,10 @@ class MavenLibrariesTest {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "Made-up names, compared as text; nothing opens them")
     private static DependencyResult resolved(final DependencyRequest request) {
-        final List<ArtifactResult> results = new ArrayList<>();
-        for (final Dependency dependency : request.getCollectRequest().getDependencies()) {
-            results.add(new ArtifactResult(new ArtifactRequest()).setArtifact(dependency.getArtifact()
-                    .setFile(new File(dependency.getArtifact().getArtifactId() + ".jar"))));
-        }
-        return new DependencyResult(request).setArtifactResults(results);
+        return new DependencyResult(request).setArtifactResults(request.getCollectRequest().getDependencies().stream()
+                .map(dependency -> new ArtifactResult(new ArtifactRequest()).setArtifact(dependency.getArtifact()
+                        .setFile(new File(dependency.getArtifact().getArtifactId() + ".jar"))))
+                .collect(Collectors.toList()));
     }
 
     @Test

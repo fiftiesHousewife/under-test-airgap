@@ -4,7 +4,6 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Comparison;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.RecordedStatement;
-import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -25,9 +24,7 @@ final class StatementEvidence {
     }
 
     void add(final String id, final ReadStatement read) {
-        for (final Reference reference : read.getReferences()) {
-            resolver.column(read, reference);
-        }
+        read.getReferences().forEach(reference -> resolver.column(read, reference));
         for (final Comparison comparison : read.getComparisons()) {
             final InferredColumn column = resolver.column(read, comparison.getColumn());
             if (column != null) {

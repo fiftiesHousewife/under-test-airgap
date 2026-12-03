@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.gradle.api.Project;
 import org.gradle.api.tasks.testing.Test;
-import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
@@ -47,10 +46,8 @@ class MultiProjectTest {
 
     private String ordersTestArguments() {
         final List<String> arguments = new ArrayList<>();
-        for (final CommandLineArgumentProvider provider
-                : ((Test) orders.getTasks().getByName("test")).getJvmArgumentProviders()) {
-            provider.asArguments().forEach(arguments::add);
-        }
+        ((Test) orders.getTasks().getByName("test")).getJvmArgumentProviders()
+                .forEach(provider -> provider.asArguments().forEach(arguments::add));
         return String.join(" ", arguments);
     }
 

@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.schemas.reading;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 // Finds the column each placeholder is compared with (status = ?, name LIKE ?, id IN (?), total BETWEEN ? AND ?,
 // SET total = ?), and the columns compared with each other (o.customer_id = c.id), which may be joins. A placeholder
@@ -12,9 +13,7 @@ final class Comparisons {
     private static final Map<String, String> HOW = new HashMap<>();
 
     static {
-        for (final String operator : new String[] {"=", "<>", "!=", "<", ">", "<=", ">="}) {
-            HOW.put(operator, operator);
-        }
+        Stream.of("=", "<>", "!=", "<", ">", "<=", ">=").forEach(operator -> HOW.put(operator, operator));
         HOW.put("like", "like");
         HOW.put("ilike", "like");
         HOW.put("in", "in");

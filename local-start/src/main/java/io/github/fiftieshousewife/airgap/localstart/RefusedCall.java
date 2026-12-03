@@ -39,9 +39,7 @@ public final class RefusedCall {
      */
     public static List<RefusedCall> in(final File report) throws IOException {
         final Map<String, RefusedCall> calls = new TreeMap<>();
-        for (final Map<?, ?> line : lines(report)) {
-            add(calls, line);
-        }
+        lines(report).forEach(line -> add(calls, line));
         return new ArrayList<>(calls.values());
     }
 

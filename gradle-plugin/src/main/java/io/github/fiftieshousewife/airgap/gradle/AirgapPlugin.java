@@ -67,9 +67,7 @@ public final class AirgapPlugin implements Plugin<Project> {
         });
         if (AddToBaseline.keptBy(project)) {
             final ConfigurableFileCollection reports = project.files();
-            for (final Project each : project.getAllprojects()) {
-                reports.from(AnnounceReports.folderOf(each));
-            }
+            project.getAllprojects().forEach(each -> reports.from(AnnounceReports.folderOf(each)));
             project.getTasks().register(BASELINE_TASK, update -> {
                 alwaysRuns(update, "Adds the calls the guarded tasks made to the build's airgap baseline.");
                 update.setGroup("verification");

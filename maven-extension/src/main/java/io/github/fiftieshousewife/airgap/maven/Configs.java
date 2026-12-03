@@ -44,12 +44,8 @@ final class Configs {
         for (int i = existing.length - 1; i >= 0; i--) {
             listed.removeChild(i);
         }
-        for (final String value : values) {
-            addItem(listed, item, value);
-        }
-        for (final Xpp3Dom kept : existing) {
-            listed.addChild(kept);
-        }
+        values.forEach(value -> addItem(listed, item, value));
+        Arrays.stream(existing).forEach(listed::addChild);
     }
 
     // Adds a value to one of Surefire's <properties>, such as listener: after the values it has, with a

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.Builder;
 
 /**
@@ -50,10 +51,8 @@ public final class AgentCommandLine {
 
     /** @return the arguments as one line, as Surefire's argLine takes them: each in double quotes if it has a space */
     public String line() {
-        final List<String> quoted = new ArrayList<>();
-        for (final String argument : arguments()) {
-            quoted.add(argument.indexOf(' ') < 0 ? argument : '"' + argument + '"');
-        }
-        return String.join(" ", quoted);
+        return arguments().stream()
+                .map(argument -> argument.indexOf(' ') < 0 ? argument : '"' + argument + '"')
+                .collect(Collectors.joining(" "));
     }
 }

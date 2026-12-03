@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * The local profile the loop writes before each start, application-local.properties, in a folder the start is told
@@ -53,11 +54,7 @@ public final class ProfileFile {
 
     // special: characters that need a backslash before them here, beyond the control characters
     static String escaped(final String text, final String special) {
-        final StringBuilder out = new StringBuilder();
-        for (final char c : text.toCharArray()) {
-            out.append(escaped(c, special));
-        }
-        return out.toString();
+        return text.chars().mapToObj(c -> escaped((char) c, special)).collect(Collectors.joining());
     }
 
     private static String escaped(final char c, final String special) {

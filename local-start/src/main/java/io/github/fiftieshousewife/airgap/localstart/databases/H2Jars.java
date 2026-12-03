@@ -3,10 +3,11 @@ package io.github.fiftieshousewife.airgap.localstart.databases;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * H2's jars for the loop's statement check: those on the start's class path, or else fetched through the build's
@@ -39,13 +40,8 @@ public final class H2Jars {
 
     // H2's jars on the class path, by their file names: h2-<version>.jar, not one merely holding "h2-"
     static List<File> onClassPath(final String classPath) {
-        final List<File> found = new ArrayList<>();
-        for (final String entry : classPath.split(Pattern.quote(File.pathSeparator))) {
-            if (H2_JAR.matcher(new File(entry).getName()).matches()) {
-                found.add(new File(entry));
-            }
-        }
-        return found;
+        return Arrays.stream(classPath.split(Pattern.quote(File.pathSeparator))).map(File::new)
+                .filter(jar -> H2_JAR.matcher(jar.getName()).matches()).collect(Collectors.toList());
     }
 
     // H2's jars fetched through the build's repositories, each checked to be the one the loop was built with

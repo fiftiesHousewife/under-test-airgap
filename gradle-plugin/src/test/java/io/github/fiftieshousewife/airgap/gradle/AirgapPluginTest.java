@@ -10,12 +10,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.Configuration;
-import org.gradle.api.artifacts.Dependency;
 import org.gradle.api.tasks.JavaExec;
 import org.gradle.api.tasks.testing.Test;
-import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaForkOptions;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.BeforeEach;
@@ -121,17 +120,13 @@ class AirgapPluginTest {
 
     private static List<String> arguments(final JavaForkOptions options) {
         final List<String> arguments = new ArrayList<>();
-        for (final CommandLineArgumentProvider provider : options.getJvmArgumentProviders()) {
-            provider.asArguments().forEach(arguments::add);
-        }
+        options.getJvmArgumentProviders().forEach(provider -> provider.asArguments().forEach(arguments::add));
         return arguments;
     }
 
     private static List<String> coordinates(final Project project, final String configuration) {
-        final List<String> coordinates = new ArrayList<>();
-        for (final Dependency dependency : project.getConfigurations().getByName(configuration).getDependencies()) {
-            coordinates.add(dependency.getGroup() + ":" + dependency.getName() + ":" + dependency.getVersion());
-        }
-        return coordinates;
+        return project.getConfigurations().getByName(configuration).getDependencies().stream()
+                .map(dependency -> dependency.getGroup() + ":" + dependency.getName() + ":" + dependency.getVersion())
+                .collect(Collectors.toList());
     }
 }

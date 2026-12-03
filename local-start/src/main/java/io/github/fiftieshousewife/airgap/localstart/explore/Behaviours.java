@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 // A start's behaviours as a file (schema/airgap-behaviours.schema.json), one behaviour a line so a person can read and
 // compare them: behaviours.json in the loop's folder, written by each start, and, once a person approves it by copying
@@ -29,11 +30,8 @@ final class Behaviours {
 
     static List<Behaviour> read(final File file) throws IOException {
         final Map<?, ?> all = (Map<?, ?>) JsonText.parse(TextFiles.read(file));
-        final List<Behaviour> behaviours = new ArrayList<>();
-        for (final Object each : (List<?>) all.get("behaviours")) {
-            behaviours.add(behaviour((Map<?, ?>) each));
-        }
-        return behaviours;
+        return ((List<?>) all.get("behaviours")).stream().map(each -> behaviour((Map<?, ?>) each))
+                .collect(Collectors.toList());
     }
 
     private static Map<String, Object> json(final Behaviour behaviour) {

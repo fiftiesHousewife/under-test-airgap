@@ -9,7 +9,6 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.TestSource;
-import org.junit.platform.engine.TestTag;
 import org.junit.platform.engine.support.descriptor.ClassSource;
 import org.junit.platform.engine.support.descriptor.ClasspathResourceSource;
 import org.junit.platform.engine.support.descriptor.FilePosition;
@@ -101,9 +100,7 @@ public final class AirgapListener implements TestExecutionListener {
     List<String> tags(final TestIdentifier test) {
         final Set<String> tags = new TreeSet<>();
         for (TestIdentifier each = test; each != null; each = parent(each)) {
-            for (final TestTag tag : each.getTags()) {
-                tags.add(tag.getName());
-            }
+            each.getTags().forEach(tag -> tags.add(tag.getName()));
         }
         return new ArrayList<>(tags);
     }

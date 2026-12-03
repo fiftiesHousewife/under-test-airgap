@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.agent.files;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 // Git index files, written by hand in each version's layout, for the reader's tests.
 final class IndexBytes {
@@ -34,9 +35,7 @@ final class IndexBytes {
         final ByteArrayOutputStream out = header(4, dropsAndRests.length / 2);
         for (int i = 0; i < dropsAndRests.length; i += 2) {
             out.write(new byte[FIXED_PART], 0, FIXED_PART);
-            for (final int b : (int[]) dropsAndRests[i]) {
-                out.write(b);
-            }
+            Arrays.stream((int[]) dropsAndRests[i]).forEach(out::write);
             final byte[] rest = ((String) dropsAndRests[i + 1]).getBytes(StandardCharsets.UTF_8);
             out.write(rest, 0, rest.length);
             out.write(0);

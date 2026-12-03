@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.artifact.DefaultArtifact;
@@ -13,7 +14,6 @@ import org.eclipse.aether.collection.CollectRequest;
 import org.eclipse.aether.graph.Dependency;
 import org.eclipse.aether.graph.Exclusion;
 import org.eclipse.aether.repository.RemoteRepository;
-import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.resolution.DependencyRequest;
 import org.eclipse.aether.resolution.DependencyResolutionException;
 
@@ -37,17 +37,11 @@ final class MavenLibraries implements ServerLibraries {
     public List<File> fetch(final List<String> coordinates, final String leftOut) throws IOException {
         final CollectRequest request = new CollectRequest();
         request.setRepositories(repositories);
-        for (final String each : coordinates) {
-            request.addDependency(new Dependency(new DefaultArtifact(each), "runtime", false,
-                    Collections.singletonList(new Exclusion(leftOut, "*", "*", "*"))));
-        }
+        coordinates.forEach(each -> request.addDependency(new Dependency(new DefaultArtifact(each), "runtime", false,
+                Collections.singletonList(new Exclusion(leftOut, "*", "*", "*")))));
         try {
-            final List<File> jars = new ArrayList<>();
-            for (final ArtifactResult result : system.resolveDependencies(session, new DependencyRequest(request,
-                    null)).getArtifactResults()) {
-                jars.add(result.getArtifact().getFile());
-            }
-            return jars;
+            return system.resolveDependencies(session, new DependencyRequest(request, null)).getArtifactResults()
+                    .stream().map(result -> result.getArtifact().getFile()).collect(Collectors.toList());
         } catch (DependencyResolutionException unfetched) {
             throw new IOException("can't fetch " + coordinates + " from the project's repositories: "
                     + unfetched.getMessage(), unfetched);

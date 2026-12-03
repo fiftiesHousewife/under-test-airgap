@@ -6,8 +6,10 @@ import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
+import java.util.stream.Collectors;
 import javax.inject.Named;
 import javax.inject.Singleton;
 import org.apache.maven.AbstractMavenLifecycleParticipant;
@@ -72,14 +74,8 @@ public final class AirgapLifecycle extends AbstractMavenLifecycleParticipant {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "The folders come from Maven's own model of the build, only read")
     private static List<File> reports(final MavenProject project) {
-        final List<File> reports = new ArrayList<>();
-        for (final File run : ReportFiles.runsIn(new File(project.getBuild().getDirectory(), ReportFiles.FOLDER))) {
-            final File report = new File(run, ReportFiles.REPORT);
-            if (report.isFile()) {
-                reports.add(report);
-            }
-        }
-        return reports;
+        return Arrays.stream(ReportFiles.runsIn(new File(project.getBuild().getDirectory(), ReportFiles.FOLDER)))
+                .map(run -> new File(run, ReportFiles.REPORT)).filter(File::isFile).collect(Collectors.toList());
     }
 
     // The build's root folder: the top-level project's, or else the folder Maven was started in.

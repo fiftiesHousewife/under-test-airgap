@@ -6,7 +6,6 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 import org.apache.maven.model.Plugin;
-import org.apache.maven.model.PluginExecution;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
 import org.slf4j.Logger;
@@ -32,11 +31,8 @@ final class TestPlugins {
     // project: the module
     // guarding: the build's jars, root and settings
     static void guard(final MavenProject project, final Guarding guarding) {
-        for (final Plugin plugin : project.getBuild().getPlugins()) {
-            if (isTestPlugin(plugin)) {
-                new Target(project, guarding, plugin).guard();
-            }
-        }
+        project.getBuild().getPlugins().stream().filter(TestPlugins::isTestPlugin)
+                .forEach(plugin -> new Target(project, guarding, plugin).guard());
     }
 
     private static boolean isTestPlugin(final Plugin plugin) {
@@ -58,9 +54,8 @@ final class TestPlugins {
         void guard() {
             final String name = plugin.getArtifactId().replace("maven-", "").replace("-plugin", "");
             plugin.setConfiguration(configure(plugin.getConfiguration(), name + PLUGINS_OWN_RUN));
-            for (final PluginExecution execution : plugin.getExecutions()) {
-                execution.setConfiguration(configure(execution.getConfiguration(), name + "-" + execution.getId()));
-            }
+            plugin.getExecutions().forEach(execution -> execution.setConfiguration(
+                    configure(execution.getConfiguration(), name + "-" + execution.getId())));
         }
 
         Xpp3Dom configure(final Object given, final String name) {

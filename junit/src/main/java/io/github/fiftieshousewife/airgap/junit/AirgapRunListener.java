@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.junit;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -40,9 +41,7 @@ public final class AirgapRunListener extends RunListener {
 
     private static void addCategories(final Set<String> tags, final Category category) {
         if (category != null) {
-            for (final Class<?> each : category.value()) {
-                tags.add(each.getName());
-            }
+            Arrays.stream(category.value()).map(Class::getName).forEach(tags::add);
         }
     }
 

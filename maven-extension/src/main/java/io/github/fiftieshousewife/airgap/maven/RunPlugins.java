@@ -4,7 +4,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.function.Function;
 import org.apache.maven.model.Plugin;
-import org.apache.maven.model.PluginExecution;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
 import org.slf4j.Logger;
@@ -53,9 +52,8 @@ final class RunPlugins {
     // The plugin's own configuration, then each execution's.
     private static void configureEach(final Plugin plugin, final Function<Object, Xpp3Dom> change) {
         plugin.setConfiguration(change.apply(plugin.getConfiguration()));
-        for (final PluginExecution execution : plugin.getExecutions()) {
-            execution.setConfiguration(change.apply(execution.getConfiguration()));
-        }
+        plugin.getExecutions()
+                .forEach(execution -> execution.setConfiguration(change.apply(execution.getConfiguration())));
     }
 
     @SuppressFBWarnings(value = "CRLF_INJECTION_LOGS",

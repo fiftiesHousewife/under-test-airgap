@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Typed reads of read JSON, where a missing value counts as absent, and one of the wrong type, or a key nobody reads,
@@ -59,11 +60,7 @@ public final class Values {
     }
 
     public static List<String> texts(final Map<?, ?> object, final String name) {
-        final List<String> texts = new ArrayList<>();
-        for (final Object each : list(object, name)) {
-            texts.add(String.valueOf(each));
-        }
-        return texts;
+        return list(object, name).stream().map(String::valueOf).collect(Collectors.toList());
     }
 
     public static List<Integer> numbers(final Map<?, ?> object, final String name) {
@@ -84,9 +81,7 @@ public final class Values {
 
     public static Map<String, String> textMap(final Map<?, ?> object, final String name) {
         final Map<String, String> texts = new LinkedHashMap<>();
-        for (final Map.Entry<?, ?> entry : map(object, name).entrySet()) {
-            texts.put(String.valueOf(entry.getKey()), String.valueOf(entry.getValue()));
-        }
+        map(object, name).forEach((key, value) -> texts.put(String.valueOf(key), String.valueOf(value)));
         return texts;
     }
 

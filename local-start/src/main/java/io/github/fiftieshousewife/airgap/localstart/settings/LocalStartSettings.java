@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.Getter;
 
 /**
@@ -103,12 +104,8 @@ public final class LocalStartSettings {
 
     private static List<ExternalSystem> fromCalm(final File list) throws IOException {
         final Object calm = JsonText.parse(TextFiles.read(list));
-        final List<ExternalSystem> systems = new ArrayList<>();
-        for (final Object node : Values.list(calm instanceof Map ? (Map<?, ?>) calm : Collections.emptyMap(),
-                "nodes")) {
-            systems.add(ExternalSystem.ofCalmNode((Map<?, ?>) node));
-        }
-        return systems;
+        return Values.list(calm instanceof Map ? (Map<?, ?>) calm : Collections.emptyMap(), "nodes").stream()
+                .map(node -> ExternalSystem.ofCalmNode((Map<?, ?>) node)).collect(Collectors.toList());
     }
 
     private static Map<String, Map<String, String>> readApproachValues(final Map<?, ?> read) {

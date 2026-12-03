@@ -9,6 +9,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Systems whose stand-in approach is {@link #APPROACH}: H2 in memory, flipped to the dialect of the database the
@@ -57,14 +59,8 @@ public final class DialectStandIns {
 
     // The redirect line for each address that names a host and port, each once
     private static List<String> linesFor(final List<String> addresses, final String dialect, final File schema) {
-        final List<String> lines = new ArrayList<>();
-        for (final String address : addresses) {
-            final String line = lineFor(address, dialect, schema);
-            if (line != null && !lines.contains(line)) {
-                lines.add(line);
-            }
-        }
-        return lines;
+        return addresses.stream().map(address -> lineFor(address, dialect, schema)).filter(Objects::nonNull).distinct()
+                .collect(Collectors.toList());
     }
 
     // The redirect line for one address, its host and port, the dialect and any schema file; null if it names neither
