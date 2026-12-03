@@ -1,0 +1,35 @@
+// Spring Petclinic, kept with no schema of its own: the local-start loop starts it with H2 standing in for its
+// Postgres, explores it, and infers the schema from the SQL it sends. Its own build's formatting, image and native
+// plugins are left out, and its static files, so the example stays small.
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'io.github.fiftieshousewife.airgap'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    maven { url = providers.gradleProperty('airgapRepository').get() }
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'javax.cache:cache-api'
+    implementation 'jakarta.xml.bind:jakarta.xml.bind-api'
+    runtimeOnly 'com.github.ben-manes.caffeine:caffeine'
+    runtimeOnly 'org.postgresql:postgresql'
+}
+
+airgap {
+    packages.add('org.springframework.samples.petclinic.')
+}

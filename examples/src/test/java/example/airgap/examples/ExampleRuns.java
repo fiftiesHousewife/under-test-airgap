@@ -43,13 +43,26 @@ final class ExampleRuns {
     }
 
     static String gradle(final Path build) throws IOException {
+        run(build, "test");
+        return summary(build.resolve("build/airgap/test/calls-summary.json"));
+    }
+
+    // Runs the local-start loop, and reads the schema it inferred for the system, without the comments on its
+    // evidence, which name lines of code and counts a reviewer reads but the approval needn't pin
+    static String localStart(final Path build, final String system) throws IOException {
+        run(build, "airgapLocalStart");
+        final Path schema = build.resolve("build/airgap/local-start/schemas/" + system + ".sql");
+        return new String(Files.readAllBytes(schema), StandardCharsets.UTF_8).replaceAll("(?m)\\s*--.*$", "")
+                .replaceAll("(?m)^\\s*\\n", "");
+    }
+
+    private static void run(final Path build, final String task) throws IOException {
         final String javaHome = System.getProperty("airgap.examples.javaHome").replace('\\', '/');
         Files.write(build.resolve("gradle.properties"),
                 ("org.gradle.java.home=" + javaHome + "\n").getBytes(StandardCharsets.UTF_8));
-        GradleRunner.create().withProjectDir(build.toFile()).forwardOutput().withArguments("test", "--stacktrace",
+        GradleRunner.create().withProjectDir(build.toFile()).forwardOutput().withArguments(task, "--stacktrace",
                 "-PairgapRepository=" + System.getProperty("airgap.examples.repo"),
                 "-PairgapVersion=" + System.getProperty("airgap.examples.version")).build();
-        return summary(build.resolve("build/airgap/test/calls-summary.json"));
     }
 
     static String maven(final Path build) throws IOException, InterruptedException {
@@ -74,8 +87,12 @@ final class ExampleRuns {
 
     // The approved summary, written first if this run approves; empty if there's none yet.
     static String approved(final String example, final String tool, final String made) throws IOException {
-        final Path file = Paths.get(System.getProperty("airgap.examples"), example, "approved",
-                tool + "-calls-summary.json");
+        return approvedIn(example, tool + "-calls-summary.json", made);
+    }
+
+    // The approved file of that name, written first if this run approves; empty if there's none yet.
+    static String approvedIn(final String example, final String name, final String made) throws IOException {
+        final Path file = Paths.get(System.getProperty("airgap.examples"), example, "approved", name);
         if (Boolean.getBoolean("airgap.examples.approve")) {
             Files.createDirectories(Objects.requireNonNull(file.getParent()));
             Files.write(file, made.getBytes(StandardCharsets.UTF_8));

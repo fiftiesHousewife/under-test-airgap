@@ -6,6 +6,7 @@ plugins {
 // saved, approved one (examples/<example>/approved/). Run with -PapproveExamples to approve the summaries a run makes,
 // after reading them. The Gradle examples run through TestKit with this repo's plugin, agent and listener, published
 // to the build's local repository; the Maven one runs on the Maven the extension's tests unpack, with the extension.
+// Petclinic runs the local-start loop instead, and its approved file is the schema the loop inferred.
 dependencies {
     testImplementation(gradleTestKit())
     testCompileOnly(libs.spotbugs.annotations)
