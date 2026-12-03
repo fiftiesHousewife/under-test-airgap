@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.databases;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -13,7 +12,6 @@ import java.util.stream.Collectors;
  * H2's jars for the loop's statement check: those on the start's class path, or else fetched through the build's
  * repositories and checked, as for the start (see {@link DialectStandIns#withH2}); none if neither can be had.
  */
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own class path")
 public final class H2Jars {
 
     private static final Pattern H2_JAR = Pattern.compile("h2-\\d[\\w.-]*\\.jar");

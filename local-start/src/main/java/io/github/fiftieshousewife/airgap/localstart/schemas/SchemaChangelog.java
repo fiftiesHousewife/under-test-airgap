@@ -9,7 +9,6 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
  */
 public final class SchemaChangelog {
 
-    /** The context the made-up rows' changeset is given. */
     public static final String ROWS_CONTEXT = "airgap-made-up-rows";
 
     private static final String AUTHOR = "-- changeset airgap:";
