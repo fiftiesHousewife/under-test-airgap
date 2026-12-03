@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The examples and the folders this repo's build names")
 final class LoopRuns {
 
-    private static final String CHANGELOG = ".changelog.sql";
+    private static final String CHANGELOG_ENDING = ".changelog.sql";
 
     private LoopRuns() {
     }
@@ -30,7 +30,7 @@ final class LoopRuns {
 
     // The same schema as a Liquibase changelog, without those comments but with Liquibase's own
     static String changelog(final Path build, final String system) throws IOException {
-        return schema(build, system + CHANGELOG, "--(?! (liquibase|changeset|rollback) )");
+        return schema(build, system + CHANGELOG_ENDING, "--(?! (liquibase|changeset|rollback) )");
     }
 
     private static String schema(final Path build, final String name, final String comment) throws IOException {
@@ -63,11 +63,12 @@ final class LoopRuns {
         ExampleRuns.copy(example + "/" + variant, build);
         final Path kept = Files.createDirectories(build.resolve("testing/airgap-schemas"));
         try (Stream<Path> files = Files.list(approved)) {
-            final List<Path> changelogs = files.filter(each -> each.toString().endsWith(CHANGELOG))
+            final List<Path> changelogs = files.filter(each -> each.toString().endsWith(CHANGELOG_ENDING))
                     .collect(Collectors.toList());
             for (final Path changelog : changelogs) {
                 final String name = approved.relativize(changelog).toString();
-                Files.copy(changelog, kept.resolve(name.substring(0, name.length() - CHANGELOG.length()) + ".sql"));
+                final String system = name.substring(0, name.length() - CHANGELOG_ENDING.length());
+                Files.copy(changelog, kept.resolve(system + ".sql"));
             }
         }
         return build;
