@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class JsonTextTest {
                 + "\"list\": [1, -2.5e1, true, false, null], \"empty\": {}, \"none\": []}");
 
         assertAll(
-                () -> assertThat(new java.util.ArrayList<Object>(read.keySet()))
+                () -> assertThat(new ArrayList<Object>(read.keySet()))
                         .containsExactly("text", "list", "empty", "none"),
                 () -> assertThat(read.get("text")).isEqualTo("a\"b\u00e9\n"),
                 () -> assertThat(read.get("list")).isEqualTo(Arrays.asList(1.0, -25.0, true, false, null)),

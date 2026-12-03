@@ -12,6 +12,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The database servers the loop starts on this machine before the first start, and stops when it ends: a real
@@ -101,9 +103,9 @@ public final class DatabaseServers implements Closeable {
     // The database the system's first Postgres JDBC address names, else its first database, else its id
     static String databaseOf(final ExternalSystem system) {
         for (final String address : system.getAddresses()) {
-            if (address.startsWith(POSTGRES_URL) && address.indexOf('/', POSTGRES_URL.length()) > 0) {
-                final String path = address.substring(address.indexOf('/', POSTGRES_URL.length()) + 1);
-                return path.split("[?;]", 2)[0];
+            final int slash = address.indexOf('/', POSTGRES_URL.length());
+            if (address.startsWith(POSTGRES_URL) && slash > 0) {
+                return address.substring(slash + 1).split("[?;]", 2)[0];
             }
         }
         return system.getDatabases().isEmpty() ? system.getId() : system.getDatabases().get(0);
@@ -111,12 +113,8 @@ public final class DatabaseServers implements Closeable {
 
     // Each database to make, once, without postgres, which the server already has
     static List<String> toMake(final String database, final List<String> others) {
-        final List<String> all = new ArrayList<>();
-        all.add(database);
-        all.addAll(others);
-        final List<String> made = new ArrayList<>();
-        all.stream().filter(name -> !"postgres".equals(name) && !made.contains(name)).forEach(made::add);
-        return made;
+        return Stream.concat(Stream.of(database), others.stream()).filter(name -> !"postgres".equals(name))
+                .distinct().collect(Collectors.toList());
     }
 
     /** @return the system's server, as a JDBC URL to its database, or null if it has none */

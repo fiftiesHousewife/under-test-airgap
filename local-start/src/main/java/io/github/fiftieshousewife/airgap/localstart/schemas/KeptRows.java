@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // Rows a person keeps for a database whose schema the loop infers, in testing/airgap-schemas/<system>.rows.sql:
@@ -18,10 +19,14 @@ import java.util.stream.Collectors;
 // never stops a start.
 final class KeptRows {
 
+    private static final Pattern COMMENT = Pattern.compile("\\s*--.*$");
+
     private final List<String> rows;
+    private final List<ReadStatement> statements;
 
     private KeptRows(final List<String> rows) {
         this.rows = rows;
+        this.statements = rows.stream().map(StatementReader::read).collect(Collectors.toList());
     }
 
     static KeptRows read(final File file) throws IOException {
@@ -31,9 +36,10 @@ final class KeptRows {
         final List<String> rows = new ArrayList<>();
         final StringBuilder current = new StringBuilder();
         for (final String line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
-            current.append(line.replaceFirst("\\s*--.*$", "")).append(' ');
-            if (current.toString().trim().endsWith(";")) {
-                rows.add(current.toString().trim().replaceFirst(";$", "").trim());
+            current.append(COMMENT.matcher(line).replaceFirst("")).append(' ');
+            final String row = current.toString().trim();
+            if (row.endsWith(";")) {
+                rows.add(row.substring(0, row.length() - 1).trim());
                 current.setLength(0);
             }
         }
@@ -42,15 +48,16 @@ final class KeptRows {
 
     // Whether a kept row is for the table, made or not
     boolean isFor(final String table) {
-        return rows.stream().anyMatch(row -> table.equals(tableOf(StatementReader.read(row))));
+        return statements.stream().anyMatch(row -> table.equals(tableOf(row)));
     }
 
     // Each row, as a statement where it fits the schema, as a comment saying what is missing where it doesn't
     String of(final InferredSchema schema) {
         final StringBuilder written = new StringBuilder();
-        for (final String row : rows) {
-            final String missing = missing(StatementReader.read(row), schema);
-            written.append(missing == null ? row + ";\n" : "-- airgap: a kept row not made yet, " + missing + "\n");
+        for (int each = 0; each < rows.size(); each++) {
+            final String missing = missing(statements.get(each), schema);
+            written.append(missing == null ? rows.get(each) + ";\n"
+                    : "-- airgap: a kept row not made yet, " + missing + "\n");
         }
         return written.toString();
     }

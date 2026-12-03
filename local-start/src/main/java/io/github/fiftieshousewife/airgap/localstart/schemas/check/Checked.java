@@ -44,12 +44,17 @@ public final class Checked {
 
     /** @param id a statement's id @return H2's error code, 0 if it compiled or wasn't checked */
     public int codeOf(final String id) {
-        return Integer.parseInt(statements.getOrDefault(id, new String[] {"0", ""})[0]);
+        return Integer.parseInt(said(id)[0]);
     }
 
     /** @param id a statement's id @return H2's message, empty if it compiled */
     public String messageOf(final String id) {
-        return statements.getOrDefault(id, new String[] {"0", ""})[1];
+        return said(id)[1];
+    }
+
+    // H2's code and message for the statement: 0 and none if it compiled or wasn't checked
+    private String[] said(final String id) {
+        return statements.getOrDefault(id, new String[] {"0", ""});
     }
 
     /** @return the ids of the statements H2 rejected */

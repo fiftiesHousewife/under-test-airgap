@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.BaselineEntries;
 import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
 import io.github.fiftieshousewife.airgap.localstart.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.localstart.json.Values;
@@ -13,6 +12,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -25,10 +25,10 @@ public final class RecordedResponses {
 
     public static final String FOLDER = "testing/airgap-stand-ins";
 
-    static final Answer DEFAULT = new Answer(200, "application/json", "{}");
+    static final int OK = 200;
+    static final Answer DEFAULT = new Answer(OK, "application/json", "{}");
 
     private static final List<String> KEYS = Arrays.asList("method", "path", "status", "content_type", "body");
-    private static final int OK = 200;
 
     private final Map<String, Answer> answers;
 
@@ -110,10 +110,10 @@ public final class RecordedResponses {
             final String[] methodAndPath = each.getKey().split(" ", 2);
             final Answer answer = each.getValue();
             final boolean json = answer.getContentType().contains("json");
-            text.append(separator).append("  {\"method\": ").append(BaselineEntries.quoted(methodAndPath[0]))
-                    .append(", \"path\": ").append(BaselineEntries.quoted(methodAndPath[1]))
-                    .append(", \"content_type\": ").append(BaselineEntries.quoted(answer.getContentType()))
-                    .append(", \"body\": ").append(json ? answer.getBody() : BaselineEntries.quoted(answer.getBody()))
+            text.append(separator).append("  {\"method\": ").append(JsonWriting.quoted(methodAndPath[0]))
+                    .append(", \"path\": ").append(JsonWriting.quoted(methodAndPath[1]))
+                    .append(", \"content_type\": ").append(JsonWriting.quoted(answer.getContentType()))
+                    .append(", \"body\": ").append(json ? answer.getBody() : JsonWriting.quoted(answer.getBody()))
                     .append('}');
             separator = ",\n";
         }
@@ -121,7 +121,7 @@ public final class RecordedResponses {
     }
 
     static String key(final String method, final String path) {
-        return method.toUpperCase(java.util.Locale.ROOT) + " " + path;
+        return method.toUpperCase(Locale.ROOT) + " " + path;
     }
 
     // Returns the recorded answer to a request, by method and path without its query, or null

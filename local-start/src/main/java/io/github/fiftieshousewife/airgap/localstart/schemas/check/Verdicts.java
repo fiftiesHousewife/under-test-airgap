@@ -62,9 +62,10 @@ public final class Verdicts {
         statement.put("id", id);
         statement.put("sql", recorded == null ? "" : recorded.getSql());
         statement.put("caller", recorded == null ? "(unknown)" : recorded.getCaller());
-        statement.put("compiled", checked.codeOf(id) == 0);
-        if (checked.codeOf(id) != 0) {
-            statement.put("code", checked.codeOf(id));
+        final int code = checked.codeOf(id);
+        statement.put("compiled", code == 0);
+        if (code != 0) {
+            statement.put("code", code);
             statement.put("message", checked.messageOf(id));
         }
         return statement;

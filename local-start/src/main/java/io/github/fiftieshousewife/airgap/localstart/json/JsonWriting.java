@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.json;
 
-import io.github.fiftieshousewife.airgap.localstart.BaselineEntries;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Writes a value JsonText read back as JSON text: objects, lists, text, numbers, true, false and null. */
@@ -12,10 +12,33 @@ public final class JsonWriting {
     private JsonWriting() {
     }
 
+    /**
+     * @param value a value as JsonText reads one: a map, a list, text, a number, a boolean or null
+     * @return it as JSON text
+     */
     public static String of(final Object value) {
         final StringBuilder out = new StringBuilder();
         write(value, out);
         return out.toString();
+    }
+
+    /**
+     * @param text any text
+     * @return it as a JSON string
+     */
+    public static String quoted(final String text) {
+        final StringBuilder out = new StringBuilder("\"");
+        for (final char c : text.toCharArray()) {
+            out.append(escaped(c));
+        }
+        return out.append('"').toString();
+    }
+
+    private static String escaped(final char c) {
+        if (c == '"' || c == '\\') {
+            return "\\" + c;
+        }
+        return c < ' ' ? String.format(Locale.ROOT, "\\u%04x", (int) c) : String.valueOf(c);
     }
 
     private static void write(final Object value, final StringBuilder out) {
@@ -31,7 +54,7 @@ public final class JsonWriting {
     // Text quoted; a whole number without a point, as it was most likely written: 1, not 1.0; anything else as is
     private static String scalar(final Object value) {
         if (value instanceof String) {
-            return BaselineEntries.quoted((String) value);
+            return quoted((String) value);
         }
         if (value instanceof Double) {
             final double number = (Double) value;
@@ -45,7 +68,7 @@ public final class JsonWriting {
         out.append('{');
         String separator = "";
         for (final Map.Entry<?, ?> entry : object.entrySet()) {
-            out.append(separator).append(BaselineEntries.quoted(String.valueOf(entry.getKey()))).append(':');
+            out.append(separator).append(quoted(String.valueOf(entry.getKey()))).append(':');
             write(entry.getValue(), out);
             separator = ",";
         }

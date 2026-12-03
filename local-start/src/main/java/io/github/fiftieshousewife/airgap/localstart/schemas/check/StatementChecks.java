@@ -37,12 +37,12 @@ public final class StatementChecks {
      */
     public Checked run(final String dialect, final File schema, final Recorded recorded)
             throws IOException, InterruptedException {
-        final String name = schema.getName().replaceFirst("\\.sql$", "");
-        final File input = new File(schema.getParentFile(), name + ".statements.tsv");
-        final File output = new File(schema.getParentFile(), name + ".checked.tsv");
         if (command.isEmpty()) {
             return null;
         }
+        final String name = schema.getName().replaceFirst("\\.sql$", "");
+        final File input = new File(schema.getParentFile(), name + ".statements.tsv");
+        final File output = new File(schema.getParentFile(), name + ".checked.tsv");
         final List<String> lines = new ArrayList<>();
         recorded.getStatements().forEach((id, statement) -> lines.add(id + "\t"
                 + statement.checkable().replaceAll("[\r\n]+", " ")));

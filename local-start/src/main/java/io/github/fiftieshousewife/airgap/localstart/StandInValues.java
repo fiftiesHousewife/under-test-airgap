@@ -25,7 +25,7 @@ final class StandInValues {
     private final Map<String, Map<String, String>> approachValues;
     private final UnaryOperator<String> servers;
 
-    // servers: the address of each system's stand-in server, by its id, or null for none
+    // servers: the address of each system's stand-in server or database server, by its id, or null for none
     StandInValues(final Map<String, Map<String, String>> approachValues, final UnaryOperator<String> servers) {
         this.approachValues = approachValues;
         this.servers = servers;

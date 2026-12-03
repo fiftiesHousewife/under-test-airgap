@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.starting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.StartResult;
 import java.io.File;
 import java.io.IOException;
@@ -19,7 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 // project's exercise runs once it is ready, and is stopped at the time limit.
 class ProcessStarterTest {
 
-    private static StartResult start(final String script) throws java.io.IOException, InterruptedException {
+    private static StartResult start(final String script) throws IOException, InterruptedException {
         return ProcessStarter.builder().command(Arrays.asList("sh", "-c", script)).directory(new File("."))
                 .environment(Collections.singletonMap("GREETING", "Started")).readyLog(Pattern.compile(
                         "Started \\S+ in [0-9.]+ seconds")).timeLimitSeconds(10).settleSeconds(1).build().start();
@@ -46,7 +47,7 @@ class ProcessStarterTest {
         assertThat(runningAfterFiveSeconds(id)).isFalse();
     }
 
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(value = "COMMAND_INJECTION",
+    @SuppressFBWarnings(value = "COMMAND_INJECTION",
             justification = "The process id this test's own start wrote")
     private static boolean runningAfterFiveSeconds(final String id) throws IOException, InterruptedException {
         boolean running = true;
@@ -58,7 +59,7 @@ class ProcessStarterTest {
     }
 
     @Test
-    void waitsForTheReadyLineThenStopsTheApplication() throws java.io.IOException, InterruptedException {
+    void waitsForTheReadyLineThenStopsTheApplication() throws IOException, InterruptedException {
         final StartResult ready = start("echo \"$GREETING Orders in 1.5 seconds\"; sleep 30");
         final StartResult ended = start("echo failing; exit 3");
 

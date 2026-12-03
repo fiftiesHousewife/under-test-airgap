@@ -24,7 +24,6 @@ import java.util.concurrent.TimeUnit;
 public final class GeneratedAnswers implements AnswerBuilder {
 
     private static final int TIME_LIMIT_SECONDS = 120;
-    private static final int OK = 200;
 
     private final List<String> command;
     private final File folder;
@@ -69,7 +68,7 @@ public final class GeneratedAnswers implements AnswerBuilder {
         }
         for (final String line : Files.readAllLines(out.toPath(), StandardCharsets.UTF_8)) {
             final Map<?, ?> read = Values.object(JsonText.parse(line), "an answer");
-            answers.put(Values.text(read, "type", ""), new RecordedResponses.Answer(OK,
+            answers.put(Values.text(read, "type", ""), new RecordedResponses.Answer(RecordedResponses.OK,
                     Values.text(read, "content_type", "application/json"), Values.text(read, "body", "")));
         }
         return answers;

@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.databases;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
@@ -9,9 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * Systems whose stand-in approach is {@link #APPROACH}: H2 in memory, flipped to the dialect of the database the
@@ -22,11 +19,9 @@ import java.util.regex.Pattern;
  * path where the application has none, fetched through the build's repositories and checked like the Postgres
  * stand-in's jars.
  */
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own report folder and class path")
 public final class DialectStandIns {
 
     public static final String APPROACH = "h2-in-dialect";
-    private static final Pattern H2_JAR = Pattern.compile("h2-\\d[\\w.-]*\\.jar");
     private static final String[][] DIALECTS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"},
         {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}};
 
@@ -112,26 +107,14 @@ public final class DialectStandIns {
      */
     public static List<String> withH2(final List<String> command, final ServerLibraries libraries)
             throws IOException {
-        final int classPath = Math.max(command.indexOf("-cp"), command.indexOf("-classpath")) + 1;
-        if (classPath <= 0 || classPath >= command.size() || hasH2(command.get(classPath))) {
+        final int classPath = H2Jars.classPathAt(command);
+        if (classPath < 0 || !H2Jars.onClassPath(command.get(classPath)).isEmpty()) {
             return command;
         }
-        final List<File> h2 = libraries.fetch(Collections.singletonList(PostgresLibraries.h2()), "none");
-        PostgresLibraries.check(h2);
         final List<String> changed = new ArrayList<>(command);
         final StringBuilder path = new StringBuilder(command.get(classPath));
-        h2.forEach(jar -> path.append(File.pathSeparator).append(jar.getAbsolutePath()));
+        H2Jars.fetched(libraries).forEach(jar -> path.append(File.pathSeparator).append(jar.getAbsolutePath()));
         changed.set(classPath, path.toString());
         return changed;
-    }
-
-    // Whether a jar on the class path is H2's, by its file name: h2-<version>.jar, not one merely holding "h2-"
-    private static boolean hasH2(final String classPath) {
-        for (final String entry : classPath.split(Pattern.quote(File.pathSeparator))) {
-            if (H2_JAR.matcher(new File(entry).getName()).matches()) {
-                return true;
-            }
-        }
-        return false;
     }
 }

@@ -55,6 +55,10 @@ final class ResponseServer implements Closeable {
         return "http://" + bound.getAddress().getHostAddress() + ":" + bound.getPort();
     }
 
+    int port() {
+        return server.getAddress().getPort();
+    }
+
     // Returns the requests it had no recorded answer for, as "METHOD path", in the order first made
     List<String> unanswered() {
         synchronized (notAnswered) {

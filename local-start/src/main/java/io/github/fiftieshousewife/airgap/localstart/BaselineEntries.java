@@ -1,11 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.json.JsonText;
+import io.github.fiftieshousewife.airgap.localstart.json.JsonWriting;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * The entries of a baseline file (schema/airgap-baseline.schema.json), each written the same way however the file
@@ -22,16 +25,8 @@ public final class BaselineEntries {
      * @throws IllegalArgumentException if it isn't JSON, so an update never writes over a file it couldn't read
      */
     public static Set<String> of(final String text) {
-        final Object read = JsonText.parse(text);
-        final Set<String> entries = new TreeSet<>();
-        for (final Object entry : list(read)) {
-            if (entry instanceof Map && ((Map<?, ?>) entry).get("kind") instanceof String
-                    && ((Map<?, ?>) entry).get("target") instanceof String) {
-                entries.add("{\"kind\":" + quoted((String) ((Map<?, ?>) entry).get("kind")) + ",\"target\":"
-                        + quoted((String) ((Map<?, ?>) entry).get("target")) + "}");
-            }
-        }
-        return entries;
+        return list(JsonText.parse(text)).stream().map(BaselineEntries::written).filter(Objects::nonNull)
+                .collect(Collectors.toCollection(TreeSet::new));
     }
 
     private static List<?> list(final Object read) {
@@ -39,22 +34,12 @@ public final class BaselineEntries {
         return entries instanceof List ? (List<?>) entries : Collections.emptyList();
     }
 
-    /**
-     * @param text any text
-     * @return it as a JSON string
-     */
-    public static String quoted(final String text) {
-        final StringBuilder out = new StringBuilder("\"");
-        for (final char c : text.toCharArray()) {
-            out.append(quoted(c));
-        }
-        return out.append('"').toString();
-    }
-
-    private static String quoted(final char c) {
-        if (c == '"' || c == '\\') {
-            return "\\" + c;
-        }
-        return c < ' ' ? String.format(java.util.Locale.ROOT, "\\u%04x", (int) c) : String.valueOf(c);
+    // The entry as {"kind":...,"target":...}, or null if it lacks either as text
+    private static String written(final Object entry) {
+        final Map<?, ?> fields = entry instanceof Map ? (Map<?, ?>) entry : Collections.emptyMap();
+        final Object kind = fields.get("kind");
+        final Object target = fields.get("target");
+        return kind instanceof String && target instanceof String ? "{\"kind\":" + JsonWriting.quoted((String) kind)
+                + ",\"target\":" + JsonWriting.quoted((String) target) + "}" : null;
     }
 }

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,19 +50,11 @@ class LocalPortsTest {
 
     @Test
     void theLoopStopsWhenAStartConnectsToOne(@TempDir final Path folder) throws IOException, InterruptedException {
-        final Path report = folder.resolve("calls.jsonl");
-        final Starter tunnel = () -> {
-            try {
-                Files.write(report, toThisMachine("localhost:15432").getBytes(StandardCharsets.UTF_8));
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-            return new StartResult(true, null, Collections.<String>emptyList());
-        };
+        final Starter tunnel = LocalStartTest.playback(folder.resolve("calls.jsonl"), Collections.singletonList(
+                Collections.singletonList(toThisMachine("localhost:15432"))), Collections.singletonList(
+                new StartResult(true, null, Collections.<String>emptyList())));
 
-        final Outcome outcome = LocalStart.builder().standIns(new StandIns(LocalStartSettings.parse("{}",
-                folder.toFile()))).starter(tunnel).report(report.toFile())
-                .profile(folder.resolve("local/application-local.properties").toFile()).maxStarts(3).build().run();
+        final Outcome outcome = LocalStartTest.run(folder, "{}", tunnel);
 
         assertAll(
                 () -> assertThat(outcome.isFinished()).isFalse(),

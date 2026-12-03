@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.localstart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -81,7 +80,6 @@ public class StandInsTest {
                 + "[\"spring.datasource.url\"]}}}}]}").getBytes(StandardCharsets.UTF_8));
         final LocalStartSettings settings = LocalStartSettings.parse(
                 "{\"external_systems_list\": \"systems.json\", \"time_limit\": 30}", folder.toFile());
-        final File unused = folder.toFile();
 
         assertAll(
                 () -> assertThat(new StandIns(settings).firstPass().get("spring.datasource.url").getValue())
@@ -89,7 +87,6 @@ public class StandInsTest {
                 () -> assertThat(settings.getTimeLimitSeconds()).isEqualTo(30),
                 () -> assertThat(settings.getTask()).isEqualTo("bootRun"),
                 () -> assertThat(settings.getArguments()).containsExactly("--spring.profiles.active=local",
-                        "--server.port=0"),
-                () -> assertThat(unused).isDirectory());
+                        "--server.port=0"));
     }
 }

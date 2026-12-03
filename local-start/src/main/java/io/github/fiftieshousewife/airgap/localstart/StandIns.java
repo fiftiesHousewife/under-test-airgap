@@ -4,11 +4,14 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What stands in for each refused call: the settings to write, from the system the call reached; or why the loop has
@@ -22,7 +25,7 @@ public final class StandIns {
     private final StandInValues values;
     private final StandInServers servers;
     private final DatabaseServers databases;
-    private final java.util.Set<String> standingIn = new java.util.HashSet<>();
+    private final Set<String> standingIn = new HashSet<>();
 
     /** @param settings the loop's settings: its systems, and the value each approach gives each kind */
     public StandIns(final LocalStartSettings settings) {
@@ -44,12 +47,17 @@ public final class StandIns {
      */
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The loop's own servers, which it stands in with")
     public StandIns(final LocalStartSettings settings, final StandInServers servers, final DatabaseServers databases) {
-        this.systems = new java.util.ArrayList<>(settings.getSystems());
-        this.values = new StandInValues(settings.getApproachValues(), system -> servers.address(system) != null
-                ? servers.address(system) : databases.address(system));
         this.servers = servers;
         this.databases = databases;
+        this.systems = new ArrayList<>(settings.getSystems());
         this.systems.sort(Comparator.comparing(ExternalSystem::getId));
+        this.values = new StandInValues(settings.getApproachValues(), this::serverAddress);
+    }
+
+    // The address of the system's stand-in server, or else of its database server, or null for neither
+    private String serverAddress(final String system) {
+        final String served = servers.address(system);
+        return served != null ? served : databases.address(system);
     }
 
     /** @return each request a stand-in server had no recorded answer for, as "system: METHOD path" */
@@ -136,13 +144,7 @@ public final class StandIns {
     }
 
     ExternalSystem find(final String target) {
-        for (final ExternalSystem system : systems) {
-            for (final String address : system.getAddresses()) {
-                if (Addresses.match(target, address)) {
-                    return system;
-                }
-            }
-        }
-        return null;
+        return systems.stream().filter(system -> system.getAddresses().stream()
+                .anyMatch(address -> Addresses.match(target, address))).findFirst().orElse(null);
     }
 }

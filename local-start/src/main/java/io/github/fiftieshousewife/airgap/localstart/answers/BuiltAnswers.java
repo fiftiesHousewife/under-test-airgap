@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.answers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.json.JsonWriting;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -51,8 +52,8 @@ public final class BuiltAnswers {
         final String[] parserAndType = line.split("\t", 2);
         final boolean named = parserAndType.length == 2;
         final String[] answer = answer(builders, named ? parserAndType[0] : "", parserAndType[named ? 1 : 0]);
-        return answer.length == 0 ? null : "{\"type\":" + quoted(line) + ",\"content_type\":" + quoted(answer[0])
-                + ",\"body\":" + quoted(answer[1]) + "}";
+        return answer.length == 0 ? null : "{\"type\":" + JsonWriting.quoted(line) + ",\"content_type\":"
+                + JsonWriting.quoted(answer[0]) + ",\"body\":" + JsonWriting.quoted(answer[1]) + "}";
     }
 
     // Each library's builder whose library is on the class path, in the order they are tried
@@ -75,18 +76,5 @@ public final class BuiltAnswers {
         final TypeAnswers named = builders.get(parser);
         final TypeAnswers chosen = named != null ? named : builders.values().stream().findFirst().orElse(null);
         return chosen == null ? new String[0] : chosen.answer(answer);
-    }
-
-    private static String quoted(final String text) {
-        final StringBuilder out = new StringBuilder("\"");
-        text.chars().forEach(c -> out.append(escaped((char) c)));
-        return out.append('"').toString();
-    }
-
-    private static String escaped(final char c) {
-        if (c == '"' || c == '\\') {
-            return "\\" + c;
-        }
-        return c < 0x20 ? String.format("\\u%04x", (int) c) : String.valueOf(c);
     }
 }

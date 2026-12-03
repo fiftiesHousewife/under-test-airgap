@@ -75,13 +75,14 @@ public final class ExternalSystem {
      */
     public static ExternalSystem ofCalmNode(final Map<?, ?> node) {
         final Map<?, ?> facts = Values.map(Values.map(node, "metadata"), "under-test");
+        final Map<?, ?> standIn = Values.map(facts, "stand-in");
         final Map<String, Object> merged = new LinkedHashMap<>();
         merged.put("id", node.get("unique-id"));
         merged.put("addresses", facts.get("addresses"));
-        merged.put("approach", Values.map(facts, "stand-in").get("approach"));
-        merged.put("value", Values.map(facts, "stand-in").get("local-value"));
-        merged.put("settings", Values.map(facts, "stand-in").get("settings"));
-        merged.put("also", Values.map(facts, "stand-in").get("also"));
+        merged.put("approach", standIn.get("approach"));
+        merged.put("value", standIn.get("local-value"));
+        merged.put("settings", standIn.get("settings"));
+        merged.put("also", standIn.get("also"));
         return of(merged);
     }
 

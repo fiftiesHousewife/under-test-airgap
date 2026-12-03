@@ -10,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -81,7 +80,7 @@ public final class StandInServers implements Closeable {
     /** @return the port each server listens on */
     public Set<Integer> ports() {
         final Set<Integer> ports = new LinkedHashSet<>();
-        servers.values().forEach(server -> ports.add(URI.create(server.address()).getPort()));
+        servers.values().forEach(server -> ports.add(server.port()));
         return ports;
     }
 

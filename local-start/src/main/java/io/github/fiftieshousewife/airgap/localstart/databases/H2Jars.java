@@ -26,13 +26,19 @@ public final class H2Jars {
      * @return H2's jars, or none
      */
     public static List<File> of(final List<String> command, final ServerLibraries libraries) {
-        final int classPath = Math.max(command.indexOf("-cp"), command.indexOf("-classpath")) + 1;
-        final List<File> found = classPath > 0 && classPath < command.size() ? onClassPath(command.get(classPath))
-                : Collections.<File>emptyList();
-        return found.isEmpty() ? fetched(libraries) : found;
+        final int classPath = classPathAt(command);
+        final List<File> found = classPath < 0 ? Collections.<File>emptyList() : onClassPath(command.get(classPath));
+        return found.isEmpty() ? fetchedOrNone(libraries) : found;
     }
 
-    private static List<File> onClassPath(final String classPath) {
+    // Where the command's class path is, after -cp or -classpath, or -1 if it names none
+    static int classPathAt(final List<String> command) {
+        final int classPath = Math.max(command.indexOf("-cp"), command.indexOf("-classpath")) + 1;
+        return classPath > 0 && classPath < command.size() ? classPath : -1;
+    }
+
+    // H2's jars on the class path, by their file names: h2-<version>.jar, not one merely holding "h2-"
+    static List<File> onClassPath(final String classPath) {
         final List<File> found = new ArrayList<>();
         for (final String entry : classPath.split(Pattern.quote(File.pathSeparator))) {
             if (H2_JAR.matcher(new File(entry).getName()).matches()) {
@@ -42,11 +48,16 @@ public final class H2Jars {
         return found;
     }
 
-    private static List<File> fetched(final ServerLibraries libraries) {
+    // H2's jars fetched through the build's repositories, each checked to be the one the loop was built with
+    static List<File> fetched(final ServerLibraries libraries) throws IOException {
+        final List<File> h2 = libraries.fetch(Collections.singletonList(PostgresLibraries.h2()), "none");
+        PostgresLibraries.check(h2);
+        return h2;
+    }
+
+    private static List<File> fetchedOrNone(final ServerLibraries libraries) {
         try {
-            final List<File> h2 = libraries.fetch(Collections.singletonList(PostgresLibraries.h2()), "none");
-            PostgresLibraries.check(h2);
-            return h2;
+            return fetched(libraries);
         } catch (IOException unavailable) {
             return Collections.emptyList();
         }
