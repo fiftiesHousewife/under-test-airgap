@@ -41,9 +41,9 @@ public final class Decider {
         this.settings = settings;
         this.report = report;
         this.lines = new CallLines(settings, new Callers(settings.getProject()), clock);
-        this.folders = ProjectFolders.of(settings.getProjectFolders());
-        this.permissions = new Permissions(settings, Baseline.forRun(settings.getRun(),
-                settings.getProjectFolders().get(0)));
+        final List<String> projectFolders = settings.getProjectFolders();
+        this.folders = ProjectFolders.of(projectFolders);
+        this.permissions = new Permissions(settings, Baseline.forRun(settings.getRun(), projectFolders.get(0)));
     }
 
     /**

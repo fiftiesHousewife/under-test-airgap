@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.agent.files;
 
 import io.github.fiftieshousewife.airgap.agent.text.Ascii;
+import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -13,11 +15,12 @@ import java.util.List;
 public final class FreshMachine {
 
     private static final String[] CODE = {".class", ".jar", ".jmod", ".so", ".dylib", ".dll", ".jnilib"};
-    private static final String[] SYSTEM = {"/dev/", "/proc/", "/sys/", "/usr/share/", "/usr/lib/", "/usr/lib64/",
-        "/lib/", "/system/", "/library/fonts/", "/etc/hosts", "/etc/resolv.conf", "/etc/nsswitch.conf",
-        "/etc/localtime", "/etc/timezone", "/etc/os-release", "/etc/ssl/", "/etc/pki/", "/etc/ca-certificates",
-        "/etc/mime.types", "/etc/gai.conf", "/etc/host.conf", "/private/etc/hosts", "/private/etc/resolv.conf",
-        "/private/etc/localtime", "/var/db/timezone/", "/private/var/db/timezone/", "c:/windows/"};
+    private static final List<String> SYSTEM = Arrays.asList("/dev/", "/proc/", "/sys/", "/usr/share/", "/usr/lib/",
+            "/usr/lib64/", "/lib/", "/system/", "/library/fonts/", "/etc/hosts", "/etc/resolv.conf",
+            "/etc/nsswitch.conf", "/etc/localtime", "/etc/timezone", "/etc/os-release", "/etc/ssl/", "/etc/pki/",
+            "/etc/ca-certificates", "/etc/mime.types", "/etc/gai.conf", "/etc/host.conf", "/private/etc/hosts",
+            "/private/etc/resolv.conf", "/private/etc/localtime", "/var/db/timezone/", "/private/var/db/timezone/",
+            "c:/windows/");
     private static final String[] BUILD_TOOL_DOWNLOADS = {".gradle/caches", ".gradle/wrapper", ".gradle/jdks",
         ".gradle/native", ".m2/repository", ".m2/wrapper"};
 
@@ -46,13 +49,7 @@ public final class FreshMachine {
      * @return whether it's the operating system's own
      */
     public static boolean isSystems(final String absolute) {
-        final String path = Ascii.lowerCase(absolute.replace('\\', '/'));
-        for (final String prefix : SYSTEM) {
-            if (path.startsWith(prefix)) {
-                return true;
-            }
-        }
-        return false;
+        return Prefixes.startsWithAny(Ascii.lowerCase(absolute.replace('\\', '/')), SYSTEM);
     }
 
     /**

@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.agent.CallContext;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -133,7 +134,7 @@ public final class RunningTests {
     // The tests running anywhere in the JVM, innermost only: a test class whose test is running isn't named twice.
     private static List<String> testsRunning() {
         final Set<String> tests = new TreeSet<>();
-        final Set<TestScope> outers = new java.util.HashSet<>();
+        final Set<TestScope> outers = new HashSet<>();
         for (final TestScope scope : RUNNING) {
             outers.add(scope.outer);
         }

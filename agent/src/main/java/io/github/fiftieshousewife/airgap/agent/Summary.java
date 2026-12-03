@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.text.FileNames;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Map;
@@ -62,8 +63,13 @@ final class Summary {
         final String kind = fields.get("kind");
         final String target = grouped(kind, fields.get("target"));
         if (kind != null && target != null && fields.containsKey("outcome")) {
-            targets.computeIfAbsent(kind + '\u0000' + target, key -> new Target(kind, target)).add(fields);
+            targets.computeIfAbsent(key(kind, target), absent -> new Target(kind, target)).add(fields);
         }
+    }
+
+    // One kind and target as one key, as the summary counts them and the baseline lists them.
+    static String key(final String kind, final String target) {
+        return kind + '\u0000' + target;
     }
 
     // The target a call is summarised under. Libraries such as sqlite-jdbc and Netty unpack their native code to a new
@@ -77,14 +83,17 @@ final class Summary {
     // target: the call's target, as the report gives it
     // Returns the target, with a native library's or program's random ids as *
     static String grouped(final String kind, final String target) {
-        if (target != null && Kind.PROCESS.getReportName().equals(kind)) {
+        if (target == null) {
+            return null;
+        }
+        if (Kind.PROCESS.getReportName().equals(kind)) {
             return RANDOM_ID.matcher(target).replaceAll("*");
         }
-        if (target == null || !Kind.NATIVE_LIBRARY.getReportName().equals(kind)) {
+        if (!Kind.NATIVE_LIBRARY.getReportName().equals(kind)) {
             return target;
         }
-        final int name = Math.max(target.lastIndexOf('/'), target.lastIndexOf('\\')) + 1;
-        return target.substring(0, name) + RANDOM_ID.matcher(target.substring(name)).replaceAll("*");
+        final String file = FileNames.of(target);
+        return target.substring(0, target.length() - file.length()) + RANDOM_ID.matcher(file).replaceAll("*");
     }
 
     // One distinct target, and what reached it.

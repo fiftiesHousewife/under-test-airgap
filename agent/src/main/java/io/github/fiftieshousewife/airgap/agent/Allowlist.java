@@ -2,7 +2,10 @@ package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.system.LibraryNames;
 import io.github.fiftieshousewife.airgap.agent.text.Ascii;
+import io.github.fiftieshousewife.airgap.agent.text.FileNames;
+import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -26,6 +29,8 @@ public final class Allowlist {
     private static final String RENDEZVOUS = "tibrv:";
     private static final String UNIX_SOCKET = "unix:";
     private static final String FILE = "file:";
+    private static final List<String> NOT_HOSTS = Collections.unmodifiableList(Arrays.asList(PROCESS, NATIVE,
+            RENDEZVOUS, UNIX_SOCKET, FILE));
     private static final Map<Kind, String> NAMED_BY_PREFIX = namedByPrefix();
 
     private final List<String> entries;
@@ -99,21 +104,17 @@ public final class Allowlist {
         return kind == Kind.TIBCO_RV ? LibraryNames.wildcardMatch(allowed, name) : isPath(allowed, name);
     }
 
-    private static String fileName(final String path) {
-        return path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
-    }
-
     private static boolean isProgram(final String entry, final String program) {
         if (!entry.startsWith(PROCESS)) {
             return false;
         }
         final String allowed = entry.substring(PROCESS.length());
-        return isPath(allowed, program) || LibraryNames.wildcardMatch(allowed + ".exe", fileName(program));
+        return isPath(allowed, program) || LibraryNames.wildcardMatch(allowed + ".exe", FileNames.of(program));
     }
 
     // Whether an entry names a file, by its file name or its full path.
     private static boolean isPath(final String allowed, final String path) {
-        return LibraryNames.wildcardMatch(allowed, fileName(path)) || LibraryNames.wildcardMatch(allowed, path);
+        return LibraryNames.wildcardMatch(allowed, FileNames.of(path)) || LibraryNames.wildcardMatch(allowed, path);
     }
 
     private static boolean isHost(final String entry, final String host, final int port) {
@@ -121,12 +122,7 @@ public final class Allowlist {
     }
 
     private static boolean isHostEntry(final String entry) {
-        for (final String prefix : new String[] {PROCESS, NATIVE, RENDEZVOUS, UNIX_SOCKET, FILE}) {
-            if (entry.startsWith(prefix)) {
-                return false;
-            }
-        }
-        return true;
+        return !Prefixes.startsWithAny(entry, NOT_HOSTS);
     }
 
     /** @return the entries, in lower case */

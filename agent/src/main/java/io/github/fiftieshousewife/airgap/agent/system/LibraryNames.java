@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.system;
 
+import io.github.fiftieshousewife.airgap.agent.text.FileNames;
+
 /**
  * How a native: entry matches a library: by its name, the file name without its folder, its library extension
  * and a leading lib, compared exactly, or with each * in the entry standing for any run of characters.
@@ -14,9 +16,9 @@ public final class LibraryNames {
     }
 
     /**
-     * pattern: the entry, after native:
-     * library: the library as given to loadLibrary or load, in lower case
-     * Returns whether the entry allows it
+     * @param pattern the entry, after {@code native:}
+     * @param library the library as given to {@code loadLibrary} or {@code load}, in lower case
+     * @return whether the entry allows it
      */
     public static boolean matches(final String pattern, final String library) {
         return wildcardMatch(pattern, nameOf(library));
@@ -24,8 +26,7 @@ public final class LibraryNames {
 
     /** The library's name: /tmp/libsqlitejdbc.so.1 and sqlitejdbc.dll are both sqlitejdbc. */
     public static String nameOf(final String library) {
-        final String file = library.substring(Math.max(library.lastIndexOf('/'), library.lastIndexOf('\\')) + 1);
-        final String name = withoutExtension(withoutVersions(file));
+        final String name = withoutExtension(withoutVersions(FileNames.of(library)));
         return name.startsWith("lib") && name.length() > 3 ? name.substring(3) : name;
     }
 

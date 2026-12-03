@@ -61,11 +61,11 @@ public final class ProjectFolders {
         return caseless ? Ascii.lowerCase(path) : path;
     }
 
-    // Whether a path is inside one of the folders, or writes no file.
-    //
     /**
-     * path: the path, absolute (see absolute)
-     * Returns true if a write to it goes ahead without a report
+     * Whether a path is inside one of the folders, or writes no file.
+     *
+     * @param path the path, absolute (see {@link #absolute(String)})
+     * @return true if a write to it goes ahead without a report
      */
     public boolean contains(final String path) {
         return writesNoFile(path) || inAFolder(folded(path));

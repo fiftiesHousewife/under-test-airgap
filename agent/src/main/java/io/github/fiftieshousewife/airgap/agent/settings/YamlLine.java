@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 final class YamlLine {
 
     static final Pattern KEY = Pattern.compile("([A-Za-z_][A-Za-z0-9_-]*):(?: (.*))?");
+    private static final Pattern LINE_END = Pattern.compile("\r?\n");
 
     private final int number;
     private final int indent;
@@ -28,7 +29,7 @@ final class YamlLine {
     // Every line of the text that isn't blank, a comment, or the --- that may start a document.
     static List<YamlLine> all(final String text) {
         final List<YamlLine> lines = new ArrayList<>();
-        final String[] raw = text.split("\r?\n", -1);
+        final String[] raw = LINE_END.split(text, -1);
         for (int i = 0; i < raw.length; i++) {
             final String line = stripEnd(raw[i]);
             if (!skipped(line.trim(), lines.isEmpty())) {

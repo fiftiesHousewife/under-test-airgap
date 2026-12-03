@@ -31,7 +31,7 @@ final class ListedSettings {
         final List<String> never = new ArrayList<>();
         for (final Object entry : SettingsEntries.list("never", value,
                 "targets never to be reached, in the forms allow takes, such as '*.prod.example.com'")) {
-            never.add(SettingsEntries.noSpaces("never entry", SettingsEntries.text("never entry", entry)));
+            never.add(SettingsEntries.word("never entry", entry));
         }
         return never;
     }

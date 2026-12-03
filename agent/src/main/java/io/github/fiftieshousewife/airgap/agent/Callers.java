@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -52,13 +53,7 @@ public final class Callers {
      * @return up to twelve frames, innermost first
      */
     public List<String> trimmed(final StackTraceElement... frames) {
-        final List<String> kept = new ArrayList<>();
-        for (final StackTraceElement frame : frames) {
-            if (!frame.getClassName().startsWith(AGENT) && kept.size() < STACK_FRAMES) {
-                kept.add(frame.toString());
-            }
-        }
-        return kept;
+        return withoutAgent(STACK_FRAMES, frames);
     }
 
     /**
@@ -68,9 +63,14 @@ public final class Callers {
      * @return every frame but the agent's, innermost first
      */
     public List<String> all(final StackTraceElement... frames) {
+        return withoutAgent(Integer.MAX_VALUE, frames);
+    }
+
+    // Returns up to the most frames given that aren't the agent's own, innermost first
+    private static List<String> withoutAgent(final int most, final StackTraceElement... frames) {
         final List<String> kept = new ArrayList<>();
         for (final StackTraceElement frame : frames) {
-            if (!frame.getClassName().startsWith(AGENT)) {
+            if (!frame.getClassName().startsWith(AGENT) && kept.size() < most) {
                 kept.add(frame.toString());
             }
         }
@@ -78,15 +78,7 @@ public final class Callers {
     }
 
     private boolean isProject(final String className) {
-        return project.isEmpty() ? !startsWithAny(className, NOT_THE_PROJECT) : startsWithAny(className, project);
-    }
-
-    private static boolean startsWithAny(final String className, final List<String> prefixes) {
-        for (final String prefix : prefixes) {
-            if (className.startsWith(prefix)) {
-                return true;
-            }
-        }
-        return false;
+        return project.isEmpty() ? !Prefixes.startsWithAny(className, NOT_THE_PROJECT)
+                : Prefixes.startsWithAny(className, project);
     }
 }

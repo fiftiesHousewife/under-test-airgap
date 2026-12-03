@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.jdbc;
 
 import io.github.fiftieshousewife.airgap.agent.Callers;
+import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
 import java.util.Arrays;
 import java.util.List;
 
@@ -74,7 +75,7 @@ public final class SqlFrames {
                     .toArray(StackTraceElement[]::new));
         }
         for (final StackTraceElement frame : frames) {
-            if (NOT_THE_PROJECT.stream().noneMatch(frame.getClassName()::startsWith)) {
+            if (!Prefixes.startsWithAny(frame.getClassName(), NOT_THE_PROJECT)) {
                 return frame.toString();
             }
         }

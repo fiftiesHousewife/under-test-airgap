@@ -1,12 +1,17 @@
 package io.github.fiftieshousewife.airgap.agent.files;
 
 import io.github.fiftieshousewife.airgap.agent.Decider;
+import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 // Who is writing or reading a file: the agent's own work and the build tool's go ahead unchecked.
 final class OwnCalls {
 
     private static final String AGENT = "io.github.fiftieshousewife.airgap.agent.";
-    private static final String[] JDK = {"java.", "javax.", "jdk.", "sun.", "com.sun."};
+    private static final List<String> JDK = Collections.unmodifiableList(Arrays.asList("java.", "javax.", "jdk.",
+            "sun.", "com.sun."));
 
     private OwnCalls() {
     }
@@ -30,19 +35,10 @@ final class OwnCalls {
     static String writingClass(final StackTraceElement... frames) {
         for (final StackTraceElement frame : frames) {
             final String type = frame.getClassName();
-            if (!isJdks(type) && !isTheGate(type)) {
+            if (!Prefixes.startsWithAny(type, JDK) && !isTheGate(type)) {
                 return type;
             }
         }
         return "";
-    }
-
-    private static boolean isJdks(final String type) {
-        for (final String prefix : JDK) {
-            if (type.startsWith(prefix)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

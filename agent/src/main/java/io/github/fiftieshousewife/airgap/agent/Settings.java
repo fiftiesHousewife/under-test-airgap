@@ -25,6 +25,7 @@ import java.util.function.BiConsumer;
  */
 public final class Settings {
 
+    static final String LOCAL_START = "local-start";
     private static final Path DEFAULT_FILE = Paths.get("testing", "airgap.yaml");
     private static final Map<String, BiConsumer<Settings, String>> SETTERS = settersByKey();
 
@@ -134,7 +135,7 @@ public final class Settings {
 
     /** @return whether to record the SQL the application sends: always in a local start, else if the file says */
     public boolean recordsSql() {
-        return "local-start".equals(run) || file.isOn("sql");
+        return LOCAL_START.equals(run) || file.isOn("sql");
     }
 
     /** @return what the file's {@code never} list names: refused in every mode, whatever else allows it */

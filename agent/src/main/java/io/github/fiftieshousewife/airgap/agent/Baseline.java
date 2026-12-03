@@ -25,7 +25,6 @@ import java.util.TreeSet;
 final class Baseline {
 
     static final Path FILE = Paths.get("testing", "airgap-baseline.json");
-    static final String LOCAL_START = "local-start";
     private static final Set<String> NEVER_LISTED = new HashSet<>(Arrays.asList(Kind.EXIT.getReportName(),
             Kind.FILE_WRITE.getReportName()));
     private static final String ROOT = "$ROOT";
@@ -46,7 +45,7 @@ final class Baseline {
     // Returns the project's baseline, or, for a start by the local-start loop, one that lists nothing: the loop stands
     // in for every system a start reaches, so a call the baseline lets go ahead would reach the real one unnoticed
     static Baseline forRun(final String run, final String root) {
-        return LOCAL_START.equals(run) ? new Baseline(Collections.<String>emptySet(), root) : find(root);
+        return Settings.LOCAL_START.equals(run) ? new Baseline(Collections.<String>emptySet(), root) : find(root);
     }
 
     // Returns the project's baseline: the nearest above the folder the JVM started in, as the settings file is found,
@@ -76,7 +75,7 @@ final class Baseline {
 
     private static void add(final Set<String> entries, final Map<String, String> fields) {
         if (fields.containsKey("kind") && fields.containsKey("target")) {
-            entries.add(fields.get("kind") + '\u0000' + fields.get("target"));
+            entries.add(Summary.key(fields.get("kind"), fields.get("target")));
         }
     }
 
@@ -84,7 +83,7 @@ final class Baseline {
     boolean contains(final Kind kind, final Target target) {
         final String name = kind.getReportName();
         return !entries.isEmpty() && mayBeListed(name)
-                && entries.contains(name + '\u0000' + portable(name, target.text()));
+                && entries.contains(Summary.key(name, portable(name, target.text())));
     }
 
     // Returns the baseline file a report's run writes: calls-baseline.json beside calls.jsonl

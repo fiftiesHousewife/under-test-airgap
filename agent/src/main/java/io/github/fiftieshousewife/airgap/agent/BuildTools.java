@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -25,7 +26,8 @@ final class BuildTools {
     // run: the kind of JVM: test, application or build
     // Returns true for Gradle's and Maven's own classes
     static boolean own(final String className, final String run) {
-        return startsWithAny(className, ALWAYS) || "build".equals(run) && className.startsWith(MAVEN_CONSOLE_LIBRARY);
+        return Prefixes.startsWithAny(className, ALWAYS)
+                || "build".equals(run) && className.startsWith(MAVEN_CONSOLE_LIBRARY);
     }
 
     // Whether the build tool made a call itself, such as a Gradle test worker connecting to the Gradle daemon that
@@ -35,17 +37,8 @@ final class BuildTools {
     // frames: the stack, innermost first
     static boolean madeTheCall(final String run, final StackTraceElement... frames) {
         for (final StackTraceElement frame : frames) {
-            if (!startsWithAny(frame.getClassName(), JDK_AND_AGENT)) {
+            if (!Prefixes.startsWithAny(frame.getClassName(), JDK_AND_AGENT)) {
                 return own(frame.getClassName(), run);
-            }
-        }
-        return false;
-    }
-
-    private static boolean startsWithAny(final String className, final List<String> prefixes) {
-        for (final String prefix : prefixes) {
-            if (className.startsWith(prefix)) {
-                return true;
             }
         }
         return false;

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.system;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -54,15 +55,7 @@ final class LibraryLoads {
     }
 
     private static boolean isPassingOn(final String type) {
-        if (isLoadMethodsClass(type)) {
-            return true;
-        }
-        for (final String prefix : REFLECTION_AND_METHOD_HANDLES) {
-            if (type.startsWith(prefix)) {
-                return true;
-            }
-        }
-        return false;
+        return isLoadMethodsClass(type) || Prefixes.startsWithAny(type, REFLECTION_AND_METHOD_HANDLES);
     }
 
     // Whether a class is the JDK's: one its own class loaders can see, the bootstrap loader and the one above the

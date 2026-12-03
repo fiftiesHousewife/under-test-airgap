@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.network;
 
+import io.github.fiftieshousewife.airgap.agent.text.FileNames;
+
 /**
  * Unix domain sockets that reach further than the machine: a container engine's, such as Docker's or Podman's,
  * whose daemon pulls images from the internet and runs containers that reach any network. They're refused unless
@@ -17,7 +19,7 @@ public final class UnixSockets {
      * @return whether the socket is a container engine's, by its file name, as the engines name them
      */
     public static boolean isContainerEngine(final String path) {
-        final String file = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        final String file = FileNames.of(path);
         for (final String engine : CONTAINER_ENGINES) {
             if (engine.equals(file)) {
                 return true;

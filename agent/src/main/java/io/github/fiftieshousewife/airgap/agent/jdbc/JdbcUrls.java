@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.jdbc;
 
 import io.github.fiftieshousewife.airgap.agent.text.Ascii;
+import java.util.regex.Pattern;
 
 // The host and port, lower-cased, and the database a JDBC URL of the form jdbc:<driver>://host:port/database names.
 // A host or port left out is the driver's own default, as the driver takes it: jdbc:mysql:///bos is localhost:3306.
@@ -8,6 +9,7 @@ final class JdbcUrls {
 
     private static final String[][] PORTS = {{"jdbc:mysql:", "3306"}, {"jdbc:mariadb:", "3306"},
         {"jdbc:postgresql:", "5432"}};
+    private static final Pattern PARAMETERS = Pattern.compile("[?;]");
 
     private JdbcUrls() {
     }
@@ -24,7 +26,7 @@ final class JdbcUrls {
             return new String[0];
         }
         return new String[] {withDefaults(url, Ascii.lowerCase(rest.substring(0, slash))),
-            rest.substring(slash + 1).split("[?;]", 2)[0]};
+            PARAMETERS.split(rest.substring(slash + 1), 2)[0]};
     }
 
     // The address, with the driver's default host and port where it leaves them out

@@ -79,7 +79,7 @@ public final class SettingsFile {
 
     private void setPackages(final Object value) {
         for (final Object prefix : SettingsEntries.list("packages", value, "package prefixes, such as com.example.")) {
-            packages.add(SettingsEntries.noSpaces("packages entry", SettingsEntries.text("packages entry", prefix)));
+            packages.add(SettingsEntries.word("packages entry", prefix));
         }
     }
 

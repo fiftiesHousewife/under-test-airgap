@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.agent.settings;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 // The checks on a settings file's values: that each is text, one of a few words, or a list, and that each entry of a
 // list such as allow names one thing and gives the reason for it. Each failure says what is wrong in the file's own
@@ -10,6 +11,7 @@ import java.util.Map;
 final class SettingsEntries {
 
     private static final String FOR_EXAMPLE = "for example";
+    private static final Pattern SPACE = Pattern.compile("\\s");
 
     private final String name;
     private final String key;
@@ -69,10 +71,15 @@ final class SettingsEntries {
     }
 
     static String noSpaces(final String what, final String text) {
-        if (!text.equals(text.replaceAll("\\s", ""))) {
+        if (SPACE.matcher(text).find()) {
             throw new IllegalArgumentException(what + " '" + text + "' has a space in it");
         }
         return text;
+    }
+
+    // Returns the value, after checking it is text with no space in it
+    static String word(final String what, final Object value) {
+        return noSpaces(what, text(what, value));
     }
 
     static String text(final String what, final Object value) {
