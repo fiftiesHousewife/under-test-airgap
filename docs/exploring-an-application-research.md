@@ -56,6 +56,86 @@ from a tool meant to read local source, which a locked-down machine refuses, and
 configuration at all until the `DOCTYPE` was removed. It brings Hibernate and log4j with it. So it is no source of
 routes for the loop: what old applications register at run time, read from inside the JVM, is.
 
+## Finding every entry point from inside the JVM
+
+Researched by agents from public sources and the agents' own source code; claims marked unconfirmed came from
+documentation not re-read or from memory, and need checking before code depends on them.
+
+**No tool lists an old application's entry points locally.** Only two agents list routes before any request comes:
+Contrast's (commercial; it marks each route "discovered" at start and "exercised" once reached, and shows them only in
+its own platform: [route coverage](https://docs.contrastsecurity.com/en/route-coverage.html)) and Datadog's
+[dd-trace-java](https://github.com/DataDog/dd-trace-java) (Apache-2.0), whose endpoint collection waits for Spring's
+`DispatcherServlet.onRefresh` and reads each `RequestMappingHandlerMapping`'s `getHandlerMethods()`: Spring MVC only,
+sent only to Datadog. OpenTelemetry's agent works out a request's route as it is served
+([`HttpServerRoute`](https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/main/instrumentation-api/src/main/java/io/opentelemetry/instrumentation/api/semconv/http/HttpServerRoute.java)),
+which measures what was reached but can't list what wasn't. [Spring Boot Actuator's
+mappings](https://docs.spring.io/spring-boot/api/rest/actuator/mappings.html) list Boot's routes, which old
+applications don't have. EvoMaster discovers nothing: it reads an OpenAPI description the application already
+serves. The static tools that write OpenAPI from code ([Respector](https://conf.researchr.org/details/icse-2024/icse-2024-research-track/137/Generating-REST-API-Specifications-through-Static-Analysis),
+[AutoOAS](https://arxiv.org/html/2410.23873v1)) read Spring Boot and Jersey only. AutoOAS measured springdoc's run-time
+reading at under a third of routes right, mostly because the services wouldn't start: what the local-start loop solves.
+
+**One way covers every framework: wait until its registry is complete, then ask it.** Each framework keeps its routes
+in a registry with a call that lists them, which an agent can make by reflection, keeping its own code free of the
+framework's classes:
+
+| Framework | Registry complete at | Listed by |
+|---|---|---|
+| Servlets 3.0+ | Start of the web application | `ServletContext.getServletRegistrations()`, each with `getMappings()` |
+| Servlets 2.x | The container's start | Tomcat's `StandardContext.findServletMappings()`, Jetty's `ServletHandler.getServletMappings()`, Undertow's `DeploymentInfo.getServlets()`, or `web.xml` |
+| Spring MVC 3.1+ | The end of `DispatcherServlet.onRefresh` | `getHandlerMethods()` on each `RequestMappingHandlerMapping`, as dd-trace-java does |
+| Spring MVC configured in XML, and Spring's remoting exporters | The same | `AbstractUrlHandlerMapping.getHandlerMap()`, without HTTP methods (Spring 2.5's behaviour unconfirmed) |
+| Struts 2 and WebWork | The end of `DefaultConfiguration.rebuildRuntimeConfiguration` | `getRuntimeConfiguration().getActionConfigs()`, by namespace and name (the 2.x package, and how wildcard actions are kept, unconfirmed) |
+| Struts 1 | The end of `ActionServlet.initModuleConfig` | `ModuleConfig.findActionConfigs()` |
+| JAX-RS, any implementation | A resource class loading | Its `@Path` and HTTP-method annotations, as OpenTelemetry reads them |
+| Jersey 2, RESTEasy, CXF, Axis2 | Their start | `ResourceModel.getResources()`, `ResourceMethodRegistry.getBounded()`, `ServerRegistry.getServers()`, `AxisConfiguration.getServices()` |
+| Grails, Micronaut, Vert.x, Tapestry 5, Wicket, Stripes, Play 1 | Their start | Each has one: `UrlMappingsHolder.getUrlMappings()`, `Router.uriRoutes()`, `Router.getRoutes()`, `getPageNames()`, the root request mapper, `UrlBindingFactory.getPathMap()`, `Router.addRoute` |
+
+Two warnings from OpenTelemetry's code: asking every Spring handler mapping to match had "application-crashing
+side-effects with grails", so it asks only the annotation ones; and each framework's API moves between versions
+(Spring 5.3's path patterns, `javax` to `jakarta`). For BOS, the Struts 2 list has three more jobs a static reader
+can't do: resolve each action's Spring bean id to its class, expand a wildcard name (`userAction_*`) into that class's
+public methods, and list its setters as the fields to send.
+
+**What else an explorer needs, per route:** the method selector (Struts 1's `DispatchAction` parameter, Struts 2's
+wildcards and `action!method`, Spring's `MultiActionController`), the fields (form beans, setters, `validation.xml`),
+and the state to send back (Struts' token, JSF's `javax.faces.ViewState`, Spring Web Flow's `execution`, Seam's `cid`,
+`_csrf`). JSF, Wicket, Tapestry, Vaadin, ZK and GWT have views, not routes: their actions are postbacks carrying the
+server's state, reached by an explorer that reads a page and posts it back, or drives a browser.
+
+**The ways in that aren't HTTP**, each seen as it registers and triggered locally without its real system:
+
+| Entry point | Seen at | Triggered by |
+|---|---|---|
+| Quartz 2.x (1.x unconfirmed) | Its `Scheduler` | `getJobKeys`, then `triggerJob`, with the scheduler on standby; a JDBC job store sends SQL to its `QRTZ_*` tables |
+| Spring's `@Scheduled` (5.0.2+) | `ScheduledTaskHolder.getScheduledTasks()` | Running each task |
+| `java.util.Timer`, `ScheduledExecutorService` | A hook on `schedule*`, keeping the task | Running it |
+| Spring Batch, JSR-352 batch | `JobOperator.getJobNames()` | `start`, with new job parameters each time |
+| EJB timers | `TimerService.getAllTimers()` (EJB 3.2) | A server's own API, or a call to the timeout method |
+| EJB session beans | Every EJB 3.1+ bean is bound under `java:global/…`: a hook on `Context.bind`, or a walk of JNDI | A call through the container's proxy; EJB 2.x needs `ejb-jar.xml`, the server's binding files and `home.create()` |
+| Message-driven beans, JCA inbound connectors | `ResourceAdapter.endpointActivation`, keeping its endpoint factory | `createEndpoint`, then a made-up message: no broker |
+| JMS, Kafka, RabbitMQ listeners | `MessageConsumer.setMessageListener`; Spring's listener registries | A made-up message to the listener |
+| Spring Integration, Camel | Polling adapters; `CamelContext.getRoutes()` (unconfirmed) | A message sent to the channel or route |
+| SOAP (JAX-WS, JAX-RPC, Axis, CXF, Spring-WS) | `Endpoint.publish`, CXF's and Axis's registries | Requests made from the service's `?wsdl` |
+| DWR, GWT RPC, Hessian, Spring's HttpInvoker, RMI | `dwr.xml`; the RPC servlets; `Registry.bind`; Spring's exporters | Calling the service's methods in the JVM |
+| WebSocket | `ServerContainer.addEndpoint` (unconfirmed) | A local client |
+| JMX operations | `MBeanServer.queryNames` | Invoking the application's own operations: "reload", "rerun", "purge" often send SQL |
+| Mail, FTP and folder pollers | `Store.connect`, the FTP client, `Path.register` | A stand-in server, or a file dropped in the folder |
+| `main` methods, batch scripts | The manifest's `Main-Class`, the scripts | A new JVM under the agent |
+
+Code run at start (servlet context listeners, `load-on-startup`, `@Startup` singletons) already sends its SQL in the
+loop's start; code run at the end (`contextDestroyed`, `@PreDestroy`) needs a clean shutdown, and code run when a
+session ends needs a session made and ended. No tool was found that drives an old application's ways in that aren't
+HTTP: EvoMaster drives RPC only through a hand-written driver, and Microcks mocks AsyncAPI channels, mostly Kafka.
+
+**Which frameworks old estates hold.** No survey measures old estates. Snyk's 2018 report had Spring MVC at 36%, JSF
+19% and Struts nearly 1 in 10, and Tomcat at 41% of servers, JBoss 15% and WebLogic, WebSphere and GlassFish at 5–6%
+each ([Snyk 2018](https://snyk.io/blog/jvm-ecosystem-report-2018-platform-application)); by 2020 JSF was at 11%. Struts
+has left the surveys but not the estates: [Sonatype counted](https://www.sonatype.com/blog/years-old-apache-struts2-vulnerability-downloaded-325k-times-in-the-past-week)
+387,549 Struts downloads in one week in January 2026, about 98% of them versions past their end of life. So the order
+to support: plain servlets (under everything), Spring MVC in XML and annotations, JSF, Struts 2 and Struts 1, then the
+rest.
+
 ## What doesn't exist, and would be built
 
 1. **Routes discovered from inside an application not on Spring Boot**: servlet and Struts mappings, JAX-RS resources,
