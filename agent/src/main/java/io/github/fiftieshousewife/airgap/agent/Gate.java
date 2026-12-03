@@ -8,8 +8,8 @@ import io.github.fiftieshousewife.airgap.agent.tests.RunningTests;
  * bootstrap class loader and its methods are public. Each check is ignored while the agent itself is deciding (so its
  * own work can't trigger a check), and before the gate is open.
  *
- * <p>The network hooks go through {@link NetworkGate}, which decides here. The JUnit listener and extension (a separate
- * jar) call {@link #enterTest}, {@link #leaveTest},
+ * <p>The network hooks go through {@link io.github.fiftieshousewife.airgap.agent.network.NetworkGate NetworkGate},
+ * which decides here. The JUnit listener and extension (a separate jar) call {@link #enterTest}, {@link #leaveTest},
  * {@link #allowForThread} and {@link #isAllowed} by reflection, so a project without the agent attached just runs.</p>
  */
 public final class Gate {

@@ -8,7 +8,7 @@ import java.nio.file.Path;
  * {@link FileGate}, and reads the file it starts from, decided by {@link ReadGate}: copying {@code ~/.kube/config} into
  * the temporary folder and reading the copy is a read of {@code ~/.kube/config}. A copy or move that succeeds makes a
  * file holding only what was read, so reading it back goes ahead. The write is decided first, as the self-check's file
- * probes expect. Loaded by the bootstrap class loader, like {@link Gate}.
+ * probes expect. Loaded by the bootstrap class loader, like {@link io.github.fiftieshousewife.airgap.agent.Gate Gate}.
  */
 public final class CopyGate {
 
