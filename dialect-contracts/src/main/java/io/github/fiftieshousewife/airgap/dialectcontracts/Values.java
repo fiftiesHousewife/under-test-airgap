@@ -2,17 +2,20 @@ package io.github.fiftieshousewife.airgap.dialectcontracts;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 // A column's value, or a column's default, written the same way whichever database gave it: a number by its value
 // (1, 1.0 and 1.00 alike), a boolean as true or false, a timestamp as a local date and time, bytes in hex, the rest
-// as the database's text for it, on one line. A timestamp within a day of the snapshot was set by the clock as the
-// migrations ran, so it is written as that, not as the time, which would differ every run. A default loses each
+// as the database's text for it, on one line. A timestamp within a day of the snapshot, or a date from the day before
+// it on, was set by the clock as the migrations ran, so it is written as that, not as the time or date, which would
+// differ every run. A default loses each
 // database's casts and parentheses, the time now is current_timestamp however spelled, a number is its value, and a
 // default of null is none.
 @SuppressFBWarnings(value = {"IMPROPER_UNICODE", "REDOS"},
@@ -25,7 +28,8 @@ final class Values {
     private static final Pattern NOW = Pattern.compile(
             "^(?:now\\(\\)|localtimestamp|current_timestamp(?:\\(\\d\\))?)$");
     private static final Pattern NUMERIC_TEXT = Pattern.compile("^-?\\d+(?:\\.\\d+)?$");
-    static final String MIGRATION_TIME = "(the migration's time)";
+    private static final String MIGRATION_TIME = "(the migration's time)";
+    private static final String MIGRATION_DATE = "(the migration's date)";
 
     private Values() {
     }
@@ -43,21 +47,27 @@ final class Values {
     }
 
     // Text on one line, so each row is one line of a snapshot: a backslash, line break or tab written as in Java
-    static String escaped(final String text) {
+    private static String escaped(final String text) {
         return text.replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t");
     }
 
-    // A number or a timestamp, written alike whichever database gave it; a timestamp after the time given, which only
-    // the clock as the migrations ran can have set, as that; null for any other value
+    // A number, a timestamp or a date, written alike whichever database gave it; null for any other value
     private static String plain(final Object value, final LocalDateTime clockAfter) {
         if (value instanceof Number) {
             return number(value.toString());
         }
-        if (!(value instanceof Timestamp)) {
-            return null;
+        if (value instanceof Timestamp) {
+            final LocalDateTime time = ((Timestamp) value).toLocalDateTime();
+            return time.isAfter(clockAfter) ? MIGRATION_TIME : time.toString();
         }
-        final LocalDateTime time = ((Timestamp) value).toLocalDateTime();
-        return time.isAfter(clockAfter) ? MIGRATION_TIME : time.toString();
+        return value instanceof Date || value instanceof LocalDate ? date(value, clockAfter) : null;
+    }
+
+    // A date from the day before the snapshot on, which only the clock as the migrations ran can have set (a seeded
+    // current_date), as that; any other as the date
+    private static String date(final Object value, final LocalDateTime clockAfter) {
+        final LocalDate day = value instanceof Date ? ((Date) value).toLocalDate() : (LocalDate) value;
+        return day.isBefore(clockAfter.toLocalDate()) ? day.toString() : MIGRATION_DATE;
     }
 
     private static String number(final String number) {
