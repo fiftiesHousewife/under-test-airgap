@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Resource;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import java.io.File;
@@ -42,23 +43,28 @@ public final class Explorer implements Exerciser {
         final Browser browser = new Browser(settings.getBase());
         browser.awaitAnswer(new URL(settings.getBase(), settings.getStart().get(0)));
         seed();
+        try (ExploreLog out = new ExploreLog(log)) {
+            out.summary(routes.values(), explore(browser, out));
+        }
+    }
+
+    // Sends requests until the most allowed, or a run of them that found nothing new; how many statements it knows of
+    private int explore(final Browser browser, final ExploreLog out) throws IOException {
         final Candidates candidates = new Candidates(settings.getValues());
         final Statements statements = new Statements(record);
         statements.newOnes();
-        try (ExploreLog out = new ExploreLog(log)) {
-            int quiet = 0;
-            for (int sent = 0; sent < settings.getRequests() && quiet < settings.getPatience(); sent++) {
-                final Route route = routes.values().stream().max(Comparator.comparingInt(this::priority))
-                        .orElseThrow(IllegalStateException::new);
-                final Page page = sent(browser, route, candidates);
-                final int found = statements.newOnes();
-                counted(route, page, found);
-                learn(page, candidates);
-                out.sent(route, page, found);
-                quiet = found > 0 ? 0 : quiet + 1;
-            }
-            out.summary(routes.values(), statements.count());
+        int quiet = 0;
+        for (int sent = 0; sent < settings.getRequests() && quiet < settings.getPatience(); sent++) {
+            final Route route = routes.values().stream().max(Comparator.comparingInt(this::priority))
+                    .orElseThrow(IllegalStateException::new);
+            final Page page = sent(browser, route, candidates);
+            final int found = statements.newOnes();
+            counted(route, page, found);
+            learn(page, candidates);
+            out.sent(route, page, found);
+            quiet = found > 0 ? 0 : quiet + 1;
         }
+        return statements.count();
     }
 
     // The start pages, and every route the application's own pages name, read as from its root
@@ -107,6 +113,8 @@ public final class Explorer implements Exerciser {
         PageReader.routes(page).forEach(this::add);
     }
 
+    @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "An address is matched to the words to avoid in"
+            + " any case, so that more is avoided, never less")
     private void add(final Route route) {
         final URL url = route.getUrl();
         final String address = url.toString().toLowerCase(Locale.ROOT);

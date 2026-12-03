@@ -55,14 +55,17 @@ public final class ExploreSettings {
         }
         Values.onlyKnown(read, KEYS, "explore");
         try {
-            final ExploreSettings settings = new ExploreSettings(read);
-            if (!"http".equals(settings.base.getProtocol()) || !LOCAL.contains(settings.base.getHost())) {
-                throw new IllegalArgumentException("explore's base must be an http address on this machine"
-                        + " (localhost, 127.0.0.1 or [::1]): '" + settings.base + "'");
-            }
-            return settings;
+            return onThisMachine(new ExploreSettings(read));
         } catch (MalformedURLException wrong) {
             throw new IllegalArgumentException("explore's base isn't an address: " + wrong.getMessage(), wrong);
         }
+    }
+
+    private static ExploreSettings onThisMachine(final ExploreSettings settings) {
+        if (!"http".equals(settings.base.getProtocol()) || !LOCAL.contains(settings.base.getHost())) {
+            throw new IllegalArgumentException("explore's base must be an http address on this machine"
+                    + " (localhost, 127.0.0.1 or [::1]): '" + settings.base + "'");
+        }
+        return settings;
     }
 }

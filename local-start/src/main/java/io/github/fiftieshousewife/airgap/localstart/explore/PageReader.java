@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.UnsupportedEncodingException;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -15,6 +16,8 @@ import java.util.regex.Pattern;
 // (a .action, .do, .jsp, .html or .json address, as an old application's scripts name the requests they send), with
 // the fields of its query. A JSP's ${...} before an address is dropped. Stylesheets, scripts and images are passed
 // over.
+@SuppressFBWarnings(value = "REDOS", justification = "Run only on the pages of the application on this machine,"
+        + " read whole up to a megabyte")
 final class PageReader {
 
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.DOTALL;
@@ -33,13 +36,18 @@ final class PageReader {
     static List<Route> routes(final Page page) {
         final List<Route> routes = forms(page);
         final URL from = from(page);
-        for (final Pattern links : new Pattern[] {LINK, SCRIPTED}) {
-            final Matcher link = links.matcher(page.getBody());
-            while (link.find()) {
-                final Route route = route(from, link.group(1), "GET");
-                if (route != null && !STATIC.matcher(route.getUrl().getPath()).find()) {
-                    routes.add(route);
-                }
+        routes.addAll(linked(LINK.matcher(page.getBody()), from));
+        routes.addAll(linked(SCRIPTED.matcher(page.getBody()), from));
+        return routes;
+    }
+
+    // The routes a page's links, or the addresses in its scripts, name, but no stylesheet, script or image
+    private static List<Route> linked(final Matcher link, final URL from) {
+        final List<Route> routes = new ArrayList<>();
+        while (link.find()) {
+            final Route route = route(from, link.group(1), "GET");
+            if (route != null && !STATIC.matcher(route.getUrl().getPath()).find()) {
+                routes.add(route);
             }
         }
         return routes;

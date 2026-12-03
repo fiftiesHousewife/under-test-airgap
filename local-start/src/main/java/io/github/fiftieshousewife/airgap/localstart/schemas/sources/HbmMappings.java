@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.ArrayList;
@@ -53,6 +54,8 @@ public final class HbmMappings {
         return tables;
     }
 
+    @SuppressFBWarnings(value = "XXE_DOCUMENT", justification = "parser() fetches no DTD and expands no external"
+            + " entity")
     private static List<Element> classesIn(final Resource resource) {
         final List<Element> classes = new ArrayList<>();
         try {

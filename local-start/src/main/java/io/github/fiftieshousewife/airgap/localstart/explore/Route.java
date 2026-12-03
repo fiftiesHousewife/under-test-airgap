@@ -17,7 +17,7 @@ final class Route {
     private int tries;
     private int found;
     private int answered;
-    private int bounced;
+    private int bounces;
 
     Route(final String method, final URL url) {
         this.method = method;
@@ -69,16 +69,16 @@ final class Route {
 
     // Sent back to a start page, such as a login, so not yet reached: tried again later, a few times
     void bounced() {
-        bounced++;
+        bounces++;
     }
 
     // Higher first: a route that found new statements is tried again before one tried as often that found none, and one
     // sent back to a start page after those not yet tried; one with no fields, every try of which is the same, is tried
     // once, and one sent back again and again no more
     int priority() {
-        if (bounced >= MOST_BOUNCES || fields.isEmpty() && tries > 0) {
+        if (bounces >= MOST_BOUNCES || fields.isEmpty() && tries > 0) {
             return Integer.MIN_VALUE / 2;
         }
-        return found * 3 - tries - bounced;
+        return found * 3 - tries - bounces;
     }
 }

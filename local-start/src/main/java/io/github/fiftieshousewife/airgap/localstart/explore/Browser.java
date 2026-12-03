@@ -17,8 +17,9 @@ import java.util.Map;
 
 // Sends the explorer's requests, keeping the application's cookies, as a browser keeps its session, and following its
 // redirects. It never sends one to another host or port than the application's: a link elsewhere gets status 0.
-@SuppressFBWarnings(value = "URLCONNECTION_SSRF_FD", justification = "Only the application's own address, on this"
-        + " machine, checked by ExploreSettings and by isOwn before each request")
+@SuppressFBWarnings(value = {"URLCONNECTION_SSRF_FD", "IMPROPER_UNICODE"}, justification = "Only the application's"
+        + " own address, on this machine, checked by ExploreSettings and by isOwn before each request; header names are"
+        + " ASCII, matched in any case as HTTP says")
 final class Browser {
 
     private static final int MOST_BYTES = 1 << 20;

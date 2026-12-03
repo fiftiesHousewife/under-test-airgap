@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -32,8 +33,9 @@ class ClassPathResourcesTest {
         return bytes.toByteArray();
     }
 
-    private static void write(final Path file, final byte[] content) throws IOException {
-        Files.createDirectories(file.getParent());
+    private static void write(final Path root, final String name, final byte[] content) throws IOException {
+        final Path file = root.resolve(name);
+        Files.createDirectories(Objects.requireNonNull(file.getParent()));
         try (OutputStream out = Files.newOutputStream(file)) {
             out.write(content);
         }
@@ -42,9 +44,9 @@ class ClassPathResourcesTest {
     @Test
     void readsFoldersArchivesAndTheJarsInsideAWar(@TempDir final Path root) throws IOException {
         final byte[] mapping = "<hibernate-mapping/>".getBytes(StandardCharsets.UTF_8);
-        write(root.resolve("app.war"), zip("WEB-INF/lib/domain.jar", zip("com/example/Order.hbm.xml", mapping)));
-        write(root.resolve("classes/com/example/Line.hbm.xml"), mapping);
-        write(root.resolve("src/main/resources/application.properties"), "a=b".getBytes(StandardCharsets.UTF_8));
+        write(root, "app.war", zip("WEB-INF/lib/domain.jar", zip("com/example/Order.hbm.xml", mapping)));
+        write(root, "classes/com/example/Line.hbm.xml", mapping);
+        write(root, "src/main/resources/application.properties", "a=b".getBytes(StandardCharsets.UTF_8));
         final List<File> places = Places.of(Arrays.asList("java", "-cp", root.resolve("classes") + File.pathSeparator
                 + root.resolve("missing"), "-jar", "runner.jar", root.resolve("app.war").toString()), root.toFile());
         final List<String> found = ClassPathResources.of(places, name -> name.endsWith(".hbm.xml")

@@ -97,10 +97,7 @@ class ExplorerTest {
                 StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 
-    @Test
-    void logsInFollowsWhatPagesNameAndUsesWhatTheyAnswered(@TempDir final Path folder)
-            throws IOException, InterruptedException {
-        final Path record = folder.resolve("calls-sql.jsonl");
+    private static void explore(final Path folder, final Path record) throws IOException, InterruptedException {
         final HttpServer server = application(record);
         final String settings = "{\"base\": \"http://127.0.0.1:" + server.getAddress().getPort() + "\", \"start\":"
                 + " [\"/login.jsp\"], \"values\": {\"username\": \"admin\", \"password\": \"secret\"},"
@@ -111,6 +108,13 @@ class ExplorerTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void logsInFollowsWhatPagesNameAndUsesWhatTheyAnswered(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        final Path record = folder.resolve("calls-sql.jsonl");
+        explore(folder, record);
         final String statements = new String(Files.readAllBytes(record), StandardCharsets.UTF_8);
         final List<String> log = Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8);
         assertAll(

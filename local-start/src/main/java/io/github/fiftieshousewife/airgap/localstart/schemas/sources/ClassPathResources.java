@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -21,7 +20,6 @@ import java.util.zip.ZipInputStream;
  * with the jars inside an archive (a war's WEB-INF/lib, a Spring Boot jar's BOOT-INF/lib), so a mapping file in a
  * module's jar inside a war is found. Each file is read whole up to a megabyte, and passed over if larger.
  */
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The application's own class path and project")
 public final class ClassPathResources {
 
     private static final int MOST_BYTES = 1 << 20;
