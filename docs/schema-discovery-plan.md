@@ -182,7 +182,7 @@ This runs in the inference process (A4), on the application's class path and sou
 |---|---|---|
 | **Hibernate's own DDL** (the best static source for JPA) | **Not read statically.** On the next loop start, the loop writes the JPA standard script-generation settings into the profile: `spring.jpa.properties.{javax,jakarta}.persistence.schema-generation.scripts.action=create`, `...scripts.create-target=<build>/airgap/local-start/hibernate-schema.sql`, `...database.action=none`. For non-Spring applications the same keys go in as system properties. The file is deleted before each start. | The application's own entities, naming strategy and Hibernate dialect, as Postgres DDL. Unsure: whether every old Hibernate reads these keys from system properties, and that Hibernate 5 **appends** to the target rather than overwriting it (I believe it does, hence the deletion). Both need checking in the petclinic trial. It also needs a decision: the loop writing a setting other than an address (A9). |
 | JPA annotations (fallback when no start reaches the EntityManagerFactory) | ASM over class files: `@Entity`, `@Table`, `@Column(name, nullable, length, precision, scale, columnDefinition)`, `@Id`, `@GeneratedValue`, `@SequenceGenerator(sequenceName, allocationSize)`, `@JoinColumn`, `@JoinTable`, `@ManyToOne`, `@Embedded`/`@AttributeOverride`, `@Inheritance`, `@DiscriminatorColumn`, `@Enumerated`, `@Lob`, `@Version`, `@ElementCollection`. Field descriptors give Java types. | Tables, columns, Java types, keys, sequences. The **naming strategy is a guess** (Spring's snake_case versus Hibernate's names as written): recorded Hibernate SQL settles it. |
-| `orm.xml`, `hbm.xml` | XML (DOM, no external entities; the parser is set up against XXE) | The same as the annotations |
+| `orm.xml`, `hbm.xml` | XML (DOM, no external entities; the parser is set up against XXE). **Built for `hbm.xml`**, in local-start's `schemas.sources`: read from the class path, a war given to the start and the jars inside it, before the first start; rank 3 | The same as the annotations |
 | MyBatis mapper XML, iBATIS sqlmaps | XML. `<if>`/`<choose>` bodies all kept; `<foreach>` → one `?`; `#{}` → `?`; `${}` → unknown and flagged. `resultMap` gives `column`→`jdbcType`/`javaType`. | Statements, plus types from `jdbcType` |
 | Spring Data `@Query(nativeQuery=true)`, `@NamedNativeQuery`, `@SqlResultSetMapping` | ASM annotation values. JPQL is ignored here: Hibernate's generated SQL covers it. | Statements |
 | jOOQ generated code | Classes extending `org.jooq.impl.TableImpl` in the project: read field names and `SQLDataType`s by loading them in the inference JVM (a static read, not starting the application) | Close to the whole schema |
@@ -208,7 +208,7 @@ Rank 1 is the strongest. When evidence disagrees, the higher rank wins (A4).
 
 An application whose start fails on a missing table never sends its later SQL. The loop gets round this in rounds, with no lenient mode.
 
-1. **Before the first start**, `SchemaSources` (local-start `databases`) says whether the application makes its own schema. It checks for:
+1. **Before the first start**, `SchemaSources` (local-start `schemas.sources`; built) says whether the application makes its own schema, from the files on its class path, in a war it is given and the jars inside, and in `src/main/resources`. It checks for:
    - Liquibase (`liquibase-core` on the class path plus a changelog setting or `db/changelog`);
    - Flyway (`flyway-core` plus `db/migration`);
    - `spring.sql.init.mode=always` with schema locations;

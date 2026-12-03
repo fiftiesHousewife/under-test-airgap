@@ -3,7 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedColumn;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -41,7 +44,17 @@ public final class Inference {
      * @return the schema inferred from it
      */
     public static InferredSchema of(final Recorded recorded) {
+        return of(recorded, Collections.emptyList());
+    }
+
+    /**
+     * @param recorded what the agent recorded
+     * @param mapped the tables the application's ORM mapping files name, which come first, as the strongest evidence
+     * @return the schema inferred from them
+     */
+    public static InferredSchema of(final Recorded recorded, final List<MappedTable> mapped) {
         final Inference inference = new Inference(recorded);
+        mapped.forEach(inference::mapped);
         recorded.getStatements().forEach((id, statement) -> inference.read(id, statement.getSql()));
         inference.reads.forEach(inference::tables);
         inference.results(true);
@@ -51,6 +64,28 @@ public final class Inference {
         inference.results(false);
         new KeysAndJoins(inference.reads, recorded, inference.resolver).find();
         return inference.resolver.getSchema();
+    }
+
+    // A mapped table, with its columns in the order mapped, each typed by its Java type, and its key; written to, since
+    // a mapped entity is one the application may write
+    private void mapped(final MappedTable mapped) {
+        final InferredTable table = resolver.getSchema().table(mapped.getName());
+        table.sentBy("its mapping, " + mapped.getSource());
+        table.setWritten();
+        mapped.getColumns().forEach(each -> mappedColumn(table.column(each.getName()), each));
+    }
+
+    private static void mappedColumn(final InferredColumn column, final MappedColumn mapped) {
+        if (mapped.getJavaType() != null) {
+            column.add(new Evidence(Evidence.MAPPED, SqlTypes.ofSetter("setObject(" + mapped.getJavaType() + ")"),
+                    "its mapping"));
+        }
+        if (mapped.isKey()) {
+            column.setKey("its mapping's id");
+        }
+        if (mapped.isIdentity()) {
+            column.setIdentity();
+        }
     }
 
     private void read(final String id, final String sql) {

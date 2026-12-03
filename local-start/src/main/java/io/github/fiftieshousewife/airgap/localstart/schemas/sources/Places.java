@@ -1,0 +1,45 @@
+package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/**
+ * Where an application's classes and settings come from, read from the command that starts it: each entry of its class
+ * path, each jar or war it is given (as a war is given to a servlet container), and its project's resources folder.
+ */
+@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The start's own command and the build's root")
+public final class Places {
+
+    private static final List<String> CLASS_PATH = Arrays.asList("-cp", "-classpath", "--class-path");
+
+    private Places() {
+    }
+
+    /**
+     * @param command the start's command
+     * @param root the build's root
+     * @return the folders and archives to read, which exist
+     */
+    public static List<File> of(final List<String> command, final File root) {
+        final List<File> places = new ArrayList<>();
+        for (int at = 1; at < command.size(); at++) {
+            if (CLASS_PATH.contains(command.get(at - 1))) {
+                Arrays.stream(command.get(at).split(Pattern.quote(File.pathSeparator))).map(File::new)
+                        .forEach(places::add);
+            } else if (isArchive(command.get(at))) {
+                places.add(new File(command.get(at)));
+            }
+        }
+        places.add(new File(root, "src/main/resources"));
+        places.removeIf(place -> !place.exists());
+        return places;
+    }
+
+    private static boolean isArchive(final String argument) {
+        return !argument.startsWith("-") && (argument.endsWith(".jar") || argument.endsWith(".war"));
+    }
+}

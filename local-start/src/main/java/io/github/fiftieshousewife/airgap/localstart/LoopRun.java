@@ -10,6 +10,12 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckCommand;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.ClassPathResources;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Places;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Resource;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.SchemaSources;
 import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
 import io.github.fiftieshousewife.airgap.localstart.servers.Exchanges;
 import io.github.fiftieshousewife.airgap.localstart.servers.GeneratedAnswers;
@@ -59,6 +65,18 @@ public final class LoopRun {
         final List<String> start = DialectStandIns.writeRedirects(settings, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
         Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
+        final List<Resource> sources = ClassPathResources.of(Places.of(start, root),
+                name -> SchemaSources.wants(name) || HbmMappings.wants(name));
+        final List<MappedTable> mapped = HbmMappings.of(sources);
+        final Outcome outcome = loop(schemas, start, mapped);
+        final List<String> starts = new ArrayList<>(outcome.getStarts());
+        starts.add(0, SchemaSources.verdict(SchemaSources.of(sources), mapped));
+        return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns());
+    }
+
+    // The loop itself, with its servers for its length
+    private Outcome loop(final SchemaFiles schemas, final List<String> start, final List<MappedTable> mapped)
+            throws IOException, InterruptedException {
         try (StandInServers servers = StandInServers.start(settings, root,
                 Exchanges.into(new File(folder, Exchanges.FILE), Clock.systemUTC()));
                 DatabaseServers databases = DatabaseServers.start(settings, ServerLaunch.builder()
@@ -66,20 +84,20 @@ public final class LoopRun {
             return LocalStart.builder().standIns(new StandIns(settings, servers, databases))
                     .maxStarts(settings.getMaxStarts())
                     .report(report).profile(new File(folder, "application-local.properties"))
-                    .rounds(Arrays.asList(schemaRound(schemas, start), AnswerRound.builder().servers(servers)
+                    .rounds(Arrays.asList(schemaRound(schemas, start, mapped), AnswerRound.builder().servers(servers)
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
                     .localPorts(localPorts(servers, databases)).starter(starter(start)).build().run();
         }
     }
 
-    private Round schemaRound(final SchemaFiles schemas, final List<String> start) {
+    private Round schemaRound(final SchemaFiles schemas, final List<String> start, final List<MappedTable> mapped) {
         final List<ExternalSystem> inferred = new ArrayList<>();
         settings.getSystems().stream().filter(schemas::infers).forEach(inferred::add);
         return SchemaRound.builder().systems(inferred).files(schemas).record(SchemaRound.recordOf(report))
                 .checks(StatementChecks.builder().command(CheckCommand.of(start, H2Jars.of(start, libraries)))
                         .root(root).timeLimitSeconds(settings.getTimeLimitSeconds()).build())
-                .verdicts(new Verdicts(folder)).build();
+                .verdicts(new Verdicts(folder)).mapped(mapped).build();
     }
 
     private LocalPorts localPorts(final StandInServers servers, final DatabaseServers databases) {

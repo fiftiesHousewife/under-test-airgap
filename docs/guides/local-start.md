@@ -65,6 +65,14 @@ Four approaches need nothing more than the system's addresses and settings:
   loop infers none. A table no code names is never found, and a column read only from rows is found only once the
   table has one.
 
+  Before the first start, the loop says whether your application makes its own schema: Liquibase's changelogs
+  (`db/changelog`), Flyway's migrations (`db/migration`), `spring.sql.init.mode=always`, or Hibernate making tables
+  (`ddl-auto` or `hibernate.hbm2ddl.auto` of `create`, `create-drop` or `update`). It reads your class path, any jar or
+  war the start is given, with the jars inside it, and `src/main/resources`. When it says the application makes none,
+  give the database `"schema": "infer"` or keep a schema. Hibernate's mapping files (`*.hbm.xml`) found there are read
+  first, without running Hibernate: every class's table, its id, properties, many-to-one columns and join tables, typed
+  by the mapping, which is stronger evidence than any SQL, so even a table no start reaches is found.
+
   Where the application needs particular rows to get anywhere, such as a user its login looks up, keep them in
   `testing/airgap-schemas/<system id>.rows.sql`: INSERTs that list their columns, each ending in `;`. The loop goes on
   inferring, and writes each row in place of that table's made-up one once the table and every column it names have

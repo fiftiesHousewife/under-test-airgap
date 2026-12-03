@@ -6,6 +6,7 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
  */
 public final class Evidence {
 
+    static final int MAPPED = 3;
     static final int SQL_TYPE = 4;
     static final int SEEN = 5;
     static final int LOOSE = 6;

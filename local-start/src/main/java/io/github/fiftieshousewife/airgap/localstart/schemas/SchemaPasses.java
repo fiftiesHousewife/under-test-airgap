@@ -2,10 +2,13 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Collections;
+import java.util.List;
 import lombok.Builder;
 
 // One database's schema, inferred and checked in passes, kept across the loop's starts: inferred from all the SQL
@@ -21,6 +24,8 @@ final class SchemaPasses {
     private final File file;
     private final StatementChecks checks;
     private final KeptRows kept;
+    @Builder.Default
+    private final List<MappedTable> mapped = Collections.emptyList();
     private final NamedByH2 named = new NamedByH2();
     private Checked checked;
 
@@ -54,7 +59,7 @@ final class SchemaPasses {
     }
 
     private InferredSchema fresh(final Recorded recorded) {
-        final InferredSchema schema = Inference.of(recorded);
+        final InferredSchema schema = Inference.of(recorded, mapped);
         named.addTo(schema);
         return schema;
     }

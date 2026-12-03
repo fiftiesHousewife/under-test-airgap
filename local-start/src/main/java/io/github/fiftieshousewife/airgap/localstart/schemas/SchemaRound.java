@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,6 +39,8 @@ public final class SchemaRound implements Round {
     private final File record;
     private final StatementChecks checks;
     private final Verdicts verdicts;
+    @Builder.Default
+    private final List<MappedTable> mapped = Collections.emptyList();
     private final Map<String, SchemaPasses> passes = new HashMap<>();
 
     /**
@@ -88,7 +91,7 @@ public final class SchemaRound implements Round {
             return kept;
         }
         final SchemaPasses made = SchemaPasses.builder().dialect(DialectStandIns.dialectOf(system)).file(file)
-                .checks(checks).kept(KeptRows.read(files.rows(system))).build();
+                .checks(checks).kept(KeptRows.read(files.rows(system))).mapped(mapped).build();
         passes.put(system.getId(), made);
         return made;
     }
