@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.Builder;
 
 /**
@@ -24,7 +25,8 @@ import lombok.Builder;
  * application send a statement it hadn't sent before is tried again first, and an untried one before one that found
  * nothing. It stops after the most requests allowed, or after a run of them that found nothing new. It sends nothing
  * off the application's host and port, and requests no address holding a word to avoid. Each start is explored afresh,
- * since what one start couldn't reach, the next may. Each request is logged in {@code explore.jsonl}.
+ * since what one start couldn't reach, the next may. Each request is logged in {@code explore.jsonl}, each start's
+ * after the last's.
  */
 @Builder
 public final class Explorer implements Exerciser {
@@ -37,13 +39,14 @@ public final class Explorer implements Exerciser {
     private final List<Resource> pages = Collections.emptyList();
     private final Map<String, Route> routes = new LinkedHashMap<>();
     private final Set<String> starts = new HashSet<>();
+    private final AtomicBoolean logged = new AtomicBoolean();
 
     @Override
     public void run() throws IOException, InterruptedException {
         final Browser browser = new Browser(settings.getBase());
         browser.awaitAnswer(new URL(settings.getBase(), settings.getStart().get(0)));
         seed();
-        try (ExploreLog out = new ExploreLog(log)) {
+        try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true))) {
             out.summary(routes.values(), explore(browser, out));
         }
     }
@@ -60,7 +63,7 @@ public final class Explorer implements Exerciser {
             final Page page = sent(browser, route, candidates);
             final int found = statements.newOnes();
             counted(route, page, found);
-            learn(page, candidates);
+            learn(route, page, candidates);
             out.sent(route, page, found);
             quiet = found > 0 ? 0 : quiet + 1;
         }
@@ -107,8 +110,9 @@ public final class Explorer implements Exerciser {
         }
     }
 
-    // Keeps the values an answer holds, and the routes it names
-    private void learn(final Page page, final Candidates candidates) {
+    // Keeps the values an answer holds, and the routes it names; a list answered gets the fields of its paging
+    private void learn(final Route route, final Page page, final Candidates candidates) {
+        Paging.offer(route, page);
         candidates.harvest(page.getBody());
         PageReader.routes(page).forEach(this::add);
     }

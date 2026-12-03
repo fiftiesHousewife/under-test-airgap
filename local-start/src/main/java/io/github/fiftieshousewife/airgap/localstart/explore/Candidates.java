@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 // application has answered with under a name like it (an id a list returned, for a field ending in id), then the
 // edges: the made-up rows' text and number, empty, a date, zero, a negative and a long text. Tries go in rounds: every
 // field at its best, then each field changed alone, in turn, so a new statement can be put down to the field that
-// caused it.
+// caused it. An optional field is sent only in its own turn.
 final class Candidates {
 
     private static final List<String> EDGES = Arrays.asList("airgap", "1", "", "2000-01-01", "0", "-1",
@@ -52,10 +52,17 @@ final class Candidates {
         final int round = route.getTries() / (names.size() + 1);
         final int changed = route.getTries() % (names.size() + 1) - 1;
         for (int at = 0; at < names.size(); at++) {
-            final List<String> each = of(names.get(at), route.getFields().get(names.get(at)));
-            values.put(names.get(at), each.get(at == changed ? 1 + round % (each.size() - 1) : 0));
+            final String name = names.get(at);
+            if (at == changed || !route.isOptional(name)) {
+                values.put(name, pick(of(name, route.getFields().get(name)), at == changed, round));
+            }
         }
         return values;
+    }
+
+    // The best, or for the field changed this try, the next of its candidates in turn
+    private static String pick(final List<String> each, final boolean changed, final int round) {
+        return each.get(changed ? 1 + round % (each.size() - 1) : 0);
     }
 
     private List<String> of(final String field, final String given) {

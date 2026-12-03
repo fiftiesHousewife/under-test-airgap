@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -15,15 +16,17 @@ import java.util.Map;
 
 // What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the names of the
 // fields it gave, never their values, since a login's may be among them; the status, where it ended; and how many
-// statements the application sent for the first time. A last line sums up: routes found, tried and answered,
-// statements found, and each route never answered with a 2xx.
+// statements the application sent for the first time. A last line sums up each start's run: routes found, tried and
+// answered, statements found, and each route never answered with a 2xx. A loop's first run writes the file afresh, and
+// each later start's run is added after it, so a start that found statements keeps its lines.
 final class ExploreLog implements Closeable {
 
     private final Writer out;
 
-    ExploreLog(final File file) throws IOException {
+    ExploreLog(final File file, final boolean added) throws IOException {
         Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
-        this.out = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8);
+        this.out = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+                added ? StandardOpenOption.APPEND : StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
     }
 
     void sent(final Route route, final Page page, final int found) throws IOException {

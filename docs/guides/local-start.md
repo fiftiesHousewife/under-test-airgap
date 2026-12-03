@@ -91,7 +91,9 @@ Four approaches need nothing more than the system's addresses and settings:
   `"exercise": ["sh", "testing/call-pages.sh"]`. Its output is in `exercise.log` in the loop's folder.
 
   Or let the loop explore the application itself, in place of a script, with `explore`: from the pages you name, it
-  reads every form, link and address in a page's scripts, and tries each with values chosen to differ: yours, by the
+  reads every form, link and address in a page's scripts, with the fields a script names (a data grid's columns, sent
+  each alone, and a list's paging: `page` and `rows`, `page` and `size`, `offset` and `limit` and the like, given to
+  any address that answers with JSON), and tries each with values chosen to differ: yours, by the
   field's name, first (a login's user and password, for a user your kept rows hold), then the page's own, values the
   application answered with (an id a list returned), then edge cases such as empty, zero, negative and long. A route that
   has just made the application send a statement it hadn't sent before is tried again first, and it stops after a run of
@@ -99,7 +101,7 @@ Four approaches need nothing more than the system's addresses and settings:
   holding a word to avoid: always `logout`, `exit` and a login's picture check (`captcha`, `validatecode` and the like),
   which it never fetches, and any you add, such as one that changes its own password. Each request is in
   `explore.jsonl` in the loop's folder ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
-  it gave, never their values, and a last line naming the routes never answered:
+  it gave, never their values, and after each start's requests a line naming the routes never answered:
 
   ```json
   "explore": {"base": "http://localhost:8080", "start": ["/login.jsp"],

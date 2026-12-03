@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
 // values the page gives them); and each link, script or address in its scripts' strings that names a page or an action
 // (a .action, .do, .jsp, .html or .json address, as an old application's scripts name the requests they send), with
 // the fields of its query. A JSP's ${...} before an address is dropped. Stylesheets, scripts and images are passed
-// over.
+// over. A field a script names, as a data grid names its columns ({@code field: 'arrivecity'}), is one the script
+// sends: a form's own if named inside it, else an optional one of each address the page's scripts name.
 @SuppressFBWarnings(value = "REDOS", justification = "Run only on the pages of the application on this machine,"
         + " read whole up to a megabyte")
 final class PageReader {
@@ -27,6 +28,7 @@ final class PageReader {
     private static final Pattern SCRIPTED = Pattern.compile(
             "[\"']((?:\\$\\{[^}]*}\\s*)?/?[\\w./-]+\\.(?:action|do|jsp|json|html?)(?:\\?[^\"'\\s]*)?)[\"']");
     private static final Pattern STATIC = Pattern.compile("\\.(?:css|js|png|gif|jpe?g|ico|svg|woff2?|ttf)$", FLAGS);
+    private static final Pattern NAMED = Pattern.compile("\\bfield\\s*:\\s*[\"']([\\w.]+)[\"']");
     private static final Pattern EXPRESSION = Pattern.compile("^\\$\\{[^}]*}\\s*");
     private static final List<String> BUTTONS = java.util.Arrays.asList("submit", "button", "image", "reset", "file");
 
@@ -37,7 +39,11 @@ final class PageReader {
         final List<Route> routes = forms(page);
         final URL from = from(page);
         routes.addAll(linked(LINK.matcher(page.getBody()), from));
-        routes.addAll(linked(SCRIPTED.matcher(page.getBody()), from));
+        final List<String> named = named(FORM.matcher(page.getBody()).replaceAll(""));
+        for (final Route scripted : linked(SCRIPTED.matcher(page.getBody()), from)) {
+            named.forEach(scripted::addOptional);
+            routes.add(scripted);
+        }
         return routes;
     }
 
@@ -82,6 +88,17 @@ final class PageReader {
                 route.addField(name, attribute(field.group(1), "value"));
             }
         }
+        named(form).forEach(name -> route.addField(name, ""));
+    }
+
+    // The fields a script names, as a data grid's columns
+    private static List<String> named(final String text) {
+        final List<String> names = new ArrayList<>();
+        final Matcher name = NAMED.matcher(text);
+        while (name.find()) {
+            names.add(name.group(1));
+        }
+        return names;
     }
 
     // The route an address names, from the page it is on, its query's fields added; null if it isn't one
