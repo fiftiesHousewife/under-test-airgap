@@ -22,7 +22,6 @@ import java.nio.file.Paths;
 import java.nio.file.SecureDirectoryStream;
 import java.nio.file.StandardOpenOption;
 import java.util.Collections;
-import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -72,12 +71,13 @@ class FileWritesAllowedTest {
 
     @Test
     void letsWritesInTheProjectGoAhead(@TempDir final Path temporary) throws IOException {
-        final Path inTheProject = Paths.get("build", "airgap-inside-the-project", "written.txt");
-        final Path inAListedFolder = Paths.get("..", "build", "airgap-agent-test-writes", "written.txt");
-        final Path inTemporary = temporary.resolve("written.txt");
+        // A file of its own in each folder, since the runs on each JDK may share the first two at once
+        final Path inTheProject = Paths.get("build", "airgap-inside-the-project");
+        final Path inAListedFolder = Paths.get("..", "build", "airgap-agent-test-writes");
 
-        for (final Path path : new Path[] {inTheProject, inAListedFolder, inTemporary}) {
-            Files.createDirectories(Objects.requireNonNull(path.getParent()));
+        for (final Path folder : new Path[] {inTheProject, inAListedFolder, temporary}) {
+            Files.createDirectories(folder);
+            final Path path = Files.createTempFile(folder, "written", ".txt");
             Files.write(path, "written".getBytes(StandardCharsets.UTF_8));
             Files.delete(path);
         }
