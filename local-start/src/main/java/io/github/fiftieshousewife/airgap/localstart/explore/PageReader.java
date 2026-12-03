@@ -28,7 +28,7 @@ final class PageReader {
     private static final Pattern SCRIPTED = Pattern.compile(
             "[\"']((?:\\$\\{[^}]*}\\s*)?/?[\\w./-]+\\.(?:action|do|jsp|json|html?)(?:\\?[^\"'\\s]*)?)[\"']");
     private static final Pattern STATIC = Pattern.compile("\\.(?:css|js|png|gif|jpe?g|ico|svg|woff2?|ttf)$", FLAGS);
-    private static final Pattern NAMED = Pattern.compile("\\bfield\\s*:\\s*[\"']([\\w.]+)[\"']");
+    private static final Pattern SCRIPT_FIELD = Pattern.compile("\\bfield\\s*:\\s*[\"']([\\w.]+)[\"']");
     private static final Pattern EXPRESSION = Pattern.compile("^\\$\\{[^}]*}\\s*");
     private static final List<String> BUTTONS = java.util.Arrays.asList("submit", "button", "image", "reset", "file");
 
@@ -94,7 +94,7 @@ final class PageReader {
     // The fields a script names, as a data grid's columns
     private static List<String> named(final String text) {
         final List<String> names = new ArrayList<>();
-        final Matcher name = NAMED.matcher(text);
+        final Matcher name = SCRIPT_FIELD.matcher(text);
         while (name.find()) {
             names.add(name.group(1));
         }
