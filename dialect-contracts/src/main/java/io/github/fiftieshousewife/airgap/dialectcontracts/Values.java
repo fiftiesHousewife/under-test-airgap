@@ -53,9 +53,12 @@ final class Values {
 
     // A number, a timestamp or a date, written alike whichever database gave it; null for any other value
     private static String plain(final Object value, final LocalDateTime clockAfter) {
-        if (value instanceof Number) {
-            return number(value.toString());
-        }
+        return value instanceof Number ? number(value.toString()) : moment(value, clockAfter);
+    }
+
+    // A timestamp after the time given, which only the clock as the migrations ran can have set, as that; a date as
+    // date says; null for any other value
+    private static String moment(final Object value, final LocalDateTime clockAfter) {
         if (value instanceof Timestamp) {
             final LocalDateTime time = ((Timestamp) value).toLocalDateTime();
             return time.isAfter(clockAfter) ? MIGRATION_TIME : time.toString();
