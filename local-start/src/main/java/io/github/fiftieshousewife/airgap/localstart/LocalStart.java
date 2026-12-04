@@ -18,17 +18,9 @@ import java.util.TreeMap;
 import lombok.Builder;
 
 /**
- * Makes an application start on its own, by a loop that repeats the same way every time. Before the first start, each
- * system with a chosen stand-in and the settings that hold its address gets its stand-in. Each start runs under the
- * agent refusing every call it isn't allowed, with the report cleared first. After each, each new system the start
- * reached gets its stand-in, all of them together, in the report's order. It finishes when a start becomes ready, and
- * stays so for a while, with nothing refused but the calls to systems kept refused, and its rounds build nothing new
- * (see {@link Round}): after a start with nothing refused, each round in turn may build something for the next (a
- * database's schema inferred from the SQL it sent; answers for its stand-in servers), and the first that does has the
- * loop start again. It stops, and says why, when a call it has already stood in for is refused again, when a start
- * fails with nothing refused, when a call needs a person (a system not in the list, one whose stand-in isn't chosen, an
- * address built in code), when a start connects to a port on this machine the loop didn't open (see {@link
- * LocalPorts}), or after the most starts allowed.
+ * Makes an application start on its own: start it under the agent, stand in for each new system it reached, and start
+ * again, until it is ready with nothing new refused and its rounds build nothing new (see {@link Round}), or a call
+ * needs a person, or a stand-in didn't take, or it reached a port the loop didn't open (see {@link LocalPorts}).
  */
 @Builder
 public final class LocalStart {
@@ -72,9 +64,7 @@ public final class LocalStart {
         Files.deleteIfExists(report.toPath());
         Files.deleteIfExists(ParsedRequest.fileFor(report).toPath());
         progress.began(number);
-        if (number == 1 && !written.isEmpty()) {
-            progress.row("[=] " + written.size() + " settings written for the stand-ins the settings choose");
-        }
+        tellFirstPassOnce(number);
         final StartResult result = starter.start();
         final List<RefusedCall> again = new ArrayList<>();
         final List<RefusedCall> fresh = new ArrayList<>();
@@ -119,21 +109,31 @@ public final class LocalStart {
         return outcome(result.isReady(), endings.message(result));
     }
 
+    private void tellFirstPassOnce(final int number) {
+        if (number == 1 && !written.isEmpty()) {
+            progress.row("[=] " + written.size() + " settings written for the stand-ins the settings choose");
+        }
+    }
+
     private Outcome standInFor(final List<RefusedCall> fresh) {
         final List<String> stops = new ArrayList<>();
-        for (final RefusedCall call : fresh) {
-            final Decision decision = standIns.decide(call);
-            progress.row("[x] " + call.getTarget() + " -> " + (decision.isStop() ? "for a person"
-                    : "stood in: " + String.join(", ", decision.getSettings().keySet())));
-            unknownSystemCalls.addAll(decision.isUnknownSystem() ? Collections.singletonList(call) : Collections.emptyList());
-            if (decision.isStop()) {
-                stops.add(call + ": " + decision.getStopReason());
-            } else {
-                written.putAll(decision.getSettings());
-                handled.add(call.key());
-            }
-        }
+        fresh.forEach(call -> decideFor(call, stops));
         return stops.isEmpty() ? null : outcome(false, "stopped, for a person:" + lines(stops));
+    }
+
+    private void decideFor(final RefusedCall call, final List<String> stops) {
+        final Decision decision = standIns.decide(call);
+        progress.row("[x] " + call.getTarget() + " -> " + (decision.isStop() ? "for a person"
+                : "stood in: " + String.join(", ", decision.getSettings().keySet())));
+        if (decision.isUnknownSystem()) {
+            unknownSystemCalls.add(call);
+        }
+        if (decision.isStop()) {
+            stops.add(call + ": " + decision.getStopReason());
+        } else {
+            written.putAll(decision.getSettings());
+            handled.add(call.key());
+        }
     }
 
     private Outcome outcome(final boolean finished, final String message) {

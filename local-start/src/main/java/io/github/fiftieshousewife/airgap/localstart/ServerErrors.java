@@ -32,18 +32,13 @@ final class ServerErrors {
         return said.toString();
     }
 
-    // The last start's errors; null if it wasn't explored, replayed approved behaviours, or ended before its summary
+    // Null unless the log's last line is an exploring's summary: a replay of approved behaviours, or a start that ended
+    // before its summary, has none
     private static List<?> lastErrors(final File log) throws IOException {
-        List<?> errors = null;
-        boolean ended = true;
-        for (final String line : log.isFile() ? Files.readAllLines(log.toPath(), StandardCharsets.UTF_8)
-                : Collections.<String>emptyList()) {
-            final Map<?, ?> each = (Map<?, ?>) JsonText.parse(line);
-            final Object summary = each.get("summary");
-            ended = summary != null || each.containsKey("replay");
-            errors = summary != null ? (List<?>) ((Map<?, ?>) summary).get("server_errors") : errors;
-            errors = each.containsKey("replay") ? null : errors;
-        }
-        return ended ? errors : null;
+        final List<String> lines = log.isFile() ? Files.readAllLines(log.toPath(), StandardCharsets.UTF_8)
+                : Collections.<String>emptyList();
+        final Object summary = lines.isEmpty() ? null
+                : ((Map<?, ?>) JsonText.parse(lines.get(lines.size() - 1))).get("summary");
+        return summary == null ? null : (List<?>) ((Map<?, ?>) summary).get("server_errors");
     }
 }

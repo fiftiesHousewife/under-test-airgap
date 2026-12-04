@@ -53,7 +53,8 @@ final class ExploreLog implements Closeable {
         foundSoFar += found;
         if (most > 0 && requests * STEPS / most > shown) {
             shown = requests * STEPS / most;
-            progress.bar("explore", requests, most, requests + " requests, " + foundSoFar + " new statements");
+            progress.bar("explore", (double) requests / most,
+                    requests + " requests, " + foundSoFar + " new statements");
         }
         final Map<String, Object> line = new LinkedHashMap<>();
         line.put("method", route.getMethod());
@@ -80,7 +81,7 @@ final class ExploreLog implements Closeable {
         summary.put("server_errors", routes.stream().filter(route -> route.getServerError() != null)
                 .map(route -> route.key() + ": " + route.getServerError()).collect(Collectors.toList()));
         write(Collections.singletonMap("summary", summary));
-        progress.bar("explore", requests, requests, routes.size() + " routes, " + statements + " statements in all, "
+        progress.bar("explore", 1, routes.size() + " routes, " + statements + " statements in all, "
                 + unanswered.size() + " never answered");
     }
 

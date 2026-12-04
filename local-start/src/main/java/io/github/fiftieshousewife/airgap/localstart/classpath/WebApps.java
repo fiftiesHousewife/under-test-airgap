@@ -13,11 +13,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The web apps kept in a project, as folders: each under the build's root, to a depth of eight, that holds a {@code
- * WEB-INF/web.xml}, such as Maven's {@code src/main/webapp} or a web app kept in another folder of the project; but
- * none in build output, source control or downloaded packages below the root, nor in a folder that can't be read.
- */
+// A folder holding WEB-INF/web.xml anywhere in the project, not only Maven's src/main/webapp; never in build output,
+// source control or downloaded packages.
 final class WebApps {
 
     private static final int DEPTH = 8;

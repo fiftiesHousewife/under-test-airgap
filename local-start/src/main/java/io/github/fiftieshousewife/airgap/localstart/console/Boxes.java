@@ -5,15 +5,13 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The loop's progress drawn in plain ASCII as it goes, a box a start and a box for how it ended, so it reads the same in
- * any terminal and in a CI log: no cursor movement and no colour, each line printed once, as it happens. A box is
- * opened when a start begins and closed when the next begins or the loop ends; a line too long for the box is wrapped.
- * A measure is drawn as a bar of fifteen marks, filled in proportion.
+ * The loop's progress drawn in plain ASCII as it goes, a box a start and a box for how it ended: no cursor movement
+ * and no colour, so a CI log keeps it as it is.
  */
 public final class Boxes implements Progress {
 
     static final int WIDTH = 76;
-    private static final int BAR = 15;
+    private static final int BAR_MARKS = 15;
     private static final int INDENT = 2;
 
     private final Consumer<String> out;
@@ -39,9 +37,9 @@ public final class Boxes implements Progress {
     }
 
     @Override
-    public void bar(final String label, final int done, final int of, final String text) {
-        final int filled = of <= 0 ? BAR : Math.min(BAR, Math.round(BAR * (float) done / of));
-        row(padded(label, 8) + " [" + repeat('#', filled) + repeat('.', BAR - filled) + "]  " + text);
+    public void bar(final String label, final double share, final String text) {
+        final int filled = (int) Math.max(0, Math.min(BAR_MARKS, Math.round(BAR_MARKS * share)));
+        row(padded(label, 8) + " [" + repeat('#', filled) + repeat('.', BAR_MARKS - filled) + "]  " + text);
     }
 
     @Override

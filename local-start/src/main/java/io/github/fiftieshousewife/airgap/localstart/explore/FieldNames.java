@@ -63,18 +63,25 @@ final class FieldNames {
 
     // Gives each field confirming another the other's value, but the one this try changes
     static void copyConfirmed(final Map<String, String> values, final String changed) {
-        final Map<String, String> confirmed = new HashMap<>();
-        final Set<String> twice = new HashSet<>();
-        values.keySet().stream().filter(name -> confirms(name) == null).forEach(name -> {
-            if (confirmed.put(String.join(" ", Words.of(name)), name) != null) {
-                twice.add(String.join(" ", Words.of(name)));
-            }
-        });
-        twice.forEach(confirmed::remove);
+        final Map<String, String> confirmed = confirmedByWords(values);
         values.replaceAll((name, value) -> {
             final String other = confirms(name) == null ? null : confirmed.get(confirms(name));
             return other == null || name.equals(changed) ? value : values.get(other);
         });
+    }
+
+    // A field's name by its words, for each field that confirms none, but words two fields share
+    private static Map<String, String> confirmedByWords(final Map<String, String> values) {
+        final Map<String, String> confirmed = new HashMap<>();
+        final Set<String> twice = new HashSet<>();
+        values.keySet().stream().filter(name -> confirms(name) == null).forEach(name -> {
+            final String words = String.join(" ", Words.of(name));
+            if (confirmed.put(words, name) != null) {
+                twice.add(words);
+            }
+        });
+        twice.forEach(confirmed::remove);
+        return confirmed;
     }
 
     // The words of the name a field confirms, joined; null if it confirms none

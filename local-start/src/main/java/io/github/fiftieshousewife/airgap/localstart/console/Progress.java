@@ -8,7 +8,6 @@ import java.util.List;
  */
 public interface Progress {
 
-    /** Tells nothing. */
     Progress NONE = new Progress() {
     };
 
@@ -22,11 +21,10 @@ public interface Progress {
 
     /**
      * @param label what is measured, such as explore
-     * @param done how much is done
-     * @param of how much there may be at most
+     * @param share how much of the most there may be is done, from 0 to 1
      * @param text what it has found so far
      */
-    default void bar(final String label, final int done, final int of, final String text) {
+    default void bar(final String label, final double share, final String text) {
     }
 
     /**

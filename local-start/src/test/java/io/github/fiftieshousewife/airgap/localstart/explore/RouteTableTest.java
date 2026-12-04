@@ -91,16 +91,16 @@ class RouteTableTest {
                 "<a href=\"/orders.jsp\">orders</a>"));
         final Route orders = route(routes, "GET /orders.jsp");
         routes.counted(orders, answered("/login.jsp"), 0);
-        final int afterBounce = routes.quiet();
+        final int afterBounce = routes.triesInARowFindingNothing();
         routes.counted(orders, answered("/orders.jsp"), 0);
-        final int afterFirstTry = routes.quiet();
+        final int afterFirstTry = routes.triesInARowFindingNothing();
         routes.counted(orders, answered("/orders.jsp"), 0);
         assertAll(
                 () -> assertThat(orders.getBounces()).isEqualTo(1),
                 () -> assertThat(orders.getTries()).isEqualTo(2),
                 () -> assertThat(afterBounce).isZero(),
                 () -> assertThat(afterFirstTry).isEqualTo(1),
-                () -> assertThat(routes.quiet()).isEqualTo(2));
+                () -> assertThat(routes.triesInARowFindingNothing()).isEqualTo(2));
     }
 
     private static String next(final RouteTable routes) throws MalformedURLException {

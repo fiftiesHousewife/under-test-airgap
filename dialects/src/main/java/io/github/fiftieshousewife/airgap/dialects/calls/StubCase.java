@@ -26,7 +26,7 @@ public final class StubCase {
      * @param given each in parameter's value the call gave, by name, as text (see CallValues)
      * @return whether this case answers the call
      */
-    public boolean answers(final Map<String, String> given) {
+    public boolean matches(final Map<String, String> given) {
         return when.entrySet().stream().allMatch(value -> given.containsKey(value.getKey())
                 && CallValues.same(value.getValue(), given.get(value.getKey())));
     }

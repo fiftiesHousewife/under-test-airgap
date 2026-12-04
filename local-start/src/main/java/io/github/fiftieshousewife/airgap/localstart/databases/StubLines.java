@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.databases;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -54,28 +55,27 @@ final class StubLines {
 
     private void addCase(final Map<?, ?> given) {
         add("case");
-        final Map<?, ?> when = given.containsKey("when") ? Values.object(given.get("when"), "a case's when")
-                : Collections.emptyMap();
-        when.forEach((name, value) -> {
-            if (!ins.contains(String.valueOf(name))) {
-                throw new IllegalArgumentException("a case's when names " + name + ", no in parameter: " + ins);
-            }
-            add("when", String.valueOf(name), StubFields.text(value));
-        });
-        final Map<?, ?> out = given.containsKey("out") ? Values.object(given.get("out"), "a case's out")
-                : Collections.emptyMap();
-        out.forEach((name, value) -> {
-            if (!outs.contains(String.valueOf(name))) {
-                throw new IllegalArgumentException("a case's out names " + name + ", no out parameter: " + outs);
-            }
-            add("out", String.valueOf(name), StubFields.text(value));
-        });
+        addNamed("when", given, ins);
+        addNamed("out", given, outs);
         if (given.containsKey("status")) {
             add("status", StubFields.text(given.get("status")));
         }
         for (final Object answer : StubFields.list(given, "answers")) {
             addAnswer(Values.object(answer, "an answer"));
         }
+    }
+
+    private void addNamed(final String key, final Map<?, ?> given, final Collection<String> parameters) {
+        final Map<?, ?> named = given.containsKey(key) ? Values.object(given.get(key), "a case's " + key)
+                : Collections.emptyMap();
+        final String direction = "when".equals(key) ? "in" : "out";
+        named.forEach((name, value) -> {
+            if (!parameters.contains(String.valueOf(name))) {
+                throw new IllegalArgumentException("a case's " + key + " names " + name + ", no " + direction
+                        + " parameter: " + parameters);
+            }
+            add(key, String.valueOf(name), StubFields.text(value));
+        });
     }
 
     private void addAnswer(final Map<?, ?> answer) {

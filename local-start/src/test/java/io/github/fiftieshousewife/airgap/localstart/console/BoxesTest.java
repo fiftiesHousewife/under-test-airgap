@@ -9,9 +9,6 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-// The loop's progress is drawn in plain ASCII, a box a start, closed when the next begins or the loop ends, every line
-// the same width; a line too long for the box is wrapped at a space, and a word too long for it cut; a measure is a bar of fifteen marks filled in
-// proportion, full when it may have no most.
 class BoxesTest {
 
     @Test
@@ -21,8 +18,7 @@ class BoxesTest {
         boxes.began(1);
         boxes.row("[x] db.example.invalid:1521 -> stood in: spring.datasource.url");
         boxes.began(2);
-        boxes.row("[ok] ready, 0 new refused");
-        boxes.bar("explore", 50, 200, "50 requests, 12 new statements");
+        boxes.bar("explore", 0.25, "50 requests, 12 new statements");
         boxes.ended("finished", Arrays.asList("finished: ready, and stayed so, with nothing refused",
                 "a line far too long to fit in one box, so it is wrapped at a space and carried on in the next line"));
         assertAll(
@@ -38,9 +34,9 @@ class BoxesTest {
     }
 
     @Test
-    void drawsAFullBarForAMeasureWithNoMost() {
+    void drawsNoMoreThanAFullBar() {
         final List<String> lines = new ArrayList<>();
-        new Boxes(lines::add).bar("explore", 3, 0, "3 requests");
+        new Boxes(lines::add).bar("explore", 1.5, "3 requests");
         assertThat(lines.get(0)).contains("[###############]");
     }
 

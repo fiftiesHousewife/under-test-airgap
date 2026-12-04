@@ -16,7 +16,7 @@ public final class SchemaFiles {
 
     public static final String KEPT = "testing/airgap-schemas";
 
-    private final File root;
+    private final File buildRoot;
     private final File folder;
 
     /**
@@ -24,13 +24,13 @@ public final class SchemaFiles {
      * @param folder the loop's folder
      */
     public SchemaFiles(final File root, final File folder) {
-        this.root = root;
+        this.buildRoot = root;
         this.folder = folder;
     }
 
     /** @return the build's root, under which a project keeps its schemas and its procedures' stubs */
     public File root() {
-        return root;
+        return buildRoot;
     }
 
     /**
@@ -38,7 +38,7 @@ public final class SchemaFiles {
      * @return the file of its schema the stand-in makes, or null if it has none
      */
     public File of(final ExternalSystem system) {
-        final File kept = new File(root, KEPT + "/" + system.getId() + ".sql");
+        final File kept = new File(buildRoot, KEPT + "/" + system.getId() + ".sql");
         if (kept.isFile()) {
             return kept;
         }
@@ -52,7 +52,7 @@ public final class SchemaFiles {
 
     /** @param system a system @return the rows the project keeps for its inferred schema, if it keeps any */
     public File rows(final ExternalSystem system) {
-        return new File(root, KEPT + "/" + system.getId() + ".rows.sql");
+        return new File(buildRoot, KEPT + "/" + system.getId() + ".rows.sql");
     }
 
     /** @param system a system @return the file the loop writes its inferred schema to */

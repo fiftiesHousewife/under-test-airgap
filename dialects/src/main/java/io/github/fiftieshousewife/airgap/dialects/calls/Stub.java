@@ -25,6 +25,6 @@ public final class Stub {
      * @return the first case that answers it; null if none does
      */
     public StubCase caseFor(final Map<String, String> given) {
-        return cases.stream().filter(each -> each.answers(given)).findFirst().orElse(null);
+        return cases.stream().filter(each -> each.matches(given)).findFirst().orElse(null);
     }
 }

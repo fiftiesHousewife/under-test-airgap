@@ -10,20 +10,20 @@ import java.util.function.Function;
 // A null gives a primitive getter zero or false, as JDBC does; getObject gives a number when the text reads as one.
 final class OutValues {
 
-    private static final Map<Class<?>, Function<String, Object>> AS = new HashMap<>();
+    private static final Map<Class<?>, Function<String, Object>> BY_TYPE = new HashMap<>();
 
     static {
-        AS.put(String.class, text -> text);
-        AS.put(int.class, text -> new BigDecimal(text).intValue());
-        AS.put(long.class, text -> new BigDecimal(text).longValue());
-        AS.put(short.class, text -> new BigDecimal(text).shortValue());
-        AS.put(byte.class, text -> new BigDecimal(text).byteValue());
-        AS.put(double.class, text -> new BigDecimal(text).doubleValue());
-        AS.put(float.class, text -> new BigDecimal(text).floatValue());
-        AS.put(boolean.class, text -> "true".equals(text) || "1".equals(text));
-        AS.put(BigDecimal.class, BigDecimal::new);
-        AS.put(byte[].class, text -> text.getBytes(StandardCharsets.UTF_8));
-        AS.put(Object.class, text -> isNumber(text) ? new BigDecimal(text) : text);
+        BY_TYPE.put(String.class, text -> text);
+        BY_TYPE.put(int.class, text -> new BigDecimal(text).intValue());
+        BY_TYPE.put(long.class, text -> new BigDecimal(text).longValue());
+        BY_TYPE.put(short.class, text -> new BigDecimal(text).shortValue());
+        BY_TYPE.put(byte.class, text -> new BigDecimal(text).byteValue());
+        BY_TYPE.put(double.class, text -> new BigDecimal(text).doubleValue());
+        BY_TYPE.put(float.class, text -> new BigDecimal(text).floatValue());
+        BY_TYPE.put(boolean.class, text -> "true".equals(text) || "1".equals(text));
+        BY_TYPE.put(BigDecimal.class, BigDecimal::new);
+        BY_TYPE.put(byte[].class, text -> text.getBytes(StandardCharsets.UTF_8));
+        BY_TYPE.put(Object.class, text -> isNumber(text) ? new BigDecimal(text) : text);
     }
 
     private OutValues() {
@@ -33,7 +33,7 @@ final class OutValues {
         if (text == null) {
             return nullAs(type);
         }
-        final Function<String, Object> made = AS.get(type);
+        final Function<String, Object> made = BY_TYPE.get(type);
         return made != null ? made.apply(text) : parsed(text, type);
     }
 
@@ -41,7 +41,7 @@ final class OutValues {
         if (type == boolean.class) {
             return Boolean.FALSE;
         }
-        return type.isPrimitive() && AS.containsKey(type) ? AS.get(type).apply("0") : null;
+        return type.isPrimitive() && BY_TYPE.containsKey(type) ? BY_TYPE.get(type).apply("0") : null;
     }
 
     // A JDBC date, time or timestamp, by its own valueOf

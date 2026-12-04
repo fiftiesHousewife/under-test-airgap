@@ -43,7 +43,6 @@ class OutParametersTest {
             call.registerOutParameter(2, Types.INTEGER);
             call.registerOutParameter("due", Types.DATE);
             call.setString("@note", "rush");
-            call.registerOutParameter(5, Types.NUMERIC);
             call.execute();
             final int discount = call.getInt(5);
             final boolean discountNull = call.wasNull();

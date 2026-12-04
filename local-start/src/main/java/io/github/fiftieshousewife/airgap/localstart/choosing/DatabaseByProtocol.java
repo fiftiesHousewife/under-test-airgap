@@ -3,8 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.choosing;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.Objects;
 
 // Only a database is told by protocol: a host's name says nothing of what it serves. Sybase is left to a person, its
 // port and driver being shared with others.
@@ -35,14 +37,13 @@ final class DatabaseByProtocol {
         if (!"host-lookup".equals(call.getKind())) {
             return null;
         }
-        for (final String frame : call.getStack()) {
-            for (final String[] driver : DRIVERS) {
-                if (frame.startsWith(driver[0])) {
-                    return call.getTarget() + ":" + driver[2];
-                }
-            }
-        }
-        return null;
+        return call.getStack().stream().map(DatabaseByProtocol::driversPort).filter(Objects::nonNull).findFirst()
+                .map(port -> call.getTarget() + ":" + port).orElse(null);
+    }
+
+    private static String driversPort(final String frame) {
+        return Arrays.stream(DRIVERS).filter(driver -> frame.startsWith(driver[0])).map(driver -> driver[2])
+                .findFirst().orElse(null);
     }
 
     private static String idFor(final String address) {

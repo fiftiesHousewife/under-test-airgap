@@ -17,8 +17,8 @@ final class Words {
 
     private static final Pattern BOUNDARY = Pattern.compile(
             "(?<=\\p{Ll})(?=\\p{Lu})|(?<=\\p{L})(?=\\p{N})|(?<=\\p{N})(?=\\p{L})|[^\\p{L}\\p{N}]+");
-    private static final Set<String> DESTROYING = new HashSet<>(Arrays.asList("delete", "del", "remove", "purge", "drop",
-            "destroy", "clear", "erase", "wipe"));
+    private static final Set<String> DESTROYING = new HashSet<>(Arrays.asList("delete", "del", "remove", "purge",
+            "drop", "destroy", "clear", "erase", "wipe"));
     private static final Set<String> NOT_FOR_SETTINGS = new HashSet<>(Arrays.asList("delete", "del", "remove", "lock",
             "disable", "ban", "kick", "purge", "drop", "destroy", "create", "add", "new", "insert", "register",
             "signup"));

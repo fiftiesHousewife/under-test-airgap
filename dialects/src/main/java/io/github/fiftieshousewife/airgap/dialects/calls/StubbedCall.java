@@ -30,11 +30,7 @@ public final class StubbedCall {
         Object take(Object[] arguments) throws Exception;
     }
 
-    /**
-     * @param stub the procedure's stub
-     * @param call the call as the application wrote it
-     * @param database the stand-in's database, which makes rows and exceptions
-     */
+    /** A call answered by the stub's cases, its rows and errors made by the stand-in's database. */
     public StubbedCall(final Stub stub, final CallText call, final StubbedDatabase database) {
         this.stub = stub;
         this.call = call;
@@ -93,14 +89,17 @@ public final class StubbedCall {
         return step != null ? step.take(passed) : readOutParameter(method, returns, passed);
     }
 
-    // A cursor's rows come back as a result set
     private Object readOutParameter(final String method, final Class<?> returns, final Object[] arguments)
             throws Exception {
-        if (method.startsWith("get") && arguments.length >= 1 && answered != null) {
+        if (canReadOutParameter(method, arguments)) {
             final Answer cursor = outs.cursor(arguments[0], answered);
             return cursor == null ? outs.get(arguments[0], returns, answered) : database.query(RowsSql.of(cursor));
         }
         throw database.unsupported("a call stubbed for " + stub.getProcedure() + " answers no " + method);
+    }
+
+    private boolean canReadOutParameter(final String method, final Object[] arguments) {
+        return method.startsWith("get") && arguments.length >= 1 && answered != null;
     }
 
     private Object set(final String method, final Object[] arguments) {

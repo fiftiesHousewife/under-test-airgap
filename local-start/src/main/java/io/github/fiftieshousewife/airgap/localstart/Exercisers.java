@@ -45,7 +45,8 @@ final class Exercisers {
         }
         final List<Resource> pages = new ArrayList<>();
         files.stream().filter(file -> Explorer.reads(file.getName())).forEach(pages::add);
-        return Explorer.builder().settings(settings.getExplore()).progress(progress).record(SchemaRound.recordOf(report))
-                .log(new File(folder, Explorer.LOG)).approved(Explorer.approvedIn(root)).pages(pages).build();
+        return Explorer.builder().settings(settings.getExplore()).progress(progress)
+                .record(SchemaRound.recordOf(report)).log(new File(folder, Explorer.LOG))
+                .approved(Explorer.approvedIn(root)).pages(pages).build();
     }
 }

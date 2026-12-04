@@ -14,7 +14,7 @@ final class Attempts {
     static Outcome untilNothingMoreChosen(final LoopRun first) throws IOException, InterruptedException {
         LoopRun run = first;
         Outcome outcome = run.attempt();
-        for (int again = 0; again < MOST_AGAIN && !outcome.isFinished() && !outcome.getUnknownSystemCalls().isEmpty(); again++) {
+        for (int again = 0; again < MOST_AGAIN && isWorthChoosingFor(outcome); again++) {
             final LoopRun chosen = run.withChosenFor(outcome.getUnknownSystemCalls());
             if (chosen == null) {
                 return outcome;
@@ -23,6 +23,10 @@ final class Attempts {
             outcome = run.attempt();
         }
         return outcome;
+    }
+
+    private static boolean isWorthChoosingFor(final Outcome outcome) {
+        return !outcome.isFinished() && !outcome.getUnknownSystemCalls().isEmpty();
     }
 
     // The agent runs a schema only from under testing/ or the report's own folder.

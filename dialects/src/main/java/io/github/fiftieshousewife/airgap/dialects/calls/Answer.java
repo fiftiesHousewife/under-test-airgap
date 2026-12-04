@@ -26,7 +26,7 @@ public final class Answer {
         this.errorMessage = errorMessage;
     }
 
-    static Answer rows(final List<String[]> columns) {
+    static Answer withColumns(final List<String[]> columns) {
         final Answer answer = new Answer(0, null);
         answer.columns.addAll(columns);
         return answer;

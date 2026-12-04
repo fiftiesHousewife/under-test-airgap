@@ -27,7 +27,7 @@ final class RouteTable {
     private final ExploreSettings settings;
     private final Map<String, Route> routes = new LinkedHashMap<>();
     private final Set<String> starts = new HashSet<>();
-    private int quiet;
+    private int triesFindingNothing;
 
     private RouteTable(final ExploreSettings settings) {
         this.settings = settings;
@@ -99,17 +99,20 @@ final class RouteTable {
     void counted(final Route route, final Page page, final int found) {
         final boolean untried = route.isUntried();
         final String ended = page.getUrl().getPath();
-        if (found == 0 && !ended.equals(route.getUrl().getPath()) && starts.contains(ended)) {
+        if (isBounced(route, ended, found)) {
             route.bounced();
         } else {
             route.tried(found, page.getStatus());
         }
-        quiet = found > 0 ? 0 : quiet + (untried ? 0 : 1);
+        triesFindingNothing = found > 0 ? 0 : triesFindingNothing + (untried ? 0 : 1);
     }
 
-    // How many tries in a row have found nothing new
-    int quiet() {
-        return quiet;
+    private boolean isBounced(final Route route, final String ended, final int found) {
+        return found == 0 && !ended.equals(route.getUrl().getPath()) && starts.contains(ended);
+    }
+
+    int triesInARowFindingNothing() {
+        return triesFindingNothing;
     }
 
     void add(final Route route) {

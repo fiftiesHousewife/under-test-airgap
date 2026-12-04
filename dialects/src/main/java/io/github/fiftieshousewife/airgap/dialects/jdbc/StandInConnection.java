@@ -6,15 +6,9 @@ import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
-// A stand-in connection as the application sees it: its metadata names the database it stands in for, when the
-// dialect gives one, so tools that write SQL for the database they find write that database's; every statement, given
-// to the connection or to a statement it made, passes through Statements first, a skipped one doing nothing, one H2
-// rejects tried once more as the rules for that error rewrite it, and one H2 ran told to the rules; a statement a skip
-// finds as it is prepared does nothing when run, while one prepared on a table with no rows goes to H2 all the same,
-// deferred only if H2 rejects it (see DeferredStatement); each is told to a StatementListener as it was sent; a call
-// to a procedure the dialect's stubs answer is the stand-in's own (see StubbedCalls); statements are made scrollable
-// where the dialect says; nothing it hands out leads back to H2's own connection (see BackReferences). Built with the
-// application's own JDBC interfaces.
+// A stand-in connection as the application sees it: named as the database it stands in for, its SQL through the
+// dialect's rules, a statement H2 rejects tried once more as the rules for that error rewrite it, and a call a stub
+// answers made the stand-in's own. Nothing it hands out leads back to H2's own connection.
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "What H2 throws is thrown to the application as it is, as a driver would")
 final class StandInConnection {
@@ -116,7 +110,7 @@ final class StandInConnection {
             return attempt(method, on, arguments);
         } catch (Exception rejected) {
             final String sql = ListenedCall.sqlOf(arguments);
-            if (sql != null && statements.isNoOpAfterAll(sql)) {
+            if (isNoOpAfterAll(sql)) {
                 return noOp(method, sql, rejected);
             }
             final Object[] again = again(arguments, sql, rejected);
@@ -125,6 +119,10 @@ final class StandInConnection {
             }
             return attempt(method, on, again);
         }
+    }
+
+    private boolean isNoOpAfterAll(final String sql) {
+        return sql != null && statements.isNoOpAfterAll(sql);
     }
 
     private Object attempt(final Method method, final Object on, final Object[] arguments) throws Exception {

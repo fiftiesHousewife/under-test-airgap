@@ -55,7 +55,7 @@ public final class LocalStartSettings {
     private final boolean boxes;
     private final String automatic;
     @Getter(AccessLevel.NONE)
-    private final Map<?, ?> read;
+    private final Map<?, ?> json;
 
     private LocalStartSettings(final Map<?, ?> read, final List<ExternalSystem> systems) {
         this.task = Values.text(read, "task", "bootRun");
@@ -72,7 +72,7 @@ public final class LocalStartSettings {
         this.explore = ExploreSettings.of(Values.map(read, "explore"));
         this.boxes = !"lines".equals(Values.text(read, "console", "boxes"));
         this.automatic = Values.text(read, "automatic", "off");
-        this.read = read;
+        this.json = read;
     }
 
     /**
@@ -99,7 +99,7 @@ public final class LocalStartSettings {
         final List<ExternalSystem> all = new ArrayList<>(systems);
         chosen.stream().filter(each -> all.stream().noneMatch(kept -> SystemLists.sameIdOrAddress(kept, each)))
                 .forEach(all::add);
-        return new LocalStartSettings(read, all);
+        return new LocalStartSettings(json, all);
     }
 
     /**

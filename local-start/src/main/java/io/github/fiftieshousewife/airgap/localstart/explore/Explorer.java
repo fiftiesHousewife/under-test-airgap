@@ -35,7 +35,7 @@ public final class Explorer implements Exerciser {
 
     static final String DESCRIPTOR = "WEB-INF/web.xml";
     static final String FRAGMENT = "META-INF/web-fragment.xml";
-    private static final Pattern MAPPED = Pattern.compile("<url-pattern>\\s*(/[^<*\\s]*)\\s*</url-pattern>");
+    private static final Pattern URL_PATTERN = Pattern.compile("<url-pattern>\\s*(/[^<*\\s]*)\\s*</url-pattern>");
     private static final List<String> SERVED_FROM_ROOT = Arrays.asList("META-INF/resources/", "static/", "public/",
             "resources/");
     private static final List<String> NEVER_SERVED = Arrays.asList("WEB-INF/", "META-INF/", "templates/");
@@ -94,7 +94,7 @@ public final class Explorer implements Exerciser {
         final Candidates candidates = new Candidates(settings.getValues(), browser::cookie);
         final Statements statements = Statements.fromNow(record);
         final List<Behaviour> sent = new ArrayList<>();
-        while (sent.size() < settings.getRequests() && routes.quiet() < settings.getPatience()) {
+        while (sent.size() < settings.getRequests() && routes.triesInARowFindingNothing() < settings.getPatience()) {
             final Route route = routes.next(candidates::isReady);
             final Map<String, String> values = candidates.forTry(route);
             final Page page = browser.answer(route, values);
@@ -127,7 +127,7 @@ public final class Explorer implements Exerciser {
 
     private static List<String> mapped(final String descriptor) {
         final List<String> addresses = new ArrayList<>();
-        final Matcher mapped = MAPPED.matcher(descriptor);
+        final Matcher mapped = URL_PATTERN.matcher(descriptor);
         while (mapped.find()) {
             addresses.add(mapped.group(1));
         }
