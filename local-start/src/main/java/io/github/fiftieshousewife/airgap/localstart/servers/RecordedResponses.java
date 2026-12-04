@@ -82,7 +82,7 @@ public final class RecordedResponses {
     // text: the answers, as JSON
     static RecordedResponses parse(final String text) {
         final Map<?, ?> read = Values.object(JsonText.parse(text), "the answers");
-        Values.onlyKnown(read, Collections.singletonList("responses"), "the answers");
+        Values.onlyKnown(read, Arrays.asList("responses", "accepted_by"), "the answers");
         final Map<String, Answer> answers = new LinkedHashMap<>();
         for (final Object entry : Values.list(read, "responses")) {
             final Map<?, ?> response = Values.object(entry, "each of responses");

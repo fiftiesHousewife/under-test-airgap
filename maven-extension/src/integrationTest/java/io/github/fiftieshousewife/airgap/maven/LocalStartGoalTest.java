@@ -23,7 +23,7 @@ class LocalStartGoalTest {
         assertAll(
                 () -> assertThat(build.exit).as(build.output).isZero(),
                 () -> assertThat(build.output).contains("airgap: +- start 1 ---", "airgap: | [ok] ready, 0 new refused",
-                        "airgap: +- finished ---", "airgap: | finished: ready, and stayed so, with nothing refused"));
+                        "airgap: +- finished ---", "airgap: | finished: ready, and stayed so, with no call refused"));
     }
 
     @ParameterizedTest

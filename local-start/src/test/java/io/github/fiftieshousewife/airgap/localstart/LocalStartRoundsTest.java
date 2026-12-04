@@ -16,7 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// After a start with nothing refused, ready or not, the loop tries each round in turn: the first that builds something
+// After a start with no call refused, ready or not, the loop tries each round in turn: the first that builds something
 // new has it start again, and says what was built; once none does, a ready start finishes it.
 class LocalStartRoundsTest {
 

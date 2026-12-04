@@ -29,7 +29,7 @@ class KeptRefusedTest {
         assertAll(
                 () -> assertThat(outcome.isFinished()).isTrue(),
                 () -> assertThat(outcome.getStarts()).containsExactly("start 1: ready, 0 new refused"),
-                () -> assertThat(outcome.getMessage()).isEqualTo("finished: ready, and stayed so, with nothing"
+                () -> assertThat(outcome.getMessage()).isEqualTo("finished: ready, and stayed so, with no call"
                         + " refused\n  Kept refused, as the settings say:\n  tcp www.terracotta.org:80 (from"
                         + " (unknown))"));
     }

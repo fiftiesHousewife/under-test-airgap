@@ -36,7 +36,7 @@ final class Endings {
 
     // Why the loop ended after the start: finished if it was ready, stopped if not, with what may be why
     String message(final StartResult result) throws IOException {
-        return result.isReady() ? "finished: ready, and stayed so, with nothing refused" + unanswered()
+        return result.isReady() ? "finished: ready, and stayed so, with no call refused" + unanswered()
                 : "stopped: the start failed with no refused call:" + LocalStart.lines(result.getLastOutput())
                         + unanswered();
     }

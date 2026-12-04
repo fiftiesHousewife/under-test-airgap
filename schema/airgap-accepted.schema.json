@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-accepted.schema.json",
+  "title": "A line of the local-start loop's log of what it accepted",
+  "description": "testing/airgap-accepted.jsonl: one line for each thing a finished run built, with automatic set to apply. A clean thing is copied into testing/, marked accepted_by; one that isn't clean, or that the project already keeps another of, is left in the loop's folder, with why.",
+  "type": "object",
+  "required": [
+    "time",
+    "what",
+    "system",
+    "accepted"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the run decided."
+    },
+    "what": {
+      "enum": [
+        "an inferred schema",
+        "built answers"
+      ],
+      "description": "What the run built."
+    },
+    "system": {
+      "type": "string",
+      "description": "The system it was built for, by id."
+    },
+    "accepted": {
+      "type": "boolean",
+      "description": "Whether it was copied into testing/."
+    },
+    "into": {
+      "type": "string",
+      "description": "Where it was copied, when accepted: testing/airgap-schemas/<id>.sql or testing/airgap-stand-ins/<id>.json."
+    },
+    "why_not": {
+      "type": "string",
+      "description": "Why it wasn't, when not: statements that don't compile in H2 with the schema, statements that failed on the stand-in for a missing table or column or a value's type, requests a stand-in server answered with its default, or a file the project already keeps."
+    }
+  }
+}

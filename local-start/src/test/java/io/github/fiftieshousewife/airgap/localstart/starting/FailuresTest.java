@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-// A start that failed with nothing refused shows its exceptions, the root cause last, not its last lines of chatter;
+// A start that failed with no call refused shows its exceptions, the root cause last, not its last lines of chatter;
 // one with no exception shows its last lines; either names where its whole output is.
 class FailuresTest {
 

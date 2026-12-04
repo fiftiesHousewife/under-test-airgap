@@ -6,6 +6,7 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "accepted_by": {"type": "string", "description": "Who accepted these answers into testing/: loop, with why, for answers the local-start loop built and accepted itself (automatic: apply). Absent for answers a person recorded."},
     "responses": {
       "type": "array",
       "items": {

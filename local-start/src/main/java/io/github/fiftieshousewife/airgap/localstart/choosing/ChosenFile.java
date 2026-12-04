@@ -41,7 +41,9 @@ final class ChosenFile {
         entry.put("id", system.getId());
         entry.put("addresses", system.getAddresses());
         entry.put("approach", system.getApproach());
-        entry.put("schema", system.getSchema());
+        if (system.getSchema() != null) {
+            entry.put("schema", system.getSchema());
+        }
         entry.put("chosen_by", system.getChosenBy());
         return entry;
     }

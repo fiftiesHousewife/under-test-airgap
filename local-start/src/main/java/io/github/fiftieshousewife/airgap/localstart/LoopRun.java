@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.accepting.Acceptance;
 import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import io.github.fiftieshousewife.airgap.localstart.choosing.Choosing;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
@@ -45,10 +46,8 @@ import java.util.Set;
 import lombok.Builder;
 
 /**
- * One run of the loop, as the Gradle plugin and the Maven plugin both make it: the stand-in servers and database
- * servers started for its length, each start the build tool's start command, its profile, generator's files, start log,
- * exercise log and inferred schemas in its folder; the record of the SQL sent cleared before the first start. The
- * libraries are how the build tool fetches what a database server runs on.
+ * One run of the loop, as the Gradle plugin and the Maven plugin both make it, its files in its folder. The libraries
+ * are how the build tool fetches what a database server runs on.
  */
 @Builder(toBuilder = true)
 public final class LoopRun implements Attempts.Attempt {
@@ -69,13 +68,16 @@ public final class LoopRun implements Attempts.Attempt {
      * @return how the loop ended, after any attempts again with stand-ins it chose itself
      * @throws IOException if a stand-in or database server can't start, or the loop's files can't be read or written
      * @throws InterruptedException if the build is stopped
-     * @throws IllegalArgumentException if the start's report isn't in the loop's folder, or a Spring application
-     *     wouldn't read the stand-ins the loop gives it as settings
+     * @throws IllegalArgumentException if the report isn't in the loop's folder, or Spring wouldn't read a stand-in
      */
     public Outcome run() throws IOException, InterruptedException {
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
                 .build());
-        progress.ended(ended.isFinished() ? "finished" : "stopped", ended.endingRows());
+        final List<String> rows = new ArrayList<>(ended.endingRows());
+        if (ended.isFinished() && "apply".equals(settings.getAutomatic())) {
+            rows.addAll(Acceptance.builder().root(root).folder(folder).build().accept());
+        }
+        progress.ended(ended.isFinished() ? "finished" : "stopped", rows);
         return ended;
     }
 
@@ -105,7 +107,6 @@ public final class LoopRun implements Attempts.Attempt {
                 outcome.getUnknownSystemCalls());
     }
 
-    // The loop itself, with its servers for its length
     private Outcome loop(final List<String> start, final Round schemaRound, final ProcessStarter starter)
             throws IOException, InterruptedException {
         try (StandInServers servers = StandInServers.start(settings, root,

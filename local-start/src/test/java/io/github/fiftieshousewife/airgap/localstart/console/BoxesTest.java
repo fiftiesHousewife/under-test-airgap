@@ -19,7 +19,7 @@ class BoxesTest {
         boxes.row("[x] db.example.invalid:1521 -> stood in: spring.datasource.url");
         boxes.began(2);
         boxes.bar("explore", 0.25, "50 requests, 12 new statements");
-        boxes.ended("finished", Arrays.asList("finished: ready, and stayed so, with nothing refused",
+        boxes.ended("finished", Arrays.asList("finished: ready, and stayed so, with no call refused",
                 "a line far too long to fit in one box, so it is wrapped at a space and carried on in the next line"));
         assertAll(
                 () -> assertThat(lines).allMatch(line -> line.length() == Boxes.WIDTH),

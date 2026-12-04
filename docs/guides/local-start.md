@@ -2,9 +2,11 @@
 
 Get an old application running on your machine, with nothing it reaches being real.
 
-- A start under the agent stops at the first call to another machine.
+- Under the agent, a risky call is refused: it fails as it would on an unplugged machine. A risky call reaches
+  another machine, or changes this one.
+- So a start under the agent stops at the first call to another machine.
 - The local-start loop starts it again and again, with a stand-in for each system it reached.
-- It finishes when the application starts with nothing refused.
+- It finishes when the application starts with no call refused.
 
 ![Start 1: the application, started under the agent, reaches the orders database and the rates service; both are refused, and named in the report](../diagrams/local-start-the-first-start.svg)
 
@@ -63,7 +65,7 @@ airgap: | [ok] ready, 0 new refused                                             
 airgap: | explore  [########.......]  150 requests, 42 new statements              |
 airgap: +--------------------------------------------------------------------------+
 airgap: +- finished ---------------------------------------------------------------+
-airgap: | finished: ready, and stayed so, with nothing refused                     |
+airgap: | finished: ready, and stayed so, with no call refused                     |
 airgap: +--------------------------------------------------------------------------+
 ```
 
@@ -424,7 +426,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | A stand-in didn't take | Name the setting the application reads (`spring.datasource.url`), not an environment variable inside it (`${POSTGRES_URL:...}`) |
 | It connected to a port on this machine | Close what is listening, or list the port in `local_ports` if the application needs it |
 | A program can't be stood in for | Turn off what starts it, such as Spring Boot's Docker Compose support |
-| The start failed with nothing refused | Read Spring Boot's diagnosis in the message, and `start.log` |
+| The start failed with no call refused | Read Spring Boot's diagnosis in the message, and `start.log` |
 | Statements the stand-in refused | The application may carry on without them. Each is named with its line of code |
 
 ## Safe by default
