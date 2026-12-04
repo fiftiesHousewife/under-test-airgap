@@ -1,8 +1,10 @@
-package io.github.fiftieshousewife.airgap.dialects;
+package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.fiftieshousewife.airgap.dialects.Dialect;
+import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;

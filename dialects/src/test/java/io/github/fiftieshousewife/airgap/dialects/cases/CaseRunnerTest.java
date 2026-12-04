@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.dialects;
+package io.github.fiftieshousewife.airgap.dialects.cases;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

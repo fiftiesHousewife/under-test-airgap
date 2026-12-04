@@ -1,5 +1,6 @@
-package io.github.fiftieshousewife.airgap.dialects;
+package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
+import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.lang.reflect.Method;
 import java.util.concurrent.Callable;
 

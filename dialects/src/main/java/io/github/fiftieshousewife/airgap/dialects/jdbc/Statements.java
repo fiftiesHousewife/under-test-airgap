@@ -1,6 +1,9 @@
-package io.github.fiftieshousewife.airgap.dialects;
+package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.Dialect;
+import io.github.fiftieshousewife.airgap.dialects.Outcomes;
+import io.github.fiftieshousewife.airgap.dialects.Rule;
 import java.util.List;
 import java.util.regex.Pattern;
 

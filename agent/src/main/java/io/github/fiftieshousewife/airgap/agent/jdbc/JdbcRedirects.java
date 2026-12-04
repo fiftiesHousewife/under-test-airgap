@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.agent.jdbc;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
-import io.github.fiftieshousewife.airgap.dialects.H2StandIns;
+import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

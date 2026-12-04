@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.dialects;
+package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import java.lang.reflect.Proxy;
 

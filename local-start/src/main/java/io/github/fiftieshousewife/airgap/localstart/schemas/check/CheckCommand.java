@@ -13,7 +13,7 @@ import java.util.List;
  */
 public final class CheckCommand {
 
-    public static final String CHECK = "io.github.fiftieshousewife.airgap.dialects.StatementCheck";
+    public static final String CHECK = "io.github.fiftieshousewife.airgap.dialects.cases.StatementCheck";
 
     private CheckCommand() {
     }

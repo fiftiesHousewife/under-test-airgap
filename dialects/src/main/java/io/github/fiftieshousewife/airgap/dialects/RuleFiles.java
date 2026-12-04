@@ -16,11 +16,13 @@ import java.util.Properties;
 import java.util.regex.Pattern;
 import lombok.Getter;
 
-// One set of a dialect's rule files: pack.sql, its statements each ended by a line holding only /; rewrites.txt, one
-// Rule a line; skips.txt, one regular expression a line, a statement it finds skipped. A missing file is no rules.
-// Lines begun # are comments.
+/**
+ * One set of a dialect's rule files: pack.sql, its statements each ended by a line holding only /; rewrites.txt, one
+ * Rule a line; skips.txt, one regular expression a line, a statement it finds skipped. A missing file is no rules.
+ * Lines begun # are comments.
+ */
 @Getter
-final class RuleFiles {
+public final class RuleFiles {
 
     static final Pattern PLAIN = Pattern.compile("[a-z0-9-]+");
     private static final String RESOURCES = "/io/github/fiftieshousewife/airgap/dialects/";
@@ -96,7 +98,11 @@ final class RuleFiles {
         return statements;
     }
 
-    static List<String> statements(final String text) {
+    /**
+     * @param text statements as a pack writes them, each ended by a line holding only /
+     * @return each statement
+     */
+    public static List<String> statements(final String text) {
         final List<String> statements = new ArrayList<>();
         final StringBuilder current = new StringBuilder();
         for (final String line : lines(text)) {

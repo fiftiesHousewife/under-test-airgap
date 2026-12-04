@@ -1,7 +1,8 @@
-package io.github.fiftieshousewife.airgap.dialects;
+package io.github.fiftieshousewife.airgap.dialects.cases;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;

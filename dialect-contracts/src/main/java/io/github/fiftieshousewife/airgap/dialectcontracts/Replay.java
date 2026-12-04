@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialectcontracts;
 
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
-import io.github.fiftieshousewife.airgap.dialects.H2StandIns;
+import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;

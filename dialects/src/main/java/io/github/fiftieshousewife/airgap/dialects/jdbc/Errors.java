@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.dialects;
+package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 // The error code of what JDBC threw, read by reflection, or 0 for anything else.
 final class Errors {

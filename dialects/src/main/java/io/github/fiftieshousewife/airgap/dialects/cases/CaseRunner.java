@@ -1,6 +1,9 @@
-package io.github.fiftieshousewife.airgap.dialects;
+package io.github.fiftieshousewife.airgap.dialects.cases;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.Dialect;
+import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
+import io.github.fiftieshousewife.airgap.dialects.jdbc.Statements;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
