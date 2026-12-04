@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -28,6 +29,14 @@ class LookupsTest {
             assertAll(
                     () -> assertThat(emptyAtFirst).isTrue(),
                     () -> assertThat(emptyOnceWritten).isFalse());
+        }
+    }
+
+    // A table that can't be read isn't taken as empty, so a statement on it runs and says why itself
+    @Test
+    void takesATableItCannotReadAsNotEmpty() throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:lookups_missing")) {
+            assertThat(new Lookups(connection).isEmpty("no_such_table")).isFalse();
         }
     }
 }

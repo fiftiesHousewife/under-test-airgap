@@ -13,12 +13,22 @@ group = "io.github.fiftieshousewife.airgap"
 
 underTest {
     logging = false
+    // PIT runs in mutationTests, not check, as the agent's does; CI runs it as a step of its own. The skips, the
+    // deferred statements and the back-references decide what reaches H2, so are held as the agent's deciding code is.
+    minMutationScore = libs.versions.min.mutation.score.map { it.toInt() }
+    mutationTestingInCheck = false
 }
 
 dependencies {
     compileOnly(libs.spotbugs.annotations)
     testImplementation(libs.h2)
     testCompileOnly(libs.spotbugs.annotations)
+}
+
+tasks.register("mutationTests") {
+    group = "verification"
+    description = "Runs PIT on the dialects' code, held to min-mutation-score."
+    dependsOn(tasks.named("pitest"))
 }
 
 tasks.named<JavaCompile>("compileJava") {
