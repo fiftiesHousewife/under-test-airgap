@@ -2149,11 +2149,11 @@ items:
     done_by: "ai"
     done_when:
       - "About 20 aspects with their input classes and about 60 Quidem cases run on H2 and on each container through compareWithRealDatabases, in its own JVM, without the agent"
-      - "A public CI workflow runs the comparison, one job per target, uploading no artifact and logging only counts per aspect id and failing case paths; a push changing only dialect-contracts/approved/ doesn't start it"
+      - "A public CI workflow runs the comparison, one job per target, uploading no artifact and logging only a pass or a fail; a push changing only dialect-contracts/approved/ doesn't start it"
       - "A maintainer runs the comparison on their own machine (an amd64 one for XE 21, XE 11 and SQL Server) and approves it with -PapproveRealDatabases; settings.txt takes digests and driver and H2 versions from the version catalog"
       - "./gradlew check fails on a case changed, added or deleted since its last comparison, and on a changed rule folder, H2 version, driver version, image digest or comparison rules' version, naming the aspect or target"
       - "differences.txt holds only the case, its level, the stand-in's side and a reference for the reason"
-      - "The first approval is made only once decide-whether-outcomes-on-oracle-and-sql-server-may-be-published allows it; until then nothing recording an outcome on Oracle is committed, uploaded or logged in public"
+      - "No result measured on Oracle is committed, uploaded or logged in public: for now an approval's compared.txt and differences.txt stay in the maintainer's build folder, the CI log keeps only a pass or a fail, and the repository holds only our own cases, settings.txt and the case hashes, until decide-whether-outcomes-on-oracle-and-sql-server-may-be-published allows more"
     blocked_by:
       - "an-oracle-application-starts-on-the-h2-stand-in"
     notes: "Step 3 of docs/conformance-layer-plan.md (The claims ledger; What is committed, while the licence question is open; Approving a run; The real-database layer). Single-session; statements Oracle rejects compared at the both-reject level until error translation. The licence decision blocks the step's first approval only, not its code, so it isn't in blocked_by."
@@ -2169,7 +2169,7 @@ items:
       - "Chosen by the airgap maintainers, after reading the XE licence, Oracle's Free Use Terms and SQL Server's terms: whether agreements, approved differences and the list of compared cases may be committed to the public repository or published"
       - "It covers the public CI's artifacts and logs (the counts per aspect id included), and differences.txt's kinds and reasons, which reveal the real database's outcome"
       - "If outcomes can't be public, it chooses among the alternatives: detail only on maintainers' machines (the default meanwhile), a private repository's CI, or artifacts encrypted to the maintainers' keys"
-    notes: "From docs/conformance-layer-plan.md (What is committed, while the licence question is open). Blocks the first approval of oracle-string-functions-are-compared-with-real-oracle, not its code. Until decided, the public CI job uploads no artifact and logs only counts per aspect id, the detailed ledger is made only on a maintainer's machine, and the repository holds only our own cases and settings.txt; compared.txt and differences.txt (the stand-in's side and a reference for the reason, never the kind) come with the first approval."
+    notes: "The maintainers chose, for now, to keep every result measured on a vendor's database out of the repository; this item stays open for the final choice. From docs/conformance-layer-plan.md (What is committed, while the licence question is open). Blocks the first approval of oracle-string-functions-are-compared-with-real-oracle, not its code. Meanwhile the public CI job uploads no artifact and logs only a pass or a fail, the detailed ledger is made only on a maintainer's machine, and the repository holds only our own cases, settings.txt and the case hashes; compared.txt and differences.txt stay in maintainers' build folders."
   - key: "a-sql-server-application-starts-on-the-h2-stand-in"
     type: "deliverable"
     title: "An old SQL Server application starts under the local-start loop, on H2 in MSSQLServer mode, with batches, result streams and Transact-SQL transactions"

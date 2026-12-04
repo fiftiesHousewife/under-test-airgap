@@ -260,24 +260,25 @@ The XE licence forbids disclosing "results of any program benchmark tests withou
 Server's terms on publishing results haven't been read in full. A committed line saying that on XE 21 aspect Y agrees
 is exactly such a result, and on a public repository **a workflow run's artifacts and logs are public too**: any
 signed-in GitHub user can download them, and a failing Gradle task prints expected and actual values into the log. So
-**until the maintainers decide** ([an open decision](#open-questions), with a backlog item of its own), nothing
-recording an outcome on Oracle or SQL Server is committed, uploaded or logged in the public repository:
+**the maintainers have chosen, for now, to keep every result measured on a vendor's database out of the repository**
+(the final choice is [an open decision](#open-questions), with a backlog item of its own): nothing recording an
+outcome on Oracle or SQL Server is committed, uploaded or logged in the public repository, and the two lists below
+that would be committed at an approval are kept, for now, in maintainers' build folders instead:
 
 | Kept where | What |
 |---|---|
 | A maintainer's own build folder only, `dialect-contracts/build/real-databases/<target>/` | `claims.txt` with its states, each difference's kind and the settings header as read back; the real side's codes, rows and messages; the full answers |
-| The public CI log | Per aspect id, how many cases ran and how many failed, and the paths of failing cases: never a value, code or message. The CI job uploads **no artifact** |
+| The public CI log | A pass or a fail only: no count, case path, value, code or message. The CI job uploads **no artifact** |
 | Committed from step 3's start, `dialect-contracts/approved/<dialect>/<target>/` | Our own cases (in `dialect-contracts/aspects/`); `settings.txt`, the expected settings, configuration rather than output |
-| Committed at an approval, the first only once the decision allows | `compared.txt`, each case's path and hash, the run that last compared it, and the [stale-case header](#approving-a-run), no outcome; `differences.txt`, each approved difference as the case, its level, what the stand-in gave, and a reference for its reason (a page of the vendor's manual or a backlog key), **never the real database's answer, code or message, nor the difference's kind or a reason in words**, since "stand-in too permissive" beside the stand-in's rows says the real database rejects the case, and a reason naming the vendor's behaviour states it. Each run derives the kind again from both sides, so nothing needs keeping it |
+| Committed at an approval only once the decision allows; for now kept in a maintainer's build folder beside `claims.txt` | `compared.txt`, each case's path and hash, the run that last compared it, and the [stale-case header](#approving-a-run), no outcome; `differences.txt`, each approved difference as the case, its level, what the stand-in gave, and a reference for its reason (a page of the vendor's manual or a backlog key), **never the real database's answer, code or message, nor the difference's kind or a reason in words**, since "stand-in too permissive" beside the stand-in's rows says the real database rejects the case, and a reason naming the vendor's behaviour states it. Each run derives the kind again from both sides, so nothing needs keeping it |
 
-The two committed lists together imply that every compared case not named as a difference agreed, and the CI log's
-counts per aspect say as much. Whether those are themselves disclosed results is part of the same decision; if the
-maintainers judge them doubtful, the two files stay in maintainers' build folders, the CI log keeps only a pass or a
-fail, and `check` keeps only the case hashes. The alternatives the decision weighs, with their costs: running the
-comparison in a private repository's CI (a private mirror, or a company's own CI), the public repository holding only
-cases, `settings.txt` and hashes; or encrypting each artifact to the maintainers' keys (`age`, in the job). A fork's
-run is public whatever is chosen. A company running the comparison on its own licensed database keeps everything in
-its own build.
+Committed, those two lists together would imply that every compared case not named as a difference agreed, and
+counts per aspect in the CI log would say as much, so both are disclosed results too. For now, then, the two files
+stay in maintainers' build folders, the CI log keeps only a pass or a fail, and `check` keeps only the case hashes.
+The alternatives the decision weighs, with their costs: running the comparison in a private repository's CI (a
+private mirror, or a company's own CI), the public repository holding only cases, `settings.txt` and hashes; or
+encrypting each artifact to the maintainers' keys (`age`, in the job). A fork's run is public whatever is chosen. A
+company running the comparison on its own licensed database keeps everything in its own build.
 
 **Keeping claims honest:**
 
@@ -380,7 +381,7 @@ Free is limited to 2 CPU threads and 2 GB, SQL Server needs 2 GB), on a push cha
 changing only `dialect-contracts/approved/**`, so committing an approval doesn't start another full comparison;
 nightly, by `workflow_dispatch`, and by `workflow_call` from the release workflow, which needs it to pass. Images come
 from GHCR and Microsoft's registry, so no login and no secret is needed. In the public repository the jobs upload no
-artifact and log only counts per aspect id and failing case paths
+artifact and log only a pass or a fail
 ([what is committed](#what-is-committed-while-the-licence-question-is-open)); a fork's pull request runs the same
 jobs, whose log is as public as any. A private repository's CI, where the maintainers run one, uploads
 `real-databases-<target>` per job. Oracle's start
@@ -907,8 +908,9 @@ confirms each before a rule rests on it.
   outcome on Oracle or SQL Server may be committed or published (agreements, differences with their kinds and
   reasons, the list of compared cases, CI artifacts and the counts in CI logs), under the XE licence's benchmark clause
   and SQL Server's terms; and if not in public, which of the alternatives: a private repository's CI, or artifacts
-  encrypted to the maintainers' keys. Until decided, [nothing is](#what-is-committed-while-the-licence-question-is-open),
-  and the detail is made only on a maintainer's machine.
+  encrypted to the maintainers' keys. For now the maintainers keep every vendor result
+  [out of the repository](#what-is-committed-while-the-licence-question-is-open), and the detail is made only on a
+  maintainer's machine.
 * Whether the loop should run its own H2 in a class loader of its own, so every application gets measured claims.
 * Whether the claims are part of [Test Stand-Ins](decisions/0035-the-dialect-rules-are-published-as-test-stand-ins-a-library-of-their-own-once-schema-discovery-has-shaped-them-postgres-first.md)'s
   published compatibility report.
@@ -962,7 +964,7 @@ Testcontainers and the images, changed:
 * **Quidem** gets `!block` and `!session`; step 3 is single-session; "both reject" stands until translation exists.
 * **Targets:** XE 11 as the old-application profile; SQL Server 2019's level 100 is named for what it is; images from
   GHCR, pinned by digest; no Docker Hub login; the comparison runs without the agent.
-* **Licence:** no outcome on Oracle or SQL Server is committed until the maintainers decide; CI keeps the ledgers;
+* **Licence:** the maintainers keep every vendor result out of the repository for now; CI keeps the ledgers;
   the approval workflow from a CI artifact is defined, and `check` fails on stale cases.
 * **Sybase** ships behind a labelled "stand-in only" gate instead of never.
 * **Step 2** has a subject, `examples/oracle-hr`, and H2 chosen by the start's Java; the redirect line is defined once.
@@ -981,9 +983,9 @@ redirect line, H2 for Java 8 and step 1's brief, changed:
   kind of skip; no wait on the redirect item's open parts.
 * **Packages:** the split, done, depends one way, `cases` → `jdbc` → the rules model; error translation becomes
   `dialects.translation`, apart from `dialects.jdbc.Errors`.
-* **Publishing:** on a public repository CI artifacts and logs are public, so until the licence decision the CI job
-  uploads nothing and logs counts only, the detail is made on a maintainer's machine, and `differences.txt` keeps
-  only the stand-in's side and a reference for the reason. The decision blocks step 3's first approval, not its code.
+* **Publishing:** on a public repository CI artifacts and logs are public, so for now the CI job uploads nothing and
+  logs only a pass or a fail, the detail is made on a maintainer's machine, and `compared.txt` and
+  `differences.txt` stay there too. The decision blocks step 3's first approval, not its code.
 * **Stale claims:** `compared.txt` carries the rules', H2's, the drivers', the image's and the comparison rules'
   hashes and versions, so `check` catches more than an edited case, and a missing case either way; per-target
   artifact names; an approval doesn't start another run; digests written in one place.
