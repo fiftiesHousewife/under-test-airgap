@@ -76,15 +76,16 @@ The full notes, gap by gap, with every link, licence and coordinate, are in
 
 ### Choosing each system's stand-in
 
-When a start reaches a system no setting names, the loop chooses instead of stopping. A **recogniser** for each
-protocol looks at the refused call: a JDBC address's scheme gives the database, and so `h2-in-dialect` in its dialect;
-an HTTP address, or a setting named like one, with an answer type the agent noted, gives `recorded-responses`; a known
-update check, blog or telemetry host gives `keep-refused`; a socket opened by a known client library (a message
-broker, a cache) gives that library's stand-in, once there is one. The choice is written into the settings' `systems`
-with `"chosen_by"` naming the rule, and logged. Rules are data a team can add to.
+When a start reaches a system no setting names, the loop chooses instead of stopping, by **rules** that look at the
+refused call: its kind, its port, its host, the frames of its stack, whether a setting held its address, and whether
+the start was ready anyway. A database's port or driver gives `h2-in-dialect` in its dialect, its schema inferred; an
+HTTP client's call, its address in a setting, gives `recorded-responses`; any other call the application was ready
+without gives `keep-refused`; a socket opened by a known client library (a message broker, a cache) gives that
+library's stand-in, once there is one. The choice is written to `testing/airgap-chosen-systems.json` with `"chosen_by"`
+naming the rule. Rules are data: the loop ships its own, and a team's come first.
 
-Servers the loop runs (a Postgres, a stand-in HTTP server) are started when a system first needs one, not only before
-the first start, so a system chosen in the middle of the loop works.
+A system chosen part-way through is stood in for by a new attempt, set up afresh: its redirects, its servers and H2
+are made as for one listed from the start, so no server needs starting in the middle of an attempt.
 
 ### The login, and things only a person has
 
@@ -237,13 +238,62 @@ one, and leaves the loop working as before when `automatic` is off.
    is stood in for, as a round builds, as the explorer goes and as the loop ends; boxes drawn as the loop goes, the
    default, or `"console": "lines"` for the lines the loop printed before, when it ends. Later: a nicer console, with
    a picture of a robot, and a shorter closing box with the details in a file.
-3. **Choosing.** Recognisers for databases, HTTP and known hosts; the written choice and its log; `automatic`'s modes.
-   **Built, for databases:** `localstart.choosing` chooses `h2-in-dialect` for a connection to a database's usual
-   port, or a host lookup a database's driver made, read from the call's stack; `automatic` is off, propose (written to
-   `chosen-systems.proposed.json` in the loop's folder) or apply (added to `testing/airgap-chosen-systems.json`, then
-   the loop starts again, at most five more times). Still to do: HTTP and known hosts, and rules as data.
-4. **Accepting.** Stability by replaying twice, novelty, cleanliness; marks and the log; for schemas and stand-in
-   answers first, then behaviours.
+3. **Choosing.** The loop chooses a stand-in for a system no setting names, as `automatic` allows. **Built:** the
+   choice for databases (`localstart.choosing`: a database's usual port, or its driver in the call's stack, gives
+   `h2-in-dialect` with `schema: infer`); `automatic`'s three modes; `testing/airgap-chosen-systems.json`, each system
+   marked `chosen_by`; a new attempt, set up afresh, with what was chosen; tables already on the stand-in left out of
+   the inferred schema. Tried on `examples/oracle-hr/chosen`. Still to do, in order:
+   1. **Rules as data.** The choices `DatabaseByProtocol` makes in code become rules in a file the loop ships,
+      `choosing-rules.json` (schema `airgap-choosing-rules.schema.json`), read after a project's own
+      `testing/airgap-choosing-rules.json`, the first rule that matches winning. A rule's `when` names any of: the call's
+      kind, its port, a host pattern, a frame its stack begins with, its setting's name; its `choose` gives the approach,
+      the kind of answer, and `schema`. Tests: each shipped rule on a recorded call; a project's rule winning; a rule
+      the schema refuses, named.
+   2. **HTTP services.** A rule for each HTTP client (the JDK's `HttpURLConnection` and `HttpClient`, Apache's two,
+      OkHttp, Spring's `RestTemplate` and `WebClient`, Reactor Netty) chooses `recorded-responses`, its address
+      `http://host:port` from the call. It needs the setting the report names, since the stand-in server is reached by
+      rewriting that setting; with none, the loop still stops, saying the address is built in code. The stand-in
+      server is started by the new attempt's set-up, as one listed from the start would be. Tried on
+      `examples/spring-orders` with its systems taken out, whose rates service is HTTP.
+   3. **Kept refused, by what the start shows.** A call that isn't a database's or an HTTP client's (a host lookup with
+      nothing else to go by), refused in a start that was ready anyway, is chosen `keep-refused`, `chosen_by` saying
+      the application was ready without it. Nothing is reached, and if a page needed it, the explorer's server errors
+      say so. No list of hosts: a team that knows one adds a rule. Tried on Openfire, whose blog feed is such a call.
+   4. **The console across attempts.** Start numbers carry on from one attempt to the next, and a row says what was
+      chosen and why, as `[?]` rows do now.
+   5. **The proposal, read back.** With `propose`, the loop's ending names the proposal file and the command that
+      applies it, so a person can read it and run again with `apply`.
+   6. **Docs and trials.** The guide's section on letting the loop choose covers HTTP and kept refused; the plan marks
+      step 3 built; each trial above is in the backlog's notes, with what it found.
+4. **Accepting.** The loop decides itself whether what it built may go into `testing/`, as `automatic: apply` allows,
+   so a run ends with nothing for a person to review unless something is wrong. In order:
+   1. **What was built, listed.** A `Built` value for each thing a run made, with where it is in the loop's folder and
+      where it would go in `testing/`: an inferred schema and its changelog, a stand-in server's generated answers,
+      the explorer's behaviours. One `BuiltThings.of(folder)` reads them all, so acceptance doesn't work any of them
+      out again.
+   2. **Clean.** A thing is clean when the run that made it had no fault of the stand-in's: every statement in
+      `h2-compatibility.json` compiled, no statement rejected or failed on the stand-in for a reason the schema could
+      cause (a missing table or column, a wrong type: H2's 42102 to 42122, 90015, 22018), no server error the loop
+      classed as the stand-in's, and no request a stand-in server had no answer for. Each reason is named.
+   3. **Stable.** After a clean run, the loop starts once more and replays the behaviours; a thing is stable when the
+      two agree, once what changes on its own (dates, generated ids, tokens) is set aside, as the replay already does.
+      One extra start, only with `apply`.
+   4. **New, or changed.** A thing that matches what `testing/` already has is left alone. One `testing/` doesn't have
+      is written there. One that differs from what a person kept is never written over: it is written beside it in
+      the loop's folder and named.
+   5. **Marks and the log.** Each accepted file is marked: a first-line comment in a schema
+      (`-- accepted_by: loop, clean and stable in <n> starts`), `"accepted_by"` in JSON. Each decision, accepted or
+      not and why, is a line in `testing/airgap-accepted.jsonl` (schema `airgap-accepted.schema.json`), and a row on
+      the console's closing box.
+   6. **Where it lives.** A new package, `localstart.accepting`: `Built`, `BuiltThings`, `Cleanliness`, `Stability`,
+      `Acceptance` (the builder the loop calls when it finishes), `AcceptedLog`. `LoopRun` calls it after
+      `Attempts` when `automatic` is apply and the loop finished.
+   7. **Trials.** Petclinic: its inferred schema is accepted and matches the approved one. The Oracle example with its
+      database chosen: not accepted, naming the rejected statements, until the JPA types item is done; then accepted.
+      `spring-orders`' generated answers: accepted.
+
+   The JPA types item (`an-inferred-schema-takes-its-types-from-jpa-entities` in the backlog) comes before accepting
+   schemas of annotated applications, since acceptance will rightly refuse a schema with guessed types.
 5. **The login.** Seeding a user from the login's SQL, verifying it, the captcha stand-in; placeholder secrets.
 6. **Pages that act.** The agent's effect lines; the explorer avoiding by effect; the database snapshot.
 7. **Playwright tests.** Writing them from behaviours; a test that runs them against an example.
