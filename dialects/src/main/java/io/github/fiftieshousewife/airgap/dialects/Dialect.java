@@ -24,6 +24,7 @@ public final class Dialect {
     private final String name;
     private final String url;
     private final String product;
+    private final String version;
     private final boolean namingConstraints;
     private final String translating;
     private final boolean scrollingResults;
@@ -35,6 +36,7 @@ public final class Dialect {
         this.name = name;
         this.url = settings.getProperty("url", "jdbc:h2:mem:{db};DB_CLOSE_DELAY=-1");
         this.product = settings.getProperty("product");
+        this.version = settings.getProperty("version", "0.0");
         this.namingConstraints = Boolean.parseBoolean(settings.getProperty("names_constraints", "false"));
         this.translating = settings.getProperty("translating");
         this.scrollingResults = Boolean.parseBoolean(settings.getProperty("scrolls_results", "false"));

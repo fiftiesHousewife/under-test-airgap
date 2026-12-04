@@ -22,7 +22,7 @@ class ShapesTest {
                 () -> assertThat(Literals.shape(new String(new char[Literals.LONGEST + 1]).replace('\0', 'a'), rules)
                         .getDropped()).isEqualTo("too-long"),
                 () -> assertThat(LexerRules.named("h2")).isNotNull(),
-                () -> assertThat(LexerRules.named("oracle")).isNull(),
+                () -> assertThat(LexerRules.named("db2")).isNull(),
                 () -> assertThat(LexerRules.named("../postgresql")).isNull());
     }
 }

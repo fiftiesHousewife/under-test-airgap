@@ -59,8 +59,8 @@ class RulesTest {
     @Test
     void knowsOnlyTheDialectsItHas() {
         assertAll(
-                () -> assertThatThrownBy(() -> Dialect.named("oracle", null)).isInstanceOf(IOException.class)
-                        .hasMessageContaining("no dialect named oracle"),
+                () -> assertThatThrownBy(() -> Dialect.named("db2", null)).isInstanceOf(IOException.class)
+                        .hasMessageContaining("no dialect named db2"),
                 () -> assertThatThrownBy(() -> Dialect.named("../postgresql", null)).isInstanceOf(IOException.class)
                         .hasMessageContaining("not a dialect's name"));
     }

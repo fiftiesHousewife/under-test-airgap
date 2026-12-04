@@ -26,4 +26,16 @@ class MetadataTest {
                     () -> assertThat(metadata.getDriverName()).startsWith("H2"));
         }
     }
+
+    @Test
+    void saysItIsTheOracleVersionItsDialectGives() throws Exception {
+        try (Connection standIn = (Connection) new H2StandIns(MetadataTest.class.getClassLoader(),
+                Dialect.named("oracle", null)).connect("metadata_oracle", new Properties())) {
+            final DatabaseMetaData metadata = standIn.getMetaData();
+            assertAll(
+                    () -> assertThat(metadata.getDatabaseProductName()).isEqualTo("Oracle"),
+                    () -> assertThat(metadata.getDatabaseProductVersion()).isEqualTo("19.0"),
+                    () -> assertThat(metadata.getDatabaseMajorVersion()).isEqualTo(19));
+        }
+    }
 }

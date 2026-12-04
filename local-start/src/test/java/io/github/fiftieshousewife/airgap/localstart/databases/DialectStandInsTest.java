@@ -75,8 +75,19 @@ class DialectStandInsTest {
                 () -> assertThat(DialectStandIns.redirects(system("jdbc:postgresql://db.example.invalid/orders"), null))
                         .containsExactly("db.example.invalid 5432 postgresql"),
                 () -> assertThatThrownBy(() -> DialectStandIns.redirects(system(
-                        "jdbc:oracle:thin:@db.example.invalid:1521/orders"), null)).isInstanceOf(IOException.class)
+                        "jdbc:db2://db.example.invalid:50000/orders"), null)).isInstanceOf(IOException.class)
                         .hasMessageContaining("no database whose dialect"));
+    }
+
+    @Test
+    void knowsOraclesAddressesAsTheAgentReadsThem() {
+        assertAll(
+                () -> assertThat(Dialects.of(system("jdbc:oracle:thin:@db.example.invalid:1521:XE")))
+                        .isEqualTo("oracle"),
+                () -> assertThat(Dialects.of(system("db.example.invalid:1521"))).isEqualTo("oracle"),
+                () -> assertThat(DialectStandIns.redirects(system("jdbc:oracle:thin:@DB.example.invalid:1521:XE",
+                        "jdbc:oracle:thin:@//db.example.invalid:1522/hr"), null))
+                        .containsExactly("db.example.invalid 1521 oracle", "db.example.invalid 1522 oracle"));
     }
 
     @Test

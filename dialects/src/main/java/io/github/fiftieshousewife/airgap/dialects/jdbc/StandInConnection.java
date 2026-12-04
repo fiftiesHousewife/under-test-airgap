@@ -60,7 +60,7 @@ final class StandInConnection {
     // What the connection answered, named as the database it stands in for, or a statement passing on the rules
     private Object made(final Method method, final Object answer) throws ClassNotFoundException {
         if ("getMetaData".equals(method.getName())) {
-            return backs.metadata(namesItsDatabase() ? Metadata.naming(dialect.getProduct(), answer, loader) : answer,
+            return backs.metadata(namesItsDatabase() ? Metadata.naming(dialect, answer, loader) : answer,
                     self);
         }
         return Calls.makesStatements(method) ? statement(answer, method.getReturnType()) : answer;

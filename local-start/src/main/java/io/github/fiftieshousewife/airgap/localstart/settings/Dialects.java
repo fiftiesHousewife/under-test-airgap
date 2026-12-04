@@ -4,14 +4,15 @@ package io.github.fiftieshousewife.airgap.localstart.settings;
 public final class Dialects {
 
     private static final String[][] SIGNS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"},
-        {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}};
+        {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}, {"jdbc:oracle:", "oracle"},
+        {":1521", "oracle"}};
 
     private Dialects() {
     }
 
     /**
      * @param system a system from the settings
-     * @return its database's dialect, postgresql or mysql, or null if its addresses name neither
+     * @return its database's dialect, postgresql, mysql or oracle, or null if its addresses name none
      */
     public static String of(final ExternalSystem system) {
         for (final String[] dialect : SIGNS) {
