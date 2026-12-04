@@ -107,7 +107,7 @@ final class Candidates {
     // give, so the explorer never deletes or locks out the user it logs in as, nor tries to make it again
     private List<String> candidatesFor(final Route route, final String name) {
         final List<String> each = of(name, route.getFields().get(name));
-        if (route.isNotForSettings()) {
+        if (Names.notForSettings(route)) {
             each.removeAll(known.values());
         }
         return each;

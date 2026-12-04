@@ -21,6 +21,10 @@ final class Names {
     private static final Set<String> CONFIRMING_WORDS = new HashSet<>(Arrays.asList("confirm", "confirmation", "repeat",
             "again", "verify", "retype", "2"));
 
+    private static final Set<String> NOT_FOR_SETTINGS = new HashSet<>(Arrays.asList("delete", "del", "remove", "lock",
+            "disable", "ban", "kick", "purge", "drop", "destroy", "create", "add", "new", "insert", "register",
+            "signup"));
+
     private Names() {
     }
 
@@ -33,6 +37,13 @@ final class Names {
     // Whether any of its words is one of these
     static boolean saysAny(final String name, final Set<String> these) {
         return words(name).stream().anyMatch(these::contains);
+    }
+
+    // Whether a word of a route's path or its button says it deletes, removes, locks or creates, adds or the like: a
+    // request the settings' values, a login's, are not for, as it would delete or lock out the explorer's user, or make
+    // it again
+    static boolean notForSettings(final Route route) {
+        return saysAny(route.getUrl().getPath() + " " + route.getButton(), NOT_FOR_SETTINGS);
     }
 
     // Gives each field confirming another the other's value, but the one this try changes

@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import java.net.URL;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -16,30 +15,22 @@ import lombok.Getter;
 // buttons is a route for each, sent with the button pressed, as a browser sends it, since an old application's page
 // often acts only on the button it was sent (a create, a save) and otherwise shows the form again. A route answered
 // with a server error (5xx) keeps why, from the first time (see ServerError). The button's name is empty if none.
+@Getter(AccessLevel.PACKAGE)
 final class Route {
 
     private static final int MOST_BOUNCES = 3;
-    private static final Set<String> NOT_FOR_SETTINGS = new HashSet<>(Arrays.asList("delete", "del", "remove", "lock",
-            "disable", "ban", "kick", "purge", "drop", "destroy", "create", "add", "new", "insert", "register",
-            "signup"));
-    @Getter(AccessLevel.PACKAGE)
     private final String method;
-    @Getter(AccessLevel.PACKAGE)
     private final URL url;
     private final Map<String, String> fields = new LinkedHashMap<>();
     private final Set<String> optional = new HashSet<>();
     private final Set<String> hidden = new HashSet<>();
-    @Getter(AccessLevel.PACKAGE)
+    private final Set<String> partly = new HashSet<>();
+    private boolean linked = true;
     private final String button;
-    @Getter(AccessLevel.PACKAGE)
     private final Map<String, String> pressed;
-    @Getter(AccessLevel.PACKAGE)
     private String serverError;
-    @Getter(AccessLevel.PACKAGE)
     private int tries;
-    @Getter(AccessLevel.PACKAGE)
     private int found;
-    @Getter(AccessLevel.PACKAGE)
     private int answered;
     private int bounces;
 
@@ -54,19 +45,24 @@ final class Route {
         this.pressed = button.values().iterator().next();
     }
 
+    // A route known only to exist, from a web app's descriptor or a page's own file, not from a link: it says nothing of
+    // the fields the route takes
+    static Route mapped(final URL url) {
+        final Route route = new Route("GET", url);
+        route.linked = false;
+        return route;
+    }
+
     // The same form, sent with the named button pressed: the fields a browser sends for it
     Route pressing(final String name, final Map<String, String> sent) {
         final Route pressing = new Route(method, url, Collections.singletonMap(name, sent));
-        pressing.merge(this);
+        pressing.fields.putAll(fields);
+        pressing.optional.addAll(optional);
+        pressing.hidden.addAll(hidden);
+        pressing.partly.addAll(partly);
         return pressing;
     }
 
-    // Whether a word of its path or its button says it deletes, removes, locks or creates, adds or the like: a request
-    // the settings' values, a login's, are not for, as it would delete or lock out the explorer's user, or make it
-    // again
-    boolean isNotForSettings() {
-        return Names.saysAny(url.getPath() + " " + button, NOT_FOR_SETTINGS);
-    }
 
     String key() {
         return method + " " + url.getPath() + (button.isEmpty() ? "" : " [" + button + "]");
@@ -91,6 +87,10 @@ final class Route {
         return hidden.contains(name);
     }
 
+    boolean isOptional(final String name) {
+        return optional.contains(name) || partly.contains(name);
+    }
+
     // A field a script may send, unless a form or a query already gives it
     void addOptional(final String name) {
         if (!fields.containsKey(name)) {
@@ -99,20 +99,22 @@ final class Route {
         }
     }
 
-    boolean isOptional(final String name) {
-        return optional.contains(name);
-    }
-
-    // Takes the fields of the same route found elsewhere
+    // Takes the fields of the same route found elsewhere; for a GET, a field only one of them gives is optional, so the
+    // address is also sent as linked without it
     void merge(final Route other) {
+        final Set<String> partial = new HashSet<>(fields.keySet());
+        partial.addAll(other.fields.keySet());
+        partial.removeIf(name -> !linked || !other.linked || fields.containsKey(name) && other.fields.containsKey(name));
+        linked |= other.linked;
         other.fields.forEach((name, given) -> {
-            if (other.isOptional(name)) {
+            if (other.optional.contains(name)) {
                 addOptional(name);
             } else {
                 addField(name, given);
             }
         });
         hidden.addAll(other.hidden);
+        partly.addAll("GET".equals(method) ? partial : Collections.emptySet());
     }
 
     void tried(final int newStatements, final int status) {

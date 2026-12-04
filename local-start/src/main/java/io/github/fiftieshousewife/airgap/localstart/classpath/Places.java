@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.classpath;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -9,7 +10,8 @@ import java.util.regex.Pattern;
 
 /**
  * Where an application's classes and settings come from, read from the command that starts it: each entry of its class
- * path, each jar or war it is given (as a war is given to a servlet container), and its project's resources folder.
+ * path, each jar or war it is given (as a war is given to a servlet container), its project's resources folder, and
+ * each web app kept in the project (see WebApps).
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The start's own command and the build's root")
 public final class Places {
@@ -23,8 +25,9 @@ public final class Places {
      * @param command the start's command
      * @param root the build's root
      * @return the folders and archives to read, which exist
+     * @throws IOException if the build's root can't be read for its web apps
      */
-    public static List<File> of(final List<String> command, final File root) {
+    public static List<File> of(final List<String> command, final File root) throws IOException {
         final List<File> places = new ArrayList<>();
         for (int at = 1; at < command.size(); at++) {
             if (CLASS_PATH.contains(command.get(at - 1))) {
@@ -35,6 +38,7 @@ public final class Places {
             }
         }
         places.add(new File(root, "src/main/resources"));
+        places.addAll(WebApps.under(root));
         places.removeIf(place -> !place.exists());
         return places;
     }

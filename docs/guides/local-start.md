@@ -113,30 +113,33 @@ Four approaches need nothing more than the system's addresses and settings:
   `"exercise": ["sh", "testing/call-pages.sh"]`. Its output is in `exercise.log` in the loop's folder.
 
   Or let the loop explore the application itself with `explore`, as well as or in place of a script; with both, the
-  script runs first in each start, then the explorer, so what the script makes (a user, a room, an order through
-  another way in than its pages) is there for the pages that show it. From the pages you name, the explorer
-  reads every form, sent once for each of its named buttons as a browser sends the button pressed (but not a cancel or
-  back), link and address in a page's scripts, with the fields a script names (a data grid's columns, sent
-  each alone, and a list's paging: `page` and `rows`, `page` and `size`, `offset` and `limit` and the like, given to
-  any address that answers with JSON), and tries each with values chosen to differ: yours, by the
+  script runs first in each start, then the explorer, so what the script makes (a user, a room, an order through another
+  way in than its pages) is there for the pages that show it. Besides the pages you name, it requests each of the
+  application's own pages at its own address, and each address its web app's descriptor (`WEB-INF/web.xml`, in a war or
+  in a web app kept in the project, such as `src/main/webapp`) maps exactly, so a page nothing links to is reached too;
+  an address linked both with a query and without is sent bare first. From each page, the explorer reads every form,
+  sent once for each of its named buttons as a browser sends the button pressed (but not a cancel or back), link
+  (written inside a string too, its quotes escaped) and address in a page's scripts, with the fields a script names (a
+  data grid's columns, sent each alone, and a list's paging: `page` and `rows`, `page` and `size`, `offset` and `limit`
+  and the like, given to any address that answers with JSON), and tries each with values chosen to differ: yours, by the
   field's name, first (a login's user and password, for a user your kept rows hold), then the page's own, values the
-  application answered with or its links and forms gave a field of that name (an id a list returned, a user's name in
-  a link), then edge cases such as empty, zero, negative and long. A field confirming another (`passwordConfirm`,
+  application answered with or its links and forms gave a field of that name (an id a list returned, a user's name in a
+  link), then edge cases such as empty, zero, negative and long. A field confirming another (`passwordConfirm`,
   `password2`) gets the other's value, but for its own turn; a token guarding against forged requests (a hidden field
-  the same page, shown again, gives another long value) gets the latest value a page gave it, and any other hidden
-  field its form's own. Words in names are matched whole (`add` is not found in `address`). A request that deletes, removes, locks, creates, adds or the like, by
-  its path or its button, never gets your values, so the explorer never deletes or locks out the user it logs in as,
-  nor tries to make it again. A route that
-  has just made the application send a statement it hadn't sent before is tried again first, and once every route has
-  been tried it stops after a run of requests that find nothing new. It sends nothing off the application's host and
-  port, and never requests an address holding a word to avoid, in its path or its query, fields' names included: always
-  `logout`, `exit` and a login's picture check (`captcha`, `validatecode` and the like), which it never fetches, and any
-  you add, such as the page that changes its own password. Name the page (`user-password`), not a field: `password`
-  would also keep it from a form that creates a user, sent as a GET. Nor does it press a button a word to avoid names,
-  such as `test` for a page whose test button sends an email or a text message. Each request is in `explore.jsonl` in the loop's
-  folder ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields it gave, never their values,
-  and the button it pressed; after each start's requests a line names the routes never
-  answered, and those answered with a server error, with why:
+  the same page, shown again, gives another long value) gets the latest value a page gave it, and any other hidden field
+  its form's own. Words in names are matched whole (`add` is not found in `address`). A request that deletes, removes,
+  locks, creates, adds or the like, by its path or its button, never gets your values, so the explorer never deletes or
+  locks out the user it logs in as, nor tries to make it again. A route that has just made the application send a
+  statement it hadn't sent before is tried again first, and once every route has been tried it stops after a run of
+  requests that find nothing new. It sends nothing off the application's host and port, and never requests an address
+  holding a word to avoid, in its path or its query, fields' names included: always `logout`, `exit` and a login's
+  picture check (`captcha`, `validatecode` and the like), which it never fetches, and any you add, such as the page that
+  changes its own password. Name the page (`user-password`), not a field: `password` would also keep it from a form that
+  creates a user, sent as a GET. Nor does it press a button a word to avoid names, such as `test` for a page whose test
+  button sends an email or a text message. Each request is in `explore.jsonl` in the loop's folder
+  ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields it gave, never their values, and the
+  button it pressed; after each start's requests a line names the routes never answered, and those answered with a
+  server error, with why:
 
   ```json
   "explore": {"base": "http://localhost:8080", "start": ["/login.jsp"],

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,9 @@ public final class Explorer implements Exerciser {
 
     public static final String LOG = "explore.jsonl";
 
+    private static final List<String> READ = Arrays.asList(".jsp", ".html", ".htm", ".xhtml", RouteTable.DESCRIPTOR,
+            RouteTable.FRAGMENT);
+
     private final ExploreSettings settings;
     private final File record;
     private final File log;
@@ -42,10 +46,11 @@ public final class Explorer implements Exerciser {
 
     /**
      * @param name a file's path in the application's war or class path
-     * @return whether it is a page the explorer reads for the requests it names: a JSP or an HTML page
+     * @return whether it is a file the explorer reads for the requests it names: a JSP or an HTML page, or a web app's
+     *     descriptor, which maps its pages and servlets to addresses
      */
     public static boolean reads(final String name) {
-        return name.endsWith(".jsp") || name.endsWith(".html") || name.endsWith(".htm") || name.endsWith(".xhtml");
+        return READ.stream().anyMatch(name::endsWith);
     }
 
     /**
