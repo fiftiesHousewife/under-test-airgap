@@ -72,7 +72,7 @@ class ExamplesTest {
     }
 
     @Test
-    void anOracleDatabaseNoSettingNamesIsChosenByTheLoopAndItsSchemaInferred() throws IOException {
+    void anOracleDatabaseTheSettingsDontListIsChosenByLocalStartAndItsSchemaInferred() throws IOException {
         final Path build = ExampleRuns.copy("oracle-hr", folder);
         ExampleRuns.copy("oracle-hr/chosen", build);
         LoopRuns.loop(build);
