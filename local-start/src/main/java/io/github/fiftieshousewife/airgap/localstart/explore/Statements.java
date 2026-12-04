@@ -15,15 +15,18 @@ import java.util.regex.Pattern;
 
 // The statements the agent has recorded the application sending (calls-sql.jsonl), so the explorer knows which a
 // request made it send, and whether it sent one no start had sent before: what it is rewarded for. Each time it reads
-// only what the record gained since, up to its last whole line, since the application may be writing the next.
+// only what the record gained since, up to its last whole line, since the application may be writing the next; and
+// whether a statement was refused or failed on the stand-in in that time, which may be why a request failed.
 final class Statements {
 
     private static final Pattern STATEMENT = Pattern.compile("\"line\":\"statement\",\"id\":\"([^\"]+)\"");
+    private static final Pattern TROUBLE = Pattern.compile("\"line\":\"(?:rejected|failed)\"");
 
     private final File record;
     private final Set<String> seen = new HashSet<>();
     private long read;
     private int unseen;
+    private boolean trouble;
 
     Statements(final File record) {
         this.record = record;
@@ -34,7 +37,9 @@ final class Statements {
     List<String> gained() throws IOException {
         final List<String> sql = new ArrayList<>();
         unseen = 0;
+        trouble = false;
         for (final String line : text().split("\n")) {
+            trouble |= TROUBLE.matcher(line).find();
             final Matcher statement = STATEMENT.matcher(line);
             if (statement.find()) {
                 sql.add(sqlOf(statement.group(1), line));
@@ -53,6 +58,11 @@ final class Statements {
     // How many of those last gained no start of the loop had sent before
     int fresh() {
         return unseen;
+    }
+
+    // Whether a statement was refused or failed among those lines
+    boolean troubled() {
+        return trouble;
     }
 
     int count() {

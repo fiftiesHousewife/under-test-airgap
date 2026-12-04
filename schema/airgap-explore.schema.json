@@ -12,6 +12,7 @@
         "method": {"enum": ["GET", "POST"]},
         "path": {"type": "string", "description": "The address's path, without its query."},
         "fields": {"type": "array", "items": {"type": "string"}, "description": "The names of the fields given, in the query or the form."},
+        "button": {"type": "string", "description": "The name of the form's button pressed, sent with its value, as a browser sends the button pressed; absent if the form has no named button."},
         "status": {"type": "integer", "description": "The HTTP status, after any redirects; 0 if it wasn't answered, or the address was off the application's host and port."},
         "ended_at": {"type": "string", "description": "The path it ended at, after any redirects."},
         "new_statements": {"type": "integer", "minimum": 0, "description": "How many statements the application sent for the first time, by the agent's record of its SQL."}
@@ -31,7 +32,8 @@
             "tried": {"type": "integer", "description": "The routes sent at least once."},
             "answered": {"type": "integer", "description": "The routes answered with a 2xx at least once."},
             "statements": {"type": "integer", "description": "The distinct statements the agent recorded the application sending, by the end."},
-            "never_answered": {"type": "array", "items": {"type": "string"}, "description": "Each route never answered with a 2xx, as its method and path: a page behind a check the explorer didn't pass, or one that failed."}
+            "never_answered": {"type": "array", "items": {"type": "string"}, "description": "Each route never answered with a 2xx, as its method and path, and its button in brackets: a page behind a check the explorer didn't pass, or one that failed."},
+            "server_errors": {"type": "array", "items": {"type": "string"}, "description": "Each route answered with a server error (5xx), as its method, path and button, then why, from the first time: a statement the stand-in refused or failed in the same request; only with one field changed from its best value, which the application doesn't handle; or with every field at its best, so a row it needs may be missing or a field needs a value given in the settings."}
           }
         }
       }

@@ -24,7 +24,11 @@ every time:
    way it names each statement a stand-in database refused when it was sent, and each it failed to run, with the
    database's error and your line of code that sent it: an application that catches the error and carries on can be
    ready and still answer wrongly. Some may be the application's own checks, such as for a table an older version
-   had, which the real database refuses too.
+   had, which the real database refuses too. If it explored the application, it also names each page that answered
+   with a server error (5xx), and why: a statement the stand-in refused or failed in the same request; only one field
+   changed from its best value, which the application doesn't handle (its own bug, such as a page size of 0 it divides
+   by); or every field at its best, so a row the page needs is missing, or a field needs a value you can give in
+   `values`. A page that fails never sends its SQL, so each is worth a look.
 
 Name the systems and their stand-ins in `testing/airgap-local-start.json`
 ([schema](../../schema/airgap-local-start.schema.json)), or point it at an external systems list. Arguments you give
@@ -109,17 +113,27 @@ Four approaches need nothing more than the system's addresses and settings:
   `"exercise": ["sh", "testing/call-pages.sh"]`. Its output is in `exercise.log` in the loop's folder.
 
   Or let the loop explore the application itself, in place of a script, with `explore`: from the pages you name, it
-  reads every form, link and address in a page's scripts, with the fields a script names (a data grid's columns, sent
+  reads every form, sent once for each of its named buttons as a browser sends the button pressed (but not a cancel or
+  back), link and address in a page's scripts, with the fields a script names (a data grid's columns, sent
   each alone, and a list's paging: `page` and `rows`, `page` and `size`, `offset` and `limit` and the like, given to
   any address that answers with JSON), and tries each with values chosen to differ: yours, by the
   field's name, first (a login's user and password, for a user your kept rows hold), then the page's own, values the
-  application answered with (an id a list returned), then edge cases such as empty, zero, negative and long. A route that
-  has just made the application send a statement it hadn't sent before is tried again first, and it stops after a run of
-  requests that find nothing new. It sends nothing off the application's host and port, and never requests an address
-  holding a word to avoid: always `logout`, `exit` and a login's picture check (`captcha`, `validatecode` and the like),
-  which it never fetches, and any you add, such as one that changes its own password. Each request is in
-  `explore.jsonl` in the loop's folder ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
-  it gave, never their values, and after each start's requests a line naming the routes never answered:
+  application answered with or its links and forms gave a field of that name (an id a list returned, a user's name in
+  a link), then edge cases such as empty, zero, negative and long. A field confirming another (`passwordConfirm`,
+  `password2`) gets the other's value, but for its own turn; a hidden field, such as a token guarding against forged
+  requests, gets the latest value a page gave it. A request that deletes, removes, locks, creates, adds or the like, by
+  its path or its button, never gets your values, so the explorer never deletes or locks out the user it logs in as,
+  nor tries to make it again. A route that
+  has just made the application send a statement it hadn't sent before is tried again first, and once every route has
+  been tried it stops after a run of requests that find nothing new. It sends nothing off the application's host and
+  port, and never requests an address holding a word to avoid, in its path or its query, fields' names included: always
+  `logout`, `exit` and a login's picture check (`captcha`, `validatecode` and the like), which it never fetches, and any
+  you add, such as the page that changes its own password. Name the page (`user-password`), not a field: `password`
+  would also keep it from a form that creates a user, sent as a GET. Nor does it press a button a word to avoid names,
+  such as `test` for a page whose test button sends an email or a text message. Each request is in `explore.jsonl` in the loop's
+  folder ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields it gave, never their values,
+  and the button it pressed; after each start's requests a line names the routes never
+  answered, and those answered with a server error, with why:
 
   ```json
   "explore": {"base": "http://localhost:8080", "start": ["/login.jsp"],

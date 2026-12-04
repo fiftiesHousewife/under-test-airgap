@@ -113,11 +113,11 @@ public final class LocalStart {
                         + unanswered());
     }
 
-    // The calls kept refused, the statements a stand-in database failed to run, and the requests a stand-in server had
-    // no recorded answer for, which may be why a start failed
+    // The calls kept refused, the statements a stand-in database failed to run, the explorer's requests answered with a
+    // server error, and the requests a stand-in server had no recorded answer for, which may be why a start failed
     private String unanswered() throws IOException {
         final List<String> requests = standIns.unanswered();
-        return kept.saying() + FailedStatements.in(report) + (requests.isEmpty() ? ""
+        return kept.saying() + FailedStatements.in(report) + ServerErrors.in(report) + (requests.isEmpty() ? ""
                 : "\n  A stand-in server answered these with an empty JSON object; record what each should get in "
                 + RecordedResponses.FOLDER + ", in a file named for its system:" + lines(requests));
     }

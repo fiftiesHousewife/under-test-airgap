@@ -73,6 +73,13 @@ public final class ExploreSettings {
                 && avoid.stream().noneMatch(address::contains);
     }
 
+    // Whether the explorer may send a route: its address allowed, and the button it presses named by no word to avoid,
+    // such as a test that sends a message
+    boolean allows(final Route route) {
+        return allows(route.getUrl()) && route.getButton().keySet().stream().map(name -> name.toLowerCase(Locale.ROOT))
+                .noneMatch(name -> avoid.stream().anyMatch(name::contains));
+    }
+
     private static ExploreSettings onThisMachine(final ExploreSettings settings) {
         if (!"http".equals(settings.base.getProtocol()) || !LOCAL.contains(settings.base.getHost())) {
             throw new IllegalArgumentException("explore's base must be an http address on this machine"

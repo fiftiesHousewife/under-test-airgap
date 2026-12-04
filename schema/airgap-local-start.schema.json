@@ -66,7 +66,7 @@
         "base": {"type": "string", "pattern": "^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?(/.*)?$", "description": "The application's address, on this machine: http://localhost:<port>."},
         "start": {"type": "array", "items": {"type": "string", "minLength": 1}, "default": ["/"], "description": "The pages to start from, relative to base, such as [\"/login.jsp\"]."},
         "values": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The value to give a field, by its name, tried first: a login's user name and password, for a user the stand-in's kept rows hold."},
-        "avoid": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Words, lower-case, of addresses never to request, besides logout, exit and a login's picture check (captcha, kaptcha, validatecode, verifycode), which are never requested: changing the explorer's own password, pages that reach a system that isn't stood in for."},
+        "avoid": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Words, lower-case, of addresses never to request, and of form buttons never to press, besides logout, exit and a login's picture check (captcha, kaptcha, validatecode, verifycode), which are never requested: changing the explorer's own password, pages that reach a system that isn't stood in for."},
         "requests": {"type": "integer", "minimum": 1, "default": 400, "description": "The most requests to send after each start."},
         "patience": {"type": "integer", "minimum": 1, "default": 80, "description": "How many requests in a row may make the application send nothing new before exploring stops."}
       }

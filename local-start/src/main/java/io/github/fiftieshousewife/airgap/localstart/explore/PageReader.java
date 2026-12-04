@@ -6,7 +6,7 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,9 +15,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // The routes a page names: each form, with its method and fields (inputs, selects and text areas, by name, with the
-// values the page gives them); and each link, script or address in its scripts' strings that names a page or an action
-// (a .action, .do, .jsp, .html or .json address, as an old application's scripts name the requests they send), with the
-// fields of its query, as a template writes it made plain (see Templates). Stylesheets, scripts and images are passed
+// values the page gives them), once for each named button but one that only leaves the form, such as a cancel (see
+// Route); and each link, script or address in its scripts' strings that names a page or an action (a .action, .do,
+// .jsp, .html or .json address, as an old application's scripts name the requests they send), with the fields of its
+// query, as a template writes it made plain (see Templates). Stylesheets, scripts and images are passed
 // over. A field a script names, as a data grid names its columns ({@code field: 'arrivecity'}), is one the script
 // sends: a form's own if named inside it, else an optional one of each address the page's scripts name.
 @SuppressFBWarnings(value = "REDOS", justification = "Run only on the pages of the application on this machine,"
@@ -26,14 +27,12 @@ final class PageReader {
 
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.DOTALL;
     private static final Pattern FORM = Pattern.compile("<form\\b([^>]*)>(.*?)</form>", FLAGS);
-    private static final Pattern FIELD = Pattern.compile("<(?:input|select|textarea)\\b([^>]*)>", FLAGS);
     private static final Pattern LINK = Pattern.compile("\\b(?:href|src|action)\\s*=\\s*[\"']([^\"'#]+)[\"']", FLAGS);
     private static final Pattern SCRIPTED = Pattern.compile(
             "[\"']((?:\\$\\{[^}]*}\\s*)?/?[\\w./-]+\\.(?:action|do|jsp|json|html?)(?:\\?[^\"'\\s]*)?)[\"']");
     private static final Pattern STATIC = Pattern.compile("\\.(?:css|js|png|gif|jpe?g|ico|svg|woff2?|ttf)$", FLAGS);
     private static final Pattern SCRIPT_FIELD = Pattern.compile("\\bfield\\s*:\\s*[\"']([\\w.]+)[\"']");
     private static final Map<String, Pattern> ATTRIBUTES = new ConcurrentHashMap<>();
-    private static final List<String> BUTTONS = Arrays.asList("submit", "button", "image", "reset", "file");
 
     private PageReader() {
     }
@@ -74,26 +73,16 @@ final class PageReader {
             final Route route = route(page.getUrl(), attribute(form.group(1), "action"),
                     attribute(form.group(1), "method").toUpperCase(Locale.ROOT));
             if (route != null) {
-                fields(form.group(2), route);
-                routes.add(route);
+                final Map<String, String> buttons = FormFields.read(form.group(2), route);
+                buttons.forEach((name, value) -> routes.add(route.pressing(name, value)));
+                routes.addAll(buttons.isEmpty() ? Collections.singletonList(route) : Collections.emptyList());
             }
         }
         return routes;
     }
 
-    private static void fields(final String form, final Route route) {
-        final Matcher field = FIELD.matcher(form);
-        while (field.find()) {
-            final String name = attribute(field.group(1), "name");
-            if (!name.isEmpty() && !BUTTONS.contains(attribute(field.group(1), "type").toLowerCase(Locale.ROOT))) {
-                route.addField(name, attribute(field.group(1), "value"));
-            }
-        }
-        named(form).forEach(name -> route.addField(name, ""));
-    }
-
     // The fields a script names, as a data grid's columns
-    private static List<String> named(final String text) {
+    static List<String> named(final String text) {
         final List<String> names = new ArrayList<>();
         final Matcher name = SCRIPT_FIELD.matcher(text);
         while (name.find()) {
@@ -129,7 +118,7 @@ final class PageReader {
         }
     }
 
-    private static String attribute(final String attributes, final String name) {
+    static String attribute(final String attributes, final String name) {
         final Matcher value = ATTRIBUTES.computeIfAbsent(name,
                 each -> Pattern.compile("\\b" + each + "\\s*=\\s*[\"']([^\"']*)[\"']", FLAGS)).matcher(attributes);
         return value.find() ? value.group(1) : "";

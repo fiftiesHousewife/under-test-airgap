@@ -14,11 +14,13 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 // What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the names of the
-// fields it gave, never their values, since a login's may be among them; the status, where it ended; and how many
-// statements the application sent for the first time. A last line sums up each start's run: routes found, tried and
-// answered, statements found, and each route never answered with a 2xx; or, if the start replayed the approved
+// fields it gave, never their values, since a login's may be among them, and the button it pressed; the status, where
+// it ended; and how many statements the application sent for the first time. A last line sums up each start's run:
+// routes found, tried and answered, statements found, each route never answered with a 2xx, and each answered with a
+// server error, with why (see ServerError); or, if the start replayed the approved
 // behaviours, how many answered as approved and how each other differed. A loop's first run writes the file afresh, and
 // each later start's run is added after it, so a start that found statements keeps its lines.
 final class ExploreLog implements Closeable {
@@ -36,6 +38,7 @@ final class ExploreLog implements Closeable {
         line.put("method", route.getMethod());
         line.put("path", route.getUrl().getPath());
         line.put("fields", new ArrayList<>(route.getFields().keySet()));
+        route.getButton().keySet().forEach(name -> line.put("button", name));
         line.put("status", page.getStatus());
         line.put("ended_at", page.getUrl().getPath());
         line.put("new_statements", found);
@@ -51,6 +54,8 @@ final class ExploreLog implements Closeable {
         summary.put("answered", routes.size() - unanswered.size());
         summary.put("statements", statements);
         summary.put("never_answered", unanswered);
+        summary.put("server_errors", routes.stream().filter(route -> route.getServerError() != null)
+                .map(route -> route.key() + ": " + route.getServerError()).collect(Collectors.toList()));
         write(Collections.singletonMap("summary", summary));
     }
 

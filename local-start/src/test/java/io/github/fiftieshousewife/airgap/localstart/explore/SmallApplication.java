@@ -18,13 +18,17 @@ import java.util.HashMap;
 import java.util.Map;
 
 // A small application behind a login, for the explorer's tests: each statement it "sends" is a line in the record, as
-// the agent writes it, one for each path, and another for the item its list names.
+// the agent writes it, one for each path, another for the item its list names, and another for a group its form
+// creates, only when sent with its create button pressed; one page always fails, with a 500.
 final class SmallApplication {
 
     private static final String LOGIN = "<form action=\"login.action\" method=\"post\"><input name=\"username\">"
             + "<input type=\"password\" name=\"password\"><input type=\"submit\" value=\"Go\"></form>";
     private static final String INDEX = "<a href=\"list.action\">list</a><a href=\"logout.action\">out</a>"
-            + "<script>$.ajax({url: '${pageContext.request.contextPath}/item.action?id='});</script>";
+            + "<script>$.ajax({url: '${pageContext.request.contextPath}/item.action?id='});</script>"
+            + "<form action=\"group.action\" method=\"post\"><input name=\"name\"><input type=\"submit\""
+            + " name=\"create\" value=\"Create\"><input type=\"submit\" name=\"cancel\" value=\"Cancel\"></form>"
+            + "<a href=\"broken.action\">broken</a>";
 
     private SmallApplication() {
     }
@@ -45,10 +49,10 @@ final class SmallApplication {
             return;
         }
         if (in && !"/login.jsp".equals(path)) {
-            sent(record, statement(path, String.valueOf(exchange.getRequestURI().getQuery())));
+            sent(record, statement(path, exchange.getRequestURI().getQuery() + "&" + form));
         }
         final byte[] body = page(path, in).getBytes(StandardCharsets.UTF_8);
-        exchange.sendResponseHeaders(200, body.length);
+        exchange.sendResponseHeaders("/broken.action".equals(path) ? 500 : 200, body.length);
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(body);
         }
@@ -66,9 +70,12 @@ final class SmallApplication {
         exchange.close();
     }
 
-    // The statement a request sends: one for each path, and another for the item the list named
-    private static String statement(final String path, final String query) {
-        return path.substring(1) + ("/item.action".equals(path) && "id=order-7".equals(query) ? "-found" : "");
+    // The statement a request sends: one for each path, another for the item the list named, and another for a group
+    // created
+    private static String statement(final String path, final String sent) {
+        final boolean found = "/item.action".equals(path) && sent.startsWith("id=order-7&");
+        final boolean created = "/group.action".equals(path) && sent.contains("create=Create");
+        return path.substring(1) + (found ? "-found" : "") + (created ? "-created" : "");
     }
 
     private static String page(final String path, final boolean in) {
