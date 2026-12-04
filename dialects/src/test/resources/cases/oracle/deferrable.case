@@ -1,0 +1,15 @@
+# Oracle's DEFERRABLE and INITIALLY DEFERRED say a constraint is checked at commit; H2 can't defer a check, so the
+# rule leaves them out and H2 checks each statement. Found in Openfire's openfire_oracle.sql.
+-- given
+CREATE TABLE ofRoster (rosterID NUMBER(38) NOT NULL, CONSTRAINT ofRoster_pk PRIMARY KEY (rosterID))
+/
+CREATE TABLE ofRosterGroups (rosterID NUMBER(38) NOT NULL, rank INTEGER NOT NULL)
+/
+-- run
+ALTER TABLE ofRosterGroups ADD CONSTRAINT ofRosterGroups_rosterID_fk FOREIGN KEY (rosterID) REFERENCES ofRoster INITIALLY DEFERRED DEFERRABLE
+-- becomes
+ALTER TABLE ofRosterGroups ADD CONSTRAINT ofRosterGroups_rosterID_fk FOREIGN KEY (rosterID) REFERENCES ofRoster
+-- then
+SELECT COUNT(*) FROM information_schema.table_constraints WHERE LOWER(table_name) = 'ofrostergroups' AND constraint_type = 'FOREIGN KEY'
+-- gives
+1

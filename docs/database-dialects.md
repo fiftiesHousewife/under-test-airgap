@@ -112,7 +112,9 @@ the same day or both last days, otherwise the rest as a fraction of 31 days), ea
 `java.base` types, since H2 makes functions of the bootstrap class path's classes only so.
 
 **Rewrites:** `SEGMENT CREATION IMMEDIATE` or `DEFERRED` is left out: it only says when Oracle allocates a table's
-storage.
+storage. A constraint's `DEFERRABLE`, `NOT DEFERRABLE` and `INITIALLY DEFERRED` or `IMMEDIATE` are left out too: H2
+can't defer a check to commit, so it checks each statement, and an application that inserts a row before the row it
+refers to, in one transaction, is refused where Oracle would accept it.
 
 **Measured on H2's Oracle mode, before any rule** (the probes): `LIMIT`, `(+)` joins and `CONNECT BY` are refused,
 and `LONG` is read as `BIGINT`, not as text. Each still needs a rule, or a parser.

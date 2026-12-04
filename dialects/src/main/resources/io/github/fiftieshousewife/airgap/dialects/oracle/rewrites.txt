@@ -3,3 +3,6 @@
 # SEGMENT CREATION says when Oracle allocates a table's storage; a stand-in in memory has none to allocate. Found in
 # Spring Batch's schema-oracle.sql.
 (?i)\)\s*SEGMENT\s+CREATION\s+(?:IMMEDIATE|DEFERRED)\b => )
+# DEFERRABLE and INITIALLY DEFERRED or IMMEDIATE say when Oracle checks a constraint: at commit, or at each statement.
+# H2 can't defer a check, so it checks each statement. Found in Openfire's openfire_oracle.sql.
+(?i)(\S)(?:\s+(?:INITIALLY\s+(?:DEFERRED|IMMEDIATE)|(?:NOT\s+)?DEFERRABLE)\b)+ => $1
