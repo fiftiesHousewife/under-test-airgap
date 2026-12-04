@@ -10,6 +10,8 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 
 ## Words and references
 - Follow [GLOSSARY.md](GLOSSARY.md): plain English, no repurposed words, industry terms explained on first use.
+- Follow the [write-plain-english](.github/skills/write-plain-english/SKILL.md) skill: short sentences, real subjects,
+  guides as tables, lists and examples.
 - Refer to anything by its **name, as a link**, never by a code or number.
 - No dates in titles or text: source control records when things changed.
 - Every YAML and JSON format has a JSON Schema in [`schema/`](schema/), referenced from each YAML file's first line.
@@ -51,6 +53,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 |---|---|
 | [work-on-an-item](.github/skills/work-on-an-item/SKILL.md) | Pick up a work item and finish it |
 | [write-a-decision-record](.github/skills/write-a-decision-record/SKILL.md) | Record a decision settled in conversation |
+| [write-plain-english](.github/skills/write-plain-english/SKILL.md) | Write docs, comments, commit messages and replies that read like a careful person wrote them |
 | [try-on-a-real-project](.github/skills/try-on-a-real-project/SKILL.md) | Run a real project's tests with and without the agent, compare, and record what was found |
 | [adopt-airgap](.github/skills/adopt-airgap/SKILL.md) (shipped) | Add the agent to a project's Gradle or Maven build, with its `testing/airgap.yaml` |
 | [triage-airgap-refusals](.github/skills/triage-airgap-refusals/SKILL.md) (shipped) | Decide what to do about each call in a run's reports: stand in, allow, keep refused, or fix the test |
