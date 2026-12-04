@@ -29,6 +29,7 @@ public final class RuleFiles {
     private static final Pattern LINE_BREAK = Pattern.compile("\r?\n");
     private static final Pattern LINE_COMMENT = Pattern.compile("\\s*--.*$");
     private static final Pattern ENDING = Pattern.compile(";$");
+    private static final Pattern GO = Pattern.compile("(?i)^\\s*go\\s*$");
 
     private final List<String> pack;
     private final List<Rule> rules = new ArrayList<>();
@@ -83,19 +84,36 @@ public final class RuleFiles {
         return text.isEmpty() ? Collections.<String>emptyList() : Arrays.asList(LINE_BREAK.split(text));
     }
 
-    // A schema file's statements: each ends with ; at the end of a line, once its -- comment is taken off
+    // A schema file's statements: each ends with ; at the end of a line, once its -- comment is taken off, or with a
+    // line holding only go, as Sybase's and SQL Server's scripts end them; text left over, ended by neither, is refused
     static List<String> schema(final File file) throws IOException {
         final List<String> statements = new ArrayList<>();
         final StringBuilder current = new StringBuilder();
         for (final String line : lines(file(file))) {
             final String code = LINE_COMMENT.matcher(line).replaceFirst("");
-            current.append(code).append('\n');
-            if (code.trim().endsWith(";")) {
-                statements.add(ENDING.matcher(current.toString().trim()).replaceFirst(""));
-                current.setLength(0);
+            current.append(GO.matcher(code).replaceFirst("")).append('\n');
+            if (ends(code)) {
+                ended(current, statements);
             }
         }
+        if (!current.toString().trim().isEmpty()) {
+            throw new IOException(file + " ends with text no ; or go line ends, which would be lost: end each"
+                    + " statement with ; or a line holding only go");
+        }
         return statements;
+    }
+
+    // Whether a line ends a statement: a ; at its end, or only go
+    private static boolean ends(final String code) {
+        return GO.matcher(code).matches() || code.trim().endsWith(";");
+    }
+
+    private static void ended(final StringBuilder current, final List<String> statements) {
+        final String statement = ENDING.matcher(current.toString().trim()).replaceFirst("");
+        if (!statement.isEmpty()) {
+            statements.add(statement);
+        }
+        current.setLength(0);
     }
 
     /**
