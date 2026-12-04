@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.SQLException;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +39,21 @@ class SqlServerModeProbe {
             assertAll(
                     () -> assertThat(Probe.refusal(server, "INSERT INTO books VALUES (1)")).isEqualTo(42103),
                     () -> assertThat(Probe.refusal(server, "INSERT INTO [books] VALUES (1)")).isZero());
+        }
+    }
+
+    // With identifiers case-insensitive, as SQL Server's usual collation has them, a bracketed name is found in any
+    // case, and text compares without regard to case
+    @Test
+    void findsBracketedNamesAndComparesTextInAnyCaseWithSqlServersCollation() throws SQLException {
+        try (Connection server = DriverManager.getConnection(Probe.url("MSSQLServer")
+                + ";CASE_INSENSITIVE_IDENTIFIERS=TRUE;IGNORECASE=TRUE")) {
+            Probe.run(server, "CREATE TABLE [books] ([id] INT, [title] VARCHAR(20))");
+            Probe.run(server, "INSERT INTO BOOKS (ID, TITLE) VALUES (1, 'Dune')");
+            assertAll(
+                    () -> assertThat(Probe.answer(server, "SELECT COUNT(*) FROM books WHERE title = 'DUNE'"))
+                            .isEqualTo("1"),
+                    () -> assertThat(Probe.answer(server, "SELECT [ID] FROM [Books]")).isEqualTo("1"));
         }
     }
 

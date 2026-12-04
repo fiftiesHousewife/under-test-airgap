@@ -1,0 +1,12 @@
+# SQL Server takes a type's name in brackets; the rule unbrackets it where a type follows a column's name, and leaves a
+# column named [date] as it is. Found in Quartz's tables_sqlServer.sql.
+-- run
+CREATE TABLE calendars ([name] [VARCHAR] (200) NOT NULL, [date] [DATETIME] NULL)
+-- becomes
+CREATE TABLE calendars ([name] VARCHAR (200) NOT NULL, [date] DATETIME NULL)
+-- then
+INSERT INTO calendars ([name], [date]) VALUES ('a', NULL)
+/
+SELECT COUNT(*) FROM calendars
+-- gives
+1

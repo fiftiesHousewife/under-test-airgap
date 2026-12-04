@@ -1,0 +1,6 @@
+# ON [PRIMARY] names the filegroup a table's storage goes in; the rule leaves it out. Found in Quartz's
+# tables_sqlServer.sql.
+-- run
+CREATE TABLE calendars (name VARCHAR(200) NOT NULL) ON [PRIMARY]
+-- becomes
+CREATE TABLE calendars (name VARCHAR(200) NOT NULL)

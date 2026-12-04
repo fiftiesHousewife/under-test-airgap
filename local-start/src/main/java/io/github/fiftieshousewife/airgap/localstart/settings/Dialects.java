@@ -5,14 +5,15 @@ public final class Dialects {
 
     private static final String[][] SIGNS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"},
         {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}, {"jdbc:oracle:", "oracle"},
-        {":1521", "oracle"}};
+        {":1521", "oracle"}, {"jdbc:sqlserver:", "sqlserver"}, {"jdbc:jtds:sqlserver:", "sqlserver"},
+        {":1433", "sqlserver"}};
 
     private Dialects() {
     }
 
     /**
      * @param system a system from the settings
-     * @return its database's dialect, postgresql, mysql or oracle, or null if its addresses name none
+     * @return its database's dialect, postgresql, mysql, oracle or sqlserver, or null if its addresses name none
      */
     public static String of(final ExternalSystem system) {
         for (final String[] dialect : SIGNS) {

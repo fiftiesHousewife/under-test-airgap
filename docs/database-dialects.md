@@ -117,7 +117,24 @@ storage.
 **Measured on H2's Oracle mode, before any rule** (the probes): `LIMIT`, `(+)` joins and `CONNECT BY` are refused,
 and `LONG` is read as `BIGINT`, not as text. Each still needs a rule, or a parser.
 
+## SQL Server (`sqlserver`)
 
+| Setting | Why |
+|---|---|
+| `MODE=MSSQLServer` | SQL Server's syntax where H2 has it: `TOP`, brackets, `IDENTITY` and `SCOPE_IDENTITY()`, `+` on text, `ISNULL`, `LEN`, `CHARINDEX`, `WITH (NOLOCK)`, `OFFSET ... FETCH` |
+| `CASE_INSENSITIVE_IDENTIFIERS=TRUE`, `IGNORECASE=TRUE` | Names and text compared without regard to case, as SQL Server's usual collation compares them: without it, H2 reads `[books]` as a quoted name `books` can't find |
+| product `Microsoft SQL Server`, version 15.0 | Tools write SQL Server's SQL, 2019's |
+
+**Rewrites:** `dbo.` and `[dbo].` are written out, so `dbo.t` and `t` are one table, as they are on SQL Server; the
+storage a table or index is put in (`ON [PRIMARY]`, `TEXTIMAGE_ON`), `WITH (NO)CHECK` on a constraint added, and
+`CLUSTERED` or `NONCLUSTERED` are left out; so are an index's options, but never when they hold
+`IGNORE_DUP_KEY = ON`, which changes what an insert does; a type's name in brackets after a column's is unbracketed;
+and a comma after a table's last column is left out.
+
+**Measured on H2's SQL Server mode, before any rule** (the probes): `LIMIT`, `DATEPART`, `STUFF` and `CONVERT` with
+a style are refused, each needing a pack function or a rewrite still.
+
+## What no dialect does yet
 
 * **Stored procedures and functions** written in the database's own language (PL/pgSQL, MySQL's procedures) aren't
   run, and a call to one fails. Stubbing them, with the rows each call returns given by a person, is planned in
@@ -128,9 +145,8 @@ and `LONG` is read as `BIGINT`, not as text. Each still needs a rule, or a parse
 * **Differences that raise no error:** collation and case-sensitivity of comparisons, timestamp precision and time
   zones, integer division, the order of rows a query doesn't sort, and text compared with trailing spaces. These are
   what the behaviour replay on a real database is for (see the local-start guide).
-* **Other databases.** Oracle, Sybase and SQL Server have no dialect yet. H2 has an `Oracle` and an `MSSQLServer`
-  mode, and none for Sybase, whose SQL is closest to SQL Server's. How they are planned, and how each claim this page
-  will make for them is to be compared with the real database, is in
+* **Sybase** has no dialect yet: H2 has no mode for it, and its SQL is closest to SQL Server's. How it is planned, and
+  how each claim this page makes for Oracle and SQL Server is to be compared with the real database, is in
   [the conformance layer plan](conformance-layer-plan.md).
 * **jOOQ's translation.** A dialect can name a `translating` dialect, and then each statement is read by jOOQ's parser
   from the application's class path and written as H2's. No built-in dialect uses it yet.

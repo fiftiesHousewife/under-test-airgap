@@ -1,0 +1,12 @@
+# dbo is SQL Server's default schema: a table made as [dbo].[books] is the table books. The rule writes the schema out,
+# so both names reach the same table. Found in Quartz's tables_sqlServer.sql.
+-- run
+CREATE TABLE [dbo].[books] ([id] INT NOT NULL)
+-- becomes
+CREATE TABLE [books] ([id] INT NOT NULL)
+-- then
+INSERT INTO dbo.books (id) VALUES (1)
+/
+SELECT COUNT(*) FROM books
+-- gives
+1

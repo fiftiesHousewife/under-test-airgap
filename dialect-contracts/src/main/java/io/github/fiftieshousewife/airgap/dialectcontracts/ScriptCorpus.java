@@ -16,7 +16,8 @@ import lombok.Getter;
 
 /**
  * A schema script a library publishes for a database, read from its jar on the class path: its statements end with
- * {@code ;}, and lines begun {@code --} are comments. Each statement is a change of its own, named by its place. The
+ * {@code ;}, or a line holding only {@code GO} as SQL Server's tools write them, and lines begun {@code --} are
+ * comments. Each statement is a change of its own, named by its place. The
  * deletes and drops a script may begin with, clearing an earlier install, are left out, as on a new database.
  */
 @Getter
@@ -27,7 +28,10 @@ import lombok.Getter;
 public final class ScriptCorpus implements Corpus {
 
     private static final Pattern CLEAN_UP = Pattern.compile(
-            "(?i)^(?:DELETE\\s+FROM|DROP\\s+(?:TABLE|INDEX|SEQUENCE)\\s+(?!IF\\s+EXISTS\\b))");
+            "(?is)^(?:DELETE\\s+FROM|DROP\\s+(?:TABLE|INDEX|SEQUENCE)\\s+(?!IF\\s+EXISTS\\b)|USE\\s"
+            + "|IF\\s+EXISTS\\s*\\(.*\\)\\s*(?:ALTER\\s+TABLE\\s+\\S+\\s+)?DROP\\b)");
+
+    private static final Pattern ENDS = Pattern.compile("(?im);|^\\s*GO\\s*$");
 
     private final String name;
     private final String resource;
@@ -82,13 +86,15 @@ public final class ScriptCorpus implements Corpus {
         }
         final String code = Arrays.stream(text.split("\r?\n")).filter(line -> !line.trim().startsWith("--"))
                 .collect(Collectors.joining("\n"));
-        return onANewDatabase(Arrays.stream(code.split(";")).map(String::trim).filter(sql -> !sql.isEmpty())
+        return onANewDatabase(Arrays.stream(ENDS.split(code)).map(String::trim).filter(sql -> !sql.isEmpty())
                 .collect(Collectors.toList()));
     }
 
     // The statements without the clean-up of an earlier install some scripts begin with (Quartz's Oracle script
-    // deletes from and drops each table first), which on a new database fails on the real database too; a DROP ... IF
-    // EXISTS doesn't fail, so is kept
+    // deletes from and drops each table first), which on a new database fails on the real database too, and without
+    // the USE of the database to install into (Quartz's SQL Server script names a placeholder), which a stand-in's
+    // connection already is, or the IF EXISTS (...) DROP guards a SQL Server script drops an earlier install's objects
+    // with (Quartz's); a DROP ... IF EXISTS doesn't fail, so is kept
     private static List<String> onANewDatabase(final List<String> statements) {
         int first = 0;
         while (first < statements.size() && CLEAN_UP.matcher(statements.get(first)).find()) {

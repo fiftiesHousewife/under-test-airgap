@@ -1,0 +1,25 @@
+# Rewrites for SQL Server's SQL on H2 in its MSSQLServer mode, one a line: <regular expression> => <replacement>.
+# A line begun [on <H2 error code>] applies only after H2 rejects a statement with that error.
+# dbo is the schema SQL Server puts a user's objects in by default, so dbo.t and t are one table; the stand-in has no
+# dbo and keeps every table in its own default schema. Found in Quartz's tables_sqlServer.sql.
+(?i)(^|[\s,(])\[?dbo\]?\. => $1
+# ON [PRIMARY] and TEXTIMAGE_ON [PRIMARY] name the filegroup a table's storage goes in; a stand-in in memory has none.
+# Found in Quartz's tables_sqlServer.sql.
+(?i)\)\s*(?:TEXTIMAGE_ON|ON)\s+\[?PRIMARY\]?(?:\s+TEXTIMAGE_ON\s+\[?PRIMARY\]?)? => )
+# SQL Server takes a type's name in brackets ([VARCHAR] (120)); H2 reads a bracketed word as a name, and finds no domain
+# of it (90120). Only where a type follows a column's name, so a column named [date] keeps its brackets. Found in
+# Quartz's tables_sqlServer.sql.
+(?i)([\]\w]\s+)\[(varchar|nvarchar|char|nchar|varbinary|binary|int|integer|bigint|smallint|tinyint|bit|datetime|datetime2|smalldatetime|date|time|decimal|numeric|float|real|money|smallmoney|text|ntext|image|uniqueidentifier)\] => $1$2
+# SQL Server takes a comma after a table's last column, before its closing bracket; H2 expects another column. Found in
+# Quartz's tables_sqlServer.sql.
+(?is)^(\s*CREATE\s+TABLE\b.*?),\s*(\)\s*)$ => $1$2
+# WITH CHECK or WITH NOCHECK says whether a constraint added is checked against the rows already there; a new
+# database's table has none to check. Found in Quartz's tables_sqlServer.sql.
+(?i)(\bALTER\s+TABLE\s+[\w.\[\]"]+\s+)WITH\s+(?:NO)?CHECK\s+(?=ADD\b) => $1
+# CLUSTERED and NONCLUSTERED say how SQL Server stores a key's or an index's rows, which changes no answer. Found in
+# Quartz's tables_sqlServer.sql.
+(?i)\b(PRIMARY\s+KEY|UNIQUE|CREATE(?:\s+UNIQUE)?)\s+(?:NON)?CLUSTERED\b => $1
+# An index's options (PAD_INDEX, STATISTICS_NORECOMPUTE, SORT_IN_TEMPDB, ONLINE, ALLOW_ROW_LOCKS and the like) say how
+# SQL Server stores and keeps it, and change no answer, but for IGNORE_DUP_KEY = ON, which drops duplicate rows rather
+# than refusing them: options holding that are left for H2 to refuse. Found in Quartz's tables_sqlServer.sql.
+(?i)\)\s*WITH\s*\((?![^)]*IGNORE_DUP_KEY\s*=\s*ON)[^)]*\) => )

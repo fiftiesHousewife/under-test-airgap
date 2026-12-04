@@ -1,0 +1,6 @@
+# SQL Server takes a comma after a table's last column; the rule leaves it out. Found in Quartz's tables_sqlServer.sql.
+-- run
+CREATE TABLE flags (id INT NOT NULL, on_off VARCHAR (1) NULL,
+)
+-- becomes
+CREATE TABLE flags (id INT NOT NULL, on_off VARCHAR (1) NULL)

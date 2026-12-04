@@ -1,0 +1,10 @@
+# An index's options only say how SQL Server stores and keeps it; the rule leaves them out. IGNORE_DUP_KEY = ON, which
+# changes what an insert does, is never left out (see SqlServerRulesTest). Found in Quartz's
+# tables_sqlServer.sql.
+-- given
+CREATE TABLE triggers (sched_name VARCHAR(120), trigger_name VARCHAR(200))
+/
+-- run
+CREATE INDEX [ix_triggers] ON [triggers] ([sched_name] ASC, [trigger_name] ASC) WITH (PAD_INDEX = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON)
+-- becomes
+CREATE INDEX [ix_triggers] ON [triggers] ([sched_name] ASC, [trigger_name] ASC)

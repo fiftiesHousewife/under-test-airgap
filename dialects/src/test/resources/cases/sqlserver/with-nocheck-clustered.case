@@ -1,0 +1,9 @@
+# WITH NOCHECK only says rows already in the table aren't checked against the constraint added, and CLUSTERED only how
+# SQL Server stores the key's rows; the rules leave both out. Found in Quartz's tables_sqlServer.sql.
+-- given
+CREATE TABLE calendars (sched_name VARCHAR(120) NOT NULL, calendar_name VARCHAR(200) NOT NULL)
+/
+-- run
+ALTER TABLE [calendars] WITH NOCHECK ADD CONSTRAINT [pk_calendars] PRIMARY KEY CLUSTERED ([sched_name], [calendar_name])
+-- becomes
+ALTER TABLE [calendars] ADD CONSTRAINT [pk_calendars] PRIMARY KEY ([sched_name], [calendar_name])
