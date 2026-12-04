@@ -303,7 +303,15 @@ one, and leaves the loop working as before when `automatic` is off.
    The JPA types item (`an-inferred-schema-takes-its-types-from-jpa-entities` in the backlog) comes before accepting
    schemas of annotated applications, since acceptance will rightly refuse a schema with guessed types.
 5. **The login.** Seeding a user from the login's SQL, verifying it, the captcha stand-in; placeholder secrets.
+   **So far:** an inferred schema's made-up row gives every users table a user `airgap` whose text columns, the
+   password among them, are `airgap`, and the explorer tries `airgap` first among its made-up values; so an
+   application that compares passwords as stored text is logged in to. Still to do: a password the application hashes
+   (made with the application's own encoder, in a JVM on its class path, as the answers' generator runs), knowing the
+   login worked, and the captcha's stand-in.
 6. **Pages that act.** The agent's effect lines; the explorer avoiding by effect; the database snapshot.
+   **So far:** each launch begins on a fresh stand-in database, and with the project's settings files put back as they
+   were before the first launch (`starting/SettingsFiles`), from the Openfire trial, where the explorer changed the
+   application's language. Still to do: the effect lines and avoiding by effect.
 7. **Playwright tests.** Writing them from behaviours; a test that runs them against an example.
 8. **Ways in.** The agent's entry-point hooks, starting with the bound port, servlets and Spring MVC; mappings as
    routes; then listeners and schedules, with a stand-in broker.
