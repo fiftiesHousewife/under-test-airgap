@@ -49,7 +49,8 @@ final class TestSource {
                 + "        return LocalDate.now().plusDays(days).toString();\n    }\n\n"
                 + "    private static String endedAt(final APIResponse response) {\n"
                 + "        final URI ended = URI.create(response.url());\n"
-                + "        return ended.getRawPath() + (ended.getRawQuery() == null ? \"\" : \"?\" + ended.getRawQuery());\n"
+                + "        final String query = ended.getRawQuery();\n"
+                + "        return ended.getRawPath() + (query == null ? \"\" : \"?\" + query);\n"
                 + "    }\n";
     }
 

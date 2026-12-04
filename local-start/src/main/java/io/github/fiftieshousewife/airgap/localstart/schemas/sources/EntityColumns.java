@@ -8,9 +8,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-// An entity's table and columns, a superclass's first, as Spring Boot names them by default: a name the annotation leaves out is the field's
-// or class's in snake case, a many-to-one's column is the field's with _id, typed as the other entity's id. Static and
-// transient fields, @Transient, and collections are no columns.
+// Names follow Spring Boot's default: a name the annotation leaves out is the field's or class's in snake case, and a
+// many-to-one's column is the field's with _id, typed as the other entity's id. A superclass's columns come first.
+// Static and transient fields, @Transient, and collections are no columns.
 final class EntityColumns {
 
     private static final int STATIC_OR_TRANSIENT = 0x0008 | 0x0080;
