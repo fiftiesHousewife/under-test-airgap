@@ -9,7 +9,7 @@ import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A corpus replayed into a database, which stays open to be read: into H2 standing in for Postgres through the
+ * A corpus replayed into a database, which stays open to be read: into H2 standing in for its database through the
  * dialect flipper, the built-in rules and the corpus's own, with a ledger of what the rules did; or into a real
  * Postgres, as it is.
  */
@@ -27,13 +27,13 @@ public final class Replay implements AutoCloseable {
 
     /**
      * @param corpus the migrations
-     * @return them replayed into a new H2 stand-in for Postgres
+     * @return them replayed into a new H2 stand-in for the database they are written for
      * @throws Exception what the stand-in or the migration tool throws
      */
     public static Replay intoH2(final Corpus corpus) throws Exception {
         final Ledger ledger = new Ledger();
         final Connection connection = (Connection) new H2StandIns(Replay.class.getClassLoader(),
-                Dialect.named("postgresql", corpus.getRules())).recordingTo(ledger)
+                Dialect.named(corpus.getDialect(), corpus.getRules())).recordingTo(ledger)
                 .connect(corpus.getName() + "_" + DATABASES.incrementAndGet(), new Properties());
         return replayed(corpus, connection, ledger);
     }

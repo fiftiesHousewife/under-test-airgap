@@ -16,6 +16,11 @@ public interface Corpus {
     /** @return its name, which names its database and its approved files */
     String getName();
 
+    /** @return the dialect its migrations are written in, as the dialects module names it */
+    default String getDialect() {
+        return "postgresql";
+    }
+
     /** @return the folder of its own dialect rules, as a project keeps them, or null for none */
     File getRules();
 

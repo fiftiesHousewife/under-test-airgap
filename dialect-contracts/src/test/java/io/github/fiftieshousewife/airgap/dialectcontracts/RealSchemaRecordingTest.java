@@ -22,7 +22,7 @@ class RealSchemaRecordingTest {
         final Approved approved = Contracts.approved();
         return Stream.of(DynamicTest.dynamicTest("every corpus", () -> {
             try (RealPostgres postgres = RealPostgres.started()) {
-                for (final Corpus corpus : Contracts.corpora()) {
+                for (final Corpus corpus : Contracts.onPostgres()) {
                     try (Replay replay = Replay.into(corpus, postgres.newDatabase(corpus.getName()))) {
                         approved.record(corpus.getName() + "/" + FILE, replay.snapshot());
                     }

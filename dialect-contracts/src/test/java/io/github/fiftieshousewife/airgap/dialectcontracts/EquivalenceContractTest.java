@@ -16,7 +16,7 @@ class EquivalenceContractTest {
     @TestFactory
     Stream<DynamicTest> eachCorpusLeavesWhatTheRealDatabaseDidButForTheApprovedDifferences() {
         final Approved approved = Contracts.approved();
-        return Contracts.corpora().stream().map(corpus -> DynamicTest.dynamicTest(corpus.getName(), () -> {
+        return Contracts.onPostgres().stream().map(corpus -> DynamicTest.dynamicTest(corpus.getName(), () -> {
             final List<String> real = approved.recorded(corpus.getName() + "/" + RealSchemaRecordingTest.FILE);
             assertThat(real).as("no schema recorded from a real Postgres for " + corpus.getName()
                     + ": run with -PrecordRealSchemas where Postgres can start").isNotNull();

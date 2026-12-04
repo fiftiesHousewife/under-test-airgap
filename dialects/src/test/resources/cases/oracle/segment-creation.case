@@ -1,0 +1,6 @@
+# Oracle's SEGMENT CREATION clause only says when a table's storage is allocated; the rule leaves it out.
+# Found in Spring Batch's schema-oracle.sql.
+-- run
+CREATE TABLE batch_job_instance (job_instance_id NUMBER(19,0) NOT NULL PRIMARY KEY) SEGMENT CREATION IMMEDIATE
+-- becomes
+CREATE TABLE batch_job_instance (job_instance_id NUMBER(19,0) NOT NULL PRIMARY KEY)

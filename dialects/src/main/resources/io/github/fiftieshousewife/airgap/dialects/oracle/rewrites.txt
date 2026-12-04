@@ -1,0 +1,5 @@
+# Rewrites for Oracle's SQL on H2 in its Oracle mode, one a line: <regular expression> => <replacement>.
+# A line begun [on <H2 error code>] applies only after H2 rejects a statement with that error.
+# SEGMENT CREATION says when Oracle allocates a table's storage; a stand-in in memory has none to allocate. Found in
+# Spring Batch's schema-oracle.sql.
+(?i)\)\s*SEGMENT\s+CREATION\s+(?:IMMEDIATE|DEFERRED)\b => )

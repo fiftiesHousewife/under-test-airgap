@@ -8,10 +8,12 @@ import java.util.List;
  * The corpora the dialect flippers are held to. Fineract's tenant changelogs (corpora/fineract, Apache 2.0, with its
  * licence and notice), run as Fineract runs them for a new tenant: first with its initial_switch context, then
  * without, each time with the contexts it always gives, postgresql among them; with the one skip Fineract needs of
- * its own, a PL/pgSQL backfill. Spring Batch's and Quartz's schemas for Postgres, read from their jars.
+ * its own, a PL/pgSQL backfill. Spring Batch's and Quartz's schemas for Postgres and for Oracle, read from their
+ * jars.
  */
 public final class Corpora {
 
+    private static final String ORACLE = "oracle";
     private static final String FINERACT_CONTEXTS = "tenant_db,custom_changelog,default,postgresql";
 
     private Corpora() {
@@ -29,6 +31,8 @@ public final class Corpora {
                         .rules(new File(fineract, "airgap-dialects/postgresql"))
                         .run(FINERACT_CONTEXTS + ",initial_switch").run(FINERACT_CONTEXTS).build(),
                 new ScriptCorpus("spring_batch", "org/springframework/batch/core/schema-postgresql.sql"),
-                new ScriptCorpus("quartz", "org/quartz/impl/jdbcjobstore/tables_postgres.sql"));
+                new ScriptCorpus("quartz", "org/quartz/impl/jdbcjobstore/tables_postgres.sql"),
+                new ScriptCorpus("spring_batch_oracle", "org/springframework/batch/core/schema-oracle.sql", ORACLE),
+                new ScriptCorpus("quartz_oracle", "org/quartz/impl/jdbcjobstore/tables_oracle.sql", ORACLE));
     }
 }

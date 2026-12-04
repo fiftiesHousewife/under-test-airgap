@@ -10,12 +10,14 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.Getter;
 
 /**
  * A schema script a library publishes for a database, read from its jar on the class path: its statements end with
- * {@code ;}, and lines begun {@code --} are comments. Each statement is a change of its own, named by its place.
+ * {@code ;}, and lines begun {@code --} are comments. Each statement is a change of its own, named by its place. The
+ * deletes and drops a script may begin with, clearing an earlier install, are left out, as on a new database.
  */
 @Getter
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC", "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE",
@@ -24,16 +26,30 @@ import lombok.Getter;
                 + " throws")
 public final class ScriptCorpus implements Corpus {
 
+    private static final Pattern CLEAN_UP = Pattern.compile(
+            "(?i)^(?:DELETE\\s+FROM|DROP\\s+(?:TABLE|INDEX|SEQUENCE)\\s+(?!IF\\s+EXISTS\\b))");
+
     private final String name;
     private final String resource;
+    private final String dialect;
+
+    /**
+     * @param name its name
+     * @param resource the script's path in its jar, written for Postgres
+     */
+    public ScriptCorpus(final String name, final String resource) {
+        this(name, resource, "postgresql");
+    }
 
     /**
      * @param name its name
      * @param resource the script's path in its jar
+     * @param dialect the dialect it is written in
      */
-    public ScriptCorpus(final String name, final String resource) {
+    public ScriptCorpus(final String name, final String resource, final String dialect) {
         this.name = name;
         this.resource = resource;
+        this.dialect = dialect;
     }
 
     @Override
@@ -66,7 +82,18 @@ public final class ScriptCorpus implements Corpus {
         }
         final String code = Arrays.stream(text.split("\r?\n")).filter(line -> !line.trim().startsWith("--"))
                 .collect(Collectors.joining("\n"));
-        return Arrays.stream(code.split(";")).map(String::trim).filter(sql -> !sql.isEmpty())
-                .collect(Collectors.toList());
+        return onANewDatabase(Arrays.stream(code.split(";")).map(String::trim).filter(sql -> !sql.isEmpty())
+                .collect(Collectors.toList()));
+    }
+
+    // The statements without the clean-up of an earlier install some scripts begin with (Quartz's Oracle script
+    // deletes from and drops each table first), which on a new database fails on the real database too; a DROP ... IF
+    // EXISTS doesn't fail, so is kept
+    private static List<String> onANewDatabase(final List<String> statements) {
+        int first = 0;
+        while (first < statements.size() && CLEAN_UP.matcher(statements.get(first)).find()) {
+            first++;
+        }
+        return statements.subList(first, statements.size());
     }
 }
