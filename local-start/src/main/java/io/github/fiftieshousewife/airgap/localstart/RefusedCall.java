@@ -7,13 +7,17 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import lombok.Getter;
 
-/** A call the agent refused in a start, as its report names it: kind, target, the setting behind it and the caller. */
+/**
+ * A call the agent refused in a start, as its report names it: kind, target, the setting behind it, the caller and its
+ * stack, innermost first.
+ */
 @Getter
 public final class RefusedCall {
 
@@ -23,12 +27,14 @@ public final class RefusedCall {
     private final String target;
     private final String setting;
     private final String caller;
+    private final List<String> stack;
 
     private RefusedCall(final Map<?, ?> line) {
         this.kind = Values.text(line, "kind", "");
         this.target = Values.text(line, "target", "");
         this.setting = Values.text(Values.map(line, "setting"), "name", null);
         this.caller = Values.text(line, "caller", "(unknown)");
+        this.stack = Collections.unmodifiableList(Values.texts(line, "stack"));
     }
 
     /**

@@ -13,13 +13,18 @@ public final class Decision {
 
     private final Map<String, StandIn> settings;
     private final String stopReason;
+    private final boolean unknownSystem;
 
     static Decision write(final Map<String, StandIn> settings) {
-        return new Decision(settings, null);
+        return new Decision(settings, null, false);
     }
 
     static Decision stop(final String why) {
-        return new Decision(Collections.<String, StandIn>emptyMap(), why);
+        return new Decision(Collections.<String, StandIn>emptyMap(), why, false);
+    }
+
+    static Decision stopAtUnknownSystem(final String why) {
+        return new Decision(Collections.<String, StandIn>emptyMap(), why, true);
     }
 
     /** @return whether the loop must stop for this call */

@@ -1,0 +1,35 @@
+package io.github.fiftieshousewife.airgap.localstart;
+
+import java.io.File;
+import java.io.IOException;
+
+// Each attempt after the first is set up afresh, so a chosen system gets its redirects, servers and H2 as a listed one.
+final class Attempts {
+
+    private static final int MOST_AGAIN = 5;
+
+    private Attempts() {
+    }
+
+    static Outcome untilNothingMoreChosen(final LoopRun first) throws IOException, InterruptedException {
+        LoopRun run = first;
+        Outcome outcome = run.attempt();
+        for (int again = 0; again < MOST_AGAIN && !outcome.isFinished() && !outcome.getUnknownSystemCalls().isEmpty(); again++) {
+            final LoopRun chosen = run.withChosenFor(outcome.getUnknownSystemCalls());
+            if (chosen == null) {
+                return outcome;
+            }
+            run = chosen;
+            outcome = run.attempt();
+        }
+        return outcome;
+    }
+
+    // The agent runs a schema only from under testing/ or the report's own folder.
+    static void requireReportInFolder(final File folder, final File report) {
+        if (!folder.getAbsoluteFile().equals(report.getAbsoluteFile().getParentFile())) {
+            throw new IllegalArgumentException("airgap: the start's report must be in the loop's folder, " + folder
+                    + ", where the loop writes the schemas the agent may run: " + report);
+        }
+    }
+}

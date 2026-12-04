@@ -48,6 +48,7 @@ public final class LocalStart {
     private final Set<String> handled = new HashSet<>();
     private final List<String> starts = new ArrayList<>();
     private final KeptRefused kept = new KeptRefused();
+    private final List<RefusedCall> unknownSystemCalls = new ArrayList<>();
 
     /**
      * @return how the loop ended
@@ -124,6 +125,7 @@ public final class LocalStart {
             final Decision decision = standIns.decide(call);
             progress.row("[x] " + call.getTarget() + " -> " + (decision.isStop() ? "for a person"
                     : "stood in: " + String.join(", ", decision.getSettings().keySet())));
+            unknownSystemCalls.addAll(decision.isUnknownSystem() ? Collections.singletonList(call) : Collections.emptyList());
             if (decision.isStop()) {
                 stops.add(call + ": " + decision.getStopReason());
             } else {
@@ -135,7 +137,8 @@ public final class LocalStart {
     }
 
     private Outcome outcome(final boolean finished, final String message) {
-        return new Outcome(finished, message, new ArrayList<>(starts), new TreeMap<>(written));
+        return new Outcome(finished, message, new ArrayList<>(starts), new TreeMap<>(written),
+                new ArrayList<>(unknownSystemCalls));
     }
 
     static String lines(final List<?> items) {

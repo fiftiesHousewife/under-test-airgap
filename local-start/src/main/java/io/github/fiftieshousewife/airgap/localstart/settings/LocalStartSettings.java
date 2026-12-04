@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 /**
@@ -24,17 +24,19 @@ import lombok.Getter;
  * start), the log line that says it is ready, how long to wait for it and then for later work, how many starts to try,
  * the systems it reaches with their stand-ins, an external systems list to read more from, the value each stand-in
  * approach gives each kind of system, and the ports on this machine, besides those the loop opens, a start may connect
- * to, and how the console shows the loop's progress: drawn in boxes as it goes, or in lines when it ends. {@link #FILE}
- * is where they are, under the build's root.
+ * to, how the console shows the loop's progress (drawn in boxes as it goes, or in lines when it ends), and how far
+ * the loop may choose stand-ins itself (off, propose or apply). {@link #FILE} is where they are, under the build's
+ * root, and {@link #CHOSEN} the systems the loop chose, read after the file's own.
  */
 @Getter
 public final class LocalStartSettings {
 
     public static final String FILE = "testing/airgap-local-start.json";
+    public static final String CHOSEN = "testing/airgap-chosen-systems.json";
 
     private static final List<String> KEYS = Arrays.asList("$schema", "task", "arguments", "ready_log", "time_limit",
             "settle", "max_starts", "systems", "external_systems_list", "approach_values", "local_ports", "exercise",
-            "explore", "console");
+            "explore", "console", "automatic");
     private static final int DEFAULT_TIME_LIMIT = 180;
     private static final int DEFAULT_SETTLE = 15;
     private static final int DEFAULT_MAX_STARTS = 30;
@@ -51,6 +53,9 @@ public final class LocalStartSettings {
     private final List<String> exercise;
     private final ExploreSettings explore;
     private final boolean boxes;
+    private final String automatic;
+    @Getter(AccessLevel.NONE)
+    private final Map<?, ?> read;
 
     private LocalStartSettings(final Map<?, ?> read, final List<ExternalSystem> systems) {
         this.task = Values.text(read, "task", "bootRun");
@@ -66,6 +71,8 @@ public final class LocalStartSettings {
         this.exercise = Collections.unmodifiableList(Values.texts(read, "exercise"));
         this.explore = ExploreSettings.of(Values.map(read, "explore"));
         this.boxes = !"lines".equals(Values.text(read, "console", "boxes"));
+        this.automatic = Values.text(read, "automatic", "off");
+        this.read = read;
     }
 
     /**
@@ -76,11 +83,23 @@ public final class LocalStartSettings {
     public static LocalStartSettings read(final File root) throws IOException {
         final File file = new File(root, FILE);
         final String text = TextFiles.readOr(file, "{}");
+        final File chosen = new File(root, CHOSEN);
         try {
-            return parse(text, root);
+            return parse(text, root).withChosen(SystemLists.chosenIn(TextFiles.readOr(chosen, "{}")));
         } catch (IllegalArgumentException wrong) {
-            throw new IOException(file + " isn't right: " + wrong.getMessage(), wrong);
+            throw new IOException(file + " or " + chosen + " isn't right: " + wrong.getMessage(), wrong);
         }
+    }
+
+    /**
+     * @param chosen systems the loop chose for calls that reached none of these
+     * @return these settings with them after their own systems, but one whose id or address one of these has
+     */
+    public LocalStartSettings withChosen(final List<ExternalSystem> chosen) {
+        final List<ExternalSystem> all = new ArrayList<>(systems);
+        chosen.stream().filter(each -> all.stream().noneMatch(kept -> SystemLists.sameIdOrAddress(kept, each)))
+                .forEach(all::add);
+        return new LocalStartSettings(read, all);
     }
 
     /**
@@ -100,15 +119,9 @@ public final class LocalStartSettings {
         }
         final String list = Values.text(settings, "external_systems_list", null);
         if (list != null) {
-            systems.addAll(fromCalm(new File(root, list)));
+            systems.addAll(SystemLists.fromCalm(new File(root, list)));
         }
         return new LocalStartSettings(settings, systems);
-    }
-
-    private static List<ExternalSystem> fromCalm(final File list) throws IOException {
-        final Object calm = JsonText.parse(TextFiles.read(list));
-        return Values.list(calm instanceof Map ? (Map<?, ?>) calm : Collections.emptyMap(), "nodes").stream()
-                .map(node -> ExternalSystem.ofCalmNode((Map<?, ?>) node)).collect(Collectors.toList());
     }
 
     private static Map<String, Map<String, String>> readApproachValues(final Map<?, ?> read) {

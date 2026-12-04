@@ -229,12 +229,19 @@ Each step ends with a trial on an application already tried (Openfire, Petclinic
 one, and leaves the loop working as before when `automatic` is off.
 
 1. **The ground.** Structured decisions and outcome; `Endings`; the shared JSON lines reader; servers started when
-   needed; `explore.values`.
+   needed; `explore.values`. **Built:** a stop at a system no setting names is its own kind of decision, and the
+   outcome carries those calls; settings take the systems the loop chose, each marked `chosen_by`; the loop starts
+   again, set up afresh, with them, which stands in for starting servers when needed. Still to do: the shared reader
+   and `explore.values`.
 2. **The console. Built:** the listener (`localstart.console.Progress`), told as each start begins and ends, as a call
    is stood in for, as a round builds, as the explorer goes and as the loop ends; boxes drawn as the loop goes, the
    default, or `"console": "lines"` for the lines the loop printed before, when it ends. Later: a nicer console, with
    a picture of a robot, and a shorter closing box with the details in a file.
 3. **Choosing.** Recognisers for databases, HTTP and known hosts; the written choice and its log; `automatic`'s modes.
+   **Built, for databases:** `localstart.choosing` chooses `h2-in-dialect` for a connection to a database's usual
+   port, or a host lookup a database's driver made, read from the call's stack; `automatic` is off, propose (written to
+   `chosen-systems.proposed.json` in the loop's folder) or apply (added to `testing/airgap-chosen-systems.json`, then
+   the loop starts again, at most five more times). Still to do: HTTP and known hosts, and rules as data.
 4. **Accepting.** Stability by replaying twice, novelty, cleanliness; marks and the log; for schemas and stand-in
    answers first, then behaviours.
 5. **The login.** Seeding a user from the login's SQL, verifying it, the captcha stand-in; placeholder secrets.

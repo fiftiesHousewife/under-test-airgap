@@ -7,7 +7,7 @@ import lombok.Value;
 
 /**
  * How the loop ended: finished (a start became ready, and stayed so, with nothing refused) or stopped for a person,
- * with why, what each start found, and the stand-ins written.
+ * with why, what each start found, the stand-ins written, and the last start's calls to systems no setting names.
  */
 @Value
 public class Outcome {
@@ -15,6 +15,7 @@ public class Outcome {
     String message;
     List<String> starts;
     Map<String, StandIn> standIns;
+    List<RefusedCall> unknownSystemCalls;
 
     /** @return what the build tool shows: each start's line, then each stand-in written, with why */
     public List<String> lines() {

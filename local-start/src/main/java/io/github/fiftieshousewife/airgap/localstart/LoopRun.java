@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
+import io.github.fiftieshousewife.airgap.localstart.choosing.Choosing;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
@@ -39,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.Builder;
 
 /**
@@ -47,7 +50,7 @@ import lombok.Builder;
  * exercise log and inferred schemas in its folder; the record of the SQL sent cleared before the first start. The
  * libraries are how the build tool fetches what a database server runs on.
  */
-@Builder
+@Builder(toBuilder = true)
 public final class LoopRun {
 
     private final LocalStartSettings settings;
@@ -63,14 +66,28 @@ public final class LoopRun {
     private final Progress progress = Progress.NONE;
 
     /**
-     * @return how the loop ended
+     * @return how the loop ended, after any attempts again with stand-ins it chose itself
      * @throws IOException if a stand-in or database server can't start, or the loop's files can't be read or written
      * @throws InterruptedException if the build is stopped
      * @throws IllegalArgumentException if the start's report isn't in the loop's folder, or a Spring application
      *     wouldn't read the stand-ins the loop gives it as settings
      */
     public Outcome run() throws IOException, InterruptedException {
-        reportsInItsFolder();
+        final Outcome ended = Attempts.untilNothingMoreChosen(this);
+        progress.ended(ended.isFinished() ? "finished" : "stopped", ended.endingRows());
+        return ended;
+    }
+
+    // Null when nothing was chosen
+    LoopRun withChosenFor(final List<RefusedCall> calls) throws IOException {
+        final List<ExternalSystem> chosen = Choosing.builder().settings(settings).root(root).folder(folder)
+                .progress(progress).build().choose(calls.stream().map(call -> new CallToUnknownSystem(call.getKind(),
+                        call.getTarget(), call.getStack())).collect(Collectors.toList()));
+        return chosen.isEmpty() ? null : toBuilder().settings(settings.withChosen(chosen)).build();
+    }
+
+    Outcome attempt() throws IOException, InterruptedException {
+        Attempts.requireReportInFolder(folder, report);
         final SchemaFiles schemas = new SchemaFiles(root, folder);
         final List<String> start = DialectStandIns.writeRedirects(settings, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
@@ -83,17 +100,8 @@ public final class LoopRun {
         final Outcome outcome = loop(start, schemaRound(schemas, start, mapped), starter(start, files));
         final List<String> starts = new ArrayList<>(outcome.getStarts());
         starts.add(0, SchemaSources.verdict(SchemaSources.of(files, profiles), mapped));
-        final Outcome ended = new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns());
-        progress.ended(ended.isFinished() ? "finished" : "stopped", ended.endingRows());
-        return ended;
-    }
-
-    // The agent runs a schema only from under testing/ or the report's own folder, so the loop's folder must hold it
-    private void reportsInItsFolder() {
-        if (!folder.getAbsoluteFile().equals(report.getAbsoluteFile().getParentFile())) {
-            throw new IllegalArgumentException("airgap: the start's report must be in the loop's folder, " + folder
-                    + ", where the loop writes the schemas the agent may run: " + report);
-        }
+        return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns(),
+                outcome.getUnknownSystemCalls());
     }
 
     // The loop itself, with its servers for its length
@@ -135,7 +143,6 @@ public final class LoopRun {
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
                 .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
                 .exercise(Exercisers.builder().settings(settings).root(root).folder(folder).report(report).files(files)
-                        .progress(progress)
-                        .build().inTurn()).build();
+                        .progress(progress).build().inTurn()).build();
     }
 }

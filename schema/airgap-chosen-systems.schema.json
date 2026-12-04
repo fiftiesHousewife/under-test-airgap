@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-chosen-systems.schema.json",
+  "title": "The systems the local-start loop chose stand-ins for",
+  "description": "testing/airgap-chosen-systems.json: the systems the local-start loop chose a stand-in for itself, with automatic set to apply in testing/airgap-local-start.json, read after that file's own systems. A person may keep it, edit it, or move a system into the settings to own it; a system the settings list, by id or an address, wins over one here.",
+  "type": "object",
+  "required": ["systems"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "systems": {
+      "type": "array",
+      "items": {"$ref": "airgap-local-start.schema.json#/$defs/system"},
+      "description": "Each system the loop chose, as a systems entry of the settings, its chosen_by saying why."
+    }
+  }
+}

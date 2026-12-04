@@ -25,7 +25,7 @@ public final class ExternalSystem {
     static final String KEEP_REFUSED = "keep-refused";
     private static final Pattern PLAIN_ID = Pattern.compile("[A-Za-z0-9._-]+");
     private static final List<String> KEYS = Arrays.asList("id", "addresses", "approach", "settings", "value",
-            "kind", "also", "databases", "schema");
+            "kind", "also", "databases", "schema", "chosen_by");
     private static final String INFER = "infer";
 
     private final String id;
@@ -42,6 +42,7 @@ public final class ExternalSystem {
     @Builder.Default
     private final List<String> databases = Collections.emptyList();
     private final String schema;
+    private final String chosenBy;
 
     /**
      * @param entry a {@code systems} entry of the loop's settings
@@ -56,7 +57,8 @@ public final class ExternalSystem {
         return builder().id(id).schema(schemaOf(entry, id)).addresses(Values.texts(entry, "addresses"))
                 .approach(Values.text(entry, "approach", NOT_CHOSEN)).settings(Values.texts(entry, "settings"))
                 .value(Values.text(entry, "value", null)).kind(Values.text(entry, "kind", null))
-                .also(Values.textMap(entry, "also")).databases(Values.texts(entry, "databases")).build();
+                .also(Values.textMap(entry, "also")).databases(Values.texts(entry, "databases"))
+                .chosenBy(Values.text(entry, "chosen_by", null)).build();
     }
 
     // The entry's schema setting, null or infer

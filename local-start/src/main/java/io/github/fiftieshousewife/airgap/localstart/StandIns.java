@@ -77,7 +77,7 @@ public final class StandIns {
         }
         final ExternalSystem system = find(call.getTarget());
         if (system == null) {
-            return Decision.stop("no system in the list has this address: add one and choose its stand-in");
+            return Decision.stopAtUnknownSystem("no system in the list has this address: add one and choose its stand-in");
         }
         if (!system.isChosen()) {
             return Decision.stop("the stand-in for system '" + system.getId() + "' is not chosen");

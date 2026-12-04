@@ -49,6 +49,18 @@ every time:
 
    `"console": "lines"` in the settings prints each start's line and how the loop ended, without boxes, when it ends.
 
+## Letting the loop choose a database's stand-in
+
+By default a start that reaches a system no setting names stops, for you to add it. With `"automatic": "apply"` in the
+settings, the loop chooses for a database itself: a connection to a database's usual port (Postgres, MySQL, Oracle,
+SQL Server), or a host lookup that database's driver made, gets `h2-in-dialect`. It adds the system to
+`testing/airgap-chosen-systems.json` ([schema](../../schema/airgap-chosen-systems.schema.json)), with `chosen_by`
+saying why, and starts again. Keep the file, edit a system in it, or move one into your settings to own it: a system
+your settings list, by id or address, always wins, and the loop never overwrites one already in the file.
+
+`"automatic": "propose"` writes what it would choose to `chosen-systems.proposed.json` in the loop's folder and stops,
+for you to read first. Anything but a database still stops for you: a host's name doesn't say what it serves.
+
 Name the systems and their stand-ins in `testing/airgap-local-start.json`
 ([schema](../../schema/airgap-local-start.schema.json)), or point it at an external systems list. Arguments you give
 replace the defaults, so keep `local` among the profiles: the loop's settings are in the `local` profile, and before
