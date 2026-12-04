@@ -229,11 +229,17 @@ the stand-in can't run is named, never silently passed.
 * **Apache Fineract:** its tenants' database is built in code from a host and port, which is what led to the agent
   redirecting JDBC connections however the URL is built. **[numbers]**
 * **A small Oracle application:** starts on H2 in Oracle mode and replays its approved behaviours.
-* **Openfire:** an application nobody wrote for this project, with hand-written JDBC SQL for Oracle, SQL Server
-  and Sybase, which builds its own schema on first start. On H2 in Oracle mode its schema script stopped at a
-  foreign key declared `INITIALLY DEFERRED DEFERRABLE`; one rule later, it made its whole schema on the stand-in and
-  was ready at its first start, in 19 seconds, with nothing refused. The trial also found the loop giving the wrong
-  advice for a refused file read, now fixed. SQL Server and Sybase are next.
+* **Openfire:** an XMPP chat server nobody wrote for this project, with hand-written JDBC SQL for Oracle, SQL
+  Server and Sybase, which builds its own schema on first start. It now starts on all three stand-ins, its admin
+  console explored (about 280 requests over 147 pages) and an XMPP client run against it (accounts, logins, contact
+  lists, offline messages, profile cards, a chat room, a feed). On Oracle the trial found four differences, each
+  fixed by one rule: a `DEFERRABLE` constraint that stopped its schema script; `INTEGER`, which Oracle reads as
+  `NUMBER(38)` and H2 made 32 bits, so the security audit log's millisecond times were refused; and `LONG`, Oracle's
+  old long text, which H2 read as a number, so no offline message or profile card could be stored. SQL Server worked
+  first time. Sybase needed the stand-in to read a script with no statement endings. **The two type differences
+  failed quietly**: the application logged an error, told its client nothing, and started cleanly. They were found
+  only because a client used the features and checked the answers, which is the case for exercising an application,
+  not just starting it, and for the stand-in reporting every statement it couldn't run.
 
 ## 7. Related work
 
