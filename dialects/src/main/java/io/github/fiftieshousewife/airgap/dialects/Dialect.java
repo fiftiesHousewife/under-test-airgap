@@ -21,6 +21,8 @@ import lombok.Getter;
 @Getter
 public final class Dialect {
 
+    private static final int SHOWN = 80;
+
     private final String name;
     private final String url;
     private final String product;
@@ -55,7 +57,7 @@ public final class Dialect {
         final Dialect dialect = new Dialect(name, RuleFiles.settings(name));
         dialect.add(RuleFiles.builtIn(name));
         if (project != null) {
-            dialect.add(RuleFiles.inFolder(project));
+            dialect.add(refusing(RuleFiles.inFolder(project), project));
         }
         return dialect;
     }
@@ -69,9 +71,31 @@ public final class Dialect {
      */
     public Dialect withSchema(final File schema) throws IOException {
         if (schema != null && schema.isFile()) {
+            for (final String statement : RuleFiles.schema(schema)) {
+                refuse(Refusals.anywhere(statement), statement, schema);
+            }
             pack.addAll(RuleFiles.schema(schema));
         }
         return this;
+    }
+
+    // A project's rules, each pack statement and each rewrite's replacement held to what no rule may hold
+    private static RuleFiles refusing(final RuleFiles files, final File folder) throws IOException {
+        for (final String statement : files.getPack()) {
+            refuse(Refusals.inAPack(statement), statement, new File(folder, "pack.sql"));
+        }
+        for (final Rule rule : files.getRules()) {
+            refuse(Refusals.anywhere(rule.getReplacement()), rule.toString(), new File(folder, "rewrites.txt"));
+        }
+        return files;
+    }
+
+    private static void refuse(final String why, final String statement, final File file) throws IOException {
+        if (why != null) {
+            final String shown = statement.trim();
+            throw new IOException("airgap: " + file + " holds " + why + ", which no stand-in runs: "
+                    + shown.substring(0, Math.min(shown.length(), SHOWN)));
+        }
     }
 
     private void add(final RuleFiles files) {

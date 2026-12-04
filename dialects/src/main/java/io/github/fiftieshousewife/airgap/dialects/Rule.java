@@ -48,6 +48,11 @@ public final class Rule {
         return new Rule(Pattern.compile(expression), 0, line);
     }
 
+    /** @return what it replaces what it finds with, as {@link Matcher#replaceAll} takes it */
+    public String getReplacement() {
+        return replacement;
+    }
+
     /** @return the rule as it was written */
     @Override
     public String toString() {

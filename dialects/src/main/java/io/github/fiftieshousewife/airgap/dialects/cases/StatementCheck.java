@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.dialects.cases;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import io.github.fiftieshousewife.airgap.dialects.Outcomes;
+import io.github.fiftieshousewife.airgap.dialects.Refusals;
 import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -69,8 +70,12 @@ public final class StatementCheck {
         return "-".equals(argument) ? null : new File(argument);
     }
 
-    // H2's code and message: 0 and nothing if it compiled
+    // H2's code and message: 0 and nothing if it compiled; -1 and why for a statement the stand-in refuses to run
     static String check(final Connection standIn, final String sql) {
+        final String refused = Refusals.anywhere(sql);
+        if (refused != null) {
+            return "-1\trefused by the stand-in: " + refused;
+        }
         try {
             if (CHANGES_SCHEMA.matcher(sql).find()) {
                 run(standIn, sql);

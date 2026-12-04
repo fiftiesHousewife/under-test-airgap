@@ -10,6 +10,17 @@ The rules are data, in the `dialects` module's resources, one folder for each di
 saying why it's there. A project adds its own in `testing/airgap-dialects/<dialect>/`, in the same files, run after
 the built-in ones; the add-a-dialect-rule skill says how, with a case that proves each.
 
+## What no rule may hold
+
+The statement check runs H2 without the agent, so no statement a project's rules, a schema file or the check itself
+gives a stand-in may run code, read or write files, or reach a URL: RUNSCRIPT, linked tables, FILE_READ, FILE_WRITE,
+CSVREAD, CSVWRITE, SCRIPT ... TO, BACKUP TO, a trigger or aggregate of Java, an engine, a JNDI name, an INIT= setting.
+A function may be made of a class's method (CREATE ALIAS ... FOR 'class.method'), but not of the JDK's ways to start
+programs, load code or reach files and the network (java.lang.Runtime, reflection, java.io, java.net and the like). A
+function written as Java source (CREATE ALIAS ... AS) is refused in a schema file and in a statement checked, but
+allowed in a project's own pack, which it writes with a case. A rule that holds any other is refused when it is read,
+naming its file; a statement the check is given is written as refused, with why.
+
 ## How a connection becomes H2
 
 1. **Which dialect.** The loop reads it from the system's addresses: a `jdbc:postgresql:` URL or port 5432 is

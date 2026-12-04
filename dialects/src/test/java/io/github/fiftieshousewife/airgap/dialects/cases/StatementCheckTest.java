@@ -12,10 +12,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // Each statement is checked against the schema on a new stand-in in the dialect's mode: one that makes, changes or
-// drops a table is run, in order, so later statements see it, but nothing else is, a Java alias not either; every other
+// drops a table is run, in order, so later statements see it, but nothing else is, a Java alias not either, and one
+// that would run code, reach files or a URL is refused before H2 sees it; every other
 // is prepared, never run; each is written with H2's code and its message, the statement it quotes left out, under H2's
 // version; one the stand-in skipped rather than gave H2 is written as skipped, with why, never as compiling.
 class StatementCheckTest {
+
+    private static final String REFUSED = "refused by the stand-in: a function made of java.lang.Runtime.exec, which"
+            + " starts programs, loads code, or reaches files or the network";
 
     private static List<String> checked(final Path schema, final Path statements) throws Exception {
         final Path checked = schema.resolveSibling("checked.tsv");
@@ -39,7 +43,7 @@ class StatementCheckTest {
                 () -> assertThat(lines.get(0)).matches("2\\.\\d+\\.\\d+"),
                 () -> assertThat(lines.subList(1, lines.size())).containsExactly("a\t0\t",
                         "b\t42122\tColumn \"isbn\" not found", "c\t0\t", "d\t0\t",
-                        "e\t42102\tTable \"class_info\" not found", "f\t0\t", "g\t0\t",
+                        "e\t42102\tTable \"class_info\" not found", "f\t0\t", "g\t-1\t" + REFUSED,
                         "h\t90022\tFunction \"shell\" not found",
                         "i\tskipped\tskipped after H2 rejected it, while the table it changes has no rows"));
     }
