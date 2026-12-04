@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.accepting.BuiltFiles;
 import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import io.github.fiftieshousewife.airgap.localstart.choosing.Choosing;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
@@ -96,6 +97,7 @@ public final class LoopRun implements Attempts.Attempt {
         final List<String> start = DialectStandIns.writeRedirects(used, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
         Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
+        BuiltFiles.clearIn(folder);
         final List<MappedTable> mapped = MappedTables.of(files, places);
         final Outcome outcome = loop(start, schemaRound(used.getSystems().stream().filter(schemas::infers)
                 .collect(Collectors.toList()), start, mapped), starter(start, files));

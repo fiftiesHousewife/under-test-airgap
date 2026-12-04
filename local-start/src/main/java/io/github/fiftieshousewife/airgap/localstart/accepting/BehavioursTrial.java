@@ -27,8 +27,8 @@ final class BehavioursTrial {
     String whyNot() throws IOException, InterruptedException {
         final File made = new File(folder, Explorer.BEHAVIOURS);
         final File kept = Explorer.approvedIn(root);
-        if (kept.isFile() || !made.isFile() || made.length() == 0) {
-            return kept.isFile() ? "the project keeps its own" : "the explorer kept none";
+        if (kept.isFile()) {
+            return "the project keeps its own";
         }
         TextFiles.write(kept, TextFiles.read(made));
         relaunch.run();

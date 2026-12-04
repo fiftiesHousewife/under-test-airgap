@@ -45,7 +45,7 @@ public final class Acceptance {
             log.add(built, why);
             rows.add(row(built.getWhat() + " for " + built.getSystem(), why, built.getKept()));
         }
-        if (relaunch != null) {
+        if (relaunch != null && new File(folder, Explorer.BEHAVIOURS).length() > 0) {
             final String why = new BehavioursTrial(root, folder, relaunch).whyNot();
             final Built behaviours = new Built(BEHAVIOURS, "the application", new File(folder, Explorer.BEHAVIOURS),
                     Explorer.approvedIn(root));
