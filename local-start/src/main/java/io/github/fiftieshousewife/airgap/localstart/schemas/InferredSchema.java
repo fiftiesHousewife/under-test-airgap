@@ -8,12 +8,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /** The schema inferred for one database: its tables by name, and what a person should know of it as a whole. */
 public final class InferredSchema {
 
     private final Map<String, InferredTable> tables = new TreeMap<>();
     private final Set<String> notes = new LinkedHashSet<>();
+    private final Set<String> sequences = new TreeSet<>();
 
     /** @return its tables, by name */
     public List<InferredTable> getTables() {
@@ -36,6 +38,15 @@ public final class InferredSchema {
 
     void leaveOut(final Set<String> names) {
         tables.keySet().removeIf(name -> names.contains(name.toLowerCase(Locale.ROOT)));
+    }
+
+    /** @return the sequences the application takes values from, by name */
+    public Set<String> getSequences() {
+        return Collections.unmodifiableSet(sequences);
+    }
+
+    void sequences(final Set<String> names) {
+        sequences.addAll(names);
     }
 
     void note(final String note) {

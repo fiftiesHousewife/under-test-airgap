@@ -136,4 +136,12 @@ class InferenceTest {
         assertThat(statement.checkable()).isEqualTo("SELECT a FROM t WHERE b = 'x' AND c > DATE '2000-01-01' AND d = ?"
                 + " AND e < now() - INTERVAL '1' DAY");
     }
+
+    @Test
+    void makesEachSequenceTheApplicationTakesValuesFrom() {
+        assertThat(ddl(statement("a", "SELECT orders_seq.nextval FROM dual", ""),
+                statement("b", "INSERT INTO lines (id) VALUES (NEXT VALUE FOR hr.lines_seq)", "")))
+                .contains("CREATE SEQUENCE IF NOT EXISTS hr.lines_seq START WITH 1000;",
+                        "CREATE SEQUENCE IF NOT EXISTS orders_seq START WITH 1000;");
+    }
 }

@@ -31,6 +31,9 @@ public final class SchemaChangelog {
         SchemaDdl.schemasOf(schema).forEach(name -> log.append('\n').append(AUTHOR).append("schema-").append(name)
                         .append("\nCREATE SCHEMA IF NOT EXISTS ").append(name).append(";\n-- rollback DROP SCHEMA ")
                         .append(name).append(";\n"));
+        schema.getSequences().forEach(name -> log.append('\n').append(AUTHOR).append("sequence-").append(name)
+                .append('\n').append(SchemaDdl.sequence(name)).append("-- rollback DROP SEQUENCE ").append(name)
+                .append(";\n"));
         schema.getTables().forEach(table -> {
             log.append('\n').append(AUTHOR).append(table.getName());
             SchemaDdl.table(log, table, dialect);

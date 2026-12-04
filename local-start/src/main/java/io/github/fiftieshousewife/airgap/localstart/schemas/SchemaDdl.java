@@ -26,9 +26,15 @@ public final class SchemaDdl {
                 .append("-- Inferred by the airgap agent from the SQL the application was recorded sending. Review")
                 .append(" each line marked airgap:\n-- ").append(summary(schema)).append('\n');
         schemasOf(schema).forEach(name -> ddl.append("CREATE SCHEMA IF NOT EXISTS ").append(name).append(";\n"));
+        schema.getSequences().forEach(name -> ddl.append(sequence(name)));
         schema.getTables().forEach(table -> table(ddl, table, dialect));
         schema.getNotes().forEach(note -> ddl.append("-- ").append(note).append('\n'));
         return ddl.toString();
+    }
+
+    static String sequence(final String name) {
+        return "CREATE SEQUENCE IF NOT EXISTS " + name + " START WITH 1000;"
+                + " -- airgap: check its increment against the application's allocation size\n";
     }
 
     // The schemas the tables are in, other than the default one, each once

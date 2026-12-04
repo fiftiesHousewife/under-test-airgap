@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Sequences;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedColumn;
@@ -64,6 +65,7 @@ public final class Inference {
                 .forEach(read -> evidence.add(read.getKey(), read.getValue()));
         inference.results(false);
         new KeysAndJoins(inference.reads, recorded, inference.resolver).find();
+        inference.resolver.getSchema().sequences(Sequences.in(recorded));
         return inference.resolver.getSchema();
     }
 

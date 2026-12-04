@@ -199,7 +199,7 @@ flowchart LR
 - JPA entities are read too, from your compiled classes, without loading them: `@Table`, `@Column`, `@Id`,
   `@ManyToOne` joins, and the fields of a `@MappedSuperclass`. A name left out is snake case, as Spring Boot names it.
 - Limits: a table your code never names isn't found. A column read only from rows is found once the table has a row.
-  Sequences aren't made yet.
+  A sequence the application takes values from (`orders_seq.nextval`, `NEXT VALUE FOR orders_seq`) is made too.
 
 Before the first launch, local start says whether your application makes its own schema:
 
