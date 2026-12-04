@@ -1,4 +1,4 @@
-package example.airgap;
+package example.airgap.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.lang.reflect.InvocationTargetException;

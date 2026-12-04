@@ -2,6 +2,7 @@ package example.airgap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import example.airgap.jdbc.JdbcEntryPoints;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

@@ -358,7 +358,7 @@ Spring 5 and earlier. Exception classes and SQL states come from each driver, an
 [settled by review](#settled-by-review).
 
 **What this means for airgap.** The stand-in today reports Postgres's version, 16.0, whatever its dialect
-([`Metadata.java`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Metadata.java)); each dialect
+([`Metadata.java`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/Metadata.java)); each dialect
 needs its own product name, version and driver name. And it needs a rule kind it doesn't have: turning H2's error
 codes into the vendor's, so that Spring's `DuplicateKeyException`, Hibernate's constraint handling and an
 application's own `catch (SQLException e) { if (e.getErrorCode() == 1) ... }` behave as on the real database.
@@ -540,7 +540,7 @@ A state machine for each database, fed by what the stand-in connection already s
 **Doubts.** One researcher recommended running JSqlParser only in the plugins and the loop, never in the agent's
 JVM. That doesn't fit how the stand-in works: statements are rewritten in the application's JVM. But loading it from
 the application's class path, as jOOQ's translation is
-([`Translating.java`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Translating.java)), doesn't
+([`Translating.java`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/Translating.java)), doesn't
 fit either: a structural rewrite written by reflection from bootstrap-loaded code would be unreviewable, and
 applications using MyBatis-Plus or PageHelper carry a JSqlParser of their own. The plan puts the transforms in a jar
 of their own, JSqlParser relocated inside it, in a class loader of its own, text in and text out. The Java floor is
