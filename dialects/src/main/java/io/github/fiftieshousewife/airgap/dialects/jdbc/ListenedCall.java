@@ -4,22 +4,34 @@ import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.lang.reflect.Method;
 import java.util.concurrent.Callable;
 
-// A call on a stand-in's connection or statement told to its StatementListener if it was given SQL, and only then:
-// started before it runs, ended after, with the error it was rejected with.
+// A call on a stand-in's connection or statement told to its StatementListener if it was given SQL: started before it
+// runs, ended after, with the error it was rejected with; and, on a statement prepared with SQL, an execute given none
+// that fails told as that SQL failing when run.
 final class ListenedCall {
 
     private final StatementListener listener;
     private final String dialect;
+    private final String prepared;
 
     ListenedCall(final StatementListener listener, final String dialect) {
+        this(listener, dialect, null);
+    }
+
+    private ListenedCall(final StatementListener listener, final String dialect, final String prepared) {
         this.listener = listener;
         this.dialect = dialect;
+        this.prepared = prepared;
+    }
+
+    // The same, for a statement prepared with this SQL, or made with none
+    ListenedCall preparedAs(final String sql) {
+        return new ListenedCall(listener, dialect, sql);
     }
 
     Object call(final Method method, final Object[] arguments, final Callable<Object> call) throws Exception {
         final String sql = sqlGiven(method, arguments);
         if (sql == null) {
-            return call.call();
+            return prepared == null ? call.call() : ranPrepared(method, call);
         }
         final int entered = listener.started(dialect, sql, method.getName());
         try {
@@ -29,6 +41,18 @@ final class ListenedCall {
         } catch (Exception rejected) {
             listener.ended(entered, Errors.codeOf(rejected));
             throw rejected;
+        }
+    }
+
+    // A prepared statement's own call: an execute that fails is told as its SQL failing when run
+    private Object ranPrepared(final Method method, final Callable<Object> call) throws Exception {
+        try {
+            return call.call();
+        } catch (Exception failed) {
+            if (method.getName().startsWith("execute")) {
+                listener.failed(dialect, prepared, Errors.codeOf(failed));
+            }
+            throw failed;
         }
     }
 

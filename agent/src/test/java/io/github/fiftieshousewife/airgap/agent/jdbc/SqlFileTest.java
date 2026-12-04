@@ -43,17 +43,19 @@ class SqlFileTest {
     }
 
     @Test
-    void writesEachRejectionColumnAndSetterOnce(@TempDir final Path folder) throws IOException {
+    void writesEachRejectionFailureColumnAndSetterOnce(@TempDir final Path folder) throws IOException {
         final File file = folder.resolve("calls-sql.jsonl").toFile();
         final SqlFile sql = new SqlFile(file, "test", Collections.<String>emptyList());
         for (int twice = 0; twice < 2; twice++) {
-            sql.rejected("0123456789abcdef", 42102);
-            sql.rejected(null, 42102);
+            sql.rejected("0123456789abcdef", 42102, "rejected");
+            sql.rejected("0123456789abcdef", 22004, "failed");
+            sql.rejected(null, 42102, "rejected");
             sql.column("0123456789abcdef", "b", "getString");
             sql.bound("0123456789abcdef", 1, "setInt");
         }
         assertThat(Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)).containsExactly(
                 "{\"line\":\"rejected\",\"id\":\"0123456789abcdef\",\"code\":42102}",
+                "{\"line\":\"failed\",\"id\":\"0123456789abcdef\",\"code\":22004}",
                 "{\"line\":\"column\",\"id\":\"0123456789abcdef\",\"column\":\"b\",\"read_as\":\"getString\"}",
                 "{\"line\":\"bound\",\"id\":\"0123456789abcdef\",\"position\":1,\"set_as\":\"setInt\"}");
     }

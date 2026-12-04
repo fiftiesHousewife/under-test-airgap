@@ -4,7 +4,8 @@ package io.github.fiftieshousewife.airgap.dialects;
  * Told each statement as the application sent it to a stand-in, before the rules rewrite it, and how it ended: for
  * recording the SQL an application sends. What it is told while a statement runs (the stand-in's own work, H2's
  * driver beneath) comes between {@link #started} and {@link #ended}, so it can tell the outermost statement from
- * what that one caused. {@code NONE} is told nothing: what a stand-in tells when nobody asked.
+ * what that one caused; a prepared statement that fails when run is told to {@link #failed}. {@code NONE} is told
+ * nothing: what a stand-in tells when nobody asked.
  */
 public interface StatementListener {
 
@@ -33,4 +34,15 @@ public interface StatementListener {
      * @param errorCode the error the stand-in rejected the statement with, or 0 if it ran
      */
     void ended(int entered, int errorCode);
+
+    /**
+     * A statement prepared earlier, and recorded then, failed when it was run: a value H2 couldn't take, a constraint.
+     *
+     * @param dialect the dialect the stand-in stands in for
+     * @param sql the statement as the application prepared it
+     * @param errorCode the error it failed with
+     */
+    default void failed(final String dialect, final String sql, final int errorCode) {
+        // Told only to a listener that records failures.
+    }
 }

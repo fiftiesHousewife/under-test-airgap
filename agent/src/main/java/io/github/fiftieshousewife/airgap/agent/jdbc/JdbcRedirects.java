@@ -82,7 +82,7 @@ public final class JdbcRedirects {
         Gate.decidingStarts();
         try {
             return new H2StandIns(driver.getClass().getClassLoader(), dialect).listeningTo(SqlRecord.LISTENER)
-                    .connect(hostAndDatabase[1], info);
+                    .asDriver(driver).connect(hostAndDatabase[1], info);
         } finally {
             Gate.decidingEnds();
         }

@@ -33,6 +33,11 @@ public final class SqlRecord {
         public void ended(final int entered, final int errorCode) {
             SqlRecord.ended(entered, errorCode);
         }
+
+        @Override
+        public void failed(final String dialect, final String sql, final int errorCode) {
+            SqlRecord.failed(dialect, sql, errorCode);
+        }
     };
 
     private SqlRecord() {
@@ -106,10 +111,24 @@ public final class SqlRecord {
         if (entered == OUTERMOST && errorCode != 0 && into != null) {
             Gate.decidingStarts();
             try {
-                into.rejected(SHAPE.get()[0], errorCode);
+                into.rejected(SHAPE.get()[0], errorCode, "rejected");
             } finally {
                 Gate.decidingEnds();
             }
+        }
+    }
+
+    // A statement prepared earlier, recorded then, failed when it was run: noted against its shape
+    static void failed(final String dialect, final String sql, final int errorCode) {
+        final SqlFile into = file;
+        if (into == null || errorCode == 0 || isPassedOver(dialect, sql)) {
+            return;
+        }
+        Gate.decidingStarts();
+        try {
+            into.rejected(into.sent(dialect, sql, "prepareStatement"), errorCode, "failed");
+        } finally {
+            Gate.decidingEnds();
         }
     }
 }

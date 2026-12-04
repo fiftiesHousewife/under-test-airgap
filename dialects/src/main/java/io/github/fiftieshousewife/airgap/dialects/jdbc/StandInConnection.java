@@ -26,6 +26,7 @@ final class StandInConnection {
     private final Statements statements;
     private final BackReferences backs;
     private ListenedCall listened;
+    private DriverName driver = DriverName.NONE;
     private Object self;
 
     StandInConnection(final ClassLoader loader, final Dialect dialect, final Statements statements) {
@@ -38,6 +39,11 @@ final class StandInConnection {
 
     StandInConnection listeningTo(final StatementListener listener) {
         this.listened = new ListenedCall(listener, dialect.getName());
+        return this;
+    }
+
+    StandInConnection drivenBy(final DriverName named) {
+        this.driver = named;
         return this;
     }
 
@@ -54,16 +60,18 @@ final class StandInConnection {
         if (given == SKIP) {
             return Calls.makesStatements(method) ? Calls.doingNothing(loader, method.getReturnType()) : null;
         }
-        return made(method, retried(method, connection, given));
+        return made(method, arguments, retried(method, connection, given));
     }
 
     // What the connection answered, named as the database it stands in for, or a statement passing on the rules
-    private Object made(final Method method, final Object answer) throws ClassNotFoundException {
+    private Object made(final Method method, final Object[] arguments, final Object answer)
+            throws ClassNotFoundException {
         if ("getMetaData".equals(method.getName())) {
-            return backs.metadata(namesItsDatabase() ? Metadata.naming(dialect, answer, loader) : answer,
-                    self);
+            return backs.metadata(new Metadata(dialect, driver).naming(answer, loader), self);
         }
-        return Calls.makesStatements(method) ? statement(answer, method.getReturnType()) : answer;
+        return Calls.makesStatements(method)
+                ? statement(answer, method.getReturnType(), listened.preparedAs(ListenedCall.sqlOf(arguments)))
+                : answer;
     }
 
     // A plain createStatement() or prepareStatement(sql), where the dialect's results can always be scrolled back
@@ -71,13 +79,9 @@ final class StandInConnection {
         return dialect.isScrollingResults() && (Calls.isPlainCreate(method) || Calls.isPlainPrepare(method));
     }
 
-    private boolean namesItsDatabase() {
-        return dialect.getProduct() != null;
-    }
-
-    private Object statement(final Object statement, final Class<?> type) {
+    private Object statement(final Object statement, final Class<?> type, final ListenedCall own) {
         return Proxy.newProxyInstance(loader, new Class<?>[] {type},
-                backs.asking(self, (proxy, method, arguments) -> backs.results(method, listened.call(method,
+                backs.asking(self, (proxy, method, arguments) -> backs.results(method, own.call(method,
                         arguments, () -> run(statement, method, arguments)), proxy)));
     }
 

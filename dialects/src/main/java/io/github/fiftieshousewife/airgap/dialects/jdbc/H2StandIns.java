@@ -23,6 +23,7 @@ public final class H2StandIns {
     private final Dialect dialect;
     private Outcomes outcomes = Outcomes.NONE;
     private StatementListener listener = StatementListener.NONE;
+    private DriverName driver = DriverName.NONE;
 
     /**
      * @param loader the application's class loader, which has H2 (and jOOQ, if translating)
@@ -52,6 +53,16 @@ public final class H2StandIns {
     }
 
     /**
+     * @param replaced the driver or data source the stand-in takes the place of, whose name and version the
+     *     connection's metadata gives, if drivers.properties names it
+     * @return these stand-ins, named so
+     */
+    public H2StandIns asDriver(final Object replaced) {
+        this.driver = DriverName.of(replaced);
+        return this;
+    }
+
+    /**
      * @param database the database the application's URL asked for
      * @param info the user, password and other properties the application gave
      * @return the stand-in connection
@@ -66,7 +77,7 @@ public final class H2StandIns {
         final Object translated = dialect.getTranslating() == null ? connection
                 : Translating.from(dialect.getTranslating(), connection, loader);
         return new StandInConnection(loader, dialect, new Statements(dialect, connection).recordingTo(outcomes))
-                .listeningTo(listener).of(translated);
+                .listeningTo(listener).drivenBy(driver).of(translated);
     }
 
     private static void packOnce(final String url, final Object connection, final Dialect dialect) throws Exception {

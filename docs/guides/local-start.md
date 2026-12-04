@@ -20,7 +20,9 @@ every time:
    `build/airgap/local-start/application-local.properties` (`target/` with Maven), and starts again.
 3. It finishes when a start becomes ready, and stays so for a while, with nothing refused. Otherwise it stops and
    says why, naming the call and your line of code that made it: a system with no stand-in chosen yet, one it doesn't
-   know, an address built in code, a stand-in that didn't take, or a start that failed for another reason.
+   know, an address built in code, a stand-in that didn't take, or a start that failed for another reason. Either
+   way it names each statement a stand-in database failed to run, with the database's error and your line of code
+   that sent it: an application that catches the error and carries on can be ready and still answer wrongly.
 
 Name the systems and their stand-ins in `testing/airgap-local-start.json`
 ([schema](../../schema/airgap-local-start.schema.json)), or point it at an external systems list. Arguments you give

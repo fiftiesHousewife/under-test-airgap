@@ -22,6 +22,10 @@ underTest {
 dependencies {
     compileOnly(libs.spotbugs.annotations)
     testImplementation(libs.h2)
+    testImplementation(libs.ojdbc8)
+    testImplementation(libs.mssql.jdbc)
+    testImplementation(libs.jtds)
+    testImplementation(libs.postgresql)
     testCompileOnly(libs.spotbugs.annotations)
 }
 
