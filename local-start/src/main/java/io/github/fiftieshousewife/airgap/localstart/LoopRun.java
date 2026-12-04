@@ -21,6 +21,7 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementCheck
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTables;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Profiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.SchemaSources;
 import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
@@ -45,10 +46,7 @@ import java.util.Map;
 import java.util.Set;
 import lombok.Builder;
 
-/**
- * One run of the loop, as the Gradle plugin and the Maven plugin both make it, its files in its folder. The libraries
- * are how the build tool fetches what a database server runs on.
- */
+/** One run of local start, as both plugins make it. The libraries fetch what a database server runs on. */
 @Builder(toBuilder = true)
 public final class LoopRun implements Attempts.Attempt {
 
@@ -68,7 +66,6 @@ public final class LoopRun implements Attempts.Attempt {
      * @return how the loop ended, after any attempts again with stand-ins it chose itself
      * @throws IOException if a stand-in or database server can't start, or the loop's files can't be read or written
      * @throws InterruptedException if the build is stopped
-     * @throws IllegalArgumentException if the report isn't in the loop's folder, or Spring wouldn't read a stand-in
      */
     public Outcome run() throws IOException, InterruptedException {
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
@@ -95,9 +92,10 @@ public final class LoopRun implements Attempts.Attempt {
         final List<String> start = DialectStandIns.writeRedirects(settings, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
         Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
-        final List<Resource> files = ClassPathResources.of(Places.of(start, root),
-                name -> SchemaSources.wants(name) || HbmMappings.wants(name) || Explorer.reads(name));
-        final List<MappedTable> mapped = HbmMappings.of(files);
+        final List<File> places = Places.of(start, root);
+        final List<Resource> files = ClassPathResources.of(places, name -> SchemaSources.wants(name)
+                || HbmMappings.wants(name) || Explorer.reads(name));
+        final List<MappedTable> mapped = MappedTables.of(files, places);
         final Profiles profiles = Profiles.of(start, environment, files);
         LocalProfile.checkActive(settings.getSystems(), profiles, files);
         final Outcome outcome = loop(start, schemaRound(schemas, start, mapped), starter(start, files));
@@ -121,7 +119,8 @@ public final class LoopRun implements Attempts.Attempt {
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
                     .localPorts(localPorts(servers, databases)).progress(progress)
-                    .starter(starter.toBuilder().before(databases::fresh).build()).build().run();
+                    .starter(starter.toBuilder().before(SchemaRound.markingEachLaunch(databases::fresh, report))
+                            .build()).build().run();
         }
     }
 

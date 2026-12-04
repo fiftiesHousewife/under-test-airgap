@@ -9,7 +9,7 @@ import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// The statements a stand-in database refused in the last start, from the agent's record of its SQL: each refused as it
+// The statements a stand-in database refused in the last launch, from the agent's record of its SQL: each refused as it
 // was sent (rejected, such as SQL H2 can't read), or prepared and then failed when run (failed, such as a value it
 // couldn't take), with H2's error. An application may catch the error and carry on, so a start that is ready and
 // refused no call may still be answering wrongly; the loop names each, with the code that sent it, when it ends. Some
@@ -32,7 +32,11 @@ final class FailedStatements {
         said.put("rejected", new StringBuilder());
         said.put("failed", new StringBuilder());
         for (final String line : Files.readAllLines(record.toPath(), StandardCharsets.UTF_8)) {
-            read((Map<?, ?>) JsonText.parse(line), statements, said);
+            if (SchemaRound.LAUNCH_MARK.equals(line.trim())) {
+                said.values().forEach(lines -> lines.setLength(0));
+            } else {
+                read((Map<?, ?>) JsonText.parse(line), statements, said);
+            }
         }
         return heading("\n  These statements the stand-in refused when they were sent, with H2's error; the"
                 + " application may have carried on without them:", said.get("rejected"))

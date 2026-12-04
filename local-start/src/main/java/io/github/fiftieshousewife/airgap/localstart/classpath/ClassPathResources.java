@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -54,7 +55,7 @@ public final class ClassPathResources {
             for (final Path file : (Iterable<Path>) files.filter(Files::isRegularFile)::iterator) {
                 final String name = folder.relativize(file).toString().replace(File.separatorChar, '/');
                 if (wanted.test(name) && Files.size(file) <= MOST_BYTES) {
-                    found.add(new Resource(name, new String(Files.readAllBytes(file), StandardCharsets.UTF_8)));
+                    found.add(new Resource(name, new String(Files.readAllBytes(file), charsetOf(name))));
                 }
             }
         }
@@ -82,6 +83,11 @@ public final class ClassPathResources {
         }
     }
 
+    // A class file's bytes are kept one character each, so they can be had back whole
+    private static Charset charsetOf(final String name) {
+        return name.endsWith(".class") ? StandardCharsets.ISO_8859_1 : StandardCharsets.UTF_8;
+    }
+
     private static void read(final InputStream in, final String name, final List<Resource> found) throws IOException {
         final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         final byte[] buffer = new byte[8192];
@@ -89,7 +95,7 @@ public final class ClassPathResources {
             bytes.write(buffer, 0, read);
         }
         if (bytes.size() <= MOST_BYTES) {
-            found.add(new Resource(name, new String(bytes.toByteArray(), StandardCharsets.UTF_8)));
+            found.add(new Resource(name, new String(bytes.toByteArray(), charsetOf(name))));
         }
     }
 }

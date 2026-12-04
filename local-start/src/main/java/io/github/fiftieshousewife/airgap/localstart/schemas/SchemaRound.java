@@ -9,10 +9,14 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.starting.Round;
 import io.github.fiftieshousewife.airgap.localstart.starting.StartResult;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,6 +36,7 @@ import lombok.Builder;
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own files, in its folder")
 public final class SchemaRound implements Round {
 
+    public static final String LAUNCH_MARK = "{\"line\":\"launch\"}";
     private static final int REJECTED_SHOWN = 5;
 
     private final List<ExternalSystem> systems;
@@ -42,6 +47,22 @@ public final class SchemaRound implements Round {
     @Builder.Default
     private final List<MappedTable> mapped = Collections.emptyList();
     private final Map<String, SchemaPasses> passes = new HashMap<>();
+
+    /**
+     * @param before what to do before each launch
+     * @param report the launch's report
+     * @return that, then a line in the record of the SQL sent saying a launch begins, so what was refused in an
+     *     earlier launch, before its schema had a table, can be told from what still fails
+     */
+    public static Exerciser markingEachLaunch(final Exerciser before, final File report) {
+        return () -> {
+            before.run();
+            final File record = recordOf(report);
+            Files.createDirectories(record.getAbsoluteFile().getParentFile().toPath());
+            Files.write(record.toPath(), Collections.singletonList(LAUNCH_MARK), StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        };
+    }
 
     /**
      * @param report the start's report

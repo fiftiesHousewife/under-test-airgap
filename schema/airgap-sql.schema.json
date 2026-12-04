@@ -38,8 +38,8 @@
   "additionalProperties": false,
   "properties": {
     "line": {
-      "enum": ["statement", "dropped", "rejected", "failed", "column", "bound", "limit"],
-      "description": "What the line records."
+      "enum": ["statement", "dropped", "rejected", "failed", "column", "bound", "limit", "launch"],
+      "description": "What the line records. launch: written by local start before each launch, so what failed in an earlier launch can be told from what fails in the last."
     },
     "id": {
       "type": "string",

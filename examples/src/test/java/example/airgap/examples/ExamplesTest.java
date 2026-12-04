@@ -84,4 +84,17 @@ class ExamplesTest {
                         "loop: oracle by its driver"),
                 () -> assertThat(replayed).startsWith("{\"replay\":{\"replayed\":"));
     }
+
+    @Test
+    void petclinicsDatabaseIsChosenItsSchemaInferredAndAcceptedWithNoSettingsForIt() throws IOException {
+        final Path build = ExampleRuns.copy("petclinic", folder);
+        ExampleRuns.copy("petclinic/chosen", build);
+        LoopRuns.loop(build);
+        final Path accepted = build.resolve("testing/airgap-schemas/db-db.prd.example.invalid.sql");
+        assertAll(
+                () -> assertThat(new String(Files.readAllBytes(build.resolve("testing/airgap-chosen-systems.json")),
+                        StandardCharsets.UTF_8)).contains("loop: postgresql by its driver"),
+                () -> assertThat(new String(Files.readAllBytes(accepted), StandardCharsets.UTF_8))
+                        .startsWith("-- accepted_by: loop").contains("CREATE TABLE owners"));
+    }
 }

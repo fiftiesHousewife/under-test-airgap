@@ -196,8 +196,10 @@ flowchart LR
 - Rows your application needs to get anywhere, such as a user its login looks up, go in
   `testing/airgap-schemas/<system id>.rows.sql`, as INSERTs that list their columns.
 - Hibernate's mapping files (`*.hbm.xml`) are read first. Their types are stronger evidence than any SQL.
+- JPA entities are read too, from your compiled classes, without loading them: `@Table`, `@Column`, `@Id`,
+  `@ManyToOne` joins, and the fields of a `@MappedSuperclass`. A name left out is snake case, as Spring Boot names it.
 - Limits: a table your code never names isn't found. A column read only from rows is found once the table has a row.
-  JPA's annotations aren't read yet, so an annotated entity's types are guessed from names.
+  Sequences aren't made yet.
 
 Before the first launch, local start says whether your application makes its own schema:
 

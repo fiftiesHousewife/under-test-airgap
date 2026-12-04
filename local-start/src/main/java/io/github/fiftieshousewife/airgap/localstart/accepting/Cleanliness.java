@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.accepting;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
@@ -57,10 +58,13 @@ final class Cleanliness {
     }
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "One of the loop's own files, by a fixed name")
+    // The lines since the last launch began, if the file marks launches; else all of them
     private List<Map<?, ?>> lines(final String name) throws IOException {
         final List<Map<?, ?>> lines = new ArrayList<>();
         for (final String line : TextFiles.readOr(new File(folder, name), "").split("\n")) {
-            if (!line.trim().isEmpty()) {
+            if (SchemaRound.LAUNCH_MARK.equals(line.trim())) {
+                lines.clear();
+            } else if (!line.trim().isEmpty()) {
                 lines.add(Values.object(JsonText.parse(line), name));
             }
         }
