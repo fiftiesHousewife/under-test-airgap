@@ -95,7 +95,7 @@ statements were recorded and checked, not run as migrations.
   what the behaviour replay on a real database is for (see the local-start guide).
 * **Other databases.** Oracle, Sybase and SQL Server have no dialect yet. H2 has an `Oracle` and an `MSSQLServer`
   mode, and none for Sybase, whose SQL is closest to SQL Server's. How they are planned, and how each claim this page
-  will make for them is to be proven against the real database, is in
+  will make for them is to be compared with the real database, is in
   [the conformance layer plan](conformance-layer-plan.md).
 * **jOOQ's translation.** A dialect can name a `translating` dialect, and then each statement is read by jOOQ's parser
   from the application's class path and written as H2's. No built-in dialect uses it yet.

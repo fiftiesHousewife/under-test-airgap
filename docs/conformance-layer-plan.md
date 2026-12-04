@@ -2,582 +2,633 @@
 
 Draft, for the maintainers. How H2, flipped to the dialect of Oracle, Microsoft SQL Server or SAP Adaptive Server
 Enterprise (here Sybase), stands in for that database under the local-start loop, so an old Java application that
-uses one of them starts and is tested on a machine with no database; and how every claim the stand-in makes is
-**proven against the real database**. The research behind it is in
+uses one of them starts and is tested on a machine with no database; and how each thing the stand-in claims is
+**compared with the real database**, and what that comparison can and can't show. The research behind it is in
 [the Oracle, SQL Server and Sybase research](oracle-sql-server-and-sybase-research.md); what the flip does for Postgres
 and MySQL today is in [what H2 does in each database's dialect](database-dialects.md); the ladder of stand-ins it
 belongs to is in [the database stand-in plan](database-stand-in-plan.md). Two parts have plans of their own:
 [stubbing stored procedures](stored-procedure-stubs-plan.md) and [the transaction behaviour plan](transaction-behaviour-plan.md).
+The reviews that shaped this version are listed in [what review changed](#what-review-changed).
 
 ## The criterion
 
-**The stand-in claims an aspect of a database only when every case for that aspect gives the same outcome on H2 in
-the dialect and on the real database.** Everything else is either a known difference, approved by a person with its
-reason, or unproven. The claims are published, so a user reads exactly what is proven for their database, and what
-isn't, before trusting a test that ran on the stand-in.
+**The stand-in claims an aspect of a database only when it agrees with the real database on a stated set of inputs,
+under stated conditions.** Agreement on finite cases is evidence, not proof: an aspect `agrees` when every class of
+input listed for it has a case and every case gave the same outcome on both. Everything else is a known difference,
+approved by a person with its reason, or unproven.
 
-The real database runs in a container, through Testcontainers, for the maintainers and in continuous integration
-(CI) only: GitHub Actions on Linux, which has Docker. Users' locked-down machines never need Docker, a container or a
-real database; they get the stand-in and its published claims.
-[It runs on JDK 8 and later, needing no administrator rights or containers](decisions/0005-it-runs-on-jdk-8-and-later-needing-no-administrator-rights-or-containers.md)
-still holds for them.
+A claim holds only for what it was measured on, and says so:
 
-"Every aspect" has limits, set out in [what "every aspect" leaves out](#what-every-aspect-leaves-out): timing under
-concurrency, performance, query plans, and the bodies of stored procedures, which are stubbed rather than run.
+| Part of every claim | Why |
+|---|---|
+| The real database's version, banner and image digest | Oracle 23ai accepts `SELECT` without `FROM`, `BOOLEAN`, `IF EXISTS` and `GROUP BY` an alias; an old application's 11g or 19c doesn't |
+| The session and server settings, read back after connect | Oracle's National Language Support (NLS) settings, collation, `READ_COMMITTED_SNAPSHOT` and `@@OPTIONS` change answers as much as the SQL does |
+| The driver and its version | Exception classes and SQL states come from the driver, not the server |
+| H2's version | Old applications carry their own H2 |
+| The rule layers applied | A project's rule replacing a shipped one changes every aspect it touches |
+
+The real database runs in a container, through Testcontainers, for maintainers and in continuous integration (CI)
+only. Users' locked-down machines never need Docker or a real database;
+[it runs on JDK 8 and later, needing no administrator rights or containers](decisions/0005-it-runs-on-jdk-8-and-later-needing-no-administrator-rights-or-containers.md)
+still holds for them. Stand-ins exist only under the loop
+([a JDBC connection to a system's host goes to its stand-in, however the URL was built](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)),
+so a claim is read before trusting a start or a replayed behaviour, not a test run.
 
 ## Where it starts
 
-What exists, and what each piece needs for these databases:
-
 | Piece | Today | Needed |
 |---|---|---|
-| [`Dialect`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Dialect.java), [`RuleFiles`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/RuleFiles.java) | `dialect.properties`, `pack.sql`, `rewrites.txt`, `skips.txt`, built in then the project's | Three new folders; `errors.txt`; named settings a project may change; stable rule ids |
-| [`Metadata`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Metadata.java) | Product name from the dialect; version fixed at Postgres's 16.0 | Version, major, minor and driver name per dialect; procedure metadata from stubs |
-| [`StandInConnection`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/StandInConnection.java), [`Statements`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Statements.java) | Skips, rewrites, rewrites after an H2 error, constraint naming | Error translation; calls answered by stubs; transaction statements followed; parse rules |
-| [`H2StandIns`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/H2StandIns.java) | Connects as the application's user, which makes it H2's administrator, then runs the pack | Pack as an administrator of its own; the application as a user without administrator rights |
-| [`lexing`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/lexing/LexerRules.java) | Postgres, MySQL and H2's literals | Oracle's `q'[...]'`, `N'...'`; brackets; `0x` literals; `@` variables; `GO` and `/` between batches |
-| [`JdbcUrls`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcUrls.java) (agent), [`JdbcAddresses`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/databases/JdbcAddresses.java) and [`Dialects`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/settings/Dialects.java) (loop) | Two readers of `jdbc:<driver>://host:port/database`, Postgres and MySQL | One reader for every driver's forms, in `dialects` |
+| [`Dialect`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Dialect.java), [`RuleFiles`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/RuleFiles.java) | `dialect.properties`, `pack.sql`, `rewrites.txt`, `skips.txt`; `RuleFiles` reads three files through one constructor | Three new folders; `errors.txt`; named settings; `RuleFiles` as a map of file name to reader, so new kinds fit the size limits |
+| [`Metadata`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Metadata.java) | Version fixed at Postgres's 16.0 | Version a setting per system; driver name as the application's driver gives it |
+| [`StandInConnection`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/StandInConnection.java), [`Statements`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Statements.java) | Skips, rewrites, rewrites after an H2 error, constraint naming; only `Connection`, its statements and `getMetaData` wrapped | The three fixes below; batches split; transaction statements taken before H2; stubs; errors translated at the outer edge |
+| [`H2StandIns`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/H2StandIns.java) | Connects as the application's user, making it H2's administrator, then packs | Packs as its own administrator; each application user made on first connect, owning its own schema |
+| [`lexing`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/lexing/LexerRules.java), [`Strings`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Strings.java) | Postgres, MySQL and H2's literals; `Strings` hides only `'...'` from rules | Oracle and Transact-SQL lexers. Without one, no statement is shaped, so none is recorded, and [H2 stands in only if every statement compiles](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md) can't pass. `Strings` driven by the lexer |
+| [`JdbcUrls`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcUrls.java), [`JdbcAddresses`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/databases/JdbcAddresses.java), [`JdbcRedirects`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcRedirects.java) | Two readers of `jdbc:<driver>://host:port/database`; redirects keyed by host and port from a URL | One reader, ported; a second redirect entry for a `DataSource` configured by setters |
 | [`SqlDialects`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/SqlDialects.java) | jTDS always SQL Server; no jConnect | jTDS by its URL; `com.sybase.` |
-| [`CaseRunner`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/CaseRunner.java), `.case` files | One statement, its rewrite, a query's first column | Several steps, JDBC calls, errors, a no-change kind and a known-gap kind |
-| `dialect-contracts`: [`ScriptCorpus`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/ScriptCorpus.java), `LiquibaseCorpus`, `Ledger`, `Snapshot`, `Differences`, [`RealPostgres`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/RealPostgres.java) | Layer 2 (ledgers) and layer 3 (H2's schema against one recorded from a real Postgres) | Statements split by `GO` and `/`; type names per dialect; a fourth layer comparing live with real databases in containers |
+| `dialect-contracts`: [`Replay`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/Replay.java), [`ScriptCorpus`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/ScriptCorpus.java), `Ledger`, [`RealPostgres`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/RealPostgres.java) | `Replay` fixed to `postgresql`; `ScriptCorpus` splits on every `;` | A dialect per corpus; scripts split by Liquibase 4.x; a layer comparing live with real databases |
+
+### Three existing bugs, fixed first
+
+Each would show as a false difference in every comparison, and two are wrong on the Postgres path today.
+
+| Bug | Where | Fix |
+|---|---|---|
+| An `UPDATE` or `DELETE` prepared while its table is empty is skipped, and the prepared statement does nothing for its whole life, even after rows arrive; pools and data access objects that cache prepared statements keep it | `StandInConnection.answer` decides at `prepareStatement`; `Statements.isSkippedWhole` and `NoOps.changesNoRows` | Decide the no-change skip at `execute`, not `prepare`; make it a dialect setting the comparison turns off |
+| `Lookups` asks `SELECT 1 FROM t LIMIT 1`, which H2's Oracle and MSSQLServer modes refuse, so the skip never fires and a failing statement is sent on the application's connection, inside its transaction | `Lookups.java`, line 21 | `FETCH FIRST 1 ROW ONLY`, on the administrator's connection |
+| The raw H2 connection escapes: `Statement.getConnection()`, `ResultSet.getStatement()`, `DatabaseMetaData.getConnection()` and `unwrap` reach H2's objects, whose statements pass no rule, skip or listener | `StandInConnection` wraps only `Connection`, its statements and `getMetaData` | Wrap the back-references; answer `unwrap` and `isWrapperFor` for the proxy's interfaces; list errors from `ResultSet` getters as untranslated |
+
+### Package layout
+
+`dialects` is loaded from the bootstrap class path (`AirgapAgent.onTheBootstrapClassPath`), takes no library, and
+can't name `java.sql` types at run time. Its main package holds exactly 20 classes, the limit; `dialect-contracts`
+holds 17. So new work goes in sub-packages, and two pieces can't live in `dialects` at all:
+
+| Where | What |
+|---|---|
+| `dialects.jdbc` | `Calls`, `ListenedCall`, `StandInConnection`, with the seams other sub-packages need made public. Every public type in a bootstrap-loaded jar is visible to every application, so each is chosen |
+| `dialects.cases` | `CaseRunner`, `ContractCase`, `StatementCheck`: programs that run in their own JVM, kept apart from the hook path |
+| `dialects.urls`, `dialects.errors`, `dialects.calls`, `dialects.transactions` | The address reader, error translation, stubs, the transaction model |
+| `airgap-dialect-functions`, a small jar | Compiled pack functions (`OracleFunctions`, `TransactSqlFunctions`, `PostgresFunctions`). H2 resolves `CREATE ALIAS ... FOR 'class.method'` through its own loader, which reaches the bootstrap copy of `dialects`; on JDK 9 and later the bootstrap loader can't see `java.sql`, so a function taking a `Connection` (`SETVAL`) fails to link there. The loop puts this jar on the start's class path beside H2, as `DialectStandIns` already does for H2 |
+| `airgap-dialect-parsing`, a separate jar, only when a trial needs a parse rule | Transforms compiled against JSqlParser, relocated inside the jar, loaded by the stand-in in a class loader of its own whose parent is the platform loader, through one entry point, `String transform(String name, String sql)`. Text in, text out: no JDBC type crosses, and an application's own JSqlParser (MyBatis-Plus, PageHelper) never clashes |
+| `dialect-contracts.real`, `dialect-contracts.claims` | Real databases and the comparison; the claims ledger |
+
+`local-start` gains `api(project(":dialects"))`, and both plugins bundle it: `dialects` is dependency-free Java 8, and
+this keeps [the loop's packages depending one way](decisions/0038-code-the-build-tools-share-is-one-module-each-builds-into-its-jar-and-the-loops-packages-depend-one-way.md).
 
 ## The aspects
 
 An **aspect** is one thing an application can depend on the database doing: a function's answer to its edge cases,
-what a unique violation raises, how many rows a batch reports. The inventory lists them for each dialect, organised
-as the vendor's own reference is, so a reader can find any feature and see whether it is claimed. It is data, in
-`dialect-contracts/aspects/<dialect>.txt`, one line an aspect, with a stable id (`functions/string/substr/negative-start`)
-that never changes once written, as backlog keys never do.
+what a unique violation raises, how many rows a batch reports. **An aspect is a folder of cases, and its path is its
+id** (`cases/oracle/functions/string/substr/`). Each folder has an `aspect.txt` listing its **input classes**, the
+kinds of input it must be tried on (for a function: null, empty, negative, the type's limits, multibyte; for a
+statement form: its variants); each case names the class it covers. No separate inventory file, and no id-stability
+rule beyond "don't move a folder without moving its ledger line".
 
-| Area | Aspects, for example | Where its cases come from |
-|---|---|---|
-| Data types and literals | Each type's range, precision and scale; `NUMBER` with none; `DATE` holding a time; `DATETIME`'s rounding; `N'...'`, `q'[...]'`, `0x...`; `CHAR` padding | Vendor reference examples; the probe suite; the generator |
-| Nulls and empty strings | Oracle's `''` as null; `NULL` in concatenation; Sybase's `= NULL` with `ansinull` off; nulls in unique indexes; null ordering | Probe suite; vendor examples |
-| Operators and conversions | Integer division; `+` on text; comparisons of text with numbers; implicit conversions and the errors they raise | Generator; vendor examples |
-| Built-in functions | Every function in the vendor's list, with edge cases: null, empty, negative, out of range, leap days, the ends of months; format models (`TO_CHAR`'s elements, `CONVERT`'s styles) under one fixed session language | Vendor examples; SQLGlot's and Babelfish's cases; generator |
-| Expressions | `CASE`, `DECODE`, `IIF`, `COALESCE`'s laziness | Generator |
-| Queries | Joins, `(+)`, `*=`, `APPLY`, grouping, window functions, set operators, paging in each form Hibernate writes, `CONNECT BY`, `WITH` | Corpora; framework strings; generator |
-| Data changes | `INSERT`, `UPDATE`, `DELETE` and their update counts; `MERGE`; `RETURNING` and `OUTPUT`; `INSERT ALL`; `SELECT INTO` | Corpora; generator |
-| Definitions | `CREATE`, `ALTER`, `DROP` of each object; the clauses stripped; catalog views and dictionary queries | Spring Batch's, Quartz's and the other corpora; vendor examples |
-| Constraints | Each kind, and the error each raises when broken | Probe suite; generator |
-| Sequences and identity | `NEXTVAL`, `CURRVAL`, `IDENTITY`, `SCOPE_IDENTITY`, `@@identity`, gaps after rollback | Probe suite |
-| Transactions and isolation | What starts and ends one, DDL inside one, errors inside one, nesting, savepoints, isolation levels requested | [The transaction behaviour plan](transaction-behaviour-plan.md)'s scripts |
-| Errors | Each error's vendor code, SQL state and exception class after translation | Probe suite; every failing generated statement |
-| JDBC and the driver | Product name and version; `getGeneratedKeys`; batch update counts; result set types and scrolling; `getObject`'s Java class for each type; column labels' case; `getProcedureColumns`; warnings | Probe suite; framework start-ups |
-| Procedure calls | Each call form, OUT parameters, cursors, several results, return status | [Stub cases](stored-procedure-stubs-plan.md) |
+A full inventory from each vendor's table of contents is deferred until the maintainers want a public coverage
+number. When SQL Server starts, its folder names are seeded from [Babelfish Compass](https://github.com/babelfish-for-postgresql/babelfish_compass)'s
+`BabelfishFeatures.cfg` (Apache 2.0): 258 sections naming every Transact-SQL feature, which also serves Sybase's
+shared core. Oracle has no open equivalent; its folders grow from the first increment.
 
-The inventory starts from the research's catalogues and from each vendor reference's table of contents (names of
-features and functions are facts, copied as names only), and grows as the generator, a trial or a user finds an
-aspect nobody listed.
+| Area | Aspects, for example |
+|---|---|
+| Data types and literals | Ranges, precision and scale; `NUMBER` with none; `DATE` holding a time; `DATETIME`'s rounding; `N'...'`, `q'[...]'`, `0x...`; scale as returned (`toPlainString()`) |
+| Nulls and empty strings | Oracle's `''` as null; `NULL` in concatenation; Sybase's `''` read back as one space and `= NULL` with `ansinull` off; nulls in unique indexes; null ordering; `EMPTY_CLOB()` not null |
+| **Collation and text comparison** | Case and accent sensitivity; `ORDER BY` of mixed case and digits; `DISTINCT` and `GROUP BY` merging; unique indexes under a case-insensitive collation |
+| **Trailing spaces** | SQL Server ignores them in `=` (not in `LIKE`); Oracle's `VARCHAR2` doesn't; `CHAR` comparisons are blank-padded; `LEN` |
+| **Binding** | `setString` on a `NUMBER`; `setTimestamp` against a `DATE`; `sendStringParametersAsUnicode`; `setNull` with `Types.NULL` or `OTHER`; `setObject` without a type |
+| **Assignment** | Rounding and truncation on write: `NUMBER(5,2)` given `1.005`; `10 CHAR` against `10 BYTE`; values at the edge of `DATETIME`'s range; Sybase's silent truncation |
+| **Large objects** | `CLOB` and `BLOB` reads and writes; `getClob` against `getString`; `TEXT` and `IMAGE` |
+| Operators and conversions | Integer division; `+` on text; text compared with numbers; implicit conversions and their errors |
+| Built-in functions | Edge cases, format models (`TO_CHAR`'s elements, `CONVERT`'s styles) |
+| Expressions | `CASE`, `DECODE`, `IIF`, `COALESCE`'s laziness |
+| Queries | Joins, `(+)`, `*=`, `APPLY`, grouping, window functions, set operators, paging in each form Hibernate writes, `CONNECT BY`, `WITH` |
+| Data changes | Update counts; `MERGE`; `RETURNING` and `OUTPUT`; `INSERT ALL`; `SELECT INTO` |
+| **Transact-SQL batches** | Several statements in one `execute`; the sequence of results and update counts; `SET NOCOUNT` outside procedures |
+| **Names** | Quoting and folding; reserved words as columns (`LEVEL`, `SIZE`, `USER`, `DATE`, `KEY`); length limits (30 on Oracle before 12.2); Oracle's user as its schema; three-part names and `USE` |
+| **Defaults and computed values** | Column defaults, `DEFAULT ON NULL`, virtual and computed columns, `rowversion` |
+| Definitions, constraints, sequences and identity | `CREATE`, `ALTER`, `DROP` of each object; catalog views; each constraint's error; `NEXTVAL`, `SCOPE_IDENTITY`, `IDENTITY_INSERT`, gaps after rollback |
+| Transactions | [The transaction behaviour plan](transaction-behaviour-plan.md)'s scripts |
+| Errors | Each error's vendor code, SQL state and exception class, per driver |
+| JDBC and the driver | Product name and version; `getGeneratedKeys`; batch counts and whether a batch stops at a failure; **result metadata** (precision, scale, nullability, type names, which Hibernate and MyBatis read); `getObject`'s Java class; labels' case; **connection calls** (`setReadOnly`, `setCatalog`, `setSchema`, `getSchema`: the user on Oracle, `dbo` on SQL Server); warnings |
+| Framework start-ups | The queries Hibernate, Liquibase and Flyway send at start (below) |
+| Procedure calls | [Stub cases](stored-procedure-stubs-plan.md) |
+
+Areas are ordered by the vendor's reference, which says nothing of how often old applications use each; the counts
+of the SQL record from trials order the work.
 
 ## The levels
 
-Each case is judged at levels, each including the one before. A case states the highest it is held to.
+Two ladders, kept in separate columns so they never add into one picture:
 
-| Level | Means | Without the real database? |
+| The stand-in's own checks | Means | Needs the real database? |
 |---|---|---|
-| Lexes | The lexer reads it to its end and makes a shape | Yes |
-| Compiles | H2, after the rules, prepares it | Yes |
-| Runs | H2 runs it without an error the real database wouldn't give | Only that H2 runs it |
-| Same rows | The same rows, compared by [the value rules](#comparing-values) | No |
-| Same counts and keys | The same update counts, batch counts and generated keys | No |
-| Same error | After translation, the same vendor code, SQL state class and exception class | No |
-| Same transaction outcome | The same rows visible afterwards, in each session, after the same commits, rollbacks and errors | No |
+| Lexes | The lexer reads it to its end and makes a shape | No |
+| Compiles | H2, after the rules, prepares it | No |
+| Runs | H2 runs it | No |
 
-Only the first two, and half the third, can be measured without the real database: that is why the real database is
-the criterion, and why Sybase, which has none, claims only those.
+| Agreement | Means |
+|---|---|
+| Same rows | The same rows, by [the value rules](#comparing-values) |
+| Same counts and keys | The same update counts, batch counts and generated keys |
+| Same error | The same vendor code, full SQL state and `java.sql` class, per driver; or both succeed |
+| Same transaction outcome | The same rows visible in each session at quiescent points, after the same steps |
+
+**Both directions count.** When the real database rejects a statement and H2 accepts it, that is a difference
+labelled **stand-in too permissive**: the dangerous kind, where tests pass on the stand-in and fail in production. H2
+in Oracle mode accepts a `LIMIT`, mixed join syntaxes and implicit conversions Oracle refuses; on 21 and older,
+`BOOLEAN`. Every rule's cases include a statement the target rejects, which the stand-in must reject too, or carry an
+approved difference. A case's level may be lowered only with an approved reason.
 
 ## The cases
 
-Four kinds of input, all run the same way on both engines:
+| Kind | Where, and in what form |
+|---|---|
+| **Probes** of H2's own behaviour, one per fact and per switch of each mode, so an H2 upgrade that changes one fails loudly | Plain JUnit tests in `dialects`' test sources, one assertion each, run over H2 2.5.252 and 2.1.214; driver probes in `agentTest`. Started from H2's own `compatibility.sql` and mode scripts (MPL 2.0 or EPL 1.0, headers kept) |
+| **Rule cases** | `.case` files, as today, beside the rules |
+| **Comparison cases**, for each aspect's input classes | [Quidem](https://github.com/julianhyde/quidem) scripts in `dialect-contracts` (below), from: the vendor's documented examples, re-typed as our own; SQLGlot's tests (MIT), Babelfish's JDBC tests and IvorySQL's Oracle tests (Apache 2.0); orafce's expected files and HSQLDB's own cases for function edge cases (BSD-style); Hermitage's isolation tests (CC BY 4.0), each naming its source |
+| **The corpora**, each replayed whole | [Below](#corpora-and-end-to-end-subjects) |
+| **Recorded application statements** | Every statement a trial's SQL record holds, replayed on both engines: what real applications send, cheaper than a generator |
+| **The end-to-end examples' approved behaviours** | Approved on the real database first, then the stand-in compared with them |
 
-1. **The probe suite.** Short cases, one for each fact the research left unconfirmed and one for each switch of H2's
-   modes, so an H2 upgrade that changes a switch fails loudly. Written first, run against H2 alone at first.
-2. **Curated cases for each aspect:** every rule's contract case; vendor documentation examples (re-typed as our own
-   statements, the documented answer noted as the expected value); cases borrowed with their licences from SQLGlot's
-   Oracle and Transact-SQL tests (MIT), Babelfish's JDBC tests (Apache 2.0) and IvorySQL's Oracle tests (Apache 2.0),
-   each naming its source.
-3. **The corpora:** each migration corpus replayed whole (below).
-4. **The end-to-end examples' approved behaviours,** replayed against the application started on the stand-in and on
-   the real database, as Petclinic's already are on H2 and on Postgres.
-
-The case format grows from `.case` to cover what a single statement can't, borrowing Babelfish's command files: a
-`.steps` file, one step a line, each a command and its arguments (`statement`, `prepare`, `bind`, `batch`, `call`,
-`commit`, `rollback`, `savepoint`, `autocommit off`, `session 2`), with the expected outcome after `-- expect` where a
-person states one. A case may say `-- leaves alone` (a rewrite that must not change this statement: OpenRewrite's
-case with no "after") or `-- known gap <reason>` (a miss recorded, reported, not failed: Semgrep's `todoruleid`).
-
-## Generated cases: differential testing
-
-Curated cases find only what someone thought of. A generator writes statements and data within the inventory, runs
-each on both engines, and keeps every difference, so differences nobody wrote a case for are found.
-
-**What was considered for reuse:**
-
-| Tool | Licence, language | Fit | Choice |
-|---|---|---|---|
-| SQLancer | MIT, Java | Generators and oracles written per database; it tests one engine against itself (ternary logic partitioning, NoREC). Not on Maven Central, and believed to have no Oracle, SQL Server or Sybase generators *(to confirm)* | Borrow its design (a random schema, typed expressions, an oracle per check) and its partitioning oracle, as a second check on our rewrites; don't depend on it |
-| Random Query Generator, go-randgen | GPL 2 (Perl), Apache 2.0 (Go) | Grammar files drive generation, for MySQL | Borrow the idea: the generator's grammar is data |
-| SQLsmith, Squirrel | GPL 3 and others, C++ | Postgres and SQLite | No |
-| grammars-v4's PL/SQL and Transact-SQL grammars | MIT | Generating from a full grammar gives mostly invalid statements | No |
-| jqwik | EPL 2.0, Java, Maven Central *(to confirm version and Java floor)* | Property-based tests with shrinking: a failing case is made as small as it can be | Use, in `dialect-contracts`' tests only, never shipped |
-
-**The generator, built:** a small one in `dialect-contracts`' tests, driven by a grammar per dialect kept as data
-(`dialect-contracts/generator/<dialect>.grammar`): a random schema of a few tables with columns of each type, rows
-drawn from pools of edge values for each type (null, empty, zero, negative, the type's limits, leap days, the ends of
-months), then expressions typed by the types they take and give, each built-in function in the inventory called with
-values from its arguments' pools, predicates, joins, grouping, ordering and paging. A statement the real database
-rejects is the generator's fault and is dropped; one H2 rejects and the real database accepts is a difference at
-"compiles"; otherwise rows, counts or errors are compared. jqwik shrinks each difference to its smallest statement
-and writes it as a candidate `.case` in the build folder for a person. Each run has a fixed seed, written in the
-report, so a run can be repeated, and a budget (a count or minutes) so CI's time is bounded.
+**Quidem as the format and runner.** Calcite's script runner: Apache 2.0, compiled for Java 8 (class version 52),
+`net.hydromatic:quidem:0.12` on Maven Central (all read). Its commands cover most of what a multi-step case needs:
+`!use <connection>` (so two sessions are two named connections), `!ok` (output, unordered queries matched in any
+order), `!error`, `!update` (update counts), `!type` (column types), `!if`, `!skip`, and custom commands through its
+`CommandHandler`. `!verify` runs the statement on a reference connection and compares. Ours are custom commands:
+`!agrees <level>` (run on H2 and the real database, compare by the value rules, write a ledger line), the JDBC steps
+(`!bind`, `!batch`, `!call`, `!autocommit off`, `!commit`, `!rollback`, `!savepoint`), `!leaves-alone` and
+`!known-gap <reason>`. It runs only in `dialect-contracts`, never shipped.
 
 ## Comparing values
 
-Two answers are the same when:
-
 | What | Rule |
 |---|---|
-| Rows | Compared as a multiset, unless the statement's outer query has `ORDER BY`: then in that order, rows tied on its keys compared as a multiset |
-| Numbers | By value (`BigDecimal.compareTo`), so `1.0` equals `1`; the scale reported is a separate metadata aspect. Floating-point results of functions within a relative 1e-15 |
-| Text | Exactly, trailing spaces included; `CHAR` padding is an aspect of its own |
-| Dates and times | Both sessions and JVMs in UTC; compared exactly, to the finer precision of the two: a difference in rounding (`DATETIME`'s 1/300 second) is a difference, not noise |
-| Time zones | `TIMESTAMP WITH TIME ZONE` as an instant and an offset, both compared |
-| Values that change each run | `SYSDATE`, `GETDATE`, `NEWID`, `SYS_GUID`: compared by Java class, type and shape, never value |
-| Column labels | Without case for the rows; the case itself is a metadata aspect, since applications read `getString("NAME")` without case |
-| Java classes | `getObject`'s class for each column compared, as its own aspect: an application casting to `BigDecimal` breaks on `Integer` |
-| Errors | After translation: vendor code, the SQL state's first two characters and the exception's JDBC subclass; never the message, beyond the vendor's prefix (`ORA-00001`) |
-| Update counts | Exactly, batch counts included (`SUCCESS_NO_INFO` too) |
+| Rows | A multiset, unless the outer query has `ORDER BY`: then in order, ties as a multiset. **Whenever a case pages** (`ROWNUM`, `TOP`, `OFFSET ... FETCH`), or uses `LISTAGG`, `STRING_AGG` or `ROW_NUMBER()`, it orders by a unique key, or it isn't compared |
+| Numbers | Exact decimals (`NUMBER`, `DECIMAL`) by value (`BigDecimal.compareTo`), never with a tolerance: Oracle's 38-digit `1/3` against H2's scale is a real difference. Scale is its own aspect. Floating point within a few units in the last place, or a relative tolerance with an absolute floor near zero; NaN and infinity exactly |
+| Text | Exactly, trailing spaces included |
+| Dates and times | To the finer precision of the two; a rounding difference (`DATETIME`'s 1/300 second) is a difference. The dates area runs twice: in UTC, and with the JVM and session in a zone with daylight saving (Europe/London), the zone part of the claim |
+| Time zones | `TIMESTAMP WITH TIME ZONE` as an instant and an offset |
+| Values that change each run | `SYSDATE`, `GETDATE`, `NEWID`: by Java class, type and shape; arithmetic on them compared as a difference within one statement (`SYSDATE + 1 - SYSDATE`) |
+| Column labels | Without case for rows; the case itself a metadata aspect |
+| Java classes | `getObject`'s class per column, its own aspect |
+| Errors | Vendor code, full SQL state, and which `java.sql` class the exception is an instance of; the driver's own class name recorded in the ledger. Never the message beyond the vendor's prefix. Syntax errors by SQL state and class only: Oracle's code depends on where parsing stops |
+| Update counts | Exactly, batch counts included; and how many counts a failed batch returns, since drivers differ on carrying on |
+| Not compared | Outcomes that depend on caching or a victim's choice: identity and sequence gaps across restarts, deadlock victims |
 
 ## The claims ledger
 
-For each dialect, `dialect-contracts/approved/<dialect>/claims.txt` holds one line for each aspect in the
-inventory: its id, its state, and the cases that decide it.
+For each dialect and target, `dialect-contracts/approved/<dialect>/<target>/claims.txt`, one line per aspect folder:
+its state, its cases with their text hashes, and their classes.
 
 | State | When |
 |---|---|
-| `proven` | It has at least one case, and every case for it gave the same outcome on both engines at the case's level |
-| `differs` | A case differed, and a person approved the difference with a reason in `differences.txt`; the same reason is published |
-| `unproven` | No case yet, or its cases haven't run against the real database |
-| `out of scope` | One of [what "every aspect" leaves out](#what-every-aspect-leaves-out), named |
+| `agrees` | Every input class listed has a case, and every case agreed at its level |
+| `some agreement` | Every case agreed, but some classes have none: thin, and shown as thin |
+| `differs` | A case differed, and a person approved the difference, with its kind (stand-in too permissive, too strict, a different answer) and reason, in `differences.txt` |
+| `unproven` | No case, or not run against the real database |
+| `out of scope` | One of [what agreement leaves out](#what-agreement-leaves-out) |
 
-The ledger is written by the comparison run and approved, like the existing ledgers, with
-`-PapproveDialectContracts`, after reading what changed; a fix shows as a line moving from `differs` to `proven`. A
-claim depends on H2's version: the ledger names the H2 it was proven on, and a stand-in running a different H2 (an
-application's own, on its class path) reports its claims as unproven.
+**Each ledger has a settings header**, written by the run and checked at the start of the next, which fails if any
+differs from the approved one: the server's banner (`v$version`, `@@VERSION`) and image digest; `COMPATIBILITY_LEVEL`;
+the server's and database's collation; `READ_COMMITTED_SNAPSHOT`; NLS parameters read back from
+`nls_session_parameters`; `@@OPTIONS` after connect; the JVM's locale and zone; the driver and its version; H2's
+version; the version of the comparison rules; and the run's id.
 
-**Published.** [What H2 does in each database's dialect](database-dialects.md) gets a section for each dialect,
-written from its ledger by a task, as `buildDecisionIndexes` writes the decision index: the coverage, then every
-aspect that differs with its reason, then the areas' counts of unproven aspects. `./gradlew check` fails if the page
-and the ledger disagree.
+**Keeping claims honest:**
 
-**Coverage** is reported for each dialect and each area as aspects proven out of aspects in the inventory, never
-one headline percentage. A second measure follows Babelfish Compass's lead: for an application, the aspects its
-recorded statements touch (the functions and keywords its shapes name), and how many of those are proven. That one
-tells a team what their own tests rest on.
+* Images are pinned by digest in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml), so a moved tag can't
+  re-base every claim.
+* `./gradlew check`, which runs without databases, verifies that each `agrees` names cases that exist with the hashes
+  recorded; a changed or missing case turns its aspect back to `unproven` until the next run.
+* A change to the comparison rules invalidates the ledger: it is re-measured, never re-approved by hand.
+* Claims are measured on both pinned H2 versions (2.5.252, and 2.1.214 for Java 8 applications). An application
+  carrying another H2 gets none; whether the loop should run its own H2 in a class loader of its own instead is an
+  open question.
+* A statement touched by a project's rule (the SQL record names each rule and its layer) marks the aspects it touches
+  `unproven here` in the verdict.
+* Sybase's ledger has no `agrees` state at all, so no page can show a Sybase figure beside Oracle's.
+
+Approved with `-PapproveDialectContracts`, like the existing ledgers. **Coverage** is reported per area, with its
+denominator, beside the aspects every statement touches without naming them (bind typing, nulls, collation, time
+zone, update counts), never as one figure. Publishing claims on [what H2 does in each database's dialect](database-dialects.md)
+waits for the licence question and a trial that wants it.
 
 ## The real-database layer
 
-A fourth layer of `dialect-contracts`, after layer 2 (ledgers on H2) and layer 3 (H2's schema against a recorded
-real Postgres's). It runs every input above on H2 in the dialect and on the real database, live, side by side, and
-compares at every level.
+A fourth layer of `dialect-contracts`, after layer 2 (ledgers on H2) and layer 3 (H2's schema against a recorded real
+Postgres's). An engine interface, `RealDatabase`, gives connections; H2 in a dialect and HSQLDB in a mode are engines
+too, so the same comparison measures them, as
+[the engine is chosen by measuring each on the same corpora](decisions/0036-the-engine-that-stands-in-for-a-database-is-chosen-by-measuring-each-on-the-same-corpora-h2-until-another-measures-better.md)
+proposes.
 
-**Engines.** A small interface, `RealDatabase`, gives a connection to a new database and closes it:
-
-| Dialect | Real database | Image or source |
+| Dialect | Targets | Isolation |
 |---|---|---|
-| Postgres | Zonky's embedded Postgres, as `RealPostgres` and the loop's `local-postgres-server` already use | Maven Central; no container |
-| Oracle | Oracle Database Free in a container | `gvenzl/oracle-free`, through Testcontainers' Oracle Free module |
-| SQL Server | SQL Server Developer edition in a container | `mcr.microsoft.com/mssql/server`, through Testcontainers' SQL Server module |
-| Sybase | **None usable.** No image was found but SAP's ABAP trial, whose ASE licence expires and must be renewed from SAP, and which is far too large for CI | A team with its own licensed server may name it by URL (below) |
-| Any | A database the person names, by `-PrealDatabaseUrl` and a credentials file outside the repository | For a company proving its own rules on its own licensed server; its results stay in its build |
+| Oracle | `gvenzl/oracle-xe:21-slim-faststart` as the baseline nearest 19c, and `gvenzl/oracle-free:23-slim-faststart` to see what 23ai changed, through `testcontainers-oracle-xe` and `testcontainers-oracle-free`. Every Oracle Free tag has amd64 and arm64 builds, so maintainers on Apple silicon run it locally. The stand-in reports the version its claims were measured on unless the system's settings name another | A user (schema) per batch, dropped with `DROP USER ... CASCADE`; cases that leave no state inside a rolled-back transaction; DDL cases in a fresh schema. A new pluggable database per case would take minutes |
+| SQL Server | `mcr.microsoft.com/mssql/server:2019-latest` pinned by digest, through `testcontainers-mssqlserver`, its test database's `COMPATIBILITY_LEVEL` set to the claimed version and recorded. x86-64 only: maintainers on Apple silicon use CI | A schema per batch; cases in rolled-back transactions, which SQL Server's DDL allows |
+| Postgres | Zonky's embedded Postgres, as `RealPostgres` already is | A database per case, as today |
+| Sybase | **None used.** Community images exist (`datagrip/sybase`, ASE 15.7 and 16.0, pushed by JetBrains for its own tests; `nguoianphu/docker-sybase`, stating ASE 16.0 Developer Edition). Their right to redistribute SAP's binaries is doubtful and they are unmaintained, so this repo's public CI doesn't pull them | A team with a licensed server names it by URL |
+| Any | `-PrealDatabaseUrl` and a credentials file outside the repository | For a company checking its own rules on its own licensed server; results stay in its build |
 
-**Sybase, plainly:** with no real database, Sybase claims only "lexes", "compiles" and the parts of "runs" H2 alone
-shows; every other aspect stays `unproven`, published as such. Its cases still run on H2, and its rules are checked
-against SAP's documentation examples and against scripts known to run on ASE (Quartz's, Spring Batch's). Running
-them against the SQL Server container would be no proof: the two have diverged. If SAP publishes a usable developer
-image, or a maintainer gains a licensed server, the same layer runs against it by URL.
+**Sybase, plainly:** its cases run on H2 and say only "H2 compiles it after the Sybase rules", a claim about the
+stand-in, not about Sybase. SAP's documentation examples and scripts known to run on ASE (Quartz's, Spring Batch's)
+check its rules. Running them on the SQL Server container may be used to pick which differences to look at first,
+labelled so, never as a claim.
 
-**Testcontainers.** The Java library that starts databases in containers for tests: MIT, on Maven Central
-(`org.testcontainers:testcontainers` and its database modules). Version and Java floor *(to confirm)*: its 1.x line
-runs on Java 8, and its 2.x line is believed to need Java 17 and to rename its modules. `dialect-contracts` is never
-published and builds on the repo's JDK 25 toolchain, so either fits; the catalog pins one.
+**Testcontainers** 2.0.5: class version 52, so Java 8 (read); its modules are now `testcontainers-<name>`, with JUnit
+4 support removed. 2.x is needed anyway: Docker Engine 29 raised its minimum API version to 1.44. ojdbc and mssql-jdbc
+come from Maven Central.
 
 **Licences of what is pulled:**
 
 | Image | Terms | May CI pull it? | May its answers be committed? |
 |---|---|---|---|
-| `gvenzl/oracle-free` | Its build scripts open source *(to confirm which licence)*; the database inside under Oracle's Free Use Terms, which allow internal use for development and testing | Yes, for testing *(to confirm the terms' text, which Oracle's site refused to serve)* | Unclear: older Oracle developer licences forbid disclosing benchmark results without consent |
-| `mcr.microsoft.com/mssql/server` | Microsoft's licence, accepted with `ACCEPT_EULA=Y`; Developer edition for non-production use | Yes, for testing; runs on x86-64 Linux only, as GitHub's Linux runners are | Unclear, for the same reason |
-| Zonky's Postgres binaries | The PostgreSQL licence | Yes | Yes, as today |
+| `gvenzl/oracle-free`, `gvenzl/oracle-xe` | Build scripts Apache 2.0; the database under Oracle's Free Use Terms (Free), or the older XE licence (XE 21 and 18), which forbids disclosing "results of any program benchmark tests without our prior consent" | Yes, for testing; the Free Use Terms' own page refuses automated fetches, so a maintainer reads it | Unclear |
+| `mcr.microsoft.com/mssql/server` | `ACCEPT_EULA=Y`; Developer edition for non-production use; the engine's terms on publishing results not yet read in full | Yes, for testing | Unclear |
+| Zonky's Postgres | The PostgreSQL licence | Yes | Yes |
 
-So the layer **compares live and commits no recorded answers** from Oracle or SQL Server: what is committed is our
-own ledger and differences, each naming a case, a level and what H2 gave, with the real database's answer only as an
-error code (which the vendors publish) or "rows differ"; the full answers stay in the CI run's artifacts, kept a short
-time. Whether publishing "proven against Oracle" is itself disclosing a benchmark is for the maintainers to settle
-before the first publication (an open question below). Postgres keeps its recorded schemas, which its licence allows.
+So the layer **compares live and commits no recorded answers** from Oracle or SQL Server: only our ledger and
+differences, each naming a case, a level and what H2 gave, the real answer only as an error code or "rows differ".
+Full answers stay in the CI run's artifacts, kept a short time.
 
-**Under the agent.** This repo runs its builds under its own agent
-([This repo runs its own builds under its own agent, and fails on any risky call](decisions/0009-this-repo-runs-its-own-builds-under-its-own-agent-and-fails-on-any-risky-call.md)),
-and the container engine's socket is refused unless allowed
-([connections to other programs on the machine are allowed and reported, and container engines' sockets are refused unless allowed](decisions/0027-connections-to-other-programs-on-the-machine-are-allowed-and-reported-and-container-engines-sockets-are-refused-unless-allowed.md)).
-The layer's task allows Docker's socket and the containers' ports on this machine in its own settings only, and
-nothing else; image pulls go through Docker, outside the JVM.
+**Under the agent.** Testcontainers talks to the Docker socket, which
+[container engines' sockets are refused unless allowed](decisions/0027-connections-to-other-programs-on-the-machine-are-allowed-and-reported-and-container-engines-sockets-are-refused-unless-allowed.md)
+covers, then to the containers' ports on this machine, which are allowed and reported. Allowing the socket gives that
+JVM a route to anything, so the comparison runs in a task and JVM of its own,
+`./gradlew :dialect-contracts:compareWithRealDatabases`, never beside airgapped tests. The task sets
+`-Duser.language=en -Duser.country=US -Duser.timezone=UTC`, `TESTCONTAINERS_RYUK_DISABLED=false` and image
+substitution explicitly, so a maintainer's `~/.testcontainers.properties` can't change the run.
 
-**Run time, and where it runs.** Not in `./gradlew check`: a task of its own, `./gradlew :dialect-contracts:compareWithRealDatabases`,
-and a CI job for each database, run on a change to `dialects/` or `dialect-contracts/`, nightly, and before each
-release. Its time *(to confirm by the first runs)*: a container's start (Oracle Free's "faststart" images are believed
-to start in well under a minute; SQL Server in about half a minute), then every case twice; the generator's budget is
-set so each job ends in about ten minutes. Maintainers on Apple silicon can run Oracle locally if the image has an
-arm64 build *(to confirm)*, but not SQL Server, whose containers run only on x86-64; they use CI.
+**In CI.** One job per database on `ubuntu-latest` (4 CPUs, 16 GB; Oracle Free is limited to 2 CPU threads and 2 GB,
+SQL Server needs 2 GB), run on a change to `dialects/`, `dialect-contracts/` or `gradle/libs.versions.toml` (H2's,
+the drivers' and the images' versions), nightly, and before a release. It logs in to Docker Hub, gives Oracle's start
+three minutes and SQL Server's one, retries a start once and never a case, and fails as "no comparison" without
+writing the ledger when a start fails. Each corpus's time is measured in the first increment before any budget is
+promised.
 
-**What it checks beyond statements:**
+**Beyond statements:**
 
-* **Procedure stubs against the real procedures.** Each stub case is a call with arguments and an answer. Where the
-  procedure's source is in a corpus (Oracle's HR schema, WideWorldImporters, the end-to-end examples), the layer
-  creates it in the container, makes the same call, and compares every result, OUT value, update count and return
-  status with the stub's. A stub whose answer differs from its procedure's fails. See
-  [stubbing stored procedures](stored-procedure-stubs-plan.md#proving-a-stub-against-its-procedure).
-* **The transaction model against the real database.** Each transaction script runs on the container; the model's
-  prediction (the state after each step, which steps fail, what each session sees at the end) is compared with what
-  the container did. A wrong prediction is a bug in the model. See
-  [the transaction behaviour plan](transaction-behaviour-plan.md#proving-the-model).
-* **The examples.** Each end-to-end example starts once on the stand-in and once with its connection redirected to
-  the container (the loop's redirect, pointed at the container's port in this one job); their approved behaviours
-  must answer the same on both, as Petclinic's do on H2 and Postgres.
+* **Stubs:** recording a real procedure in the container, turning it into a stub mechanically, replaying it on the
+  stand-in and comparing: [checking the stub engine](stored-procedure-stubs-plan.md#checking-the-stub-engine).
+* **The transaction model:** scripts run on the container and on H2, Hermitage-style:
+  [checking the model](transaction-behaviour-plan.md#checking-the-model).
+* **The examples:** each example's container gets its real vendor script and seed data, named in the example; its
+  behaviours are approved on the real database, then the stand-in compared with them.
 
 ## From a difference to a rule or a known difference
 
-Every difference found, by a curated case, a corpus or the generator, ends in one of three places:
+Every difference ends in one of three places, in the same commit as its case:
 
-1. **A rule and its case.** If a rule can make H2 give the real answer without changing any other statement's meaning,
-   the maintainer (or the add-a-dialect-rule skill, for a project) writes the rule and the shrunk statement becomes
-   its case, with a `-- leaves alone` case beside it. The aspect moves to `proven` when the layer next runs.
-2. **An approved known difference.** If no rule can (Oracle's integer division needs types; `DATETIME`'s rounding),
-   a person writes the reason in `differences.txt`; the aspect becomes `differs` and the reason is published.
-3. **Out of scope,** where it falls under the next section, named as such.
+1. **A rule and its case,** if a rule can make H2 give the real answer without changing any other statement's
+   meaning, with a `!leaves-alone` case beside it.
+2. **An approved known difference** in `differences.txt`, with its kind and reason (Oracle's integer division needs
+   types; `DATETIME`'s rounding).
+3. **Out of scope,** named.
 
-Nothing is fixed silently: the difference, its case and its decision are in the same commit.
+A project accepting a statement H2 can't run uses [the stand-in ladder](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md)'s
+existing mechanism, a line in that folder's `skips.txt` with its reason; no second mechanism is added.
 
-## What "every aspect" leaves out
+## What agreement leaves out
 
 | Left out | Why |
 |---|---|
-| Timing under concurrency: lock waits, timeouts, deadlock victims, serialization failures | They depend on scheduling, and H2's locking is not the vendors'. Two-session scripts prove what is visible after deterministic steps; who waits for whom is not claimed |
-| Performance, query plans, hints' effects, statistics | The stand-in is for starting and testing behaviour, not speed |
-| The code inside stored procedures, functions, triggers and packages | Not run: stubbed. Each stub's answers are proven equal to the real procedure's for its cases, nothing more |
-| Physical storage, tablespaces, partitions | Stripped by rules; nothing to compare |
-| Users, roles, grants, auditing | The stand-in has one user |
-| Session languages and character sets beyond one fixed setting | One is proven (English, UTC, UTF-8); others are aspects added only when a trial needs them |
-| Database links, replication, distributed (XA) recovery | Not stood in for |
-| Error messages' text beyond the vendor's prefix | Codes are compared; wording isn't |
-| Behaviour of the vendors' drivers on the wire | The stand-in answers above the driver |
+| Timing under concurrency: lock waits, timeouts, deadlock victims | Scheduling, and H2's locking isn't the vendors'. Scripts compare what is visible at quiescent points; "would block" is recorded on the real side, never compared |
+| Performance, plans, hints, statistics | The stand-in is for behaviour, not speed |
+| The code inside procedures, functions, triggers and packages | Stubbed: [stubbing stored procedures](stored-procedure-stubs-plan.md) |
+| Physical storage, tablespaces, partitions | Stripped by rules |
+| Roles, grants, auditing | Users exist only as schemas |
+| Settings other than the profiles measured | Each profile (UTC and a daylight-saving zone; case-insensitive then case-sensitive collation) is part of the claim; others are added when a trial needs them |
+| Database links, replication, XA (two-phase commit across systems) and its recovery, application servers | Not stood in for: H2 isn't on a server's loader, and the loop doesn't launch the server |
+| Error messages beyond the vendor's prefix; `catch (SQLServerException e)` and `getSQLServerError()` | Codes and classes compared; the vendor's own class can't be made without its driver |
+| The vendors' drivers on the wire | The stand-in answers above the driver, so a driver's connect-time SQL never reaches it |
 
 ## Recognising a connection
 
-**One reader of database addresses**, in `dialects` (Java 8, no libraries), replacing the agent's `JdbcUrls` and the
-loop's `JdbcAddresses`, so the loop's redirect lines and the agent's matching can never disagree. It gives the
-dialect, every host and port the URL names, and the database or service name, and has a case file for each form
-(`dialects/src/test/resources/urls/<dialect>.urls`: a URL, then what it names). The forms, each *(to confirm against
-the driver's documentation)* by the probe suite's first step:
+**One reader of database addresses**, in `dialects.urls`, replacing the agent's `JdbcUrls` and the loop's
+`JdbcAddresses`. It is **ported from OpenTelemetry's Java instrumentation** (`OracleUrlParser`, `MssqlUrlParser`,
+`JtdsUrlParser`; Apache 2.0, read), with a NOTICE line, split to fit the size limits and without its logging. Its
+test URLs, about 70 for Oracle, SQL Server and jTDS, come with it into `dialects/src/test/resources/urls/`, each with
+the host, port and name it gives. Added: jConnect's form, `jdbc:jtds:sybase:` with port 7100, and the old forms below.
 
-| Driver, class | Forms | Usual port |
+| Driver | Forms | Usual port |
 |---|---|---|
-| Oracle thin, `oracle.jdbc.OracleDriver` (older `oracle.jdbc.driver.OracleDriver`) | `@host:port:SID`; `@//host:port/service`; `@host[:port][/service]`; a TNS descriptor, `@(DESCRIPTION=...(ADDRESS=(PROTOCOL=TCP)(HOST=..)(PORT=..))...)`, every address in it read; `user/password@...`, the password removed as [the redirect decision](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md) requires | 1521 |
-| Oracle `@alias` with `tnsnames.ora` | The host is only in that file: the system's settings name the alias as its address (`tns:<alias>`), and the redirect matches it | |
-| Microsoft, `com.microsoft.sqlserver.jdbc.SQLServerDriver` | `jdbc:sqlserver://host[\instance][:port][;databaseName=db]`, the host also in `serverName`, the database in `databaseName` or `database` | 1433; a named instance with no port is matched by `host\instance` |
-| jTDS, `net.sourceforge.jtds.jdbc.Driver` | `jdbc:jtds:sqlserver://...` is SQL Server; `jdbc:jtds:sybase://...` is Sybase | 1433; 7100 for Sybase |
-| jConnect, `com.sybase.jdbc4.jdbc.SybDriver` (and `jdbc3`, `jdbc2`) | `jdbc:sybase:Tds:host:port[/db]` | 5000, or 4100 |
+| Oracle thin and OCI | `@host:port:SID`; `@//host:port/service`; EZConnect with `?key=value`; a TNS descriptor with several addresses; `@ldap://...`; `user/password@...`, the password removed as [the redirect decision](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md) requires; `@alias` from `tnsnames.ora`, named by the system's settings as `tns:<alias>` | 1521 |
+| Microsoft, `com.microsoft.sqlserver.jdbc.SQLServerDriver` | `jdbc:sqlserver://host[\instance][:port][;databaseName=db]`; `serverName`, `portNumber`, `instanceName` properties | 1433 |
+| Microsoft's SQL Server 2000 and 2005 driver | `jdbc:microsoft:sqlserver://host:1433;DatabaseName=db` | 1433 |
+| DataDirect, WebLogic | `jdbc:datadirect:sqlserver:`, `jdbc:weblogic:sqlserver:`, `jdbc:datadirect:sybase:` | |
+| jTDS | `jdbc:jtds:sqlserver://...`, `jdbc:jtds:sybase://...` | 1433; 7100 |
+| jConnect, `com.sybase.jdbc4.jdbc.SybDriver` (and `jdbc3`, `jdbc2`) | `jdbc:sybase:Tds:host:port[/db]` | 5000 or 4100; too common to mean Sybase alone, so recognised by scheme or named (`"dialect": "sybase"`) |
 
-The loop's `Dialects` learns the schemes, and port 1521 and 1433 as signs; port 5000 is too common to mean Sybase on
-its own, so Sybase is recognised by its schemes or named by the system's settings (`"dialect": "sybase"`), which
-also overrides any guess. `SqlDialects` decides jTDS's dialect from the connection's URL, and knows `com.sybase.`.
+The redirect line (`RedirectLines`, `DialectStandIns.lineFor`) changes in the same step to name the system and an
+address token (`tns:alias`, `host\instance`), since `<host> <port> <dialect>` can't carry them.
 
-**Connections that may pass no `Driver.connect`.** Vendors' `DataSource` and XA data source classes
-(`OracleDataSource`, `SQLServerDataSource`, `SQLServerXADataSource`, jTDS's `JtdsDataSource`, jConnect's
-`SybDataSource`), as old J2EE applications configure them, may build their connection without calling the driver's
-`connect` *(to confirm, for each)*. The probe suite's agent test finds out with each driver from Maven Central; where
-one bypasses it, the hook is added on that class's `getConnection` too, by name, as an application hook. jConnect
-isn't on Maven Central, so its hook is proved with a test driver in a `com.sybase` package of the agent's tests.
+**Connections without a URL.** The only entry today is `JdbcRedirects.connect(driver, url, info)`. Vendors'
+`DataSource` classes configured by setters (`setServerName`, `setPortNumber`) may build no URL, and
+`getXAConnection` and `getPooledConnection` return types the proxy doesn't wrap. The first step's probe finds, for
+ojdbc11, mssql-jdbc and jTDS from Maven Central and a test driver in a `com.sybase` package, through `DriverManager`,
+`DataSource`, `ConnectionPoolDataSource` and `XADataSource`, whether the driver's `connect` is reached and which
+loader loaded it. Where it isn't, `JdbcRedirects` gains a second entry, `connect(host, port, database, loader)`, called
+by a hook that reads the bean's properties. The list of each vendor's XA data source class comes from Spring Boot's
+`DatabaseDriver` (Apache 2.0). XA and application servers are out of scope until a trial needs them.
 
 ## Each dialect
 
-Each is a folder of rules under `dialects/src/main/resources/.../<dialect>/`, as Postgres's is. The first rules come
-from the probe suite and the corpora, and each needs a case; the catalogues in
-[the research](oracle-sql-server-and-sybase-research.md#everyday-sql-each-database-is-sent) are the queue, not a
-promise.
+Each is a folder of rules under `dialects/src/main/resources/.../<dialect>/`. The first rules come from the probes,
+the corpora and a trial; the research's catalogues are the queue, not a promise.
 
 | | Oracle (`oracle`) | SQL Server (`sqlserver`) | Sybase (`sybase`) |
 |---|---|---|---|
-| H2's mode and settings | `MODE=Oracle;DEFAULT_NULL_ORDERING=HIGH`; names upper-cased, H2's default | `MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE`; schema `dbo` made and the default | As SQL Server's |
-| Named settings a project may change | none at first | `ignore_case` (on by default, as most installations' collation; it sets `IGNORECASE=TRUE`) | `ignore_case` (off by default); `ddl_in_tran`; `chained`; `ansinull` |
-| Product name, version, driver name | `Oracle`, `Oracle Database 19c` 19.0; `Oracle JDBC driver` | `Microsoft SQL Server`, 15.0 (2019); `Microsoft JDBC Driver for SQL Server`, or jTDS's name when jTDS made the call | `Adaptive Server Enterprise`, 16.0; jConnect's or jTDS's name, as the application's driver |
-| Pack, first entries | Views `user_tables`, `all_tab_columns`, `user_sequences`, `user_constraints`, `v$version` over `INFORMATION_SCHEMA`; functions `TO_NUMBER`, `MONTHS_BETWEEN`, `NEXT_DAY`; domain `LONG` | Schema `dbo`; functions `DATEPART`, `DATENAME`, `EOMONTH`, `SYSDATETIME`, `GETUTCDATE`, `IIF`, `STUFF`, `REPLICATE`, `OBJECT_ID`, `DB_NAME`; views `sys.tables`, `sys.columns` | Domains `unichar`, `univarchar`, `unitext`, `sysname`, `bigdatetime`; functions `char_length`, `str_replace`, `datalength`; views `sysobjects`, `syscolumns`; `current_bigdatetime` |
-| Rewrites, first entries | Strip `TABLESPACE`, `STORAGE (...)`, `PCTFREE`, `LOGGING`, `NOCOMPRESS`, `ENABLE`, `NOVALIDATE`, `USING INDEX TABLESPACE`; `CASCADE CONSTRAINTS` to `CASCADE`; `ORDER`/`NOORDER` off sequences; `SET CURRENT_SCHEMA` to `SET SCHEMA`; `ROWID` to `_ROWID_`; `CONNECT BY LEVEL <= n` alone to `SYSTEM_RANGE` | Strip `ON [PRIMARY]`, `CLUSTERED`, `NONCLUSTERED`, `WITH (PAD_INDEX ...)`, `TEXTIMAGE_ON`, bare `(NOLOCK)`, `OPTION (...)`; `(MAX)` sizes; `@@IDENTITY` to `SCOPE_IDENTITY()`; `DATEPART(yy, d)` to `EXTRACT`; the `OBJECT_ID` and `sys.tables` guards to `IF [NOT] EXISTS`; `#t` to a local temporary table; the `FOR XML PATH('')` string aggregation to `LISTAGG` | SQL Server's, plus `numeric(p,0) identity`; `@@identity`; `= NULL` to `IS NULL` where `ansinull` is off; strip `holdlock`, `noholdlock`, `readpast`, `lock datarows`; the `sysobjects` guard |
-| Skips, first entries | `ALTER SESSION SET NLS_...`, `PURGE RECYCLEBIN`, `ANALYZE`, `GRANT`; PL/SQL triggers, with the sequence default rewritten onto the column | `SET NOCOUNT`, `SET ANSI_...`, `SET XACT_ABORT` (the transaction model reads it first), `SET IDENTITY_INSERT`, `GRANT` | The settings drivers send at connect: `set textsize`, `set quoted_identifier`, `set clientname`, `use <db>`; `set chained` read by the transaction model first |
-| Lexer | `'...'` doubled quotes; `q'[...]'` with any delimiter; `N'...'`; `"names"`; `--`, `/* */`, hints as comments; sized types `varchar2`, `nvarchar2`, `number`, `raw`, `char`, `timestamp`; a PL/SQL block kept whole; `/` alone on a line between script statements | `[names]` with `]]` inside; `N'...'`; `0x` literals; `@variables`; `#temp` names; nested `/* */` *(to confirm)*; `GO` alone on a line between batches | As SQL Server's; `"..."` a string when `quoted_identifier` is off |
-| Needs a parser | `(+)` joins; `CONNECT BY` beyond the row generator; `INSERT ALL` | `APPLY`; `SELECT ... INTO`; `OUTPUT` beyond `INSERTED.id` | `*=` and `=*`; `SELECT ... INTO` |
-| Statements the stand-in itself answers | Procedure calls and anonymous blocks with a stub | `EXEC` and `{call}` with a stub; `BEGIN TRAN`, `COMMIT TRAN`, `ROLLBACK TRAN`, `SAVE TRAN`, `@@TRANCOUNT` | The same, and `SET ROWCOUNT n`, remembered for the session and applied to the next queries |
+| H2's mode | `MODE=Oracle;DEFAULT_NULL_ORDERING=HIGH` | `MODE=MSSQLServer;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE` | As SQL Server's |
+| Named settings | `version` | `version`; `ignore_case` (on, as most installations; `IGNORECASE=TRUE` changes only `VARCHAR` columns made after it) | `version`; `ignore_case` (off); `ddl_in_tran`; `chained`; `ansinull`; `string_rtruncation` |
+| Reported product and version | `Oracle`, a banner of the real shape, from `version` | `Microsoft SQL Server`, `15.00.xxxx` from `version`; driver name as the application's driver gives it (`Microsoft JDBC Driver 12.4 for SQL Server`) | `Adaptive Server Enterprise`, from `version`; jTDS's service pack in the minor version, as Hibernate unpacks it |
+| Schemas | The connecting user's own schema, made on first connect and set per session; `SET CURRENT_SCHEMA` to `SET SCHEMA` | `dbo`, made and the default; `db.schema.t` to an H2 schema `db_schema`; `USE db` to `SET SCHEMA`, never skipped | As SQL Server's |
+| Start-up queries the pack answers | `database_properties` (`MAX_STRING_SIZE`), `SYS_CONTEXT('USERENV', ...)`, `v$version` | `sys.databases(name, compatibility_level)` and `DB_NAME()`: Hibernate 6.6 and later rethrow this query's failure, so start-up fails without it; its answer, built from `version`, *is* Hibernate's dialect version | `@@options`, `@@maxpagesize` |
+| Pack, first entries | `user_tables`, `all_tab_columns`, `user_sequences`, `user_constraints`; `TO_NUMBER`, `MONTHS_BETWEEN`, `NEXT_DAY`, ported from HSQLDB's implementations (BSD-style) with attribution | `DATEPART`, `DATENAME`, `EOMONTH`, `SYSDATETIME`, `GETUTCDATE`, `IIF`, `STUFF`, `REPLICATE`, `OBJECT_ID`; `sys.tables`, `sys.columns` | Domains `unichar`, `univarchar`, `unitext`, `sysname`, `bigdatetime`; `char_length`, `str_replace`, `datalength`; `sysobjects`, `syscolumns` |
+| Rewrites, first entries | Strip storage clauses; `CASCADE CONSTRAINTS` to `CASCADE`; `NOORDER`, `NOKEEP`, `NOSCALE`, `GLOBAL`, `SESSION` off sequences; `NUMBER(*,0)` to `NUMBER(38,0)`; column type `LONG` to `CLOB` (H2 reads `LONG` as `BIGINT`), `LONG RAW` left alone; global temporary tables to `LOCAL TEMPORARY ... TRANSACTIONAL`, made per session (H2's temporary tables are shared by default); `ROWID` to `_ROWID_`; `CONNECT BY LEVEL <= n` alone to `SYSTEM_RANGE` | Strip `ON [PRIMARY]`, `CLUSTERED`, `WITH (PAD_INDEX ...)`, bare `(NOLOCK)`, `OPTION (...)`; `@@IDENTITY` to `SCOPE_IDENTITY()`; the `OBJECT_ID` guards to `IF [NOT] EXISTS`; `#t` to `LOCAL TEMPORARY ... TRANSACTIONAL`; `OUTPUT INSERTED.x` to `SELECT x FROM FINAL TABLE (INSERT ...)`; `FOR XML PATH('')` aggregation to `LISTAGG` | SQL Server's, plus `numeric(p,0) identity`; `= NULL` to `IS NULL` where `ansinull` is off; strip `holdlock`, `noholdlock`, `readpast`, `lock datarows` |
+| Skips, first entries | `ALTER SESSION SET NLS_...`, `PURGE RECYCLEBIN`, `ANALYZE`, `GRANT`; PL/SQL triggers, the sequence default put on the column | `SET NOCOUNT`, `SET ANSI_...`, `GRANT`, each anchored at the start of one statement of a split batch, never found anywhere in a batch | `set textsize`, `set quoted_identifier`, `set clientname`, when the application or its pool sends them (a driver's own connect-time SQL never reaches the stand-in) |
+| Taken before H2 | Procedure calls and anonymous blocks with a stub | `BEGIN [TRAN]`, `COMMIT [TRAN] [name]`, `ROLLBACK [TRAN] [name]`, `SAVE TRAN`, `@@TRANCOUNT` (H2 parses `BEGIN`, and reads `COMMIT TRANSACTION x` as its own two-phase commit); `SET IDENTITY_INSERT`, remembered per table (explicit ids refused with 544 when off; on `OFF`, the identity restarted past the largest); `SET XACT_ABORT`; `EXEC` and `{call}` with a stub | The same; `set chained` (226 inside a transaction); `SET ROWCOUNT n`, applied to later queries |
+| Batches | | One `execute` may carry `SET NOCOUNT ON; INSERT ...; SELECT SCOPE_IDENTITY()`: split on the lexer's tokens and answered as one stream of results and counts. `IF`, `DECLARE` and `@var` batches refused by name, with a verdict line, until a trial shows a shape worth a rule | As SQL Server's |
+| Lexer | `'...'`; `q'[...]'` with any delimiter; `N'...'`; `"names"`; block comments **not** nested; a PL/SQL block kept whole; `/` alone on a line. Flyway's `OracleParser` (Apache 2.0) the reference, its cases copied with attribution | `[names]` with `]]`; `N'...'`; `0x`; `@variables`; `#temp`; nested block comments; `GO` alone on a line, matched as Flyway's `SQLServerParser` does | As SQL Server's; `"..."` a string when `quoted_identifier` is off |
+| Known gaps until a parse rule | `(+)`; `CONNECT BY` beyond the row generator; `INSERT ALL`; `MERGE`'s `DELETE WHERE` | `APPLY` (H2 has no `LATERAL`, so only a one-column, one-row shape could become a subquery); `SELECT ... INTO`; `MERGE ... BY SOURCE`; `CONVERT` with a style (pack function); `SUBSTRING` with a start below 1, which H2 counts from the end in every mode; `LEN` of a `VARCHAR` with trailing spaces | `*=` and `=*` (gone from SQL Server, so never compared); `SELECT ... INTO` |
 
-Pack functions are Java methods in a class shipped in `dialects` (`OracleFunctions`, `TransactSqlFunctions`), named
-by `CREATE ALIAS ... FOR 'class.method'`, never Java source in the pack: see [security](#security). Postgres's
-`SETVAL`, defined from source today, moves to `PostgresFunctions` in the same step.
+`NoOps`' aggregate list and constraint naming become per-dialect data: `names_constraints=false` for Oracle and SQL
+Server, whose generated names can't be predicted.
 
-**Which parser.** Most rules stay regular expressions over text, outside strings, as they are. The forms above need
-the statement's structure. Considered:
+**Parse rules** wait for a trial that needs one. Then: JSqlParser in the parsing jar above, 4.9 the last on Java 8 so
+the jar works for Java 8 applications too; `(+)` first, after SQLGlot's `eliminate_join_marks` (MIT) and
+JSQLTranspiler's visitor structure (Apache 2.0). No open converter for `CONNECT BY`, `*=` or `SET ROWCOUNT` was found.
 
-| Option | Licence, Java | Choice |
-|---|---|---|
-| JSqlParser | Apache 2.0 or LGPL 2.1; 5.x on Java 11, 4.9 believed the last on Java 8 *(to confirm)*; claims Oracle, SQL Server and Sybase | **Use**, under Apache 2.0, for the parse rules only |
-| jOOQ's parser | Oracle and SQL Server only in paid editions, Sybase only in Enterprise; per-developer licences | No: every adopter's developers would need a licence |
-| Calcite's Babel parser | Apache 2.0, Java 8 | A validator, not a translator; heavier |
-| ShardingSphere's Oracle parser | Apache 2.0 | Oracle only |
-| Our own on the lexer's tokens | | Only for `*=` and `=*`, turned into the `(+)` form JSqlParser reads, if JSqlParser doesn't read them *(to confirm)* |
+## Translating errors
 
-A **parse rule** is a rewrite that names a transform instead of a replacement (`[parse] \(\+\) => outer-joins`): its
-pattern decides cheaply which statements to parse, so JSqlParser parses only those. The transforms are ours, in
-`dialects`; the algorithm and test cases for `(+)` are borrowed from SQLGlot's (MIT) handling of Oracle's join marks
-*(to confirm its name and location)*. JSqlParser runs in the application's JVM, where statements are rewritten, loaded
-from its class path as jOOQ's translation already is
-([`Translating`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Translating.java)), and put
-there by the loop, fetched and checked as H2 is. Its Java floor is the same as H2 2.x's, Java 11; an application JVM
-on Java 8 gets no parse rules, and its verdict names each statement that needed one.
+Spring, Hibernate and old code choose by vendor code, SQL state and exception class, and all three come from the
+**driver**: ojdbc throws `java.sql` subclasses (`SQLIntegrityConstraintViolationException` for ORA-00001, to confirm
+per code); mssql-jdbc throws only `SQLServerException`, a final direct subclass of `SQLException`, with SQL states
+from its own `generateStateCode` (8152 `22001`; 515, 547, 2601, 2627 `23000`; 208 `S0002`; 1205 `40001`; any other
+`S` and the server's state, such as `S0001`); jTDS and jConnect throw plain `SQLException` with states of their own.
+A stand-in keeping H2's subclass and a `42xxx` state would make Spring raise `BadSqlGrammarException` where SQL Server
+gives `UncategorizedSQLException`, and fire a `catch (SQLIntegrityConstraintViolationException e)` that never fires in
+production.
 
-## Translating errors: a new rule kind
-
-Spring's `SQLErrorCodeSQLExceptionTranslator` chooses its exceptions by the vendor code of the database named in the
-metadata; Hibernate's dialects convert exceptions by vendor code; and old code tests `getErrorCode() == 1` itself.
-Once the stand-in says it is Oracle, H2's own codes match nothing. So each dialect gets `errors.txt`, one line a
-translation:
+So each line of `errors.txt` gives the vendor code, and, per driver, the SQL state and the `java.sql` class:
 
 ```
-# H2's code [when <regular expression on H2's message>] => <vendor code> <SQL state> [<message prefix>]
-23505 => 1 23000 ORA-00001:
-23506 => 2291 23000 ORA-02291:
-23503 => 2292 23000 ORA-02292:
+# H2's code [when <pattern on H2's message>] => <vendor code> [<message prefix>]
+#   <driver> <SQL state> <java.sql class>
+23505 => 1 ORA-00001:
+  ojdbc 23000 SQLIntegrityConstraintViolationException
 ```
 
-The stand-in connection translates whatever H2 throws, once its rules after errors have had their turn: a new
-exception of the same JDBC subclass (`SQLIntegrityConstraintViolationException` and the rest, from `java.sql`), with
-the vendor's code, SQL state and message prefix before H2's message, H2's exception as its cause, and a
-`BatchUpdateException`'s update counts kept. An H2 code with no line is left as it is and counted in the report, so
-gaps are visible.
+**Where it runs:** only at the outermost edge, after `ListenedCall`, with H2's exception as the cause. `[on <code>]`
+rules, the SQL record and `StatementCheck` all key on H2's codes, so they read H2's code from the cause; the record
+keeps both (`h2_code`, `vendor_code`), and its schema gains the field in the same step. The exception is made
+reflectively through the application's loader. The driver is the one `SqlDialects` already knows. A
+`BatchUpdateException`'s counts are kept. An H2 code with no line is left as it is and counted in the report.
 
-A first table, every cell *(to confirm)*: the layer's error aspects prove each line against the real database, and
-the line is shipped only then.
+**Sources, and the first table.** SQL Server's codes and severities come from Babelfish's `error_mapping.txt`
+(Apache 2.0): about 170 lines from a Postgres SQL state (the same standard states H2 uses) and a message pattern to a
+Transact-SQL number and severity, so it maps onto H2 almost line for line, and is the starting point for Sybase's
+shared numbers. mssql-jdbc's state table is copied with attribution (MIT). Oracle's and Sybase's codes come from
+Spring's `sql-error-codes.xml`. In `dialect-contracts`, Spring's `SQLErrorCodeSQLExceptionTranslator` and Hibernate's
+dialects serve as test oracles: the stand-in's exception and the container's must translate to the same class. Each
+line is shipped only once it agrees on the container.
 
 | H2 | Meaning | Oracle | SQL Server | Sybase |
 |---|---|---|---|---|
-| 23505 | Duplicate key | 1 | 2627 (2601 for a unique index) | 2601 |
-| 23502 | Null into a not-null column | 1400 | 515 | 233 |
+| 23505 | Duplicate key | 1 | 2627, or 2601 for a unique index (from the violated object's kind) | 2601 |
+| 23502 | Null into a not-null column | 1400 on insert, 1407 on update | 515 | 233 |
 | 23506 | Parent row missing | 2291 | 547 | 546 |
 | 23503 | Child rows exist | 2292 | 547 | 547 |
-| 22001 | Value too long | 12899 | 8152 | *(to find)* |
+| 23513 | Check constraint | 2290 | 547 | 548 |
+| 22001 | Value too long | 12899 | 8152, or 2628 at compatibility level 150 and later with verbose truncation (to confirm on the container; mssql-jdbc then gives an `S000x` state) | None: silent truncation by default |
+| 22003 | Numeric overflow | 1438 | 8115 | to find |
+| 22018 | Conversion | 1722 (number); 1858, 1861 (date) | 245, 8114, 241 | 249, 257 |
 | 22012 | Division by zero | 1476 | 8134 | 3607 |
+| 42101 | Table already exists | 955 | 2714 | 2714 |
 | 42102 | Table not found | 942 | 208 | 208 |
 | 42122 | Column not found | 904 | 207 | 207 |
-| 42001 | Syntax error | 900 and others | 102 | 102 |
+| 42000, 42001 | Syntax error | 900 and others, by where parsing stops | 102 | 102 |
 | 40001 | Deadlock | 60 | 1205 | 1205 |
-| 50200 | Lock timeout | 30006 | 1222 | 12205 |
+| 50200 | Lock timeout | 54 for `NOWAIT` (Oracle has no timeout for plain DML) | 1222 | 12205 |
+| 90131 | Concurrent update under serializable | 8177 | | |
+
+The severity column also feeds [the transaction model's error classes](transaction-behaviour-plan.md#error-classes).
 
 ## Corpora and end-to-end subjects
 
-**Layer 2 and the real-database layer** replay, through the flipper, every corpus below; the readers learn the
-separators (`ScriptCorpus` gains `GO`, `go` and `/` alone on a line, and keeps a PL/SQL block whole):
+Layer 2 and the real-database layer replay each corpus through the flipper. Scripts are split by Liquibase 4.x's
+`StringUtil.processMultiLineSQL` (already a dependency of `dialect-contracts`, respecting quotes and comments, with an
+end delimiter such as `\nGO` or `\n/`). Liquibase is **pinned below 5.0** in the version catalog with a note: 5.x is
+under the Functional Source License (5.0.4's POM, read), which isn't open source. Flyway 9.22.3's parsers (Apache
+2.0, Java 8) are the fallback where PL/SQL blocks defeat it.
 
 | Corpus | Coordinates or source, licence | Oracle | SQL Server | Sybase |
 |---|---|---|---|---|
 | Spring Batch | `org.springframework.batch:spring-batch-core` (pinned), Apache 2.0 | Yes | Yes | Yes |
 | Quartz | `org.quartz-scheduler:quartz` (pinned), Apache 2.0 | Yes | Yes, `GO` | Yes, `go` |
 | Spring Integration JDBC | `org.springframework.integration:spring-integration-jdbc:6.4.0`, Apache 2.0 | Yes | Yes | Yes |
-| Spring Session JDBC | `org.springframework.session:spring-session-jdbc:3.4.0`, Apache 2.0 | Yes, its drop script a PL/SQL block | Yes | Yes |
+| Spring Session JDBC | `org.springframework.session:spring-session-jdbc:3.4.0`, Apache 2.0 | Yes, a PL/SQL drop block | Yes | Yes |
 | Spring Security ACL | `org.springframework.security:spring-security-acl:6.4.0`, Apache 2.0 | Yes, four triggers | Yes | |
-| Keycloak's changelogs | `org.keycloak:keycloak-model-jpa:26.0.0`, Apache 2.0, through Liquibase | Yes | Yes | Yes |
-| Camunda 7, Flowable, Activiti | `org.camunda.bpm:camunda-engine:7.22.0`, `org.flowable:flowable-engine:7.1.0`, `org.activiti:activiti-engine:5.22.0`, Apache 2.0 | Large | Large | |
-| Openfire's scripts | GitHub, Apache 2.0, copied with licence and notice as Fineract's are | Yes | Yes | Yes |
-| Oracle's HR schema | GitHub, MIT, copied | Tables, sequences, two procedures, two triggers | | |
-| WideWorldImporters | GitHub, MIT, copied | | 122 procedures | |
-| utPLSQL's tests, tSQLt's tests | GitHub, Apache 2.0, copied | Packages (lexer and stub-drafting input) | Procedures | |
-| Babelfish's JDBC tests, IvorySQL's Oracle tests | GitHub, Apache 2.0, chosen cases copied with their sources | | Statement, procedure and transaction cases | Statement and PL/SQL cases |
+| Keycloak's changelogs | `org.keycloak:keycloak-model-jpa:26.0.0`, Apache 2.0 | Yes | Yes | Yes |
+| Camunda 7, Flowable, Activiti | Apache 2.0 | Large | Large | |
+| Openfire's scripts | GitHub, Apache 2.0, copied with licence and notice | Yes | Yes | Yes |
+| Oracle's HR schema | GitHub, MIT | Tables, sequences, two procedures, two triggers | | |
+| WideWorldImporters | GitHub, MIT | | 122 procedures | |
+| utPLSQL's and tSQLt's tests | GitHub, Apache 2.0 | Packages | Procedures | |
+| Babelfish's JDBC tests, IvorySQL's Oracle tests | GitHub, Apache 2.0, chosen cases with sources | | Statements, procedures, transactions | Statements |
 
 iDempiere's PL/SQL is GPL: for a trial, never copied in. Sybase has no procedure corpus; `pubs` stands nearest.
 
-**End-to-end examples,** each started on the stand-in by the loop with approved behaviours, and in the real-database
-job on the container:
-
-| Example | Licence | Proves |
+| Example | Licence | Shows |
 |---|---|---|
-| Openfire, on each of its three scripts | Apache 2.0 | One plain-JDBC application on all three dialects, through jTDS, mssql-jdbc and ojdbc. Whether its Sybase support still works *(to confirm)* |
-| Oracle's HRWebApp with the HR schema | Apache 2.0, MIT | An anonymous block calling a package function that returns a `REF CURSOR`, answered by a stub |
-| Guacamole's JDBC authentication on SQL Server | Apache 2.0 | MyBatis on SQL Server, a real administration screen |
-| A small Spring 3 or 4 application of our own over WideWorldImporters' `WebApi` procedures through `SimpleJdbcCall` | Ours | Transact-SQL procedures with metadata, several results and return status: no open application does this |
+| Openfire, on each of its three scripts | Apache 2.0 | Plain JDBC on all three, through jTDS, mssql-jdbc and ojdbc; whether its Sybase support still works is to confirm |
+| Oracle's HRWebApp with the HR schema | Apache 2.0, MIT | An anonymous block calling a package function that returns a `REF CURSOR` |
+| Guacamole's JDBC authentication | Apache 2.0 | MyBatis on SQL Server |
+| A small Spring application of our own over WideWorldImporters' `WebApi` procedures | Ours | `SimpleJdbcCall` with metadata, several results and return status |
 
 ## Ground truth without the real database
 
-For what the container can't reach (Sybase, and cases before the layer exists), second-hand truth is used and
-labelled so: vendor documentation examples that state their answer; Babelfish's and IvorySQL's expected outputs, which
-record those engines' answers approved by people, not Oracle's or SQL Server's; SQLGlot's fixtures, which say only that
-a statement parses and what it means. A case from one of them names its source and counts towards "lexes",
-"compiles" and "runs", never towards `proven`. Agreement among emulators (H2, HSQLDB in its modes, IvorySQL,
-Babelfish) is weaker still, and used only to choose which differences a person looks at first.
+For Sybase, and before the layer exists, second-hand truth is labelled so and counts only towards the stand-in's own
+checks: vendor examples that state their answer; Babelfish's and IvorySQL's expected outputs (those engines' answers,
+approved by people); SQLGlot's fixtures; orafce's expected files ("verified on Oracle 10g", by its own account).
+SQLite's sqllogictest carries `skipif` and `onlyif` per engine and is said to have been checked on SQL Server; if its
+cross-engine checking and public-domain status are confirmed, its SQL Server files become committed ground truth for
+the operators and expressions areas with no vendor-licence question (Java runner `net.hydromatic:sql-logic-test`,
+MIT). Agreement among emulators (H2, HSQLDB, IvorySQL, Babelfish) only orders what a person looks at first.
 
 ## What is reused, and what is built
 
-| Component | Considered | Licence, Java, Maven Central | Choice |
-|---|---|---|---|
-| The engine | H2's modes; HSQLDB's; IvorySQL; Babelfish; the vendors' free editions | H2 MPL 2.0 or EPL 1.0; HSQLDB BSD-style; the others native | **Reuse H2.** HSQLDB measured later, as [choosing the engine by measuring](decisions/0036-the-engine-that-stands-in-for-a-database-is-chosen-by-measuring-each-on-the-same-corpora-h2-until-another-measures-better.md) proposes |
-| Statement rewriting | jOOQ's parsing connection; JSqlParser; Calcite; SQLGlot | jOOQ paid for these databases; JSqlParser Apache 2.0, Java 11; SQLGlot Python | **Build** regular-expression rules (exist); **reuse** JSqlParser for parse rules; **borrow** SQLGlot's join-mark algorithm and cases |
-| Missing functions | orafce; AWS SCT's extension packs; oujesky/h2-compatibility | orafce C for Postgres; SCT proprietary; the last MIT, for MySQL | **Build** compiled Java functions; **borrow** the lists of what to emulate |
-| Error translation | Spring's `sql-error-codes.xml`; Babelfish's error mapping | Apache 2.0 | **Borrow the data**: the vendor codes come from Spring's file; **build** the translator (a few lines) |
-| Procedure answers | Mockrunner-JDBC; jOOQ's `MockDataProvider`; Acolyte; Parasoft | Mockrunner believed Apache 2.0, Java 8; jOOQ Java 21; Acolyte LGPL; Parasoft commercial | **Borrow shapes**, build in the stand-in connection, which already sees every call: [stubbing stored procedures](stored-procedure-stubs-plan.md) |
-| Transaction model | Hermitage; Elle; IsoVista; TxCheck; Babelfish; pgjdbc's `autosave` | Various | **Borrow** Hermitage's per-database expectations and `autosave`'s savepoint idea; **build** the small model: [the transaction behaviour plan](transaction-behaviour-plan.md) |
-| Real databases in CI | Testcontainers; hand-written Docker calls | MIT, Maven Central | **Reuse Testcontainers** |
-| Differential generation | SQLancer; Random Query Generator; SQLsmith; jqwik | MIT Java not on Central; GPL; GPL; EPL 2.0 Java | **Build** a small grammar-driven generator; **reuse** jqwik for shrinking; **borrow** SQLancer's design and partitioning oracle |
-| Case formats | Babelfish's `.txt`; sqllogictest; Semgrep; OpenRewrite | | **Borrow** the command-file shape, "leaves alone" and "known gap" |
-| Address reading | The drivers' own parsers | ojdbc's Free Use Terms forbid reverse engineering; jTDS LGPL | **Build**: a few patterns, with a case per form |
+| Component | Choice | Licence, Java, where |
+|---|---|---|
+| The engine | **Reuse H2**; HSQLDB measured as an engine in the same layer | MPL 2.0 or EPL 1.0; BSD-style |
+| Case format, runner, live comparison | **Reuse Quidem** in `dialect-contracts`; build the custom commands and the value rules (extending `Values`) | Apache 2.0, Java 8, `net.hydromatic:quidem:0.12` |
+| Probes | **Copy** H2's `compatibility.sql` and mode scripts as the start; write as JUnit tests | MPL 2.0 or EPL 1.0, headers kept |
+| Address reading | **Port** OpenTelemetry's three URL parsers and their test URLs; Spring Boot's `DatabaseDriver` for XA class names | Apache 2.0, Java 8 |
+| Script splitting | **Reuse** Liquibase 4.x's splitter (pinned below 5.0); Flyway 9.22.3 as fallback | Apache 2.0, Java 8 |
+| Lexers | **Build**; **borrow** Flyway's `OracleParser` and `SQLServerParser` rules and cases | Apache 2.0 |
+| Error translation | **Copy data**: Babelfish's `error_mapping.txt` (SQL Server, Sybase's start), mssql-jdbc's state table, Spring's `sql-error-codes.xml` (Oracle, Sybase); **reuse** Spring's and Hibernate's translators as test oracles; **build** the translator | Apache 2.0, MIT |
+| Aspect names for SQL Server and Sybase | **Copy** Babelfish Compass's `BabelfishFeatures.cfg` section names | Apache 2.0 |
+| Missing functions | **Copy** HSQLDB's `MONTHS_BETWEEN`, `NEXT_DAY`, `TO_NUMBER` with attribution; **build** the simple Transact-SQL ones; orafce's expected files as cases | BSD-style |
+| Parse rules, when a trial needs one | **Reuse** JSqlParser 4.9 in an isolated jar; **borrow** SQLGlot's `eliminate_join_marks` and JSQLTranspiler's structure | Apache 2.0; MIT |
+| Procedure answers | **Copy** Mockrunner's result-stream handling, file by file after checking each header; **borrow** jOOQ's `MockFileDatabase` format: [stubbing stored procedures](stored-procedure-stubs-plan.md) | Mockrunner License (Apache 1.1-style), Java 8 |
+| Recording answers | **Reuse** the JDK's `CachedRowSet` | The JDK |
+| Transaction model | **Build**; **copy** Hermitage's cases with attribution; Babelfish's severities as error classes | CC BY 4.0; Apache 2.0 |
+| Real databases in CI | **Reuse Testcontainers 2.0.5**: `testcontainers-oracle-free`, `testcontainers-oracle-xe`, `testcontainers-mssqlserver` | MIT, Java 8 |
+| The claims ledger | **Build**, extending `Ledger` | |
+| Differential generation, when a trial needs it | **Copy** SQLancer's H2 provider (MIT, on Maven Central as `com.sqlancer:sqlancer:2.0.0`); jqwik or a small delta-debugging shrinker | MIT; EPL 2.0, Java 8 |
 
 ## Extending the conformance layer
 
-When a user's application sends something the shipped rules miss, the user extends the layer in their own project
-first, and the extension can flow back. Four extension points, cheapest first; a user reaches for the next only when
-the one before can't do it:
-
-| Extension point | What it is | Proved by a case of the kind |
-|---|---|---|
-| **Data rules** | Rewrites, parse rules naming a shipped transform, skips, pack views and domains, error translations, procedure stubs, transaction settings, lexer entries | Rewrite: before, after and a `-- leaves alone` case. Skip: the statement and why it changes nothing. Error: H2's error and the expected code, class and SQL state through JDBC. Stub: a call and its answers. Transaction setting: a script and its outcome. Lexer: a `.lex` case |
-| **Java function libraries** | Functions named in a pack by `CREATE ALIAS ... FOR 'class.method'`, from a jar the project or company reviewed, on the loop's class path; the package prefixes allowed are listed in the dialect's settings | Calls and their answers, ideally proved on the real database |
-| **A declining callback** | A Java interface, `StatementRule`, given a statement and its tokens, which returns a rewritten statement or `null` for "not mine", as jOOQ's `ParseListener` does; found through `ServiceLoader` in a reviewed jar | As a rewrite |
-| **Named escape hatches** | `accept <name>` (a statement H2 can't run, accepted by a person for one system, as [H2 stands in for a database only if every statement compiles](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md) allows) and `ignore <difference>` (a known difference the project agrees to live with), each with a reason, as Babelfish's escape hatches are strict or ignore by name | A `-- known gap` case |
-
-**Layers.** Shipped (in `dialects`, versioned with the agent), then a company's pack (a versioned artifact holding
-`airgap-dialects/<dialect>/`, fetched by coordinates like any dependency), then the project's
-(`testing/airgap-dialects/<dialect>/`). Each rule has a stable id (`# id: oracle/strip-tablespace` above it); a later
-layer may replace or turn off a rule by its id, and only by its id. The SQL record and the verdict name, for each
-statement, every rule applied, its id and its layer, so no override is silent. A project rule whose id matches a newer
-shipped rule is reported at upgrade: "now shipped; remove yours?".
-
-**Sharing back.** The add-a-dialect-rule skill writes a rule in the shipped layout, with its case and the H2 error that
-prompted it, ready to open as an issue or pull request: data, so cheap to review. A company with a licensed Oracle,
-SQL Server or Sybase can run the real-database layer against it by URL and attach which claims its run proved.
-
-**Each pack says what it was proven on:** the agent's and H2's versions, so an H2 upgrade re-runs every layer's cases.
+For now, two layers: shipped (in `dialects`) and the project's (`testing/airgap-dialects/<dialect>/`), both data,
+each rule with its case. The add-a-dialect-rule skill writes a project rule in the shipped layout, ready to share
+back. Company packs fetched by coordinates, stable rule ids with override by id, Java function libraries from a
+project, and a declining callback found through `ServiceLoader` wait for a trial that needs one; so rule ids aren't
+imposed on every rule now.
 
 ## Security
 
-The flip runs inside the application's JVM, under the agent. H2 can run Java (`CREATE ALIAS`), read files and URLs
-(`RUNSCRIPT FROM`, `LINK`), and before 2.1.210 ran a script named in its URL
-([CVE-2022-23221](https://nvd.nist.gov/vuln/detail/CVE-2022-23221)). Guards, in the order they're built:
+The flip runs inside the application's JVM. H2 can run Java (`CREATE ALIAS`), read files and URLs (`RUNSCRIPT FROM`,
+`LINK`), and before 2.1.210 ran a script named in its URL ([CVE-2022-23221](https://nvd.nist.gov/vuln/detail/CVE-2022-23221)).
 
-* **No Java source in packs.** `CREATE ALIAS ... AS` is refused when a pack is read, shipped or project's; only
-  `FOR 'class.method'` naming an allowed package. The shipped Postgres pack's `SETVAL` moves to a compiled class, and
-  the add-a-dialect-rule skill stops suggesting source.
-* **The application is not H2's administrator.** `H2StandIns` today connects with the application's user and
-  password, so the application creates the database and is its administrator. It will create each database as an
-  administrator of its own (a random password per JVM), run the pack, then make the application's user with the rights
-  to create and change tables in its schemas but not `ADMIN`, so the application's SQL, or a rule's output, can't run
-  `CREATE ALIAS`, `RUNSCRIPT` or `LINK` *(the rights H2 needs for this to confirm in the probe suite)*.
-* **Rules can't add code.** A rewrite or parse rule whose output contains `CREATE ALIAS`, `RUNSCRIPT`, `LINK`,
-  `CALL` of an alias, or a JNDI name is refused when the rules are read and when it fires; a case checks it.
-* **No raw URL settings from a project.** A project changes only named settings; the dialect builds H2's URL, and a
-  value that isn't a plain word or number is refused, so `INIT=` and the like can't be added.
-* **H2 at 2.1.210 or later.** The loop uses an H2 already on the application's class path; one older than 2.1.210 is
-  refused, saying why. Claims are proven only on the H2 the ledger names.
-* **Never a console or a server.** The stand-in is in memory; the agent refuses JNDI and network calls anyway, so a
-  rule that tried the console's JNDI trick would be refused and reported.
-* **Stubs are data.** They can't run code: [stubbing stored procedures](stored-procedure-stubs-plan.md#safety).
-* **The real-database layer's credentials** are made per run, never committed; it runs only in the maintainers' CI
-  and on maintainers' machines.
+* **No Java source in packs.** `CREATE ALIAS ... AS` is refused when a pack is read; only `FOR 'class.method'` naming
+  the functions jar's packages. `SETVAL` moves there; the add-a-dialect-rule skill stops suggesting source.
+* **The application is not H2's administrator.** `H2StandIns` connects first as an administrator of its own (a random
+  password held in `H2StandIns`), packs, and makes each application user on first connect, owning its own schema, so
+  its SQL or a rule's output can't run `CREATE ALIAS`, `RUNSCRIPT` or `LINK`. Lookups run on the administrator's
+  connection. The rights a non-administrator needs for Hibernate's, Liquibase's and Flyway's DDL are settled by probe.
+  The set of packed databases is keyed by database and user, not by URL alone.
+* **Rules can't add code.** A rule whose output contains `CREATE ALIAS`, `RUNSCRIPT`, `LINK`, a call of an alias or a
+  JNDI name is refused when read and when it fires.
+* **No raw URL settings.** A project changes only named settings, each a plain word or number.
+* **H2 at 2.1.210 or later,** or refused, saying why.
+* **Never a console or a server;** stubs are data ([safety](stored-procedure-stubs-plan.md#safety)).
+* **The comparison's credentials** are made per run, never committed; Docker's socket is allowed only in its own task.
 
 ## Steps
 
-Each step is small, ends with `./gradlew check` passing, and is recorded in the backlog; a step that adds rules ends
-with a trial on a real application. Code in `agent`, `dialects`, `shared` and `local-start` uses Java 8's APIs only;
-on the agent's hook path (everything the JDBC redirect runs inside the application's driver calls) and wherever a
-loop's body throws a checked exception, leaves early, keeps a running value or only appends to a `StringBuilder`, it
-is a for-each loop; a stream only where it plainly maps, filters, collects or joins.
+Each step ends with `./gradlew check` passing and is recorded in the backlog. Code in `agent`, `dialects`, `shared`
+and `local-start` uses Java 8's APIs only; on the agent's hook path, and wherever a loop's body throws a checked
+exception, leaves early, keeps a running value or only appends to a `StringBuilder`, it is a for-each loop.
 
-1. **The probe suite, on H2.** Cases in `dialects/src/test/resources/probes/<dialect>/`, run by `CaseRunner`, one for
-   each fact the research left unconfirmed ([the list](#facts-the-probe-suite-must-settle)) and one for each switch of
-   H2's Oracle and MSSQLServer modes; what H2 gives is approved as it is. No rule may rest on a fact until its probe
-   passes. An agent test, on every supported JDK, finds which vendors' `DataSource` classes pass `Driver.connect`.
-2. **The aspects inventory and the case format:** `aspects/<dialect>.txt` from the research's catalogues; `.steps`
-   files; `-- leaves alone` and `-- known gap`.
-3. **The real-database layer, for Postgres first:** `RealDatabase` over Zonky; the comparison at every level; the
-   claims ledger and its approval; `compareWithRealDatabases` as a task and a CI job. The existing recordings stay.
-4. **Oracle and SQL Server containers** in the same layer, through Testcontainers, running the probe suite: the first
-   claims ledgers, every aspect `unproven` but those the probes prove. The maintainers settle the licence question
-   before any claim is published.
-5. **The address reader** in `dialects`, its URL cases, used by the agent and the loop; `SqlDialects` by URL for jTDS.
-6. **Per-dialect metadata:** version, major, minor and driver name in `dialect.properties`.
-7. **Pack functions as compiled classes;** `SETVAL` moved; Java source in packs refused; the skill updated.
-8. **The administrator split** in `H2StandIns`, and the refusal of old H2 and raw URL settings.
-9. **The Oracle dialect,** rules driven by Spring Batch's, Quartz's, Spring Integration's and Spring Session's Oracle
-   scripts through layer 2 and the real-database layer; then Camunda's, Flowable's and Keycloak's.
-10. **Error translation,** `errors.txt`, each line proven against the container.
-11. **The SQL Server dialect,** the `GO` separator first, the same corpora.
-12. **The Sybase dialect** on H2's MSSQLServer mode, its connect-time skips first; claims at "compiles" only.
-13. **Publishing the claims** in [what H2 does in each database's dialect](database-dialects.md), written from the
-    ledgers, checked by `check`.
-14. **The generator,** with jqwik, run in the real-database job; its first differences triaged into rules or known
-    differences.
-15. **Stubs for procedure calls,** as [stubbing stored procedures](stored-procedure-stubs-plan.md) orders them.
-16. **The transaction model,** as [the transaction behaviour plan](transaction-behaviour-plan.md) orders it.
-17. **Parse rules** with JSqlParser: `(+)` first, then `*=`, `SELECT INTO`, `APPLY`, `CONNECT BY`, each when a corpus
-    or trial shows it.
-18. **End-to-end examples:** HRWebApp, then Openfire on all three, then Guacamole; each replayed on the container.
-19. **Extension points beyond data:** function libraries, the declining callback, company packs and rule ids, once a
-    trial needs one.
+**1. The de-risking week.**
+* The driver and `DataSource` probe, in `agentTest` on JDK 8 and 21 ([above](#recognising-a-connection)): it decides
+  whether `DataSource`s are a day's work or a fortnight's.
+* H2 fact probes as JUnit tests over both pinned H2 versions, with minimal `oracle/` and `sqlserver/`
+  `dialect.properties`. First the four that change the design: an alias on a bootstrap-loaded class taking
+  `java.sql.Connection` on JDK 11; a non-administrator's DDL; a multi-statement `execute`; `LIMIT` against
+  `FETCH FIRST` in each mode. Then [the rest](#facts-the-probes-must-settle).
+* [The three bug fixes](#three-existing-bugs-fixed-first), each with a case.
+* [The package split](#package-layout), and `RuleFiles` as a map of readers.
 
-Steps 9 to 12 follow [the decision to publish the rules](decisions/0035-the-dialect-rules-are-published-as-test-stand-ins-a-library-of-their-own-once-schema-discovery-has-shaped-them-postgres-first.md)'s
-condition that a dialect is added only when a trial needs one: each starts with its trial application named.
+**2. An Oracle application starts, end to end.**
+* The address reader in `dialects.urls`, used by the agent and the loop; the redirect line's new form; `SqlDialects`
+  by URL.
+* Oracle's lexer with `.lex` cases, `Strings` by lexer, corpus splitting by Liquibase 4.x, `Replay` by dialect.
+* Metadata with the `version` setting; the start-up queries in the pack.
+* The administrator split with per-user schemas; the functions jar on the start's class path.
+* Oracle's rules from Spring Batch's, Quartz's and Spring Session's scripts through layer 2; then a trial application.
 
-## Facts the probe suite must settle
+**3. The first real-database increment.** Oracle only; one area, **nulls, empty strings and string functions**:
+`''` as null, `NVL`, `NVL2`, `COALESCE`, `||` with nulls, `SUBSTR` (negative and out-of-range starts), `INSTR` with
+four arguments, `LENGTH('')`, `TRIM`, `LPAD`, `RPAD`, `UPPER` and `LOWER` on non-ASCII text. About 20 aspects with
+their input classes, about 60 Quidem cases, including statements Oracle rejects. On `oracle-free` 23 and `oracle-xe`
+21, through ojdbc11; one user per batch; the settings header; the claims ledger with case hashes checked by `check`;
+`compareWithRealDatabases` in its own JVM; one CI job. It settles the isolation unit, the settings header, the version
+question and the time per case for one area before anything else queues behind them, and the two ledgers' differences
+show at once how much the target version matters. Optionally, a half-day pass of the same comparison over Zonky's
+Postgres as a shakedown without Docker.
 
-From the research, every one unconfirmed; the probe's outcome decides the rule.
+Then the increment grows: errors and constraints with ojdbc6 and ojdbc11; the corpora at "same error"; dates in UTC
+and in a daylight-saving zone; recorded statements from trials.
 
-* **H2 in Oracle mode:** `FROM DUAL`; bare `ROWNUM` and Hibernate's nested paging; `OFFSET ... FETCH`; unbounded
-  `NUMBER`; `LONG` as a type; `TIMESTAMP + n` and `d1 - d2`; `SUBSTR` with a negative start; `INSTR` with four
-  arguments; `TO_CHAR`'s and `TO_DATE`'s format elements (`RR`, `FF`, `AM`, `TZH`); `MERGE`'s `DELETE WHERE`;
-  `INSERT ALL`; `CREATE SYNONYM`; `CONNECT BY`; `(+)`; `FOR UPDATE NOWAIT`, `WAIT n`, `SKIP LOCKED`; `ORDER` and
-  `NOORDER` on sequences; window functions and `LISTAGG`; `COMMENT ON`; global temporary tables; `LIKE ... ESCAPE ''`.
-* **H2 in MSSQLServer mode:** `CONVERT` with a style; `VARCHAR(MAX)`; bare `(NOLOCK)` and `OPTION (...)`; `TOP ...
-  PERCENT` and `WITH TIES`; `@@IDENTITY`; `N'...'`; `IIF`, `TRY_CAST`; `SET IDENTITY_INSERT`; explicit ids into an
-  identity column; `DATEDIFF`'s boundaries; `#temp` and `SELECT ... INTO`; `OUTPUT INSERTED`; `MERGE ... BY SOURCE`;
-  `APPLY` and `LATERAL`; `DATETIME`'s precision; nested block comments; `BEGIN TRAN` (expected refused).
-* **H2 itself:** whether a failed statement rolls back only itself and leaves the transaction open; how its modes
-  change transactions; `registerOutParameter` on its callable statements; whether a user without `ADMIN` can create
-  tables and call an administrator's aliases; `IGNORECASE` applying only to tables made after it; `CHAR` padding; the
-  first user of an in-memory database becoming its administrator.
-* **Drivers:** every URL form and port in [recognising a connection](#recognising-a-connection); which `DataSource`
-  and XA classes pass `Driver.connect`; the product names and versions jConnect and jTDS report; what ojdbc, jTDS and
-  jConnect send for `setAutoCommit(false)`; what jTDS and jConnect send at connect.
-* **Frameworks:** Hibernate 6's minimum versions per dialect and its Sybase dialect's use of the driver's name;
-  Liquibase's and Flyway's detection and dictionary queries for each; Spring 6's translator order; what ojdbc returns
-  from `getProcedureColumns` for packages and overloads; how mssql-jdbc and jTDS surface `PRINT` and `RAISERROR`.
-* **Libraries:** JSqlParser's last Java 8 version and whether it reads `(+)` and `*=`; Testcontainers' versions and
-  Java floors; jqwik's; Mockrunner's licence; the `gvenzl/oracle-free` image's licence and an arm64 build.
-* **Sybase:** ASE's `NULL + 'a'`, default sort order, datetime range, `*=`, `str_replace`, `ansinull` default, from
-  SAP's manuals.
+**4. SQL Server.** Its lexer; the batch splitter and result stream; `USE` and three-part names; transaction
+statements taken before H2, with the count and autocommit kept by the stand-in
+([the transaction plan](transaction-behaviour-plan.md#following-transact-sql-from-the-start)); `IDENTITY_INSERT`;
+`sys.databases`; its rules from the corpora; a trial (Guacamole). The first increment's area on SQL Server 2019 with
+`COMPATIBILITY_LEVEL` set, through mssql-jdbc and jTDS, with collation as a second settings profile (case-insensitive,
+then case-sensitive).
+
+**5. Error translation,** at the outer edge, both codes in the record, per driver, each line agreeing on the
+containers. PIT (mutation testing) is added to `dialects` here, with its own task and CI step, as
+[mutation testing runs in a task and a CI step of its own](decisions/0037-mutation-testing-runs-in-a-task-and-a-ci-step-of-its-own-not-in-check.md)
+has it, since this is the first code there that decides.
+
+**6. Stubs, in slices,** as [stubbing stored procedures](stored-procedure-stubs-plan.md#steps) orders them.
+
+**7. The transaction model,** report only, SQL Server then Oracle, as
+[the transaction behaviour plan](transaction-behaviour-plan.md#steps) orders it.
+
+**8. Sybase,** on H2's MSSQLServer mode, with its stand-in-only claims.
+
+**Waiting for a trial:** parse rules; the generator (nightly only, its differences grouped by signature, the aspects
+touched, level and pair of outcomes, so one root cause is one group); publishing the claims, after the licence answer;
+XA and application servers; company packs, rule ids and callbacks; a full vendor inventory.
+
+Each dialect step starts with its trial application named, as
+[the dialect rules are published as Test Stand-Ins](decisions/0035-the-dialect-rules-are-published-as-test-stand-ins-a-library-of-their-own-once-schema-discovery-has-shaped-them-postgres-first.md)
+asks: a dialect is added only when a trial needs one.
+
+## Facts the probes must settle
+
+Many of the research's open questions were settled by reading H2's and the drivers' source (see
+[the research's settled facts](oracle-sql-server-and-sybase-research.md#settled-by-review)); a probe still confirms
+each before a rule rests on it.
+
+| Family | Probes |
+|---|---|
+| H2, both modes | Each switch of each mode; `LIMIT` and `FETCH FIRST`; `BEGIN`, `COMMIT TRANSACTION x` and `EXEC` in MSSQLServer mode; a multi-statement `execute`; `ON COMMIT DELETE ROWS` on local temporary tables; `SET SCHEMA` per session; `TO_CHAR`'s and `TO_DATE`'s format elements (`RR`, `FF`, `AM`, `TZH`); `TIMESTAMP + n` and `d1 - d2`; `LIKE ... ESCAPE ''`; `COMMENT ON`; `LISTAGG` |
+| H2 itself | Rights a non-administrator needs for DDL, and to call the administrator's aliases; an alias with a `java.sql` parameter on a bootstrap-loaded class; `registerOutParameter` on its callable statements; `CHAR` padding |
+| Drivers | Which entry points reach `connect`, per driver; the product names and versions jTDS reports; ojdbc's exception class and state per code; ojdbc's `close()` with uncommitted work (an old guide says it commits); `commit()` with autocommit on (ORA-17273, to confirm); isolation levels ojdbc refuses; `releaseSavepoint` on ojdbc; how mssql-jdbc and jTDS surface `PRINT` and `RAISERROR` |
+| Frameworks | The start-up queries of Hibernate, Liquibase and Flyway, for each dialect and version; `getProcedureColumns` for overloaded package procedures |
+| Real servers | Whether `VERBOSE_TRUNCATION_WARNINGS` is on in the 2019 container; `sp_stored_procedures`' `;1` suffix; `DBMS_TRANSACTION` granted to `PUBLIC` on Free and XE |
+| Sybase, from SAP's manuals | `NULL + 'a'`, default sort order, datetime range, `raiserror`'s severities, whether `create table #t` is allowed in a transaction without `ddl in tran`; whether SAP still offers an ASE Developer Edition, and on what terms |
 
 ## Risks
 
-* **The real database runs only in CI,** so a maintainer may write a rule the container then rejects. The probe suite
-  and the layer catch it before release; a rule is shipped only with its aspect proven.
-* **The licence question** may forbid publishing claims against Oracle or SQL Server; then the ledger stays a
-  maintainers' tool and users see only "compiles" levels and known differences.
-* **Sybase stays unproven** beyond compiling, possibly for good.
-* **H2 upgrades** can move many claims; each is re-proven, which is the point, but costs a release's time.
-* **The inventory's size:** Oracle's function list alone is hundreds of entries. Coverage will be low at first, and
-  must be read area by area, with the application's own coverage beside it.
-* **Applications with their own old H2** get no claims; the loop says so.
+* **The real database runs only in CI,** so a rule may fail on the container; a rule ships only once its aspect agrees.
+* **The licence question** may forbid publishing; the ledger then stays a maintainers' tool.
+* **Sybase never agrees with anything,** unless a licensed server is named by URL.
+* **H2 upgrades** move many claims; each is re-measured, which is the point.
+* **Applications with their own old H2** get no claims.
+* **Triage cost:** one root cause shows in many cases; differences are grouped before a person sees them.
 
 ## Open questions
 
-* Whether publishing "proven against Oracle Database Free" or "against SQL Server Developer" is a benchmark result
-  under either vendor's terms, and whether a maintainer must ask first.
+* Whether publishing "agrees with Oracle Database XE 21" is a benchmark result under either vendor's terms.
+* Whether the loop should run its own H2 in a class loader of its own, so every application gets measured claims.
 * Whether the claims are part of [Test Stand-Ins](decisions/0035-the-dialect-rules-are-published-as-test-stand-ins-a-library-of-their-own-once-schema-discovery-has-shaped-them-postgres-first.md)'s
-  published compatibility report, and whether a dialect may be published with low coverage.
-* Which session language and character set the proven claims assume, and whether a project may prove others.
-* Whether HSQLDB is measured for Oracle before Oracle rules grow, since it does more of Oracle's functions natively.
-* Whether a company's run against its own licensed database may add to the published claims, and how that is
-  reviewed.
+  published compatibility report.
+* Which settings profiles beyond the first two are worth measuring, and whether a project may add its own.
+* Whether HSQLDB, measured in the same layer, should stand in for Oracle before Oracle's rules grow.
+* Whether a company's run against its own licensed database may add to published claims.
+
+## What review changed
+
+Four reviews (whether the comparison shows what it claims, the architecture against the code, reuse, and database
+semantics) changed this plan:
+
+* **"Proven" became `agrees`**, defined over each aspect's input classes, with `some agreement` for thin evidence;
+  "stand-in too permissive" is recorded; the two ladders of levels are separated.
+* **Every claim is keyed** by the target's version and digest, a settings header checked each run, the driver, H2's
+  version and the rule layers; Oracle is measured on XE 21 and Free 23, SQL Server on a pinned 2019 with its
+  compatibility level; claims go stale visibly (case hashes, versioned comparison rules).
+* **The inventory** became case folders with their paths as ids, and gained collation, trailing spaces, binding,
+  assignment, large objects, batches, names, defaults, result metadata, connection calls and start-up queries.
+* **Reuse:** Quidem for cases and live comparison; OpenTelemetry's URL parsers; Liquibase 4.x (pinned) for splitting;
+  Babelfish's error mapping, mssql-jdbc's states and Compass's feature names; HSQLDB's and orafce's functions;
+  Hermitage's cases; `CachedRowSet`; Testcontainers 2.0.5 on Java 8.
+* **Architecture:** new code in sub-packages; compiled functions in a jar of their own; JSqlParser isolated and
+  deferred; probes as JUnit tests; errors translated at the outer edge with both codes kept; three existing bugs fixed
+  first; batches, schemas, `USE`, `DataSource`s and lexers planned where they were missing; `DataSource`s without a
+  URL get a second redirect entry, XA and application servers stay out until a trial.
+* **Semantics:** H2's own `BEGIN` and two-phase `COMMIT TRANSACTION x` intercepted; per-driver exception classes and
+  SQL states; framework start-up queries answered by the pack instead of connect-time skips that never arrive; the
+  reported version a setting; `LONG`, global temporary tables, `#t`, `APPLY`, `OUTPUT` and `(MAX)` corrected; the
+  error table extended and corrected.
+* **Order:** a de-risking week, then an Oracle application starting, then one real-database area, before SQL Server,
+  errors, stubs, transactions and Sybase; the generator, parse rules, publishing, XA and extension points wait for a
+  trial.
+* **Rejected or changed from the reviews:** a separate aspects inventory with stable ids (path-as-id is enough until a
+  public figure is wanted); a new database per case (a schema per batch); comparing errors only by SQL state class (the
+  full state and `java.sql` class are compared instead, since the vendor's own class can't be made); the stand-in
+  always reporting the measured version (it reports the system's `version` setting, the measured one by default, and
+  says when they differ); a `.steps` format of our own (Quidem instead); a Postgres-first comparison as a gate (an
+  optional shakedown only).

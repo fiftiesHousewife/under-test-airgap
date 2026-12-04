@@ -3,145 +3,185 @@
 A draft plan, not built. The same sequence of calls means different things on different databases, and H2 hides a
 different set of bugs for each. A `CREATE TABLE` after an `INSERT` commits the insert on Oracle and on H2, leaves it in
 the transaction on SQL Server, and fails on Sybase unless the database allows DDL in transactions. An inner
-`ROLLBACK` in Transact-SQL undoes the outer work too, and the outer `COMMIT` then fails. Code that catches a
-conversion error and carries on passes on H2 and silently loses work on SQL Server. This plan models each database's
-transaction rules, feeds the model what the stand-in connection already sees, reports where H2 did otherwise, and,
-where it is cheap and safe, makes H2 follow the target's rule. The findings it rests on are in
+`ROLLBACK` in Transact-SQL undoes the outer work too, and the outer `COMMIT` then fails. On SQL Server, an application
+that turns autocommit off, sends `BEGIN TRAN`, then calls `commit()` once commits nothing. This plan models each
+database's transaction rules, feeds the model what the stand-in connection sees, reports where H2 did otherwise, and,
+where it is cheap and safe, makes H2 follow the target's rule. The findings are in
 [the research](oracle-sql-server-and-sybase-research.md#transactions); the layer it belongs to is
 [the conformance layer plan](conformance-layer-plan.md).
 
 ## What was considered
 
-| Prior art | What it does | For this plan |
-|---|---|---|
-| Hermitage | Hand-run two- and three-session tests of isolation anomalies, per database and level: Postgres, MySQL, Oracle, SQL Server; not Sybase or H2 | **Borrow** its scripts' shape and its per-database expectations, as two-session cases |
-| Elle, IsoVista, PolySI, TxCheck | Find isolation anomalies in histories of concurrent transactions | Not this question: they judge an engine, not one application's control flow |
-| Babelfish | Re-implements SQL Server's transaction and error rules on Postgres; documents which unmapped errors roll back what | **Borrow** its error classes as data, and its transaction tests (Apache 2.0) as cases |
-| pgjdbc's `autosave` | A savepoint before each statement, rolled back to on failure: Oracle's statement-level rollback, on the client | **Borrow** the technique, for following a rule on H2 |
-| p6spy, datasource-proxy, log4jdbc | Wrap connections and log commits and rollbacks | Not needed: the stand-in connection is already the wrapper |
+| Prior art | For this plan |
+|---|---|
+| Hermitage (CC BY 4.0): hand-run multi-session isolation tests for Postgres, MySQL, Oracle and SQL Server | **Copy** its cases with attribution, re-typed as two-session scripts, with its "blocks" as an expected outcome |
+| Elle, IsoVista, PolySI, TxCheck | Not this question: they judge an engine, not one application's control flow |
+| Babelfish (Apache 2.0) | **Copy** its error mapping's severities as error classes, and chosen transaction tests as cases |
+| pgjdbc's `autosave` | **Borrow** the technique (a savepoint before each statement), should a rule need it |
+| p6spy, datasource-proxy | Not needed: the stand-in connection is the wrapper |
 
-No tool was found that checks one application's transaction control flow against a database's rules; this is built,
-and kept small.
+No tool checks one application's transaction control flow against a database's rules; this is built, and kept small.
 
 ## What the stand-in sees
 
-Every connection the application gets from the stand-in is
-[`StandInConnection`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/StandInConnection.java)'s
-proxy, so these events cross it, in order, per connection:
+* **JDBC calls:** `setAutoCommit`, `getAutoCommit`, `commit`, `rollback`, `setSavepoint`, `rollback(Savepoint)`,
+  `releaseSavepoint`, `setTransactionIsolation`, `setReadOnly`, `close`.
+* **Each statement's kind,** from its first words by the dialect's lexer, per statement of a split batch.
+* **Each statement's outcome,** with H2's code and the vendor code after translation.
 
-* **JDBC calls:** `setAutoCommit`, `commit`, `rollback`, `setSavepoint`, `rollback(Savepoint)`, `releaseSavepoint`,
-  `setTransactionIsolation`, `setReadOnly`, `close`; and, for XA, the `XAResource`'s `start`, `end`, `prepare`,
-  `commit`, `rollback`.
-* **Each statement's kind,** from its first words by the dialect's lexer: a data change, a query of a table, DDL,
-  `BEGIN TRAN`, `COMMIT`, `ROLLBACK`, `SAVE TRAN`, a session setting (`SET IMPLICIT_TRANSACTIONS`, `SET XACT_ABORT`,
-  `set chained`), a procedure call (with its stub's declared effect).
-* **Each statement's outcome:** success, or an error with its vendor code after
-  [translation](conformance-layer-plan.md#translating-errors-a-new-rule-kind), and the error's class on the target.
+Two things stand between the application and the proxy today, and are fixed first:
 
-Spring's `@Transactional` needs no special handling: it appears as `setAutoCommit(false)`, then `commit` or
-`rollback`; `REQUIRES_NEW` as a second connection; `NESTED` as savepoints *(to confirm against Spring's source)*.
+* **The raw H2 connection leaks** through `Statement.getConnection()`, `ResultSet.getStatement()`,
+  `DatabaseMetaData.getConnection()` and `unwrap`, so statements made from those pass no listener. The conformance
+  plan's [first fixes](conformance-layer-plan.md#three-existing-bugs-fixed-first) wrap them.
+* **A pool sits in between.** The hook is on `Driver.connect`, so with HikariCP, DBCP or c3p0 the stand-in connection
+  is the pool's physical one: the application's `close()` never reaches it, and the pool calls `rollback()`,
+  `setAutoCommit(true)` and `setTransactionIsolation(...)` on return. A call with no application frame (`SqlFrames`
+  already finds the application's frame) is classed as the pool's, and "work left open at close" is reported only
+  where the application's own frame closed it.
+
+Spring's `@Transactional` appears as `setAutoCommit(false)`, then `commit` or `rollback`; `REQUIRES_NEW` as a second
+connection; `PROPAGATION_NESTED` as JDBC savepoints (Spring's reference documentation).
 
 ## The model
 
-One small state machine per connection, its rules data per dialect where they can be, code where they can't. State:
-whether autocommit is on; the mode (Oracle always implicit; SQL Server autocommit, implicit or explicit; Sybase
-chained or unchained); the transaction count; the state (none, active, statement aborted, doomed, aborted); the
-savepoints; `XACT_ABORT`; whether DDL is allowed in a transaction; the isolation level.
+One small state machine per connection, its rules data per dialect where they can be. **On SQL Server there is one
+state, the transaction count,** because mssql-jdbc's autocommit *is* `IMPLICIT_TRANSACTIONS`; each JDBC call is
+modelled as the SQL its driver sends (read in mssql-jdbc's and jTDS's source):
 
-| Rule | Oracle | SQL Server | Sybase | H2 (what the stand-in does) |
+| JDBC call | mssql-jdbc sends | jTDS sends | The model |
+|---|---|---|---|
+| `setAutoCommit(false)` | `set implicit_transactions on` | `SET IMPLICIT_TRANSACTIONS ON`; to Sybase `SET CHAINED ON` | Implicit (or chained) mode |
+| `setAutoCommit(true)` | `set implicit_transactions off IF @@TRANCOUNT > 0 COMMIT TRAN` | `IF @@TRANCOUNT > 0 COMMIT TRAN` first | Commits **one** level |
+| `commit()` | `IF @@TRANCOUNT > 0 COMMIT TRAN`; nothing at all with autocommit on | | Count > 0: take one off; at 0, commit H2 |
+| `rollback()` | `IF @@TRANCOUNT > 0 ROLLBACK TRAN`; throws with autocommit on | | Count to 0, H2 rolled back |
+| `setSavepoint` | Opens a transaction if none is open, then `SAVE TRAN` | | As sent |
+| `releaseSavepoint` | Throws `SQLFeatureNotSupportedException` | | Throws (H2 makes it a no-op) |
+
+In implicit mode the first of `ALTER TABLE`, `CREATE`, `DELETE`, `DROP`, `FETCH`, `GRANT`, `INSERT`, `MERGE`, `OPEN`,
+`REVOKE`, `SELECT` from a table, `TRUNCATE TABLE`, `UPDATE` or `BEGIN TRAN` at count 0 adds 1; `BEGIN TRAN` adds 1
+more, so it takes the count to 2 (Microsoft's `SET IMPLICIT_TRANSACTIONS` page). A `SELECT` reading no table starts
+nothing.
+
+| Rule | Oracle | SQL Server | Sybase | H2 |
 |---|---|---|---|---|
-| A transaction starts | At the first executable statement | At `BEGIN TRAN`; or at a listed statement with implicit transactions on | At `begin tran` (unchained); before `select`, `insert`, `update`, `delete`, `open`, `fetch` (chained) | When autocommit is off |
-| DDL inside one | Commits before and after | Part of the transaction | Error 226 unless `ddl in tran` | Commits, except `ALTER SEQUENCE` and transactional temporary tables |
-| A run-time error | Rolls back the statement only | The statement, or the batch and the transaction, by the error's class and `XACT_ABORT` | `@@transtate` 2 (statement) or 3 (transaction) | The statement only *(to confirm)* |
-| A parse error | Nothing rolled back | Not affected by `XACT_ABORT` | No change | Nothing *(to confirm)* |
-| Nesting | None | `BEGIN TRAN` counts up, `COMMIT` down, `ROLLBACK` to 0 | The same | None: `BEGIN TRAN` refused *(to confirm)* |
+| A transaction starts | At the first executable statement | At `BEGIN TRAN`, or a listed statement in implicit mode | At `begin tran` (unchained); before `select`, `insert`, `update`, `delete`, `open`, `fetch` (chained) | When autocommit is off |
+| DDL inside one | Commits before and after, even when the DDL then fails | Part of the transaction (implicit mode only decides whether it *starts* one); `CREATE`, `ALTER`, `DROP DATABASE`, `BACKUP`, `RESTORE` refused with 226 | Error 226 unless `ddl in tran`; in chained mode any DDL after a `select` | Commits before and after, even when the DDL fails; not `ALTER SEQUENCE` or `TRANSACTIONAL` temporary tables |
+| `TRUNCATE TABLE` | DDL: commits | Transactional; starts one in implicit mode | DDL | Commits; can't be rolled back |
+| Temporary tables | Global temporary: rows private to each session | `#t` made inside the transaction | `#t` is DDL inside one | Shared by default; rewritten to `LOCAL TEMPORARY ... TRANSACTIONAL` |
+| A run-time error | Rolls back the statement only | The statement, or the batch and the transaction, by the error's class and `XACT_ABORT` | `@@transtate` 2 (statement) or 3 (transaction); `arithabort arith_overflow`, on by default, aborts the whole transaction on overflow or division by zero | The statement only, by a savepoint before each (H2's `Command.executeUpdate`), except a deadlock |
+| A compile error (syntax; on SQL Server a missing table or column, 208 and 207) | Nothing | Nothing, even with `XACT_ABORT ON` | Nothing | Nothing: it fails before running |
+| A deadlock | The statement | The victim's whole transaction (1205) | The victim's whole transaction | The whole transaction |
+| Nesting | None | `BEGIN TRAN` counts up, `COMMIT` down, `ROLLBACK` to 0 | The same | H2 parses `BEGIN`, `BEGIN WORK` and `BEGIN TRANSACTION` in every mode and turns autocommit off until the next commit; `COMMIT TRANSACTION x` and `ROLLBACK TRANSACTION x` are its two-phase commit commands, needing administrator rights |
 | Savepoints | Rolling back to one keeps it, drops later ones | `ROLLBACK` to one doesn't change the count | `save tran` | JDBC savepoints |
-| Isolation levels | Read committed, serializable, read-only | All four, snapshot | Levels 0 to 3 | Five |
-| A sequence value used in a rolled-back transaction | Not reused | Identity gaps *(to confirm)* | *(to confirm)* | Not reused |
-| Closing with work open | *(to confirm what ojdbc does)* | Rolled back | Rolled back *(to confirm)* | Rolled back *(to confirm)* |
+| Isolation levels | Read committed and serializable; ojdbc throws for others (to confirm the code) | All four, and snapshot | Levels 0 to 3; jTDS sets 1 at connect | All five accepted |
+| Closing with work open | An old Oracle guide says ojdbc **commits**; to probe on the container first | Rolled back | Rolled back (to confirm) | Rolled back (`JdbcConnection.close`) |
+| `commit()` with autocommit on | ojdbc 12c and later throw (ORA-17273, to confirm) | Nothing | | Commits |
 
-Each rule's source is cited in the research; the cells marked are settled by
-[the probe suite](conformance-layer-plan.md#facts-the-probe-suite-must-settle) and by the real-database layer before
-the rule is written.
+The state is the count, the mode, `XACT_ABORT` (on by default inside triggers), `ddl in tran`, chained mode, the
+savepoints and the isolation level. There is no "doomed" state: `XACT_STATE() = -1` arises only inside a `TRY...CATCH`
+in Transact-SQL code, which here means a procedure's body, which is stubbed; through JDBC an error that would doom the
+transaction rolls it back. A stub may declare that effect. If a trial sends `TRY...CATCH` as ad hoc SQL, this is
+revisited.
+
+### Error classes
+
+Which target errors end the statement, the batch, the transaction or the connection, as data beside `errors.txt`,
+from Babelfish's severities (16 ends the statement; 19 and above the batch) and Sommarskog's classification:
+H2's 42102 and 42122, translated to 208 and 207, and every syntax error are compile errors that never roll back; a
+lock timeout (1222) ends only the statement; SQL Server's conversion error 245 rolls back the whole transaction. Each
+line agrees on the container before it is used.
 
 ## Reporting, and following
 
-For each divergence the model has two answers: **report** it ("H2 committed the insert at this `CREATE TABLE`; SQL
-Server would have kept it in the transaction, and your rollback at line 88 would have undone it"), or **follow** the
-target, by making H2 behave as the target does. Following is chosen only where it is cheap, can't corrupt the data
-H2 holds, and is proven equal to the target in the real-database layer.
+For each divergence the model **reports** it ("H2 committed the insert at this `CREATE TABLE`; SQL Server would have
+kept it in the transaction, and your rollback at line 88 would have undone it"), or **follows** the target, where
+cheap, safe for the data H2 holds, and agreeing on the container.
 
 | Divergence | Report | Follow |
 |---|---|---|
-| Transact-SQL's `BEGIN TRAN`, `COMMIT TRAN`, `ROLLBACK TRAN`, `SAVE TRAN`, `@@TRANCOUNT` sent as SQL | Yes | **Always, since H2 can't run them:** the stand-in keeps the count and drives H2 through JDBC (autocommit off at the first, commit at the last, rollback of everything at any `ROLLBACK`); a `COMMIT` with nothing open fails with the target's error |
-| An error that rolls back the whole transaction on SQL Server (conversion errors, deadlock victim, any run-time error with `XACT_ABORT ON`) | Yes | **Yes:** the stand-in rolls back H2's transaction and sets the count to 0, so a later `COMMIT` commits only what came after, as on SQL Server |
-| Oracle's statement-level rollback | Yes | Only if the probes show H2 differs: a savepoint before each statement, as pgjdbc's `autosave` |
-| Sybase's DDL in a transaction without `ddl in tran` | Yes | **Yes:** refused with error 226 before H2 sees it |
-| Sybase's chained mode, SQL Server's implicit transactions | Yes | **Yes:** a statement that would start a transaction turns autocommit off on H2 |
-| DDL inside a transaction on SQL Server | Yes | **No:** H2 can't make DDL transactional. Reported, with what the application later did (a rollback that would have undone it) |
-| An isolation level the target lacks | Yes | Only by refusing as the target's driver does, once confirmed |
-| Work open when a connection closes or returns to a pool | Yes | Commit or roll back as the target does, once confirmed |
-| Postgres's aborted state after an error (already a dialect) | Yes | Optional: refuse later statements with 25P02 until a rollback |
+| Transact-SQL's `BEGIN TRAN`, `COMMIT TRAN`, `ROLLBACK TRAN`, `SAVE TRAN`, `@@TRANCOUNT` | Yes | **Always, from the start:** below |
+| An error that ends the whole transaction on SQL Server | Yes | **Yes:** H2 rolled back, the count to 0 |
+| Sybase's DDL in a transaction without `ddl in tran`; `set chained` inside a transaction | Yes | **Yes:** refused with 226 before H2 sees it |
+| Sybase's chained mode, SQL Server's implicit transactions | Yes | **Yes:** a statement that starts a transaction turns H2's autocommit off |
+| A Sybase procedure called in the other transaction mode | Yes | **Yes:** 7713, from the stub's `mode` |
+| DDL or `TRUNCATE` inside a transaction on SQL Server | Yes | **No:** H2 can't make DDL transactional; reported with what the application later did |
+| Oracle's `close()` with work open | Yes | If the probe confirms ojdbc commits: H2 committed before closing |
+| An isolation level the target lacks | Yes | By refusing as the target's driver does, once confirmed |
+| Postgres's aborted state after an error | Yes | Optional: 25P02 until a rollback |
 
-Divergences go in the start's report beside the SQL record, each with the connection, the steps, the application's
-code that made the last call, and the rule. A start never fails on them by default; a test run may say
-`transactions: fail` in `testing/airgap.yaml` to make each one a failure.
+### Following Transact-SQL from the start
+
+An application sending `BEGIN TRAN` can't run at all without this, so it belongs to the SQL Server step of
+[the conformance layer plan](conformance-layer-plan.md#steps), not a later one. H2 would otherwise take `BEGIN` as its
+own and `COMMIT TRANSACTION x` as a two-phase commit. The stand-in takes every transaction statement before H2, keeps
+the count, and **keeps the application's view of autocommit apart from H2's**: `getAutoCommit()` answers from the
+model, `commit()` and `rollback()` follow the driver's table above, and H2 is driven through JDBC (autocommit off when
+the count leaves 0, commit when it returns to 0, rollback of everything at any `ROLLBACK`). A `COMMIT` with nothing
+open fails with the target's error.
+
+Divergences go in the start's report beside the SQL record, with the connection, the steps, the application's code
+that made the last call, and the rule. A start never fails on them by default; a loop setting,
+`"transactions": "fail"`, makes the behaviour replay fail on one. Test runs have no stand-ins
+([a JDBC connection goes to its stand-in only under the loop](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)),
+so this is not a `testing/airgap.yaml` setting.
 
 ## What it catches, and what it can't
 
-Caught, deterministically and with no database: DDL inside a transaction; nested `BEGIN TRAN` with an inner
-`ROLLBACK`; a procedure that leaves the count changed; implicit and chained starts left open; carrying on after an
-error that would have ended the transaction; savepoint misuse; isolation levels the target lacks; work left open at
-close.
+Caught, with no database: DDL and `TRUNCATE` inside a transaction; nested `BEGIN TRAN` with an inner `ROLLBACK`;
+`BEGIN TRAN` mixed with JDBC's `commit()`; a procedure that leaves the count changed; implicit and chained starts left
+open; carrying on after an error that would have ended the transaction; savepoint misuse; isolation levels the target
+lacks; work left open at an application's close; Sybase's procedure mode.
 
-Not caught, and said so: which error a real server raises for given data, beyond what the error translation maps;
-deadlocks, lock timeouts and serialization failures under real concurrency; what happens inside a procedure's real
-code (only a stub's declared effect is known); what each vendor's driver sends on the wire; distributed recovery.
-These are among [what "every aspect" leaves out](conformance-layer-plan.md#what-every-aspect-leaves-out).
+Not caught: which error a real server raises for given data, beyond the error translation; deadlocks, lock timeouts
+and serialization failures under real concurrency; what a procedure's real code does; what a driver sends on the wire;
+distributed transactions. These are among
+[what agreement leaves out](conformance-layer-plan.md#what-agreement-leaves-out).
 
-## Distributed transactions in old J2EE applications
-
-Old applications on application servers use XA (two-phase commit across databases and queues) through JTA. The model
-records each XA branch's `start`, `end`, `prepare`, `commit` and `rollback` from the `XAResource` the stand-in hands
-out, and flags DDL inside a branch for Sybase, which refuses it even with `ddl in tran`. H2's data source is believed
-to provide XA *(to confirm)*, so a transaction manager such as Narayana or Atomikos can coordinate stand-ins. The
-connections come from vendors' XA data source classes, which may never call `Driver.connect`
-*(to confirm, in the probe suite)*; if so, the redirect hooks those classes too, as
-[the conformance layer plan](conformance-layer-plan.md#recognising-a-connection) says. Recovery after a crash is out of
-scope.
+**XA** (two-phase commit across databases and queues, through JTA) and application servers are out of scope until a
+trial needs them: H2 isn't on a server's loader, the loop doesn't launch the server, and `getXAConnection` returns a
+type the proxy doesn't wrap.
 
 ## Testing it
 
-* **Unit tests** for each rule of each dialect's machine, beside it in `dialects`, under mutation testing, since it
-  decides what H2 does.
-* **Scripts,** in the conformance layer's `.steps` form, with `session 1` and `session 2`, each ending by reading
-  what each session sees: one per rule above, for each dialect; Hermitage's scripts for Oracle and SQL Server at their
-  default levels, as visible outcomes after deterministic steps (never who waits for whom); chosen transaction cases
-  from Babelfish's tests (Apache 2.0) for SQL Server, with their source named.
-* **Error classes** as data, beside `errors.txt`: which target errors end the statement, the batch, the transaction
-  or the connection, from Sommarskog's classification and Babelfish's mapping, each line proven in the real-database
-  layer.
+* **Unit tests** for each rule of each dialect's machine, beside it in `dialects.transactions`, under mutation testing,
+  which is added to `dialects` in [the error translation step](conformance-layer-plan.md#steps).
+* **Scripts** in [Quidem](conformance-layer-plan.md#the-cases), two sessions as two named connections: one per rule
+  for each dialect; Hermitage's cases at each database's default level; chosen Babelfish transaction tests for SQL
+  Server; each naming its source.
 
-## Proving the model
+## Checking the model
 
-In [the real-database layer](conformance-layer-plan.md#the-real-database-layer), for maintainers and CI, every script
-runs three ways: on the Oracle or SQL Server container, on H2 with the model only reporting, and on H2 with the model
-following. At each step the container's own state is read (`@@TRANCOUNT` and `XACT_STATE()` on SQL Server; whether a
-transaction is open on Oracle, through `DBMS_TRANSACTION.LOCAL_TRANSACTION_ID` *(to confirm)*), and at the end what
-each session sees. Two checks: the model's prediction at each step equals the container's state (a difference is a
-bug in the model, or a rule to correct); and the following stand-in ends with the same rows visible as the container,
-the "same transaction outcome" level, so each follow rule's aspect is `proven` in the claims ledger. Sybase's rules,
-with no container, stay `unproven` and are checked only against SAP's documented examples.
+In [the real-database layer](conformance-layer-plan.md#the-real-database-layer), each script runs on the container,
+on H2 with the model reporting, and on H2 with the model following.
+
+* **State at each step** is read by probes that can't change it: `@@TRANCOUNT` and `XACT_STATE()` on SQL Server, and
+  `DBMS_TRANSACTION.LOCAL_TRANSACTION_ID` on Oracle, null until a data change or `SELECT ... FOR UPDATE` opens one. A
+  probe that touches a table could itself start a transaction in implicit or chained mode, so none does, and each
+  script is also run without probes to check the final state is the same.
+* **What each session sees** is read only at quiescent points, after every session has committed or rolled back.
+  Where a script must read mid-transaction, the reading session sets `SET LOCK_TIMEOUT 0` on SQL Server (whose
+  readers block under `READ COMMITTED` without `READ_COMMITTED_SNAPSHOT`) and "would block" is recorded as the
+  outcome, Hermitage's way, never compared with H2, whose readers don't block. `READ_COMMITTED_SNAPSHOT` is in the
+  ledger's settings header.
+* **Not compared:** outcomes that depend on a victim's choice or on caching (identity gaps across restarts).
+
+Two checks: the model's state at each step equals the container's (a difference is a bug in the model); and the
+following stand-in ends with the same rows visible, the "same transaction outcome" level. Sybase's rules, with no
+container, are checked only against SAP's documented examples, and never reach `agrees`.
 
 ## Steps
 
-1. The probe cases for H2's own behaviour: statement-level rollback, DDL commits, `BEGIN TRAN`, close with work open.
-2. Capture: a per-connection listener in `StandInConnection` for the JDBC calls and statements' kinds and outcomes;
-   events in the start's record.
-3. The model for SQL Server, report only; its scripts on the container; then following Transact-SQL's transaction
-   statements, which an application sending them needs to run at all.
-4. Oracle's model; following statement-level rollback only if step 1 showed H2 differs.
-5. Sybase's model on top of SQL Server's: chained mode, `ddl in tran`, error 226; claims at "compiles" only.
-6. Following whole-transaction rollbacks on SQL Server's errors, with the error classes proven on the container.
-7. XA, when a trial's application uses it.
-8. `transactions: fail` for test runs.
+1. Probes of H2's behaviour, confirming what its source shows: statement-level rollback with the deadlock exception,
+   DDL commits even when the DDL fails, `BEGIN` and `COMMIT TRANSACTION x`, `TRUNCATE`, close with work open. On the
+   container, first: ojdbc's `close()` with uncommitted work.
+2. Capture, through an extended `StatementListener`, attributed against the pool's frames; events in the start's
+   record.
+3. Following Transact-SQL's transaction statements and autocommit, with the SQL Server step.
+4. The SQL Server model, report only; its scripts on the container.
+5. Oracle's model; following `close()` if the probe confirms ojdbc commits.
+6. Following whole-transaction rollbacks on SQL Server's errors, with the error classes agreeing on the container.
+7. Sybase's model on SQL Server's: chained mode, `ddl in tran`, 226, 7713, `arithabort`.
+8. The loop setting `"transactions": "fail"`.
+
+Waiting for a trial: XA and application servers.
