@@ -19,12 +19,12 @@ running the procedure somewhere else and answering for it.
 | Oracle Database XE and Free, SQL Server Developer | Free for development and testing; in containers | **For comparing stubs in CI only**, never on users' machines |
 | A PL/SQL or Transact-SQL interpreter in Java | grammars-v4 gives a parse tree (MIT), nothing runs it | No |
 | H2's `CREATE ALIAS` | One result set; no OUT parameters, `REF CURSOR`, several results or return status | No: code, and too narrow |
-| Mockrunner-JDBC | The Mockrunner License, based on the Apache Software License 1.1, with an acknowledgment clause (its POM and `LICENSE.txt`, read; some files in its repository carry other licences); Java 8, `com.mockrunner:mockrunner-jdbc:2.0.7`. Its `MockCallableStatement` already implements JDBC's result-stream rules (`getMoreResults(KEEP_CURRENT_RESULT)`, `getUpdateCount` giving -1 at the end, OUT values by index and name) | **Copy** the result-stream handling, file by file after checking each header, with the acknowledgment; **borrow** its keying |
+| Mockrunner-JDBC | The Mockrunner License, based on the Apache Software License 1.1, with an acknowledgment clause (its POM and `LICENSE.txt`, read); Java 8, `com.mockrunner:mockrunner-jdbc:2.0.7`. Its `MockCallableStatement` already implements JDBC's result-stream rules (`getMoreResults(KEEP_CURRENT_RESULT)`, `getUpdateCount` giving -1 at the end, OUT values by index and name), in classes of hundreds of lines implementing `java.sql` directly | **Borrow** (read, re-implement) its result-stream rules and keying: `dialects` can't name `java.sql` types and keeps to 150-line files, so nothing can be copied, and no acknowledgment travels into the agent's documentation |
 | jOOQ's `MockDataProvider` and `MockFileDatabase` | Apache 2.0 for open-source databases; a `MockResult[]`; a text format of SQL, `>` result tables and `@ rows:` counts | **Borrow the shapes** of a call's answer and of the file |
 | Acolyte | LGPL 2.1 | No |
 | Parasoft Virtualize; DbdaTestDriver, JDBCUnit | Commercial; EUPL, licence unstated; none known to record OUT values | **Borrow the workflow**: record, edit, replay |
 | WireMock's mapping files; tSQLt's `SpyProcedure` | Apache 2.0 | **Borrow** the file's shape; the call log |
-| The JDK's `CachedRowSet` and `WebRowSet` | Java 8, no library | **Reuse** to capture a recorded answer's rows and metadata |
+| The JDK's `CachedRowSet` and `WebRowSet` | Java 8, no library; in the `java.sql.rowset` module, which bootstrap-loaded code can't link to on JDK 9 and later | **Reuse** in `dialect-contracts` to capture a recorded answer's rows and metadata; never in the agent |
 
 ## How applications call procedures
 
@@ -45,7 +45,7 @@ And the frameworks over them:
 | JPA's `StoredProcedureQuery` with `REF_CURSOR`; Hibernate's named procedures | The dialect's cursor registration; an Oracle query procedure's rows as its first OUT parameter; Hibernate refuses `REF_CURSOR` when it sees H2, so the stand-in must name its database |
 | JDBC 4.2's `Types.REF_CURSOR` and `getObject(i, ResultSet.class)` | Both answered |
 | Code casting to `oracle.jdbc.OracleCallableStatement` | ojdbc's interface on the stand-in's statement, only when ojdbc is on the class path; a later step |
-| A Transact-SQL caller walking `execute()`, `getResultSet`, `getUpdateCount`, `getMoreResults` | The exact sequence, including the counts a procedure without `SET NOCOUNT ON` sends; and filtered per driver: jTDS's `lastUpdateCount`, on by default, makes `executeUpdate` return only the last count |
+| A Transact-SQL caller walking `execute()`, `getResultSet`, `getUpdateCount`, `getMoreResults` | The exact sequence, including the counts a procedure without `SET NOCOUNT ON` sends; and filtered per driver: jTDS's `lastUpdateCount`, on by default, makes `executeUpdate` return only the last count. This is [the conformance plan's result stream](conformance-layer-plan.md#each-dialect), built in its SQL Server step and reused here |
 
 ## The design
 
@@ -72,7 +72,7 @@ And the frameworks over them:
      "status": 0},
     {"when": {"customer_id": 99},
      "answers": [
-       {"error": {"code": 20001, "state": "72000", "message": "ORA-20001: no such customer"}}
+       {"error": {"code": 20001, "message": "ORA-20001: no such customer"}}
      ]}
   ]
 }
@@ -80,8 +80,8 @@ And the frameworks over them:
 
 * **The agent never reads JSON.** It has no JSON reader, and `dialects` takes no library. The loop, which has
   `shared`'s JSON, validates each stub against its schema and writes one flat text file per system beside
-  `jdbc-redirects.txt`, read by `dialects` in `RuleFiles`' manner; the redirect line names that file, and names the
-  system, which `JdbcRedirects` doesn't know today.
+  `jdbc-redirects.txt`, read by `dialects` in `RuleFiles`' manner; [the redirect line](conformance-layer-plan.md#the-redirect-line)
+  names it as `stubs=<file>`.
 * **Cases** are tried in order; the first whose `when` values all equal the call's arguments answers, after
   Mockrunner's keying. An empty `when` answers any call. A call no case answers fails, naming the procedure and its
   arguments, as [refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md)
@@ -90,9 +90,10 @@ And the frameworks over them:
   count, a warning, or an **error**, which may follow rows, as on the real database. An item with `into` is a cursor
   OUT parameter's rows. Then OUT values, and a return status, read as OUT parameter 1 of `{? = call p(?)}`.
 * **Warnings and errors per database.** On SQL Server, `PRINT` and `RAISERROR` below severity 11 are warnings, 11 and
-  above errors. On Sybase, `raiserror` always raises an error (numbers from 17000) and `print` is the informational
-  output (to confirm in SAP's reference). An error is thrown with the code, SQL state and class
-  [error translation](conformance-layer-plan.md#translating-errors) gives for the application's driver.
+  above errors: severity decides only this split. On Sybase, `raiserror` always raises an error (numbers from 17000)
+  and `print` is the informational output (to confirm in SAP's reference). A stub's error gives the vendor code and
+  message only; it is thrown with the SQL state and classes
+  [error translation](conformance-layer-plan.md#translating-errors) gives for the application's driver, since a stub naming a state would be wrong for every driver but one.
 * **Overloads** are numbered as Oracle's metadata numbers them, and a call is matched by its arguments' count and types.
 * **Transactions.** A case may say `"transaction": "commits"` or `"rolls back"`, so
   [the transaction model](transaction-behaviour-plan.md) is told. On Sybase, `mode` (`unchained`, the default,
@@ -102,7 +103,8 @@ And the frameworks over them:
 
 **The stand-in answers calls itself.** `prepareCall` already passes through `Calls.makesStatements`, so the hook
 point exists. A call the dialect's lexer recognises, to a procedure with a stub, is answered by the stand-in's own
-callable statement in `dialects.calls`, a reflective proxy since `dialects` can't name `java.sql` types. Rows are made
+callable statement in `dialects.calls`, a reflective proxy since `dialects` can't name `java.sql` types, answering
+through the result stream in `dialects.streams`. Rows are made
 by H2 from `VALUES` lists, so each column's type is H2's own; a cursor OUT parameter's `getObject` gives that result
 set, which can't scroll and closes with its statement, as ojdbc's does. Its metadata answers `getProcedures` and
 `getProcedureColumns` from the stubs, shaped as the application's driver answers them. A procedure with no stub goes
@@ -116,13 +118,15 @@ answered, in the SQL record.
 Two separate claims, compared in [the conformance layer's real-database layer](conformance-layer-plan.md#the-real-database-layer):
 
 1. **The stub engine is faithful.** For each procedure whose source we hold, the layer creates it in the Oracle or
-   SQL Server container over tables seeded from a fixture shared by both sides, **records** each call through the
-   agent's recording (below), **turns the recording into a stub mechanically**, with no hand-writing, **replays** it
-   on the stand-in through each driver, and compares the whole answer stream: rows by
+   SQL Server container (through Quidem's `!block`, since a procedure's body holds `;`) over tables seeded from a
+   fixture shared by both sides, **records** each call in `dialect-contracts` itself, which owns the real connection
+   and drains each result into a `CachedRowSet`, **turns the recording into a stub mechanically**, with no
+   hand-writing, **replays** it on the stand-in through each driver, and compares the whole answer stream: rows by
    [the value rules](conformance-layer-plan.md#comparing-values), update counts, OUT values, return status, warnings,
    errors and `getProcedureColumns`. Session-dependent outputs (`SYSDATE`, `USER`, `@@SPID`) are left out, as values
-   that change each run are. This tests the recorder, the stub format and the replay together, the path every user's
-   stub goes through, so it is the claim that carries over to them.
+   that change each run are. This tests the stub format, the conversion and the replay together, the path every
+   user's stub goes through. The recorded answers are vendor output, kept in CI's artifacts as
+   [the conformance plan's licence rule](conformance-layer-plan.md#what-is-committed-while-the-licence-question-is-open) says.
 2. **Hand-written example stubs are correct,** labelled as such: a person's transcription of HR's and
    WideWorldImporters' answers checked against the procedures.
 
@@ -130,7 +134,8 @@ The corpora don't cover every call form, so a few procedures of our own (MIT, in
 parameter of each type, a `REF CURSOR`, `SYS_REFCURSOR` as the first OUT, several results with and without `NOCOUNT`,
 a return status, `PRINT` and `RAISERROR` at each severity, an error after rows, and an implicit result. A project's
 own stubs stay unproven; a company may run the same comparison against its own licensed database by URL. Sybase has
-no container, so its stubs are never compared.
+no container, so its stub behaviour is [stand-in only](conformance-layer-plan.md#sybase-stand-in-only), each rule
+citing SAP's manual.
 
 ## Drafts, and recording real answers
 
@@ -140,12 +145,15 @@ on it is added first. After a start, for each procedure called with no stub, the
 `stubs/<system>/<procedure>.json` in its folder: parameters, directions, types, and one empty case for a person to
 fill. Where the project keeps the procedure's source, its signature is read from there by the dialect's lexer.
 
-**Recording real answers, where allowed.** The agent's hook on statements records, in a run a team chooses, against a
-database it may read (never production by default), with the agent in its log mode, each call's arguments and full
-answer stream, its rows captured through `CachedRowSet`, as a draft case. This holds data, unlike every other record
-the agent writes, so it is off unless named for one system, writes only to the build folder, says so at the top of
-each draft, and is never committed by the loop. The same recording is what the stub engine's claim is measured
-through.
+**Recording real answers, for users, later.** A team may want drafts with real answers from a database it may read
+(never production by default). This can't be after-advice on the driver's statements: reading a result into a
+`CachedRowSet` drains it, so the application would then read nothing, and replacing the result breaks casts to the
+vendor's classes and streamed large objects. So it is a **recording proxy**, the stand-in's own wrapper put around the
+real driver's connection in the agent's log mode, recording each call's arguments and answer stream as it passes to
+the application, `CachedRowSet` reached through `RowSetProvider` on the application's loader. It holds data, unlike
+every other record the agent writes, so it is off unless named for one system, writes only to the build folder, says
+so at the top of each draft, and is never committed by the loop. It shares the stub engine's conversion, not its
+claim.
 
 ## The check
 
@@ -167,12 +175,14 @@ two or three classes in `dialects.calls` and a few days' work:
    `SimpleJdbcCall` (metadata off) and MyBatis.
 3. **(b)** OUT values and the return status.
 4. **(c)** A cursor OUT, `REF_CURSOR` and Oracle's anonymous blocks and packages; tried with HRWebApp.
-5. **(d)** A result stream with update counts, warnings and errors after rows, filtered per driver; `EXEC`.
+5. **(d)** Warnings and errors after rows in the result stream built in the SQL Server step, which already gives
+   update counts, `SET NOCOUNT` and per-driver filtering; `EXEC`.
 6. **(e)** Metadata for `SimpleJdbcCall`, Oracle-shaped and `@`-named, overloads as separate rows.
 7. The `registerOutParameter` hook; drafts from the record; the check's `stubbed` verdict; the call log.
-8. Recording real answers, and the stub engine's claim on the containers, with our own procedures and
+8. The stub engine's claim on the containers, recorded in `dialect-contracts`, with our own procedures and
    WideWorldImporters'.
-9. Sybase's procedure transaction mode and error 7713.
+9. The recording proxy for users.
+10. Sybase's procedure transaction mode and error 7713, stand-in only.
 
 Waiting for a trial: the same stubs as functions on the real-Postgres stand-in (Postgres isn't this plan's goal, and
 it doubles the code paths); ojdbc's own interfaces on the stand-in's statement.

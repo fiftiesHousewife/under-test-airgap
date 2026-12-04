@@ -11,16 +11,34 @@ for Postgres and MySQL today is in [what H2 does in each database's dialect](dat
 **How to read it.** A finding with a link was read at that source. A finding marked *(to confirm)* rests on a
 researcher's background knowledge, a search engine's summary, or a page that couldn't be fetched; nothing marked so
 may become a rule until [the probes](conformance-layer-plan.md#facts-the-probes-must-settle) or a primary source confirms it.
-No researcher could run H2 or HSQLDB: every claim about what H2 accepts comes from its source and documentation, not
-from a run. Where researchers disagreed, or a claim looks wrong, it says so under **Doubts**. A later round of review
-read H2's, the drivers' and Hibernate's source and settled many of these; [settled by review](#settled-by-review)
-lists them, and the tables below are corrected to match.
+The first researchers couldn't run H2 or HSQLDB, so their claims about what H2 accepts come from its source and
+documentation. Where researchers disagreed, or a claim looks wrong, it says so under **Doubts**. Two later rounds of
+review read H2's, the drivers' and Hibernate's source, and the second ran H2 and read the drivers' bytecode, settling
+many of these; [settled by review](#settled-by-review) lists them, and the tables below are corrected to match.
 
 ## Settled by review
 
 Read in source (H2 at `master`, mssql-jdbc at `main`, jTDS's `JtdsConnection`, Hibernate ORM's dialects, Spring's
-`sql-error-codes.xml` and translators) or in the vendor's documentation. Nothing was run, so a probe still confirms
-each before a rule rests on it, but none is a guess any more.
+`sql-error-codes.xml` and translators) or in the vendor's documentation, or, where the table says **measured**, run in
+small programs against H2 2.5.252 and 2.1.214 on JDK 11 and 21, or read with `javap` in the drivers' jars. A probe
+still confirms each before a rule rests on it, but none is a guess any more.
+
+**Measured**
+
+| Fact | How |
+|---|---|
+| `SELECT 1 FROM t LIMIT 1` is a syntax error (42000) in Oracle and MSSQLServer modes; `FETCH FIRST 1 ROW ONLY` works in Oracle, MSSQLServer, PostgreSQL, MySQL and the regular mode; `TOP 1` only in MSSQLServer mode. The same on both versions | Run |
+| A multi-statement `execute("INSERT ...; SELECT ...; INSERT ...")` runs every statement but returns only the first update count: no result set, nothing from `getMoreResults()`. Both modes, both versions | Run |
+| A user who isn't H2's administrator can't connect with `DB_CLOSE_DELAY=-1` in the URL (90040); can connect with `MODE`, `DEFAULT_NULL_ORDERING`, `DATABASE_TO_UPPER` and `CASE_INSENSITIVE_IDENTIFIERS`; in a schema it owns, makes, alters and drops tables, sequences, indexes, views and foreign keys; can't `CREATE ALIAS`, `RUNSCRIPT` or `CREATE LINKED TABLE` (90040); can call an administrator's alias in `PUBLIC`; can't read `PUBLIC` tables without a grant (90096) | Run |
+| `CREATE ALIAS ... FOR 'cls.method'` on a class on `-Xbootclasspath/a` fails (`NoClassDefFoundError: java/sql/Connection`, 50000) if **any** method of the class names a `java.sql` type, since H2 reflects over all of them; a class naming only `java.base` types aliases and runs. JDK 11 and 21 | Run |
+| `COMMIT TRANSACTION x` gives 90129, a two-phase commit "x" not found; `BEGIN` and `BEGIN TRANSACTION` are accepted as H2's own in every mode | Run |
+| A `PreparedStatement` of `UPDATE b SET j = json_build_array(j)` is rejected at `prepareStatement` (90022), not at execute | Run |
+| In Oracle mode: `'' IS NULL` is true; `LENGTH('')` null; `NVL('', 'x')` `'x'`; `'a' \|\| NULL \|\| 'b'` `'ab'`; `SUBSTR('hello', 0, 2)` `'he'`; `SUBSTR` out of range null; `LPAD('abc', 0)` null; `TRIM('   ')` null; `UPPER('straße')` `'STRASSE'`; `INSTR` with four arguments a syntax error (42001); `DUMP` and `LENGTHB` missing (90022); `''` into a `NOT NULL` column 23502 | Run |
+| `OracleDataSource.getConnection` (ojdbc8 23.26.4.0.0) calls `OracleDriver.connect(String, Properties, AbstractConnectionBuilder)`; the two-argument `connect` calls the three-argument one, not the reverse | `javap` |
+| mssql-jdbc 13.6.3.jre8's data sources call `SQLServerConnection.connect(Properties, SQLServerPooledConnection)` directly, never `Driver.connect`; jTDS 1.3.1's `JtdsDataSource` calls its `Driver.connect(String, Properties)` | `javap` |
+| mssql-jdbc 12.8.1: `SQLServerException`'s only public constructor is `SQLServerException(SQLServerError)`; `SQLServerError`'s constructor is package-private, its `setErrorNumber` and `setErrorSeverity` public | `javap` |
+| Class-file versions: `ojdbc11` 55 (Java 11 only); `ojdbc8`, `mssql-jdbc-*.jre8`, Quidem 0.12 and Testcontainers 2.0.5 52; jTDS 51 | The jars |
+| Quidem 0.12 ends a SQL command at a line ending in `;` and strips the `;`, and stops at a line starting with `#`; `!use x` closes the current connection and its reference before opening `x`'s; `!verify` only runs `executeQuery` on the reference and compares text; custom commands get `connection()`, `refConnection()` and the previous SQL | Its jar and source |
 
 **H2**
 
@@ -83,14 +101,17 @@ each before a rule rests on it, but none is a guess any more.
 | Fact | Where read |
 |---|---|
 | Testcontainers 2.0.5 is class version 52 (Java 8); modules `testcontainers-oracle-free`, `testcontainers-oracle-xe`, `testcontainers-mssqlserver`; JUnit 4 support removed | Maven Central jar and metadata |
-| Quidem 0.12: Apache 2.0, class version 52, with `!use`, `!ok`, `!error`, `!update`, `!type`, `!verify` and custom commands | Maven Central POM and jar |
+| Quidem 0.12: Apache 2.0, class version 52, with `!use`, `!ok`, `!error`, `!update`, `!type`, `!verify` and custom commands; it depends on Guava and checker-qual, and names no driver | Maven Central POM and jar |
 | Liquibase 5.x is under the Functional Source License, not open source; 4.33.0 is Apache 2.0 | 5.0.4's POM |
 | JSqlParser 4.9 is the last for Java 8; 5.x needs Java 11 | Its README |
 | jqwik 1.10.2: EPL 2.0, Java 8, in maintenance mode | Maven Central; its README |
 | SQLancer is on Maven Central (`com.sqlancer:sqlancer:2.0.0`), MIT, Java 11, with H2 and HSQLDB providers and none for Oracle, SQL Server or Sybase | Maven Central |
 | Mockrunner's licence is the Mockrunner License, based on Apache 1.1, not Apache 2.0 | Its POM and `LICENSE.txt` |
 | SQLGlot's join-mark transform is `eliminate_join_marks` in `sqlglot/transforms.py` | SQLGlot's source |
-| gvenzl's image scripts are Apache 2.0; Oracle Free images are amd64 and arm64 from 23.5; `gvenzl/oracle-xe` has tags 21, 18 and 11; SQL Server images are x86-64 only | Docker Hub; Microsoft |
+| gvenzl's image scripts are Apache 2.0; Oracle Free images are amd64 and arm64 from 23.5; `gvenzl/oracle-xe` has tags 21, 18 and 11, amd64 only; all are also on `ghcr.io/gvenzl/`, so CI needs no Docker Hub login; `testcontainers-oracle-xe` defaults to tag 18; SQL Server images are x86-64 only | Docker Hub; GHCR; Microsoft |
+| SQL Server 2019 accepts compatibility levels 100 to 150 only; `IIF`, `CONCAT`, `TRY_CONVERT`, `FORMAT` and `OFFSET ... FETCH` work at every level, so a level approximates an old version's query semantics, not its syntax | Microsoft |
+| ojdbc6 (11.2.0.4) fails to log on to 12c and later with ORA-28040 unless the server's `SQLNET.ALLOWED_LOGON_VERSION_SERVER` is lowered *(to confirm)* | Oracle's support notes, quoted |
+| Babelfish classifies errors per number, not by severity, in `contrib/babelfishpg_tsql/src/err_handler.c`: `is_ignorable_error`, `is_current_batch_aborting_error`, `is_batch_txn_aborting_error`, `is_txn_aborting_compilation_error`, `ignore_xact_abort_error`; its `sys_views.sql` defines the `sys.*` catalog views' columns | Its source, `BABEL_4_X_DEV` |
 | Community ASE images exist (`datagrip/sybase`, `nguoianphu/docker-sybase`), unmaintained, their right to redistribute SAP's binaries doubtful | Docker Hub |
 | OpenTelemetry's Java instrumentation has Apache 2.0 URL parsers for Oracle, SQL Server and jTDS, with about 70 test URLs for them | Its source |
 | Babelfish's `error_mapping.txt` (Apache 2.0) maps Postgres SQL states to Transact-SQL numbers and severities | Its source |
@@ -288,7 +309,9 @@ where the cell says so.
 | `exec sp_help`, `sp_who`, `sp_configure` | Medium | No | Stubs, or skips |
 
 **Doubts.** Whether ASE's default sort order ignores case is in conflict: one researcher believes most installations
-ignore case, another that many use a binary, case-sensitive order. It is a project's setting, not a default to guess.
+ignore case, another that many use a binary, case-sensitive order; a reviewer holds that ASE's default is binary
+*(to confirm in SAP's manual)*. It is a project's setting; the plan's default is case-sensitive, for names too, so the
+stand-in errs strict.
 What `NULL + 'a'` gives in ASE, the datetime range, `*=` and `str_replace` were not read in SAP's own manuals.
 
 **What this means for airgap.** The commonest forms are already in H2's modes; most of the rest are rewrites that
@@ -380,8 +403,9 @@ loop's has its own pattern ([`JdbcAddresses.java`](../local-start/src/main/java/
 neither reads an Oracle URL, a SQL Server URL with `;databaseName=`, nor jConnect's. jTDS is mapped to SQL Server by
 its package ([`SqlDialects.java`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/SqlDialects.java)),
 though its URL may say Sybase. None of the drivers is needed by the stand-in itself, which answers at the JDBC hook.
-Whether connections made through vendors' `DataSource` and XA classes pass `Driver.connect` at all was not found,
-and decides whether the hook sees them.
+Read in their bytecode since ([settled by review](#settled-by-review)): ojdbc's and mssql-jdbc's data sources bypass
+the two-argument `Driver.connect` the hook matches, and jTDS's passes it; jConnect's can't be read, since it isn't on
+Maven Central.
 
 ## Stored procedures without the database
 
@@ -478,7 +502,9 @@ code to depend on. IvorySQL, Babelfish and the vendors' free editions are for ch
   ([H2's advanced page](https://www.h2database.com/html/advanced.html)).
 * **pgjdbc's `autosave`** imitates statement-level rollback on the client, by a savepoint before each statement
   ([pgjdbc](https://jdbc.postgresql.org/documentation/use/)). Babelfish maps errors it can't translate to 33557097 and
-  documents what each kind does to the transaction ([AWS](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish-strict.html)).
+  documents what each kind does to the transaction ([AWS](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish-strict.html));
+  its source lists, per error number, which end the statement, the batch or the transaction (`err_handler.c`), and
+  these, not severities, explain SQL Server's conversion error 245, severity 16, rolling back the whole transaction.
 * Hermitage tests isolation by hand-run sessions for Postgres, MySQL, Oracle and SQL Server, not Sybase or H2
   ([Hermitage](https://github.com/ept/hermitage), CC BY 4.0); Elle, IsoVista and TxCheck find isolation anomalies in histories of
   concurrent transactions ([Elle](https://arxiv.org/abs/2003.10554), [TxCheck](https://github.com/JZuming/TxCheck)).
@@ -608,8 +634,9 @@ publishing results were not read. Whether a conformance outcome (this statement 
 
 **What this means for airgap.** Recorded answers from Babelfish, IvorySQL, SQLGlot's fixtures and vendors' manuals
 are second-hand truth, each usable with its source named. First-hand truth for Oracle and SQL Server comes from their
-free editions in containers, in CI, compared live rather than committed where the terms are unclear. Sybase has none:
-its fidelity is claimed only at the levels a real database isn't needed for.
+free editions in containers, in CI, compared live; while the terms are unclear, nothing recording an outcome
+(agreements, differences, ledgers) is committed, only kept as CI's artifacts. Sybase has none: its fidelity is claimed
+only at the levels a real database isn't needed for, labelled "stand-in only".
 
 ## Extending a dialect layer
 

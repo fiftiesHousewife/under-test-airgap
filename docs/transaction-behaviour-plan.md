@@ -16,7 +16,7 @@ where it is cheap and safe, makes H2 follow the target's rule. The findings are 
 |---|---|
 | Hermitage (CC BY 4.0): hand-run multi-session isolation tests for Postgres, MySQL, Oracle and SQL Server | **Copy** its cases with attribution, re-typed as two-session scripts, with its "blocks" as an expected outcome |
 | Elle, IsoVista, PolySI, TxCheck | Not this question: they judge an engine, not one application's control flow |
-| Babelfish (Apache 2.0) | **Copy** its error mapping's severities as error classes, and chosen transaction tests as cases |
+| Babelfish (Apache 2.0) | **Copy** its explicit error-class lists from `err_handler.c` as data, and chosen transaction tests as cases |
 | pgjdbc's `autosave` | **Borrow** the technique (a savepoint before each statement), should a rule need it |
 | p6spy, datasource-proxy | Not needed: the stand-in connection is the wrapper |
 
@@ -36,9 +36,12 @@ Two things stand between the application and the proxy today, and are fixed firs
   plan's [first fixes](conformance-layer-plan.md#three-existing-bugs-fixed-first) wrap them.
 * **A pool sits in between.** The hook is on `Driver.connect`, so with HikariCP, DBCP or c3p0 the stand-in connection
   is the pool's physical one: the application's `close()` never reaches it, and the pool calls `rollback()`,
-  `setAutoCommit(true)` and `setTransactionIsolation(...)` on return. A call with no application frame (`SqlFrames`
-  already finds the application's frame) is classed as the pool's, and "work left open at close" is reported only
-  where the application's own frame closed it.
+  `setAutoCommit(true)` and `setTransactionIsolation(...)` on return. "No application frame" can't tell them apart:
+  under Spring, HikariCP's rollback on return runs inside the application's own `close()`, through
+  `DataSourceUtils.releaseConnection`. So a call is classed by its **innermost** frame above the stand-in: a pool's
+  (`SqlFrames`' prefixes `com.zaxxer.`, `org.apache.commons.dbcp`, `com.mchange.`, `org.apache.tomcat.jdbc.`) makes
+  it the pool's. A pool's rollback on return of a connection with work open is reported as "work left open at close",
+  with the application's frame further out as the place, since pooled applications are most of them.
 
 Spring's `@Transactional` appears as `setAutoCommit(false)`, then `commit` or `rollback`; `REQUIRES_NEW` as a second
 connection; `PROPAGATION_NESTED` as JDBC savepoints (Spring's reference documentation).
@@ -49,14 +52,18 @@ One small state machine per connection, its rules data per dialect where they ca
 state, the transaction count,** because mssql-jdbc's autocommit *is* `IMPLICIT_TRANSACTIONS`; each JDBC call is
 modelled as the SQL its driver sends (read in mssql-jdbc's and jTDS's source):
 
-| JDBC call | mssql-jdbc sends | jTDS sends | The model |
-|---|---|---|---|
-| `setAutoCommit(false)` | `set implicit_transactions on` | `SET IMPLICIT_TRANSACTIONS ON`; to Sybase `SET CHAINED ON` | Implicit (or chained) mode |
-| `setAutoCommit(true)` | `set implicit_transactions off IF @@TRANCOUNT > 0 COMMIT TRAN` | `IF @@TRANCOUNT > 0 COMMIT TRAN` first | Commits **one** level |
-| `commit()` | `IF @@TRANCOUNT > 0 COMMIT TRAN`; nothing at all with autocommit on | | Count > 0: take one off; at 0, commit H2 |
-| `rollback()` | `IF @@TRANCOUNT > 0 ROLLBACK TRAN`; throws with autocommit on | | Count to 0, H2 rolled back |
-| `setSavepoint` | Opens a transaction if none is open, then `SAVE TRAN` | | As sent |
-| `releaseSavepoint` | Throws `SQLFeatureNotSupportedException` | | Throws (H2 makes it a no-op) |
+| JDBC call | mssql-jdbc sends | The model |
+|---|---|---|
+| `setAutoCommit(false)` | `set implicit_transactions on` | Implicit mode |
+| `setAutoCommit(true)` | `set implicit_transactions off IF @@TRANCOUNT > 0 COMMIT TRAN` | Commits **one** level |
+| `commit()` | `IF @@TRANCOUNT > 0 COMMIT TRAN`; nothing at all with autocommit on | Count > 0: take one off; at 0, commit H2 |
+| `rollback()` | `IF @@TRANCOUNT > 0 ROLLBACK TRAN`; throws with autocommit on | Count to 0, H2 rolled back |
+| `setSavepoint` | Opens a transaction if none is open, then `SAVE TRAN` | As sent |
+| `releaseSavepoint` | Throws `SQLFeatureNotSupportedException` | Throws (H2 makes it a no-op) |
+
+jTDS sends `SET IMPLICIT_TRANSACTIONS ON` for `setAutoCommit(false)` (to Sybase `SET CHAINED ON`) and
+`IF @@TRANCOUNT > 0 COMMIT TRAN` before turning autocommit back on; the rest of its column is read from
+`JtdsConnection` when a trial uses jTDS.
 
 In implicit mode the first of `ALTER TABLE`, `CREATE`, `DELETE`, `DROP`, `FETCH`, `GRANT`, `INSERT`, `MERGE`, `OPEN`,
 `REVOKE`, `SELECT` from a table, `TRUNCATE TABLE`, `UPDATE` or `BEGIN TRAN` at count 0 adds 1; `BEGIN TRAN` adds 1
@@ -87,16 +94,20 @@ revisited.
 ### Error classes
 
 Which target errors end the statement, the batch, the transaction or the connection, as data beside `errors.txt`,
-from Babelfish's severities (16 ends the statement; 19 and above the batch) and Sommarskog's classification:
-H2's 42102 and 42122, translated to 208 and 207, and every syntax error are compile errors that never roll back; a
-lock timeout (1222) ends only the statement; SQL Server's conversion error 245 rolls back the whole transaction. Each
-line agrees on the container before it is used.
+copied with attribution from Babelfish's explicit per-number lists in `contrib/babelfishpg_tsql/src/err_handler.c`
+(Apache 2.0), not from severities, which can't explain why conversion error 245, severity 16, rolls back the whole
+transaction: `is_ignorable_error` (statement-terminating: 8115, 2627, 8134, 515, 8152, ...),
+`is_current_batch_aborting_error`, `is_batch_txn_aborting_error` (547, 2714, 1205, 628, 3723, ..., with its note that
+547 depends on whether DML was running), `is_txn_aborting_compilation_error` and `ignore_xact_abort_error`. With
+Sommarskog's classification: H2's 42102 and 42122, translated to 208 and 207, and every syntax error are compile errors
+that never roll back. Severity is kept only for `RAISERROR`'s warning-or-error split in stubs. Each line agrees on the
+container before it is used, or for Sybase is stand-in only with a cited source.
 
 ## Reporting, and following
 
 For each divergence the model **reports** it ("H2 committed the insert at this `CREATE TABLE`; SQL Server would have
 kept it in the transaction, and your rollback at line 88 would have undone it"), or **follows** the target, where
-cheap, safe for the data H2 holds, and agreeing on the container.
+cheap, safe for the data H2 holds, and agreeing on the container (for Sybase, stand-in only with a cited source).
 
 | Divergence | Report | Follow |
 |---|---|---|
@@ -144,11 +155,12 @@ type the proxy doesn't wrap.
 
 ## Testing it
 
-* **Unit tests** for each rule of each dialect's machine, beside it in `dialects.transactions`, under mutation testing,
-  which is added to `dialects` in [the error translation step](conformance-layer-plan.md#steps).
-* **Scripts** in [Quidem](conformance-layer-plan.md#the-cases), two sessions as two named connections: one per rule
-  for each dialect; Hermitage's cases at each database's default level; chosen Babelfish transaction tests for SQL
-  Server; each naming its source.
+* **Unit tests** for each rule of each dialect's machine, beside it in `dialects.transactions`, under the mutation
+  testing `dialects` gains in [the conformance plan's first step](conformance-layer-plan.md#steps).
+* **Scripts** in [Quidem](conformance-layer-plan.md#the-cases): one per rule for each dialect; Hermitage's cases at
+  each database's default level; chosen Babelfish transaction tests for SQL Server; each naming its source. Quidem's
+  `!use` closes one connection before opening the next, so two sessions use the custom `!session <name>` command,
+  which keeps a stand-in and a real connection per name, and `!block` carries multi-statement batches.
 
 ## Checking the model
 
@@ -168,20 +180,21 @@ on H2 with the model reporting, and on H2 with the model following.
 
 Two checks: the model's state at each step equals the container's (a difference is a bug in the model); and the
 following stand-in ends with the same rows visible, the "same transaction outcome" level. Sybase's rules, with no
-container, are checked only against SAP's documented examples, and never reach `agrees`.
+container, are checked only against SAP's documented examples, and are
+[stand-in only](conformance-layer-plan.md#sybase-stand-in-only), labelled so in every verdict.
 
 ## Steps
 
-1. Probes of H2's behaviour, confirming what its source shows: statement-level rollback with the deadlock exception,
-   DDL commits even when the DDL fails, `BEGIN` and `COMMIT TRANSACTION x`, `TRUNCATE`, close with work open. On the
-   container, first: ojdbc's `close()` with uncommitted work.
-2. Capture, through an extended `StatementListener`, attributed against the pool's frames; events in the start's
+1. Probes of H2's behaviour (statement-level rollback with the deadlock exception, DDL commits even when the DDL
+   fails, `BEGIN` and `COMMIT TRANSACTION x`, `TRUNCATE`, close with work open), in the conformance plan's first step
+   with its other probes. On the container, first: ojdbc's `close()` with uncommitted work.
+2. Capture, through an extended `StatementListener`, attributed by the innermost frame; events in the start's
    record.
 3. Following Transact-SQL's transaction statements and autocommit, with the SQL Server step.
 4. The SQL Server model, report only; its scripts on the container.
 5. Oracle's model; following `close()` if the probe confirms ojdbc commits.
 6. Following whole-transaction rollbacks on SQL Server's errors, with the error classes agreeing on the container.
-7. Sybase's model on SQL Server's: chained mode, `ddl in tran`, 226, 7713, `arithabort`.
+7. Sybase's model on SQL Server's: chained mode, `ddl in tran`, 226, 7713, `arithabort`, stand-in only.
 8. The loop setting `"transactions": "fail"`.
 
-Waiting for a trial: XA and application servers.
+Waiting for a trial: XA and application servers; jTDS's own rows of the driver table.
