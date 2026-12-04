@@ -173,7 +173,7 @@ two or three classes in `dialects.calls` and a few days' work:
 1. Built: the stub file's schema; the loop's conversion to the text form; the reader in `dialects`.
 2. **(a)** Built: the escape form with IN parameters and its results, read through `getResultSet` and
    `getMoreResults`, and errors; to try with Spring's `SimpleJdbcCall` (metadata off) and MyBatis.
-3. **(b)** OUT values and the return status.
+3. **(b)** Built: OUT values, by index or name, and a function's return value as its first parameter.
 4. **(c)** A cursor OUT, `REF_CURSOR` and Oracle's anonymous blocks and packages; tried with HRWebApp.
 5. **(d)** Warnings and errors after rows in the result stream built in the SQL Server step, which already gives
    update counts, `SET NOCOUNT` and per-driver filtering; `EXEC`.

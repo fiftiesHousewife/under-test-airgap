@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
-// A call in JDBC's escape form gives the procedure's name, its package or schema included, and each argument as
-// written, a quoted literal kept whole though it holds a comma; SQL that is no such call gives none. A call's value
-// compares with a stub's as text, numbers by their value and nulls only with nulls.
+// A call in JDBC's escape form gives the procedure's name, its package or schema included, whether it is a function's
+// call returning its first parameter, the parameter each index names, and each argument as written, a quoted literal
+// kept whole though it holds a comma; SQL that is no such call gives none. A call's value compares with a stub's as
+// text, numbers by their value and nulls only with nulls.
 class CallTextTest {
 
     @Test
@@ -21,7 +23,9 @@ class CallTextTest {
                 () -> assertThat(CallText.literal("?")).isNull(),
                 () -> assertThat(CallText.literal("null")).isNull(),
                 () -> assertThat(CallText.of("{call list_jobs}").getArguments()).isEmpty(),
-                () -> assertThat(CallText.of("{? = call f(?)}")).isNull(),
+                () -> assertThat(CallText.of("{? = call f(?)}").isReturning()).isTrue(),
+                () -> assertThat(CallText.of("{? = call f(?, 1, ?)}").nameAt(3, Arrays.asList(new String[] {"a", "in"},
+                        new String[] {"b", "in"}, new String[] {"@C", "out"}))).isEqualTo("c"),
                 () -> assertThat(CallText.of("SELECT * FROM jobs")).isNull(),
                 () -> assertThat(CallText.of(null)).isNull());
     }

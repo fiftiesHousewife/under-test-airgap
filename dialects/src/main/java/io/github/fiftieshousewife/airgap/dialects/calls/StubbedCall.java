@@ -8,13 +8,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * A call to a stubbed procedure, as the application's callable statement answers it: each value the application sets
- * is kept, by position and by name; run, it is answered by the stub's first case whose values the call's in parameters
- * match (a literal in the call counting as set), its answers read in turn through the result set and
- * {@code getMoreResults}, which closes the result before unless told to keep it: rows, made by H2, or an error,
- * thrown as the database's. A call no case answers fails, naming
- * the procedure, as a call that reached no database would. Its other methods do what a statement that has run does,
- * and one it can't answer throws, as a driver lacking the feature does.
+ * A call to a stubbed procedure, as the application's callable statement: each value set is kept, by position and
+ * name; run, it is answered by the stub's first case the call's in parameters match (a literal in the call counting
+ * as set), its answers read in turn through the result set and {@code getMoreResults}, which closes the one before
+ * unless told to keep it: rows, made by H2, or an error, thrown as the database's; then its out parameters, by index
+ * or name (see OutParameters). A call no case answers fails, naming the procedure. Its other methods do what a run
+ * statement's do, and one it can't answer throws, as a driver lacking the feature does.
  */
 @SuppressFBWarnings(value = {"THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION", "IMPROPER_UNICODE"},
         justification = "What the stand-in's database throws is thrown to the application as it is; a parameter's"
@@ -28,6 +27,8 @@ public final class StubbedCall {
     private final StubbedDatabase database;
     private final Map<Object, Object> given = new HashMap<>();
     private final Map<String, Step> steps = new HashMap<>();
+    private final OutParameters outs;
+    private StubCase answered;
     private Iterator<Answer> answers = Collections.emptyIterator();
     private Object current;
     private boolean closed;
@@ -46,6 +47,8 @@ public final class StubbedCall {
         this.stub = stub;
         this.call = call;
         this.database = database;
+        this.outs = new OutParameters(stub, call, given);
+        steps.put("wasNull", arguments -> outs.wasNull());
         steps.put("execute", arguments -> run() != null);
         steps.put("executeQuery", arguments -> resultOf(run()));
         steps.put("executeUpdate", arguments -> {
@@ -60,7 +63,10 @@ public final class StubbedCall {
             }
             return next() != null;
         });
-        steps.put("clearParameters", arguments -> clear());
+        steps.put("clearParameters", arguments -> {
+            given.clear();
+            return null;
+        });
         steps.put("close", arguments -> {
             closeCurrent();
             return closed = true;
@@ -73,20 +79,26 @@ public final class StubbedCall {
 
     /**
      * @param method the name of the callable statement's method called
+     * @param returns the type it returns
      * @param arguments its arguments
      * @return what it returns
      * @throws Exception what the stub's answer throws, or what a driver lacking the feature throws
      */
-    public Object answer(final String method, final Object[] arguments) throws Exception {
+    public Object answer(final String method, final Class<?> returns, final Object[] arguments) throws Exception {
         final Object[] passed = arguments == null ? new Object[0] : arguments;
         if (method.startsWith("set")) {
             return passed.length >= 2 ? set(method, passed) : null;
         }
         final Step step = steps.get(method);
-        if (step == null) {
-            throw database.unsupported("a call stubbed for " + stub.getProcedure() + " answers no " + method);
+        return step != null ? step.take(passed) : read(method, returns, passed);
+    }
+
+    // An out parameter's value, by its index or name, once the call has run
+    private Object read(final String method, final Class<?> returns, final Object[] arguments) throws Exception {
+        if (method.startsWith("get") && arguments.length == 1 && answered != null) {
+            return outs.get(arguments[0], returns, answered);
         }
-        return step.take(passed);
+        throw database.unsupported("a call stubbed for " + stub.getProcedure() + " answers no " + method);
     }
 
     private Object set(final String method, final Object[] arguments) {
@@ -102,11 +114,6 @@ public final class StubbedCall {
         }
     }
 
-    private Object clear() {
-        given.clear();
-        return null;
-    }
-
     private Object resultOf(final Object rows) throws Exception {
         if (rows == null) {
             throw database.error(0, "airgap: the stub for " + stub.getProcedure() + " answers this call with no rows");
@@ -117,12 +124,12 @@ public final class StubbedCall {
     // Answers the call with the case its values match: its first answer's rows, or null if it has none
     private Object run() throws Exception {
         closeCurrent();
-        final StubCase answering = stub.caseFor(call.values(stub.getParameters(), given));
-        if (answering == null) {
+        answered = stub.caseFor(call.values(stub.getParameters(), given));
+        if (answered == null) {
             throw database.error(0, "airgap: no case of the stub for " + stub.getProcedure() + " answers this call;"
                     + " add one to testing/airgap-procedures/ whose when its values match, or one with no when");
         }
-        answers = answering.getAnswers().iterator();
+        answers = answered.getAnswers().iterator();
         return next();
     }
 

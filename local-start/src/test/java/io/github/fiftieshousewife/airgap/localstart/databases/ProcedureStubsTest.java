@@ -17,13 +17,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 // A system's procedures' stubs, one JSON file each in testing/airgap-procedures/<system>/, are checked and written as
 // the text file the agent reads, a line a fact, its fields URL-encoded and a null written \N, and named on the
-// system's redirect lines; a system with none has no file, and a stub not as its schema says is refused, naming it.
+// system's redirect lines; a system with none has no file, and a stub not as its schema says (a when naming no in
+// parameter, an out naming no out parameter) is refused, naming it.
 class ProcedureStubsTest {
 
     private static final String STUB = "{\"procedure\": \"billing.invoice_lines\", \"parameters\": ["
             + "{\"name\": \"customer_id\", \"type\": \"integer\", \"direction\": \"in\"},"
             + "{\"name\": \"total\", \"direction\": \"out\"}],"
-            + " \"cases\": [{\"when\": {\"customer_id\": 1}, \"answers\": [{\"rows\": {\"columns\":"
+            + " \"cases\": [{\"when\": {\"customer_id\": 1}, \"out\": {\"total\": 15.5}, \"status\": 0,"
+            + " \"answers\": [{\"rows\": {\"columns\":"
             + " [[\"amount\", \"numeric(10, 2)\"], [\"note\", \"varchar(20)\"]], \"values\": [[12.50, \"it's paid\"],"
             + " [3, null]]}}]}, {\"answers\": [{\"error\": {\"code\": 20001, \"message\": \"ORA-20001: none\"}}]}]}";
 
@@ -45,7 +47,8 @@ class ProcedureStubsTest {
         assertAll(
                 () -> assertThat(Files.readAllLines(written.toPath(), StandardCharsets.UTF_8)).containsExactly(
                         "procedure\tbilling.invoice_lines", "parameter\tcustomer_id\tin", "parameter\ttotal\tout",
-                        "case", "when\tcustomer_id\t1", "rows\tamount\tnumeric%2810%2C+2%29\tnote\tvarchar%2820%29",
+                        "case", "when\tcustomer_id\t1", "out\ttotal\t15.5", "status\t0",
+                        "rows\tamount\tnumeric%2810%2C+2%29\tnote\tvarchar%2820%29",
                         "row\t12.5\tit%27s+paid", "row\t3\t\\N", "case", "error\t20001\tORA-20001%3A+none"),
                 () -> assertThat(DialectStandIns.withStubs(Collections.singletonList("db 1521 oracle"), written))
                         .containsExactly("db 1521 oracle stubs=" + written.getAbsolutePath()),
@@ -56,8 +59,13 @@ class ProcedureStubsTest {
     @Test
     void refusesAStubNotAsItsSchemaSays(@TempDir final Path root) throws IOException {
         keep(root, "bad.json", STUB.replace("\"customer_id\": 1}", "\"total\": 1}"));
-        assertThatThrownBy(() -> ProcedureStubs.write(root.toFile(), root.toFile(), billing(root)))
-                .isInstanceOf(IOException.class).hasMessageContaining("bad.json")
-                .hasMessageContaining("names total, no in parameter");
+        final Path other = root.resolve("other");
+        keep(other, "bad-out.json", STUB.replace("\"total\": 15.5", "\"customer_id\": 2"));
+        assertAll(
+                () -> assertThatThrownBy(() -> ProcedureStubs.write(root.toFile(), root.toFile(), billing(root)))
+                        .isInstanceOf(IOException.class).hasMessageContaining("bad.json")
+                        .hasMessageContaining("names total, no in parameter"),
+                () -> assertThatThrownBy(() -> ProcedureStubs.write(other.toFile(), other.toFile(), billing(other)))
+                        .isInstanceOf(IOException.class).hasMessageContaining("names customer_id, no out parameter"));
     }
 }

@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.dialects.calls;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -11,26 +10,28 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A call to a stored procedure in JDBC's escape form, {@code {call name(?, 'text', 3)}}: the procedure's name, its
- * package or schema included, and each argument as written, a {@code ?} for one the application sets. Null for SQL
- * that is no such call.
+ * A call to a stored procedure in JDBC's escape form, {@code {call name(?, 'text', 3)}}, or to a function,
+ * {@code {? = call name(?)}}: the procedure's name, its package or schema included, each argument as written, a
+ * {@code ?} for one the application sets, and whether its first parameter is the value the function returns. Null
+ * for SQL that is no such call.
  */
-@SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "A parameter's name is matched in any case, as the"
-        + " database matches it")
 public final class CallText {
 
     private static final Pattern CALL = Pattern.compile(
-            "^\\s*\\{\\s*call\\s+([A-Za-z_][\\w$#]*(?:\\.[A-Za-z_][\\w$#]*){0,2})\\s*(?:\\((.*)\\))?\\s*}\\s*$",
+            "^\\s*\\{\\s*(\\?\\s*=\\s*)?call\\s+([A-Za-z_][\\w$#]*(?:\\.[A-Za-z_][\\w$#]*){0,2})"
+                    + "\\s*(?:\\((.*)\\))?\\s*}\\s*$",
             Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern NULL = Pattern.compile("null", Pattern.CASE_INSENSITIVE);
     private static final Pattern ARGUMENT = Pattern.compile("\\s*('(?:[^']|'')*'|[^,']+)\\s*(?:,|$)");
 
     private final String procedure;
     private final List<String> arguments;
+    private final boolean returning;
 
-    private CallText(final String procedure, final List<String> arguments) {
+    private CallText(final String procedure, final List<String> arguments, final boolean returning) {
         this.procedure = procedure;
         this.arguments = arguments;
+        this.returning = returning;
     }
 
     /**
@@ -43,17 +44,38 @@ public final class CallText {
             return null;
         }
         final List<String> arguments = new ArrayList<>();
-        final String given = call.group(2) == null ? "" : call.group(2).trim();
+        final String given = call.group(3) == null ? "" : call.group(3).trim();
         final Matcher argument = ARGUMENT.matcher(given);
         while (!given.isEmpty() && argument.find()) {
             arguments.add(argument.group(1).trim());
         }
-        return new CallText(call.group(1), Collections.unmodifiableList(arguments));
+        return new CallText(call.group(2), Collections.unmodifiableList(arguments), call.group(1) != null);
     }
 
     /** @return the procedure's name, as the call gives it */
     public String getProcedure() {
         return procedure;
+    }
+
+    /** @return whether it is a function's call, {@code {? = call f(?)}}, its first parameter the value returned */
+    public boolean isReturning() {
+        return returning;
+    }
+
+    /**
+     * @param index a parameter's index, as the application gives it to a getter or setter, from 1
+     * @param parameters the procedure's parameters, each its name and direction, in order
+     * @return the name, in lower case, of the procedure's parameter the call gives at that index; null for the value
+     *     a function returns, or an index the call has no placeholder for
+     */
+    public String nameAt(final int index, final List<String[]> parameters) {
+        int placeholder = returning ? 1 : 0;
+        for (int at = 0; at < arguments.size() && at < parameters.size(); at++) {
+            if ("?".equals(arguments.get(at)) && ++placeholder == index) {
+                return plainName(parameters.get(at)[0]);
+            }
+        }
+        return null;
     }
 
     /** @return each argument as written: a {@code ?}, or a literal */
@@ -80,14 +102,19 @@ public final class CallText {
      */
     public Map<String, String> values(final List<String[]> parameters, final Map<Object, Object> set) {
         final Map<String, String> values = new HashMap<>();
-        int placeholder = 0;
+        int placeholder = returning ? 1 : 0;
         for (int at = 0; at < arguments.size() && at < parameters.size(); at++) {
-            final String name = parameters.get(at)[0].replaceFirst("^@", "").toLowerCase(Locale.ROOT);
+            final String name = plainName(parameters.get(at)[0]);
             final boolean given = "?".equals(arguments.get(at));
             placeholder += given ? 1 : 0;
             values.put(name, given ? CallValues.text(setAt(set, placeholder, name)) : literal(arguments.get(at)));
         }
         return values;
+    }
+
+    // A parameter's name as given to a getter or setter: without SQL Server's @, in lower case
+    static String plainName(final String name) {
+        return name.replaceFirst("^@", "").toLowerCase(Locale.ROOT);
     }
 
     // The value set at the placeholder's position, or else by the parameter's name

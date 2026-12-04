@@ -21,8 +21,9 @@ import java.util.regex.Pattern;
  * The stored procedures' stubs for one system, read from the text file the local-start loop writes from the JSON files
  * a person keeps: a line a fact, its fields separated by tabs, each URL-encoded, a null written {@code \N}. A
  * "procedure" line starts a stub; "parameter" gives a parameter's name and direction; "case" starts a case, "when" one
- * value it matches; "rows" starts a result's columns, names and types in turn, "row" one row's values; "error" an
- * error's code and message. A procedure is found by its name in any case.
+ * value it matches, "out" one out parameter's value, "status" its status; "rows" starts a result's columns, names and
+ * types in turn, "row" one row's values; "error" an error's code and message. A procedure is found by its name in any
+ * case.
  */
 @SuppressFBWarnings(value = "REDOS", justification = "Matched only against a column's name and type, a few"
         + " characters from a file the project keeps")
@@ -52,6 +53,8 @@ public final class Stubs {
             stub.getCases().add(stubCase);
         });
         kinds.put("when", fields -> stubCase.getWhen().put(fields[0].toLowerCase(Locale.ROOT), fields[1]));
+        kinds.put("out", fields -> stubCase.getOut().put(fields[0].toLowerCase(Locale.ROOT), fields[1]));
+        kinds.put("status", fields -> stubCase.setStatus(fields[0]));
         kinds.put("rows", fields -> addAnswer(Answer.rows(checked(pairs(fields)))));
         kinds.put("row", fields -> answer.addRow(Arrays.asList(fields)));
         kinds.put("error", fields -> addAnswer(Answer.error(Integer.parseInt(fields[0]), fields[1])));

@@ -42,7 +42,7 @@ final class StubbedCalls {
         final StubbedCall stubbed = new StubbedCall(stub, call, new Database(h2));
         return Proxy.newProxyInstance(loader, new Class<?>[] {method.getReturnType()},
                 backs.asking(maker, (proxy, called, given) -> backs.results(called,
-                        stubbed.answer(called.getName(), given), proxy)));
+                        stubbed.answer(called.getName(), called.getReturnType(), given), proxy)));
     }
 
     // H2's connection making a stub's rows, and the exceptions of the application's own JDBC
