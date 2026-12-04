@@ -12,10 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
-// Under the local-start loop, which of each driver's entry points the redirect to a database's stand-in reaches,
-// today: each driver's own connect, with its own form of URL, does; none of their data sources does, each reaching
+// Under the local-start loop, each of a driver's entry points reaches the redirect to a database's stand-in: its own
+// connect, with its own form of URL, and its data source, set up by setters as a server or a pool does, which reaches
 // the network by a way of its own (Oracle's through a connect taking three arguments, Microsoft's and jTDS's past
-// their drivers altogether), which the agent then refuses.
+// their drivers altogether) and so is hooked at its getConnection.
 // Measured in a JVM of its own under the agent, every address 192.0.2.1, so a connection not redirected is refused.
 @Timeout(value = 120, unit = TimeUnit.SECONDS)
 class JdbcEntryPointsTest {
@@ -31,21 +31,21 @@ class JdbcEntryPointsTest {
     }
 
     @Test
-    void oraclesDriverIsRedirectedAndItsDataSourceIsNotToday(@TempDir final Path folder)
+    void oraclesDriverAndDataSourceAreRedirected(@TempDir final Path folder)
             throws IOException, InterruptedException {
-        assertThat(run(folder, "oracle")).contains("driver\tredirected", "dataSource\tnot redirected");
+        assertThat(run(folder, "oracle")).contains("driver\tredirected", "dataSource\tredirected");
     }
 
     @Test
-    void sqlServersDriverIsRedirectedAndItsDataSourceIsNotToday(@TempDir final Path folder)
+    void sqlServersDriverAndDataSourceAreRedirected(@TempDir final Path folder)
             throws IOException, InterruptedException {
-        assertThat(run(folder, "sqlserver")).contains("driver\tredirected", "dataSource\tnot redirected");
+        assertThat(run(folder, "sqlserver")).contains("driver\tredirected", "dataSource\tredirected");
     }
 
     @Test
-    void jtdsDriverIsRedirectedAndItsDataSourceIsNotToday(@TempDir final Path folder)
+    void jtdsDriverAndDataSourceAreRedirected(@TempDir final Path folder)
             throws IOException, InterruptedException {
         assertThat(run(folder, "jtds")).contains("sqlServerDriver\tredirected", "sybaseDriver\tredirected",
-                "dataSource\tnot redirected");
+                "dataSource\tredirected");
     }
 }

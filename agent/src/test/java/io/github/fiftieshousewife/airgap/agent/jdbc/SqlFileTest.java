@@ -28,7 +28,7 @@ class SqlFileTest {
         sql.sent("postgresql", "SELECT a FROM t WHERE b = 'other'", "executeQuery");
         sql.sent("postgresql", "SELECT a FROM t WHERE b = 'secret'", "executeQuery");
         sql.sent("postgresql", "SELECT a FROM t WHERE b = 'never closed", "executeQuery");
-        sql.sent("oracle", "SELECT 1 FROM dual", "executeQuery");
+        sql.sent("db2", "SELECT 1 FROM sysibm.sysdummy1", "executeQuery");
         final List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
         assertAll(
                 () -> assertThat(lines).hasSize(3),
@@ -39,7 +39,7 @@ class SqlFileTest {
                         "\"caller\":\"io.github.fiftieshousewife.airgap.agent.jdbc.SqlFileTest.", "\"run\":\"test\""),
                 () -> assertThat(lines.get(1)).contains("\"line\":\"dropped\"", "\"why\":\"unlexable\""),
                 () -> assertThat(lines.get(2)).contains("\"line\":\"dropped\"", "\"why\":\"no-lexer\"",
-                        "\"dialect\":\"oracle\""));
+                        "\"dialect\":\"db2\""));
     }
 
     @Test

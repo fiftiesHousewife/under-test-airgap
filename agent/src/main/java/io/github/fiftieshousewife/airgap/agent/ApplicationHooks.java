@@ -14,6 +14,7 @@ import static net.bytebuddy.matcher.ElementMatchers.not;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 import io.github.fiftieshousewife.airgap.agent.advice.application.CucumberScenarioAdvice;
+import io.github.fiftieshousewife.airgap.agent.advice.application.DataSourceConnectAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.DriverConnectAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.FeignDecoderAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.JUnit4FinishAdvice;
@@ -56,13 +57,20 @@ final class ApplicationHooks {
                 adviceFiles), adviceFiles), adviceFiles);
     }
 
-    // Each JDBC driver's connect, for the local-start loop's database stand-ins (see JdbcRedirects); H2's own excepted
+    // Each JDBC driver's connect, for the local-start loop's database stand-ins (see JdbcRedirects); H2's own excepted;
+    // and the getConnection of each vendor data source that reaches the network past its driver's connect
     private static AgentBuilder withJdbc(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final Advice connect = Advice.to(DriverConnectAdvice.class, adviceFiles);
+        final Advice dataSource = Advice.to(DataSourceConnectAdvice.class, adviceFiles);
         return builder.type(hasSuperType(named("java.sql.Driver")).and(not(isInterface()))
                         .and(not(nameStartsWith("org.h2."))))
                 .transform((type, description, loader, module, domain) -> type
-                        .visit(connect.on(named("connect").and(takesArguments(2)).and(not(isAbstract())))));
+                        .visit(connect.on(named("connect").and(takesArguments(2)).and(not(isAbstract())))))
+                .type(hasSuperType(named("javax.sql.DataSource")).and(not(isInterface())).and(nameStartsWith(
+                        "oracle.jdbc.").or(nameStartsWith("com.microsoft.sqlserver.")).or(nameStartsWith(
+                        "net.sourceforge.jtds."))))
+                .transform((type, description, loader, module, domain) -> type
+                        .visit(dataSource.on(named("getConnection").and(not(isAbstract())))));
     }
 
     private static AgentBuilder withJUnit4(final AgentBuilder builder, final ClassFileLocator adviceFiles) {

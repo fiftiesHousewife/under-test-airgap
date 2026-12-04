@@ -51,7 +51,8 @@ Four approaches need nothing more than the system's addresses and settings:
   otherwise.
 - **`h2-in-dialect`, for a database whose URL your code builds, or whose SQL is its own:** H2 in memory, flipped to
   the database's dialect (Postgres, MySQL or Oracle, for now). No setting is written: the agent sends each JDBC connection to one of
-  the system's host and port addresses to H2, however your code built the URL, and the connection says it is that
+  the system's host and port addresses to H2, however your code built the URL, and through Oracle's, Microsoft's and
+  jTDS's data sources set up by setters, as an application server or a pool does; and the connection says it is that
   database, so Liquibase and the like write that database's SQL. The dialect's built-in rules (functions and views
   H2 lacks, rewrites of what H2 writes otherwise) let it run, and a statement that can change nothing in a new
   database, such as a backfill of a table with no rows, is skipped. When H2 still refuses a statement, add a rule of

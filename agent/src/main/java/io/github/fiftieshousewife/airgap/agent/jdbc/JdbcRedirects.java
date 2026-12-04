@@ -87,4 +87,27 @@ public final class JdbcRedirects {
             Gate.decidingEnds();
         }
     }
+
+    /**
+     * A vendor's data source is asked for a connection.
+     *
+     * @param source the data source
+     * @return the stand-in's connection, or null to let the data source connect
+     * @throws Exception what H2 throws, as the data source would
+     */
+    public static Object connectThrough(final Object source) throws Exception {
+        if (rules.isEmpty()) {
+            return null;
+        }
+        final String url;
+        final Properties login;
+        Gate.decidingStarts();
+        try {
+            url = DataSourceUrls.of(source);
+            login = DataSourceUrls.login(source);
+        } finally {
+            Gate.decidingEnds();
+        }
+        return connect(source, url, login);
+    }
 }
