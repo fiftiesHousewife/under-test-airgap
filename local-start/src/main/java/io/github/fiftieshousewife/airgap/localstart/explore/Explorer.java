@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import java.io.File;
 import java.io.IOException;
@@ -50,6 +51,8 @@ public final class Explorer implements Exerciser {
     private final Clock clock = Clock.systemDefaultZone();
     @Builder.Default
     private final List<Resource> pages = Collections.emptyList();
+    @Builder.Default
+    private final Progress progress = Progress.NONE;
     private final AtomicBoolean logged = new AtomicBoolean();
 
     /**
@@ -75,7 +78,7 @@ public final class Explorer implements Exerciser {
         browser.awaitAnswer(new URL(settings.getBase(), settings.getStart().get(0)));
         final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);
         final RelativeDates dates = new RelativeDates(clock);
-        try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true))) {
+        try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true)).showing(progress, settings.getRequests())) {
             if (approved != null && approved.isFile()) {
                 new Replay(settings, record, behaviours).relativeTo(dates).run(browser, approved, out);
             } else {

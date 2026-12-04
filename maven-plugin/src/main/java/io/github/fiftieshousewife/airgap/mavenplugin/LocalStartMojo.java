@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.mavenplugin;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
+import io.github.fiftieshousewife.airgap.localstart.console.Boxes;
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
@@ -37,6 +39,7 @@ public final class LocalStartMojo extends AbstractMojo {
     private String mainClass;
     private String java;
     private RepositorySystem repositorySystem;
+    private boolean drawn;
 
     // The parameters Maven sets, given directly, as the goal's tests do.
     LocalStartMojo with(final MavenProject module, final List<Artifact> artifacts, final String main) {
@@ -63,12 +66,17 @@ public final class LocalStartMojo extends AbstractMojo {
         }
     }
 
+    // The loop's lines and how it ended, unless the console drew them as the loop went; a stop fails the build
     private void report(final Outcome outcome) throws MojoFailureException {
-        outcome.lines().forEach(line -> getLog().info("airgap: " + line));
+        if (!drawn) {
+            outcome.lines().forEach(line -> getLog().info("airgap: " + line));
+        }
         if (!outcome.isFinished()) {
             throw new MojoFailureException("airgap: " + outcome.getMessage());
         }
-        getLog().info("airgap: " + outcome.getMessage());
+        if (!drawn) {
+            getLog().info("airgap: " + outcome.getMessage());
+        }
     }
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The module's own folders, from Maven's model")
@@ -76,6 +84,7 @@ public final class LocalStartMojo extends AbstractMojo {
             MojoExecutionException {
         final File root = root();
         final LocalStartSettings settings = LocalStartSettings.read(root);
+        drawn = settings.isBoxes();
         final File report = ReportFiles.reportOf(new File(project.getBuild().getDirectory()), ReportFiles.LOCAL_START);
         final File folder = report.getParentFile();
         final List<String> command = MavenStartCommand.builder().java(javaProgram(java))
@@ -85,7 +94,8 @@ public final class LocalStartMojo extends AbstractMojo {
                 .arguments(settings.getArguments()).profileFolder(folder).build().toList();
         return LoopRun.builder().settings(settings).root(root).folder(folder).command(command)
                 .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
-                .libraries(libraries()).build().run();
+                .libraries(libraries()).progress(drawn ? new Boxes(line -> getLog().info("airgap: " + line))
+                        : Progress.NONE).build().run();
     }
 
     // Maven's resolver, through the project's repositories; none where Maven gave the goal none, as in its tests.

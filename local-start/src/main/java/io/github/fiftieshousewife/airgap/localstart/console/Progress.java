@@ -1,0 +1,38 @@
+package io.github.fiftieshousewife.airgap.localstart.console;
+
+import java.util.List;
+
+/**
+ * What the local-start loop tells as it goes, for the console to show: a start beginning, a line of what happened in
+ * it, a measure of how far something has got, and how the loop ended. Each is told once, as it happens.
+ */
+public interface Progress {
+
+    /** Tells nothing. */
+    Progress NONE = new Progress() {
+    };
+
+    /** @param start a start beginning, from 1 */
+    default void began(final int start) {
+    }
+
+    /** @param text what happened, in a line */
+    default void row(final String text) {
+    }
+
+    /**
+     * @param label what is measured, such as explore
+     * @param done how much is done
+     * @param of how much there may be at most
+     * @param text what it has found so far
+     */
+    default void bar(final String label, final int done, final int of, final String text) {
+    }
+
+    /**
+     * @param title how the loop ended, such as finished or stopped
+     * @param rows why, and what was written, a line each
+     */
+    default void ended(final String title, final List<String> rows) {
+    }
+}

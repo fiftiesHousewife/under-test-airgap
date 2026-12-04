@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
@@ -20,12 +21,19 @@ import java.util.stream.Collectors;
 // fields it gave, never their values, since a login's may be among them, and the button it pressed; the status, where
 // it ended; and how many statements the application sent for the first time. A last line sums up each start's run:
 // routes found, tried and answered, statements found, each route never answered with a 2xx, and each answered with a
-// server error, with why (see ServerError); or, if the start replayed the approved
-// behaviours, how many answered as approved and how each other differed. A loop's first run writes the file afresh, and
+// server error, with why (see ServerError); or, if the start replayed the approved behaviours, how many answered as
+// approved and how each other differed. It tells the console as it goes. A loop's first run writes the file afresh, and
 // each later start's run is added after it, so a start that found statements keeps its lines.
 final class ExploreLog implements Closeable {
 
+    private static final int STEPS = 5;
+
     private final Writer out;
+    private Progress progress = Progress.NONE;
+    private int most;
+    private int requests;
+    private int foundSoFar;
+    private int shown;
 
     ExploreLog(final File file, final boolean added) throws IOException {
         Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
@@ -33,7 +41,20 @@ final class ExploreLog implements Closeable {
                 added ? StandardOpenOption.APPEND : StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
     }
 
+    // Tells the console how far the explorer has got, each fifth of the most it may send
+    ExploreLog showing(final Progress told, final int mostRequests) {
+        this.progress = told;
+        this.most = mostRequests;
+        return this;
+    }
+
     void sent(final Route route, final Page page, final int found) throws IOException {
+        requests++;
+        foundSoFar += found;
+        if (most > 0 && requests * STEPS / most > shown) {
+            shown = requests * STEPS / most;
+            progress.bar("explore", requests, most, requests + " requests, " + foundSoFar + " new statements");
+        }
         final Map<String, Object> line = new LinkedHashMap<>();
         line.put("method", route.getMethod());
         line.put("path", route.getUrl().getPath());
@@ -59,6 +80,8 @@ final class ExploreLog implements Closeable {
         summary.put("server_errors", routes.stream().filter(route -> route.getServerError() != null)
                 .map(route -> route.key() + ": " + route.getServerError()).collect(Collectors.toList()));
         write(Collections.singletonMap("summary", summary));
+        progress.bar("explore", requests, requests, routes.size() + " routes, " + statements + " statements in all, "
+                + unanswered.size() + " never answered");
     }
 
     // A replay's last line: how many approved behaviours were sent again, how many answered as approved, and how each
@@ -76,6 +99,8 @@ final class ExploreLog implements Closeable {
         summary.put("as_approved", answered.size() - differed.size());
         summary.put("differed", differed);
         write(Collections.singletonMap("replay", summary));
+        progress.row("[=] replayed " + answered.size() + " behaviours, " + (answered.size() - differed.size())
+                + " as approved");
     }
 
     private void write(final Map<String, ?> line) throws IOException {

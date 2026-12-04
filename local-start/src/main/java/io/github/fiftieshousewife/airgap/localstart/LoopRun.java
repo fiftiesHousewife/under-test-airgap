@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.databases.H2Jars;
@@ -58,6 +59,8 @@ public final class LoopRun {
     private final File folder;
     @Builder.Default
     private final ServerLibraries libraries = ServerLibraries.none();
+    @Builder.Default
+    private final Progress progress = Progress.NONE;
 
     /**
      * @return how the loop ended
@@ -80,7 +83,9 @@ public final class LoopRun {
         final Outcome outcome = loop(start, schemaRound(schemas, start, mapped), starter(start, files));
         final List<String> starts = new ArrayList<>(outcome.getStarts());
         starts.add(0, SchemaSources.verdict(SchemaSources.of(files, profiles), mapped));
-        return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns());
+        final Outcome ended = new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns());
+        progress.ended(ended.isFinished() ? "finished" : "stopped", ended.endingRows());
+        return ended;
     }
 
     // The agent runs a schema only from under testing/ or the report's own folder, so the loop's folder must hold it
@@ -105,7 +110,7 @@ public final class LoopRun {
                     .rounds(Arrays.asList(schemaRound, AnswerRound.builder().servers(servers)
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
-                    .localPorts(localPorts(servers, databases))
+                    .localPorts(localPorts(servers, databases)).progress(progress)
                     .starter(starter.toBuilder().before(databases::fresh).build()).build().run();
         }
     }
@@ -130,6 +135,7 @@ public final class LoopRun {
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
                 .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
                 .exercise(Exercisers.builder().settings(settings).root(root).folder(folder).report(report).files(files)
+                        .progress(progress)
                         .build().inTurn()).build();
     }
 }

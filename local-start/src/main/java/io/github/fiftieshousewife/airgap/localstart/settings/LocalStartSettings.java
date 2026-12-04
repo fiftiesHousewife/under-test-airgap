@@ -24,7 +24,8 @@ import lombok.Getter;
  * start), the log line that says it is ready, how long to wait for it and then for later work, how many starts to try,
  * the systems it reaches with their stand-ins, an external systems list to read more from, the value each stand-in
  * approach gives each kind of system, and the ports on this machine, besides those the loop opens, a start may connect
- * to. {@link #FILE} is where they are, under the build's root.
+ * to, and how the console shows the loop's progress: drawn in boxes as it goes, or in lines when it ends. {@link #FILE}
+ * is where they are, under the build's root.
  */
 @Getter
 public final class LocalStartSettings {
@@ -33,7 +34,7 @@ public final class LocalStartSettings {
 
     private static final List<String> KEYS = Arrays.asList("$schema", "task", "arguments", "ready_log", "time_limit",
             "settle", "max_starts", "systems", "external_systems_list", "approach_values", "local_ports", "exercise",
-            "explore");
+            "explore", "console");
     private static final int DEFAULT_TIME_LIMIT = 180;
     private static final int DEFAULT_SETTLE = 15;
     private static final int DEFAULT_MAX_STARTS = 30;
@@ -49,6 +50,7 @@ public final class LocalStartSettings {
     private final List<Integer> localPorts;
     private final List<String> exercise;
     private final ExploreSettings explore;
+    private final boolean boxes;
 
     private LocalStartSettings(final Map<?, ?> read, final List<ExternalSystem> systems) {
         this.task = Values.text(read, "task", "bootRun");
@@ -63,6 +65,7 @@ public final class LocalStartSettings {
         this.localPorts = Collections.unmodifiableList(Values.numbers(read, "local_ports"));
         this.exercise = Collections.unmodifiableList(Values.texts(read, "exercise"));
         this.explore = ExploreSettings.of(Values.map(read, "explore"));
+        this.boxes = !"lines".equals(Values.text(read, "console", "boxes"));
     }
 
     /**

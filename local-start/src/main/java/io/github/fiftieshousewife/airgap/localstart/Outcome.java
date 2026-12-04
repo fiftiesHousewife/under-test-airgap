@@ -19,6 +19,20 @@ public class Outcome {
     /** @return what the build tool shows: each start's line, then each stand-in written, with why */
     public List<String> lines() {
         final List<String> lines = new ArrayList<>(starts);
+        lines.addAll(written());
+        return lines;
+    }
+
+    /** @return what the console shows when the loop ends: why, then each stand-in written, with why */
+    public List<String> endingRows() {
+        final List<String> rows = new ArrayList<>();
+        rows.add(message);
+        rows.addAll(written());
+        return rows;
+    }
+
+    private List<String> written() {
+        final List<String> lines = new ArrayList<>();
         standIns.forEach((name, standIn) -> lines.add("stand-in " + name + "=" + standIn.shownAs(name) + " ("
                 + standIn.getWhy() + ")"));
         return lines;

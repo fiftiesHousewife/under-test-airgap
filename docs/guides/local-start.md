@@ -30,6 +30,25 @@ every time:
    by); or every field at its best, so a row the page needs is missing, or a field needs a value you can give in
    `values`. A page that fails never sends its SQL, so each is worth a look.
 
+   As it goes, the build's console draws each start in a box, in plain ASCII so a CI log keeps it as it is: what was
+   refused and how it was stood in for, whether the start was ready, what a round built, and how far the explorer has
+   got; then a box for how the loop ended:
+
+   ```
+   airgap: +- start 1 ----------------------------------------------------------------+
+   airgap: | [x] db.example.invalid:1521 -> stood in: spring.datasource.url           |
+   airgap: +--------------------------------------------------------------------------+
+   airgap: +- start 2 ----------------------------------------------------------------+
+   airgap: | [ok] ready, 0 new refused                                                |
+   airgap: | explore  [########.......]  150 requests, 42 new statements              |
+   airgap: +--------------------------------------------------------------------------+
+   airgap: +- finished ---------------------------------------------------------------+
+   airgap: | finished: ready, and stayed so, with nothing refused                     |
+   airgap: +--------------------------------------------------------------------------+
+   ```
+
+   `"console": "lines"` in the settings prints each start's line and how the loop ended, without boxes, when it ends.
+
 Name the systems and their stand-ins in `testing/airgap-local-start.json`
 ([schema](../../schema/airgap-local-start.schema.json)), or point it at an external systems list. Arguments you give
 replace the defaults, so keep `local` among the profiles: the loop's settings are in the `local` profile, and before

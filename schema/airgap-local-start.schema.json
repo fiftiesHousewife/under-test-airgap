@@ -6,6 +6,11 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "console": {
+      "enum": ["boxes", "lines"],
+      "default": "boxes",
+      "description": "How the build's console shows the loop's progress: boxes, drawn in plain ASCII as the loop goes, a box a start and one for how it ended; or lines, each start's and the ending's, printed when the loop ends."
+    },
     "task": {
       "type": "string",
       "minLength": 1,

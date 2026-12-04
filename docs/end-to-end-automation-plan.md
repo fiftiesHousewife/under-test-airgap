@@ -230,7 +230,9 @@ one, and leaves the loop working as before when `automatic` is off.
 
 1. **The ground.** Structured decisions and outcome; `Endings`; the shared JSON lines reader; servers started when
    needed; `explore.values`.
-2. **The console.** The listener and both forms of output, so every later step shows its work.
+2. **The console. Built:** the listener (`localstart.console.Progress`), told as each start begins and ends, as a call
+   is stood in for, as a round builds, as the explorer goes and as the loop ends; boxes drawn as the loop goes, the
+   default, or `"console": "lines"` for the lines the loop printed before, when it ends.
 3. **Choosing.** Recognisers for databases, HTTP and known hosts; the written choice and its log; `automatic`'s modes.
 4. **Accepting.** Stability by replaying twice, novelty, cleanliness; marks and the log; for schemas and stand-in
    answers first, then behaviours.

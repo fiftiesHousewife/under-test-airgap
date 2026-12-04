@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
-import io.github.fiftieshousewife.airgap.localstart.servers.RecordedResponses;
 import io.github.fiftieshousewife.airgap.localstart.starting.Round;
 import io.github.fiftieshousewife.airgap.localstart.starting.StartResult;
 import io.github.fiftieshousewife.airgap.localstart.starting.Starter;
@@ -42,6 +42,8 @@ public final class LocalStart {
     private final List<Round> rounds = Collections.emptyList();
     @Builder.Default
     private final LocalPorts localPorts = LocalPorts.none();
+    @Builder.Default
+    private final Progress progress = Progress.NONE;
     private final Map<String, StandIn> written = new TreeMap<>();
     private final Set<String> handled = new HashSet<>();
     private final List<String> starts = new ArrayList<>();
@@ -68,6 +70,10 @@ public final class LocalStart {
         ProfileFile.write(profile, written);
         Files.deleteIfExists(report.toPath());
         Files.deleteIfExists(ParsedRequest.fileFor(report).toPath());
+        progress.began(number);
+        if (number == 1 && !written.isEmpty()) {
+            progress.row("[=] " + written.size() + " settings written for the stand-ins the settings choose");
+        }
         final StartResult result = starter.start();
         final List<RefusedCall> again = new ArrayList<>();
         final List<RefusedCall> fresh = new ArrayList<>();
@@ -91,6 +97,7 @@ public final class LocalStart {
     private void record(final int number, final StartResult result, final List<RefusedCall> fresh) {
         starts.add("start " + number + ": " + (result.isReady() ? "ready" : "not ready") + ", " + fresh.size()
                 + " new refused" + lines(fresh));
+        progress.row((result.isReady() ? "[ok] ready" : "[!] not ready") + ", " + fresh.size() + " new refused");
     }
 
     // A call already stood in for, by the loop or by the first pass: its stand-in didn't take.
@@ -99,33 +106,24 @@ public final class LocalStart {
     }
 
     // A start with nothing new refused: started again if a round built something new; else finished if it was ready,
-    // stopped if not.
+    // stopped if not
     private Outcome ended(final StartResult result) throws IOException, InterruptedException {
-        for (final Round round : rounds) {
-            final List<String> built = round.build(result);
-            if (!built.isEmpty()) {
-                starts.add(round.saying() + lines(built));
-                return null;
-            }
+        final Endings endings = Endings.builder().rounds(rounds).standIns(standIns).report(report).kept(kept)
+                .progress(progress).build();
+        final String rebuilt = endings.rebuilt(result);
+        if (rebuilt != null) {
+            starts.add(rebuilt);
+            return null;
         }
-        return result.isReady() ? outcome(true, "finished: ready, and stayed so, with nothing refused" + unanswered())
-                : outcome(false, "stopped: the start failed with no refused call:" + lines(result.getLastOutput())
-                        + unanswered());
-    }
-
-    // The calls kept refused, the statements a stand-in database failed to run, the explorer's requests answered with a
-    // server error, and the requests a stand-in server had no recorded answer for, which may be why a start failed
-    private String unanswered() throws IOException {
-        final List<String> requests = standIns.unanswered();
-        return kept.saying() + FailedStatements.in(report) + ServerErrors.in(report) + (requests.isEmpty() ? ""
-                : "\n  A stand-in server answered these with an empty JSON object; record what each should get in "
-                + RecordedResponses.FOLDER + ", in a file named for its system:" + lines(requests));
+        return outcome(result.isReady(), endings.message(result));
     }
 
     private Outcome standInFor(final List<RefusedCall> fresh) {
         final List<String> stops = new ArrayList<>();
         for (final RefusedCall call : fresh) {
             final Decision decision = standIns.decide(call);
+            progress.row("[x] " + call.getTarget() + " -> " + (decision.isStop() ? "for a person"
+                    : "stood in: " + String.join(", ", decision.getSettings().keySet())));
             if (decision.isStop()) {
                 stops.add(call + ": " + decision.getStopReason());
             } else {
@@ -140,7 +138,7 @@ public final class LocalStart {
         return new Outcome(finished, message, new ArrayList<>(starts), new TreeMap<>(written));
     }
 
-    private static String lines(final List<?> items) {
+    static String lines(final List<?> items) {
         final StringBuilder text = new StringBuilder();
         items.forEach(item -> text.append("\n  ").append(item));
         return text.toString();

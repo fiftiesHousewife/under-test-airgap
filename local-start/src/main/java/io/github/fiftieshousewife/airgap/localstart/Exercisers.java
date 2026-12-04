@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -24,6 +25,8 @@ final class Exercisers {
     private final File folder;
     private final File report;
     private final List<Resource> files;
+    @Builder.Default
+    private final Progress progress = Progress.NONE;
 
     // Both in turn; null if neither is set
     Exerciser inTurn() {
@@ -42,7 +45,7 @@ final class Exercisers {
         }
         final List<Resource> pages = new ArrayList<>();
         files.stream().filter(file -> Explorer.reads(file.getName())).forEach(pages::add);
-        return Explorer.builder().settings(settings.getExplore()).record(SchemaRound.recordOf(report))
+        return Explorer.builder().settings(settings.getExplore()).progress(progress).record(SchemaRound.recordOf(report))
                 .log(new File(folder, Explorer.LOG)).approved(Explorer.approvedIn(root)).pages(pages).build();
     }
 }
