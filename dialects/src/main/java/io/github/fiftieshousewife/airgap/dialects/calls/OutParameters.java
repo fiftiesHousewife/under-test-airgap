@@ -2,12 +2,8 @@ package io.github.fiftieshousewife.airgap.dialects.calls;
 
 import java.util.Map;
 
-/**
- * A stubbed call's out parameters as the application reads them after the call, by index or by name: the answering
- * case's value for an out parameter, the value given back for an inout parameter it gives none, and for a function's
- * call, {@code {? = call f(?)}}, its status as the first; each as the getter's type (see OutValues), and whether the
- * last read was null.
- */
+// An inout parameter the answering case gives no value keeps the one the application set; a function's call,
+// {? = call f(?)}, reads its status as the first parameter.
 final class OutParameters {
 
     private final Stub stub;
@@ -15,7 +11,6 @@ final class OutParameters {
     private final Map<Object, Object> set;
     private boolean lastNull;
 
-    // The values the application sets, as it sets them, by position or by name
     OutParameters(final Stub stub, final CallText call, final Map<Object, Object> set) {
         this.stub = stub;
         this.call = call;

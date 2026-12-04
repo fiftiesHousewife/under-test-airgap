@@ -42,14 +42,19 @@ class LocalStartRoundsTest {
         };
     }
 
+    private static LocalStart.LocalStartBuilder loopStartingIn(final Path folder, final List<StartResult> ends)
+            throws IOException {
+        return LocalStart.builder().standIns(new StandIns(LocalStartSettings.parse("{}", folder.toFile())))
+                .starter(() -> ends.remove(0)).report(folder.resolve("calls.jsonl").toFile())
+                .profile(folder.resolve("application-local.properties").toFile()).maxStarts(5);
+    }
+
     @Test
     void startsAgainWhileARoundBuildsSomethingNew(@TempDir final Path folder) throws IOException,
             InterruptedException {
         final List<String> asked = new ArrayList<>();
         final List<StartResult> ends = new ArrayList<>(Arrays.asList(READY, READY, READY));
-        final Outcome outcome = LocalStart.builder().standIns(new StandIns(LocalStartSettings.parse("{}",
-                folder.toFile()))).starter(() -> ends.remove(0)).report(folder.resolve("calls.jsonl").toFile())
-                .profile(folder.resolve("application-local.properties").toFile()).maxStarts(5)
+        final Outcome outcome = loopStartingIn(folder, ends)
                 .rounds(Arrays.asList(once("a schema", asked), once("answers", asked))).build().run();
         assertAll(
                 () -> assertThat(outcome.isFinished()).isTrue(),
@@ -64,15 +69,12 @@ class LocalStartRoundsTest {
             InterruptedException {
         final List<String> told = new ArrayList<>();
         final List<StartResult> ends = new ArrayList<>(Arrays.asList(READY, READY));
-        LocalStart.builder().standIns(new StandIns(LocalStartSettings.parse("{}", folder.toFile())))
-                .starter(() -> ends.remove(0)).report(folder.resolve("calls.jsonl").toFile())
-                .profile(folder.resolve("application-local.properties").toFile()).maxStarts(5)
-                .rounds(Arrays.asList(once("a schema", new ArrayList<>()))).progress(new Told(told)).build().run();
+        loopStartingIn(folder, ends).rounds(Arrays.asList(once("a schema", new ArrayList<>())))
+                .progress(new Told(told)).build().run();
         assertThat(told).containsExactly("began 1", "[ok] ready, 0 new refused", "[+] built a schema for:\n  a schema",
                 "began 2", "[ok] ready, 0 new refused");
     }
 
-    // What the loop tells the console, a line each
     private static final class Told implements Progress {
 
         private final List<String> lines;

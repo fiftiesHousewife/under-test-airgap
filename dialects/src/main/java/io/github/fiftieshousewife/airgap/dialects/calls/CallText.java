@@ -47,13 +47,17 @@ public final class CallText {
         if (call == null) {
             return null;
         }
+        return new CallText(call.group(2), argumentsIn(call.group(3)), call.group(1) != null);
+    }
+
+    private static List<String> argumentsIn(final String written) {
         final List<String> arguments = new ArrayList<>();
-        final String given = call.group(3) == null ? "" : call.group(3).trim();
+        final String given = written == null ? "" : written.trim();
         final Matcher argument = ARGUMENT.matcher(given);
         while (!given.isEmpty() && argument.find()) {
             arguments.add(argument.group(1).trim());
         }
-        return new CallText(call.group(2), Collections.unmodifiableList(arguments), call.group(1) != null);
+        return Collections.unmodifiableList(arguments);
     }
 
     // The escape form's match, or else an anonymous block's; null if neither matches
@@ -83,13 +87,19 @@ public final class CallText {
      *     a function returns, or an index the call has no placeholder for
      */
     public String nameAt(final int index, final List<String[]> parameters) {
-        int placeholder = returning ? 1 : 0;
-        for (int at = 0; at < arguments.size() && at < parameters.size(); at++) {
-            if ("?".equals(arguments.get(at)) && ++placeholder == index) {
-                return plainName(parameters.get(at)[0]);
+        final List<Integer> placeholders = placeholderPositions(parameters.size());
+        final int nth = index - (returning ? 2 : 1);
+        return nth >= 0 && nth < placeholders.size() ? plainName(parameters.get(placeholders.get(nth))[0]) : null;
+    }
+
+    private List<Integer> placeholderPositions(final int parameterCount) {
+        final List<Integer> positions = new ArrayList<>();
+        for (int at = 0; at < Math.min(arguments.size(), parameterCount); at++) {
+            if ("?".equals(arguments.get(at))) {
+                positions.add(at);
             }
         }
-        return null;
+        return positions;
     }
 
     /** @return each argument as written: a {@code ?}, or a literal */

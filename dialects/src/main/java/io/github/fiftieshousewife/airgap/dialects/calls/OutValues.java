@@ -7,12 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * An out parameter's value as a stub writes it, given as the type the application's getter returns: a number as any
- * number, a boolean from true or 1, a date, time or timestamp from its JDBC text form, bytes as the text's; for
- * {@code getObject}, a number if it reads as one, else the text. A null gives a primitive getter zero or false, as JDBC
- * does.
- */
+// A null gives a primitive getter zero or false, as JDBC does; getObject gives a number when the text reads as one.
 final class OutValues {
 
     private static final Map<Class<?>, Function<String, Object>> AS = new HashMap<>();
@@ -36,14 +31,20 @@ final class OutValues {
 
     static Object as(final String text, final Class<?> type) throws ReflectiveOperationException {
         if (text == null) {
-            return type == boolean.class ? Boolean.FALSE : AS.containsKey(type) && type.isPrimitive()
-                    ? AS.get(type).apply("0") : null;
+            return nullAs(type);
         }
         final Function<String, Object> made = AS.get(type);
         return made != null ? made.apply(text) : parsed(text, type);
     }
 
-    // A date, time or timestamp of JDBC's, made by its own valueOf
+    private static Object nullAs(final Class<?> type) {
+        if (type == boolean.class) {
+            return Boolean.FALSE;
+        }
+        return type.isPrimitive() && AS.containsKey(type) ? AS.get(type).apply("0") : null;
+    }
+
+    // A JDBC date, time or timestamp, by its own valueOf
     private static Object parsed(final String text, final Class<?> type) throws ReflectiveOperationException {
         try {
             return type.getMethod("valueOf", String.class).invoke(null, text);

@@ -29,7 +29,6 @@ import java.util.regex.Pattern;
         + " characters from a file the project keeps")
 public final class Stubs {
 
-    /** No stubs: every call goes to H2. */
     public static final Stubs NONE = new Stubs();
 
     private static final String NULL = "\\N";

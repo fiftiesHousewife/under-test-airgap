@@ -7,14 +7,7 @@ import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * A call to a stubbed procedure, as the application's callable statement: each value set is kept, by position and
- * name; run, it is answered by the stub's first case the call's in parameters match (a literal in the call counting
- * as set), its answers read in turn through the result set and {@code getMoreResults}, which closes the one before
- * unless told to keep it: rows, made by H2, or an error, thrown as the database's; then its out parameters, by index
- * or name (see OutParameters). A call no case answers fails, naming the procedure. Its other methods do what a run
- * statement's do, and one it can't answer throws, as a driver lacking the feature does.
- */
+/** A stubbed procedure's call as the application's callable statement, answered by the first case it matches. */
 @SuppressFBWarnings(value = {"THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION", "IMPROPER_UNICODE"},
         justification = "What the stand-in's database throws is thrown to the application as it is; a parameter's"
                 + " name is matched in any case, as the database matches it")
@@ -33,7 +26,6 @@ public final class StubbedCall {
     private Object current;
     private boolean closed;
 
-    // One of the statement's methods, given its arguments
     private interface Step {
         Object take(Object[] arguments) throws Exception;
     }
@@ -48,11 +40,16 @@ public final class StubbedCall {
         this.call = call;
         this.database = database;
         this.outs = new OutParameters(stub, call, given);
+        addRunningSteps();
+        addStatementLifeSteps();
+    }
+
+    private void addRunningSteps() {
         steps.put("wasNull", arguments -> outs.wasNull());
-        steps.put("execute", arguments -> run() != null);
-        steps.put("executeQuery", arguments -> resultOf(run()));
+        steps.put("execute", arguments -> runMatchingCase() != null);
+        steps.put("executeQuery", arguments -> resultOf(runMatchingCase()));
         steps.put("executeUpdate", arguments -> {
-            run();
+            runMatchingCase();
             return 0;
         });
         steps.put("getResultSet", arguments -> current);
@@ -61,8 +58,11 @@ public final class StubbedCall {
             if (arguments.length == 0 || !Integer.valueOf(KEEP_CURRENT_RESULT).equals(arguments[0])) {
                 closeCurrent();
             }
-            return next() != null;
+            return nextAnswersRows() != null;
         });
+    }
+
+    private void addStatementLifeSteps() {
         steps.put("clearParameters", arguments -> {
             given.clear();
             return null;
@@ -90,11 +90,12 @@ public final class StubbedCall {
             return passed.length >= 2 ? set(method, passed) : null;
         }
         final Step step = steps.get(method);
-        return step != null ? step.take(passed) : read(method, returns, passed);
+        return step != null ? step.take(passed) : readOutParameter(method, returns, passed);
     }
 
-    // An out parameter's value, by its index or name, once the call has run: a cursor's rows as a result set
-    private Object read(final String method, final Class<?> returns, final Object[] arguments) throws Exception {
+    // A cursor's rows come back as a result set
+    private Object readOutParameter(final String method, final Class<?> returns, final Object[] arguments)
+            throws Exception {
         if (method.startsWith("get") && arguments.length >= 1 && answered != null) {
             final Answer cursor = outs.cursor(arguments[0], answered);
             return cursor == null ? outs.get(arguments[0], returns, answered) : database.query(RowsSql.of(cursor));
@@ -122,8 +123,7 @@ public final class StubbedCall {
         return rows;
     }
 
-    // Answers the call with the case its values match: its first answer's rows, or null if it has none
-    private Object run() throws Exception {
+    private Object runMatchingCase() throws Exception {
         closeCurrent();
         answered = stub.caseFor(call.values(stub.getParameters(), given));
         if (answered == null) {
@@ -131,11 +131,10 @@ public final class StubbedCall {
                     + " add one to testing/airgap-procedures/ whose when its values match, or one with no when");
         }
         answers = answered.getAnswers().stream().filter(answer -> answer.getInto() == null).iterator();
-        return next();
+        return nextAnswersRows();
     }
 
-    // The next answer's rows; null if there are no more; its error thrown, if it is one
-    private Object next() throws Exception {
+    private Object nextAnswersRows() throws Exception {
         current = null;
         if (!answers.hasNext()) {
             return null;
