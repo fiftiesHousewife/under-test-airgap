@@ -25,6 +25,13 @@ final class Names {
             "disable", "ban", "kick", "purge", "drop", "destroy", "create", "add", "new", "insert", "register",
             "signup"));
 
+    private static final Set<String> DESTROYING = new HashSet<>(Arrays.asList("delete", "del", "remove", "purge", "drop",
+            "destroy", "clear", "erase", "wipe"));
+
+    private static final String[][] HINTS = {{"phone", "0123456789"}, {"tel", "0123456789"},
+        {"mail", "airgap@example.invalid"}, {"zip", "12345"}, {"post", "12345"}, {"date", "2000-01-01"},
+        {"birth", "2000-01-01"}};
+
     private Names() {
     }
 
@@ -46,6 +53,11 @@ final class Names {
         return saysAny(route.getUrl().getPath() + " " + route.getButton(), NOT_FOR_SETTINGS);
     }
 
+    // Whether a word of a route's path or its button says it deletes, removes, clears or the like
+    static boolean destroys(final Route route) {
+        return saysAny(route.getUrl().getPath() + " " + route.getButton(), DESTROYING);
+    }
+
     // Gives each field confirming another the other's value, but the one this try changes
     static void copyConfirmed(final Map<String, String> values, final String changed) {
         final Map<String, String> confirmed = new HashMap<>();
@@ -60,5 +72,20 @@ final class Names {
     // The words of the name a field confirms, joined: its own, if it confirms none
     private static String confirming(final String name) {
         return words(name).stream().filter(word -> !CONFIRMING_WORDS.contains(word)).collect(Collectors.joining(" "));
+    }
+
+    // A value a field's name suggests a form will take: a telephone's ten digits, an email address, a postcode, a date
+    static List<String> hinted(final String field) {
+        final String name = field.toLowerCase(Locale.ROOT);
+        return Arrays.stream(HINTS).filter(hint -> name.contains(hint[0])).map(hint -> hint[1])
+                .collect(Collectors.toList());
+    }
+
+    // Names a field's value may have been answered under: its own, its last part (staff.id: id), and id for one
+    // ending in it (decidedzoneId)
+    static List<String> alike(final String field) {
+        final String name = field.toLowerCase(Locale.ROOT);
+        final String last = name.substring(name.lastIndexOf('.') + 1);
+        return last.endsWith("id") ? Arrays.asList(name, last, "id") : Arrays.asList(name, last);
     }
 }

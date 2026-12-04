@@ -86,7 +86,7 @@ public final class Explorer implements Exerciser {
         final Statements statements = Statements.fromNow(record);
         int quiet = 0;
         for (int tried = 0; tried < settings.getRequests() && quiet < settings.getPatience(); tried++) {
-            final Route route = routes.next();
+            final Route route = routes.next(candidates::isReady);
             final boolean untried = route.isUntried();
             final Map<String, String> values = candidates.forTry(route);
             final Page page = browser.answer(route, values);

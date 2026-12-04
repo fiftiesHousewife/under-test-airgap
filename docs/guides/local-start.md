@@ -130,7 +130,10 @@ Four approaches need nothing more than the system's addresses and settings:
   its form's own. Words in names are matched whole (`add` is not found in `address`). A request that deletes, removes,
   locks, creates, adds or the like, by its path or its button, never gets your values, so the explorer never deletes or
   locks out the user it logs in as, nor tries to make it again. A route that has just made the application send a
-  statement it hadn't sent before is tried again first, and once every route has been tried it stops after a run of
+  statement it hadn't sent before is tried again first; a link whose fields no page has shown a value for yet (a room's
+  page before the room list) waits until those that have them have been tried; a request that deletes, removes or the
+  like waits until every other has been tried, so it doesn't destroy what their pages show; a route that gains a field
+  starts its tries again, with every field at its best; and once every route has been tried it stops after a run of
   requests that find nothing new. It sends nothing off the application's host and port, and never requests an address
   holding a word to avoid, in its path or its query, fields' names included: always `logout`, `exit` and a login's
   picture check (`captcha`, `validatecode` and the like), which it never fetches, and any you add, such as the page that

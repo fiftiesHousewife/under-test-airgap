@@ -18,7 +18,6 @@ import lombok.Getter;
 @Getter(AccessLevel.PACKAGE)
 final class Route {
 
-    private static final int MOST_BOUNCES = 3;
     private final String method;
     private final URL url;
     private final Map<String, String> fields = new LinkedHashMap<>();
@@ -33,6 +32,7 @@ final class Route {
     private int found;
     private int answered;
     private int bounces;
+    private int roundFrom;
 
     Route(final String method, final URL url) {
         this(method, url, Collections.singletonMap("", Collections.emptyMap()));
@@ -73,6 +73,7 @@ final class Route {
     }
 
     void addField(final String name, final String given) {
+        roundFrom = fields.containsKey(name) ? roundFrom : tries;
         optional.remove(name);
         fields.merge(name, given, (old, other) -> old.isEmpty() ? other : old);
     }
@@ -94,6 +95,7 @@ final class Route {
     // A field a script may send, unless a form or a query already gives it
     void addOptional(final String name) {
         if (!fields.containsKey(name)) {
+            roundFrom = tries;
             fields.put(name, "");
             optional.add(name);
         }
@@ -127,6 +129,12 @@ final class Route {
         serverError = serverError == null ? why : serverError;
     }
 
+    // Its tries since it last gained a field: a field gained starts its rounds of tries again, with every field at its
+    // best first
+    int roundTries() {
+        return tries - roundFrom;
+    }
+
     // Neither tried nor sent back to a start page yet
     boolean isUntried() {
         return tries == 0 && bounces == 0;
@@ -137,13 +145,4 @@ final class Route {
         bounces++;
     }
 
-    // Higher first: a route that found new statements is tried again before one tried as often that found none, and one
-    // sent back to a start page after those not yet tried; one with no fields, every try of which is the same, is tried
-    // once, and one sent back again and again no more
-    int priority() {
-        if (bounces >= MOST_BOUNCES || fields.isEmpty() && tries > 0) {
-            return Integer.MIN_VALUE / 2;
-        }
-        return found * 3 - tries - bounces;
-    }
 }

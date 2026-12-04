@@ -12,7 +12,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // A round of tries gives every field its best value, then changes each alone; an optional field, which a script may or
-// may not send, is left out but for its own turn, so the best try is the request a page sends without it.
+// may not send, is left out but for its own turn, so the best try is the request a page sends without it, and its own
+// turn sends its best value first: found by the Openfire trial, whose room pages were sent a made-up room's name.
 class CandidatesTest {
 
     @Test
@@ -29,7 +30,7 @@ class CandidatesTest {
         assertAll(
                 () -> assertThat(tries.get(0)).containsOnlyKeys("name").containsEntry("name", "given"),
                 () -> assertThat(tries.get(1)).containsOnlyKeys("name").doesNotContainEntry("name", "given"),
-                () -> assertThat(tries.get(2)).containsEntry("name", "given").containsEntry("staff.id", "1"));
+                () -> assertThat(tries.get(2)).containsEntry("name", "given").containsEntry("staff.id", "airgap"));
     }
 
     @Test
@@ -118,5 +119,17 @@ class CandidatesTest {
                 () -> assertThat(candidates.forTry(delete).get("username")).isNotEqualTo("admin"),
                 () -> assertThat(candidates.forTry(create).get("username")).isNotEqualTo("admin"),
                 () -> assertThat(candidates.forTry(edit)).containsEntry("username", "admin"));
+    }
+
+    // Found by the Openfire trial: its room page, tried bare from its web app's descriptor, then linked with ?roomJID=,
+    // was sent a made-up room in the field's own turn, its best never sent; a field gained starts the rounds again
+    @Test
+    void startsItsRoundsAgainWhenARouteGainsAField() throws MalformedURLException {
+        final Route occupants = new Route("GET", URI.create("http://localhost:9090/occupants.jsp").toURL());
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        candidates.forTry(occupants);
+        occupants.tried(0, 500);
+        occupants.addField("roomJID", "lobby");
+        assertThat(candidates.forTry(occupants)).containsEntry("roomJID", "lobby");
     }
 }

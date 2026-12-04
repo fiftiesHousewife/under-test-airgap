@@ -53,4 +53,40 @@ class RouteTableTest {
         return routes.all().stream().filter(route -> key.equals(route.key())).findFirst()
                 .orElseThrow(IllegalStateException::new);
     }
+
+    // Found by the Openfire trial: its room's delete page, tried early, destroyed the room its other room pages show
+    @Test
+    void triesARouteThatDeletesOnlyOnceEveryOtherHasBeenTried() throws IOException {
+        final RouteTable routes = new RouteTable();
+        routes.seed(ExploreSettings.of((Map<?, ?>) JsonText.parse("{\"base\": \"http://localhost:9090\","
+                + " \"start\": [\"/room-delete.jsp\", \"/room-occupants.jsp\"]}")), Collections.emptyList());
+        final Route first = routes.next(route -> true);
+        first.tried(0, 200);
+        assertAll(
+                () -> assertThat(first.key()).isEqualTo("GET /room-occupants.jsp"),
+                () -> assertThat(routes.next(route -> true).key()).isEqualTo("GET /room-delete.jsp"));
+    }
+
+    // Found by the Openfire trial: its room pages, tried before its room list was shown, were sent a made-up room
+    @Test
+    void triesARouteWhoseFieldsHaveNoValuesYetAfterThoseWhoseHave() throws IOException {
+        final RouteTable routes = new RouteTable();
+        routes.seed(ExploreSettings.of((Map<?, ?>) JsonText.parse("{\"base\": \"http://localhost:9090\","
+                + " \"start\": [\"/rooms.jsp\"]}")), Collections.singletonList(new Resource("WEB-INF/menu.jsp",
+                "<a href=\"/room-occupants.jsp?roomJID=\">occupants</a><form action=\"/rooms.jsp\" method=\"post\">"
+                        + "<input type=\"hidden\" name=\"url\" value=\"\"></form>")));
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Route first = routes.next(candidates::isReady);
+        first.tried(0, 200);
+        final Route second = routes.next(candidates::isReady);
+        second.tried(0, 200);
+        candidates.harvest(new Page(first.getUrl(), 200, ""), PageReader.routes(new Page(first.getUrl(), 200,
+                "<a href=\"room-occupants.jsp?roomJID=lobby\">lobby</a>")));
+        final Route third = routes.next(candidates::isReady);
+        assertAll(
+                () -> assertThat(Arrays.asList(first.key(), second.key()))
+                        .containsExactlyInAnyOrder("GET /rooms.jsp", "POST /rooms.jsp"),
+                () -> assertThat(third.key()).isEqualTo("GET /room-occupants.jsp"),
+                () -> assertThat(candidates.forTry(third)).containsEntry("roomJID", "lobby"));
+    }
 }

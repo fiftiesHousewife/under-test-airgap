@@ -26,6 +26,7 @@ final class RouteTable {
     private static final String SERVED_FROM_JARS = "META-INF/resources/";
 
     private static final int FIRST = 1_000;
+    private static final int MOST_BOUNCES = 3;
     private Predicate<Route> allowed = route -> false;
     private Map<String, String> known = Collections.emptyMap();
     private final Map<String, Route> routes = new LinkedHashMap<>();
@@ -77,9 +78,20 @@ final class RouteTable {
         return Collections.singletonList("/" + served);
     }
 
-    Route next() {
-        return routes.values().stream().max(Comparator.comparingInt(this::priority))
+    // The route to try next, of those ready (whose fields have values) first: see priority
+    Route next(final Predicate<Route> ready) {
+        final boolean readyLeft = routes.values().stream()
+                .anyMatch(route -> route.isUntried() && ready.test(route) && !Names.destroys(route));
+        final boolean othersLeft = routes.values().stream()
+                .anyMatch(route -> route.isUntried() && !Names.destroys(route));
+        return routes.values().stream().max(Comparator.comparingInt(route -> waits(route, ready, readyLeft)
+                || Names.destroys(route) && othersLeft ? Integer.MIN_VALUE / 4 : priority(route)))
                 .orElseThrow(IllegalStateException::new);
+    }
+
+    // An untried route with no values yet for its fields waits while one that has them is untried
+    private static boolean waits(final Route route, final Predicate<Route> ready, final boolean readyLeft) {
+        return readyLeft && route.isUntried() && !ready.test(route);
     }
 
     Collection<Route> all() {
@@ -87,10 +99,21 @@ final class RouteTable {
     }
 
     // First a form the settings give values for, such as a login, so what is behind it is reached; then by the route's
-    // own
+    // own. Before that, a route that deletes, removes or the like waits until every other has been tried, so it doesn't
+    // destroy what their pages show, and one whose fields have no values yet until those that have them have been
     private int priority(final Route route) {
         final boolean given = route.getFields().keySet().stream().anyMatch(known::containsKey);
-        return route.priority() + (given && route.getTries() == 0 ? FIRST : 0);
+        return own(route) + (given && route.getTries() == 0 ? FIRST : 0);
+    }
+
+    // Higher first: a route that found new statements is tried again before one tried as often that found none, and one
+    // sent back to a start page after those not yet tried; one with no fields, every try of which is the same, is tried
+    // once, and one sent back again and again no more
+    private static int own(final Route route) {
+        if (route.getBounces() >= MOST_BOUNCES || route.getFields().isEmpty() && route.getTries() > 0) {
+            return Integer.MIN_VALUE / 2;
+        }
+        return route.getFound() * 3 - route.getTries() - route.getBounces();
     }
 
     // A try, unless the request was sent back to a start page, such as the login, from another

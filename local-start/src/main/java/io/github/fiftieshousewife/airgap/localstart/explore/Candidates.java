@@ -18,13 +18,13 @@ import java.util.stream.Collectors;
 // The values the explorer gives a field, best first: the settings' value for its name, the page's own, a value its name
 // suggests a form takes (a telephone's ten digits, an email address, a postcode, a date), values the application has
 // answered with under a name like it (an id a list returned, for a field ending in id), then the edges: the made-up
-// rows' text and number, empty, a date, zero, a negative and a long text. Tries go in rounds: every field at its best,
-// then each field changed alone, in turn, so a new statement can be put down to the field that caused it. An optional
-// field is sent only in its own turn. A form's button is sent pressed every time, and a field confirming another (a
-// passwordConfirm, a password2) gets that field's value but in its own turn, so a form that checks they match acts.
-// Besides JSON answers, the values a page's links and forms give a field are kept for fields of that name elsewhere,
-// so a page that lists a group links its edit page's group, and a field named like it on another page gets it too. A
-// token gets the latest value a page gave it (see Tokens).
+// rows' text and number, empty, a date, zero, a negative and a long text. Tries go in rounds, started again when the
+// route gains a field: every field at its best, then each changed alone, so a new statement can be put down to the
+// field that caused it. An optional field is sent only in its own turn. A form's button is sent pressed every time, and
+// a field confirming another (a passwordConfirm, a password2) gets that field's value but in its own turn, so a form
+// that checks they match acts. Besides JSON answers, the values a page's links and forms give a field are kept for
+// fields of that name elsewhere, so a page that lists a group links its edit page's group, and a field named like it on
+// another page gets it too. A token gets the latest value a page gave it (see Tokens).
 final class Candidates {
 
     private static final List<String> EDGES = Arrays.asList("airgap", "1", "", "2000-01-01", "0", "-1",
@@ -32,9 +32,6 @@ final class Candidates {
     private static final Pattern ANSWERED = Pattern.compile(
             "\"(\\w+)\"\\s*:\\s*(?:\"([^\"\\\\]{1,64})\"|(-?\\d{1,18})\\b)");
     private static final int MOST_SEEN = 5;
-    private static final String[][] HINTS = {{"phone", "0123456789"}, {"tel", "0123456789"},
-        {"mail", "airgap@example.invalid"}, {"zip", "12345"}, {"post", "12345"}, {"date", "2000-01-01"},
-        {"birth", "2000-01-01"}};
 
     private final Map<String, String> known;
     private final Map<String, Set<String>> seen = new HashMap<>();
@@ -66,8 +63,23 @@ final class Candidates {
     // The field a try changes from its best value, or null for the try with every field at its best
     private static String changed(final Route route) {
         final List<String> names = new ArrayList<>(route.getFields().keySet());
-        final int at = route.getTries() % (names.size() + 1) - 1;
+        final int at = route.roundTries() % (names.size() + 1) - 1;
         return at < 0 ? null : names.get(at);
+    }
+
+    // Whether a GET's fields each have a value the application gave (a page's, a link's, an answer's), or its name
+    // suggests: one that has none yet waits, so a page that needs a row's name, which a list page shows, gets it. A
+    // form, whose empty fields are a person's to fill in, and a route the settings give values for, such as a login,
+    // never wait
+    boolean isReady(final Route route) {
+        return !"GET".equals(route.getMethod()) || route.getFields().keySet().stream().anyMatch(known::containsKey)
+                || route.getFields().entrySet().stream().allMatch(field -> route.isOptional(field.getKey())
+                        || hasValue(field.getKey(), field.getValue()));
+    }
+
+    private boolean hasValue(final String name, final String given) {
+        return !given.isEmpty() || !Names.hinted(name).isEmpty() || Names.alike(name)
+                .stream().anyMatch(alike -> !seen.getOrDefault(alike, Collections.emptySet()).isEmpty());
     }
 
     // The field the last try changed from its best value, with the value it was given; null if none was
@@ -83,13 +95,12 @@ final class Candidates {
     Map<String, String> forTry(final Route route) {
         final Map<String, String> values = new LinkedHashMap<>();
         final List<String> names = new ArrayList<>(route.getFields().keySet());
-        // Each round of tries starts with every field at its best, so a try that failed for a passing reason is tried
-        // again; then each field in turn gets the next of its candidates, the others their best
-        final int round = route.getTries() / (names.size() + 1);
+        // A round's first try has every field at its best, so one failed for a passing reason is tried again
+        final int round = route.roundTries() / (names.size() + 1);
         final String changed = changed(route);
         for (final String name : names) {
             if (name.equals(changed) || !route.isOptional(name)) {
-                values.put(name, pick(candidatesFor(route, name), name.equals(changed), round));
+                values.put(name, pick(candidatesFor(route, name), turn(route, name, changed), round));
             }
         }
         Names.copyConfirmed(values, changed);
@@ -98,9 +109,18 @@ final class Candidates {
         return values;
     }
 
-    // The best, or for the field changed this try, the next of its candidates in turn
-    private static String pick(final List<String> each, final boolean changed, final int round) {
-        return each.get(changed ? 1 + round % (each.size() - 1) : 0);
+    // Where a field's candidates start this try: -1, for its best; in its own turn, the one after its best, or for an
+    // optional field, which its own turn is the first to send, its best
+    private static int turn(final Route route, final String name, final String changed) {
+        if (!name.equals(changed)) {
+            return -1;
+        }
+        return route.isOptional(name) ? 0 : 1;
+    }
+
+    // Its best, or in its own turn each candidate from the first given, a round at a time
+    private static String pick(final List<String> each, final int first, final int round) {
+        return each.get(first < 0 ? 0 : first + round % (each.size() - first));
     }
 
     // A field's candidates; for a request that deletes, removes, locks, creates, adds or the like, none the settings
@@ -122,24 +142,9 @@ final class Candidates {
         if (!given.isEmpty()) {
             values.add(given);
         }
-        values.addAll(hinted(field));
-        alike(field).forEach(name -> values.addAll(seen.getOrDefault(name, new LinkedHashSet<>())));
+        values.addAll(Names.hinted(field));
+        Names.alike(field).forEach(name -> values.addAll(seen.getOrDefault(name, new LinkedHashSet<>())));
         values.addAll(EDGES);
         return new ArrayList<>(values);
-    }
-
-    // A value a field's name suggests a form will take: a telephone's ten digits, an email address, a postcode, a date
-    private static List<String> hinted(final String field) {
-        final String name = field.toLowerCase(Locale.ROOT);
-        return Arrays.stream(HINTS).filter(hint -> name.contains(hint[0])).map(hint -> hint[1])
-                .collect(Collectors.toList());
-    }
-
-    // Names a field's value may have been answered under: its own, its last part (staff.id: id), and id for one
-    // ending in it (decidedzoneId)
-    private static List<String> alike(final String field) {
-        final String name = field.toLowerCase(Locale.ROOT);
-        final String last = name.substring(name.lastIndexOf('.') + 1);
-        return last.endsWith("id") ? Arrays.asList(name, last, "id") : Arrays.asList(name, last);
     }
 }
