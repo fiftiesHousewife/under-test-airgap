@@ -2280,7 +2280,7 @@ items:
       - "The approved behaviours become JUnit 6 tests with Playwright for Java's request API, needing no browser"
       - "The console shows the loop's progress in plain ASCII, boxes or one line an event"
       - "Tried on Openfire, Petclinic, BOS, the Books system and one new application, each with automatic off behaving as before"
-    notes: "The plan: docs/end-to-end-automation-plan.md, and its research, docs/end-to-end-automation-research.md. From the person: plan deeply with research for this next, reusing prior art where possible; the explorer's behaviours become Playwright tests (Java, request level, JUnit 6); the loop shows an ASCII view of its progress on the console."
+    notes: "The plan: docs/end-to-end-automation-plan.md, and its research, docs/end-to-end-automation-research.md. From the person: plan deeply with research for this next, reusing prior art where possible; the explorer's behaviours become Playwright tests (Java, request level, JUnit 6); the loop shows an ASCII view of its progress on the console. Built: step 2, the console's boxes. From the person, for later: a nicer console with a picture of a robot."
   - key: "a-postgres-that-fails-to-start-says-why-and-none-is-left-holding-shared-memory"
     type: "deliverable"
     title: "A real Postgres the loop or the tests start says why it failed to start, and is stopped however the run ends, so none is left holding shared memory"
