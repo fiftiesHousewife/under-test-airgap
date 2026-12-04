@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -89,6 +90,15 @@ public final class LocalStartSettings {
         } catch (IllegalArgumentException wrong) {
             throw new IOException(file + " or " + chosen + " isn't right: " + wrong.getMessage(), wrong);
         }
+    }
+
+    /**
+     * @return these settings with no schema for a system local start chose: the application makes its own, as
+     *     its migrations or Hibernate do, so a schema local start inferred or would infer must not be made first
+     */
+    public LocalStartSettings withNoSchemaForChosenSystems() {
+        return new LocalStartSettings(json, systems.stream().map(system -> system.getChosenBy() == null ? system
+                : system.toBuilder().schema(null).build()).collect(Collectors.toList()));
     }
 
     /**

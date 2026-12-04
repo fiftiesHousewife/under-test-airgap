@@ -85,19 +85,20 @@ public final class LoopRun implements Attempts.Attempt {
     @Override
     public Outcome attempt() throws IOException, InterruptedException {
         Attempts.requireReportInFolder(folder, report);
-        final SchemaFiles schemas = new SchemaFiles(root, folder);
-        final List<String> start = DialectStandIns.writeRedirects(settings, report, schemas)
-                ? DialectStandIns.withH2(command, libraries) : command;
-        Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
-        final List<File> places = Places.of(start, root);
+        final List<File> places = Places.of(command, root);
         final List<Resource> files = ClassPathResources.of(places, name -> SchemaSources.wants(name)
                 || HbmMappings.wants(name) || Explorer.reads(name));
-        final List<MappedTable> mapped = MappedTables.of(files, places);
-        final Profiles profiles = Profiles.of(start, environment, files);
+        final Profiles profiles = Profiles.of(command, environment, files);
         LocalProfile.checkActive(settings.getSystems(), profiles, files);
         final Set<String> makers = SchemaSources.of(files, profiles);
-        final Outcome outcome = loop(start, schemaRound(inferring(schemas, makers), start, mapped),
-                starter(start, files));
+        final LocalStartSettings used = makers.isEmpty() ? settings : settings.withNoSchemaForChosenSystems();
+        final SchemaFiles schemas = new SchemaFiles(root, folder);
+        final List<String> start = DialectStandIns.writeRedirects(used, report, schemas)
+                ? DialectStandIns.withH2(command, libraries) : command;
+        Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
+        final List<MappedTable> mapped = MappedTables.of(files, places);
+        final Outcome outcome = loop(start, schemaRound(used.getSystems().stream().filter(schemas::infers)
+                .collect(Collectors.toList()), start, mapped), starter(start, files));
         final List<String> starts = new ArrayList<>(outcome.getStarts());
         starts.add(0, SchemaSources.verdict(makers, mapped));
         return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns(),
@@ -121,12 +122,6 @@ public final class LoopRun implements Attempts.Attempt {
                     .starter(starter.toBuilder().before(SettingsFiles.putBackBefore(SchemaRound.markingEachLaunch(
                             databases::fresh, report), directory)).build()).build().run();
         }
-    }
-
-    // A system local start chose has its schema inferred only when the application makes none of its own
-    private List<ExternalSystem> inferring(final SchemaFiles schemas, final Set<String> makers) {
-        return settings.getSystems().stream().filter(schemas::infers)
-                .filter(system -> makers.isEmpty() || system.getChosenBy() == null).collect(Collectors.toList());
     }
 
     private Round schemaRound(final List<ExternalSystem> inferred, final List<String> start,

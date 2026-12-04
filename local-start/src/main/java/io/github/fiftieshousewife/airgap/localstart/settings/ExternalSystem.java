@@ -18,7 +18,7 @@ import lombok.Getter;
  * whether the loop infers its schema.
  */
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public final class ExternalSystem {
 
     static final String NOT_CHOSEN = "not-chosen";

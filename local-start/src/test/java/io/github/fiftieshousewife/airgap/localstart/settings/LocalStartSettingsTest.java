@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 // The settings' defaults are the schema's; a key nobody reads, a value of the wrong type or a system that isn't an
 // object stops the loop naming it, rather than being quietly replaced by a default.
@@ -72,5 +74,15 @@ class LocalStartSettingsTest {
                 () -> assertThat(settings.getSystems().get(0).isInferringSchema()).isTrue(),
                 () -> assertThat(LocalStartSettings.parse("{}", ROOT).getExercise()).isEmpty(),
                 () -> assertThat(LocalStartSettings.parse("{}", ROOT).getLocalPorts()).isEmpty());
+    }
+
+    @Test
+    void dropsTheSchemaOfOnlyTheSystemsLocalStartChose(@TempDir final Path root) throws IOException {
+        final LocalStartSettings settings = LocalStartSettings.parse("{\"systems\": [{\"id\": \"ours\", \"addresses\":"
+                + " [\"db.example.invalid:5432\"], \"approach\": \"h2-in-dialect\", \"schema\": \"infer\"},"
+                + " {\"id\": \"chosen\", \"addresses\": [\"other.example.invalid:5432\"], \"approach\":"
+                + " \"h2-in-dialect\", \"schema\": \"infer\", \"chosen_by\": \"loop: postgresql by its driver\"}]}",
+                root.toFile()).withNoSchemaForChosenSystems();
+        assertThat(settings.getSystems()).extracting(ExternalSystem::getSchema).containsExactly("infer", null);
     }
 }
