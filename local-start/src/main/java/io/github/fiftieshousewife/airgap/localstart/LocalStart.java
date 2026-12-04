@@ -106,7 +106,7 @@ public final class LocalStart {
 
     private static String rowFor(final Decision decision) {
         if (decision.isUnknownSystem()) {
-            return "no system in the settings has this address";
+            return "not in the settings";
         }
         return decision.isStop() ? "for a person" : "stood in: " + String.join(", ", decision.getSettings().keySet());
     }

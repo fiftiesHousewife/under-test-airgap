@@ -48,7 +48,7 @@ public class StandInsTest {
                 () -> assertThat(standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": \"pricing.example."
                         + "invalid:443\", \"outcome\": \"refused\"}")).getStopReason()).contains("not chosen"),
                 () -> assertThat(standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": \"x.example.invalid:1\","
-                        + " \"outcome\": \"refused\"}")).getStopReason()).contains("no system"),
+                        + " \"outcome\": \"refused\"}")).getStopReason()).contains("isn't in the settings"),
                 () -> assertThat(standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": \"smtp.example.invalid:"
                         + "25\", \"outcome\": \"refused\"}")).getStopReason()).contains("built in code"),
                 () -> assertThat(standIns.firstPass()).containsOnlyKeys("spring.datasource.url", "database",

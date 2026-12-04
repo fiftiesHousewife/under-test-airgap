@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import lombok.Builder;
 
-/** The loop choosing stand-ins for systems no setting names, as far as the settings' {@code automatic} allows. */
+/** The loop choosing stand-ins for systems the settings don't list, as far as the settings' {@code automatic} allows. */
 @Builder
 public final class Choosing {
 
@@ -24,7 +24,7 @@ public final class Choosing {
     private final Progress progress = Progress.NONE;
 
     /**
-     * @param calls calls that reached a system no setting names
+     * @param calls calls that reached a system the settings don't list
      * @return the systems to start again with: none unless {@code automatic} is apply
      * @throws IOException if the chosen systems can't be written
      */

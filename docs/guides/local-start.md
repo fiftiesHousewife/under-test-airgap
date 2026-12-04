@@ -19,8 +19,8 @@ every time:
 2. For each system the start reached, it writes a stand-in setting into that profile, in
    `build/airgap/local-start/application-local.properties` (`target/` with Maven), and starts again.
 3. It finishes when a start becomes ready, and stays so for a while, with nothing refused. Otherwise it stops and
-   says why, naming the call and your line of code that made it: a system with no stand-in chosen yet, one it doesn't
-   know, an address built in code, a stand-in that didn't take, or a start that failed for another reason. Either
+   says why, naming the call and your line of code that made it: a system with no stand-in chosen yet, one the settings don't
+   list, an address built in code, a stand-in that didn't take, or a start that failed for another reason. Either
    way it names each statement a stand-in database refused when it was sent, and each it failed to run, with the
    database's error and your line of code that sent it: an application that catches the error and carries on can be
    ready and still answer wrongly. Some may be the application's own checks, such as for a table an older version
@@ -51,11 +51,11 @@ every time:
 
 ## The loop, step by step
 
-![The local-start loop: read the settings and any systems the loop chose before; stand in for each chosen system; start the application under the agent. A refused call to a system the settings name gets that system's stand-in, and the loop starts again. One no setting names stops for you, or, with automatic set to apply, the loop chooses a stand-in by protocol, adds it to the chosen systems and sets everything up afresh. A start that isn't ready stops. A ready one is explored, its rounds infer schemas and build answers, and it starts again until nothing new is built: then it is finished.](../diagrams/local-start-loop.svg)
+![The local-start loop: read the settings and any systems the loop chose before; stand in for each chosen system; start the application under the agent. A refused call to a system the settings name gets that system's stand-in, and the loop starts again. An address the settings don't list stops for you, or, with automatic set to apply, the loop chooses a stand-in by protocol, adds it to the chosen systems and sets everything up afresh. A start that isn't ready stops. A ready one is explored, its rounds infer schemas and build answers, and it starts again until nothing new is built: then it is finished.](../diagrams/local-start-loop.svg)
 
 ## Letting the loop choose a database's stand-in
 
-By default a start that reaches a system no setting names stops, for you to add it. With `"automatic": "apply"` in the
+By default a start that reaches a system the settings don't list stops, for you to add it. With `"automatic": "apply"` in the
 settings, the loop chooses for a database itself: a connection to a database's usual port (Postgres, MySQL, Oracle,
 SQL Server), or a host lookup that database's driver made, gets `h2-in-dialect`, with its schema inferred from the
 SQL the application sends unless you keep one for the chosen system's id. It adds the system to

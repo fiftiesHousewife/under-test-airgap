@@ -82,7 +82,7 @@ public final class RefusedCall {
 
     /**
      * @param readyWithout whether the start was ready with it refused
-     * @return the call, for the loop to choose a stand-in for when no system in the settings has its address
+     * @return the call, for the loop to choose a stand-in for when its address isn't in the settings
      */
     public CallToUnknownSystem toUnknownSystemCall(final boolean readyWithout) {
         return new CallToUnknownSystem(kind, target, stack, setting, readyWithout);

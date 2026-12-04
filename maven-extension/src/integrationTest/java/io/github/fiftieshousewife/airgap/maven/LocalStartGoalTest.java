@@ -34,6 +34,6 @@ class LocalStartGoalTest {
         assertAll(
                 () -> assertThat(build.exit).as(build.output).isNotZero(),
                 () -> assertThat(build.output).contains("host-lookup billing.example.invalid",
-                        "example.Demo.main(Demo.java:13)", "no system in the list has this address"));
+                        "example.Demo.main(Demo.java:13)", "this address isn't in the settings"));
     }
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-choosing-rules.schema.json",
   "title": "The rules the local-start loop chooses a stand-in by",
-  "description": "testing/airgap-choosing-rules.json, a project's own rules, read before the ones the loop ships (local-start's choosing-rules.json). With automatic set to propose or apply, a refused call to a system no setting names is given the stand-in of the first rule that matches it; with none, the loop stops for a person.",
+  "description": "testing/airgap-choosing-rules.json, a project's own rules, read before the ones the loop ships (local-start's choosing-rules.json). With automatic set to propose or apply, a refused call to a system the settings don't list is given the stand-in of the first rule that matches it; with none, the loop stops for a person.",
   "type": "object",
   "required": [
     "rules"

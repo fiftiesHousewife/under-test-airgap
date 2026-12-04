@@ -76,7 +76,7 @@ The full notes, gap by gap, with every link, licence and coordinate, are in
 
 ### Choosing each system's stand-in
 
-When a start reaches a system no setting names, the loop chooses instead of stopping, by **rules** that look at the
+When a start reaches a system the settings don't list, the loop chooses instead of stopping, by **rules** that look at the
 refused call: its kind, its port, its host, the frames of its stack, whether a setting held its address, and whether
 the start was ready anyway. A database's port or driver gives `h2-in-dialect` in its dialect, its schema inferred; an
 HTTP client's call, its address in a setting, gives `recorded-responses`; any other call the application was ready
@@ -230,7 +230,7 @@ Each step ends with a trial on an application already tried (Openfire, Petclinic
 one, and leaves the loop working as before when `automatic` is off.
 
 1. **The ground.** Structured decisions and outcome; `Endings`; the shared JSON lines reader; servers started when
-   needed; `explore.values`. **Built:** a stop at a system no setting names is its own kind of decision, and the
+   needed; `explore.values`. **Built:** a stop at a system the settings don't list is its own kind of decision, and the
    outcome carries those calls; settings take the systems the loop chose, each marked `chosen_by`; the loop starts
    again, set up afresh, with them, which stands in for starting servers when needed. Still to do: the shared reader
    and `explore.values`.
@@ -238,7 +238,7 @@ one, and leaves the loop working as before when `automatic` is off.
    is stood in for, as a round builds, as the explorer goes and as the loop ends; boxes drawn as the loop goes, the
    default, or `"console": "lines"` for the lines the loop printed before, when it ends. Later: a nicer console, with
    a picture of a robot, and a shorter closing box with the details in a file.
-3. **Choosing.** The loop chooses a stand-in for a system no setting names, as `automatic` allows. **Built:** the
+3. **Choosing.** The loop chooses a stand-in for a system the settings don't list, as `automatic` allows. **Built:** the
    choice for databases (`localstart.choosing`: a database's usual port, or its driver in the call's stack, gives
    `h2-in-dialect` with `schema: infer`); `automatic`'s three modes; `testing/airgap-chosen-systems.json`, each system
    marked `chosen_by`; a new attempt, set up afresh, with what was chosen; tables already on the stand-in left out of

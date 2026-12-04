@@ -8,7 +8,7 @@ import lombok.Value;
 
 /**
  * How the loop ended: finished (a start became ready, and stayed so, with nothing refused) or stopped for a person,
- * with why, what each start found, the stand-ins written, and the last start's calls to systems no setting names.
+ * with why, what each start found, the stand-ins written, and the last start's calls to systems the settings don't list.
  */
 @Value
 public class Outcome {

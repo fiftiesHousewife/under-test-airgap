@@ -30,7 +30,7 @@ class LocalStartMojoTest {
 
         assertThatThrownBy(goal::execute).isInstanceOf(MojoFailureException.class)
                 .hasMessageContaining("host-lookup billing.example.invalid")
-                .hasMessageContaining("no system in the list has this address");
+                .hasMessageContaining("this address isn't in the settings");
     }
 
     @Test
