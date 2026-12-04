@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 // A system's procedures' stubs, one JSON file each in testing/airgap-procedures/<system>/, are checked and written as
 // the text file the agent reads, a line a fact, its fields URL-encoded and a null written \N, and named on the
 // system's redirect lines; a system with none has no file, and a stub not as its schema says (a when naming no in
-// parameter, an out naming no out parameter) is refused, naming it.
+// parameter, an out or rows into naming no out parameter) is refused, naming it.
 class ProcedureStubsTest {
 
     private static final String STUB = "{\"procedure\": \"billing.invoice_lines\", \"parameters\": ["
@@ -61,11 +61,16 @@ class ProcedureStubsTest {
         keep(root, "bad.json", STUB.replace("\"customer_id\": 1}", "\"total\": 1}"));
         final Path other = root.resolve("other");
         keep(other, "bad-out.json", STUB.replace("\"total\": 15.5", "\"customer_id\": 2"));
+        final Path into = root.resolve("into");
+        keep(into, "bad-into.json", STUB.replace("\"values\": [[12.50",
+                "\"into\": \"customer_id\", \"values\": [[12.50"));
         assertAll(
                 () -> assertThatThrownBy(() -> ProcedureStubs.write(root.toFile(), root.toFile(), billing(root)))
                         .isInstanceOf(IOException.class).hasMessageContaining("bad.json")
                         .hasMessageContaining("names total, no in parameter"),
                 () -> assertThatThrownBy(() -> ProcedureStubs.write(other.toFile(), other.toFile(), billing(other)))
-                        .isInstanceOf(IOException.class).hasMessageContaining("names customer_id, no out parameter"));
+                        .isInstanceOf(IOException.class).hasMessageContaining("names customer_id, no out parameter"),
+                () -> assertThatThrownBy(() -> ProcedureStubs.write(into.toFile(), into.toFile(), billing(into)))
+                        .isInstanceOf(IOException.class).hasMessageContaining("into customer_id, no out parameter"));
     }
 }

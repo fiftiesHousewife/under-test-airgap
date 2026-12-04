@@ -29,16 +29,27 @@ final class OutParameters {
         return OutValues.as(text, type);
     }
 
+    // The rows the case gives the parameter as its value, a cursor; null if it gives none
+    Answer cursor(final Object key, final StubCase answered) {
+        final String name = nameOf(key);
+        return answered.getAnswers().stream().filter(answer -> name != null && name.equals(answer.getInto()))
+                .findFirst().orElse(null);
+    }
+
     boolean wasNull() {
         return lastNull;
+    }
+
+    private String nameOf(final Object key) {
+        return key instanceof Integer ? call.nameAt((Integer) key, stub.getParameters())
+                : CallText.plainName(String.valueOf(key));
     }
 
     private String textOf(final Object key, final StubCase answered) {
         if (Integer.valueOf(1).equals(key) && call.isReturning()) {
             return answered.getStatus();
         }
-        final String name = key instanceof Integer ? call.nameAt((Integer) key, stub.getParameters())
-                : CallText.plainName(String.valueOf(key));
+        final String name = nameOf(key);
         return answered.getOut().containsKey(name) ? answered.getOut().get(name)
                 : call.values(stub.getParameters(), set).get(name);
     }

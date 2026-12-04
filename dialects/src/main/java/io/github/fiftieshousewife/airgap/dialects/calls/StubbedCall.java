@@ -93,10 +93,11 @@ public final class StubbedCall {
         return step != null ? step.take(passed) : read(method, returns, passed);
     }
 
-    // An out parameter's value, by its index or name, once the call has run
+    // An out parameter's value, by its index or name, once the call has run: a cursor's rows as a result set
     private Object read(final String method, final Class<?> returns, final Object[] arguments) throws Exception {
-        if (method.startsWith("get") && arguments.length == 1 && answered != null) {
-            return outs.get(arguments[0], returns, answered);
+        if (method.startsWith("get") && arguments.length >= 1 && answered != null) {
+            final Answer cursor = outs.cursor(arguments[0], answered);
+            return cursor == null ? outs.get(arguments[0], returns, answered) : database.query(RowsSql.of(cursor));
         }
         throw database.unsupported("a call stubbed for " + stub.getProcedure() + " answers no " + method);
     }
@@ -129,7 +130,7 @@ public final class StubbedCall {
             throw database.error(0, "airgap: no case of the stub for " + stub.getProcedure() + " answers this call;"
                     + " add one to testing/airgap-procedures/ whose when its values match, or one with no when");
         }
-        answers = answered.getAnswers().iterator();
+        answers = answered.getAnswers().stream().filter(answer -> answer.getInto() == null).iterator();
         return next();
     }
 

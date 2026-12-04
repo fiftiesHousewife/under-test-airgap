@@ -11,8 +11,8 @@ import java.util.Map;
 // fact, its fields separated by tabs, each URL-encoded and a null written \N. "procedure", its name; "parameter", each
 // parameter's name and direction, in order; then for each case, "case", a "when" for each in parameter's value it
 // matches, an "out" for each out parameter's value, its "status", and its answers: "rows", the columns' names and
-// types, then a "row" for each row's values; or "error", the code and message. A number is written as it reads,
-// without a decimal point if it has no fraction.
+// types, an "into" naming the out parameter they are the value of, if any, then a "row" for each row's values; or
+// "error", the code and message. A number is written as it reads, without a decimal point if it has no fraction.
 final class StubLines {
 
     static final String NULL = "\\N";
@@ -91,9 +91,19 @@ final class StubLines {
             columns.add(String.valueOf(pair.get(1)));
         }
         add("rows", columns.toArray(new String[0]));
+        if (rows.containsKey("into")) {
+            addInto(StubFields.required(rows, "into"));
+        }
         for (final Object row : StubFields.list(rows, "values")) {
             addRow((List<?>) row, columns.size() / 2);
         }
+    }
+
+    private void addInto(final String name) {
+        if (!outs.contains(name)) {
+            throw new IllegalArgumentException("rows go into " + name + ", no out parameter: " + outs);
+        }
+        add("into", name);
     }
 
     private void addError(final Map<?, ?> error) {

@@ -56,6 +56,7 @@ public final class Stubs {
         kinds.put("out", fields -> stubCase.getOut().put(fields[0].toLowerCase(Locale.ROOT), fields[1]));
         kinds.put("status", fields -> stubCase.setStatus(fields[0]));
         kinds.put("rows", fields -> addAnswer(Answer.rows(checked(pairs(fields)))));
+        kinds.put("into", fields -> answer.setInto(fields[0].toLowerCase(Locale.ROOT)));
         kinds.put("row", fields -> answer.addRow(Arrays.asList(fields)));
         kinds.put("error", fields -> addAnswer(Answer.error(Integer.parseInt(fields[0]), fields[1])));
     }

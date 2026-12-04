@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
 
 /**
  * A call to a stored procedure in JDBC's escape form, {@code {call name(?, 'text', 3)}}, or to a function,
- * {@code {? = call name(?)}}: the procedure's name, its package or schema included, each argument as written, a
+ * {@code {? = call name(?)}}, or in an Oracle anonymous block of one call, {@code BEGIN name(?); END;} or
+ * {@code BEGIN ? := name(?); END;}: the procedure's name, its package or schema included, each argument as written, a
  * {@code ?} for one the application sets, and whether its first parameter is the value the function returns. Null
  * for SQL that is no such call.
  */
@@ -21,6 +22,9 @@ public final class CallText {
             "^\\s*\\{\\s*(\\?\\s*=\\s*)?call\\s+([A-Za-z_][\\w$#]*(?:\\.[A-Za-z_][\\w$#]*){0,2})"
                     + "\\s*(?:\\((.*)\\))?\\s*}\\s*$",
             Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern BLOCK = Pattern.compile(
+            "^\\s*begin\\s+(\\?\\s*:=\\s*)?([A-Za-z_][\\w$#]*(?:\\.[A-Za-z_][\\w$#]*){0,2})"
+                    + "\\s*(?:\\(([^;]*)\\))?\\s*;\\s*end\\s*;?\\s*$", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern NULL = Pattern.compile("null", Pattern.CASE_INSENSITIVE);
     private static final Pattern ARGUMENT = Pattern.compile("\\s*('(?:[^']|'')*'|[^,']+)\\s*(?:,|$)");
 
@@ -39,8 +43,8 @@ public final class CallText {
      * @return the call it makes; null if it is no call in the escape form
      */
     public static CallText of(final String sql) {
-        final Matcher call = sql == null ? null : CALL.matcher(sql);
-        if (call == null || !call.matches()) {
+        final Matcher call = sql == null ? null : matching(sql);
+        if (call == null) {
             return null;
         }
         final List<String> arguments = new ArrayList<>();
@@ -50,6 +54,16 @@ public final class CallText {
             arguments.add(argument.group(1).trim());
         }
         return new CallText(call.group(2), Collections.unmodifiableList(arguments), call.group(1) != null);
+    }
+
+    // The escape form's match, or else an anonymous block's; null if neither matches
+    private static Matcher matching(final String sql) {
+        final Matcher call = CALL.matcher(sql);
+        if (call.matches()) {
+            return call;
+        }
+        final Matcher block = BLOCK.matcher(sql);
+        return block.matches() ? block : null;
     }
 
     /** @return the procedure's name, as the call gives it */
