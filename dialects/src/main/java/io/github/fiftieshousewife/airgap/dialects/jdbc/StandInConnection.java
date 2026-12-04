@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.lang.reflect.Method;
@@ -13,6 +14,8 @@ import java.lang.reflect.Proxy;
 // H2 all the same, and is deferred only if H2 rejects it (see DeferredStatement); each is told to a StatementListener
 // as it was sent;
 // statements are made scrollable where the dialect says. Built with the application's own JDBC interfaces.
+@SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
+        justification = "What H2 throws is thrown to the application as it is, as a driver would")
 final class StandInConnection {
 
     private static final Object[] SKIP = new Object[0];
@@ -46,8 +49,7 @@ final class StandInConnection {
         if (given == SKIP) {
             return Calls.makesStatements(method) ? doingNothing(method.getReturnType()) : null;
         }
-        return made(method, scrolls(method) ? Calls.scrollable(connection, method.getName(), given)
-                : retried(method, connection, given));
+        return made(method, retried(method, connection, given));
     }
 
     // What the connection answered, named as the database it stands in for, or a statement passing on the rules
@@ -102,9 +104,10 @@ final class StandInConnection {
         return applied == null ? SKIP : Calls.with(arguments, applied);
     }
 
+    // The call, made scrollable where the dialect says, its SQL tried again as the rules for H2's error rewrite it
     private Object retried(final Method method, final Object on, final Object[] arguments) throws Exception {
         try {
-            return Calls.called(method, on, arguments);
+            return attempt(method, on, arguments);
         } catch (Exception rejected) {
             final String sql = ListenedCall.sqlOf(arguments);
             if (isNoOpAfterAll(sql)) {
@@ -114,8 +117,13 @@ final class StandInConnection {
             if (again == null) {
                 throw rejected;
             }
-            return Calls.called(method, on, again);
+            return attempt(method, on, again);
         }
+    }
+
+    private Object attempt(final Method method, final Object on, final Object[] arguments) throws Exception {
+        return scrolls(method) ? Calls.scrollable(on, method.getName(), arguments)
+                : Calls.called(method, on, arguments);
     }
 
     private boolean isNoOpAfterAll(final String sql) {

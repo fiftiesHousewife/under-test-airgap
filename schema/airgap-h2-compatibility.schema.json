@@ -19,6 +19,7 @@
           "schema": {"type": "string", "description": "The schema file it was checked against."},
           "judged": {"type": "integer", "minimum": 0, "description": "How many statements were checked."},
           "compiled": {"type": "integer", "minimum": 0, "description": "How many of them compiled."},
+          "skipped": {"type": "integer", "minimum": 0, "description": "How many of them the stand-in skipped by its rules rather than give to H2, so H2 never judged them: neither compiled nor rejected."},
           "statements": {
             "type": "array",
             "items": {
@@ -29,7 +30,9 @@
                 "id": {"type": "string", "description": "The statement's shape's id, as in <report>-sql.jsonl."},
                 "sql": {"type": "string", "description": "The statement's shape: every literal a ?, so no value."},
                 "caller": {"type": "string", "description": "The project's code that sent it, as class.method(File.java:line)."},
-                "compiled": {"type": "boolean"},
+                "compiled": {"type": "boolean", "description": "Whether H2 compiled it; false for one skipped."},
+                "verdict": {"enum": ["compiled", "skipped", "rejected"], "description": "compiled: H2 compiled it; skipped: the stand-in's rules skipped it, so H2 never judged it; rejected: H2 refused it."},
+                "why": {"type": "string", "description": "Where it was skipped, what the rules said of it."},
                 "code": {"type": "integer", "description": "H2's error code, where it didn't compile."},
                 "message": {"type": "string", "description": "H2's message, where it didn't compile, without the statement it quotes."}
               }

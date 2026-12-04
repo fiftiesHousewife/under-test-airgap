@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.dialects.cases;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
+import io.github.fiftieshousewife.airgap.dialects.Outcomes;
 import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -26,7 +27,8 @@ import java.util.regex.Pattern;
  * the start that sent it. As a program: the dialect, the project's rules folder or {@code -}, the schema file or
  * {@code -}, the file of statements (one a line: its id, a tab, its SQL), and the file to write: H2's version on the
  * first line, then one line a statement: its id, a tab, H2's error code (0 if it compiled), a tab, H2's message on
- * one line.
+ * one line; or, for a statement the stand-in skipped rather than gave H2, its id, a tab, {@code skipped}, a tab, and
+ * why, as the rules told it, so a skip is never counted as compiling.
  */
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC",
     "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING", "PATH_TRAVERSAL_IN"},
@@ -51,11 +53,13 @@ public final class StatementCheck {
         final List<String> checked = new ArrayList<>();
         checked.add(String.valueOf(Class.forName("org.h2.Driver", false, loader).getPackage()
                 .getImplementationVersion()));
-        try (Connection standIn = (Connection) new H2StandIns(loader, dialect).connect("statement_check",
-                new Properties())) {
+        final Skipped skipped = new Skipped();
+        try (Connection standIn = (Connection) new H2StandIns(loader, dialect).recordingTo(skipped)
+                .connect("statement_check", new Properties())) {
             for (final String line : Files.readAllLines(Paths.get(arguments[3]), StandardCharsets.UTF_8)) {
                 final String[] idAndSql = line.split("\t", 2);
-                checked.add(idAndSql[0] + "\t" + check(standIn, idAndSql.length > 1 ? idAndSql[1] : ""));
+                skipped.forget();
+                checked.add(idAndSql[0] + "\t" + skipped.or(check(standIn, idAndSql.length > 1 ? idAndSql[1] : "")));
             }
         }
         Files.write(Paths.get(arguments[4]), checked, StandardCharsets.UTF_8);
@@ -96,5 +100,27 @@ public final class StatementCheck {
         final String text = message == null ? "" : message;
         final int quoted = text.indexOf("; SQL statement:");
         return SPACES.matcher(quoted < 0 ? text : text.substring(0, quoted)).replaceAll(" ").trim();
+    }
+
+    // The last skip the rules told of, for the statement being checked
+    private static final class Skipped implements Outcomes {
+
+        private String why;
+
+        @Override
+        public void record(final String sql, final String outcome) {
+            if (outcome.startsWith("skipped")) {
+                why = outcome;
+            }
+        }
+
+        void forget() {
+            why = null;
+        }
+
+        // What the check said, or that the statement was skipped, if H2 never judged it
+        String or(final String said) {
+            return why != null && said.startsWith("0\t") ? "skipped\t" + oneLine(why) : said;
+        }
     }
 }

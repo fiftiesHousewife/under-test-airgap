@@ -103,8 +103,10 @@ public final class SchemaRound implements Round {
             return "; not checked in H2";
         }
         final List<String> rejected = checked.getRejected();
-        final StringBuilder said = new StringBuilder("; " + (checked.getIds().size() - rejected.size()) + " of "
-                + checked.getIds().size() + " statements compile in H2 (" + Verdicts.FILE + ")");
+        final int skipped = checked.getSkipped().size();
+        final StringBuilder said = new StringBuilder("; " + (checked.getIds().size() - rejected.size() - skipped)
+                + " of " + checked.getIds().size() + " statements compile in H2" + (skipped == 0 ? ""
+                : ", " + skipped + " skipped by the stand-in's rules") + " (" + Verdicts.FILE + ")");
         rejected.stream().limit(REJECTED_SHOWN).forEach(id -> said.append("\n    rejected: ")
                 .append(recorded.getStatements().get(id).getCaller()).append(": ").append(checked.messageOf(id)));
         return said.toString();

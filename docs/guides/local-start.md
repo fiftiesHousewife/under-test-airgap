@@ -94,7 +94,9 @@ Four approaches need nothing more than the system's addresses and settings:
   written. A column H2 says is missing is added, marked as named only by H2, and the check runs again. The loop's
   message gives how many statements compile and names the first few that don't, with the code that sent each and
   H2's reason; every statement's verdict is in `h2-compatibility.json` in the loop's folder
-  ([schema](../../schema/airgap-h2-compatibility.schema.json)). A statement that fails for a function or syntax H2
+  ([schema](../../schema/airgap-h2-compatibility.schema.json)). A statement the dialect's rules skip rather than give to
+  H2 (a skip of yours, or an update of a table with no rows that H2 refuses) is counted as skipped, with why, never as
+  compiling. A statement that fails for a function or syntax H2
   lacks needs a rule of your own, as above.
 
   Much of an application's SQL is sent only when it is used, not when it starts. Give the loop a program to run once

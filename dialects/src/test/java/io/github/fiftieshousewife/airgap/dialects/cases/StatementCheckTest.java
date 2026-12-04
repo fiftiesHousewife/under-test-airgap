@@ -14,8 +14,14 @@ import org.junit.jupiter.api.io.TempDir;
 // Each statement is checked against the schema on a new stand-in in the dialect's mode: one that makes, changes or
 // drops a table is run, in order, so later statements see it, but nothing else is, a Java alias not either; every other
 // is prepared, never run; each is written with H2's code and its message, the statement it quotes left out, under H2's
-// version.
+// version; one the stand-in skipped rather than gave H2 is written as skipped, with why, never as compiling.
 class StatementCheckTest {
+
+    private static List<String> checked(final Path schema, final Path statements) throws Exception {
+        final Path checked = schema.resolveSibling("checked.tsv");
+        StatementCheck.main("mysql", "-", schema.toString(), statements.toString(), checked.toString());
+        return Files.readAllLines(checked, StandardCharsets.UTF_8);
+    }
 
     @Test
     void preparesEachStatementAgainstTheSchemaAndRunsThoseThatChangeIt(@TempDir final Path folder) throws Exception {
@@ -26,15 +32,15 @@ class StatementCheckTest {
         Files.write(statements, Arrays.asList("a\tSELECT name FROM book_info WHERE book_id = ?",
                 "b\tSELECT isbn FROM book_info", "c\tCREATE TABLE audit(id BIGINT)", "d\tINSERT INTO audit VALUES(?)",
                 "e\tSELECT * FROM class_info", "f\tDELETE FROM book_info",
-                "g\tCREATE ALIAS SHELL FOR 'java.lang.Runtime.exec'", "h\tCALL SHELL(?)"), StandardCharsets.UTF_8);
-        final Path checked = folder.resolve("checked.tsv");
-        StatementCheck.main("mysql", "-", schema.toString(), statements.toString(), checked.toString());
-        final List<String> lines = Files.readAllLines(checked, StandardCharsets.UTF_8);
+                "g\tCREATE ALIAS SHELL FOR 'java.lang.Runtime.exec'", "h\tCALL SHELL(?)",
+                "i\tUPDATE book_info SET name = no_such_function(name)"), StandardCharsets.UTF_8);
+        final List<String> lines = checked(schema, statements);
         assertAll(
                 () -> assertThat(lines.get(0)).matches("2\\.\\d+\\.\\d+"),
                 () -> assertThat(lines.subList(1, lines.size())).containsExactly("a\t0\t",
                         "b\t42122\tColumn \"isbn\" not found", "c\t0\t", "d\t0\t",
                         "e\t42102\tTable \"class_info\" not found", "f\t0\t", "g\t0\t",
-                        "h\t90022\tFunction \"shell\" not found"));
+                        "h\t90022\tFunction \"shell\" not found",
+                        "i\tskipped\tskipped after H2 rejected it, while the table it changes has no rows"));
     }
 }

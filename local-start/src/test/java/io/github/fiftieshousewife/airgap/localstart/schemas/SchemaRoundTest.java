@@ -113,6 +113,6 @@ class SchemaRoundTest {
                         .hasContent("a\tSELECT * FROM book_info WHERE book_id = ?\nb\tINSERT INTO book_info"
                                 + " VALUES(NULL, ?)"),
                 () -> assertThat(verdict).startsWith("{\"h2\":\"2.5.252\",\"systems\":{\"books\":{\"schema\":")
-                        .contains("\"judged\":2,\"compiled\":1,", "\"compiled\":false,\"code\":42122,"));
+                        .contains("\"judged\":2,\"compiled\":1,", "\"verdict\":\"rejected\",\"code\":42122,"));
     }
 }

@@ -15,8 +15,9 @@ import java.util.TreeMap;
 /**
  * The verdict of each database's statement check, as the decision that H2 stands in only where every statement
  * compiles asks: {@code h2-compatibility.json} beside the profile, so a reviewer can see what it rests on: H2's
- * version, and for each system, the schema it was checked against, how many statements were judged and how many
- * compiled, and each statement, the code that sent it, and whether it compiled, with H2's code and message if not.
+ * version, and for each system, the schema it was checked against, how many statements were judged, how many
+ * compiled and how many the stand-in skipped, and each statement, the code that sent it, and its verdict: compiled,
+ * skipped (with why: H2 never judged it, so it isn't counted as compiling) or rejected (with H2's code and message).
  * {@code FILE} is its name.
  */
 public final class Verdicts {
@@ -45,7 +46,8 @@ public final class Verdicts {
         final Map<String, Object> verdict = new LinkedHashMap<>();
         verdict.put("schema", checked.getSchema().getAbsolutePath());
         verdict.put("judged", statements.size());
-        verdict.put("compiled", statements.size() - checked.getRejected().size());
+        verdict.put("compiled", statements.size() - checked.getRejected().size() - checked.getSkipped().size());
+        verdict.put("skipped", checked.getSkipped().size());
         verdict.put("statements", statements);
         systems.put(system, verdict);
         final Map<String, Object> all = new LinkedHashMap<>();
@@ -60,12 +62,23 @@ public final class Verdicts {
         statement.put("id", id);
         statement.put("sql", recorded == null ? "" : recorded.getSql());
         statement.put("caller", recorded == null ? "(unknown)" : recorded.getCaller());
-        final int code = checked.codeOf(id);
-        statement.put("compiled", code == 0);
-        if (code != 0) {
-            statement.put("code", code);
+        final String verdict = verdictOf(checked, id);
+        statement.put("compiled", "compiled".equals(verdict));
+        statement.put("verdict", verdict);
+        if ("skipped".equals(verdict)) {
+            statement.put("why", checked.messageOf(id));
+        } else if ("rejected".equals(verdict)) {
+            statement.put("code", checked.codeOf(id));
             statement.put("message", checked.messageOf(id));
         }
         return statement;
+    }
+
+    // Compiled, skipped (H2 never judged it) or rejected
+    private static String verdictOf(final Checked checked, final String id) {
+        if (checked.isSkipped(id)) {
+            return "skipped";
+        }
+        return checked.codeOf(id) == 0 ? "compiled" : "rejected";
     }
 }
