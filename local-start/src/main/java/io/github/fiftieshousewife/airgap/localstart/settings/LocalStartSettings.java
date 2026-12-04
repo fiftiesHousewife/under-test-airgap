@@ -24,7 +24,7 @@ import lombok.Getter;
  * start), the log line that says it is ready, how long to wait for it and then for later work, how many starts to try,
  * the systems it reaches with their stand-ins, an external systems list to read more from, the value each stand-in
  * approach gives each kind of system, and the ports on this machine, besides those the loop opens, a start may connect
- * to, how the console shows the loop's progress (drawn in boxes as it goes, or in lines when it ends), and how far
+ * to, how the console shows the loop's progress (as it goes, or in lines when it ends), and how far
  * the loop may choose stand-ins itself (off, propose or apply). {@link #FILE} is where they are, under the build's
  * root, and {@link #CHOSEN} the systems the loop chose, read after the file's own.
  */
@@ -52,7 +52,7 @@ public final class LocalStartSettings {
     private final List<Integer> localPorts;
     private final List<String> exercise;
     private final ExploreSettings explore;
-    private final boolean boxes;
+    private final boolean shownAsItGoes;
     private final String automatic;
     @Getter(AccessLevel.NONE)
     private final Map<?, ?> json;
@@ -70,7 +70,7 @@ public final class LocalStartSettings {
         this.localPorts = Collections.unmodifiableList(Values.numbers(read, "local_ports"));
         this.exercise = Collections.unmodifiableList(Values.texts(read, "exercise"));
         this.explore = ExploreSettings.of(Values.map(read, "explore"));
-        this.boxes = !"lines".equals(Values.text(read, "console", "boxes"));
+        this.shownAsItGoes = !"lines".equals(Values.text(read, "console", "steps"));
         this.automatic = Values.text(read, "automatic", "off");
         this.json = read;
     }

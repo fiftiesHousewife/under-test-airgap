@@ -58,9 +58,9 @@ class LocalStartRoundsTest {
                 .rounds(Arrays.asList(once("a schema", asked), once("answers", asked))).build().run();
         assertAll(
                 () -> assertThat(outcome.isFinished()).isTrue(),
-                () -> assertThat(outcome.getStarts()).containsExactly("start 1: ready, 0 new refused",
-                        "built a schema for:\n  a schema", "start 2: ready, 0 new refused",
-                        "built answers for:\n  answers", "start 3: ready, 0 new refused"),
+                () -> assertThat(outcome.getStarts()).containsExactly("launch 1: ready, 0 new refused",
+                        "built a schema for:\n  a schema", "launch 2: ready, 0 new refused",
+                        "built answers for:\n  answers", "launch 3: ready, 0 new refused"),
                 () -> assertThat(asked).containsExactly("a schema", "a schema", "answers", "a schema", "answers"));
     }
 

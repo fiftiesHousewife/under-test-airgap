@@ -11,12 +11,11 @@ class CarriedOnNumbersTest {
     @Test
     void numbersANewAttemptsStartsOnFromTheLast() {
         final List<String> lines = new ArrayList<>();
-        final Progress numbered = new CarriedOnNumbers(new Boxes(lines::add));
+        final Progress numbered = new CarriedOnNumbers(new Steps(lines::add));
         numbered.began(1);
         numbered.began(2);
         numbered.began(1);
         numbered.began(2);
-        assertThat(lines).filteredOn(line -> line.startsWith("+- start")).extracting(line -> line.substring(0, 11))
-                .containsExactly("+- start 1 ", "+- start 2 ", "+- start 3 ", "+- start 4 ");
+        assertThat(lines).containsExactly("launch 1", "launch 2", "launch 3", "launch 4");
     }
 }

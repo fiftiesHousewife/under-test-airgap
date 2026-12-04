@@ -3,8 +3,8 @@ package io.github.fiftieshousewife.airgap.mavenplugin;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
-import io.github.fiftieshousewife.airgap.localstart.console.Boxes;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
+import io.github.fiftieshousewife.airgap.localstart.console.Steps;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
@@ -84,7 +84,7 @@ public final class LocalStartMojo extends AbstractMojo {
             MojoExecutionException {
         final File root = root();
         final LocalStartSettings settings = LocalStartSettings.read(root);
-        drawn = settings.isBoxes();
+        drawn = settings.isShownAsItGoes();
         final File report = ReportFiles.reportOf(new File(project.getBuild().getDirectory()), ReportFiles.LOCAL_START);
         final File folder = report.getParentFile();
         final List<String> command = MavenStartCommand.builder().java(javaProgram(java))
@@ -94,7 +94,7 @@ public final class LocalStartMojo extends AbstractMojo {
                 .arguments(settings.getArguments()).profileFolder(folder).build().toList();
         return LoopRun.builder().settings(settings).root(root).folder(folder).command(command)
                 .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
-                .libraries(libraries()).progress(drawn ? new Boxes(line -> getLog().info("airgap: " + line))
+                .libraries(libraries()).progress(drawn ? new Steps(line -> getLog().info("airgap: " + line))
                         : Progress.NONE).build().run();
     }
 

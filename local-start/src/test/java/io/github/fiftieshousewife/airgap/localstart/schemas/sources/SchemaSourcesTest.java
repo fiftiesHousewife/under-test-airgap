@@ -24,7 +24,7 @@ class SchemaSourcesTest {
                 new Resource("application.yml", "spring:\n  jpa:\n    hibernate:\n      ddl-auto: update\n"),
                 new Resource("applicationContext.xml", "<prop key=\"hibernate.hbm2ddl.auto\">create</prop>"),
                 new Resource("application.properties", "spring.sql.init.mode=always")), NONE), Collections.emptyList());
-        assertThat(makes).isEqualTo("before start 1: the application makes its own schema: Liquibase's changelogs"
+        assertThat(makes).isEqualTo("before launch 1: the application makes its own schema: Liquibase's changelogs"
                 + " (db/changelog/), Flyway's migrations (db/migration/), Hibernate, which makes tables with update"
                 + " (application.yml), Hibernate, which makes tables with create (applicationContext.xml), Spring's"
                 + " spring.sql.init.mode=always (application.properties)");
@@ -37,7 +37,7 @@ class SchemaSourcesTest {
                 new Resource("application.properties", "spring.jpa.hibernate.ddl-auto=validate")), NONE),
                 Collections.singletonList(new MappedTable("orders", "Order.hbm.xml", Collections.emptyList())));
         assertAll(
-                () -> assertThat(none).startsWith("before start 1: the application makes no schema of its own")
+                () -> assertThat(none).startsWith("before launch 1: the application makes no schema of its own")
                         .endsWith("; its mapping files name 1 tables, read for a schema the loop infers"),
                 () -> assertThat(SchemaSources.wants("db/migration/V1__init.sql")).isTrue(),
                 () -> assertThat(SchemaSources.wants("com/example/Order.class")).isFalse());

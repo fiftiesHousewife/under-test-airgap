@@ -82,9 +82,9 @@ public final class SchemaSources {
         final String mappings = mapped.isEmpty() ? "" : "; its mapping files name " + mapped.stream()
                 .map(MappedTable::getName).distinct().count() + " tables, read"
                 + " for a schema the loop infers";
-        return found.isEmpty() ? "before start 1: the application makes no schema of its own that the loop can see (no"
+        return found.isEmpty() ? "before launch 1: the application makes no schema of its own that the loop can see (no"
                 + " Liquibase, Flyway, spring.sql.init or Hibernate making tables), so a database it reaches needs a"
                 + " schema inferred (\"schema\": \"infer\") or kept in testing/airgap-schemas/" + mappings
-                : "before start 1: the application makes its own schema: " + String.join(", ", found) + mappings;
+                : "before launch 1: the application makes its own schema: " + String.join(", ", found) + mappings;
     }
 }

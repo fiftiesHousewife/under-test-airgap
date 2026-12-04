@@ -4,9 +4,9 @@ Get an old application running on your machine, with nothing it reaches being re
 
 - Under the agent, a risky call is refused: it fails as it would on an unplugged machine. A risky call reaches
   another machine, or changes this one.
-- So a start under the agent stops at the first call to another machine.
-- The local-start loop starts it again and again, with a stand-in for each system it reached.
-- It finishes when the application starts with no call refused.
+- So a launch under the agent stops at the first call to another machine.
+- Local start launches it again and again, with a stand-in for each system it reached, until it is done.
+- It is done when the application launches with no call refused.
 
 ![Start 1: the application, started under the agent, reaches the orders database and the rates service; both are refused, and named in the report](../diagrams/local-start-the-first-start.svg)
 
@@ -35,74 +35,77 @@ Put the settings in `testing/airgap-local-start.json` ([schema](../../schema/air
 }
 ```
 
-- With Gradle, the loop starts the application as `bootRun` would.
+- With Gradle, local start starts the application as `bootRun` would.
 - With Maven, it starts the main class: the one annotated `@SpringBootApplication`, or `-Dairgap.mainClass=...`.
   `-Dairgap.java=...` names the `java` to run it with.
-- The agent must be on the start task. The loop fails if `guardJavaExec = false`.
+- The agent must be on the start task. Local start fails if `guardJavaExec = false`.
 
-## The loop, step by step
+## How local start works
 
-![The local-start loop. It reads the settings and starts the application under the agent. Each refused call gets its system's stand-in, and the loop starts again. An address the settings don't list stops the loop, unless automatic lets the loop choose. A ready start is explored, and its rounds build schemas and answers. The loop finishes when a start builds nothing new.](../diagrams/local-start-loop.svg)
+![The local-start loop. It reads the settings and starts the application under the agent. Each refused call gets its system's stand-in, and local start starts again. An address the settings don't list stops local start, unless automatic lets local start choose. A ready start is explored, and its rounds build schemas and answers. Local start finishes when a start builds nothing new.](../diagrams/local-start-loop.svg)
 
-1. Start the application under the agent, with the `local` profile active.
-2. For each refused call, write its system's stand-in into
-   `build/airgap/local-start/application-local.properties` (`target/` with Maven).
-3. Start again.
-4. Once a start is ready, make it send its SQL: run your `exercise` program, or explore its pages.
-5. Rounds build what the next start needs: a database's schema, a stand-in server's answers.
-6. Finish when a start is ready, stays ready, refuses nothing, and the rounds build nothing new.
+Local start repeats these steps until it is done:
+
+1. Launch the application under the agent, with the `local` profile active.
+2. A call refused? Write that system's stand-in into
+   `build/airgap/local-start/application-local.properties` (`target/` with Maven). Go back to 1.
+3. Not ready, and no call refused? Stop, and say why.
+4. Ready? Make it send its SQL: run your `exercise` program, or explore its pages.
+5. Build what the next launch needs: each database's schema, answers for each stand-in server. Built something new?
+   Go back to 1.
+6. Nothing new: done. The application launches with no call refused.
 
 ## What you see
 
-The console draws each start in a box. It is plain ASCII, so a CI log keeps it as it is.
+The console prints each launch as it happens, with what happened in it indented below:
 
 ```
-airgap: +- start 1 ----------------------------------------------------------------+
-airgap: | [x] db.example.invalid:1521 -> stood in: spring.datasource.url           |
-airgap: +--------------------------------------------------------------------------+
-airgap: +- start 2 ----------------------------------------------------------------+
-airgap: | [ok] ready, 0 new refused                                                |
-airgap: | explore  [########.......]  150 requests, 42 new statements              |
-airgap: +--------------------------------------------------------------------------+
-airgap: +- finished ---------------------------------------------------------------+
-airgap: | finished: ready, and stayed so, with no call refused                     |
-airgap: +--------------------------------------------------------------------------+
+airgap: launch 1
+airgap:   [x] db.example.invalid:1521 -> stood in: spring.datasource.url
+airgap: launch 2
+airgap:   [ok] ready, 0 new refused
+airgap:   explore [########-------] 150 requests, 42 new statements
+airgap:   [+] built a database's schema for: orders-db
+airgap: launch 3
+airgap:   [ok] ready, 0 new refused
+airgap: finished: ready, and stayed so, with no call refused
 ```
 
 | Row | Means |
 |---|---|
 | `[x] <address> -> ...` | A call was refused, and how it was stood in for |
-| `[?] <address> -> chose ...` | The loop chose a stand-in itself (see [Letting the loop choose](#letting-the-loop-choose)) |
-| `[ok]` / `[!]` | The start was ready / not ready |
-| `[+] built ...` | A round built something for the next start |
-| `explore [###...]` | How far the explorer has got |
+| `[?] <address> -> chose ...` | Local start chose a stand-in itself. See [Letting local start choose](#letting-local-start-choose) |
+| `[ok]` / `[!]` | The launch was ready / not ready |
+| `[+] built ...` | Local start built something for the next launch |
+| `explore [###---]` | How far the explorer has got |
+| `[+] accepted ...` / `[-] not accepted ...` | What local start put into `testing/`. See [Accepting what local start built](#accepting-what-local-start-built) |
 
-`"console": "lines"` prints plain lines when the loop ends, with no boxes.
+`"console": "lines"` prints one line for each launch when local start ends, instead.
 
 ## Settings
 
 | Key | Default | What it does |
 |---|---|---|
 | `systems` | none | The systems the application reaches, and the stand-in for each |
-| `automatic` | `off` | Whether the loop chooses stand-ins itself: `off`, `propose` or `apply` |
-| `arguments` | `--spring.profiles.active=local --server.port=0` | Added to each start. Keep `local` among the profiles |
+| `automatic` | `off` | Whether local start chooses stand-ins itself: `off`, `propose` or `apply` |
+| `arguments` | `--spring.profiles.active=local --server.port=0` | Added to each launch. Keep `local` among the profiles |
 | `task` | `bootRun` | Gradle only: the task whose command starts the application |
-| `ready_log` | Spring Boot's "Started ... in ... seconds" | A regular expression for the line that says the application is ready |
+| `ready_log` | Spring Boot's "Started ... in ... seconds" | A regular expression for the log line that says the application is ready |
 | `time_limit` | `180` | Seconds to wait for that line |
 | `settle` | `15` | Seconds to keep a ready application running, for work that starts later |
-| `max_starts` | `30` | The most starts the loop tries |
-| `exercise` | none | A program to run once a start is ready: `["sh", "testing/call-pages.sh"]` |
-| `explore` | none | Explore the application's pages once a start is ready (see [Exploring](#exploring)) |
-| `local_ports` | none | Ports on this machine a start may also use: `[6379]` |
+| `max_starts` | `30` | The most launches local start tries |
+| `exercise` | none | A program to run once a launch is ready: `["sh", "testing/call-pages.sh"]` |
+| `explore` | none | Explore the application's pages once a launch is ready (see [Exploring](#exploring)) |
+| `local_ports` | none | Ports on this machine a launch may also use: `[6379]` |
 | `external_systems_list` | none | Read the systems from a CALM file (FINOS's Common Architecture Language Model) |
 | `approach_values` | built in | The value each approach gives each kind of system |
-| `console` | `boxes` | `boxes` or `lines` |
+| `console` | `steps` | `steps`: printed as it goes; `lines`: printed at the end |
 
 ## Stand-ins
 
-Each system has an `approach`: how the loop stands in for it.
+Each system has an `approach`: how local start stands in for it.
 
-| Approach | For | What the loop does |
+| Approach | For | What local start does |
 |---|---|---|
 | `in-process-server` | A database | Points its setting at an in-memory H2 inside the application |
 | `h2-in-dialect` | A database whose URL your code builds, or whose SQL is its own | Sends each JDBC connection to H2, flipped to the database's dialect. Writes no setting |
@@ -121,7 +124,7 @@ Each system has an `approach`: how the loop stands in for it.
 - For Spring's data source, Hibernate makes the schema from your entities (`ddl-auto=update`).
 - `value`, or settings in `also`, choose otherwise.
 
-![Start 2: the loop has written a stand-in setting for each: an in-memory H2 database inside the application, and a stand-in server on your machine answering what you recorded](../diagrams/local-start-with-stand-ins.svg)
+![Start 2: local start has written a stand-in setting for each: an in-memory H2 database inside the application, and a stand-in server on your machine answering what you recorded](../diagrams/local-start-with-stand-ins.svg)
 
 ### `h2-in-dialect`
 
@@ -137,7 +140,7 @@ Each system has an `approach`: how the loop stands in for it.
   [What H2 does in each database's dialect](../database-dialects.md) lists them.
 - H2 still refuses a statement? Add a rule in `testing/airgap-dialects/<dialect>/`, with a case that proves it.
   The add-a-dialect-rule skill shows how.
-- The loop puts H2 on your class path when the application has none.
+- Local start puts H2 on your class path when the application has none.
 
 #### Stored procedures
 
@@ -167,14 +170,14 @@ H2 can't run your database's procedures. Keep a stub for each one your applicati
 - A stub is data. It names no class, script or statement to run.
 - Update counts and `EXEC` go to H2. Stubs don't answer them.
 
-#### A schema the loop infers
+#### A schema local start infers
 
 Your project may keep no schema: no Liquibase, no Flyway, no `schema.sql`. Then give the system `"schema": "infer"`.
 
 ```mermaid
 flowchart LR
-  A[start] --> B[SQL the application sent] --> C[infer tables, columns, types, keys]
-  C --> D[check every statement in H2] --> E[start again with the schema]
+  A[launch] --> B[SQL the application sent] --> C[infer tables, columns, types, keys]
+  C --> D[check every statement in H2] --> E[launch again with the schema]
   E -->|new tables or columns| B
 ```
 
@@ -187,7 +190,7 @@ flowchart LR
 - Each guess says where it came from. Check the ones marked `airgap:`.
 - A table already on the stand-in, such as a dialect's own view, is left out.
 - Keep the schema: copy it to `testing/airgap-schemas/<system id>.sql` and commit it. A kept schema always wins, and
-  the loop then infers none.
+  local start then infers none.
 - Keep the changelog as your first migration. Remove the made-up rows' changeset first (context
   `airgap-made-up-rows`).
 - Rows your application needs to get anywhere, such as a user its login looks up, go in
@@ -196,7 +199,7 @@ flowchart LR
 - Limits: a table your code never names isn't found. A column read only from rows is found once the table has a row.
   JPA's annotations aren't read yet, so an annotated entity's types are guessed from names.
 
-Before the first start, the loop says whether your application makes its own schema:
+Before the first launch, local start says whether your application makes its own schema:
 
 | Sign | Found in |
 |---|---|
@@ -217,13 +220,13 @@ Before the first start, the loop says whether your application makes its own sch
 
 - A real Postgres, from Zonky's embedded Postgres (`io.zonky.test:embedded-postgres`). Your build fetches it through
   its own repositories, the first time a system needs it.
-- It runs only while the loop does, and takes connections only from your machine.
+- It runs only while local start does, and takes connections only from your machine.
 - The application gets a user of its own, with a random password, which owns its databases and nothing more.
-- The loop writes that user and password beside each address setting: `spring.datasource.url` gets
+- Local start writes that user and password beside each address setting: `spring.datasource.url` gets
   `spring.datasource.username` and `spring.datasource.password`. `also` wins.
-- A host setting gets just the host, a port setting just the port. List them together, or the loop won't start: a
+- A host setting gets just the host, a port setting just the port. List them together, or local start won't start: a
   host moved to your machine must never keep production's port.
-- Each start begins on a fresh database, made from the system's schema, kept or inferred.
+- Each launch begins on a fresh database, made from the system's schema, kept or inferred.
 - Replay the same approved behaviours on H2 and on Postgres. Each that answers otherwise is an edge case to name.
 
 ### `recorded-responses`
@@ -243,13 +246,13 @@ Record answers in `testing/airgap-stand-ins/<system id>.json`
 ]}
 ```
 
-- The loop starts a server on your machine and points the system's settings at it, keeping the address's path.
+- Local start starts a server on your machine and points the system's settings at it, keeping the address's path.
 - A request you didn't record gets an empty JSON object.
-- A start that fails names each request the server couldn't answer.
+- A launch that fails names each request the server couldn't answer.
 
 ![Start 3: where nothing was recorded, the stand-in server gives an answer built from the class the application reads it into, written for you to review; the start is ready](../diagrams/local-start-with-a-built-answer.svg)
 
-Often you need to record nothing. After an empty answer makes a start fail, the loop builds one from the class the
+Often you need to record nothing. After an empty answer makes a launch fail, local start builds one from the class the
 application reads it into:
 
 | Read with | Built by |
@@ -273,27 +276,27 @@ application reads it into:
 {"id": "ehcache-update-check", "addresses": ["www.terracotta.org"], "approach": "keep-refused"}
 ```
 
-- Its calls stay refused. The loop goes on, and names each when it ends.
+- Its calls stay refused. Local start goes on, and names each when it ends.
 - A library's own switch is better, where it has one: `-Dnet.sf.ehcache.skipUpdateCheck=true`.
 
-## Letting the loop choose
+## Letting local start choose
 
-An address the settings don't list stops the loop, for you to add it. `automatic` lets the loop choose instead.
+An address the settings don't list stops local start, for you to add it. `automatic` lets local start choose instead.
 
-| `automatic` | What the loop does |
+| `automatic` | What local start does |
 |---|---|
 | `off` (default) | Stops, and names the call |
 | `propose` | Writes its choice to `chosen-systems.proposed.json` in its folder, then stops |
 | `apply` | Adds its choice to `testing/airgap-chosen-systems.json`, sets everything up afresh, and starts again |
 
-The loop chooses by rules. The first rule that matches the call wins.
+Local start chooses by rules. The first rule that matches the call wins.
 
-| The call | The loop chooses |
+| The call | Local start chooses |
 |---|---|
 | Made by a database's driver (Postgres, MySQL, Oracle, SQL Server) | `h2-in-dialect`, `schema: infer` |
 | To a database's usual port (5432, 3306, 1521, 1433) | `h2-in-dialect`, `schema: infer` |
 | Made by an HTTP client, its address in a setting | `recorded-responses` |
-| Anything else, when the start was ready anyway | `keep-refused` |
+| Anything else, when the launch was ready anyway | `keep-refused` |
 
 What it writes to `testing/airgap-chosen-systems.json` ([schema](../../schema/airgap-chosen-systems.schema.json)):
 
@@ -305,11 +308,11 @@ What it writes to `testing/airgap-chosen-systems.json` ([schema](../../schema/ai
 
 - `chosen_by` says which rule chose it.
 - Edit the file, or move a system into your settings to own it. Your settings always win, by id or address.
-- The loop never overwrites a system already in the file.
+- Local start never overwrites a system already in the file.
 - At most five new attempts.
 
 Add your own rules in `testing/airgap-choosing-rules.json`
-([schema](../../schema/airgap-choosing-rules.schema.json)). They come before the loop's own:
+([schema](../../schema/airgap-choosing-rules.schema.json)). They come before local start's own:
 
 ```json
 {"rules": [{
@@ -326,7 +329,22 @@ Add your own rules in `testing/airgap-choosing-rules.json`
 | `host` | To a host like this; `*` stands for any characters |
 | `stack` | With a frame that begins with one of these, such as `org.postgresql.` |
 | `setting: true` | Whose address was in a setting |
-| `ready_without: true` | Refused in a start that was ready anyway |
+| `ready_without: true` | Refused in a launch that was ready anyway |
+
+## Accepting what local start built
+
+With `"automatic": "apply"`, local start puts what it built into `testing/` when it is done, so the next run begins
+from it.
+
+| Built | Accepted into | When |
+|---|---|---|
+| An inferred schema | `testing/airgap-schemas/<system id>.sql` | Every statement compiles in H2, and none failed for a missing table, a missing column or a value's type |
+| A stand-in server's built answers | `testing/airgap-stand-ins/<system id>.json` | No request to that system got the default empty answer |
+
+- An accepted file is marked: `-- accepted_by: loop, ...` in a schema, `"accepted_by"` in answers.
+- Local start never writes over a file you keep. If yours differs, it names the file it made instead.
+- Each decision is a line in `testing/airgap-accepted.jsonl` ([schema](../../schema/airgap-accepted.schema.json)).
+- Local start is done only when a launch builds nothing new, so what it built is stable.
 
 ## Making the application send its SQL
 
@@ -338,7 +356,7 @@ Much SQL is sent only when a page is used. Two ways to use it:
             "values": {"username": "admin", "password": "the kept user's"}, "avoid": ["editpassword"]}
 ```
 
-- `exercise` runs your program once each start is ready. Its output is in `exercise.log`.
+- `exercise` runs your program once each launch is ready. Its output is in `exercise.log`.
 - `explore` tries the application's pages itself. With both, your program runs first.
 
 ### Exploring
@@ -378,7 +396,7 @@ The explorer's own words match whole words in a name: `add` doesn't match `addre
 anywhere in an address.
 
 Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
-it gave, never their values. After each start, a line names the routes never answered, and those that answered with a
+it gave, never their values. After each launch, a line names the routes never answered, and those that answered with a
 server error (5xx), with why:
 
 | Why a page failed | What to do |
@@ -389,16 +407,16 @@ server error (5xx), with why:
 
 ### Behaviours
 
-Each start's requests are kept as behaviours in `behaviours.json` ([schema](../../schema/airgap-behaviours.schema.json)):
+Each launch's requests are kept as behaviours in `behaviours.json` ([schema](../../schema/airgap-behaviours.schema.json)):
 what was sent, the status, where it ended, and the new SQL it made the application send.
 
 - A date within a month of the day is kept relative: `{today+1}`. A replay next week still sends "tomorrow".
 - Approve them: copy the file to `testing/airgap-behaviours.json` and commit it.
-- From then on, each start replays them in order instead of exploring. `explore.jsonl` ends with how many answered as
+- From then on, each launch replays them in order instead of exploring. `explore.jsonl` ends with how many answered as
   approved, and how each other differed: status, page, or SQL.
 - To explore again, remove the file.
 
-## Files the loop writes
+## Files local start writes
 
 All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). They start afresh each run.
 
@@ -407,11 +425,11 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `application-local.properties` | The stand-in settings |
 | `calls.jsonl` | The agent's report of each call ([schema](../../schema/airgap-report.schema.json)) |
 | `calls-sql.jsonl` | Each SQL statement's shape, its line of code, and what was rejected ([schema](../../schema/airgap-sql.schema.json)) |
-| `start.log` | Each start's whole output |
+| `start.log` | Each launch's whole output |
 | `stand-in-exchanges.jsonl` | Every request a stand-in server got, and its answer ([schema](../../schema/airgap-stand-in-exchanges.schema.json)) |
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
-| `chosen-systems.proposed.json` | What the loop would choose, with `automatic: propose` |
+| `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |
 
 `calls-sql.jsonl` holds no value from your data. Your tests can write it too, with `sql: record` in
 `testing/airgap.yaml`.
@@ -426,14 +444,14 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | A stand-in didn't take | Name the setting the application reads (`spring.datasource.url`), not an environment variable inside it (`${POSTGRES_URL:...}`) |
 | It connected to a port on this machine | Close what is listening, or list the port in `local_ports` if the application needs it |
 | A program can't be stood in for | Turn off what starts it, such as Spring Boot's Docker Compose support |
-| The start failed with no call refused | Read Spring Boot's diagnosis in the message, and `start.log` |
+| The launch failed with no call refused | Read Spring Boot's diagnosis in the message, and `start.log` |
 | Statements the stand-in refused | The application may carry on without them. Each is named with its line of code |
 
 ## Safe by default
 
 - Every call stays refused unless a stand-in answers it.
-- A port on your machine is allowed only if the loop opened it, for a stand-in server or a database server. Any other
+- A port on your machine is allowed only if local start opened it, for a stand-in server or a database server. Any other
   port may be a tunnel to production.
-- A production Spring profile stops the start before it reaches anything. List the profiles the agent treats as
+- A production Spring profile stops the launch before it reaches anything. List the profiles the agent treats as
   production in `testing/airgap.yaml` (`production_profiles: []` for none).
 - The settings file stays in the build folder. Copy it into your project to keep it.

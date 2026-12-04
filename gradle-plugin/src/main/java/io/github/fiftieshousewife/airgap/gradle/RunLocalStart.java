@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.gradle;
 
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
-import io.github.fiftieshousewife.airgap.localstart.console.Boxes;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
+import io.github.fiftieshousewife.airgap.localstart.console.Steps;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;
@@ -50,14 +50,14 @@ final class RunLocalStart implements Action<Task> {
         return LoopRun.builder().settings(settings).root(project.getRootDir()).folder(folder)
                 .command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
                 .directory(start.getWorkingDir()).environment(environment).libraries(new GradleLibraries(project))
-                .report(report).progress(settings.isBoxes()
-                        ? new Boxes(line -> task.getLogger().lifecycle("airgap: {}", line)) : Progress.NONE)
+                .report(report).progress(settings.isShownAsItGoes()
+                        ? new Steps(line -> task.getLogger().lifecycle("airgap: {}", line)) : Progress.NONE)
                 .build().run();
     }
 
     // The loop's lines and how it ended, unless the console drew them as the loop went; a stop fails the task
     private void report(final Task task, final Outcome outcome) throws IOException {
-        final boolean drawn = LocalStartTask.settings(project).isBoxes();
+        final boolean drawn = LocalStartTask.settings(project).isShownAsItGoes();
         if (!drawn) {
             outcome.lines().forEach(line -> task.getLogger().lifecycle("airgap: {}", line));
         }
