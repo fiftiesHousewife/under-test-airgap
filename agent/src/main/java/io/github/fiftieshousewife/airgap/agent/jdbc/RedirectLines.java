@@ -27,8 +27,13 @@ final class RedirectLines {
             return new String[0];
         }
         return new String[] {Ascii.lowerCase(parts[0]) + ":" + parts[1], parts[2],
-            allowed(parts.length == 4 ? parts[3] : null, root, report),
-            allowed(stubs < 0 ? null : line.substring(stubs + STUBS.length()), root, report)};
+            allowed(parts.length == 4 ? parts[3] : null, root, report), stubsOf(line, root, report)};
+    }
+
+    // The stubs' file the line names after stubs=, if it may; else null
+    private static String stubsOf(final String line, final File root, final Path report) {
+        final int at = line.lastIndexOf(STUBS);
+        return at < 0 ? null : allowed(line.substring(at + STUBS.length()), root, report);
     }
 
     // The file, if it is one the line may name; else null

@@ -117,11 +117,13 @@ public final class CallText {
     public Map<String, String> values(final List<String[]> parameters, final Map<Object, Object> set) {
         final Map<String, String> values = new HashMap<>();
         int placeholder = returning ? 1 : 0;
-        for (int at = 0; at < arguments.size() && at < parameters.size(); at++) {
+        for (int at = 0; at < Math.min(arguments.size(), parameters.size()); at++) {
             final String name = plainName(parameters.get(at)[0]);
-            final boolean given = "?".equals(arguments.get(at));
-            placeholder += given ? 1 : 0;
-            values.put(name, given ? CallValues.text(setAt(set, placeholder, name)) : literal(arguments.get(at)));
+            if ("?".equals(arguments.get(at))) {
+                values.put(name, CallValues.text(setAt(set, ++placeholder, name)));
+            } else {
+                values.put(name, literal(arguments.get(at)));
+            }
         }
         return values;
     }

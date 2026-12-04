@@ -33,8 +33,7 @@ final class StubbedCalls {
 
     // The stand-in's own callable statement for a call a stub answers, its rows made on H2; null for any other call
     Object prepared(final Method method, final Object[] arguments, final Object h2) throws ClassNotFoundException {
-        final CallText call = "prepareCall".equals(method.getName()) && arguments != null && !stubs.isEmpty()
-                ? CallText.of(String.valueOf(arguments[0])) : null;
+        final CallText call = callOf(method, arguments);
         final Stub stub = call == null ? null : stubs.of(call.getProcedure());
         if (stub == null) {
             return null;
@@ -43,6 +42,12 @@ final class StubbedCalls {
         return Proxy.newProxyInstance(loader, new Class<?>[] {method.getReturnType()},
                 backs.asking(maker, (proxy, called, given) -> backs.results(called,
                         stubbed.answer(called.getName(), called.getReturnType(), given), proxy)));
+    }
+
+    // The call prepareCall was given, if there are stubs to answer it; null for any other method
+    private CallText callOf(final Method method, final Object[] arguments) {
+        return "prepareCall".equals(method.getName()) && arguments != null && !stubs.isEmpty()
+                ? CallText.of(String.valueOf(arguments[0])) : null;
     }
 
     // H2's connection making a stub's rows, and the exceptions of the application's own JDBC

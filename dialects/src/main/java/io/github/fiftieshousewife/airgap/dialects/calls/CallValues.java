@@ -27,8 +27,11 @@ public final class CallValues {
         if (stubbed == null || given == null) {
             return stubbed == null && given == null;
         }
-        return stubbed.equals(given) || isNumber(stubbed) && isNumber(given)
-                && new BigDecimal(stubbed).compareTo(new BigDecimal(given)) == 0;
+        return stubbed.equals(given) || sameNumber(stubbed, given);
+    }
+
+    private static boolean sameNumber(final String stubbed, final String given) {
+        return isNumber(stubbed) && isNumber(given) && new BigDecimal(stubbed).compareTo(new BigDecimal(given)) == 0;
     }
 
     private static boolean isNumber(final String text) {
