@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.RecordedStatement;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedColumn;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -143,5 +145,15 @@ class InferenceTest {
                 statement("b", "INSERT INTO lines (id) VALUES (NEXT VALUE FOR hr.lines_seq)", "")))
                 .contains("CREATE SEQUENCE IF NOT EXISTS hr.lines_seq START WITH 1000;",
                         "CREATE SEQUENCE IF NOT EXISTS orders_seq START WITH 1000;");
+    }
+
+    @Test
+    void leavesOutATableTheApplicationCreatesEvenOneItsEntitiesMap() {
+        final InferredSchema schema = Inference.of(Recorded.of(Arrays.asList(
+                statement("a", "CREATE TABLE public.jhi_user (id BIGINT NOT NULL, login VARCHAR(50))", ""),
+                statement("b", "SELECT o.id FROM orders o", "")), null), Collections.singletonList(new MappedTable(
+                "jhi_user", "its JPA entity, example.User", Collections.singletonList(MappedColumn.builder()
+                        .name("login").javaType("java.lang.String").build()))));
+        assertThat(schema.getTables()).extracting(InferredTable::getName).containsExactly("orders");
     }
 }

@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -66,7 +67,18 @@ public final class Inference {
         inference.results(false);
         new KeysAndJoins(inference.reads, recorded, inference.resolver).find();
         inference.resolver.getSchema().sequences(Sequences.in(recorded));
+        inference.resolver.getSchema().leaveOut(inference.madeByTheApplication());
         return inference.resolver.getSchema();
+    }
+
+    // A table a statement creates, as a migration does, is the application's to make, even one its entities map
+    private Set<String> madeByTheApplication() {
+        final Set<String> made = new HashSet<>();
+        reads.values().forEach(read -> read.getMade().forEach(name -> {
+            made.add(name.toLowerCase(Locale.ROOT));
+            made.add(name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT));
+        }));
+        return made;
     }
 
     // A mapped table, with its columns in the order mapped, each typed by its Java type, and its key; written to, since
