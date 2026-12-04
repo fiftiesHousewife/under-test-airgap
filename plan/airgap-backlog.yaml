@@ -2185,7 +2185,7 @@ items:
       - "The first comparison area runs against SQL Server 2019 at compatibility level 100"
     blocked_by:
       - "oracle-string-functions-are-compared-with-real-oracle"
-    notes: "Step 4 of docs/conformance-layer-plan.md, with docs/transaction-behaviour-plan.md (Following Transact-SQL from the start). The result stream built here is reused by stored-procedure stubs."
+    notes: "Step 4 of docs/conformance-layer-plan.md, with docs/transaction-behaviour-plan.md (Following Transact-SQL from the start). The result stream built here is reused by stored-procedure stubs. Begun, on the database-stand-ins branch: the sqlserver dialect (MSSQLServer mode with CASE_INSENSITIVE_IDENTIFIERS and IGNORECASE, as SQL Server's usual collation, Microsoft SQL Server 15.0, a lexer); rewrites for dbo, ON [PRIMARY], WITH (NO)CHECK, CLUSTERED, an index's options but never IGNORE_DUP_KEY = ON, bracketed type names, a trailing comma, DATEPART's full parts to EXTRACT, STUFF to INSERT; Spring Batch's and Quartz's SQL Server schemas through layer 2; the loop knowing SQL Server's addresses; and Microsoft's and jTDS's data sources redirected. Not yet: an application starting, batches, BEGIN TRAN, error translation."
   - key: "the-stand-in-raises-each-vendors-errors-per-driver"
     type: "deliverable"
     title: "The Oracle and SQL Server stand-ins raise each vendor's error code, SQL state and exception classes as the application's driver would"
@@ -2228,7 +2228,7 @@ items:
       - "Every Sybase rule cites a page of SAP's manuals or a script known to run on ASE, and every verdict names it stand-in only, unproven against Sybase"
     blocked_by:
       - "the-stand-in-reports-where-h2s-transactions-differ-from-the-databases"
-    notes: "Step 8 of docs/conformance-layer-plan.md (Sybase: stand-in only). No Sybase container is used: the community images' right to redistribute SAP's binaries is doubtful."
+    notes: "Step 8 of docs/conformance-layer-plan.md (Sybase: stand-in only). No Sybase container is used: the community images' right to redistribute SAP's binaries is doubtful. Begun, on the database-stand-ins branch: the sybase dialect from MSSQLServer mode (case kept, Adaptive Server Enterprise 16.0, double quotes as strings), two rewrites (CLUSTERED, a trailing comma), Spring Batch's and Quartz's Sybase schemas through layer 2, and the loop knowing Sybase by its URLs alone."
   - key: "the-application-is-not-h2s-administrator-on-any-stand-in"
     type: "deliverable"
     title: "On every H2 stand-in, the application connects as a user that isn't H2's administrator, so neither its SQL nor a rule can run Java or read files"
