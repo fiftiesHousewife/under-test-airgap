@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
-import io.github.fiftieshousewife.airgap.localstart.accepting.Acceptance;
 import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import io.github.fiftieshousewife.airgap.localstart.choosing.Choosing;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
@@ -71,11 +70,8 @@ public final class LoopRun implements Attempts.Attempt {
     public Outcome run() throws IOException, InterruptedException {
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
                 .build());
-        final List<String> rows = new ArrayList<>(ended.endingRows());
-        if (ended.isFinished() && "apply".equals(settings.getAutomatic())) {
-            rows.addAll(Acceptance.builder().root(root).folder(folder).relaunch(this::attempt).build().accept());
-        }
-        progress.ended(ended.isFinished() ? "finished" : "stopped", rows);
+        progress.ended(ended.isFinished() ? "finished" : "stopped", Afterwards.builder().settings(settings).root(root)
+                .folder(folder).relaunch(this::attempt).build().rows(ended));
         return ended;
     }
 

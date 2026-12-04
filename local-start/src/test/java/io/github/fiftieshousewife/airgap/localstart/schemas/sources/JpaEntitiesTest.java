@@ -27,9 +27,9 @@ class JpaEntitiesTest {
         final List<String> tables = JpaEntities.in(Collections.singletonList(compiled)).stream()
                 .map(JpaEntitiesTest::described).sorted().collect(Collectors.toList());
         assertThat(tables).containsExactly(
-                "owner_entity: last_name java.lang.String, id java.lang.Long key identity",
-                "pets: pet_name java.lang.String, birth_date java.time.LocalDate, weight java.math.BigDecimal, age"
-                        + " java.lang.Integer, owner_ref java.lang.Long, vet_id java.lang.Long, id java.lang.Long key"
-                        + " identity");
+                "owner_entity: id java.lang.Long key identity, last_name java.lang.String",
+                "pets: id java.lang.Long key identity, pet_name java.lang.String, birth_date java.time.LocalDate,"
+                        + " weight java.math.BigDecimal, age java.lang.Integer, owner_ref java.lang.Long, vet_id"
+                        + " java.lang.Long");
     }
 }

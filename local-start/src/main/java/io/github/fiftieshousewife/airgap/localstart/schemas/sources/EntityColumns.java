@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-// An entity's table and columns as Spring Boot names them by default: a name the annotation leaves out is the field's
+// An entity's table and columns, a superclass's first, as Spring Boot names them by default: a name the annotation leaves out is the field's
 // or class's in snake case, a many-to-one's column is the field's with _id, typed as the other entity's id. Static and
 // transient fields, @Transient, and collections are no columns.
 final class EntityColumns {
@@ -43,10 +43,13 @@ final class EntityColumns {
                 entity.getName().lastIndexOf('$')) + 1);
         final String name = table == null || !(table.get("name") instanceof String) ? snake(simple)
                 : (String) table.get("name");
-        final List<MappedColumn> columns = new ArrayList<>();
+        final List<ClassFile> topFirst = new ArrayList<>();
         for (ClassFile type = entity; type != null; type = classes.get(type.getSuperName())) {
-            type.getFields().stream().filter(EntityColumns::isColumn).forEach(field -> columns.add(columnOf(field)));
+            topFirst.add(0, type);
         }
+        final List<MappedColumn> columns = new ArrayList<>();
+        topFirst.forEach(type -> type.getFields().stream().filter(EntityColumns::isColumn)
+                .forEach(field -> columns.add(columnOf(field))));
         return new MappedTable(name.toLowerCase(Locale.ROOT), "its JPA entity, " + entity.getName().replace('/', '.'),
                 columns);
     }

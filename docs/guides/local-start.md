@@ -420,6 +420,22 @@ what was sent, the status, where it ended, and the new SQL it made the applicati
   approved, and how each other differed: status, page, or SQL.
 - To explore again, remove the file.
 
+### Playwright tests
+
+When local start is done, it writes the behaviours as a JUnit test class, `playwright/ApplicationBehavioursTest.java`
+in its folder. Each test sends one request again with Playwright's request API, in order, and checks the status and
+where it ended.
+
+```sh
+./gradlew test --tests ApplicationBehavioursTest -Dairgap.base=http://localhost:8080 -Dairgap.value.password=...
+```
+
+- Add `com.microsoft.playwright:playwright` and JUnit to your test dependencies, and copy the class into your tests.
+- One request context runs all the tests, so cookies, such as a login's session, carry from one to the next.
+- A value the explore settings give, such as a password, comes from `-Dairgap.value.<field>`. It is never written.
+- A date kept relative to today is made on the day the test runs.
+- A token against forged requests is sent as it was recorded, so a test of a form that checks one may fail.
+
 ## Files local start writes
 
 All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). They start afresh each run.
@@ -434,6 +450,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |
+| `playwright/ApplicationBehavioursTest.java` | The behaviours as Playwright tests |
 
 `calls-sql.jsonl` holds no value from your data. Your tests can write it too, with `sql: record` in
 `testing/airgap.yaml`.
