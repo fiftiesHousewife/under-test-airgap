@@ -1,0 +1,10 @@
+# DATABASE_PROPERTIES, from the pack, which Hibernate's Oracle dialect reads as it starts: the character set a 19c
+# database is made with by default. Found starting examples/oracle-hr, where H2 had no such view (42102).
+-- run
+SELECT property_value FROM database_properties WHERE property_name = 'NLS_CHARACTERSET'
+-- becomes
+SELECT property_value FROM database_properties WHERE property_name = 'NLS_CHARACTERSET'
+-- then
+SELECT property_value FROM database_properties WHERE property_name = 'NLS_CHARACTERSET'
+-- gives
+AL32UTF8

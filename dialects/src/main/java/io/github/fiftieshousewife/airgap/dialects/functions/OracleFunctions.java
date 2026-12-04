@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.dialects.functions;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 
 /**
  * Oracle's functions H2's Oracle mode lacks, made functions of each new stand-in database by Oracle's pack. Their
@@ -49,6 +51,21 @@ public final class OracleFunctions {
     }
 
     // The same day of the month, or the last of each
+    /**
+     * Oracle's SYS_CONTEXT, which tools ask about the session at start (Hibernate asks USERENV's CLOUD_SERVICE, to tell
+     * Oracle's own cloud): what an on-premises database answers, nothing, for every parameter but the language's.
+     *
+     * @param namespace the namespace, such as USERENV
+     * @param parameter the parameter asked about
+     * @return AMERICAN_AMERICA.AL32UTF8 for USERENV's LANGUAGE, otherwise null
+     */
+    @SuppressFBWarnings(value = "IMPROPER_UNICODE",
+            justification = "Oracle's namespaces and parameters are ASCII names, upper-cased in the root locale")
+    public static String sysContext(final String namespace, final String parameter) {
+        return "USERENV.LANGUAGE".equals((namespace + "." + parameter).toUpperCase(Locale.ROOT))
+                ? "AMERICAN_AMERICA.AL32UTF8" : null;
+    }
+
     private static boolean isSameDay(final LocalDateTime later, final LocalDateTime earlier) {
         return later.getDayOfMonth() == earlier.getDayOfMonth() || isLastDay(later) && isLastDay(earlier);
     }

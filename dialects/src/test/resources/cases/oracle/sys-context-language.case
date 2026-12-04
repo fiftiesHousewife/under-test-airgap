@@ -1,0 +1,9 @@
+# SYS_CONTEXT, from the pack: the session's language, as a 19c database made by default answers, in any case.
+-- run
+SELECT SYS_CONTEXT('userenv', 'language') FROM DUAL
+-- becomes
+SELECT SYS_CONTEXT('userenv', 'language') FROM DUAL
+-- then
+SELECT SYS_CONTEXT('userenv', 'language') FROM DUAL
+-- gives
+AMERICAN_AMERICA.AL32UTF8
