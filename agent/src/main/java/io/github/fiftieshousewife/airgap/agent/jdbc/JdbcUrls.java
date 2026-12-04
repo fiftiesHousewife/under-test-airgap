@@ -5,6 +5,7 @@ import java.util.regex.Pattern;
 
 // The host and port, lower-cased, and the database a JDBC URL of the form jdbc:<driver>://host:port/database names.
 // A host or port left out is the driver's own default, as the driver takes it: jdbc:mysql:///bos is localhost:3306.
+// Oracle's, Microsoft SQL Server's and jConnect's own forms are read by VendorUrls.
 final class JdbcUrls {
 
     private static final String[][] PORTS = {{"jdbc:mysql:", "3306"}, {"jdbc:mariadb:", "3306"},
@@ -18,12 +19,12 @@ final class JdbcUrls {
     static String[] addressAndDatabase(final String url) {
         final int start = url.indexOf("://");
         if (!url.startsWith("jdbc:") || start < 0) {
-            return new String[0];
+            return VendorUrls.addressAndDatabase(url);
         }
         final String rest = url.substring(start + 3);
         final int slash = rest.indexOf('/');
         if (slash < 0) {
-            return new String[0];
+            return VendorUrls.addressAndDatabase(url);
         }
         return new String[] {withDefaults(url, Ascii.lowerCase(rest.substring(0, slash))),
             PARAMETERS.split(rest.substring(slash + 1), 2)[0]};
