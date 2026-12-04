@@ -35,7 +35,9 @@ public final class Explorer implements Exerciser {
     static final String DESCRIPTOR = "WEB-INF/web.xml";
     static final String FRAGMENT = "META-INF/web-fragment.xml";
     private static final Pattern MAPPED = Pattern.compile("<url-pattern>\\s*(/[^<*\\s]*)\\s*</url-pattern>");
-    private static final String SERVED_FROM_JARS = "META-INF/resources/";
+    private static final List<String> SERVED_FROM_ROOT = Arrays.asList("META-INF/resources/", "static/", "public/",
+            "resources/");
+    private static final List<String> NEVER_SERVED = Arrays.asList("WEB-INF/", "META-INF/", "templates/");
 
     private static final List<String> READ = Arrays.asList(".jsp", ".html", ".htm", ".xhtml", DESCRIPTOR,
             FRAGMENT);
@@ -129,13 +131,13 @@ public final class Explorer implements Exerciser {
         return addresses;
     }
 
-    // Its path, as the container serves it (one in a jar's META-INF/resources from the root), unless under WEB-INF,
-    // which is never served
+    // Its path, as a container or Spring Boot serves it: one in a jar's META-INF/resources, or in static, public or
+    // resources on the class path, from the root; none under WEB-INF, nor a template, which is never served itself
     private static List<String> ownAddress(final String name) {
-        if (name.startsWith("WEB-INF/") || name.contains("/WEB-INF/")) {
-            return Collections.emptyList();
-        }
-        final String served = name.startsWith(SERVED_FROM_JARS) ? name.substring(SERVED_FROM_JARS.length()) : name;
-        return Collections.singletonList("/" + served);
+        final String served = SERVED_FROM_ROOT.stream().filter(name::startsWith).findFirst()
+                .map(folder -> name.substring(folder.length())).orElse(name);
+        final boolean never = served.equals(name) && NEVER_SERVED.stream().anyMatch(name::startsWith)
+                || name.contains("/WEB-INF/");
+        return never ? Collections.emptyList() : Collections.singletonList("/" + served);
     }
 }

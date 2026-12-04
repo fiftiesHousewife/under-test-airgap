@@ -15,12 +15,12 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-// The routes start from the start pages, each of the application's own pages at its own address (none under WEB-INF,
-// one in a jar's META-INF/resources from the root), each address a descriptor maps exactly, and each link a page
-// names, its quotes escaped or not. A field only some links to a GET give is optional, but a mapping is no link. A
-// route that deletes waits until every other has been tried, and a link whose fields have no value yet until those
-// that have values have been. A try sent back to a start page counts as a bounce, not a try, and the run of tries
-// finding nothing new leaves out a route's first.
+// The routes start from the start pages, each of the application's own pages at its own address (none under WEB-INF nor
+// a template; one in a jar's META-INF/resources or the class path's static from the root), each address a descriptor
+// maps exactly, and each link a page names, its quotes escaped or not. A field only some links to a GET give is
+// optional, but a mapping is no link. A route that deletes waits until every other has been tried, and a link whose
+// fields have no value yet until those that have values have been. A try sent back to a start page counts as a bounce,
+// not a try, and the run of tries finding nothing new leaves out a route's first.
 class RouteTableTest {
 
     private static RouteTable seeded(final String start, final Resource... pages) throws IOException {
@@ -43,9 +43,11 @@ class RouteTableTest {
         final RouteTable routes = seeded("/", new Resource("WEB-INF/web.xml", "<servlet-mapping><url-pattern>"
                 + "/debug/cache.jsp</url-pattern></servlet-mapping><url-pattern>/api/*</url-pattern>"),
                 new Resource("index.jsp", "<fmt:param value=\"<a href=\\\"./migrate.jsp\\\">\"/>"),
-                new Resource("WEB-INF/jsp/hidden.jsp", ""), new Resource("META-INF/resources/help.html", ""));
+                new Resource("WEB-INF/jsp/hidden.jsp", ""), new Resource("META-INF/resources/help.html", ""),
+                new Resource("static/about.html", ""), new Resource("templates/welcome.html", ""));
         assertThat(routes.all().stream().map(Route::key).collect(Collectors.toList())).containsExactlyInAnyOrder(
-                "GET /", "GET /debug/cache.jsp", "GET /migrate.jsp", "GET /index.jsp", "GET /help.html");
+                "GET /", "GET /debug/cache.jsp", "GET /migrate.jsp", "GET /index.jsp", "GET /help.html",
+                "GET /about.html");
     }
 
     @Test
