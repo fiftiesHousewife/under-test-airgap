@@ -9,10 +9,8 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A program the start ran, or a file it read or wrote outside the project, can't be stood in for: the loop says to
-// turn off what starts the program, or how to allow the file, not to add a system. Found by the JHipster sample's
-// trial, whose Spring Boot started docker for its Docker Compose support, and Openfire's, which read its own settings
-// from a folder outside the build that started it.
+// A program the start ran, or a file it read or wrote outside the project, can't be stood in for: the loop says to turn
+// off what starts the program, or how to allow the file, not to add a system.
 class StandInsProgramTest {
 
     @Test

@@ -10,21 +10,21 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import lombok.AccessLevel;
+import lombok.Getter;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-// The values the explorer gives a field, best first: the settings' value for its name, the page's own, a value its name
-// suggests a form takes (a telephone's ten digits, an email address, a postcode, a date), values the application has
-// answered with under a name like it (an id a list returned, for a field ending in id), then the edges: the made-up
-// rows' text and number, empty, a date, zero, a negative and a long text. Tries go in rounds, started again when the
-// route gains a field: every field at its best, then each changed alone, so a new statement can be put down to the
-// field that caused it. An optional field is sent only in its own turn. A form's button is sent pressed every time, and
-// a field confirming another (a passwordConfirm, a password2) gets that field's value but in its own turn, so a form
-// that checks they match acts. Besides JSON answers, the values a page's links and forms give a field are kept for
-// fields of that name elsewhere, so a page that lists a group links its edit page's group, and a field named like it on
-// another page gets it too. A token gets the latest value a page gave it (see Tokens).
+// The values the explorer gives a field, best first: the settings', a token's (see Tokens), the page's own, one its
+// name suggests (a telephone's digits, an email address, a date), values the application gave under a name like it (an
+// id a list returned, a user's name a link gave), then edges: made-up text and number, empty, a date, zero, a negative,
+// a long text. Tries go in rounds, started again when the route gains a field: every field at its best, then each
+// changed alone, so a new statement can be put down to its field; an optional field is sent only in its own turn. A
+// form's button is sent pressed; a field confirming another (passwordConfirm) gets its value but in its own turn.
 final class Candidates {
 
     private static final List<String> EDGES = Arrays.asList("airgap", "1", "", "2000-01-01", "0", "-1",
@@ -35,15 +35,20 @@ final class Candidates {
 
     private final Map<String, String> known;
     private final Map<String, Set<String>> seen = new HashMap<>();
-    private final Tokens tokens = new Tokens();
-    private Map.Entry<String, String> changedLast;
+    private final Tokens tokens;
+    @Getter(AccessLevel.PACKAGE)
+    private Map.Entry<String, String> lastChanged;
 
     Candidates(final Map<String, String> known) {
-        this.known = known;
+        this(known, name -> Optional.empty());
     }
 
-    // Keeps the values a JSON answer gives under each name, and those the routes a page names give their fields, a few
-    // of each, and its tokens
+    Candidates(final Map<String, String> known, final Function<String, Optional<String>> cookies) {
+        this.known = known;
+        this.tokens = new Tokens(cookies);
+    }
+
+    // Keeps a few values each name has in a JSON answer or the fields of the routes a page names, and its tokens
     void harvest(final Page page, final List<Route> named) {
         final Matcher value = ANSWERED.matcher(page.getBody());
         while (value.find()) {
@@ -82,11 +87,6 @@ final class Candidates {
                 .stream().anyMatch(alike -> !seen.getOrDefault(alike, Collections.emptySet()).isEmpty());
     }
 
-    // The field the last try changed from its best value, with the value it was given; null if none was
-    Map.Entry<String, String> lastChanged() {
-        return changedLast;
-    }
-
     // A value the explorer makes up to try an edge, safe to show, as no setting nor page gave it
     static boolean isEdge(final String value) {
         return EDGES.contains(value);
@@ -104,7 +104,7 @@ final class Candidates {
             }
         }
         Names.copyConfirmed(values, changed);
-        changedLast = changed == null ? null : new AbstractMap.SimpleImmutableEntry<>(changed, values.get(changed));
+        lastChanged = changed == null ? null : new AbstractMap.SimpleImmutableEntry<>(changed, values.get(changed));
         values.putAll(route.getPressed());
         return values;
     }

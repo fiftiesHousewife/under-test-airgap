@@ -6,14 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 // A round of tries gives every field its best value, then changes each alone; an optional field, which a script may or
 // may not send, is left out but for its own turn, so the best try is the request a page sends without it, and its own
-// turn sends its best value first: found by the Openfire trial, whose room pages were sent a made-up room's name.
+// turn sends its best value first.
 class CandidatesTest {
 
     @Test
@@ -43,8 +46,8 @@ class CandidatesTest {
                 .containsEntry("email", "airgap@example.invalid").containsEntry("lastName", "airgap");
     }
 
-    // Found by the Openfire trial: its user forms check the password and its confirmation match, and act only on their
-    // button
+    // A field confirming another gets its value, and a form's button is sent pressed, so a form that checks they match
+    // and acts only on its button acts
     @Test
     void confirmsAFieldAndPressesTheButton() throws MalformedURLException {
         final Route form = new Route("POST", URI.create("http://localhost:9090/user-password.jsp").toURL())
@@ -60,10 +63,10 @@ class CandidatesTest {
                 () -> assertThat(best).containsEntry("password", "known").containsEntry("passwordConfirm", "known")
                         .containsEntry("update", "Update"),
                 () -> assertThat(confirmChanged.get("passwordConfirm")).isNotEqualTo("known"),
-                () -> assertThat(candidates.lastChanged().getKey()).isEqualTo("passwordConfirm"));
+                () -> assertThat(candidates.getLastChanged().getKey()).isEqualTo("passwordConfirm"));
     }
 
-    // Found by the Openfire trial: the values its pages' links give, a user's name, are kept for that field elsewhere
+    // The values a page's links give a field, a user's name, are tried for fields of that name elsewhere
     @Test
     void usesTheValuesPagesGave() throws MalformedURLException {
         final Route link = new Route("GET", URI.create("http://localhost:9090/user-groups.jsp").toURL());
@@ -74,12 +77,11 @@ class CandidatesTest {
         candidates.harvest(page("/users.jsp"), Collections.singletonList(listed));
         assertAll(
                 () -> assertThat(candidates.forTry(link)).containsEntry("username", "alice"),
-                () -> assertThat(candidates.lastChanged()).isNull());
+                () -> assertThat(candidates.getLastChanged()).isNull());
     }
 
-    // Found by the Openfire trial: each page it shows issues a new CSRF token, and a form is acted on only with the
-    // latest, so the explorer's first, kept by the form, was refused. A hidden field the same page, shown again, gives
-    // another value is such a token; one it gives the same, as a row's id, keeps its form's own value.
+    // A hidden field the same page, shown again, gives another value is such a token; one it gives the same, as a row's
+    // id, keeps its form's own value.
     @Test
     void givesATokenTheLatestValueAPageGaveItButAnIdItsFormsOwn() throws MalformedURLException {
         final Route form = new Route("POST", URI.create("http://localhost:9090/group-create.jsp").toURL());
@@ -102,9 +104,8 @@ class CandidatesTest {
         return new Page(URI.create("http://localhost:9090" + path).toURL(), 200, "");
     }
 
-    // Found by the Openfire trial: once its token was right, its user-delete page, pressed with the best username,
-    // deleted the admin the explorer logs in as, and every page after sent it back to the login; and its user-create
-    // page, given the same name, made no user, as one by that name was there
+    // A request that deletes or creates never gets the settings' values, so the explorer never deletes the user it logs
+    // in as, nor tries to make it again; one that edits does
     @Test
     void neverGivesTheSettingsValuesToARequestThatDeletesOrCreates() throws MalformedURLException {
         final Route delete = new Route("GET", URI.create("http://localhost:9090/user-delete.jsp").toURL())
@@ -121,8 +122,7 @@ class CandidatesTest {
                 () -> assertThat(candidates.forTry(edit)).containsEntry("username", "admin"));
     }
 
-    // Found by the Openfire trial: its room page, tried bare from its web app's descriptor, then linked with ?roomJID=,
-    // was sent a made-up room in the field's own turn, its best never sent; a field gained starts the rounds again
+    // A route that gains a field after a try starts its rounds again, so the next try sends the field's best value
     @Test
     void startsItsRoundsAgainWhenARouteGainsAField() throws MalformedURLException {
         final Route occupants = new Route("GET", URI.create("http://localhost:9090/occupants.jsp").toURL());
@@ -131,5 +131,46 @@ class CandidatesTest {
         occupants.tried(0, 500);
         occupants.addField("roomJID", "lobby");
         assertThat(candidates.forTry(occupants)).containsEntry("roomJID", "lobby");
+    }
+
+    // Two pages each giving their forms one token, not the same, find it; a page of rows, each form with its own id, or
+    // a UUID, doesn't
+    @Test
+    void findsATokenFromTwoPagesButNotRowsIds() throws MalformedURLException {
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        candidates.harvest(page("/groups.jsp"), Arrays.asList(hidden("/group-delete.jsp", "csrf", "Ab3dEf6hIj"),
+                hidden("/order-edit.jsp", "key", "row0000001x"), hidden("/order-delete.jsp", "key", "row0000002x")));
+        candidates.harvest(page("/users.jsp"), Arrays.asList(hidden("/user-delete.jsp", "csrf", "Zy9xWv8uTs"),
+                hidden("/order-view.jsp", "key", "row0000003x"), hidden("/order-copy.jsp", "key", "row0000004x"),
+                hidden("/item.jsp", "uuid", "123e4567-e89b-12d3-a456-426614174000")));
+        candidates.harvest(page("/items.jsp"), Collections.singletonList(
+                hidden("/item.jsp", "uuid", "223e4567-e89b-12d3-a456-426614174000")));
+        final Route form = hidden("/group-delete.jsp", "csrf", "Ab3dEf6hIj");
+        form.addHidden("key", "row0000001x");
+        form.addHidden("uuid", "123e4567-e89b-12d3-a456-426614174000");
+        assertThat(candidates.forTry(form)).containsEntry("csrf", "Zy9xWv8uTs").containsEntry("key", "row0000001x")
+                .containsEntry("uuid", "123e4567-e89b-12d3-a456-426614174000");
+    }
+
+    private static Route hidden(final String path, final String name, final String value)
+            throws MalformedURLException {
+        final Route route = new Route("POST", URI.create("http://localhost:9090" + path).toURL());
+        route.addHidden(name, value);
+        return route;
+    }
+
+    // A hidden field takes a cookie of its name; a field never seen hidden, such as a login's user, never does
+    @Test
+    void takesAHiddenFieldsValueFromACookieOfItsName() throws MalformedURLException {
+        final Map<String, String> jar = new HashMap<>();
+        jar.put("csrf", "fromTheCookie1");
+        jar.put("username", "remembered");
+        final Candidates candidates = new Candidates(Collections.emptyMap(),
+                name -> Optional.ofNullable(jar.get(name)));
+        final Route form = hidden("/group-delete.jsp", "csrf", "fromTheForm22");
+        form.addField("username", "");
+        candidates.harvest(page("/groups.jsp"), Collections.singletonList(form));
+        assertThat(candidates.forTry(form)).containsEntry("csrf", "fromTheCookie1")
+                .doesNotContainEntry("username", "remembered");
     }
 }

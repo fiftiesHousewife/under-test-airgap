@@ -11,9 +11,8 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A kept schema's statements end with ; or with a line holding only go, as Sybase's and SQL Server's scripts end
-// them; text no ending ends is refused, never dropped. Found by the Openfire trial, whose Sybase script ends none of
-// its statements, and was read as no statements at all.
+// A kept schema's statements end with ; or with a line holding only go, as Sybase's and SQL Server's scripts end them;
+// text no ending ends is refused, never dropped.
 class RuleFilesSchemaTest {
 
     @TempDir

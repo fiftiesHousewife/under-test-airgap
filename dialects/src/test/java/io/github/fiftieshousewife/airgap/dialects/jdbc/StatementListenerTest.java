@@ -14,10 +14,9 @@ import java.util.List;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 
-// A stand-in tells its listener each statement as the application sent it, before the rules rewrite it, in the
-// dialect it stands in for, and then how it ended: 0 if it ran, H2's error if H2 rejected it; and a statement
-// prepared earlier that fails when run, as it was prepared, with H2's error. Found by the Openfire trial, whose audit
-// log's inserts were prepared, then failed on a value H2 couldn't take, and were recorded as nothing but prepared.
+// A stand-in tells its listener each statement as the application sent it, before the rules rewrite it, in the dialect
+// it stands in for, and then how it ended: 0 if it ran, H2's error if H2 rejected it; and a statement prepared earlier
+// that fails when run, as it was prepared, with H2's error.
 class StatementListenerTest {
 
     // A listener that tells what it is told

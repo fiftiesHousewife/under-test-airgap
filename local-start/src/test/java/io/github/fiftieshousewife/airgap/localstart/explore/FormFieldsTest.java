@@ -12,11 +12,9 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 // A form with named buttons is a route for each, but one that only leaves the form, since an old application's page
-// often acts only on the button it was sent. Found by the Openfire trial, whose create pages check for their create
-// button and otherwise show the form again, so the explorer never made a group or a user, and each page showing one
-// failed. A button is left out by its name's words, so a cancel is, but not a sendFeedback, which holds back; an image
-// button is sent as a browser sends it, as the point clicked. A word to avoid keeps the explorer from pressing a button
-// it names, as Openfire's test of its SMS settings, which connected to a gateway on this machine.
+// often acts only on the button it was sent. A button is left out by its name's words, so a cancel is, but not a
+// sendFeedback, which holds back; an image button is sent as a browser sends it, as the point clicked. A word to avoid
+// keeps the explorer from pressing a button it names, such as a test that sends a message.
 class FormFieldsTest {
 
     private static final String PAGE = "<form action=\"group-create.jsp\" method=\"post\"><input name=\"name\">"

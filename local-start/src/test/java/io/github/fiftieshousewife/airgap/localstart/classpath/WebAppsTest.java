@@ -11,8 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // The loop reads each web app kept in the project, a folder holding WEB-INF/web.xml, as Maven's src/main/webapp is or a
-// server's admin app in the home it is started from; never one in build output. Found by the Openfire trial, whose
-// admin pages are compiled ahead of time, so only its admin app's descriptor names the pages no other page links to.
+// server's admin app in the home it is started from; never one in build output.
 class WebAppsTest {
 
     @Test

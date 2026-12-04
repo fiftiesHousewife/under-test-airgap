@@ -12,10 +12,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-// Besides the start pages, the explorer requests each of the application's own pages at its own address (but none
-// under WEB-INF, which is never served, and one in a jar's META-INF/resources from the root), each address its web
-// app's descriptors map exactly, and each link a page names, its quotes escaped or not. Found by the Openfire trial,
-// whose debugging pages no page links to, but its descriptor maps, and whose index page writes a link in a string.
+// Besides the start pages, the explorer requests each of the application's own pages at its own address (but none under
+// WEB-INF, which is never served, and one in a jar's META-INF/resources from the root), each address its web app's
+// descriptors map exactly, and each link a page names, its quotes escaped or not.
 class RouteTableTest {
 
     @Test
@@ -32,9 +31,8 @@ class RouteTableTest {
                 "GET /help.html");
     }
 
-    // Found by the Openfire trial: its pubsub page lists the shared service's nodes when linked bare, and a user's own
-    // when linked with ?username=, so a field only some links give is optional, and the best try is the bare link; but
-    // a descriptor's mapping is no link, so its address says nothing of the fields it takes
+    // A field only some links to an address give is optional, so the best try is the bare link, as a page may show
+    // something else with the field than without it; a descriptor's mapping is no link, and says nothing of the fields
     @Test
     void sendsAnAddressBareWhenOnlySomeLinksGiveItsQuery() throws IOException {
         final RouteTable routes = new RouteTable();
@@ -54,7 +52,7 @@ class RouteTableTest {
                 .orElseThrow(IllegalStateException::new);
     }
 
-    // Found by the Openfire trial: its room's delete page, tried early, destroyed the room its other room pages show
+    // A route that deletes waits until every other has been tried, so it doesn't destroy what their pages show
     @Test
     void triesARouteThatDeletesOnlyOnceEveryOtherHasBeenTried() throws IOException {
         final RouteTable routes = new RouteTable();
@@ -67,7 +65,8 @@ class RouteTableTest {
                 () -> assertThat(routes.next(route -> true).key()).isEqualTo("GET /room-delete.jsp"));
     }
 
-    // Found by the Openfire trial: its room pages, tried before its room list was shown, were sent a made-up room
+    // A link whose fields have no value yet waits until the routes that have values have been tried, so a page that
+    // needs a row's name gets the one a list page shows
     @Test
     void triesARouteWhoseFieldsHaveNoValuesYetAfterThoseWhoseHave() throws IOException {
         final RouteTable routes = new RouteTable();

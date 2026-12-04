@@ -19,8 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // With both an exercise and explore set, the loop runs the exercise, then the explorer, in the same start, each with
-// its own log, so the explorer's pages show what the exercise made. Found by the Openfire trial, whose client made the
-// rooms, nodes and sessions its admin pages show, in a start of its own, so the explorer never saw them.
+// its own log, so the explorer's pages show what the exercise made.
 class ExercisersTest {
 
     @Test

@@ -13,9 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // When the loop ends, it names each statement the stand-in refused when sent, then each it failed to run, as the agent
-// recorded them, with H2's error and the code that sent it, even when the start was ready with no call refused. Found
-// by the Openfire trial, whose audit log's inserts and offline messages failed on the stand-in, and whose Sybase
-// queries with LIMIT were refused, while Openfire carried on and the loop said all was well.
+// recorded them, with H2's error and the code that sent it, even when the start was ready with no call refused.
 class FailedStatementsTest {
 
     @Test

@@ -82,7 +82,7 @@ public final class Explorer implements Exerciser {
     // Sends requests until the most allowed, or a run of them that found nothing new, a route's first try not counted
     // in the run, so every route is tried; each kept as a behaviour; how many statements it knows of
     private int explore(final Browser browser, final ExploreLog out, final List<Behaviour> sent) throws IOException {
-        final Candidates candidates = new Candidates(settings.getValues());
+        final Candidates candidates = new Candidates(settings.getValues(), browser::cookie);
         final Statements statements = Statements.fromNow(record);
         int quiet = 0;
         for (int tried = 0; tried < settings.getRequests() && quiet < settings.getPatience(); tried++) {
@@ -93,7 +93,7 @@ public final class Explorer implements Exerciser {
             final List<String> gained = statements.gained();
             final int found = statements.fresh();
             routes.counted(route, page, found);
-            route.failedBecause(ServerError.of(page.getStatus(), candidates.lastChanged(), statements.troubled()));
+            route.failedBecause(ServerError.of(page.getStatus(), candidates.getLastChanged(), statements.troubled()));
             learn(route, page, candidates);
             out.sent(route, page, found);
             sent.add(Behaviour.sent(route, values, settings.getValues()).answered(page, gained));

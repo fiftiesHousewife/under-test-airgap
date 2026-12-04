@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 // Sends the explorer's requests, keeping the application's cookies, as a browser keeps its session, and following its
 // redirects. It sends none the settings don't allow, to another host or port than the application's or to an address
@@ -33,6 +34,11 @@ final class Browser {
 
     Browser(final ExploreSettings settings) {
         this.settings = settings;
+    }
+
+    // The cookie of this name the application last set, if any
+    Optional<String> cookie(final String name) {
+        return Optional.ofNullable(cookies.get(name));
     }
 
     // Waits until the application answers at the address, as a server may listen a little after it says it started
