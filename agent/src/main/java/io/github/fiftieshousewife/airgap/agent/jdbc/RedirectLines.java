@@ -7,27 +7,34 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 // One line of jdbc-redirects.txt, as the local-start loop writes it: <host> <port> <dialect>, then, where the system's
-// schema is kept or inferred, its schema file. A schema file is taken only from under the project's testing/ folder or
-// the report's own folder, where the loop writes; any other is passed over, so the file can't have the stand-in run SQL
-// from anywhere else.
+// schema is kept or inferred, its schema file, and last, where a person keeps its procedures' stubs, stubs=<file>. A
+// file is taken only from under the project's testing/ folder or the report's own folder, where the loop writes; any
+// other is passed over, so the line can't have the stand-in read SQL or answers from anywhere else.
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Only checked here, never read")
 final class RedirectLines {
+
+    private static final String STUBS = " stubs=";
 
     private RedirectLines() {
     }
 
-    // The host and port, the dialect, and the schema file or null; or nothing if the line isn't a redirect
+    // The host and port, the dialect, the schema file or null, and the stubs' file or null; or nothing if the line
+    // isn't a redirect
     static String[] read(final String line, final File root, final Path report) {
-        final String[] parts = line.trim().split("\\s+", 4);
+        final int stubs = line.lastIndexOf(STUBS);
+        final String[] parts = (stubs < 0 ? line : line.substring(0, stubs)).trim().split("\\s+", 4);
         if (line.startsWith("#") || parts.length < 3) {
             return new String[0];
         }
-        return new String[] {Ascii.lowerCase(parts[0]) + ":" + parts[1], parts[2], schemaOf(parts, root, report)};
+        return new String[] {Ascii.lowerCase(parts[0]) + ":" + parts[1], parts[2],
+            allowed(parts.length == 4 ? parts[3] : null, root, report),
+            allowed(stubs < 0 ? null : line.substring(stubs + STUBS.length()), root, report)};
     }
 
-    private static String schemaOf(final String[] parts, final File root, final Path report) {
-        final String schema = parts.length == 4 ? parts[3].trim() : null;
-        return schema != null && isAllowed(new File(schema), root, report) ? schema : null;
+    // The file, if it is one the line may name; else null
+    private static String allowed(final String file, final File root, final Path report) {
+        final String named = file == null ? null : file.trim();
+        return named != null && isAllowed(new File(named), root, report) ? named : null;
     }
 
     private static boolean isAllowed(final File schema, final File root, final Path report) {

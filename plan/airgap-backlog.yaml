@@ -1678,7 +1678,7 @@ items:
     title: "A call to a stored procedure is answered, on every stand-in, by a stub whose rows and OUT values a person gives as data"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "later"
+    horizon: "now"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1688,7 +1688,8 @@ items:
       - "After a start, the loop drafts a stub for each procedure called that has none, and the check names calls answered by a stub as stubbed"
     blocked_by:
       - "the-stand-in-raises-each-vendors-errors-per-driver"
-    notes: "From the person: stored procedures need stubbing, returning datasets a person specifies; documented, not built, before the Oracle, Sybase and SQL Server dialects. The plan: docs/stored-procedure-stubs-plan.md. Stubs are data, never code, unlike H2's CREATE ALIAS; the stand-in connection answers the call rather than H2, since H2 has no OUT parameters beyond a result, no REF CURSOR, no several result sets and no EXEC."
+    notes: "From the person: stored procedures need stubbing, returning datasets a person specifies; documented, not built, before the Oracle, Sybase and SQL Server dialects. The plan: docs/stored-procedure-stubs-plan.md. Stubs are data, never code, unlike H2's CREATE ALIAS; the stand-in connection answers the call rather than H2, since H2 has no OUT parameters beyond a result, no REF CURSOR, no several result sets and no EXEC. Built, steps 1 and 2 of the plan: the stub's schema (schema/airgap-procedure-stub.schema.json); the loop checks each stub in testing/airgap-procedures/<system>/ and writes the system's text file, stubs-<system>.txt, named on its redirect lines after stubs=, taken by the agent only from testing/ or the loop's folder; dialects.calls reads it and answers a call in the escape form, {call p(?, 'x')}, to a stubbed procedure with the stand-in's own callable statement: the first case its in parameters' values match (set by position or name, or written as literals), its answers read through getResultSet and getMoreResults (closing the result before, unless kept), rows made by H2 from a cast SELECT so each column has H2's type, and an error thrown with the database's own code; a call no case answers fails naming the procedure; a procedure with no stub goes to H2. Tried on H2 in Oracle's dialect in StubbedCallTest. Not yet: OUT values, return status, cursors, anonymous blocks, EXEC, metadata, drafts, the per-driver SQL state (HY000 for now)."
+
   - key: "decide-which-engine-stands-in-for-a-database"
     type: "decision"
     title: "Which engine stands in for a database: chosen by measuring each on the same corpora and conformance levels, H2 meanwhile"

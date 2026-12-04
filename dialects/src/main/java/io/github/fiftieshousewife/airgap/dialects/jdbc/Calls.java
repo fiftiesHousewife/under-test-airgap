@@ -78,6 +78,11 @@ public final class Calls {
                 : publicMethod(type.getSuperclass(), name, types);
     }
 
+    // A plain createStatement() or prepareStatement(sql), where the dialect's results can always be scrolled back
+    static boolean scrolls(final boolean scrollingResults, final Method method) {
+        return scrollingResults && (isPlainCreate(method) || isPlainPrepare(method));
+    }
+
     static boolean isPlainCreate(final Method method) {
         return "createStatement".equals(method.getName()) && method.getParameterCount() == 0;
     }

@@ -55,12 +55,16 @@ public final class JdbcRedirects {
         final Map<String, Dialect> read = new HashMap<>();
         for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             final String[] redirect = RedirectLines.read(line, root, report);
-            if (redirect.length == 3) {
+            if (redirect.length == 4) {
                 read.put(redirect[0], Dialect.named(redirect[1], new File(root, "testing/airgap-dialects/"
-                        + redirect[1])).withSchema(redirect[2] == null ? null : new File(redirect[2])));
+                        + redirect[1])).withSchema(fileOf(redirect[2])).withStubs(fileOf(redirect[3])));
             }
         }
         return read;
+    }
+
+    private static File fileOf(final String path) {
+        return path == null ? null : new File(path);
     }
 
     /**

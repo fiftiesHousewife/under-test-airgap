@@ -7,14 +7,14 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
 // A stand-in connection as the application sees it: its metadata names the database it stands in for, when the
-// dialect gives one, so tools that write SQL for the database they find write that database's; and every statement,
-// given to the connection or to a statement it made, passes through Statements first, a skipped one doing nothing,
-// one H2 rejects tried once more as the rules for that error rewrite it, and one H2 ran told to the rules; a statement
-// a skip finds as it is prepared is one that does nothing when run, while one prepared on a table with no rows goes to
-// H2 all the same, and is deferred only if H2 rejects it (see DeferredStatement); each is told to a StatementListener
-// as it was sent;
-// statements are made scrollable where the dialect says; nothing it hands out leads back to H2's own connection (see
-// BackReferences). Built with the application's own JDBC interfaces.
+// dialect gives one, so tools that write SQL for the database they find write that database's; every statement, given
+// to the connection or to a statement it made, passes through Statements first, a skipped one doing nothing, one H2
+// rejects tried once more as the rules for that error rewrite it, and one H2 ran told to the rules; a statement a skip
+// finds as it is prepared does nothing when run, while one prepared on a table with no rows goes to H2 all the same,
+// deferred only if H2 rejects it (see DeferredStatement); each is told to a StatementListener as it was sent; a call
+// to a procedure the dialect's stubs answer is the stand-in's own (see StubbedCalls); statements are made scrollable
+// where the dialect says; nothing it hands out leads back to H2's own connection (see BackReferences). Built with the
+// application's own JDBC interfaces.
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "What H2 throws is thrown to the application as it is, as a driver would")
 final class StandInConnection {
@@ -25,6 +25,7 @@ final class StandInConnection {
     private final Dialect dialect;
     private final Statements statements;
     private final BackReferences backs;
+    private final StubbedCalls stubbed;
     private ListenedCall listened;
     private DriverName driver = DriverName.NONE;
     private Object self;
@@ -34,6 +35,7 @@ final class StandInConnection {
         this.dialect = dialect;
         this.statements = statements;
         this.backs = new BackReferences(loader);
+        this.stubbed = new StubbedCalls(loader, dialect.getStubs(), backs);
         this.listened = new ListenedCall(StatementListener.NONE, dialect.getName());
     }
 
@@ -52,10 +54,15 @@ final class StandInConnection {
         self = Proxy.newProxyInstance(loader, new Class<?>[] {type},
                 backs.asking(null, (proxy, method, arguments) -> listened.call(method, arguments,
                         () -> answer(connection, method, arguments))));
+        stubbed.madeBy(self);
         return self;
     }
 
     private Object answer(final Object connection, final Method method, final Object[] arguments) throws Exception {
+        final Object call = stubbed.prepared(method, arguments, connection);
+        if (call != null) {
+            return call;
+        }
         final Object[] given = rewritten(method, arguments);
         if (given == SKIP) {
             return Calls.makesStatements(method) ? Calls.doingNothing(loader, method.getReturnType()) : null;
@@ -72,11 +79,6 @@ final class StandInConnection {
         return Calls.makesStatements(method)
                 ? statement(answer, method.getReturnType(), listened.preparedAs(ListenedCall.sqlOf(arguments)))
                 : answer;
-    }
-
-    // A plain createStatement() or prepareStatement(sql), where the dialect's results can always be scrolled back
-    private boolean scrolls(final Method method) {
-        return dialect.isScrollingResults() && (Calls.isPlainCreate(method) || Calls.isPlainPrepare(method));
     }
 
     private Object statement(final Object statement, final Class<?> type, final ListenedCall own) {
@@ -114,7 +116,7 @@ final class StandInConnection {
             return attempt(method, on, arguments);
         } catch (Exception rejected) {
             final String sql = ListenedCall.sqlOf(arguments);
-            if (isNoOpAfterAll(sql)) {
+            if (sql != null && statements.isNoOpAfterAll(sql)) {
                 return noOp(method, sql, rejected);
             }
             final Object[] again = again(arguments, sql, rejected);
@@ -126,12 +128,8 @@ final class StandInConnection {
     }
 
     private Object attempt(final Method method, final Object on, final Object[] arguments) throws Exception {
-        return scrolls(method) ? Calls.scrollable(on, method.getName(), arguments)
+        return Calls.scrolls(dialect.isScrollingResults(), method) ? Calls.scrollable(on, method.getName(), arguments)
                 : Calls.called(method, on, arguments);
-    }
-
-    private boolean isNoOpAfterAll(final String sql) {
-        return sql != null && statements.isNoOpAfterAll(sql);
     }
 
     // What a statement that changes nothing as the database is answers: a statement deferred until it would change

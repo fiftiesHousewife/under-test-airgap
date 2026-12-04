@@ -8,8 +8,9 @@ import java.nio.file.Paths;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A redirect line names a host and port and a dialect, and may name a schema file, which is taken only from under the
-// project's testing folder or the report's own folder; comments and short lines are no redirect.
+// A redirect line names a host and port and a dialect, and may name a schema file, and last, after stubs=, a file of
+// procedures' stubs, each taken only from under the project's testing folder or the report's own folder; comments and
+// short lines are no redirect.
 class RedirectLinesTest {
 
     @Test
@@ -19,7 +20,7 @@ class RedirectLinesTest {
         final String inferred = root.resolve("build/airgap/local-start/schemas/books.sql").toString();
         final String[] keptLine = RedirectLines.read("DB.Example.invalid 3306 mysql " + kept, root.toFile(), report);
         assertAll(
-                () -> assertThat(keptLine).containsExactly("db.example.invalid:3306", "mysql", kept),
+                () -> assertThat(keptLine).containsExactly("db.example.invalid:3306", "mysql", kept, null),
                 () -> assertThat(RedirectLines.read("db 5432 postgresql " + inferred, root.toFile(), report)[2])
                         .isEqualTo(inferred),
                 () -> assertThat(RedirectLines.read("db 5432 postgresql", root.toFile(), report)[2]).isNull(),
@@ -31,5 +32,19 @@ class RedirectLinesTest {
                         Paths.get("calls.jsonl"))[2]).isNull(),
                 () -> assertThat(RedirectLines.read("# db 5432 postgresql", root.toFile(), report)).isEmpty(),
                 () -> assertThat(RedirectLines.read("db 5432", root.toFile(), report)).isEmpty());
+    }
+
+    @Test
+    void takesAStubsFileAfterTheSchemaOrWithoutOne(@TempDir final Path root) {
+        final Path report = root.resolve("build/airgap/local-start/calls.jsonl");
+        final String schema = root.resolve("testing/airgap-schemas/billing.sql").toString();
+        final String stubs = root.resolve("build/airgap/local-start/stubs-billing.txt").toString();
+        assertAll(
+                () -> assertThat(RedirectLines.read("db 1521 oracle " + schema + " stubs=" + stubs, root.toFile(),
+                        report)).containsExactly("db:1521", "oracle", schema, stubs),
+                () -> assertThat(RedirectLines.read("db 1521 oracle stubs=" + stubs, root.toFile(), report))
+                        .containsExactly("db:1521", "oracle", null, stubs),
+                () -> assertThat(RedirectLines.read("db 1521 oracle stubs=/etc/hosts", root.toFile(), report)[3])
+                        .isNull());
     }
 }

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects;
 
+import io.github.fiftieshousewife.airgap.dialects.calls.Stubs;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -16,7 +17,8 @@ import lombok.Getter;
  * statements run on each new stand-in database, rewrites, and statements skipped. The
  * built-in rules are this module's {@code <name>/} resources; a project's own, in {@code testing/airgap-dialects/
  * <name>/} at the build's root, are added after them, in the same files: {@code pack.sql}, {@code rewrites.txt},
- * {@code skips.txt}. A database's schema may be added to the pack (see {@link #withSchema}).
+ * {@code skips.txt}. A database's schema may be added to the pack (see {@link #withSchema}), and its procedures'
+ * stubs given (see {@link #withStubs}).
  */
 @Getter
 public final class Dialect {
@@ -33,6 +35,7 @@ public final class Dialect {
     private final List<String> pack = new ArrayList<>();
     private final List<Rule> rules = new ArrayList<>();
     private final List<Pattern> skips = new ArrayList<>();
+    private Stubs stubs = Stubs.NONE;
 
     private Dialect(final String name, final Properties settings) {
         this.name = name;
@@ -75,6 +78,19 @@ public final class Dialect {
                 refuse(Refusals.anywhere(statement), statement, schema);
             }
             pack.addAll(RuleFiles.schema(schema));
+        }
+        return this;
+    }
+
+    /**
+     * @param file the text file of the system's procedures' stubs the local-start loop writes; null, or a file that
+     *     isn't there, for none
+     * @return these rules, answering calls to those procedures (see {@link Stubs})
+     * @throws IOException if it can't be read
+     */
+    public Dialect withStubs(final File file) throws IOException {
+        if (file != null && file.isFile()) {
+            stubs = Stubs.read(file);
         }
         return this;
     }

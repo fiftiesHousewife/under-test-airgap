@@ -28,6 +28,11 @@ public final class SchemaFiles {
         this.folder = folder;
     }
 
+    /** @return the build's root, under which a project keeps its schemas and its procedures' stubs */
+    public File root() {
+        return root;
+    }
+
     /**
      * @param system a system H2 stands in for
      * @return the file of its schema the stand-in makes, or null if it has none

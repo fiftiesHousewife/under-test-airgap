@@ -1,6 +1,6 @@
 # Plan: stubbing stored procedures
 
-A draft plan, not built. Under the local-start loop, a call to a stored procedure or function the real database has
+A draft plan, its first steps built (see [Steps](#steps)). Under the local-start loop, a call to a stored procedure or function the real database has
 fails on H2: H2 has none of the application's procedures, and couldn't run their code (PL/pgSQL, PL/SQL,
 Transact-SQL) if it had. A person should be able to say, for each procedure, what a call returns, as data, and have
 the stand-in answer that way. Oracle, SQL Server and Sybase, where procedures are much of an old application's
@@ -170,9 +170,9 @@ procedures in the comparison run only in containers in CI.
 The callable statement and its answer stream are the largest single piece of new code, so they come in slices, each
 two or three classes in `dialects.calls` and a few days' work:
 
-1. The stub file's schema; the loop's conversion to the text form; the reader in `dialects`.
-2. **(a)** The escape form with IN parameters and one result, read through `getResultSet`; tried with Spring's
-   `SimpleJdbcCall` (metadata off) and MyBatis.
+1. Built: the stub file's schema; the loop's conversion to the text form; the reader in `dialects`.
+2. **(a)** Built: the escape form with IN parameters and its results, read through `getResultSet` and
+   `getMoreResults`, and errors; to try with Spring's `SimpleJdbcCall` (metadata off) and MyBatis.
 3. **(b)** OUT values and the return status.
 4. **(c)** A cursor OUT, `REF_CURSOR` and Oracle's anonymous blocks and packages; tried with HRWebApp.
 5. **(d)** Warnings and errors after rows in the result stream built in the SQL Server step, which already gives

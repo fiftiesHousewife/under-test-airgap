@@ -17,7 +17,8 @@ import java.util.stream.Collectors;
  * system's address names, by the agent's JDBC hook, however the application builds its URL, and so with no setting
  * written. The loop names each of the system's host and port addresses, with its dialect, in
  * {@code jdbc-redirects.txt} beside the start's report, where the agent reads them, with the file of its schema, if
- * it has one (see {@link SchemaFiles}); and puts H2 on the start's class
+ * it has one (see {@link SchemaFiles}), and of its procedures' stubs, if it has any (see {@link ProcedureStubs}),
+ * after {@code stubs=}; and puts H2 on the start's class
  * path where the application has none, fetched through the build's repositories and checked like the Postgres
  * stand-in's jars.
  */
@@ -40,7 +41,8 @@ public final class DialectStandIns {
         final List<String> lines = new ArrayList<>();
         for (final ExternalSystem system : settings.getSystems()) {
             if (APPROACH.equals(system.getApproach())) {
-                lines.addAll(redirects(system, schemas.of(system)));
+                final File stubs = ProcedureStubs.write(schemas.root(), report.getParentFile(), system);
+                lines.addAll(withStubs(redirects(system, schemas.of(system)), stubs));
             }
         }
         final File file = new File(report.getParentFile(), "jdbc-redirects.txt");
@@ -53,9 +55,15 @@ public final class DialectStandIns {
         if (dialect == null) {
             throw new IOException("system '" + system.getId() + "' stands in with " + APPROACH + ", but its addresses"
                     + " name no database whose dialect H2 can stand in for: Postgres, MySQL, Oracle, SQL Server or"
-                    + " Sybase, for now");
+                    + " Sybase");
         }
         return linesFor(system.getAddresses(), dialect, schema);
+    }
+
+    // The lines, each naming the system's procedures' stubs at its end, if it has any
+    static List<String> withStubs(final List<String> lines, final File stubs) {
+        return stubs == null ? lines : lines.stream().map(line -> line + " stubs=" + stubs.getAbsolutePath())
+                .collect(Collectors.toList());
     }
 
     // The redirect line for each address that names a host and port, each once

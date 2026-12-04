@@ -1,0 +1,63 @@
+package io.github.fiftieshousewife.airgap.localstart.databases;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collections;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// A system's procedures' stubs, one JSON file each in testing/airgap-procedures/<system>/, are checked and written as
+// the text file the agent reads, a line a fact, its fields URL-encoded and a null written \N, and named on the
+// system's redirect lines; a system with none has no file, and a stub not as its schema says is refused, naming it.
+class ProcedureStubsTest {
+
+    private static final String STUB = "{\"procedure\": \"billing.invoice_lines\", \"parameters\": ["
+            + "{\"name\": \"customer_id\", \"type\": \"integer\", \"direction\": \"in\"},"
+            + "{\"name\": \"total\", \"direction\": \"out\"}],"
+            + " \"cases\": [{\"when\": {\"customer_id\": 1}, \"answers\": [{\"rows\": {\"columns\":"
+            + " [[\"amount\", \"numeric(10, 2)\"], [\"note\", \"varchar(20)\"]], \"values\": [[12.50, \"it's paid\"],"
+            + " [3, null]]}}]}, {\"answers\": [{\"error\": {\"code\": 20001, \"message\": \"ORA-20001: none\"}}]}]}";
+
+    private static ExternalSystem billing(final Path root) throws IOException {
+        return LocalStartSettings.parse("{\"systems\": [{\"id\": \"billing\", \"addresses\":"
+                + " [\"jdbc:oracle:thin:@db.example.invalid:1521/BILL\"], \"approach\": \"h2-in-dialect\"}]}",
+                root.toFile()).getSystems().get(0);
+    }
+
+    private static void keep(final Path root, final String name, final String json) throws IOException {
+        final Path folder = Files.createDirectories(root.resolve("testing/airgap-procedures/billing"));
+        Files.write(folder.resolve(name), json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void writesEachStubAsTheLinesTheAgentReads(@TempDir final Path root) throws IOException {
+        keep(root, "invoice_lines.json", STUB);
+        final File written = ProcedureStubs.write(root.toFile(), root.toFile(), billing(root));
+        assertAll(
+                () -> assertThat(Files.readAllLines(written.toPath(), StandardCharsets.UTF_8)).containsExactly(
+                        "procedure\tbilling.invoice_lines", "parameter\tcustomer_id\tin", "parameter\ttotal\tout",
+                        "case", "when\tcustomer_id\t1", "rows\tamount\tnumeric%2810%2C+2%29\tnote\tvarchar%2820%29",
+                        "row\t12.5\tit%27s+paid", "row\t3\t\\N", "case", "error\t20001\tORA-20001%3A+none"),
+                () -> assertThat(DialectStandIns.withStubs(Collections.singletonList("db 1521 oracle"), written))
+                        .containsExactly("db 1521 oracle stubs=" + written.getAbsolutePath()),
+                () -> assertThat(ProcedureStubs.write(root.resolve("none").toFile(), root.toFile(), billing(root)))
+                        .isNull());
+    }
+
+    @Test
+    void refusesAStubNotAsItsSchemaSays(@TempDir final Path root) throws IOException {
+        keep(root, "bad.json", STUB.replace("\"customer_id\": 1}", "\"total\": 1}"));
+        assertThatThrownBy(() -> ProcedureStubs.write(root.toFile(), root.toFile(), billing(root)))
+                .isInstanceOf(IOException.class).hasMessageContaining("bad.json")
+                .hasMessageContaining("names total, no in parameter");
+    }
+}

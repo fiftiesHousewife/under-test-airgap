@@ -66,7 +66,27 @@ Four approaches need nothing more than the system's addresses and settings:
   database, such as a backfill of a table with no rows, is skipped. When H2 still refuses a statement, add a rule of
   your own in `testing/airgap-dialects/<dialect>/`, with a case that proves it: the add-a-dialect-rule skill says
   how. [What H2 does in each database's dialect](../database-dialects.md) lists every built-in rule, and what no
-  dialect does yet, such as running stored procedures. The loop puts H2 on your application's class path when it has none.
+  dialect does yet. The loop puts H2 on your application's class path when it has none.
+
+  H2 has none of your database's stored procedures, and couldn't run their code. For each one your application calls,
+  keep a stub in `testing/airgap-procedures/<system id>/<procedure>.json`
+  ([schema](../../schema/airgap-procedure-stub.schema.json)): the procedure's name as your code calls it, its
+  parameters in order, and cases, each the in parameters' values it answers and the answers in the order your code
+  reads them, rows (each column's name and H2 type, and the values) or an error with the database's own code. A call
+  in JDBC's escape form, `{call billing.invoice_lines(?, 'open')}`, is answered by the first case its values match,
+  set by position, by name or written in the call; a call no case answers fails, naming the procedure:
+
+  ```json
+  {"procedure": "billing.invoice_lines",
+   "parameters": [{"name": "customer_id", "direction": "in"}],
+   "cases": [{"when": {"customer_id": 1},
+              "answers": [{"rows": {"columns": [["line_no", "integer"], ["amount", "numeric(10, 2)"]],
+                                    "values": [[1, 12.50]]}}]},
+             {"answers": [{"error": {"code": 20001, "message": "ORA-20001: no such customer"}}]}]}
+  ```
+
+  A stub is data: it names no class, script or statement to run. OUT parameters, a function's return value, update
+  counts, Oracle's anonymous blocks and `EXEC` aren't answered by stubs, and a call in those forms goes to H2.
 
   When your project keeps no schema for the database (no Liquibase, Flyway or `schema.sql`; the tables exist only in
   production), add `"schema": "infer"` to the system. After each start the loop infers the tables, columns, types and

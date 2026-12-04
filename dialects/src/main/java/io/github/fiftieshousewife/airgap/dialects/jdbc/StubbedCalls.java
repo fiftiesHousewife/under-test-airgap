@@ -1,0 +1,81 @@
+package io.github.fiftieshousewife.airgap.dialects.jdbc;
+
+import io.github.fiftieshousewife.airgap.dialects.calls.CallText;
+import io.github.fiftieshousewife.airgap.dialects.calls.Stub;
+import io.github.fiftieshousewife.airgap.dialects.calls.StubbedCall;
+import io.github.fiftieshousewife.airgap.dialects.calls.StubbedDatabase;
+import io.github.fiftieshousewife.airgap.dialects.calls.Stubs;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+
+// The calls the dialect's stubs answer: prepareCall with a call in JDBC's escape form to a procedure with a stub is
+// made as the stand-in's own callable statement (see StubbedCall), never prepared on H2, which has no such procedure;
+// its rows are made on H2's connection, and its result sets, like its statement, lead back only to the stand-in's own
+// (see BackReferences). Any other call goes to H2.
+final class StubbedCalls {
+
+    private final ClassLoader loader;
+    private final Stubs stubs;
+    private final BackReferences backs;
+    private Object maker;
+
+    StubbedCalls(final ClassLoader loader, final Stubs stubs, final BackReferences backs) {
+        this.loader = loader;
+        this.stubs = stubs;
+        this.backs = backs;
+    }
+
+    // The stand-in's connection, which makes each stubbed call
+    StubbedCalls madeBy(final Object connection) {
+        this.maker = connection;
+        return this;
+    }
+
+    // The stand-in's own callable statement for a call a stub answers, its rows made on H2; null for any other call
+    Object prepared(final Method method, final Object[] arguments, final Object h2) throws ClassNotFoundException {
+        final CallText call = "prepareCall".equals(method.getName()) && arguments != null && !stubs.isEmpty()
+                ? CallText.of(String.valueOf(arguments[0])) : null;
+        final Stub stub = call == null ? null : stubs.of(call.getProcedure());
+        if (stub == null) {
+            return null;
+        }
+        final StubbedCall stubbed = new StubbedCall(stub, call, new Database(h2));
+        return Proxy.newProxyInstance(loader, new Class<?>[] {method.getReturnType()},
+                backs.asking(maker, (proxy, called, given) -> backs.results(called,
+                        stubbed.answer(called.getName(), given), proxy)));
+    }
+
+    // H2's connection making a stub's rows, and the exceptions of the application's own JDBC
+    private final class Database implements StubbedDatabase {
+
+        private final Object h2;
+
+        Database(final Object h2) {
+            this.h2 = h2;
+        }
+
+        @Override
+        public Object query(final String sql) throws Exception {
+            final Object statement = Calls.call(h2, "createStatement");
+            Calls.call(statement, "closeOnCompletion");
+            return Calls.call(statement, "executeQuery", sql);
+        }
+
+        @Override
+        public void close(final Object results) throws Exception {
+            Calls.call(results, "close");
+        }
+
+        @Override
+        public Exception error(final int code, final String message) throws Exception {
+            return (Exception) Class.forName("java.sql.SQLException", true, loader)
+                    .getConstructor(String.class, String.class, int.class).newInstance(message, "HY000", code);
+        }
+
+        @Override
+        public Exception unsupported(final String what) throws Exception {
+            return (Exception) Class.forName("java.sql.SQLFeatureNotSupportedException", true, loader)
+                    .getConstructor(String.class).newInstance("airgap: " + what);
+        }
+    }
+}
