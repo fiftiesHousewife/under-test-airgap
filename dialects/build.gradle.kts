@@ -83,3 +83,32 @@ probesTestJdks.get().forEach { jdk ->
         dependsOn(task)
     }
 }
+
+// The bootstrap alias probe: the two classes in bootstrapFunctions go on the bootstrap class path, where the dialects
+// module and its pack functions are, and H2 must make a function of the one naming only java.base types, and refuse
+// the one any of whose methods names java.sql. On JDK 11, the first where the bootstrap loader can't see java.sql.
+val bootstrapFunctions: SourceSet = sourceSets.create("bootstrapFunctions")
+tasks.named<JavaCompile>(bootstrapFunctions.compileJavaTaskName) {
+    options.release = 8
+    options.compilerArgs.add("-Xlint:-options")
+}
+val bootstrapAliasProbe = tasks.register<JavaExec>("bootstrapAliasProbe") {
+    group = "verification"
+    description = "Checks H2 makes functions of java.base-only classes on the bootstrap class path, and no others."
+    classpath = probes.runtimeClasspath
+    mainClass = "io.github.fiftieshousewife.airgap.dialects.probes.BootstrapAliasProbe"
+    val functions = bootstrapFunctions.output.classesDirs
+    inputs.files(functions)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Xbootclasspath/a:" + functions.files.joinToString(File.pathSeparator))
+    })
+    val jdkHome = providers.gradleProperty("airgap.jdk11")
+    if (jdkHome.isPresent) {
+        setExecutable(File(jdkHome.get(), "bin/java").absolutePath)
+    } else {
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(11) }
+    }
+}
+tasks.check {
+    dependsOn(bootstrapAliasProbe)
+}
