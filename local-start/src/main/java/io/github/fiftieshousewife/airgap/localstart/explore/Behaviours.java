@@ -22,9 +22,12 @@ final class Behaviours {
     private Behaviours() {
     }
 
-    static void write(final File file, final List<Behaviour> behaviours) throws IOException {
+    // Each behaviour a line, each date near today written relative to it (see RelativeDates)
+    static void write(final File file, final List<Behaviour> behaviours, final RelativeDates dates)
+            throws IOException {
         final List<String> lines = new ArrayList<>();
-        behaviours.forEach(behaviour -> lines.add(JsonWriting.of(json(behaviour))));
+        behaviours.forEach(behaviour -> lines.add(JsonWriting.of(json(behaviour.toBuilder()
+                .values(dates.written(behaviour.getValues())).build()))));
         TextFiles.write(file, "{\"behaviours\": [\n" + String.join(",\n", lines) + "\n]}\n");
     }
 

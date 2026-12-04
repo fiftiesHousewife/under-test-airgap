@@ -124,7 +124,8 @@ Four approaches need nothing more than the system's addresses and settings:
   Each start's requests are also kept as behaviours, in `behaviours.json` in the loop's folder
   ([schema](../../schema/airgap-behaviours.schema.json)), one a line: what was sent, with its values (but for those
   `values` gives, which are only named), the status, where it ended, and the SQL it made the application send for the
-  first time. Read them, and approve them by copying the file to `testing/airgap-behaviours.json` and committing it.
+  first time. A date within a month of the day it was sent is kept relative to that day (`{today+1}`), and sent again
+  as the date as far from the day of the replay, so a form's "tomorrow" is still tomorrow when replayed next week. Read them, and approve them by copying the file to `testing/airgap-behaviours.json` and committing it.
   From then on, each start sends those requests again, in order, instead of exploring, writes what they answered to
   `behaviours.json` in the same form, and ends `explore.jsonl` with a line saying how many answered as approved and
   how each other differed: another status, another page, or other SQL. Answers' text is not compared yet, and a form's

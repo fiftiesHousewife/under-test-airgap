@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -23,12 +24,9 @@ import lombok.Builder;
  * tries each route with values chosen to differ (see the explore settings): the route that has just made the
  * application send a statement it hadn't sent before is tried again first, and an untried one before one that found
  * nothing. It stops after the most requests allowed, or after a run of them that found nothing new. It sends nothing
- * off the application's host and port, and requests no address holding a word to avoid. Each start is explored afresh,
- * since what one start couldn't reach, the next may. Each request is logged in {@code explore.jsonl}, each start's
- * after the last's. Each request is kept as a behaviour, in {@code behaviours.json} beside the log: what was sent, what
- * the application answered and the SQL it first sent. Once a person approves them, by copying the file to {@code
- * testing/airgap-behaviours.json} (see {@link #approvedIn}), each start replays them instead of exploring, and the
- * log's last line says which answered otherwise.
+ * off the application's host and port, nor to an address holding a word to avoid. Each request is logged in {@code
+ * explore.jsonl} and kept as a behaviour in {@code behaviours.json} (see {@link Behaviour}, RelativeDates); once
+ * approved (see {@link #approvedIn}), each start replays them instead of exploring afresh.
  */
 @Builder
 public final class Explorer implements Exerciser {
@@ -38,6 +36,8 @@ public final class Explorer implements Exerciser {
     private final File record;
     private final File log;
     private final File approved;
+    @Builder.Default
+    private final Clock clock = Clock.systemDefaultZone();
     @Builder.Default
     private final List<Resource> pages = Collections.emptyList();
     private final Map<String, Route> routes = new LinkedHashMap<>();
@@ -65,14 +65,15 @@ public final class Explorer implements Exerciser {
         final Browser browser = new Browser(settings);
         browser.awaitAnswer(new URL(settings.getBase(), settings.getStart().get(0)));
         final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);
+        final RelativeDates dates = new RelativeDates(clock);
         try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true))) {
             if (approved != null && approved.isFile()) {
-                new Replay(settings, record, behaviours).run(browser, approved, out);
+                new Replay(settings, record, behaviours).relativeTo(dates).run(browser, approved, out);
             } else {
                 seed();
                 final List<Behaviour> sent = new ArrayList<>();
                 out.summary(routes.values(), explore(browser, out, sent));
-                Behaviours.write(behaviours, sent);
+                Behaviours.write(behaviours, sent, dates);
             }
         }
     }

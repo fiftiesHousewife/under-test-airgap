@@ -39,7 +39,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "The values sent, by field name, in the query or the form, but for those the explore settings give."
+            "description": "The values sent, by field name, in the query or the form, but for those the explore settings give. A date written yyyy-MM-dd within 31 days of the day it was sent is kept relative to that day, as {today}, {today+N} or {today-N}, and replayed as the date as far from the day of the replay, since pages choose dates, and applications check them, by today."
           },
           "given": {
             "type": "array",

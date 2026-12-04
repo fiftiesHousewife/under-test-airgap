@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -44,7 +45,7 @@ class BehaviourTest {
     @Test
     void readsBackAsWritten(@TempDir final Path folder) throws IOException {
         final File file = folder.resolve(Behaviours.FILE).toFile();
-        Behaviours.write(file, Collections.singletonList(login()));
+        Behaviours.write(file, Collections.singletonList(login()), new RelativeDates(Clock.systemUTC()));
         final List<Behaviour> read = Behaviours.read(file);
         assertAll(
                 () -> assertThat(read).hasSize(1),
