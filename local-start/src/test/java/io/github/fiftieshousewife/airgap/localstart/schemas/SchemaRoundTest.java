@@ -86,10 +86,11 @@ class SchemaRoundTest {
         return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     }
 
-    // The check, as H2 would answer: isbn is missing from what the first statement reads
+    // The check, as H2 would answer: isbn is missing from what the first statement reads. The quotes reach printf
+    // bare, since Linux's sh (dash) prints a backslashed quote as it is, backslash and all
     private static StatementChecks checks(final Path root) {
         return StatementChecks.builder().root(root.toFile()).timeLimitSeconds(30).command(Arrays.asList("sh", "-c",
-                "printf '2.5.252\\na\\t42122\\tColumn \\\"isbn\\\" not found\\nb\\t0\\t\\n' > \"$5\"", "check"))
+                "printf '2.5.252\\na\\t42122\\tColumn \"isbn\" not found\\nb\\t0\\t\\n' > \"$5\"", "check"))
                 .build();
     }
 

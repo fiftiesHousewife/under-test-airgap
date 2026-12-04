@@ -77,6 +77,10 @@ public final class ProcessStarter implements Starter {
             exercised(process);
         }
         final Integer status = process.isAlive() ? null : process.exitValue();
+        if (status != null) {
+            // Ended by itself: its last lines are read before destroying it closes its output
+            reader.join(TimeUnit.SECONDS.toMillis(STOP_SECONDS));
+        }
         stop(process);
         reader.join(TimeUnit.SECONDS.toMillis(STOP_SECONDS));
         final List<String> all = copy(output);
