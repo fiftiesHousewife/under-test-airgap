@@ -26,8 +26,6 @@ import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
-import io.github.fiftieshousewife.airgap.localstart.starting.Exercise;
-import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
 import io.github.fiftieshousewife.airgap.localstart.starting.Round;
 import java.io.File;
@@ -131,20 +129,7 @@ public final class LoopRun {
         return ProcessStarter.builder().command(start).directory(directory).environment(environment)
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
                 .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
-                .exercise(exerciser(files)).build();
-    }
-
-    // The explorer, with the application's own pages, if the settings say how to explore; else the project's own
-    // exercise, if it has one
-    private Exerciser exerciser(final List<Resource> files) {
-        if (settings.getExplore() != null) {
-            final List<Resource> pages = new ArrayList<>();
-            files.stream().filter(file -> Explorer.reads(file.getName())).forEach(pages::add);
-            return Explorer.builder().settings(settings.getExplore()).record(SchemaRound.recordOf(report))
-                    .log(new File(folder, Explorer.LOG)).approved(Explorer.approvedIn(root)).pages(pages).build();
-        }
-        return settings.getExercise().isEmpty() ? null : Exercise.builder().command(settings.getExercise())
-                .directory(root).timeLimitSeconds(settings.getTimeLimitSeconds())
-                .log(new File(folder, "exercise.log")).build();
+                .exercise(Exercisers.builder().settings(settings).root(root).folder(folder).report(report).files(files)
+                        .build().inTurn()).build();
     }
 }

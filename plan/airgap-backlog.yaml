@@ -2201,6 +2201,7 @@ items:
       - "Its schema says the new line kind, and a test makes each kind of failure"
     notes: "Found by the Openfire trial: on H2 in Oracle mode its security audit log's INSERT failed with 22004 (a time in milliseconds in an INTEGER column, 32 bits on H2, NUMBER(38) on Oracle). Openfire logged a warning and carried on, and the loop said the start was ready with nothing refused; only Openfire's own log showed it. The rule for INTEGER is fixed; this item is so the next such difference is seen by the loop, not found by reading the application's log. Done: the stand-in tells its listener when a statement prepared with SQL fails at an execute given none (StatementListener.failed); the agent writes a failed line against the statement's id; the schema has it; and the loop, when it ends, names each, with the code that sent it (FailedStatements)."
   - key: "the-explorer-and-an-exercise-run-in-one-start"
+    status: "done"
     type: "deliverable"
     title: "The loop explores an application's pages and runs its exercise in the same start, so web pages and other entry points send their SQL together"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
@@ -2211,7 +2212,7 @@ items:
     done_when:
       - "explore and exercise may both be set; the exercise runs first, then the explorer, and each one's requests and output are kept apart"
       - "The settings' schema and the local-start guide say so, and a test runs both"
-    notes: "Found by the Openfire trial: most of an XMPP server's SQL comes from its clients, not its admin pages, so it needed a client as the exercise and the explorer for its console, in two starts, since the settings take one or the other."
+    notes: "Found by the Openfire trial: most of an XMPP server's SQL comes from its clients, not its admin pages, so it needed a client as the exercise and the explorer for its console, in two starts, since the settings take one or the other. Done: with both set, each start runs the exercise, then the explorer (InTurn, chosen by Exercisers), each with its own log; the settings' schema and the local-start guide say so, and ExercisersTest checks the explorer's first request comes after what the exercise made. Openfire (main 91cdc5b, JDK 17) with its XMPP client as the exercise and its console explored, in one start: all 19 client steps pass and the loop finishes on each stand-in; statements recorded, Oracle 190 (129 by the client alone, 156 by the explorer alone), SQL Server 187 (127, 151), Sybase 128 (68, 92); the room pages the client's room makes (occupants, affiliations, federation, clear chat, delete) are reached. Still not: the session pages, since the client disconnects before the explorer starts, and a pubsub node's pages, which list a user's nodes only for that user's name."
   - key: "the-explorer-presses-a-forms-buttons-and-the-loop-says-why-each-page-failed"
     status: "done"
     type: "deliverable"

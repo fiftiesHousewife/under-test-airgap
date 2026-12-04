@@ -61,7 +61,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["base"],
-      "description": "Explore the application once each start is ready, in place of exercise: from the start pages, every form, link and address in a page's scripts is tried with values chosen to differ, and a route that makes the application send a statement it hadn't sent before is tried again first, so it sends the SQL it sends only when used. Nothing is sent off the application's host and port. Each request is logged in explore.jsonl in the loop's folder (schema/airgap-explore.schema.json), with the names of the fields it gave, never their values.",
+      "description": "Explore the application once each start is ready, after exercise if both are set, so what it made is there for the pages that show it: from the start pages, every form, link and address in a page's scripts is tried with values chosen to differ, and a route that makes the application send a statement it hadn't sent before is tried again first, so it sends the SQL it sends only when used. Nothing is sent off the application's host and port. Each request is logged in explore.jsonl in the loop's folder (schema/airgap-explore.schema.json), with the names of the fields it gave, never their values.",
       "properties": {
         "base": {"type": "string", "pattern": "^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?(/.*)?$", "description": "The application's address, on this machine: http://localhost:<port>."},
         "start": {"type": "array", "items": {"type": "string", "minLength": 1}, "default": ["/"], "description": "The pages to start from, relative to base, such as [\"/login.jsp\"]."},

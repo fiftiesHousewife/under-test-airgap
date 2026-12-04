@@ -112,7 +112,9 @@ Four approaches need nothing more than the system's addresses and settings:
   each start is ready, such as a script that calls your pages, in `exercise`:
   `"exercise": ["sh", "testing/call-pages.sh"]`. Its output is in `exercise.log` in the loop's folder.
 
-  Or let the loop explore the application itself, in place of a script, with `explore`: from the pages you name, it
+  Or let the loop explore the application itself with `explore`, as well as or in place of a script; with both, the
+  script runs first in each start, then the explorer, so what the script makes (a user, a room, an order through
+  another way in than its pages) is there for the pages that show it. From the pages you name, the explorer
   reads every form, sent once for each of its named buttons as a browser sends the button pressed (but not a cancel or
   back), link and address in a page's scripts, with the fields a script names (a data grid's columns, sent
   each alone, and a list's paging: `page` and `rows`, `page` and `size`, `offset` and `limit` and the like, given to
