@@ -23,3 +23,9 @@
 # SQL Server stores and keeps it, and change no answer, but for IGNORE_DUP_KEY = ON, which drops duplicate rows rather
 # than refusing them: options holding that are left for H2 to refuse. Found in Quartz's tables_sqlServer.sql.
 (?i)\)\s*WITH\s*\((?![^)]*IGNORE_DUP_KEY\s*=\s*ON)[^)]*\) => )
+# DATEPART(year, d) names its part as a keyword, which no function H2 makes can take; H2's EXTRACT gives the same
+# number for the parts both have. SQL Server's abbreviations (yy, mm, dd and the like) aren't read yet.
+(?i)\bDATEPART\s*\(\s*(year|quarter|month|day|hour|minute|second)\s*, => EXTRACT($1 FROM
+# STUFF(text, start, length, added) is H2's INSERT, but for a start past the text's end, where SQL Server answers NULL
+# and H2 the text unchanged: a known difference, for the conformance layer to measure.
+(?i)\bSTUFF\s*\( => INSERT(

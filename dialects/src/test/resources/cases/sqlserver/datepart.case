@@ -1,0 +1,9 @@
+# DATEPART with its part named as a keyword becomes H2's EXTRACT, which gives the same number.
+-- run
+SELECT DATEPART(month, DATE '2026-12-04')
+-- becomes
+SELECT EXTRACT(month FROM DATE '2026-12-04')
+-- then
+SELECT EXTRACT(month FROM DATE '2026-12-04')
+-- gives
+12

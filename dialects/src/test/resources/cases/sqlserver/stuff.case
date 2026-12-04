@@ -1,0 +1,11 @@
+# STUFF becomes H2's INSERT: SQL Server's documented example puts 'ijklmn' in place of the three characters from the
+# second of 'abcdef', giving 'aijklmnef'. For a start past the text's end SQL Server answers NULL and H2 the text
+# unchanged, a known difference.
+-- run
+SELECT STUFF('abcdef', 2, 3, 'ijklmn')
+-- becomes
+SELECT INSERT('abcdef', 2, 3, 'ijklmn')
+-- then
+SELECT INSERT('abcdef', 2, 3, 'ijklmn')
+-- gives
+aijklmnef

@@ -129,10 +129,12 @@ and `LONG` is read as `BIGINT`, not as text. Each still needs a rule, or a parse
 storage a table or index is put in (`ON [PRIMARY]`, `TEXTIMAGE_ON`), `WITH (NO)CHECK` on a constraint added, and
 `CLUSTERED` or `NONCLUSTERED` are left out; so are an index's options, but never when they hold
 `IGNORE_DUP_KEY = ON`, which changes what an insert does; a type's name in brackets after a column's is unbracketed;
-and a comma after a table's last column is left out.
+and a comma after a table's last column is left out. `DATEPART(year, d)` and the other parts named in full become
+H2's `EXTRACT(year FROM d)`; `STUFF` becomes H2's `INSERT`, which differs only for a start past the text's end (SQL
+Server answers NULL, H2 the text unchanged).
 
-**Measured on H2's SQL Server mode, before any rule** (the probes): `LIMIT`, `DATEPART`, `STUFF` and `CONVERT` with
-a style are refused, each needing a pack function or a rewrite still.
+**Measured on H2's SQL Server mode, before any rule** (the probes): `LIMIT` and `CONVERT` with a style are refused,
+each needing a rule still; so are `DATEPART`'s abbreviated parts.
 
 ## What no dialect does yet
 
