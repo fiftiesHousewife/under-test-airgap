@@ -13,13 +13,19 @@ final class Lookups {
         this.connection = connection;
     }
 
-    // Whether the table has no rows; false if it can't be read, so a statement on it runs and says why itself
+    // Whether the table has no rows; false if it can't be read, so a statement on it runs and says why itself. Asked
+    // on the application's own session, so rows its open transaction wrote count; and with FETCH FIRST, which H2
+    // reads in every mode, where LIMIT is refused in its Oracle and SQL Server modes
     boolean isEmpty(final String table) {
         try {
             final Object statement = Calls.call(connection, "createStatement");
-            final Object rows = Calls.call(statement, "executeQuery",
-                    "SELECT 1 FROM " + table + " LIMIT 1");
-            return !(Boolean) Calls.call(rows, "next");
+            try {
+                final Object rows = Calls.call(statement, "executeQuery",
+                        "SELECT 1 FROM " + table + " FETCH FIRST 1 ROW ONLY");
+                return !(Boolean) Calls.call(rows, "next");
+            } finally {
+                Calls.call(statement, "close");
+            }
         } catch (Exception unreadable) {
             return false;
         }
