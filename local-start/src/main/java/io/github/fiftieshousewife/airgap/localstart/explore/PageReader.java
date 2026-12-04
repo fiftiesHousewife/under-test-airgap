@@ -6,7 +6,9 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,7 +22,7 @@ import java.util.regex.Pattern;
 // .jsp, .html or .json address, as an old application's scripts name the requests they send), with the fields of its
 // query, as a template writes it made plain (see Templates); a link written inside a string, its quotes escaped
 // (href=\\"page.jsp\\"), as a JSP or a script builds one, is read too. Stylesheets, scripts and images are passed
-// over. A field a script names, as a data grid names its columns ({@code field: 'arrivecity'}), is one the script
+// over. A field a script names, as a data grid names its columns ({@code field: 'customerName'}), is one the script
 // sends: a form's own if named inside it, else an optional one of each address the page's scripts name.
 @SuppressFBWarnings(value = "REDOS", justification = "Run only on the pages of the application on this machine,"
         + " read whole up to a megabyte")
@@ -35,6 +37,14 @@ final class PageReader {
     private static final Pattern STATIC = Pattern.compile("\\.(?:css|js|png|gif|jpe?g|ico|svg|woff2?|ttf)$", FLAGS);
     private static final Pattern SCRIPT_FIELD = Pattern.compile("\\bfield\\s*:\\s*[\"']([\\w.]+)[\"']");
     private static final Map<String, Pattern> ATTRIBUTES = new ConcurrentHashMap<>();
+
+    private static final Map<String, String> PAGING = new LinkedHashMap<>();
+
+    static {
+        Arrays.asList("page", "pageNumber").forEach(name -> PAGING.put(name, "1"));
+        Arrays.asList("rows", "size", "pageSize", "limit").forEach(name -> PAGING.put(name, "10"));
+        Arrays.asList("offset", "start").forEach(name -> PAGING.put(name, "0"));
+    }
 
     private PageReader() {
     }
@@ -124,5 +134,15 @@ final class PageReader {
         final Matcher value = ATTRIBUTES.computeIfAbsent(name,
                 each -> Pattern.compile("\\b" + each + "\\s*=\\s*[\"']([^\"']*)[\"']", FLAGS)).matcher(attributes);
         return value.find() ? value.group(1) : "";
+    }
+
+    // The fields a list's next page is asked for by, under the names the frameworks old applications use give them (a
+    // jQuery EasyUI grid's page and rows, Spring Data's page and size, offset and limit, and others), which a grid's
+    // script adds and no page names. An address that answered with JSON may be such a list, and a list's paged query
+    // may be one the application sends only when asked for a page: so it is given them all, to be tried again.
+    static void offerPaging(final Route route, final Page page) {
+        if (page.getStatus() / 100 == 2 && page.isJson() && !route.getFields().keySet().containsAll(PAGING.keySet())) {
+            PAGING.forEach(route::addField);
+        }
     }
 }

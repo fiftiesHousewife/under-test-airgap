@@ -1,0 +1,49 @@
+package io.github.fiftieshousewife.airgap.localstart.explore;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+// The words of a name as an application writes it, split at a change of case (orderId), between letters and digits
+// (line2) and at anything else (confirm_email, /order-delete.jsp), so a word is matched whole: add is not found in
+// address, nor ban in bank. And what a route's words say it does: delete or create, which the settings' values (a
+// login's) are kept from, so the explorer never deletes or locks out the user it logs in as, nor makes it again; and
+// delete, which waits until every other route has been tried.
+final class Words {
+
+    private static final Pattern BOUNDARY = Pattern.compile(
+            "(?<=\\p{Ll})(?=\\p{Lu})|(?<=\\p{L})(?=\\p{N})|(?<=\\p{N})(?=\\p{L})|[^\\p{L}\\p{N}]+");
+    private static final Set<String> DESTROYING = new HashSet<>(Arrays.asList("delete", "del", "remove", "purge", "drop",
+            "destroy", "clear", "erase", "wipe"));
+    private static final Set<String> NOT_FOR_SETTINGS = new HashSet<>(Arrays.asList("delete", "del", "remove", "lock",
+            "disable", "ban", "kick", "purge", "drop", "destroy", "create", "add", "new", "insert", "register",
+            "signup"));
+
+    private Words() {
+    }
+
+    // Its words, in lower case
+    static List<String> of(final String name) {
+        return Arrays.stream(BOUNDARY.split(name)).filter(word -> !word.isEmpty())
+                .map(word -> word.toLowerCase(Locale.ROOT)).collect(Collectors.toList());
+    }
+
+    // Whether any of its words is one of these
+    static boolean saysAny(final String name, final Set<String> these) {
+        return of(name).stream().anyMatch(these::contains);
+    }
+
+    // Whether its path or button says it deletes, removes, locks, creates, adds or the like
+    static boolean notForSettings(final Route route) {
+        return saysAny(route.getUrl().getPath() + " " + route.getButton(), NOT_FOR_SETTINGS);
+    }
+
+    // Whether its path or button says it deletes, removes, clears or the like
+    static boolean destroys(final Route route) {
+        return saysAny(route.getUrl().getPath() + " " + route.getButton(), DESTROYING);
+    }
+}

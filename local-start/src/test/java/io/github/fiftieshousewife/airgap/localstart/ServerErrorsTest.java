@@ -12,27 +12,33 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // When the loop ends, it names each route the explorer's requests were answered with a server error for in the last
-// start, with why, since a page that fails is one whose SQL the start never sends; none from an earlier start when the
-// last replayed approved behaviours.
+// start, with why, from that start's summary; none from an earlier start when the last replayed approved behaviours,
+// ended before its summary, or there is no log.
 class ServerErrorsTest {
 
+    private static String said(final Path folder, final String... lines) throws IOException {
+        Files.createDirectories(folder);
+        Files.write(folder.resolve("explore.jsonl"), Arrays.asList(lines), StandardCharsets.UTF_8);
+        return ServerErrors.in(folder.resolve("calls.jsonl").toFile());
+    }
+
     @Test
-    void namesEachServerErrorOfTheLastStartsExploring(@TempDir final Path folder) throws IOException {
-        Files.write(folder.resolve("explore.jsonl"), Arrays.asList(
+    void namesEachServerErrorOfTheLastStartsSummary(@TempDir final Path folder) throws IOException {
+        assertThat(said(folder, "{\"summary\":{\"server_errors\":[\"GET /old.jsp: earlier\"]}}",
                 "{\"method\":\"GET\",\"path\":\"/a.jsp\",\"fields\":[],\"status\":500,\"ended_at\":\"/a.jsp\","
                         + "\"new_statements\":0}",
-                "{\"summary\":{\"server_errors\":[\"GET /old.jsp: earlier\"]}}",
-                "{\"summary\":{\"server_errors\":[\"GET /a.jsp: with every field at its best value\"]}}"),
-                StandardCharsets.UTF_8);
-        final String said = ServerErrors.in(folder.resolve("calls.jsonl").toFile());
-        final Path replayed = Files.createDirectories(folder.resolve("replayed"));
-        Files.write(replayed.resolve("explore.jsonl"), Arrays.asList(
-                "{\"summary\":{\"server_errors\":[\"GET /old.jsp: earlier\"]}}",
-                "{\"replay\":{\"replayed\":1,\"as_approved\":1,\"differed\":[]}}"), StandardCharsets.UTF_8);
+                "{\"summary\":{\"server_errors\":[\"GET /a.jsp: with every field at its best value\"]}}"))
+                .contains("server error (5xx)", "\n  GET /a.jsp: with every field").doesNotContain("old.jsp");
+    }
+
+    @Test
+    void namesNoneWhenTheLastStartReplayedOrEndedBeforeItsSummary(@TempDir final Path folder) throws IOException {
+        final String earlier = "{\"summary\":{\"server_errors\":[\"GET /old.jsp: earlier\"]}}";
         assertAll(
-                () -> assertThat(said).contains("server error (5xx)", "\n  GET /a.jsp: with every field")
-                        .doesNotContain("old.jsp"),
-                () -> assertThat(ServerErrors.in(folder.resolve("none/calls.jsonl").toFile())).isEmpty(),
-                () -> assertThat(ServerErrors.in(replayed.resolve("calls.jsonl").toFile())).isEmpty());
+                () -> assertThat(said(folder.resolve("replayed"), earlier,
+                        "{\"replay\":{\"replayed\":1,\"as_approved\":1,\"differed\":[]}}")).isEmpty(),
+                () -> assertThat(said(folder.resolve("unfinished"), earlier, "{\"method\":\"GET\",\"path\":\"/b.jsp\","
+                        + "\"fields\":[],\"status\":200,\"ended_at\":\"/b.jsp\",\"new_statements\":0}")).isEmpty(),
+                () -> assertThat(ServerErrors.in(folder.resolve("none/calls.jsonl").toFile())).isEmpty());
     }
 }

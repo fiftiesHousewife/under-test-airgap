@@ -6,10 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/**
- * Exercisers run one after another once a start is ready: the project's exercise, then the explorer, so pages showing
- * what the exercise made (a user, a room, an order) have something to show when the explorer reaches them.
- */
+/** Runs exercisers one after another, each to its end, in the order given. */
 public final class InTurn implements Exerciser {
 
     private final List<Exerciser> each;

@@ -14,7 +14,7 @@ import java.util.Properties;
 import org.junit.jupiter.api.Test;
 
 // A stand-in's metadata names its driver as the application's own driver names itself, with that driver's version,
-// since applications check it (Openfire reads it to tell one database from another).
+// since applications check it (some tell one database from another by it).
 class DriverNameTest {
 
     // What the stand-in's metadata says of its driver: name, version, major and minor version, and the database

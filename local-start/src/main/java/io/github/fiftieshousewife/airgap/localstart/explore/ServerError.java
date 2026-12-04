@@ -3,9 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import java.util.Map;
 
 // Why a request was answered with a server error (5xx), so the loop can say what to do about it: a statement the
-// stand-in refused or failed in the same request (its fault, named by the loop); a field changed from its best value
-// alone (the application's own, not handling a value it was sent, shown if the explorer made it up); or every field at
-// its best (a row it needs may be missing, or a field needs a value the explorer has no way to find).
+// stand-in refused or failed in the same request (its fault, named by the loop); a try varying one field, changing it
+// from its best value or sending an optional one (the application's own, not handling a value it was sent, shown if the
+// explorer made it up); or every field at its best (a row it needs may be missing, or a field needs a value the
+// explorer has no way to find).
 final class ServerError {
 
     private ServerError() {
@@ -21,11 +22,11 @@ final class ServerError {
         }
         return changed == null ? "with every field at its best value: a row it needs may be missing, or a field needs"
                 + " a value the explorer has no way to find; give one in the explore settings' values"
-                : "only with " + shown(changed) + " changed from its best value: the application doesn't handle it";
+                : "only in the tries varying " + shown(changed) + ": the application doesn't handle it";
     }
 
     private static String shown(final Map.Entry<String, String> changed) {
-        return Candidates.isEdge(changed.getValue()) ? changed.getKey() + "=\"" + changed.getValue() + "\""
+        return FieldNames.isEdge(changed.getValue()) ? changed.getKey() + "=\"" + changed.getValue() + "\""
                 : changed.getKey();
     }
 }

@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import java.util.AbstractMap;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -13,11 +12,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import lombok.AccessLevel;
-import lombok.Getter;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 // The values the explorer gives a field, best first: the settings', a token's (see Tokens), the page's own, one its
 // name suggests (a telephone's digits, an email address, a date), values the application gave under a name like it (an
@@ -27,8 +23,6 @@ import java.util.stream.Collectors;
 // form's button is sent pressed; a field confirming another (passwordConfirm) gets its value but in its own turn.
 final class Candidates {
 
-    private static final List<String> EDGES = Arrays.asList("airgap", "1", "", "2000-01-01", "0", "-1",
-            String.join("", Collections.nCopies(300, "x")));
     private static final Pattern ANSWERED = Pattern.compile(
             "\"(\\w+)\"\\s*:\\s*(?:\"([^\"\\\\]{1,64})\"|(-?\\d{1,18})\\b)");
     private static final int MOST_SEEN = 5;
@@ -36,8 +30,6 @@ final class Candidates {
     private final Map<String, String> known;
     private final Map<String, Set<String>> seen = new HashMap<>();
     private final Tokens tokens;
-    @Getter(AccessLevel.PACKAGE)
-    private Map.Entry<String, String> lastChanged;
 
     Candidates(final Map<String, String> known) {
         this(known, name -> Optional.empty());
@@ -65,7 +57,14 @@ final class Candidates {
         }
     }
 
-    // The field a try changes from its best value, or null for the try with every field at its best
+    // The field the route's next try changes from its best value, with the value these give it; null for the try with
+    // every field at its best. Asked before the try is counted
+    static Map.Entry<String, String> changedIn(final Route route, final Map<String, String> values) {
+        final String changed = changed(route);
+        return changed == null ? null : new AbstractMap.SimpleImmutableEntry<>(changed, values.get(changed));
+    }
+
+    // The field the route's next try changes from its best value; null for the try with every field at its best
     private static String changed(final Route route) {
         final List<String> names = new ArrayList<>(route.getFields().keySet());
         final int at = route.roundTries() % (names.size() + 1) - 1;
@@ -83,13 +82,8 @@ final class Candidates {
     }
 
     private boolean hasValue(final String name, final String given) {
-        return !given.isEmpty() || !Names.hinted(name).isEmpty() || Names.alike(name)
+        return !given.isEmpty() || !FieldNames.hinted(name).isEmpty() || FieldNames.alike(name)
                 .stream().anyMatch(alike -> !seen.getOrDefault(alike, Collections.emptySet()).isEmpty());
-    }
-
-    // A value the explorer makes up to try an edge, safe to show, as no setting nor page gave it
-    static boolean isEdge(final String value) {
-        return EDGES.contains(value);
     }
 
     Map<String, String> forTry(final Route route) {
@@ -103,8 +97,7 @@ final class Candidates {
                 values.put(name, pick(candidatesFor(route, name), turn(route, name, changed), round));
             }
         }
-        Names.copyConfirmed(values, changed);
-        lastChanged = changed == null ? null : new AbstractMap.SimpleImmutableEntry<>(changed, values.get(changed));
+        FieldNames.copyConfirmed(values, changed);
         values.putAll(route.getPressed());
         return values;
     }
@@ -118,16 +111,17 @@ final class Candidates {
         return route.isOptional(name) ? 0 : 1;
     }
 
-    // Its best, or in its own turn each candidate from the first given, a round at a time
-    private static String pick(final List<String> each, final int first, final int round) {
-        return each.get(first < 0 ? 0 : first + round % (each.size() - first));
+    // Its best, or in its own turn each candidate from the first given, a round at a time; its best if there is none
+    // from there
+    static String pick(final List<String> each, final int first, final int round) {
+        return first < 0 || first >= each.size() ? each.get(0) : each.get(first + round % (each.size() - first));
     }
 
     // A field's candidates; for a request that deletes, removes, locks, creates, adds or the like, none the settings
     // give, so the explorer never deletes or locks out the user it logs in as, nor tries to make it again
     private List<String> candidatesFor(final Route route, final String name) {
         final List<String> each = of(name, route.getFields().get(name));
-        if (Names.notForSettings(route)) {
+        if (Words.notForSettings(route)) {
             each.removeAll(known.values());
         }
         return each;
@@ -142,9 +136,9 @@ final class Candidates {
         if (!given.isEmpty()) {
             values.add(given);
         }
-        values.addAll(Names.hinted(field));
-        Names.alike(field).forEach(name -> values.addAll(seen.getOrDefault(name, new LinkedHashSet<>())));
-        values.addAll(EDGES);
+        values.addAll(FieldNames.hinted(field));
+        FieldNames.alike(field).forEach(name -> values.addAll(seen.getOrDefault(name, new LinkedHashSet<>())));
+        values.addAll(FieldNames.EDGES);
         return new ArrayList<>(values);
     }
 }

@@ -11,16 +11,17 @@ import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// A form's fields: its inputs, selects and text areas, by name, with the values the page gives them, its hidden ones
-// marked, and those its scripts name; and its named buttons, each with its value, but one that only leaves the form,
-// such as a cancel. A button element with no type is a submit button.
+// A form's fields: its inputs, selects and text areas, by name, with the values the page gives them (none where a
+// template fills one in), its hidden ones marked, and those its scripts name; but no button or file upload, which a
+// person doesn't type. And its named buttons, each with what a browser sends when it is pressed, but one whose words
+// say it only leaves the form, such as a cancel. A button element with no type is a submit button.
 final class FormFields {
 
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.DOTALL;
     private static final Pattern FIELD = Pattern.compile("<(?:input|select|textarea|(button))\\b([^>]*)>", FLAGS);
     private static final Set<String> LEAVES = new HashSet<>(Arrays.asList("cancel", "back", "reset", "close", "logout",
             "exit"));
-    private static final List<String> BUTTONS = Arrays.asList("submit", "button", "image", "reset", "file");
+    private static final List<String> SEND_NO_VALUE = Arrays.asList("submit", "button", "image", "reset", "file");
 
     private FormFields() {
     }
@@ -36,8 +37,9 @@ final class FormFields {
             final String type = typeOf(field.group(1) != null, PageReader.attribute(attributes, "type"));
             if (isPressed(name, type)) {
                 buttons.put(name, sent(name, type, PageReader.attribute(attributes, "value")));
-            } else if (!name.isEmpty() && !BUTTONS.contains(type)) {
-                added(route, "hidden".equals(type)).accept(name, PageReader.attribute(attributes, "value"));
+            } else if (!name.isEmpty() && !SEND_NO_VALUE.contains(type)) {
+                added(route, "hidden".equals(type)).accept(name,
+                        Templates.value(PageReader.attribute(attributes, "value")));
             }
         }
         PageReader.named(form).forEach(name -> route.addField(name, ""));
@@ -54,7 +56,7 @@ final class FormFields {
     }
 
     private static boolean isPressed(final String name, final String type) {
-        return !name.isEmpty() && ("submit".equals(type) || "image".equals(type)) && !Names.saysAny(name, LEAVES);
+        return !name.isEmpty() && ("submit".equals(type) || "image".equals(type)) && !Words.saysAny(name, LEAVES);
     }
 
     private static Map<String, String> sent(final String name, final String type, final String value) {

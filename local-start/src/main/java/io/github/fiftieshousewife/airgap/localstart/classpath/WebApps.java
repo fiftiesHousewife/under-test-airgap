@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The web apps kept in a project, as folders: each under the build's root that holds a {@code WEB-INF/web.xml}, such
- * as Maven's {@code src/main/webapp} or a server's own admin app in the home it is started from; but none in build
- * output, source control or downloaded packages.
+ * The web apps kept in a project, as folders: each under the build's root, to a depth of eight, that holds a {@code
+ * WEB-INF/web.xml}, such as Maven's {@code src/main/webapp} or a web app kept in another folder of the project; but
+ * none in build output, source control or downloaded packages below the root, nor in a folder that can't be read.
  */
 final class WebApps {
 
@@ -28,22 +28,37 @@ final class WebApps {
     }
 
     static List<File> under(final File root) throws IOException {
-        final List<File> found = new ArrayList<>();
-        if (!root.isDirectory()) {
-            return found;
+        final Finder finder = new Finder(root.toPath());
+        if (root.isDirectory()) {
+            Files.walkFileTree(root.toPath(), new HashSet<>(), DEPTH, finder);
         }
-        Files.walkFileTree(root.toPath(), new HashSet<>(), DEPTH, new SimpleFileVisitor<Path>() {
-            @Override
-            public FileVisitResult preVisitDirectory(final Path folder, final BasicFileAttributes attributes) {
-                if (Files.isRegularFile(folder.resolve("WEB-INF/web.xml"))) {
-                    found.add(folder.toFile());
-                    return FileVisitResult.SKIP_SUBTREE;
-                }
-                final Path name = folder.getFileName();
-                return name != null && PASSED_OVER.contains(name.toString()) ? FileVisitResult.SKIP_SUBTREE
-                        : FileVisitResult.CONTINUE;
+        return finder.found;
+    }
+
+    // Keeps each folder holding a web app's descriptor, and passes over what holds none of the project's own
+    private static final class Finder extends SimpleFileVisitor<Path> {
+
+        private final Path start;
+        private final List<File> found = new ArrayList<>();
+
+        Finder(final Path start) {
+            this.start = start;
+        }
+
+        @Override
+        public FileVisitResult preVisitDirectory(final Path folder, final BasicFileAttributes attributes) {
+            if (Files.isRegularFile(folder.resolve("WEB-INF/web.xml"))) {
+                found.add(folder.toFile());
+                return FileVisitResult.SKIP_SUBTREE;
             }
-        });
-        return found;
+            final Path name = folder.getFileName();
+            final boolean passedOver = !folder.equals(start) && name != null && PASSED_OVER.contains(name.toString());
+            return passedOver ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+        }
+
+        @Override
+        public FileVisitResult visitFileFailed(final Path file, final IOException unread) {
+            return FileVisitResult.CONTINUE;
+        }
     }
 }

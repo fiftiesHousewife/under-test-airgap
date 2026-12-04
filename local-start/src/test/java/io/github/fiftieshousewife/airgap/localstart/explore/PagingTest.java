@@ -15,7 +15,7 @@ class PagingTest {
     private static Route offered(final String body, final int status) throws MalformedURLException {
         final URL url = URI.create("http://localhost:8080/staff_pageQuery.action").toURL();
         final Route route = new Route("GET", url);
-        Paging.offer(route, new Page(url, status, body));
+        PageReader.offerPaging(route, new Page(url, status, body));
         return route;
     }
 
@@ -23,7 +23,7 @@ class PagingTest {
     void givesAListAnsweredTheFieldsOfItsPaging() throws MalformedURLException {
         final Route filtered = new Route("GET", URI.create("http://localhost:8080/staff_pageQuery.action").toURL());
         filtered.addOptional("name");
-        Paging.offer(filtered, new Page(filtered.getUrl(), 200, "[]"));
+        PageReader.offerPaging(filtered, new Page(filtered.getUrl(), 200, "[]"));
         final Route list = offered(" {\"total\":2,\"rows\":[]}", 200);
         assertAll(
                 () -> assertThat(list.getFields()).containsEntry("page", "1").containsEntry("rows", "10")

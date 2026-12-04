@@ -12,9 +12,16 @@ final class Templates {
     private static final Pattern LEADING = Pattern.compile("^\\$\\{[^}]*}\\s*");
     private static final Pattern THYMELEAF = Pattern.compile("^@\\{([^(]*)(?:\\(.*\\))?}$");
     private static final Pattern UNFILLED = Pattern.compile("\\$\\{|__|[*#]\\{|[{}]");
+    private static final Pattern IN_A_VALUE = Pattern.compile("[$#*@]\\{|\\{\\{|<");
     private static final Pattern QUERY_EXPRESSION = Pattern.compile("=[$*#]\\{[^}]*}");
 
     private Templates() {
+    }
+
+    // A field's value as a page's source gives it: empty if a template fills it in as the page is rendered (${csrf},
+    // <%= id %>, {{token}}), so the rendered page's value takes its place
+    static String value(final String given) {
+        return IN_A_VALUE.matcher(given).find() ? "" : given;
     }
 
     static String plain(final String address) {

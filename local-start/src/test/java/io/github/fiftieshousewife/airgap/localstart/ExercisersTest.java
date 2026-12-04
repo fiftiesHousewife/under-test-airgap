@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // With both an exercise and explore set, the loop runs the exercise, then the explorer, in the same start, each with
-// its own log, so the explorer's pages show what the exercise made.
+// its own log, so the explorer's pages show what the exercise made; with neither, it runs nothing.
 class ExercisersTest {
 
     @Test
@@ -36,8 +36,12 @@ class ExercisersTest {
         assertAll(
                 () -> assertThat(seen).isNotEmpty().containsOnly("made"),
                 () -> assertThat(folder.resolve("exercise.log")).content().contains("exercised"),
-                () -> assertThat(folder.resolve("explore.jsonl")).exists(),
-                () -> assertThat(exercisers(folder, "{}").inTurn()).isNull());
+                () -> assertThat(folder.resolve("explore.jsonl")).content().contains("\"path\":\"/\"", "\"summary\""));
+    }
+
+    @Test
+    void runsNothingWithNeitherSet(@TempDir final Path folder) throws IOException {
+        assertThat(exercisers(folder, "{}").inTurn()).isNull();
     }
 
     // An application that notes, for each request, whether the exercise had made its file by then

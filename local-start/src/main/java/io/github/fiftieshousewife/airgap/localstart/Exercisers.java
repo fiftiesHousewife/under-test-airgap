@@ -14,8 +14,8 @@ import java.util.List;
 import lombok.Builder;
 
 // What the loop runs once a start is ready: the project's own exercise, if it has one, then the explorer, with the
-// application's own pages, if the settings say how to explore. The exercise goes first, so what it makes (a user, a
-// room, an order) is there for the explorer's pages to show; each writes its own log.
+// application's own pages, if the settings say how to explore. The exercise goes first, so what it makes (a user, an
+// order) is there for the explorer's pages to show; each writes its own log.
 @Builder
 final class Exercisers {
 

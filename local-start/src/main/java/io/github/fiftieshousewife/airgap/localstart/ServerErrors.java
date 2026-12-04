@@ -11,10 +11,10 @@ import java.util.List;
 import java.util.Map;
 
 // The routes the explorer's requests were answered with a server error (5xx) for in the last start, from its log's last
-// summary, each with why (none if it replayed approved behaviours instead): the stand-in's fault, named among the
-// statements it refused or failed; the application's own, not handling a value the explorer changed; or a row it needs
-// missing, or a field needing a value the settings can give. A page that fails is one whose SQL the start never sends,
-// so the loop names each when it ends.
+// summary, each with why (none if it replayed approved behaviours, or ended before its summary): the stand-in's fault,
+// named among the statements it refused or failed; the application's own, not handling a value the explorer changed; or
+// a row it needs missing, or a field needing a value the settings can give. A page that fails is one whose SQL the
+// start never sends, so the loop names each when it ends.
 final class ServerErrors {
 
     private ServerErrors() {
@@ -32,22 +32,18 @@ final class ServerErrors {
         return said.toString();
     }
 
-    // The last start's errors; null if it wasn't explored
+    // The last start's errors; null if it wasn't explored, replayed approved behaviours, or ended before its summary
     private static List<?> lastErrors(final File log) throws IOException {
         List<?> errors = null;
+        boolean ended = true;
         for (final String line : log.isFile() ? Files.readAllLines(log.toPath(), StandardCharsets.UTF_8)
                 : Collections.<String>emptyList()) {
-            errors = errorsAfter((Map<?, ?>) JsonText.parse(line), errors);
+            final Map<?, ?> each = (Map<?, ?>) JsonText.parse(line);
+            final Object summary = each.get("summary");
+            ended = summary != null || each.containsKey("replay");
+            errors = summary != null ? (List<?>) ((Map<?, ?>) summary).get("server_errors") : errors;
+            errors = each.containsKey("replay") ? null : errors;
         }
-        return errors;
-    }
-
-    // A start's summary gives its errors; a start that replayed approved behaviours, none of its own
-    private static List<?> errorsAfter(final Map<?, ?> line, final List<?> before) {
-        final Object summary = line.get("summary");
-        if (summary != null) {
-            return (List<?>) ((Map<?, ?>) summary).get("server_errors");
-        }
-        return line.containsKey("replay") ? null : before;
+        return ended ? errors : null;
     }
 }

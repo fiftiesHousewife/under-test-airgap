@@ -9,21 +9,25 @@ import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 
-// A request the application answers: its method, its address without a query, and the fields it takes, each with the
-// value the page gave it, if any, and which of them are optional (named by a script, which may or may not send them);
-// and how often it has been tried, answered with a 2xx, and how many new statements it found. A form with named
-// buttons is a route for each, sent with the button pressed, as a browser sends it, since an old application's page
-// often acts only on the button it was sent (a create, a save) and otherwise shows the form again. A route answered
-// with a server error (5xx) keeps why, from the first time (see ServerError). The button's name is empty if none.
+// A request the application answers: its method, its address without a query, and its fields, each with the value a
+// page gave it. A field is hidden if a form hides it, and optional (sent only in its own turn) if a script names it or,
+// for a GET found by two links, only one gives it; a route known only from a descriptor or a page's file is no link.
+// A form with named buttons is a route for each, sent pressed, as an old page often acts only on the button it was
+// sent; the button's name is empty if none. It counts its tries, those answered with a 2xx, the new statements they
+// found, the times it was sent back to a start page, and tries since it last gained a field (see Candidates).
 @Getter(AccessLevel.PACKAGE)
 final class Route {
 
     private final String method;
     private final URL url;
     private final Map<String, String> fields = new LinkedHashMap<>();
+    @Getter(AccessLevel.NONE)
     private final Set<String> optional = new HashSet<>();
+    @Getter(AccessLevel.NONE)
     private final Set<String> hidden = new HashSet<>();
+    @Getter(AccessLevel.NONE)
     private final Set<String> partly = new HashSet<>();
+    @Getter(AccessLevel.NONE)
     private boolean linked = true;
     private final String button;
     private final Map<String, String> pressed;
@@ -32,6 +36,7 @@ final class Route {
     private int found;
     private int answered;
     private int bounces;
+    @Getter(AccessLevel.NONE)
     private int roundFrom;
 
     Route(final String method, final URL url) {
@@ -42,11 +47,10 @@ final class Route {
         this.method = method;
         this.url = url;
         this.button = button.keySet().iterator().next();
-        this.pressed = button.values().iterator().next();
+        this.pressed = Collections.unmodifiableMap(button.values().iterator().next());
     }
 
-    // A route known only to exist, from a web app's descriptor or a page's own file, not from a link: it says nothing of
-    // the fields the route takes
+    // A route known only to exist, from a web app's descriptor or a page's own file: no link, so no word on its fields
     static Route mapped(final URL url) {
         final Route route = new Route("GET", url);
         route.linked = false;
@@ -62,7 +66,6 @@ final class Route {
         pressing.partly.addAll(partly);
         return pressing;
     }
-
 
     String key() {
         return method + " " + url.getPath() + (button.isEmpty() ? "" : " [" + button + "]");
@@ -101,12 +104,13 @@ final class Route {
         }
     }
 
-    // Takes the fields of the same route found elsewhere; for a GET, a field only one of them gives is optional, so the
-    // address is also sent as linked without it
+    // Takes the fields of the same route found elsewhere; for a GET found by two links, a field only one of them gives
+    // is optional, so the address is also sent as linked without it
     void merge(final Route other) {
-        final Set<String> partial = new HashSet<>(fields.keySet());
-        partial.addAll(other.fields.keySet());
-        partial.removeIf(name -> !linked || !other.linked || fields.containsKey(name) && other.fields.containsKey(name));
+        if ("GET".equals(method) && linked && other.linked) {
+            fields.keySet().stream().filter(name -> !other.fields.containsKey(name)).forEach(partly::add);
+            other.fields.keySet().stream().filter(name -> !fields.containsKey(name)).forEach(partly::add);
+        }
         linked |= other.linked;
         other.fields.forEach((name, given) -> {
             if (other.optional.contains(name)) {
@@ -116,7 +120,6 @@ final class Route {
             }
         });
         hidden.addAll(other.hidden);
-        partly.addAll("GET".equals(method) ? partial : Collections.emptySet());
     }
 
     void tried(final int newStatements, final int status) {
@@ -144,5 +147,4 @@ final class Route {
     void bounced() {
         bounces++;
     }
-
 }
