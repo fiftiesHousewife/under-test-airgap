@@ -1,0 +1,7 @@
+# TO_NUMBER, from the pack, of text written as a plain number; H2's Oracle mode has no TO_NUMBER.
+-- run
+SELECT TO_NUMBER(' 12.50 ') + 1 FROM DUAL
+-- becomes
+SELECT TO_NUMBER(' 12.50 ') + 1 FROM DUAL
+-- gives
+13.50

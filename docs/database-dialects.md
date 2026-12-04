@@ -82,7 +82,31 @@ checked against the schema in a new H2 made the same way, with the verdict in `h
 No pack, rewrites or skips yet: the first MySQL trial was an application with no schema in source control, whose
 statements were recorded and checked, not run as migrations.
 
-## What no dialect does yet
+## Oracle (`oracle`)
+
+The first of the dialects [the conformance plan](conformance-layer-plan.md) adds; what it can claim is measured against
+a real Oracle there.
+
+| Setting | Why |
+|---|---|
+| `MODE=Oracle` | Oracle's syntax and behaviour where H2 has them: `DUAL`, `ROWNUM`, a sequence's `NEXTVAL`, `NVL`, `DECODE`, `MINUS`, `''` as NULL, `DATE` with its time |
+| `DEFAULT_NULL_ORDERING=HIGH` | Nulls sort last ascending, as in Oracle |
+| product `Oracle`, version 19.0 | Tools write Oracle's SQL, and those that write it by version (Hibernate, `OFFSET ... FETCH` from 12 on) write 19c's |
+
+Unquoted names are upper-cased, as Oracle folds them, which is H2's own default. Oracle names a constraint it is given
+no name for `SYS_C<number>`, which no migration can know, so constraints aren't renamed.
+
+**The pack:** `TO_NUMBER` of text written as a plain number, and `MONTHS_BETWEEN` as Oracle counts it (whole months on
+the same day or both last days, otherwise the rest as a fraction of 31 days), each a method of a class naming only
+`java.base` types, since H2 makes functions of the bootstrap class path's classes only so.
+
+**Rewrites:** `SEGMENT CREATION IMMEDIATE` or `DEFERRED` is left out: it only says when Oracle allocates a table's
+storage.
+
+**Measured on H2's Oracle mode, before any rule** (the probes): `LIMIT`, `(+)` joins and `CONNECT BY` are refused,
+and `LONG` is read as `BIGINT`, not as text. Each still needs a rule, or a parser.
+
+
 
 * **Stored procedures and functions** written in the database's own language (PL/pgSQL, MySQL's procedures) aren't
   run, and a call to one fails. Stubbing them, with the rows each call returns given by a person, is planned in

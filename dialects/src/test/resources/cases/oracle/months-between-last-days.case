@@ -1,0 +1,10 @@
+# MONTHS_BETWEEN, from the pack: whole months when both days are the last of their months, as Oracle counts them, so
+# 31 March against 29 February is one month, not one and two thirty-firsts.
+-- run
+SELECT MONTHS_BETWEEN(TIMESTAMP '2024-03-31 00:00:00', TIMESTAMP '2024-02-29 00:00:00') FROM DUAL
+-- becomes
+SELECT MONTHS_BETWEEN(TIMESTAMP '2024-03-31 00:00:00', TIMESTAMP '2024-02-29 00:00:00') FROM DUAL
+-- then
+SELECT MONTHS_BETWEEN(TIMESTAMP '2024-03-31 00:00:00', TIMESTAMP '2024-02-29 00:00:00') FROM DUAL
+-- gives
+1.0

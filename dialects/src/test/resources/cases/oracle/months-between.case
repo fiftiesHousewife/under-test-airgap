@@ -1,0 +1,11 @@
+# MONTHS_BETWEEN, from the pack: on different days of the month, the rest as a fraction of 31 days, as Oracle counts
+# it (its documentation's example: 1.03225806 for 2 February 1995 against 1 January 1995). H2's Oracle mode has no
+# MONTHS_BETWEEN.
+-- run
+SELECT ROUND(MONTHS_BETWEEN(TIMESTAMP '1995-02-02 00:00:00', TIMESTAMP '1995-01-01 00:00:00'), 8) FROM DUAL
+-- becomes
+SELECT ROUND(MONTHS_BETWEEN(TIMESTAMP '1995-02-02 00:00:00', TIMESTAMP '1995-01-01 00:00:00'), 8) FROM DUAL
+-- then
+SELECT ROUND(MONTHS_BETWEEN(TIMESTAMP '1995-02-02 00:00:00', TIMESTAMP '1995-01-01 00:00:00'), 8) FROM DUAL
+-- gives
+1.03225806
