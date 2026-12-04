@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-choosing-rules.schema.json",
+  "title": "The rules the local-start loop chooses a stand-in by",
+  "description": "testing/airgap-choosing-rules.json, a project's own rules, read before the ones the loop ships (local-start's choosing-rules.json). With automatic set to propose or apply, a refused call to a system no setting names is given the stand-in of the first rule that matches it; with none, the loop stops for a person.",
+  "type": "object",
+  "required": [
+    "rules"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array",
+      "description": "In order: the first that matches wins.",
+      "items": {
+        "type": "object",
+        "required": [
+          "choose"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "when": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What a call must be to match; a part left out matches any call.",
+            "properties": {
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The report's kinds, such as tcp or host-lookup."
+              },
+              "ports": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "description": "The port the call went to."
+              },
+              "host": {
+                "type": "string",
+                "description": "The host, * standing for any characters, such as *.example.com."
+              },
+              "stack": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "A frame of the call's stack must begin with one of these, such as org.postgresql. for Postgres's driver."
+              },
+              "setting": {
+                "type": "boolean",
+                "description": "true: the report must name the setting that held the address, so a stand-in can be given by rewriting it."
+              },
+              "ready_without": {
+                "type": "boolean",
+                "description": "true: the start must have been ready with the call refused."
+              }
+            }
+          },
+          "choose": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "approach"
+            ],
+            "description": "The system to add, as a systems entry of the settings.",
+            "properties": {
+              "approach": {
+                "type": "string",
+                "description": "As a system's approach: h2-in-dialect, recorded-responses, keep-refused or another."
+              },
+              "jdbc": {
+                "type": "string",
+                "description": "A database's JDBC URL up to its host, such as jdbc:postgresql://, which gives the system's dialect."
+              },
+              "scheme": {
+                "type": "string",
+                "description": "For a service, the scheme of its address, such as http."
+              },
+              "port": {
+                "type": "integer",
+                "description": "The port, where the call gives none, as for a host lookup."
+              },
+              "schema": {
+                "const": "infer",
+                "description": "Infer the database's schema from the SQL the application sends."
+              },
+              "kind": {
+                "type": "string",
+                "description": "As a system's kind."
+              }
+            }
+          },
+          "why": {
+            "type": "string",
+            "description": "Why the rule chooses so: written into the system's chosen_by, after loop: ."
+          }
+        }
+      }
+    }
+  }
+}

@@ -3,29 +3,23 @@ package io.github.fiftieshousewife.airgap.localstart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import java.io.File;
+import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 class AttemptsTest {
 
     private static final Outcome FINISHED = new Outcome(true, "finished", Collections.emptyList(),
             Collections.emptyMap(), Collections.emptyList());
 
-    private static Outcome stoppedAtUnknownSystem(final Path folder) throws IOException {
-        final File report = folder.resolve("calls.jsonl").toFile();
-        Files.write(report.toPath(), Collections.singletonList(
-                "{\"kind\": \"tcp\", \"target\": \"orders.example.invalid:1521\", \"outcome\": \"refused\"}"),
-                StandardCharsets.UTF_8);
-        return new Outcome(false, "stopped", Collections.emptyList(), Collections.emptyMap(), RefusedCall.in(report));
+    private static Outcome stoppedAtUnknownSystem() {
+        return new Outcome(false, "stopped", Collections.emptyList(), Collections.emptyMap(),
+                Collections.singletonList(new CallToUnknownSystem("tcp", "orders.example.invalid:1521",
+                        Collections.emptyList(), null, false)));
     }
 
     private static final class Scripted implements Attempts.Attempt {
@@ -47,16 +41,16 @@ class AttemptsTest {
         }
 
         @Override
-        public Attempts.Attempt withChosenFor(final List<RefusedCall> calls) {
+        public Attempts.Attempt withChosenFor(final List<CallToUnknownSystem> calls) {
             made.add("chose for " + calls.get(0).getTarget());
             return choosesSomething ? this : null;
         }
     }
 
     @Test
-    void attemptsAgainWithWhatWasChosenUntilTheLoopFinishes(@TempDir final Path folder) throws IOException, InterruptedException {
+    void attemptsAgainWithWhatWasChosenUntilTheLoopFinishes() throws IOException, InterruptedException {
         final List<String> made = new ArrayList<>();
-        final List<Outcome> outcomes = new ArrayList<>(Arrays.asList(stoppedAtUnknownSystem(folder), FINISHED));
+        final List<Outcome> outcomes = new ArrayList<>(Arrays.asList(stoppedAtUnknownSystem(), FINISHED));
         final Outcome ended = Attempts.untilNothingMoreChosen(new Scripted(outcomes, made, true));
         assertAll(
                 () -> assertThat(ended.isFinished()).isTrue(),
@@ -65,10 +59,11 @@ class AttemptsTest {
     }
 
     @Test
-    void stopsWhenNothingIsChosenAndAfterFiveAttemptsAgain(@TempDir final Path folder) throws IOException, InterruptedException {
-        final Outcome stopped = stoppedAtUnknownSystem(folder);
+    void stopsWhenNothingIsChosenAndAfterFiveAttemptsAgain() throws IOException, InterruptedException {
+        final Outcome stopped = stoppedAtUnknownSystem();
         final List<String> nothingChosen = new ArrayList<>();
-        Attempts.untilNothingMoreChosen(new Scripted(new ArrayList<>(Collections.singletonList(stopped)), nothingChosen, false));
+        Attempts.untilNothingMoreChosen(new Scripted(new ArrayList<>(Collections.singletonList(stopped)),
+                nothingChosen, false));
         final List<String> alwaysChosen = new ArrayList<>();
         final List<Outcome> sixStops = new ArrayList<>(Collections.nCopies(6, stopped));
         final Outcome ended = Attempts.untilNothingMoreChosen(new Scripted(sixStops, alwaysChosen, true));

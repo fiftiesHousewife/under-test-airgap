@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -13,7 +14,7 @@ final class Attempts {
         Outcome attempt() throws IOException, InterruptedException;
 
         // Null when nothing was chosen
-        Attempt withChosenFor(List<RefusedCall> calls) throws IOException;
+        Attempt withChosenFor(List<CallToUnknownSystem> calls) throws IOException;
     }
 
     private Attempts() {

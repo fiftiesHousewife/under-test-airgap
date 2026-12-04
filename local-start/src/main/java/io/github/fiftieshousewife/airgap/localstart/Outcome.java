@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +16,7 @@ public class Outcome {
     String message;
     List<String> starts;
     Map<String, StandIn> standIns;
-    List<RefusedCall> unknownSystemCalls;
+    List<CallToUnknownSystem> unknownSystemCalls;
 
     /** @return what the build tool shows: each start's line, then each stand-in written, with why */
     public List<String> lines() {

@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.choosing.Choosing;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.console.CarriedOnNumbers;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
@@ -41,7 +42,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.Builder;
 
 /**
@@ -73,16 +73,16 @@ public final class LoopRun implements Attempts.Attempt {
      *     wouldn't read the stand-ins the loop gives it as settings
      */
     public Outcome run() throws IOException, InterruptedException {
-        final Outcome ended = Attempts.untilNothingMoreChosen(this);
+        final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
+                .build());
         progress.ended(ended.isFinished() ? "finished" : "stopped", ended.endingRows());
         return ended;
     }
 
     @Override
-    public LoopRun withChosenFor(final List<RefusedCall> calls) throws IOException {
+    public LoopRun withChosenFor(final List<CallToUnknownSystem> calls) throws IOException {
         final List<ExternalSystem> chosen = Choosing.builder().settings(settings).root(root).folder(folder)
-                .progress(progress).build().choose(calls.stream().map(call -> new CallToUnknownSystem(call.getKind(),
-                        call.getTarget(), call.getStack())).collect(Collectors.toList()));
+                .progress(progress).build().choose(calls);
         return chosen.isEmpty() ? null : toBuilder().settings(settings.withChosen(chosen)).build();
     }
 

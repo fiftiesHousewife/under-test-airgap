@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
 import io.github.fiftieshousewife.airgap.localstart.starting.Round;
@@ -18,9 +19,8 @@ import java.util.TreeMap;
 import lombok.Builder;
 
 /**
- * Makes an application start on its own: start it under the agent, stand in for each new system it reached, and start
- * again, until it is ready with nothing new refused and its rounds build nothing new (see {@link Round}), or a call
- * needs a person, or a stand-in didn't take, or it reached a port the loop didn't open (see {@link LocalPorts}).
+ * Starts the application under the agent, stands in for each new system it reached, and starts again, until it is
+ * ready with nothing new refused and its rounds build nothing new (see {@link Round}), or it stops for a person.
  */
 @Builder
 public final class LocalStart {
@@ -40,7 +40,7 @@ public final class LocalStart {
     private final Set<String> handled = new HashSet<>();
     private final List<String> starts = new ArrayList<>();
     private final KeptRefused kept = new KeptRefused();
-    private final List<RefusedCall> unknownSystemCalls = new ArrayList<>();
+    private final List<CallToUnknownSystem> unknownSystemCalls = new ArrayList<>();
 
     /**
      * @return how the loop ended
@@ -73,7 +73,7 @@ public final class LocalStart {
         if (stop != null) {
             return outcome(false, stop);
         }
-        return fresh.isEmpty() ? ended(result) : standInFor(fresh);
+        return fresh.isEmpty() ? ended(result) : standInFor(fresh, result.isReady());
     }
 
     // A port on this machine the loop didn't open, or a call refused again; else null
@@ -117,17 +117,17 @@ public final class LocalStart {
         }
     }
 
-    private Outcome standInFor(final List<RefusedCall> fresh) {
+    private Outcome standInFor(final List<RefusedCall> fresh, final boolean ready) {
         final List<String> stops = new ArrayList<>();
-        fresh.forEach(call -> decideFor(call, stops));
+        fresh.forEach(call -> decideFor(call, stops, ready));
         return stops.isEmpty() ? null : outcome(false, "stopped, for a person:" + lines(stops));
     }
 
-    private void decideFor(final RefusedCall call, final List<String> stops) {
+    private void decideFor(final RefusedCall call, final List<String> stops, final boolean ready) {
         final Decision decision = standIns.decide(call);
         progress.row("[x] " + call.getTarget() + " -> " + rowFor(decision));
         if (decision.isUnknownSystem()) {
-            unknownSystemCalls.add(call);
+            unknownSystemCalls.add(call.toUnknownSystemCall(ready));
         }
         if (decision.isStop()) {
             stops.add(call + ": " + decision.getStopReason());

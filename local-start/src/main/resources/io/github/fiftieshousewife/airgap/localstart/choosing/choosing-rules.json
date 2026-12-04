@@ -1,0 +1,183 @@
+{
+  "$schema": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-choosing-rules.schema.json",
+  "rules": [
+    {
+      "when": {
+        "kinds": [
+          "tcp",
+          "host-lookup"
+        ],
+        "stack": [
+          "org.postgresql."
+        ]
+      },
+      "choose": {
+        "approach": "h2-in-dialect",
+        "jdbc": "jdbc:postgresql://",
+        "port": 5432,
+        "schema": "infer"
+      },
+      "why": "postgresql by its driver"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp",
+          "host-lookup"
+        ],
+        "stack": [
+          "com.mysql.",
+          "org.mariadb.jdbc."
+        ]
+      },
+      "choose": {
+        "approach": "h2-in-dialect",
+        "jdbc": "jdbc:mysql://",
+        "port": 3306,
+        "schema": "infer"
+      },
+      "why": "mysql by its driver"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp",
+          "host-lookup"
+        ],
+        "stack": [
+          "oracle.jdbc.",
+          "oracle.net."
+        ]
+      },
+      "choose": {
+        "approach": "h2-in-dialect",
+        "jdbc": "jdbc:oracle:thin:@//",
+        "port": 1521,
+        "schema": "infer"
+      },
+      "why": "oracle by its driver"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp",
+          "host-lookup"
+        ],
+        "stack": [
+          "com.microsoft.sqlserver.",
+          "net.sourceforge.jtds."
+        ]
+      },
+      "choose": {
+        "approach": "h2-in-dialect",
+        "jdbc": "jdbc:sqlserver://",
+        "port": 1433,
+        "schema": "infer"
+      },
+      "why": "sqlserver by its driver"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp"
+        ],
+        "ports": [
+          5432
+        ]
+      },
+      "choose": {
+        "approach": "h2-in-dialect",
+        "jdbc": "jdbc:postgresql://",
+        "port": 5432,
+        "schema": "infer"
+      },
+      "why": "postgresql by its port"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp"
+        ],
+        "ports": [
+          3306
+        ]
+      },
+      "choose": {
+        "approach": "h2-in-dialect",
+        "jdbc": "jdbc:mysql://",
+        "port": 3306,
+        "schema": "infer"
+      },
+      "why": "mysql by its port"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp"
+        ],
+        "ports": [
+          1521
+        ]
+      },
+      "choose": {
+        "approach": "h2-in-dialect",
+        "jdbc": "jdbc:oracle:thin:@//",
+        "port": 1521,
+        "schema": "infer"
+      },
+      "why": "oracle by its port"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp"
+        ],
+        "ports": [
+          1433
+        ]
+      },
+      "choose": {
+        "approach": "h2-in-dialect",
+        "jdbc": "jdbc:sqlserver://",
+        "port": 1433,
+        "schema": "infer"
+      },
+      "why": "sqlserver by its port"
+    },
+    {
+      "when": {
+        "kinds": [
+          "tcp",
+          "host-lookup"
+        ],
+        "setting": true,
+        "stack": [
+          "sun.net.www.protocol.http.",
+          "jdk.internal.net.http.",
+          "java.net.http.",
+          "org.apache.http.",
+          "org.apache.hc.",
+          "okhttp3.",
+          "org.springframework.web.client.",
+          "org.springframework.web.reactive.",
+          "reactor.netty.http."
+        ]
+      },
+      "choose": {
+        "approach": "recorded-responses",
+        "scheme": "http",
+        "port": 80
+      },
+      "why": "an HTTP client's call, its address in a setting"
+    },
+    {
+      "when": {
+        "ready_without": true
+      },
+      "choose": {
+        "approach": "keep-refused"
+      },
+      "why": "the application was ready without it"
+    }
+  ]
+}

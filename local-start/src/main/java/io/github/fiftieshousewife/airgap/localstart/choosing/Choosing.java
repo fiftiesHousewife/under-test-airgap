@@ -33,7 +33,7 @@ public final class Choosing {
         if (!applying && !"propose".equals(settings.getAutomatic())) {
             return Collections.emptyList();
         }
-        final List<ExternalSystem> chosen = chosenFor(calls);
+        final List<ExternalSystem> chosen = chosenFor(ChoosingRules.read(root), calls);
         chosen.forEach(system -> progress.row("[?] " + system.getAddresses().get(0) + " -> chose "
                 + system.getApproach() + " (" + system.getChosenBy() + ")"));
         if (chosen.isEmpty()) {
@@ -43,13 +43,15 @@ public final class Choosing {
             ChosenFile.addMissing(new File(root, LocalStartSettings.CHOSEN), chosen);
             return chosen;
         }
-        ChosenFile.addMissing(new File(folder, ChosenFile.PROPOSED), chosen);
+        final File proposal = new File(folder, ChosenFile.PROPOSED);
+        ChosenFile.addMissing(proposal, chosen);
+        progress.row("[?] proposed in " + proposal + "; set \"automatic\": \"apply\" to start with them");
         return Collections.emptyList();
     }
 
-    static List<ExternalSystem> chosenFor(final List<CallToUnknownSystem> calls) {
+    static List<ExternalSystem> chosenFor(final ChoosingRules rules, final List<CallToUnknownSystem> calls) {
         final Map<String, ExternalSystem> chosen = new LinkedHashMap<>();
-        calls.stream().map(DatabaseByProtocol::h2InDialectFor).filter(Objects::nonNull)
+        calls.stream().map(rules::chosenFor).filter(Objects::nonNull)
                 .forEach(system -> chosen.putIfAbsent(system.getId(), system));
         return new ArrayList<>(chosen.values());
     }

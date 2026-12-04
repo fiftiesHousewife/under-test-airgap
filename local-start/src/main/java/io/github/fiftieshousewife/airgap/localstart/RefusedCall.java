@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
@@ -77,6 +78,14 @@ public final class RefusedCall {
             final RefusedCall call = new RefusedCall(line);
             calls.putIfAbsent(call.key(), call);
         }
+    }
+
+    /**
+     * @param readyWithout whether the start was ready with it refused
+     * @return the call, for the loop to choose a stand-in for when no system in the settings has its address
+     */
+    public CallToUnknownSystem toUnknownSystemCall(final boolean readyWithout) {
+        return new CallToUnknownSystem(kind, target, stack, setting, readyWithout);
     }
 
     /** @return the kind and target, which say whether two calls are the same */
