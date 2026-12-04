@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<h1>Departments</h1>
+<ul>
+  <li th:each="d : ${departments}"><a th:href="@{/departments/{id}/employees(id=${d.id})}" th:text="${d.name}">IT</a></li>
+</ul>
+<p><a href="/reports/salaries">Salaries by department</a></p>
+<form action="/employees/search" method="get">
+  <input name="name" value="K"/><button>Search</button>
+</form>
+<h2>Hire</h2>
+<form action="/employees" method="post">
+  <input name="lastName" value="Lorentz"/>
+  <input name="email" value="DLORENTZ"/>
+  <input name="departmentId" value="60"/>
+  <input name="jobId" value="IT_PROG"/>
+  <input name="salary" value="4200"/>
+  <button>Hire</button>
+</form>
+</body>
+</html>

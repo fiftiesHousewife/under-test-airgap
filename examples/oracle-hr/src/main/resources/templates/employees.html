@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<h1 th:text="${department.name}">IT</h1>
+<table>
+  <tr th:each="e : ${employees}"><td th:text="${e.lastName}">King</td><td th:text="${e.job.title}">President</td></tr>
+</table>
+<a th:if="${employees.hasNext()}" th:href="@{/departments/{id}/employees(id=${department.id},page=${employees.number + 1})}">Next</a>
+<a href="/">Departments</a>
+</body>
+</html>

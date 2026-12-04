@@ -57,4 +57,13 @@ class ExamplesTest {
         final String replayed = LoopRuns.replayed(build);
         assertThat(replayed).isEqualTo(ExampleRuns.approvedIn("petclinic", "on-postgres-replay.json", replayed));
     }
+
+    @Test
+    void anOracleApplicationStartsOnH2InOracleModeAndAnswersItsApprovedBehaviours() throws IOException {
+        final Path build = ExampleRuns.copy("oracle-hr", folder);
+        LoopRuns.loop(build);
+        final String replayed = LoopRuns.replayed(build);
+        LoopRuns.approveBehaviours(build, "oracle-hr");
+        assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]");
+    }
 }

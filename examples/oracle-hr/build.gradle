@@ -1,0 +1,31 @@
+// A small Oracle application, modelled on Oracle's HR sample schema: departments, jobs and employees, an employee's id
+// from an Oracle sequence, paging Hibernate writes for Oracle, a search and a report in Oracle's own SQL. The
+// local-start loop starts it with H2 in Oracle mode standing in for its database, which its URL names only by an
+// address that can't resolve, and replays the behaviours a person approved.
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'io.github.fiftieshousewife.airgap'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    maven { url = providers.gradleProperty('airgapRepository').get() }
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    runtimeOnly 'com.oracle.database.jdbc:ojdbc11'
+}
+
+airgap {
+    packages.add('example.hr.')
+}

@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<table><tr th:each="r : ${rows}"><td th:each="c : ${r}" th:text="${c}">x</td></tr></table>
+<a href="/">Departments</a>
+</body>
+</html>
