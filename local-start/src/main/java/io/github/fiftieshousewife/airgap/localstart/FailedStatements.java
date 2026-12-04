@@ -9,37 +9,52 @@ import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// The statements a stand-in database failed to run in the last start, from the agent's record of its SQL: each
-// prepared, then failed when run, with H2's error, such as a value it couldn't take. An application may catch the
-// error and carry on, so a start that is ready and refused nothing may still be answering wrongly; the loop names
-// each, with the code that sent it, when it ends.
+// The statements a stand-in database refused in the last start, from the agent's record of its SQL: each refused as it
+// was sent (rejected, such as SQL H2 can't read), or prepared and then failed when run (failed, such as a value it
+// couldn't take), with H2's error. An application may catch the error and carry on, so a start that is ready and
+// refused no call may still be answering wrongly; the loop names each, with the code that sent it, when it ends. Some
+// are the application's own checks, such as for a table an older version had, refused as they would be on the
+// database.
 final class FailedStatements {
 
     private FailedStatements() {
     }
 
-    // Each statement that failed when run, on a line of its own after a line saying so; empty if none did
+    // Each statement refused when sent, then each that failed when run, each on a line of its own after a line saying
+    // so; empty if none was
     static String in(final File report) throws IOException {
         final File record = SchemaRound.recordOf(report);
         if (!record.isFile()) {
             return "";
         }
         final Map<String, Map<?, ?>> statements = new LinkedHashMap<>();
-        final StringBuilder text = new StringBuilder();
+        final Map<String, StringBuilder> said = new LinkedHashMap<>();
+        said.put("rejected", new StringBuilder());
+        said.put("failed", new StringBuilder());
         for (final String line : Files.readAllLines(record.toPath(), StandardCharsets.UTF_8)) {
-            text.append(read((Map<?, ?>) JsonText.parse(line), statements));
+            read((Map<?, ?>) JsonText.parse(line), statements, said);
         }
-        return text.length() == 0 ? "" : "\n  But these statements failed when run on the stand-in, with H2's error;"
-                + " the application may have carried on without them:" + text;
+        return heading("\n  These statements the stand-in refused when they were sent, with H2's error; the"
+                + " application may have carried on without them:", said.get("rejected"))
+                + heading("\n  These statements failed when run on the stand-in, with H2's error; the application"
+                + " may have carried on without them:", said.get("failed"));
     }
 
-    // A statement line kept, to name the statements that fail later; a failure said; nothing for any other line
-    private static String read(final Map<?, ?> line, final Map<String, Map<?, ?>> statements) {
+    private static String heading(final String heading, final StringBuilder lines) {
+        return lines.length() == 0 ? "" : heading + lines;
+    }
+
+    // A statement line kept, to name the statements refused later; a refusal or failure said under its kind
+    private static void read(final Map<?, ?> line, final Map<String, Map<?, ?>> statements,
+            final Map<String, StringBuilder> said) {
         final String id = String.valueOf(line.get("id"));
         if ("statement".equals(line.get("line"))) {
             statements.put(id, line);
         }
-        return "failed".equals(line.get("line")) ? saying(line, statements.get(id)) : "";
+        final StringBuilder kind = said.get(String.valueOf(line.get("line")));
+        if (kind != null) {
+            kind.append(saying(line, statements.get(id)));
+        }
     }
 
     private static String saying(final Map<?, ?> failed, final Map<?, ?> statement) {
