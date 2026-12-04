@@ -6,3 +6,6 @@
 # DEFERRABLE and INITIALLY DEFERRED or IMMEDIATE say when Oracle checks a constraint: at commit, or at each statement.
 # H2 can't defer a check, so it checks each statement. Found in Openfire's openfire_oracle.sql.
 (?i)(\S)(?:\s+(?:INITIALLY\s+(?:DEFERRED|IMMEDIATE)|(?:NOT\s+)?DEFERRABLE)\b)+ => $1
+# INTEGER, INT and SMALLINT are NUMBER(38) on Oracle, which holds a time in milliseconds; H2 makes them 32 bits, so
+# a larger value is refused. Found in Openfire's openfire_oracle.sql, whose audit log keeps its times so.
+(?i)\b(?:INTEGER|INT|SMALLINT)\b(?!\s*\() => NUMBER(38)

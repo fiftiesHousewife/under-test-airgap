@@ -114,7 +114,8 @@ the same day or both last days, otherwise the rest as a fraction of 31 days), ea
 **Rewrites:** `SEGMENT CREATION IMMEDIATE` or `DEFERRED` is left out: it only says when Oracle allocates a table's
 storage. A constraint's `DEFERRABLE`, `NOT DEFERRABLE` and `INITIALLY DEFERRED` or `IMMEDIATE` are left out too: H2
 can't defer a check to commit, so it checks each statement, and an application that inserts a row before the row it
-refers to, in one transaction, is refused where Oracle would accept it.
+refers to, in one transaction, is refused where Oracle would accept it. `INTEGER`, `INT` and `SMALLINT` become
+`NUMBER(38)`, as Oracle reads them: H2 makes them 32 bits, which refuses a time in milliseconds that Oracle keeps.
 
 **Measured on H2's Oracle mode, before any rule** (the probes): `LIMIT`, `(+)` joins and `CONNECT BY` are refused,
 and `LONG` is read as `BIGINT`, not as text. Each still needs a rule, or a parser.

@@ -1,0 +1,11 @@
+# Oracle's INTEGER is NUMBER(38), so it holds a time in milliseconds; H2 makes INTEGER 32 bits. The rule writes it as
+# Oracle reads it. Found in Openfire's openfire_oracle.sql, whose security audit log keeps its times in an INTEGER.
+-- given
+CREATE TABLE ofSecurityAuditLog (msgID INTEGER NOT NULL, entryStamp INTEGER NOT NULL, summary VARCHAR2(255))
+/
+-- run
+INSERT INTO ofSecurityAuditLog (msgID, entryStamp, summary) VALUES (1, 1796375935052, 'login')
+-- then
+SELECT entryStamp FROM ofSecurityAuditLog
+-- gives
+1796375935052
