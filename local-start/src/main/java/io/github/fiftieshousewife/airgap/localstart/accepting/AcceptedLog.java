@@ -36,7 +36,9 @@ final class AcceptedLog {
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 
-    private static String relative(final File kept) {
-        return "testing/" + kept.getParentFile().getName() + "/" + kept.getName();
+    // The kept file's path from the build's root, the folder this log's testing/ is in
+    private String relative(final File kept) {
+        final File root = file.getAbsoluteFile().getParentFile().getParentFile();
+        return root.toPath().relativize(kept.getAbsoluteFile().toPath()).toString().replace(File.separatorChar, '/');
     }
 }

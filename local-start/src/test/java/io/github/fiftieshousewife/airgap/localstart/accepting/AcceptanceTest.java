@@ -27,13 +27,14 @@ class AcceptanceTest {
         return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     }
 
-    private static List<String> accepted(final Path root) throws IOException {
+    private static List<String> accepted(final Path root) throws IOException, InterruptedException {
         return Acceptance.builder().root(root.toFile()).folder(root.resolve("loop").toFile()).clock(CLOCK).build()
                 .accept();
     }
 
     @Test
-    void acceptsWhatIsCleanAndNamesWhyNotForTheRest(@TempDir final Path root) throws IOException {
+    void acceptsWhatIsCleanAndNamesWhyNotForTheRest(@TempDir final Path root) throws IOException,
+            InterruptedException {
         final Path loop = root.resolve("loop");
         write(loop.resolve("schemas/orders.sql"), "CREATE TABLE orders (id bigint);\n");
         write(loop.resolve("schemas/orders.changelog.sql"), "-- liquibase formatted sql\n");
@@ -63,7 +64,7 @@ class AcceptanceTest {
     }
 
     @Test
-    void neverWritesOverAFileTheProjectKeeps(@TempDir final Path root) throws IOException {
+    void neverWritesOverAFileTheProjectKeeps(@TempDir final Path root) throws IOException, InterruptedException {
         write(root.resolve("loop/schemas/orders.sql"), "CREATE TABLE orders (id bigint);\n");
         write(root.resolve("loop/h2-compatibility.json"), "{\"systems\": {\"orders\": {\"judged\": 1,"
                 + " \"compiled\": 1}}}");
@@ -73,5 +74,29 @@ class AcceptanceTest {
                 () -> assertThat(rows).singleElement().asString().contains("the project keeps another"),
                 () -> assertThat(read(root.resolve("testing/airgap-schemas/orders.sql")))
                         .isEqualTo("CREATE TABLE orders (id integer);\n"));
+    }
+
+    @Test
+    void keepsTheExplorersBehavioursOnlyIfASecondLaunchReplaysThemAllAsApproved(@TempDir final Path root)
+            throws IOException, InterruptedException {
+        final Path stable = root.resolve("stable");
+        write(stable.resolve("loop/behaviours.json"), "{\"request\": {\"method\": \"GET\", \"path\": \"/\"}}\n");
+        final List<String> kept = Acceptance.builder().root(stable.toFile()).folder(stable.resolve("loop").toFile())
+                .clock(CLOCK).relaunch(() -> write(stable.resolve("loop/explore.jsonl"),
+                        "{\"replay\": {\"replayed\": 1, \"as_approved\": 1, \"differed\": []}}\n")).build().accept();
+        final Path unstable = root.resolve("unstable");
+        write(unstable.resolve("loop/behaviours.json"), "{\"request\": {\"method\": \"GET\", \"path\": \"/\"}}\n");
+        final List<String> dropped = Acceptance.builder().root(unstable.toFile())
+                .folder(unstable.resolve("loop").toFile()).clock(CLOCK).relaunch(() -> write(unstable.resolve(
+                        "loop/explore.jsonl"), "{\"replay\": {\"replayed\": 1, \"as_approved\": 0}}\n")).build()
+                .accept();
+        assertAll(
+                () -> assertThat(kept).containsExactly("[+] accepted the explorer's behaviours, into "
+                        + stable.resolve("testing/airgap-behaviours.json").toFile()),
+                () -> assertThat(dropped).containsExactly("[-] not accepted the explorer's behaviours: 1 of 1"
+                        + " answered otherwise on a second launch"),
+                () -> assertThat(unstable.resolve("testing/airgap-behaviours.json")).doesNotExist(),
+                () -> assertThat(read(stable.resolve(AcceptedLog.FILE))).contains(
+                        "\"into\":\"testing/airgap-behaviours.json\""));
     }
 }

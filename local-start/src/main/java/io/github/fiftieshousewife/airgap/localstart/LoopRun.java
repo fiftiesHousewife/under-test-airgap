@@ -72,7 +72,7 @@ public final class LoopRun implements Attempts.Attempt {
                 .build());
         final List<String> rows = new ArrayList<>(ended.endingRows());
         if (ended.isFinished() && "apply".equals(settings.getAutomatic())) {
-            rows.addAll(Acceptance.builder().root(root).folder(folder).build().accept());
+            rows.addAll(Acceptance.builder().root(root).folder(folder).relaunch(this::attempt).build().accept());
         }
         progress.ended(ended.isFinished() ? "finished" : "stopped", rows);
         return ended;

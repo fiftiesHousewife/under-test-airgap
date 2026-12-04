@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.accepting;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import java.io.File;
 import java.io.IOException;
@@ -17,6 +18,7 @@ import lombok.Builder;
 @Builder
 public final class Acceptance {
 
+    private static final String BEHAVIOURS = "the explorer's behaviours";
     private static final String MARK = "accepted_by: loop, clean in a run whose last start built nothing new";
     private static final Pattern FIRST_BRACE = Pattern.compile("\\{");
 
@@ -24,12 +26,14 @@ public final class Acceptance {
     private final File folder;
     @Builder.Default
     private final Clock clock = Clock.systemUTC();
+    private final Relaunch relaunch;
 
     /**
      * @return a console row for each thing the run built: accepted, or why not
      * @throws IOException if a file can't be read or written
+     * @throws InterruptedException if the build is stopped while the behaviours are tried
      */
-    public List<String> accept() throws IOException {
+    public List<String> accept() throws IOException, InterruptedException {
         final List<String> rows = new ArrayList<>();
         final Cleanliness cleanliness = new Cleanliness(folder);
         final AcceptedLog log = new AcceptedLog(new File(root, AcceptedLog.FILE), clock);
@@ -39,10 +43,21 @@ public final class Acceptance {
                 keep(built);
             }
             log.add(built, why);
-            rows.add((why == null ? "[+] accepted " : "[-] not accepted ") + built.getWhat() + " for "
-                    + built.getSystem() + (why == null ? ", into " + built.getKept() : ": " + why));
+            rows.add(row(built.getWhat() + " for " + built.getSystem(), why, built.getKept()));
+        }
+        if (relaunch != null) {
+            final String why = new BehavioursTrial(root, folder, relaunch).whyNot();
+            final Built behaviours = new Built(BEHAVIOURS, "the application", new File(folder, Explorer.BEHAVIOURS),
+                    Explorer.approvedIn(root));
+            log.add(behaviours, why);
+            rows.add(row(BEHAVIOURS, why, behaviours.getKept()));
         }
         return rows;
+    }
+
+    private static String row(final String what, final String why, final File kept) {
+        return (why == null ? "[+] accepted " : "[-] not accepted ") + what + (why == null ? ", into " + kept
+                : ": " + why);
     }
 
     private static String whyNot(final Built built, final Cleanliness cleanliness) throws IOException {

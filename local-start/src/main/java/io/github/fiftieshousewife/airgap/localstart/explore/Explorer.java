@@ -32,6 +32,7 @@ import lombok.Builder;
 public final class Explorer implements Exerciser {
 
     public static final String LOG = "explore.jsonl";
+    public static final String BEHAVIOURS = Behaviours.FILE;
 
     static final String DESCRIPTOR = "WEB-INF/web.xml";
     static final String FRAGMENT = "META-INF/web-fragment.xml";

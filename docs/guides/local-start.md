@@ -342,11 +342,13 @@ from it.
 |---|---|---|
 | An inferred schema | `testing/airgap-schemas/<system id>.sql` | Every statement compiles in H2, and none failed for a missing table, a missing column or a value's type |
 | A stand-in server's built answers | `testing/airgap-stand-ins/<system id>.json` | No request to that system got the default empty answer |
+| The explorer's behaviours | `testing/airgap-behaviours.json` | One more launch replays them, and every one answers as before |
 
 - An accepted file is marked: `-- accepted_by: loop, ...` in a schema, `"accepted_by"` in answers.
 - Local start never writes over a file you keep. If yours differs, it names the file it made instead.
 - Each decision is a line in `testing/airgap-accepted.jsonl` ([schema](../../schema/airgap-accepted.schema.json)).
 - Local start is done only when a launch builds nothing new, so what it built is stable.
+- Behaviours cost one more launch. Ones that answer otherwise are removed again, and the row says how many.
 
 ## Making the application send its SQL
 

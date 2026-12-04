@@ -20,7 +20,8 @@
     "what": {
       "enum": [
         "an inferred schema",
-        "built answers"
+        "built answers",
+        "the explorer's behaviours"
       ],
       "description": "What the run built."
     },
@@ -34,11 +35,11 @@
     },
     "into": {
       "type": "string",
-      "description": "Where it was copied, when accepted: testing/airgap-schemas/<id>.sql or testing/airgap-stand-ins/<id>.json."
+      "description": "Where it was copied, when accepted: testing/airgap-schemas/<id>.sql, testing/airgap-stand-ins/<id>.json or testing/airgap-behaviours.json."
     },
     "why_not": {
       "type": "string",
-      "description": "Why it wasn't, when not: statements that don't compile in H2 with the schema, statements that failed on the stand-in for a missing table or column or a value's type, requests a stand-in server answered with its default, or a file the project already keeps."
+      "description": "Why it wasn't, when not: statements that don't compile in H2 with the schema, statements that failed on the stand-in for a missing table or column or a value's type, requests a stand-in server answered with its default, or a file the project already keeps. For behaviours: how many answered otherwise when a second launch replayed them."
     }
   }
 }
