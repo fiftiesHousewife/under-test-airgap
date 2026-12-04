@@ -23,11 +23,15 @@ class SchemaSourcesTest {
                 new Resource("db/migration/V1__init.sql", "CREATE TABLE t (id INT);"),
                 new Resource("application.yml", "spring:\n  jpa:\n    hibernate:\n      ddl-auto: update\n"),
                 new Resource("applicationContext.xml", "<prop key=\"hibernate.hbm2ddl.auto\">create</prop>"),
-                new Resource("application.properties", "spring.sql.init.mode=always")), NONE), Collections.emptyList());
+                new Resource("application.properties", "spring.sql.init.mode=always"),
+                new Resource("config/liquibase/master.xml", "<?xml version=\"1.0\"?>\n<databaseChangeLog"
+                        + " xmlns=\"x\">")),
+                NONE), Collections.emptyList());
         assertThat(makes).isEqualTo("before launch 1: the application makes its own schema: Liquibase's changelogs"
                 + " (db/changelog/), Flyway's migrations (db/migration/), Hibernate, which makes tables with update"
                 + " (application.yml), Hibernate, which makes tables with create (applicationContext.xml), Spring's"
-                + " spring.sql.init.mode=always (application.properties)");
+                + " spring.sql.init.mode=always (application.properties), Liquibase's changelog"
+                + " config/liquibase/master.xml");
     }
 
     @Test

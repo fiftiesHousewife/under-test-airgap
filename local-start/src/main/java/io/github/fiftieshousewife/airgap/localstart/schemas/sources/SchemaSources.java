@@ -9,16 +9,18 @@ import java.util.regex.Pattern;
 
 /**
  * Whether an application makes its own database schema, told before its first start from the files it reads:
- * Liquibase's changelogs (db/changelog), Flyway's migrations (db/migration), Spring's spring.sql.init.mode=always, or
- * Hibernate making or updating tables (ddl-auto or hibernate.hbm2ddl.auto of create, create-drop or update). An
- * application that does none of these expects a schema its database already has, which the loop has to infer or a
- * person has to keep.
+ * Liquibase's changelogs (db/changelog, or any file that is one), Flyway's migrations (db/migration), Spring's
+ * spring.sql.init.mode=always, or Hibernate making or updating tables (ddl-auto or hibernate.hbm2ddl.auto of create,
+ * create-drop or update). An application that does none of these expects a schema its database already has, which
+ * local start has to infer or a person has to keep.
  */
 public final class SchemaSources {
 
     private static final Pattern HIBERNATE = Pattern.compile(
             "(?:ddl-auto|hbm2ddl\\.auto)[^\\n]{0,24}?\\b(create-drop|create|update)\\b");
     private static final Pattern SQL_INIT = Pattern.compile("(?:sql\\.init\\.mode|initialization-mode)\\W{0,4}always");
+    private static final Pattern CHANGELOG = Pattern.compile("<databaseChangeLog\\b|^databaseChangeLog:",
+            Pattern.MULTILINE);
     private static final String CHANGELOGS = "db/changelog/";
     private static final String MIGRATIONS = "db/migration/";
 
@@ -57,6 +59,9 @@ public final class SchemaSources {
         }
         if (SQL_INIT.matcher(resource.getText()).find()) {
             found.add("Spring's spring.sql.init.mode=always (" + resource.getName() + ")");
+        }
+        if (!resource.getName().contains(CHANGELOGS) && CHANGELOG.matcher(resource.getText()).find()) {
+            found.add("Liquibase's changelog " + resource.getName());
         }
         return found;
     }
