@@ -116,9 +116,11 @@ storage. A constraint's `DEFERRABLE`, `NOT DEFERRABLE` and `INITIALLY DEFERRED` 
 can't defer a check to commit, so it checks each statement, and an application that inserts a row before the row it
 refers to, in one transaction, is refused where Oracle would accept it. `INTEGER`, `INT` and `SMALLINT` become
 `NUMBER(38)`, as Oracle reads them: H2 makes them 32 bits, which refuses a time in milliseconds that Oracle keeps.
+`LONG` and `LONG RAW`, as a column's type, become `CLOB` and `BLOB`: they are Oracle's old long text and binary, and
+H2 reads `LONG` as a 64-bit number.
 
 **Measured on H2's Oracle mode, before any rule** (the probes): `LIMIT`, `(+)` joins and `CONNECT BY` are refused,
-and `LONG` is read as `BIGINT`, not as text. Each still needs a rule, or a parser.
+and `LONG` is read as `BIGINT`, not as text. `LONG` has its rule; the others still need one, or a parser.
 
 ## SQL Server (`sqlserver`)
 

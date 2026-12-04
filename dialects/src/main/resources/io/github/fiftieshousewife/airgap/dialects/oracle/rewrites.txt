@@ -9,3 +9,8 @@
 # INTEGER, INT and SMALLINT are NUMBER(38) on Oracle, which holds a time in milliseconds; H2 makes them 32 bits, so
 # a larger value is refused. Found in Openfire's openfire_oracle.sql, whose audit log keeps its times so.
 (?i)\b(?:INTEGER|INT|SMALLINT)\b(?!\s*\() => NUMBER(38)
+# LONG and LONG RAW are Oracle's old long text and long binary types; H2 reads LONG as a 64-bit number, so text is
+# refused. Only as a column's type: followed by its constraints, a comma or the end of the list. Found in Openfire's
+# openfire_oracle.sql, whose offline messages and profile cards are LONG.
+(?i)\bLONG\s+RAW\b(?=\s*(?:NOT\b|NULL\b|DEFAULT\b|CONSTRAINT\b|,|\)|$)) => BLOB
+(?i)\bLONG\b(?=\s*(?:NOT\b|NULL\b|DEFAULT\b|CONSTRAINT\b|,|\)|$)) => CLOB
