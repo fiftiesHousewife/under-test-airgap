@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.dialects.jdbc;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 
 /**
@@ -105,5 +106,10 @@ public final class Calls {
             return 0;
         }
         return answer == long.class ? 0L : null;
+    }
+
+    // A statement whose every call does nothing: what one a skip finds is, prepared
+    static Object doingNothing(final ClassLoader loader, final Class<?> type) {
+        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> nothing(method));
     }
 }

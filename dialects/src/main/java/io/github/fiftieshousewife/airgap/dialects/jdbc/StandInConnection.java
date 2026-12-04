@@ -13,7 +13,8 @@ import java.lang.reflect.Proxy;
 // a skip finds as it is prepared is one that does nothing when run, while one prepared on a table with no rows goes to
 // H2 all the same, and is deferred only if H2 rejects it (see DeferredStatement); each is told to a StatementListener
 // as it was sent;
-// statements are made scrollable where the dialect says. Built with the application's own JDBC interfaces.
+// statements are made scrollable where the dialect says; nothing it hands out leads back to H2's own connection (see
+// BackReferences). Built with the application's own JDBC interfaces.
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "What H2 throws is thrown to the application as it is, as a driver would")
 final class StandInConnection {
@@ -23,12 +24,15 @@ final class StandInConnection {
     private final ClassLoader loader;
     private final Dialect dialect;
     private final Statements statements;
+    private final BackReferences backs;
     private ListenedCall listened;
+    private Object self;
 
     StandInConnection(final ClassLoader loader, final Dialect dialect, final Statements statements) {
         this.loader = loader;
         this.dialect = dialect;
         this.statements = statements;
+        this.backs = new BackReferences(loader);
         this.listened = new ListenedCall(StatementListener.NONE, dialect.getName());
     }
 
@@ -39,23 +43,25 @@ final class StandInConnection {
 
     Object of(final Object connection) throws ClassNotFoundException {
         final Class<?> type = Class.forName("java.sql.Connection", false, loader);
-        return Proxy.newProxyInstance(loader, new Class<?>[] {type},
-                (proxy, method, arguments) -> listened.call(method, arguments,
-                        () -> answer(connection, method, arguments)));
+        self = Proxy.newProxyInstance(loader, new Class<?>[] {type},
+                backs.asking(null, (proxy, method, arguments) -> listened.call(method, arguments,
+                        () -> answer(connection, method, arguments))));
+        return self;
     }
 
     private Object answer(final Object connection, final Method method, final Object[] arguments) throws Exception {
         final Object[] given = rewritten(method, arguments);
         if (given == SKIP) {
-            return Calls.makesStatements(method) ? doingNothing(method.getReturnType()) : null;
+            return Calls.makesStatements(method) ? Calls.doingNothing(loader, method.getReturnType()) : null;
         }
         return made(method, retried(method, connection, given));
     }
 
     // What the connection answered, named as the database it stands in for, or a statement passing on the rules
     private Object made(final Method method, final Object answer) throws ClassNotFoundException {
-        if (namesItsDatabase(method)) {
-            return Metadata.naming(dialect.getProduct(), answer, loader);
+        if ("getMetaData".equals(method.getName())) {
+            return backs.metadata(namesItsDatabase() ? Metadata.naming(dialect.getProduct(), answer, loader) : answer,
+                    self);
         }
         return Calls.makesStatements(method) ? statement(answer, method.getReturnType()) : answer;
     }
@@ -65,14 +71,14 @@ final class StandInConnection {
         return dialect.isScrollingResults() && (Calls.isPlainCreate(method) || Calls.isPlainPrepare(method));
     }
 
-    private boolean namesItsDatabase(final Method method) {
-        return "getMetaData".equals(method.getName()) && dialect.getProduct() != null;
+    private boolean namesItsDatabase() {
+        return dialect.getProduct() != null;
     }
 
     private Object statement(final Object statement, final Class<?> type) {
         return Proxy.newProxyInstance(loader, new Class<?>[] {type},
-                (proxy, method, arguments) -> listened.call(method, arguments,
-                        () -> run(statement, method, arguments)));
+                backs.asking(self, (proxy, method, arguments) -> backs.results(method, listened.call(method,
+                        arguments, () -> run(statement, method, arguments)), proxy)));
     }
 
     // A statement's call, its SQL through the rules; once H2 has run SQL, the rules are told it ran
@@ -86,12 +92,6 @@ final class StandInConnection {
             statements.ran(ListenedCall.sqlOf(given));
         }
         return answer;
-    }
-
-    // A statement whose every call does nothing: what a skipped one is, prepared
-    private Object doingNothing(final Class<?> type) {
-        return Proxy.newProxyInstance(loader, new Class<?>[] {type},
-                (proxy, method, arguments) -> Calls.nothing(method));
     }
 
     // The arguments with a method's SQL, its first argument, rewritten; SKIP if the SQL is skipped
