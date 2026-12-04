@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
+import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collection;
@@ -17,6 +19,19 @@ import java.util.Set;
 public final class LocalPorts {
 
     private final Set<Integer> allowed = new HashSet<>();
+
+    /**
+     * @param servers the stand-in servers local start opened
+     * @param databases the database servers it opened
+     * @param listed the ports the settings list
+     * @return the ports a launch may connect to on this machine
+     */
+    static LocalPorts of(final StandInServers servers, final DatabaseServers databases,
+            final Collection<Integer> listed) {
+        final Set<Integer> opened = new HashSet<>(servers.ports());
+        opened.addAll(databases.ports());
+        return new LocalPorts(opened, listed);
+    }
 
     /**
      * @param opened the ports the loop's own servers listen on

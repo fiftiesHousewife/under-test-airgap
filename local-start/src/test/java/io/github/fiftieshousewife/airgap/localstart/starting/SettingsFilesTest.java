@@ -1,25 +1,17 @@
 package io.github.fiftieshousewife.airgap.localstart.starting;
 
+import static io.github.fiftieshousewife.airgap.localstart.TestFiles.read;
+import static io.github.fiftieshousewife.airgap.localstart.TestFiles.write;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class SettingsFilesTest {
-
-    private static void write(final Path file, final String text) throws IOException {
-        Files.createDirectories(file.toAbsolutePath().resolveSibling("."));
-        Files.write(file, text.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String read(final Path file) throws IOException {
-        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-    }
 
     @Test
     void putsBackASettingALaunchSavedButLeavesBuildOutputAndOtherFiles(@TempDir final Path project)

@@ -35,7 +35,7 @@ public class HbmMappingsTest {
             + "<class name=\"com.example.Tag\" table=\"tags\"><id name=\"id\" type=\"integer\"/></class>"
             + "</hibernate-mapping>";
 
-    private static String describe(final MappedTable table) {
+    static String describe(final MappedTable table) {
         return table.getName() + " (" + table.getSource() + "): " + table.getColumns().stream()
                 .map(column -> column.getName() + " " + column.getJavaType() + (column.isKey() ? " key" : "")
                         + (column.isIdentity() ? " identity" : "")).collect(Collectors.joining(", "));

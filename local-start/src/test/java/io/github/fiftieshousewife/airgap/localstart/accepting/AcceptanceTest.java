@@ -1,10 +1,11 @@
 package io.github.fiftieshousewife.airgap.localstart.accepting;
 
+import static io.github.fiftieshousewife.airgap.localstart.TestFiles.read;
+import static io.github.fiftieshousewife.airgap.localstart.TestFiles.write;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -17,15 +18,6 @@ import org.junit.jupiter.api.io.TempDir;
 class AcceptanceTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2030-01-01T00:00:00Z"), ZoneOffset.UTC);
-
-    private static void write(final Path file, final String text) throws IOException {
-        Files.createDirectories(file.toAbsolutePath().resolveSibling("."));
-        Files.write(file, text.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String read(final Path file) throws IOException {
-        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-    }
 
     private static List<String> accepted(final Path root) throws IOException, InterruptedException {
         return Acceptance.builder().root(root.toFile()).folder(root.resolve("loop").toFile()).clock(CLOCK).build()

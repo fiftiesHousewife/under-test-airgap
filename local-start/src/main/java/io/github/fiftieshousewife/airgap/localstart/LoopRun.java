@@ -40,10 +40,10 @@ import java.nio.file.Files;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.Builder;
 
 /** One run of local start, as both plugins make it. The libraries fetch what a database server runs on. */
@@ -95,9 +95,11 @@ public final class LoopRun implements Attempts.Attempt {
         final List<MappedTable> mapped = MappedTables.of(files, places);
         final Profiles profiles = Profiles.of(start, environment, files);
         LocalProfile.checkActive(settings.getSystems(), profiles, files);
-        final Outcome outcome = loop(start, schemaRound(schemas, start, mapped), starter(start, files));
+        final Set<String> makers = SchemaSources.of(files, profiles);
+        final Outcome outcome = loop(start, schemaRound(inferring(schemas, makers), start, mapped),
+                starter(start, files));
         final List<String> starts = new ArrayList<>(outcome.getStarts());
-        starts.add(0, SchemaSources.verdict(SchemaSources.of(files, profiles), mapped));
+        starts.add(0, SchemaSources.verdict(makers, mapped));
         return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns(),
                 outcome.getUnknownSystemCalls());
     }
@@ -115,25 +117,25 @@ public final class LoopRun implements Attempts.Attempt {
                     .rounds(Arrays.asList(schemaRound, AnswerRound.builder().servers(servers)
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
-                    .localPorts(localPorts(servers, databases)).progress(progress)
+                    .localPorts(LocalPorts.of(servers, databases, settings.getLocalPorts())).progress(progress)
                     .starter(starter.toBuilder().before(SettingsFiles.putBackBefore(SchemaRound.markingEachLaunch(
                             databases::fresh, report), directory)).build()).build().run();
         }
     }
 
-    private Round schemaRound(final SchemaFiles schemas, final List<String> start, final List<MappedTable> mapped) {
-        final List<ExternalSystem> inferred = new ArrayList<>();
-        settings.getSystems().stream().filter(schemas::infers).forEach(inferred::add);
-        return SchemaRound.builder().systems(inferred).files(schemas).record(SchemaRound.recordOf(report))
+    // A system local start chose has its schema inferred only when the application makes none of its own
+    private List<ExternalSystem> inferring(final SchemaFiles schemas, final Set<String> makers) {
+        return settings.getSystems().stream().filter(schemas::infers)
+                .filter(system -> makers.isEmpty() || system.getChosenBy() == null).collect(Collectors.toList());
+    }
+
+    private Round schemaRound(final List<ExternalSystem> inferred, final List<String> start,
+            final List<MappedTable> mapped) {
+        return SchemaRound.builder().systems(inferred).files(new SchemaFiles(root, folder))
+                .record(SchemaRound.recordOf(report))
                 .checks(StatementChecks.builder().command(CheckCommand.of(start, H2Jars.of(start, libraries)))
                         .root(root).timeLimitSeconds(settings.getTimeLimitSeconds()).build())
                 .verdicts(new Verdicts(folder)).mapped(mapped).build();
-    }
-
-    private LocalPorts localPorts(final StandInServers servers, final DatabaseServers databases) {
-        final Set<Integer> opened = new HashSet<>(servers.ports());
-        opened.addAll(databases.ports());
-        return new LocalPorts(opened, settings.getLocalPorts());
     }
 
     private ProcessStarter starter(final List<String> start, final List<Resource> files) {

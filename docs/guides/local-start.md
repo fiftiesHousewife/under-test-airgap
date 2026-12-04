@@ -309,6 +309,8 @@ What it writes to `testing/airgap-chosen-systems.json` ([schema](../../schema/ai
 ```
 
 - `chosen_by` says which rule chose it.
+- Its schema is inferred only when your application makes none of its own (Liquibase, Flyway, Hibernate's
+  `ddl-auto`). Otherwise your migrations make it, as they would in production.
 - Edit the file, or move a system into your settings to own it. Your settings always win, by id or address.
 - Local start never overwrites a system already in the file.
 - At most five new attempts.
