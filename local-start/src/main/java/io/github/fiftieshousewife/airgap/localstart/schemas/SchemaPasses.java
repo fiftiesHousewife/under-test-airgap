@@ -27,6 +27,7 @@ final class SchemaPasses {
     private final KeptRows kept;
     @Builder.Default
     private final List<MappedTable> mapped = Collections.emptyList();
+    private final boolean leavingOutExistingTables;
     private final NamedByH2 named = new NamedByH2();
     private Checked checked;
 
@@ -62,6 +63,9 @@ final class SchemaPasses {
     private InferredSchema fresh(final Recorded recorded) {
         final InferredSchema schema = Inference.of(recorded, mapped);
         named.addTo(schema);
+        if (leavingOutExistingTables) {
+            schema.leaveOut(ExistingTables.on(recorded));
+        }
         return schema;
     }
 

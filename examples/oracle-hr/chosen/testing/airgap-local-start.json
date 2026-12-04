@@ -1,0 +1,7 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-local-start.schema.json",
+  "time_limit": 600,
+  "arguments": ["--server.port=8098"],
+  "automatic": "apply",
+  "explore": {"base": "http://localhost:8098", "start": ["/"], "requests": 200, "patience": 60}
+}

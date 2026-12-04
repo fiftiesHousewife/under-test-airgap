@@ -35,15 +35,15 @@ class ChoosingTest {
 
     private static String ids(final List<ExternalSystem> systems) {
         return systems.stream().map(system -> system.getId() + " " + system.getAddresses() + " "
-                + system.getApproach() + " " + system.getChosenBy()).collect(Collectors.joining("; "));
+                + system.getApproach() + " " + system.getSchema() + " " + system.getChosenBy()).collect(Collectors.joining("; "));
     }
 
     @Test
     void choosesADatabaseByItsPortOrItsDriverAndLeavesTheRest(@TempDir final Path root) throws IOException {
         assertThat(ids(Choosing.chosenFor(calls(root)))).isEqualTo(
-                "db-ledger.example.invalid [ledger.example.invalid:5432] h2-in-dialect loop: postgresql by its driver;"
-                        + " db-orders.example.invalid [orders.example.invalid:1521] h2-in-dialect loop: oracle by"
-                        + " its port");
+                "db-ledger.example.invalid [ledger.example.invalid:5432] h2-in-dialect infer loop: postgresql by its"
+                        + " driver; db-orders.example.invalid [orders.example.invalid:1521] h2-in-dialect infer loop:"
+                        + " oracle by its port");
     }
 
     @Test

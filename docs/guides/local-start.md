@@ -49,11 +49,16 @@ every time:
 
    `"console": "lines"` in the settings prints each start's line and how the loop ended, without boxes, when it ends.
 
+## The loop, step by step
+
+![The local-start loop: read the settings and any systems the loop chose before; stand in for each chosen system; start the application under the agent. A refused call to a system the settings name gets that system's stand-in, and the loop starts again. One no setting names stops for you, or, with automatic set to apply, the loop chooses a stand-in by protocol, adds it to the chosen systems and sets everything up afresh. A start that isn't ready stops. A ready one is explored, its rounds infer schemas and build answers, and it starts again until nothing new is built: then it is finished.](../diagrams/local-start-loop.svg)
+
 ## Letting the loop choose a database's stand-in
 
 By default a start that reaches a system no setting names stops, for you to add it. With `"automatic": "apply"` in the
 settings, the loop chooses for a database itself: a connection to a database's usual port (Postgres, MySQL, Oracle,
-SQL Server), or a host lookup that database's driver made, gets `h2-in-dialect`. It adds the system to
+SQL Server), or a host lookup that database's driver made, gets `h2-in-dialect`, with its schema inferred from the
+SQL the application sends unless you keep one for the chosen system's id. It adds the system to
 `testing/airgap-chosen-systems.json` ([schema](../../schema/airgap-chosen-systems.schema.json)), with `chosen_by`
 saying why, and starts again. Keep the file, edit a system in it, or move one into your settings to own it: a system
 your settings list, by id or address, always wins, and the loop never overwrites one already in the file.

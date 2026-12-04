@@ -2,20 +2,28 @@ package io.github.fiftieshousewife.airgap.localstart;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 // Each attempt after the first is set up afresh, so a chosen system gets its redirects, servers and H2 as a listed one.
 final class Attempts {
 
     private static final int MOST_AGAIN = 5;
 
+    interface Attempt {
+        Outcome attempt() throws IOException, InterruptedException;
+
+        // Null when nothing was chosen
+        Attempt withChosenFor(List<RefusedCall> calls) throws IOException;
+    }
+
     private Attempts() {
     }
 
-    static Outcome untilNothingMoreChosen(final LoopRun first) throws IOException, InterruptedException {
-        LoopRun run = first;
+    static Outcome untilNothingMoreChosen(final Attempt first) throws IOException, InterruptedException {
+        Attempt run = first;
         Outcome outcome = run.attempt();
         for (int again = 0; again < MOST_AGAIN && isWorthChoosingFor(outcome); again++) {
-            final LoopRun chosen = run.withChosenFor(outcome.getUnknownSystemCalls());
+            final Attempt chosen = run.withChosenFor(outcome.getUnknownSystemCalls());
             if (chosen == null) {
                 return outcome;
             }

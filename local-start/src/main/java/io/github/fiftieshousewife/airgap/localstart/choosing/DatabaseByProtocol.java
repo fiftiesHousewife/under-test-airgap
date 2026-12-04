@@ -28,7 +28,7 @@ final class DatabaseByProtocol {
             return null;
         }
         return ExternalSystem.builder().id(idFor(address)).addresses(Collections.singletonList(address))
-                .approach(DialectStandIns.APPROACH)
+                .approach(DialectStandIns.APPROACH).schema("infer")
                 .chosenBy("loop: " + dialect + " by " + ("tcp".equals(call.getKind()) ? "its port" : "its driver"))
                 .build();
     }

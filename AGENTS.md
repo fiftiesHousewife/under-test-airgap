@@ -126,6 +126,9 @@ java --class-path <under-test-lessons>/lessons/_shared/video-tools/build/libs/vi
 
 Commit the `.map` file and the SVGs together.
 
+A process flow, which a test map can't draw, is kept as an Excalidraw file beside its SVG, such as
+`local-start-loop.excalidraw`: open it at excalidraw.com, edit it, export it as SVG over the old one, and commit both.
+
 ## For reviewers
 
 Reviews here are often done by an AI. Each claim the docs make should be checkable from the repo alone:

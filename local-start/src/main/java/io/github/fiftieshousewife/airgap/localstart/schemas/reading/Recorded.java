@@ -8,8 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,10 +26,14 @@ import java.util.Set;
  */
 public final class Recorded {
 
+    private static final Set<Integer> H2_TABLE_NOT_FOUND = new HashSet<>(Arrays.asList(42_102, 42_103, 42_104));
+
     private final String dialect;
     private final Map<String, RecordedStatement> statements = new LinkedHashMap<>();
     private final List<String[]> columns = new ArrayList<>();
     private final Map<String, Set<String>> bound = new HashMap<>();
+    private final Set<String> rejected = new HashSet<>();
+    private final Set<String> rejectedForMissingTable = new HashSet<>();
 
     /**
      * @param files the record's files, oldest first
@@ -84,9 +90,24 @@ public final class Recorded {
         } else if ("column".equals(kind)) {
             columns.add(new String[] {id, Values.text(line, "column", "").toLowerCase(Locale.ROOT),
                     Values.text(line, "read_as", "")});
-        } else if ("bound".equals(kind)) {
+        } else {
+            addBoundOrRejected(kind, id, line);
+        }
+    }
+
+    private void addBoundOrRejected(final String kind, final String id, final Map<?, ?> line) {
+        if ("bound".equals(kind)) {
             bound.computeIfAbsent(id + " " + Values.number(line, "position", 0), key -> new LinkedHashSet<>())
                     .add(Values.text(line, "set_as", ""));
+        } else if ("rejected".equals(kind) || "failed".equals(kind)) {
+            addRejected(id, Values.number(line, "code", 0));
+        }
+    }
+
+    private void addRejected(final String id, final int code) {
+        rejected.add(id);
+        if (H2_TABLE_NOT_FOUND.contains(code)) {
+            rejectedForMissingTable.add(id);
         }
     }
 
@@ -97,6 +118,16 @@ public final class Recorded {
     /** @return each statement by its shape's id, in the order first recorded */
     public Map<String, RecordedStatement> getStatements() {
         return Collections.unmodifiableMap(statements);
+    }
+
+    /** @return the ids of the statements the database rejected, or that failed when run */
+    public Set<String> getRejected() {
+        return Collections.unmodifiableSet(rejected);
+    }
+
+    /** @return the ids of the statements H2 rejected for a table it hasn't, on the loop's stand-in */
+    public Set<String> getRejectedForMissingTable() {
+        return Collections.unmodifiableSet(rejectedForMissingTable);
     }
 
     /** @return each column read by name: the statement's id, the column, lowercased, and the getter */

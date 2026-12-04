@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -31,6 +32,10 @@ public final class InferredSchema {
 
     InferredTable table(final String name) {
         return tables.computeIfAbsent(name, InferredTable::new);
+    }
+
+    void leaveOut(final Set<String> names) {
+        tables.keySet().removeIf(name -> names.contains(name.toLowerCase(Locale.ROOT)));
     }
 
     void note(final String note) {

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -12,7 +14,9 @@ import org.junit.jupiter.api.io.TempDir;
 // the systems, how each call ended, and which tests and lines of the service made them. Petclinic, kept with no schema,
 // is started by the local-start loop, which infers the schema its approved copy says, replaying the behaviours it
 // keeps, each answered as approved; then on a real Postgres, made with that schema, where each behaviour answered
-// otherwise than on H2 is an edge case, approved as such.
+// otherwise than on H2 is an edge case, approved as such. The Oracle application starts on H2 in Oracle mode, both
+// when its settings name its database and when the loop must choose that stand-in itself and infer its schema; on an
+// inferred schema, with made-up rows, its behaviours replay but needn't answer as approved.
 class ExamplesTest {
 
     @TempDir
@@ -65,5 +69,19 @@ class ExamplesTest {
         final String replayed = LoopRuns.replayed(build);
         LoopRuns.approveBehaviours(build, "oracle-hr");
         assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]");
+    }
+
+    @Test
+    void anOracleDatabaseNoSettingNamesIsChosenByTheLoopAndItsSchemaInferred() throws IOException {
+        final Path build = ExampleRuns.copy("oracle-hr", folder);
+        ExampleRuns.copy("oracle-hr/chosen", build);
+        LoopRuns.loop(build);
+        final String chosen = new String(Files.readAllBytes(build.resolve("testing/airgap-chosen-systems.json")),
+                StandardCharsets.UTF_8);
+        final String replayed = LoopRuns.replayed(build);
+        assertAll(
+                () -> assertThat(chosen).contains("\"approach\":\"h2-in-dialect\"", "\"schema\":\"infer\"",
+                        "loop: oracle by its driver"),
+                () -> assertThat(replayed).startsWith("{\"replay\":{\"replayed\":"));
     }
 }

@@ -58,7 +58,6 @@ public final class LocalStart {
         return outcome(false, "stopped: still refusing calls after " + maxStarts + " starts");
     }
 
-    // One start; returns how the loop ended, or null to start again.
     private Outcome once(final int number) throws IOException, InterruptedException {
         ProfileFile.write(profile, written);
         Files.deleteIfExists(report.toPath());
@@ -77,8 +76,7 @@ public final class LocalStart {
         return fresh.isEmpty() ? ended(result) : standInFor(fresh);
     }
 
-    // Why the start stops the loop: it connected to a port on this machine the loop didn't open, or a call was refused
-    // again; else null
+    // A port on this machine the loop didn't open, or a call refused again; else null
     private String stopFor(final List<RefusedCall> again) throws IOException {
         final String elsewhere = localPorts.stopFor(report);
         return elsewhere != null || again.isEmpty() ? elsewhere
@@ -91,13 +89,10 @@ public final class LocalStart {
         progress.row((result.isReady() ? "[ok] ready" : "[!] not ready") + ", " + fresh.size() + " new refused");
     }
 
-    // A call already stood in for, by the loop or by the first pass: its stand-in didn't take.
     private boolean isAgain(final RefusedCall call) {
         return handled.contains(call.key()) || standIns.isStoodInFor(call);
     }
 
-    // A start with nothing new refused: started again if a round built something new; else finished if it was ready,
-    // stopped if not
     private Outcome ended(final StartResult result) throws IOException, InterruptedException {
         final Endings endings = Endings.builder().rounds(rounds).standIns(standIns).report(report).kept(kept)
                 .progress(progress).build();
@@ -107,6 +102,13 @@ public final class LocalStart {
             return null;
         }
         return outcome(result.isReady(), endings.message(result));
+    }
+
+    private static String rowFor(final Decision decision) {
+        if (decision.isUnknownSystem()) {
+            return "no system in the settings has this address";
+        }
+        return decision.isStop() ? "for a person" : "stood in: " + String.join(", ", decision.getSettings().keySet());
     }
 
     private void tellFirstPassOnce(final int number) {
@@ -123,8 +125,7 @@ public final class LocalStart {
 
     private void decideFor(final RefusedCall call, final List<String> stops) {
         final Decision decision = standIns.decide(call);
-        progress.row("[x] " + call.getTarget() + " -> " + (decision.isStop() ? "for a person"
-                : "stood in: " + String.join(", ", decision.getSettings().keySet())));
+        progress.row("[x] " + call.getTarget() + " -> " + rowFor(decision));
         if (decision.isUnknownSystem()) {
             unknownSystemCalls.add(call);
         }

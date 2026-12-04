@@ -51,7 +51,7 @@ import lombok.Builder;
  * libraries are how the build tool fetches what a database server runs on.
  */
 @Builder(toBuilder = true)
-public final class LoopRun {
+public final class LoopRun implements Attempts.Attempt {
 
     private final LocalStartSettings settings;
     private final File root;
@@ -78,15 +78,16 @@ public final class LoopRun {
         return ended;
     }
 
-    // Null when nothing was chosen
-    LoopRun withChosenFor(final List<RefusedCall> calls) throws IOException {
+    @Override
+    public LoopRun withChosenFor(final List<RefusedCall> calls) throws IOException {
         final List<ExternalSystem> chosen = Choosing.builder().settings(settings).root(root).folder(folder)
                 .progress(progress).build().choose(calls.stream().map(call -> new CallToUnknownSystem(call.getKind(),
                         call.getTarget(), call.getStack())).collect(Collectors.toList()));
         return chosen.isEmpty() ? null : toBuilder().settings(settings.withChosen(chosen)).build();
     }
 
-    Outcome attempt() throws IOException, InterruptedException {
+    @Override
+    public Outcome attempt() throws IOException, InterruptedException {
         Attempts.requireReportInFolder(folder, report);
         final SchemaFiles schemas = new SchemaFiles(root, folder);
         final List<String> start = DialectStandIns.writeRedirects(settings, report, schemas)

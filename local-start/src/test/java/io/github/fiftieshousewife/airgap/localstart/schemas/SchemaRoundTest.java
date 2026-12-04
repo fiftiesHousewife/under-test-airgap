@@ -34,11 +34,12 @@ class SchemaRoundTest {
                 + "\",\"placeholders\":[\"param\"],\"caller\":\"com.example.BookDao.find(BookDao.java:9)\"}";
     }
 
-    // The record of a start's SQL beside its report, as the agent writes it
+    // The record of a start's SQL beside its report, as the agent writes it on an empty stand-in
     private static File record(final File report) throws IOException {
         final File record = SchemaRound.recordOf(report);
         Files.createDirectories(record.getParentFile().toPath());
         Files.write(record.toPath(), Arrays.asList(statement("a", "mysql", "SELECT * FROM book_info WHERE book_id = ?"),
+                "{\"line\":\"rejected\",\"id\":\"a\",\"code\":42104}",
                 "{\"line\":\"column\",\"id\":\"a\",\"column\":\"title\",\"read_as\":\"getString\"}",
                 statement("b", "mysql", "INSERT INTO book_info VALUES(NULL, ?)"),
                 statement("c", "postgresql", "SELECT x FROM elsewhere")), StandardCharsets.UTF_8);
