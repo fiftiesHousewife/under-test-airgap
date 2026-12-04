@@ -1,12 +1,13 @@
 # Plan: stubbing stored procedures
 
-A draft plan, its first steps built (see [Steps](#steps)). Under the local-start loop, a call to a stored procedure or function the real database has
-fails on H2: H2 has none of the application's procedures, and couldn't run their code (PL/pgSQL, PL/SQL,
-Transact-SQL) if it had. A person should be able to say, for each procedure, what a call returns, as data, and have
-the stand-in answer that way. Oracle, SQL Server and Sybase, where procedures are much of an old application's
-database work, shape it. The research is in [the Oracle, SQL Server and Sybase research](oracle-sql-server-and-sybase-research.md#stored-procedures-without-the-database);
-the layer it belongs to, and how its answers are compared with the real database, is in
-[the conformance layer plan](conformance-layer-plan.md).
+A plan, its first four steps built (see [What is built](#what-is-built) and [Steps](#steps)). Under the local-start
+loop, a call to a stored procedure or function the real database has fails on H2: H2 has none of the application's
+procedures, and couldn't run their code (PL/pgSQL, PL/SQL, Transact-SQL) if it had. A person should be able to say,
+for each procedure, what a call returns, as data, and have the stand-in answer that way. Oracle, SQL Server and
+Sybase, where procedures are much of an old application's database work, shape it. The research is in [the Oracle, SQL
+Server and Sybase research](oracle-sql-server-and-sybase-research.md#stored-procedures-without-the-database); the
+layer it belongs to, and how its answers are compared with the real database, is in [the conformance layer
+plan](conformance-layer-plan.md).
 
 ## What was considered
 
@@ -113,6 +114,55 @@ to H2 and fails as now.
 **Calls are logged,** as tSQLt's spy logs them: procedure, the arguments' shapes (never values) and which case
 answered, in the SQL record.
 
+## What is built
+
+Steps 1 to 4. A person keeps one stub a procedure in `testing/airgap-procedures/<system>/<procedure>.json`
+([its schema](../schema/airgap-procedure-stub.schema.json)), and the [local-start guide](guides/local-start.md) says
+how to write one. How it differs from the design above, and where each part is:
+
+* **The text form.** The loop (`localstart.databases.ProcedureStubs`, `StubLines`, `StubFields`) checks each stub as
+  its schema does (a `when` names an in parameter, an `out` or rows `into` an out parameter, a row has a value for
+  each column) and writes one file a system, `stubs-<system>.txt` in its folder: a line a fact, tab-separated,
+  each field URL-encoded, a null written `\N`. The redirect line names it last, after `stubs=`, after the schema
+  file if any; the agent's `RedirectLines` takes it only from the project's `testing/` or the loop's folder.
+  `Dialect.withStubs` reads it (`dialects.calls.Stubs`), refusing a column whose name or type isn't plain.
+* **Call forms.** `{call p(...)}`, `{? = call f(...)}`, and an Oracle anonymous block of one call, `BEGIN p(...);
+  END;` or `BEGIN ? := f(...); END;`, prepared with `prepareCall` (`CallText`). An argument may be a `?` or a
+  literal, which counts as set. A block of several calls, `EXEC`, and a call through `prepareStatement` go to H2.
+* **Matching.** The first case whose `when` values all equal the call's in parameters' values, set by position or by
+  name (SQL Server's `@` dropped, any case), numbers compared by value (`CallValues`). A call no case answers fails
+  with an `SQLException` naming the procedure.
+* **Answers.** `StubbedCall`, a reflective proxy built in `jdbc.StubbedCalls`, so nothing leads back to H2's own
+  connection: rows, made by H2 from a cast `SELECT` (`RowsSql`), so each column has H2's type, read through
+  `getResultSet` and `getMoreResults`, which closes the one before unless told to keep it; an error, thrown with the
+  database's code and, for now, the SQL state `HY000`; out values read by index or name as the getter's type, a null
+  as null or zero with `wasNull` (`OutParameters`, `OutValues`); an inout parameter with no out value reads back what
+  was given; a function's `status` as parameter 1; rows `into` an out parameter as its cursor, through `getObject`.
+  A method a stubbed call can't answer throws `SQLFeatureNotSupportedException`, naming it.
+* **Not yet.** Update counts, warnings, `EXEC` and messages; metadata; the call in the SQL record (the connection's
+  listener records the prepared SQL only); drafts; the per-driver SQL state; a cursor as a function's return value.
+
+Tests: `StubbedCallTest`, `OutParametersTest`, `CursorsTest` and `CallTextTest` in `dialects`, end to end on H2 in
+Oracle's and SQL Server's dialects; `ProcedureStubsTest` in `local-start`; `RedirectLinesTest` in the agent.
+
+## The HRWebApp trial, next
+
+[Oracle's HRWebApp](https://github.com/oracle-samples/oracle-db-examples/tree/main/java/HRWebApp) (Apache 2.0;
+servlets, Java 8, over HR's tables) is the first real application to call a stubbed procedure. Its one call is
+`begin ? := refcur_pkg.incrementsalary(?); end;`, a package function whose return value is a `REF CURSOR`. The
+trial, kept in a scratch folder outside this repo as the Openfire trial was:
+
+1. **A cursor as a function's return value.** Rows `into` the return value, written `"into": "return"` (no
+   parameter may be named `return`), read through `getObject(1)`; the schema, the loop's check and `OutParameters`
+   follow. Proved first in `CursorsTest`.
+2. **Build it from Maven Central only**, with ojdbc from Central, and record its commit and the JDK.
+3. **Start it under the loop** with its database named at a `.invalid` host as `h2-in-dialect` on Oracle's address,
+   HR's schema kept in `testing/airgap-schemas/`, and a stub for `refcur_pkg.incrementsalary` with a case for a
+   percentage the trial sends, its rows the employees' new salaries.
+4. **Explore it**, or drive its pages with a script, so the call is made, and check its page shows the stubbed rows.
+5. **Record** what broke and what was fixed in the backlog item's notes and each fix's commit; anything the
+   stand-in's answer lacked (a type, a metadata call, a method on the statement) becomes a step below.
+
 ## Checking the stub engine
 
 Two separate claims, compared in [the conformance layer's real-database layer](conformance-layer-plan.md#the-real-database-layer):
@@ -170,20 +220,24 @@ procedures in the comparison run only in containers in CI.
 The callable statement and its answer stream are the largest single piece of new code, so they come in slices, each
 two or three classes in `dialects.calls` and a few days' work:
 
-1. Built: the stub file's schema; the loop's conversion to the text form; the reader in `dialects`.
-2. **(a)** Built: the escape form with IN parameters and its results, read through `getResultSet` and
-   `getMoreResults`, and errors; to try with Spring's `SimpleJdbcCall` (metadata off) and MyBatis.
-3. **(b)** Built: OUT values, by index or name, and a function's return value as its first parameter.
-4. **(c)** Built: a cursor OUT, read through `getObject` with or without the type, and Oracle's anonymous blocks
-   of one call, packages named in full; to try with HRWebApp.
+1. **Built:** the stub file's schema; the loop's conversion to the text form; the reader in `dialects`.
+2. **(a) Built:** the escape form with IN parameters and its results, read through `getResultSet` and
+   `getMoreResults`, and errors. Still to try with Spring's `SimpleJdbcCall` (metadata off) and MyBatis.
+3. **(b) Built:** OUT values, by index or name, and a function's return value as its first parameter.
+4. **(c) Built:** a cursor OUT, read through `getObject` with or without the type, and Oracle's anonymous blocks of
+   one call, packages named in full. Next: a cursor as a function's return value, then
+   [the HRWebApp trial](#the-hrwebapp-trial-next).
 5. **(d)** Warnings and errors after rows in the result stream built in the SQL Server step, which already gives
    update counts, `SET NOCOUNT` and per-driver filtering; `EXEC`.
 6. **(e)** Metadata for `SimpleJdbcCall`, Oracle-shaped and `@`-named, overloads as separate rows.
-7. The `registerOutParameter` hook; drafts from the record; the check's `stubbed` verdict; the call log.
+7. The `registerOutParameter` hook; drafts from the record; the check's `stubbed` verdict; the call log, each
+   stubbed call in the SQL record with the case that answered it.
 8. The stub engine's claim on the containers, recorded in `dialect-contracts`, with our own procedures and
    WideWorldImporters'.
 9. The recording proxy for users.
 10. Sybase's procedure transaction mode and error 7713, stand-in only.
+11. The SQL state of a stub's error, as [error translation](conformance-layer-plan.md#translating-errors) gives it
+    for the application's driver, in place of `HY000`.
 
 Waiting for a trial: the same stubs as functions on the real-Postgres stand-in (Postgres isn't this plan's goal, and
 it doubles the code paths); ojdbc's own interfaces on the stand-in's statement.
