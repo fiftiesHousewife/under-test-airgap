@@ -865,6 +865,17 @@ asks: a dialect is added only when a trial needs one.
 
 ## Facts the probes must settle
 
+**Measured in step 1** (the probes in `dialects/src/probes/`, on H2 2.5.252, JDK 11 to 25): Oracle mode reads `DUAL`,
+`ROWNUM`, `FETCH FIRST`, a sequence's `NEXTVAL`, `NVL`, `DECODE`, `MINUS` and `''` as NULL, and refuses `LIMIT`,
+`TO_NUMBER`, `MONTHS_BETWEEN`, `(+)` and `CONNECT BY`; `LONG` is `BIGINT`. SQL Server mode reads `TOP`, brackets,
+`SCOPE_IDENTITY()`, `+` on text, `ISNULL`, `LEN`, `CHARINDEX`, `WITH (NOLOCK)` and `OFFSET ... FETCH`, and refuses
+`LIMIT`, `DATEPART`, `STUFF` and `CONVERT` with a style; **a `[bracketed]` name is case-sensitive, unlike SQL
+Server's**, so a rule must read brackets as SQL Server does. H2 rolls back only a failed statement, commits the open
+transaction at `CREATE TABLE`, reads `BEGIN TRANSACTION` as turning autocommit off, and runs every statement of a
+string in one `execute`, one count back. A class on the bootstrap class path becomes a function only if no method of it
+names `java.sql`. Of the drivers' entry points, each driver's own `connect` reaches the stand-in; **no data source
+does**, jTDS's included, which never calls its driver.
+
 Many of the research's open questions were settled by reading H2's and the drivers' source, and some by running them
 (see [the research's settled facts](oracle-sql-server-and-sybase-research.md#settled-by-review)); a probe still
 confirms each before a rule rests on it.
