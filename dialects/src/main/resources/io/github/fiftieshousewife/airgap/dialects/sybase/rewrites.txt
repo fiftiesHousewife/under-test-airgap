@@ -1,0 +1,8 @@
+# Rewrites for Sybase ASE's SQL on H2 in its MSSQLServer mode, one a line: <regular expression> => <replacement>.
+# A line begun [on <H2 error code>] applies only after H2 rejects a statement with that error.
+# ASE takes a comma after a table's last column, before its closing bracket; H2 expects another column. Found in
+# Quartz's tables_sybase.sql.
+(?is)^(\s*CREATE\s+TABLE\b.*?),\s*(\)\s*)$ => $1$2
+# CLUSTERED and NONCLUSTERED say how ASE stores a key's or an index's rows, which changes no answer. Found in Quartz's
+# tables_sybase.sql.
+(?i)\b(PRIMARY\s+KEY|UNIQUE|CREATE(?:\s+UNIQUE)?)\s+(?:NON)?CLUSTERED\b => $1

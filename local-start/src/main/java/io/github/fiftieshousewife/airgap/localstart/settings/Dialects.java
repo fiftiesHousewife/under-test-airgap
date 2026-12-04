@@ -6,14 +6,15 @@ public final class Dialects {
     private static final String[][] SIGNS = {{"jdbc:postgresql:", "postgresql"}, {":5432", "postgresql"},
         {"jdbc:mysql:", "mysql"}, {"jdbc:mariadb:", "mysql"}, {":3306", "mysql"}, {"jdbc:oracle:", "oracle"},
         {":1521", "oracle"}, {"jdbc:sqlserver:", "sqlserver"}, {"jdbc:jtds:sqlserver:", "sqlserver"},
-        {":1433", "sqlserver"}};
+        {":1433", "sqlserver"}, {"jdbc:sybase:", "sybase"}, {"jdbc:jtds:sybase:", "sybase"}};
 
     private Dialects() {
     }
 
     /**
      * @param system a system from the settings
-     * @return its database's dialect, postgresql, mysql, oracle or sqlserver, or null if its addresses name none
+     * @return its database's dialect, postgresql, mysql, oracle, sqlserver or sybase, or null if its addresses name
+     *     none; Sybase only by its URL, port 5000 being too common to tell it by
      */
     public static String of(final ExternalSystem system) {
         for (final String[] dialect : SIGNS) {

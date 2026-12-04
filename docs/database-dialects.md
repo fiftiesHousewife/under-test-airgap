@@ -136,6 +136,24 @@ Server answers NULL, H2 the text unchanged).
 **Measured on H2's SQL Server mode, before any rule** (the probes): `LIMIT` and `CONVERT` with a style are refused,
 each needing a rule still; so are `DATEPART`'s abbreviated parts.
 
+## Sybase ASE (`sybase`)
+
+H2 has no Sybase mode, so this dialect starts from its MSSQLServer mode, SQL Server's T-SQL having begun as Sybase's.
+Nothing about it can be compared with a real Sybase yet (see [the conformance plan](conformance-layer-plan.md)), so
+each rule cites where it was found.
+
+| Setting | Why |
+|---|---|
+| `MODE=MSSQLServer` | The nearest of H2's modes |
+| No case-insensitive settings | ASE's default sort order (binary) compares names and text by their case |
+| product `Adaptive Server Enterprise`, version 16.0 | The name Hibernate matches, and the release its Sybase dialect needs |
+
+Double quotes make a string in its lexer, `quoted_identifier` being off by default. The loop knows Sybase only by its
+URLs (`jdbc:sybase:Tds:`, `jdbc:jtds:sybase:`), port 5000 being too common to tell it by.
+
+**Rewrites:** `CLUSTERED` and `NONCLUSTERED` are left out, and a comma after a table's last column. Spring Batch's
+Sybase schema runs with none; Quartz's with both.
+
 ## What no dialect does yet
 
 * **Stored procedures and functions** written in the database's own language (PL/pgSQL, MySQL's procedures) aren't
@@ -147,8 +165,7 @@ each needing a rule still; so are `DATEPART`'s abbreviated parts.
 * **Differences that raise no error:** collation and case-sensitivity of comparisons, timestamp precision and time
   zones, integer division, the order of rows a query doesn't sort, and text compared with trailing spaces. These are
   what the behaviour replay on a real database is for (see the local-start guide).
-* **Sybase** has no dialect yet: H2 has no mode for it, and its SQL is closest to SQL Server's. How it is planned, and
-  how each claim this page makes for Oracle and SQL Server is to be compared with the real database, is in
-  [the conformance layer plan](conformance-layer-plan.md).
+* **Comparison with the real databases:** how each claim this page makes for Oracle, SQL Server and Sybase is to be
+  compared with the real database is in [the conformance layer plan](conformance-layer-plan.md).
 * **jOOQ's translation.** A dialect can name a `translating` dialect, and then each statement is read by jOOQ's parser
   from the application's class path and written as H2's. No built-in dialect uses it yet.

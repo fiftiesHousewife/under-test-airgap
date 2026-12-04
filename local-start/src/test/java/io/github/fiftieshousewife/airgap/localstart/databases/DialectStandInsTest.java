@@ -80,6 +80,18 @@ class DialectStandInsTest {
     }
 
     @Test
+    void knowsSqlServerByItsUrlOrPortAndSybaseByItsUrlAlone() {
+        assertAll(
+                () -> assertThat(Dialects.of(system("jdbc:sqlserver://db.example.invalid:1433;databaseName=x")))
+                        .isEqualTo("sqlserver"),
+                () -> assertThat(Dialects.of(system("db.example.invalid:1433"))).isEqualTo("sqlserver"),
+                () -> assertThat(Dialects.of(system("jdbc:sybase:Tds:db.example.invalid:5000/x"))).isEqualTo("sybase"),
+                () -> assertThat(Dialects.of(system("jdbc:jtds:sybase://db.example.invalid:5000/x")))
+                        .isEqualTo("sybase"),
+                () -> assertThat(Dialects.of(system("db.example.invalid:5000"))).isNull());
+    }
+
+    @Test
     void knowsOraclesAddressesAsTheAgentReadsThem() {
         assertAll(
                 () -> assertThat(Dialects.of(system("jdbc:oracle:thin:@db.example.invalid:1521:XE")))

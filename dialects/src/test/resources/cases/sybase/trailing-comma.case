@@ -1,0 +1,6 @@
+# ASE takes a comma after a table's last column; the rule leaves it out. Found in Quartz's tables_sybase.sql.
+-- run
+create table flags (id int not null, on_off varchar(1) null,
+)
+-- becomes
+create table flags (id int not null, on_off varchar(1) null)

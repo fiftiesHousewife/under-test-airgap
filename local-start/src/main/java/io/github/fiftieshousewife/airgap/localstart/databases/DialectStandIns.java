@@ -52,8 +52,8 @@ public final class DialectStandIns {
         final String dialect = Dialects.of(system);
         if (dialect == null) {
             throw new IOException("system '" + system.getId() + "' stands in with " + APPROACH + ", but its addresses"
-                    + " name no database whose dialect H2 can stand in for: Postgres, MySQL, Oracle or SQL Server, for"
-                    + " now");
+                    + " name no database whose dialect H2 can stand in for: Postgres, MySQL, Oracle, SQL Server or"
+                    + " Sybase, for now");
         }
         return linesFor(system.getAddresses(), dialect, schema);
     }

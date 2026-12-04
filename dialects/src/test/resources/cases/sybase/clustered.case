@@ -1,0 +1,8 @@
+# CLUSTERED only says how ASE stores a key's rows; the rule leaves it out. Found in Quartz's tables_sybase.sql.
+-- given
+create table calendars (sched_name varchar(120) not null, calendar_name varchar(200) not null)
+/
+-- run
+alter table calendars add constraint pk_calendars primary key clustered (sched_name, calendar_name)
+-- becomes
+alter table calendars add constraint pk_calendars primary key (sched_name, calendar_name)

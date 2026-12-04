@@ -50,7 +50,7 @@ Four approaches need nothing more than the system's addresses and settings:
   makes from your entities (`spring.jpa.hibernate.ddl-auto=update`). Name a `value`, or settings in `also`, to choose
   otherwise.
 - **`h2-in-dialect`, for a database whose URL your code builds, or whose SQL is its own:** H2 in memory, flipped to
-  the database's dialect (Postgres, MySQL, Oracle or SQL Server, for now). No setting is written: the agent sends each JDBC connection to one of
+  the database's dialect (Postgres, MySQL, Oracle, SQL Server or Sybase, for now). No setting is written: the agent sends each JDBC connection to one of
   the system's host and port addresses to H2, however your code built the URL, and through Oracle's, Microsoft's and
   jTDS's data sources set up by setters, as an application server or a pool does; and the connection says it is that
   database, so Liquibase and the like write that database's SQL. The dialect's built-in rules (functions and views
