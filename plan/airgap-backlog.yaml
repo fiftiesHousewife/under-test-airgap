@@ -2414,6 +2414,6 @@ items:
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
-      - "Each file the application writes during a start is copied before it and put back after it, from the agent's report of file writes"
+      - "Each settings file in the project a launch changes is put back before the next launch"
       - "Openfire, explored with its language form, starts in English again on the next start"
-    notes: "Found trying the loop on Openfire (home-oracle, automatic: apply): the explorer sent the setup's language form, Openfire wrote the locale to its own settings, and the next start printed its ready line in Czech, so the loop's ready_log didn't match and the start counted as not ready. Part of step 6 of docs/end-to-end-automation-plan.md (pages that act)."
+    notes: "Found trying the loop on Openfire (home-oracle, automatic: apply): the explorer sent the setup's language form, Openfire wrote the locale to its own settings, and the next start printed its ready line in Czech, so the loop's ready_log didn't match and the start counted as not ready. Part of step 6 of docs/end-to-end-automation-plan.md (pages that act). Built: starting/SettingsFiles copies the project's settings files (XML, properties, JSON, YAML and the like) before the first launch and puts back any a launch changed; the agent's report has no line for a write inside the project, so it can't say which files a launch wrote."

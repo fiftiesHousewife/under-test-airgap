@@ -451,6 +451,13 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | The launch failed with no call refused | Read Spring Boot's diagnosis in the message, and `start.log` |
 | Statements the stand-in refused | The application may carry on without them. Each is named with its line of code |
 
+## Each launch begins the same
+
+- Each launch begins on a fresh stand-in database.
+- The project's settings files (XML, properties, JSON, YAML and the like, up to a megabyte each) are copied before the
+  first launch, and any a launch changed is put back before the next. A page the explorer used may have saved a
+  setting, such as the application's language. Build output and `testing/` are left alone.
+
 ## Safe by default
 
 - Every call stays refused unless a stand-in answers it.

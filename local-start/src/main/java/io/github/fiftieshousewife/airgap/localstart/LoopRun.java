@@ -34,6 +34,7 @@ import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
 import io.github.fiftieshousewife.airgap.localstart.starting.Round;
+import io.github.fiftieshousewife.airgap.localstart.starting.SettingsFiles;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -119,8 +120,8 @@ public final class LoopRun implements Attempts.Attempt {
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
                     .localPorts(localPorts(servers, databases)).progress(progress)
-                    .starter(starter.toBuilder().before(SchemaRound.markingEachLaunch(databases::fresh, report))
-                            .build()).build().run();
+                    .starter(starter.toBuilder().before(SettingsFiles.putBackBefore(SchemaRound.markingEachLaunch(
+                            databases::fresh, report), directory)).build()).build().run();
         }
     }
 
