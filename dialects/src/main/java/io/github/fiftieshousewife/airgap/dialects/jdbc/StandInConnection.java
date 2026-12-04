@@ -9,7 +9,9 @@ import java.lang.reflect.Proxy;
 // dialect gives one, so tools that write SQL for the database they find write that database's; and every statement,
 // given to the connection or to a statement it made, passes through Statements first, a skipped one doing nothing,
 // one H2 rejects tried once more as the rules for that error rewrite it, and one H2 ran told to the rules; a statement
-// skipped as it is prepared is one that does nothing when run; each is told to a StatementListener as it was sent;
+// a skip finds as it is prepared is one that does nothing when run, while one prepared on a table with no rows goes to
+// H2 all the same, and is deferred only if H2 rejects it (see DeferredStatement); each is told to a StatementListener
+// as it was sent;
 // statements are made scrollable where the dialect says. Built with the application's own JDBC interfaces.
 final class StandInConnection {
 
@@ -96,7 +98,7 @@ final class StandInConnection {
         if (sql == null) {
             return arguments;
         }
-        final String applied = statements.apply(sql);
+        final String applied = Calls.makesStatements(method) ? statements.applyRules(sql) : statements.apply(sql);
         return applied == null ? SKIP : Calls.with(arguments, applied);
     }
 
@@ -106,7 +108,7 @@ final class StandInConnection {
         } catch (Exception rejected) {
             final String sql = ListenedCall.sqlOf(arguments);
             if (isNoOpAfterAll(sql)) {
-                return noOp(method);
+                return noOp(method, sql, rejected);
             }
             final Object[] again = again(arguments, sql, rejected);
             if (again == null) {
@@ -120,9 +122,12 @@ final class StandInConnection {
         return sql != null && statements.isNoOpAfterAll(sql);
     }
 
-    // What a statement that changes nothing answers: a statement that does nothing, or nothing
-    private Object noOp(final Method method) {
-        return Calls.makesStatements(method) ? doingNothing(method.getReturnType()) : Calls.nothing(method);
+    // What a statement that changes nothing as the database is answers: a statement deferred until it would change
+    // something, or nothing
+    private Object noOp(final Method method, final String sql, final Exception rejected) {
+        return Calls.makesStatements(method)
+                ? new DeferredStatement(statements, sql, rejected).of(loader, method.getReturnType())
+                : Calls.nothing(method);
     }
 
     // The arguments with the SQL rewritten by the rules for the error H2 gave; null if none changes it

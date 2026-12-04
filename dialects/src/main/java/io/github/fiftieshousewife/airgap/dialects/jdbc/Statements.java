@@ -5,7 +5,6 @@ import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import io.github.fiftieshousewife.airgap.dialects.Outcomes;
 import io.github.fiftieshousewife.airgap.dialects.Rule;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * What happens to each statement on one stand-in connection before H2 sees it: skipped, if a skip finds it or it can
@@ -21,7 +20,7 @@ public final class Statements {
 
     private final Dialect dialect;
     private final List<Rule> always;
-    private final Lookups database;
+    private final Skips skips;
     private final ConstraintNaming naming;
     private Outcomes outcomes = Outcomes.NONE;
 
@@ -32,7 +31,8 @@ public final class Statements {
     public Statements(final Dialect dialect, final Object connection) {
         this.dialect = dialect;
         this.always = dialect.always();
-        this.database = new Lookups(connection);
+        final Lookups database = new Lookups(connection);
+        this.skips = new Skips(dialect.getSkips(), database);
         this.naming = dialect.isNamingConstraints() ? new ConstraintNaming(database) : null;
     }
 
@@ -47,13 +47,22 @@ public final class Statements {
 
     /**
      * @param sql a statement the application sent
-     * @return the statement for H2, or null to skip it
+     * @return the statement for H2, or null to skip it: a skip finds it, or it can change no rows as the database is
      * @throws Exception if the stand-in can't be asked about itself
      */
     public String apply(final String sql) throws Exception {
-        if (isSkippedWhole(sql)) {
-            return null;
-        }
+        return skips.isSkippedByRule(sql, outcomes) || skips.changesNoRows(sql, outcomes) ? null : rewritten(sql);
+    }
+
+    /**
+     * @param sql a statement the application prepares, which may run once the database has changed
+     * @return the statement for H2, or null to skip it: a skip finds it; what the database holds now doesn't count
+     */
+    public String applyRules(final String sql) {
+        return skips.isSkippedByRule(sql, outcomes) ? null : rewritten(sql);
+    }
+
+    private String rewritten(final String sql) {
         String rewritten = sql;
         for (final Rule rule : always) {
             rewritten = applied(rule, rewritten, "rewritten by ");
@@ -96,39 +105,18 @@ public final class Statements {
 
     /**
      * @param sql a statement H2 rejected
-     * @return whether it can be skipped all the same, since what it would insert is surely nothing
+     * @return whether it can be skipped all the same, since it changes nothing as the database is: what it would
+     *     insert is surely nothing, or the table it updates or deletes from has no rows
      */
     public boolean isNoOpAfterAll(final String sql) {
-        final boolean noOp = NoOps.insertsNoRows(sql, database);
-        if (noOp) {
-            outcomes.record(sql, "skipped after H2 rejected it: what it inserts is surely nothing");
-        }
-        return noOp;
+        return skips.isNoOpAfterAll(sql, outcomes);
     }
 
-    // Whether the statement is skipped as it is: none given, a skip finds it, or it can change no rows
-    private boolean isSkippedWhole(final String sql) {
-        if (sql == null) {
-            return true;
-        }
-        final Pattern skip = skipFinding(sql.trim());
-        if (skip != null) {
-            outcomes.record(sql, "skipped by " + skip.pattern());
-            return true;
-        }
-        final boolean noOp = NoOps.changesNoRows(sql, database);
-        if (noOp) {
-            outcomes.record(sql, "skipped: it changes no rows, the table it changes having none");
-        }
-        return noOp;
-    }
-
-    private Pattern skipFinding(final String sql) {
-        for (final Pattern skip : dialect.getSkips()) {
-            if (skip.matcher(sql).find()) {
-                return skip;
-            }
-        }
-        return null;
+    /**
+     * @param sql a statement skipped after H2 rejected it
+     * @return whether it still changes nothing, as the database is now
+     */
+    public boolean isNothingNow(final String sql) {
+        return skips.isNothingNow(sql);
     }
 }
