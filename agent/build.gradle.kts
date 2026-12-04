@@ -127,6 +127,11 @@ dependencies {
     "agentTestRuntimeOnly"(libs.postgresql)
     "agentTestRuntimeOnly"(libs.h2)
     "agentTestRuntimeOnly"(libs.mysql.connector)
+    // Oracle's, Microsoft's and jTDS's drivers, each entry point of which JdbcEntryPointsTest asks whether the
+    // local-start loop's redirect reaches; the Java 8 builds, so the same jars run on every JDK.
+    "agentTestRuntimeOnly"(libs.ojdbc8)
+    "agentTestRuntimeOnly"(libs.mssql.jdbc)
+    "agentTestRuntimeOnly"(libs.jtds)
     // Mockito's inline mock maker, the other agent most tests carry, in the same JVM. Its Byte Buddy is the current
     // one, as a project's own build would resolve it, so it reads every supported JDK's classes.
     "agentTestImplementation"(libs.mockito4.core)
