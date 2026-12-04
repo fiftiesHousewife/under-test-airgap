@@ -242,7 +242,11 @@ one, and leaves the loop working as before when `automatic` is off.
    choice for databases (`localstart.choosing`: a database's usual port, or its driver in the call's stack, gives
    `h2-in-dialect` with `schema: infer`); `automatic`'s three modes; `testing/airgap-chosen-systems.json`, each system
    marked `chosen_by`; a new attempt, set up afresh, with what was chosen; tables already on the stand-in left out of
-   the inferred schema. Tried on `examples/oracle-hr/chosen`. Still to do, in order:
+   the inferred schema. Tried on `examples/oracle-hr/chosen`. **Then built:** rules as data
+   (`localstart/choosing/choosing-rules.json`, a project's `testing/airgap-choosing-rules.json` first), HTTP clients'
+   calls, keep-refused for a call the launch was ready without, start numbers carried across attempts, and the
+   proposal's console row. Tried on Openfire: its blog feed was kept refused by the loop itself. The HTTP rule has a
+   unit test only, until a trial application calls an HTTP service from a setting. The plan as it was:
    1. **Rules as data.** The choices `DatabaseByProtocol` makes in code become rules in a file the loop ships,
       `choosing-rules.json` (schema `airgap-choosing-rules.schema.json`), read after a project's own
       `testing/airgap-choosing-rules.json`, the first rule that matches winning. A rule's `when` names any of: the call's
@@ -266,7 +270,11 @@ one, and leaves the loop working as before when `automatic` is off.
    6. **Docs and trials.** The guide's section on letting the loop choose covers HTTP and kept refused; the plan marks
       step 3 built; each trial above is in the backlog's notes, with what it found.
 4. **Accepting.** The loop decides itself whether what it built may go into `testing/`, as `automatic: apply` allows,
-   so a run ends with nothing for a person to review unless something is wrong. In order:
+   so a run ends with nothing for a person to review unless something is wrong. **Built, for schemas and built
+   answers** (`localstart.accepting`): clean means every statement compiles in H2 and none failed for a missing table
+   or column or a value's type, or no request got a stand-in server's default answer; stable is taken from the run
+   being done, its last launch having built nothing new, rather than from an extra launch; each decision is in
+   `testing/airgap-accepted.jsonl`. Still to do: behaviours, which need a second replay. The plan as it was:
    1. **What was built, listed.** A `Built` value for each thing a run made, with where it is in the loop's folder and
       where it would go in `testing/`: an inferred schema and its changelog, a stand-in server's generated answers,
       the explorer's behaviours. One `BuiltThings.of(folder)` reads them all, so acceptance doesn't work any of them
