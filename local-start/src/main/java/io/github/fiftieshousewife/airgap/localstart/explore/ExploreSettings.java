@@ -76,8 +76,8 @@ public final class ExploreSettings {
     // Whether the explorer may send a route: its address allowed, and the button it presses named by no word to avoid,
     // such as a test that sends a message
     boolean allows(final Route route) {
-        return allows(route.getUrl()) && route.getButton().keySet().stream().map(name -> name.toLowerCase(Locale.ROOT))
-                .noneMatch(name -> avoid.stream().anyMatch(name::contains));
+        final String button = route.getButton().toLowerCase(Locale.ROOT);
+        return allows(route.getUrl()) && avoid.stream().noneMatch(button::contains);
     }
 
     private static ExploreSettings onThisMachine(final ExploreSettings settings) {

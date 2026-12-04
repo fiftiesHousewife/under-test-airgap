@@ -38,7 +38,9 @@ final class ExploreLog implements Closeable {
         line.put("method", route.getMethod());
         line.put("path", route.getUrl().getPath());
         line.put("fields", new ArrayList<>(route.getFields().keySet()));
-        route.getButton().keySet().forEach(name -> line.put("button", name));
+        if (!route.getButton().isEmpty()) {
+            line.put("button", route.getButton());
+        }
         line.put("status", page.getStatus());
         line.put("ended_at", page.getUrl().getPath());
         line.put("new_statements", found);

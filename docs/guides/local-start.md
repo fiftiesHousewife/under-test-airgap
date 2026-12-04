@@ -120,8 +120,9 @@ Four approaches need nothing more than the system's addresses and settings:
   field's name, first (a login's user and password, for a user your kept rows hold), then the page's own, values the
   application answered with or its links and forms gave a field of that name (an id a list returned, a user's name in
   a link), then edge cases such as empty, zero, negative and long. A field confirming another (`passwordConfirm`,
-  `password2`) gets the other's value, but for its own turn; a hidden field, such as a token guarding against forged
-  requests, gets the latest value a page gave it. A request that deletes, removes, locks, creates, adds or the like, by
+  `password2`) gets the other's value, but for its own turn; a token guarding against forged requests (a hidden field
+  the same page, shown again, gives another long value) gets the latest value a page gave it, and any other hidden
+  field its form's own. Words in names are matched whole (`add` is not found in `address`). A request that deletes, removes, locks, creates, adds or the like, by
   its path or its button, never gets your values, so the explorer never deletes or locks out the user it logs in as,
   nor tries to make it again. A route that
   has just made the application send a statement it hadn't sent before is tried again first, and once every route has

@@ -43,19 +43,14 @@ class CandidatesTest {
     }
 
     // Found by the Openfire trial: its user forms check the password and its confirmation match, and act only on their
-    // button; and the values its pages' links give, a user's name, are kept for that field elsewhere
+    // button
     @Test
-    void confirmsAFieldPressesTheButtonAndUsesValuesPagesGave() throws MalformedURLException {
+    void confirmsAFieldAndPressesTheButton() throws MalformedURLException {
         final Route form = new Route("POST", URI.create("http://localhost:9090/user-password.jsp").toURL())
-                .pressing("update", "Update");
+                .pressing("update", Collections.singletonMap("update", "Update"));
         form.addField("password", "");
         form.addField("passwordConfirm", "");
-        final Route link = new Route("GET", URI.create("http://localhost:9090/user-groups.jsp").toURL());
-        link.addField("username", "");
-        final Route listed = new Route("GET", URI.create("http://localhost:9090/user-properties.jsp").toURL());
-        listed.addField("username", "alice");
         final Candidates candidates = new Candidates(Collections.singletonMap("password", "known"));
-        candidates.harvest("<html/>", Collections.singletonList(listed));
         final Map<String, String> best = candidates.forTry(form);
         form.tried(0, 200);
         form.tried(0, 200);
@@ -64,24 +59,46 @@ class CandidatesTest {
                 () -> assertThat(best).containsEntry("password", "known").containsEntry("passwordConfirm", "known")
                         .containsEntry("update", "Update"),
                 () -> assertThat(confirmChanged.get("passwordConfirm")).isNotEqualTo("known"),
-                () -> assertThat(candidates.lastChanged().getKey()).isEqualTo("passwordConfirm"),
+                () -> assertThat(candidates.lastChanged().getKey()).isEqualTo("passwordConfirm"));
+    }
+
+    // Found by the Openfire trial: the values its pages' links give, a user's name, are kept for that field elsewhere
+    @Test
+    void usesTheValuesPagesGave() throws MalformedURLException {
+        final Route link = new Route("GET", URI.create("http://localhost:9090/user-groups.jsp").toURL());
+        link.addField("username", "");
+        final Route listed = new Route("GET", URI.create("http://localhost:9090/user-properties.jsp").toURL());
+        listed.addField("username", "alice");
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        candidates.harvest(page("/users.jsp"), Collections.singletonList(listed));
+        assertAll(
                 () -> assertThat(candidates.forTry(link)).containsEntry("username", "alice"),
                 () -> assertThat(candidates.lastChanged()).isNull());
     }
 
     // Found by the Openfire trial: each page it shows issues a new CSRF token, and a form is acted on only with the
-    // latest, so the explorer's first, kept by the form, was refused
+    // latest, so the explorer's first, kept by the form, was refused. A hidden field the same page, shown again, gives
+    // another value is such a token; one it gives the same, as a row's id, keeps its form's own value.
     @Test
-    void givesAHiddenFieldTheLatestValueAPageGaveIt() throws MalformedURLException {
+    void givesATokenTheLatestValueAPageGaveItButAnIdItsFormsOwn() throws MalformedURLException {
         final Route form = new Route("POST", URI.create("http://localhost:9090/group-create.jsp").toURL());
-        form.addHidden("csrf", "first");
-        form.addField("name", "");
-        final Route later = new Route("POST", URI.create("http://localhost:9090/user-create.jsp").toURL());
-        later.addHidden("csrf", "latest");
+        form.addHidden("csrf", "f1rstT0ken");
+        form.addHidden("id", "7");
+        final Route again = new Route("POST", URI.create("http://localhost:9090/group-create.jsp").toURL());
+        again.addHidden("csrf", "s3condT0ken");
+        again.addHidden("id", "7");
+        final Route other = new Route("POST", URI.create("http://localhost:9090/order-edit.jsp").toURL());
+        other.addHidden("csrf", "lat3stT0ken");
+        other.addHidden("id", "12");
         final Candidates candidates = new Candidates(Collections.emptyMap());
-        candidates.harvest("", Collections.singletonList(form));
-        candidates.harvest("", Collections.singletonList(later));
-        assertThat(candidates.forTry(form)).containsEntry("csrf", "latest");
+        candidates.harvest(page("/group-create.jsp"), Collections.singletonList(form));
+        candidates.harvest(page("/group-create.jsp"), Collections.singletonList(again));
+        candidates.harvest(page("/order-edit.jsp?id=12"), Collections.singletonList(other));
+        assertThat(candidates.forTry(form)).containsEntry("csrf", "lat3stT0ken").containsEntry("id", "7");
+    }
+
+    private static Page page(final String path) throws MalformedURLException {
+        return new Page(URI.create("http://localhost:9090" + path).toURL(), 200, "");
     }
 
     // Found by the Openfire trial: once its token was right, its user-delete page, pressed with the best username,
@@ -90,7 +107,7 @@ class CandidatesTest {
     @Test
     void neverGivesTheSettingsValuesToARequestThatDeletesOrCreates() throws MalformedURLException {
         final Route delete = new Route("GET", URI.create("http://localhost:9090/user-delete.jsp").toURL())
-                .pressing("delete", "Delete");
+                .pressing("delete", Collections.singletonMap("delete", "Delete"));
         delete.addField("username", "admin");
         final Route edit = new Route("GET", URI.create("http://localhost:9090/user-edit.jsp").toURL());
         edit.addField("username", "");

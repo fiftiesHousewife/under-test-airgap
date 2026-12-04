@@ -24,8 +24,7 @@ import java.util.stream.Collectors;
 // passwordConfirm, a password2) gets that field's value but in its own turn, so a form that checks they match acts.
 // Besides JSON answers, the values a page's links and forms give a field are kept for fields of that name elsewhere,
 // so a page that lists a group links its edit page's group, and a field named like it on another page gets it too. A
-// hidden field gets the value the latest page gave a hidden field of its name, as a token the application checks
-// against the last it issued, such as a CSRF token (one guarding against forged requests), must be.
+// token gets the latest value a page gave it (see Tokens).
 final class Candidates {
 
     private static final List<String> EDGES = Arrays.asList("airgap", "1", "", "2000-01-01", "0", "-1",
@@ -39,7 +38,7 @@ final class Candidates {
 
     private final Map<String, String> known;
     private final Map<String, Set<String>> seen = new HashMap<>();
-    private final Map<String, String> latestHidden = new HashMap<>();
+    private final Tokens tokens = new Tokens();
     private Map.Entry<String, String> changedLast;
 
     Candidates(final Map<String, String> known) {
@@ -47,18 +46,14 @@ final class Candidates {
     }
 
     // Keeps the values a JSON answer gives under each name, and those the routes a page names give their fields, a few
-    // of each
-    void harvest(final String body, final List<Route> named) {
-        final Matcher value = ANSWERED.matcher(body);
+    // of each, and its tokens
+    void harvest(final Page page, final List<Route> named) {
+        final Matcher value = ANSWERED.matcher(page.getBody());
         while (value.find()) {
             offer(value.group(1), value.group(2) != null ? value.group(2) : value.group(3));
         }
-        named.forEach(route -> route.getFields().forEach((name, given) -> {
-            offer(name, given);
-            if (route.isHidden(name) && !given.isEmpty()) {
-                latestHidden.put(name, given);
-            }
-        }));
+        named.forEach(route -> route.getFields().forEach(this::offer));
+        tokens.shown(page.getUrl().toString(), named);
     }
 
     private void offer(final String name, final String value) {
@@ -97,9 +92,9 @@ final class Candidates {
                 values.put(name, pick(candidatesFor(route, name), name.equals(changed), round));
             }
         }
-        Confirmations.copy(values, changed);
+        Names.copyConfirmed(values, changed);
         changedLast = changed == null ? null : new AbstractMap.SimpleImmutableEntry<>(changed, values.get(changed));
-        values.putAll(route.getButton());
+        values.putAll(route.getPressed());
         return values;
     }
 
@@ -123,9 +118,7 @@ final class Candidates {
         if (known.containsKey(field)) {
             values.add(known.get(field));
         }
-        if (latestHidden.containsKey(field)) {
-            values.add(latestHidden.get(field));
-        }
+        tokens.latest(field).ifPresent(values::add);
         if (!given.isEmpty()) {
             values.add(given);
         }

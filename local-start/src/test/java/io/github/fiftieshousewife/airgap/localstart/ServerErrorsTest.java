@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // When the loop ends, it names each route the explorer's requests were answered with a server error for in the last
-// start, with why, since a page that fails is one whose SQL the start never sends.
+// start, with why, since a page that fails is one whose SQL the start never sends; none from an earlier start when the
+// last replayed approved behaviours.
 class ServerErrorsTest {
 
     @Test
@@ -24,9 +25,14 @@ class ServerErrorsTest {
                 "{\"summary\":{\"server_errors\":[\"GET /a.jsp: with every field at its best value\"]}}"),
                 StandardCharsets.UTF_8);
         final String said = ServerErrors.in(folder.resolve("calls.jsonl").toFile());
+        final Path replayed = Files.createDirectories(folder.resolve("replayed"));
+        Files.write(replayed.resolve("explore.jsonl"), Arrays.asList(
+                "{\"summary\":{\"server_errors\":[\"GET /old.jsp: earlier\"]}}",
+                "{\"replay\":{\"replayed\":1,\"as_approved\":1,\"differed\":[]}}"), StandardCharsets.UTF_8);
         assertAll(
                 () -> assertThat(said).contains("server error (5xx)", "\n  GET /a.jsp: with every field")
                         .doesNotContain("old.jsp"),
-                () -> assertThat(ServerErrors.in(folder.resolve("none/calls.jsonl").toFile())).isEmpty());
+                () -> assertThat(ServerErrors.in(folder.resolve("none/calls.jsonl").toFile())).isEmpty(),
+                () -> assertThat(ServerErrors.in(replayed.resolve("calls.jsonl").toFile())).isEmpty());
     }
 }

@@ -1,75 +1,75 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import java.net.URL;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
+import lombok.AccessLevel;
+import lombok.Getter;
 
 // A request the application answers: its method, its address without a query, and the fields it takes, each with the
 // value the page gave it, if any, and which of them are optional (named by a script, which may or may not send them);
 // and how often it has been tried, answered with a 2xx, and how many new statements it found. A form with named
 // buttons is a route for each, sent with the button pressed, as a browser sends it, since an old application's page
 // often acts only on the button it was sent (a create, a save) and otherwise shows the form again. A route answered
-// with a server error (5xx) keeps why, from the first time (see ServerError).
+// with a server error (5xx) keeps why, from the first time (see ServerError). The button's name is empty if none.
 final class Route {
 
     private static final int MOST_BOUNCES = 3;
-    private static final Pattern NOT_FOR_SETTINGS = Pattern.compile(
-            "delete|remove|lock|disable|ban|kick|purge|drop|destroy|create|add|new|register|signup",
-            Pattern.CASE_INSENSITIVE);
+    private static final Set<String> NOT_FOR_SETTINGS = new HashSet<>(Arrays.asList("delete", "del", "remove", "lock",
+            "disable", "ban", "kick", "purge", "drop", "destroy", "create", "add", "new", "insert", "register",
+            "signup"));
+    @Getter(AccessLevel.PACKAGE)
     private final String method;
+    @Getter(AccessLevel.PACKAGE)
     private final URL url;
     private final Map<String, String> fields = new LinkedHashMap<>();
     private final Set<String> optional = new HashSet<>();
     private final Set<String> hidden = new HashSet<>();
-    private final Map<String, String> button;
+    @Getter(AccessLevel.PACKAGE)
+    private final String button;
+    @Getter(AccessLevel.PACKAGE)
+    private final Map<String, String> pressed;
+    @Getter(AccessLevel.PACKAGE)
     private String serverError;
+    @Getter(AccessLevel.PACKAGE)
     private int tries;
+    @Getter(AccessLevel.PACKAGE)
     private int found;
+    @Getter(AccessLevel.PACKAGE)
     private int answered;
     private int bounces;
 
     Route(final String method, final URL url) {
-        this(method, url, Collections.emptyMap());
+        this(method, url, Collections.singletonMap("", Collections.emptyMap()));
     }
 
-    private Route(final String method, final URL url, final Map<String, String> button) {
+    private Route(final String method, final URL url, final Map<String, Map<String, String>> button) {
         this.method = method;
         this.url = url;
-        this.button = button;
+        this.button = button.keySet().iterator().next();
+        this.pressed = button.values().iterator().next();
     }
 
-    // The same form, sent with the named button pressed
-    Route pressing(final String name, final String value) {
-        final Route pressed = new Route(method, url, Collections.singletonMap(name, value));
-        pressed.merge(this);
-        return pressed;
+    // The same form, sent with the named button pressed: the fields a browser sends for it
+    Route pressing(final String name, final Map<String, String> sent) {
+        final Route pressing = new Route(method, url, Collections.singletonMap(name, sent));
+        pressing.merge(this);
+        return pressing;
     }
 
-    Map<String, String> getButton() {
-        return button;
-    }
-
-    // Whether its path or its button says it deletes, removes, locks or creates, adds or the like: a request the
-    // settings' values, a login's, are not for, as it would delete or lock out the explorer's user, or make one again
+    // Whether a word of its path or its button says it deletes, removes, locks or creates, adds or the like: a request
+    // the settings' values, a login's, are not for, as it would delete or lock out the explorer's user, or make it
+    // again
     boolean isNotForSettings() {
-        return NOT_FOR_SETTINGS.matcher(url.getPath() + " " + String.join(" ", button.keySet())).find();
-    }
-
-    String getMethod() {
-        return method;
-    }
-
-    URL getUrl() {
-        return url;
+        return Names.saysAny(url.getPath() + " " + button, NOT_FOR_SETTINGS);
     }
 
     String key() {
-        return method + " " + url.getPath() + button.keySet().stream().map(name -> " [" + name + "]")
-                .findFirst().orElse("");
+        return method + " " + url.getPath() + (button.isEmpty() ? "" : " [" + button + "]");
     }
 
     Map<String, String> getFields() {
@@ -115,18 +115,6 @@ final class Route {
         hidden.addAll(other.hidden);
     }
 
-    int getTries() {
-        return tries;
-    }
-
-    int getFound() {
-        return found;
-    }
-
-    int getAnswered() {
-        return answered;
-    }
-
     void tried(final int newStatements, final int status) {
         tries++;
         found += newStatements;
@@ -137,8 +125,9 @@ final class Route {
         serverError = serverError == null ? why : serverError;
     }
 
-    String getServerError() {
-        return serverError;
+    // Neither tried nor sent back to a start page yet
+    boolean isUntried() {
+        return tries == 0 && bounces == 0;
     }
 
     // Sent back to a start page, such as a login, so not yet reached: tried again later, a few times

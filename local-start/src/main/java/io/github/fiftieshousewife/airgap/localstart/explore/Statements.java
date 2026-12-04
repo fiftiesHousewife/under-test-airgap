@@ -32,6 +32,13 @@ final class Statements {
         this.record = record;
     }
 
+    // Statements that know those the record holds already, so the next read gives only what it gains from now
+    static Statements fromNow(final File record) throws IOException {
+        final Statements statements = new Statements(record);
+        statements.gained();
+        return statements;
+    }
+
     // The SQL of each statement line the record gained since last asked: as the agent writes a statement once a run,
     // those the application sent for the first time since it started
     List<String> gained() throws IOException {

@@ -73,8 +73,8 @@ final class PageReader {
             final Route route = route(page.getUrl(), attribute(form.group(1), "action"),
                     attribute(form.group(1), "method").toUpperCase(Locale.ROOT));
             if (route != null) {
-                final Map<String, String> buttons = FormFields.read(form.group(2), route);
-                buttons.forEach((name, value) -> routes.add(route.pressing(name, value)));
+                final Map<String, Map<String, String>> buttons = FormFields.read(form.group(2), route);
+                buttons.forEach((name, sent) -> routes.add(route.pressing(name, sent)));
                 routes.addAll(buttons.isEmpty() ? Collections.singletonList(route) : Collections.emptyList());
             }
         }

@@ -78,12 +78,11 @@ public final class Explorer implements Exerciser {
     // in the run, so every route is tried; each kept as a behaviour; how many statements it knows of
     private int explore(final Browser browser, final ExploreLog out, final List<Behaviour> sent) throws IOException {
         final Candidates candidates = new Candidates(settings.getValues());
-        final Statements statements = new Statements(record);
-        statements.gained();
+        final Statements statements = Statements.fromNow(record);
         int quiet = 0;
         for (int tried = 0; tried < settings.getRequests() && quiet < settings.getPatience(); tried++) {
             final Route route = routes.next();
-            final boolean untried = route.getTries() == 0;
+            final boolean untried = route.isUntried();
             final Map<String, String> values = candidates.forTry(route);
             final Page page = browser.answer(route, values);
             final List<String> gained = statements.gained();
@@ -93,16 +92,24 @@ public final class Explorer implements Exerciser {
             learn(route, page, candidates);
             out.sent(route, page, found);
             sent.add(Behaviour.sent(route, values, settings.getValues()).answered(page, gained));
-            quiet = found > 0 ? 0 : quiet + (untried ? 0 : 1);
+            quiet = quietAfter(quiet, found, untried);
         }
         return statements.count();
+    }
+
+    // How many requests in a row have found nothing new, a route's first try not counted
+    private static int quietAfter(final int quiet, final int found, final boolean untried) {
+        if (found > 0) {
+            return 0;
+        }
+        return untried ? quiet : quiet + 1;
     }
 
     // Keeps the values an answer holds, and the routes it names; a list answered gets the fields of its paging
     private void learn(final Route route, final Page page, final Candidates candidates) {
         Paging.offer(route, page);
         final List<Route> named = PageReader.routes(page);
-        candidates.harvest(page.getBody(), named);
+        candidates.harvest(page, named);
         named.forEach(routes::add);
     }
 }
