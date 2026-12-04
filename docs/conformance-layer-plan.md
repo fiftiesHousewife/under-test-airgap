@@ -44,7 +44,7 @@ so a claim is read before trusting a start or a replayed behaviour, not a test r
 | [`StandInConnection`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/StandInConnection.java), [`Statements`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Statements.java) | Skips, rewrites, rewrites after an H2 error, constraint naming; only `Connection`, its statements and `getMetaData` wrapped | The three fixes below; batches split and answered as one result stream; transaction statements and session settings taken before H2; stubs; errors translated at the outer edge |
 | [`H2StandIns`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/H2StandIns.java) | Connects as the application's user, making it H2's administrator, then packs | Oracle's user as its schema (step 2); the administrator split, [deferred](#the-administrator-split-deferred) |
 | [`lexing`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/lexing/LexerRules.java), [`Strings`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Strings.java) | Postgres, MySQL and H2's literals; `Strings` hides only `'...'` from rules | Oracle and Transact-SQL lexers. Without one, no statement is shaped, so none is recorded, and [H2 stands in only if every statement compiles](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md) can't pass. `Strings` driven by the lexer |
-| [`JdbcUrls`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcUrls.java), [`JdbcAddresses`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/databases/JdbcAddresses.java), [`JdbcRedirects`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcRedirects.java), [`RedirectLines`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/RedirectLines.java) | Two readers of `jdbc:<driver>://host:port/database`; redirects keyed by host and port; no agent test of the redirect itself (only `examples/`, on Postgres) | One reader, rewritten from OpenTelemetry's; [the redirect line](#the-redirect-line) defined once; two more hook matches for `DataSource`s; the redirect's first agent test |
+| [`JdbcUrls`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcUrls.java), [`JdbcAddresses`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/databases/JdbcAddresses.java), [`JdbcRedirects`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcRedirects.java), [`RedirectLines`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/RedirectLines.java) | Two readers of `jdbc:<driver>://host:port/database` (the agent's needs `://` and a `/` after the host, so it reads no Oracle thin, `jdbc:sqlserver:` or jConnect URL, only jTDS's); redirects keyed by host and port; no agent test of the redirect itself (only `examples/`, on Postgres) | In step 1, a stopgap in the agent's `JdbcUrls` for the three forms the driver probe uses; in step 2, one reader, rewritten from OpenTelemetry's; [the redirect line](#the-redirect-line) defined once; two more hook matches for `DataSource`s; the redirect's first agent test |
 | [`Dialects`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/settings/Dialects.java), [`DialectStandIns`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/databases/DialectStandIns.java) | `Dialects.of` knows Postgres and MySQL by scheme and port; `withH2` fetches H2 2.5.252 for every start that lacks H2 | Oracle, SQL Server, jTDS and jConnect schemes; [H2 chosen by the start's Java](#h2-for-java-8-applications) |
 | [`SqlDialects`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/SqlDialects.java) | jTDS always SQL Server; no jConnect | jTDS by its connection's URL, remembered per connection (`SqlRecord` calls it with a class name only); `com.sybase.` |
 | `dialect-contracts`: [`Replay`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/Replay.java), [`ScriptCorpus`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/ScriptCorpus.java), `Ledger`, [`RealPostgres`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/RealPostgres.java) | `Replay` fixed to `postgresql`; `ScriptCorpus` splits on every `;`; its tests run without the agent | A dialect per corpus; scripts split by Liquibase 4.x; a layer comparing live with real databases |
@@ -55,7 +55,7 @@ Each would show as a false difference in every comparison, and two are wrong on 
 
 | Bug | Where | Fix |
 |---|---|---|
-| An `UPDATE` or `DELETE` prepared while its table is empty is skipped, and the prepared statement does nothing for its whole life, even after rows arrive; pools and data access objects that cache prepared statements keep it. And because every table is empty in `StatementCheck`, the check reports every `UPDATE` and `DELETE` as compiling, whether or not H2 can compile it | `StandInConnection.answer` decides at `prepareStatement`; `Statements.isSkippedWhole` and `NoOps.changesNoRows` | At `prepareStatement`, rules apply but no emptiness skip, and H2 prepares the statement. If H2 accepts it, the ordinary proxy: it changes nothing while the table is empty and changes rows once they arrive. If H2 rejects it (the case the skip exists for: Fineract's `json_array_elements` backfill, rejected at prepare with 90022), and it is an `UPDATE` or `DELETE` of an empty table, a **deferred statement**: it takes `set*` and `addBatch`, and at each `execute*` answers 0, recorded "skipped: it changes no rows", while the table is empty, and throws the error H2 gave at prepare once it has rows. `Statement.execute(sql)` keeps today's check at execute. `StatementCheck` writes such a statement as **skipped**, not as compiling (a verdict of its own in [the check's schema](../schema/airgap-h2-compatibility.schema.json)), as [the stand-in plan](database-stand-in-plan.md) requires of every skip |
+| An `UPDATE` or `DELETE` prepared while its table is empty is skipped, and the prepared statement does nothing for its whole life, even after rows arrive; pools and data access objects that cache prepared statements keep it. And because every table is empty in `StatementCheck`, the check reports every `UPDATE` and `DELETE` as compiling, whether or not H2 can compile it | `StandInConnection.answer` decides at `prepareStatement`; `Statements.isSkippedWhole` and `NoOps.changesNoRows` | At `prepareStatement`, rules apply but no emptiness skip, and H2 prepares the statement. If H2 accepts it, the ordinary proxy: it changes nothing while the table is empty and changes rows once they arrive. If H2 rejects it (the case the skip exists for: Fineract's `json_array_elements` backfill, rejected at prepare with 90022), and it is an `UPDATE` or `DELETE` of an empty table, a **deferred statement**: it takes `set*` and `addBatch`, and at each `execute*` answers 0, recorded "skipped: it changes no rows", while the table is empty, and throws the error H2 gave at prepare once it has rows. `Statement.execute(sql)` keeps today's check at execute. `StatementCheck` writes such a statement, and every other skip, as **skipped**, not as compiling: [the skipped verdict](#the-skipped-verdict-end-to-end) below |
 | `Lookups` asks `SELECT 1 FROM t LIMIT 1`, which H2's Oracle and MSSQLServer modes refuse (42000, on both pinned H2 versions), so in those modes the skip never fires; its statements are never closed | `Lookups.java` | `SELECT 1 FROM t FETCH FIRST 1 ROW ONLY`, which every mode accepts on both versions, closing its statement and result. **On the application's own session, as now:** H2 at read committed doesn't show another session rows this one inserted in its open transaction, so a lookup elsewhere would skip the `UPDATE` after an `INSERT` in one transaction and lose data |
 | The raw H2 connection escapes: `Statement.getConnection()`, `ResultSet.getStatement()`, `DatabaseMetaData.getConnection()` and `unwrap` reach H2's objects, whose statements pass no rule, skip or listener | `StandInConnection` wraps only `Connection`, its statements and `getMetaData` | Wrap the back-references (results and metadata always proxied); `unwrap` and `isWrapperFor` answer for the proxy's interfaces only, so `unwrap(JdbcConnection.class)` throws, a choice recorded since tools that test for H2 then see none, as on the real database. Time Fineract's replay before and after: every result getter gains a `Method.invoke` |
 
@@ -64,18 +64,55 @@ prepared on an empty table changes rows added before it runs; one H2 can't compi
 empty and fails once it has rows; the check writes it as skipped; rows inserted in the open transaction are seen;
 a skip rule fires through `statement.getConnection().createStatement()`.
 
+#### The skipped verdict, end to end
+
+`StatementCheck` runs in a JVM of its own and writes one line a statement, `id \t H2 code \t message`, `0` meaning
+compiled; the loop reads it in `Checked` and counts `compiled` in `Verdicts`, `SchemaRound` and `NamedByH2`. With the
+fix, an un-compilable `UPDATE` comes back from `prepareStatement` as a deferred statement, not an exception, so the
+check would see no error and write `0`. And the skips that exist today (a `skips.txt` match, `insertsNoRows` after an
+H2 rejection) are written as compiled too, which [the stand-in plan](database-stand-in-plan.md) forbids: "statements
+skipped as no-ops, and those a person accepted, must be in the verdict as skipped, not as passed". So, in one commit
+with `CheckCommand.CHECK`:
+
+1. **How the check learns of a skip:** from the `Outcomes` that `Statements` already records for the statement
+   ("skipped by `<skip>`", "skipped: it changes no rows", "skipped after H2 rejected it"), never from the type of the
+   answer `prepareStatement` gave. A deferred statement records "skipped: it changes no rows" as it is made.
+2. **The line:** the word `skipped` in place of the H2 code, and the outcome as the message:
+   `id \t skipped \t skipped by ^GRANT `.
+3. **The schema:** [the check's schema](../schema/airgap-h2-compatibility.schema.json) gains, per statement,
+   `verdict: compiled | skipped | rejected`, and a `skipped` count beside `compiled`; `compiled: boolean` stays, true
+   only for `compiled`, until the schema's version is raised.
+4. **The ladder:** a skipped statement passes the ladder's check, as
+   [the ladder's decision](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md)
+   counts skipping towards what let Fineract pass, and is listed in the verdict with the skip or rule it needed.
+5. **Every kind of skip** is written so: a `skips.txt` match, an emptiness skip, an `INSERT` skipped after H2
+   rejected it, and the deferred statement.
+
+`Checked`, `Verdicts`, `SchemaRound` and `NamedByH2` read the word and count it apart, with a test each.
+
 ### Package layout
 
 `dialects` is loaded from the bootstrap class path (`AirgapAgent.onTheBootstrapClassPath`), takes no library, and
-can't name `java.sql` types at run time. Its main package holds exactly 20 classes, the limit; `dialect-contracts`
-holds 17. So the split comes **first** in step 1, before the fixes add classes, and new work goes in sub-packages:
+can't name `java.sql` types at run time. Its main package held exactly 20 classes, the limit; `dialect-contracts`
+holds 17. So the split came **first** in step 1, before the fixes add classes, and new work goes in sub-packages.
+
+**Done.** The packages depend one way, `cases` → `jdbc` → the main package, nothing back: splitting only the JDBC
+classes out would have left the main package and `dialects.jdbc` depending on each other, since `StandInConnection`
+uses `Statements` and `H2StandIns` makes `StandInConnection`.
 
 | Where | What |
 |---|---|
-| `dialects.jdbc` | `StandInConnection`, `Calls`, `ListenedCall`, `Metadata`, `Errors`; then `DeferredStatement`, `BackReferences`. Public only where another package needs it (`StandInConnection`'s constructor and factories, `Calls.call`): every public type in a bootstrap-loaded jar is visible to every application, so each is listed in its commit message |
-| `dialects.cases` | `CaseRunner`, `ContractCase`, `StatementCheck`: programs that run in their own JVM. `local-start`'s `CheckCommand.CHECK` names `StatementCheck` as text and changes in the same commit; a loop and an agent from different releases then don't mix, said in the release notes |
+| The main package, `dialects` | The rules model only: `Dialect`, `Rule`, `RuleFiles` (public only for its static `statements(String)` splitter), `Outcomes`, `StatementListener`, `Strings`. Six classes |
+| `dialects.jdbc` | Everything that runs statements on H2: `H2StandIns` (public; the agent's `JdbcRedirects` and `dialect-contracts`' `Replay` import it from here), `StandInConnection`, `Calls`, `ListenedCall`, `Metadata`, `Errors` (H2's error codes), `Translating`, `Statements`, `NoOps`, `Lookups`, `ConstraintNaming`. Eleven classes; `DeferredStatement` and `BackReferences` come with the fixes |
+| `dialects.cases` | `CaseRunner`, `ContractCase`, `StatementCheck`: programs that run in their own JVM. `local-start`'s `CheckCommand.CHECK` names `io.github.fiftieshousewife.airgap.dialects.cases.StatementCheck` as text and changed in the same commit; a loop and an agent from different releases then don't mix, said in the release notes |
+
+A type is public only where another package needs it: every public type in a bootstrap-loaded jar is visible to every
+application, so each is listed in its commit message.
+
+| Where | What |
+|---|---|
 | `dialects.functions` | Pack functions whose classes name only `java.base` types (`String`, `Long`, `BigDecimal`, `java.time`): measured, H2 aliases such a class from the bootstrap class path on JDK 11 and 21, but fails a whole class if **any** of its methods names `java.sql` (`NoClassDefFoundError`). A test fails if any method there names `java.sql`, `java.sql.Date` and `Timestamp` included. Oracle's first functions (`TO_NUMBER`, `MONTHS_BETWEEN`, `NEXT_DAY`) live here |
-| `dialects.urls`, `dialects.streams`, `dialects.errors`, `dialects.calls`, `dialects.transactions` | The address reader, the result stream, error translation, stubs, the transaction model |
+| `dialects.urls`, `dialects.streams`, `dialects.translation`, `dialects.calls`, `dialects.transactions` | The address reader, the result stream, error translation (named so to keep it apart from `dialects.jdbc.Errors`, which only reads H2's codes), stubs, the transaction model |
 | The functions jar, not published | Only functions taking `java.sql` types (`SETVAL`, taking a `Connection`), with [the administrator split](#the-administrator-split-deferred). Built into both plugins' jars as a resource, as they bundle `:shared`; the loop writes it to its folder and puts it on the start's class path, also when the application brings its own H2. Never fetched, so no checksum or release entry |
 | `airgap-dialect-parsing`, a separate jar, only when a trial needs a parse rule | Transforms compiled against JSqlParser, relocated inside the jar, loaded by the stand-in in a class loader of its own whose parent is the platform loader, through one entry point, `String transform(String name, String sql)`. Text in, text out: no JDBC type crosses, and an application's own JSqlParser (MyBatis-Plus, PageHelper) never clashes |
 | `dialect-contracts.real`, `dialect-contracts.claims` | Real databases and the comparison; the claims ledger |
@@ -153,7 +190,7 @@ approved difference; before step 5 that is "both reject". A case's level may be 
 
 | Kind | Where, and in what form |
 |---|---|
-| **Probes** of H2's own behaviour, one per fact and per switch of each mode, so an H2 upgrade that changes one fails loudly | Plain JUnit tests in a `probes` package of `dialects`' test sources, one assertion each, run on H2 2.5.252 by `test` and on 2.1.214 by a second task on JDK 8; driver probes in `agentTest`. Started from H2's own `compatibility.sql` and mode scripts (MPL 2.0 or EPL 1.0, headers kept) |
+| **Probes** of H2's own behaviour, one per fact and per switch of each mode, so an H2 upgrade that changes one fails loudly | JUnit tests in a source set of their own in `dialects`, `probes`, compiled with `options.release = 8` on JUnit 5 (`libs.junit5.bom`; the test sources' JUnit 6 needs Java 17), as the agent's `agentTest` and `jdkRoutes` are; one assertion each. `probesOnJdk<version>` runs them on JDK 8, 11, 17, 21 and 25: on JDK 8 with `libs.h2forjava8` (2.1.214), its class path built as the agent's `withJava8H2` is, and from 11 with `libs.h2` (2.5.252). Driver probes in `agentTest`. Started from H2's own `compatibility.sql` and mode scripts (MPL 2.0 or EPL 1.0, headers kept) |
 | **Rule cases** | `.case` files, as today, beside the rules |
 | **Comparison cases**, for each aspect's input classes | [Quidem](https://github.com/julianhyde/quidem) scripts in `dialect-contracts/aspects/` (below), from: the vendor's documented examples, re-typed as our own; SQLGlot's tests (MIT), Babelfish's JDBC tests and IvorySQL's Oracle tests (Apache 2.0); orafce's expected files and HSQLDB's own cases for function edge cases (BSD-style); Hermitage's isolation tests (CC BY 4.0), each naming its source |
 | **The corpora**, each replayed whole | [Below](#corpora-and-end-to-end-subjects) |
@@ -221,52 +258,73 @@ version; the version of the comparison rules; and the run's id. The banner is re
 
 The XE licence forbids disclosing "results of any program benchmark tests without our prior consent", and SQL
 Server's terms on publishing results haven't been read in full. A committed line saying that on XE 21 aspect Y agrees
-is exactly such a result, so **until the maintainers decide**
-([an open decision](#open-questions), with a backlog item of its own), nothing recording an outcome on Oracle or SQL
-Server is committed to the public repository:
+is exactly such a result, and on a public repository **a workflow run's artifacts and logs are public too**: any
+signed-in GitHub user can download them, and a failing Gradle task prints expected and actual values into the log. So
+**until the maintainers decide** ([an open decision](#open-questions), with a backlog item of its own), nothing
+recording an outcome on Oracle or SQL Server is committed, uploaded or logged in the public repository:
 
 | Kept where | What |
 |---|---|
-| CI artifacts only (and a maintainer's own build folder) | `claims.txt` with its states and settings header as read back; the real side's codes, rows and messages; the full answers. Kept the artifact store's short time |
-| Committed, `dialect-contracts/approved/<dialect>/<target>/` | Our own cases; `settings.txt`, the expected settings (digest, the settings we set, driver and H2 versions, rules version), configuration rather than output; `compared.txt`, each case's path and hash and the run that last compared it, no outcome; `differences.txt`, each approved difference as the case, level, kind, reason and what the stand-in gave, **never the real database's answer, code or message** |
+| A maintainer's own build folder only, `dialect-contracts/build/real-databases/<target>/` | `claims.txt` with its states, each difference's kind and the settings header as read back; the real side's codes, rows and messages; the full answers |
+| The public CI log | Per aspect id, how many cases ran and how many failed, and the paths of failing cases: never a value, code or message. The CI job uploads **no artifact** |
+| Committed from step 3's start, `dialect-contracts/approved/<dialect>/<target>/` | Our own cases (in `dialect-contracts/aspects/`); `settings.txt`, the expected settings, configuration rather than output |
+| Committed at an approval, the first only once the decision allows | `compared.txt`, each case's path and hash, the run that last compared it, and the [stale-case header](#approving-a-run), no outcome; `differences.txt`, each approved difference as the case, its level, what the stand-in gave, and a reference for its reason (a page of the vendor's manual or a backlog key), **never the real database's answer, code or message, nor the difference's kind or a reason in words**, since "stand-in too permissive" beside the stand-in's rows says the real database rejects the case, and a reason naming the vendor's behaviour states it. Each run derives the kind again from both sides, so nothing needs keeping it |
 
-The two committed lists together imply that every compared case not named as a difference agreed. Whether that
-implication is itself a disclosed result is part of the same decision; if the maintainers judge it doubtful, those
-two files move to the artifacts too, and `check` keeps only the case hashes. A company running the comparison on its
-own licensed database keeps everything in its own build.
+The two committed lists together imply that every compared case not named as a difference agreed, and the CI log's
+counts per aspect say as much. Whether those are themselves disclosed results is part of the same decision; if the
+maintainers judge them doubtful, the two files stay in maintainers' build folders, the CI log keeps only a pass or a
+fail, and `check` keeps only the case hashes. The alternatives the decision weighs, with their costs: running the
+comparison in a private repository's CI (a private mirror, or a company's own CI), the public repository holding only
+cases, `settings.txt` and hashes; or encrypting each artifact to the maintainers' keys (`age`, in the job). A fork's
+run is public whatever is chosen. A company running the comparison on its own licensed database keeps everything in
+its own build.
 
 **Keeping claims honest:**
 
-* Images are pinned by digest in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml), so a moved tag can't
-  re-base every claim.
+* Images are pinned by digest in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml), the one place a digest
+  is written by hand, so a moved tag can't re-base every claim.
 * `./gradlew check`, which runs without databases, **fails on a stale case**: one whose hash differs from
-  `compared.txt`, or which is missing, naming its aspect and case. The comparison run in CI fails when a case's outcome
-  differs and no approved difference names it, or when an approved difference no longer occurs.
+  `compared.txt`, a case on disk with no line there (new), or a line there with no case on disk (deleted), naming its
+  aspect and case; and **on a stale target**: `compared.txt`'s header, per dialect and target, holds a hash of the
+  dialect's rule folder, H2's version, the drivers' versions, the image digest and the comparison rules' version, and
+  `check` fails when any differs from the working tree. So a changed rule, an H2 bump or a digest bump is caught as an
+  edited case is. A dialect and target with no `compared.txt` (before its first approval) claims nothing and is
+  passed over. The comparison run fails when a case's outcome differs and no approved difference names it, or when an
+  approved difference no longer occurs; before the first approval it fails only when it can't run.
 * A change to the comparison rules makes every case stale: it is re-measured, never re-approved by hand.
-* H2 2.1.214, for Java 8 applications, is measured only on the probes and the first increment's area, until a Java 8
-  trial needs more. An application carrying another H2 gets no measured claims; whether the loop should run its own
-  H2 in a class loader of its own instead is an open question.
+* H2 2.1.214, for Java 8 applications, is measured on the probes, on layer 2's Oracle corpora (replayed on both H2
+  versions, the ledgers required equal, from step 2) and on the first increment's area, until a Java 8 trial needs
+  more. An application carrying another H2 gets no measured claims; whether the loop should run its own H2 in a class
+  loader of its own instead is an open question.
 * A statement touched by a project's rule (the SQL record names each rule and its layer) marks the aspects it touches
   `unproven here` in the verdict.
 
 ### Approving a run
 
-The comparison runs in its own task, `compareWithRealDatabases`, which writes to
-`dialect-contracts/build/real-databases/`; in CI the job uploads that folder as an artifact. Oracle Free runs on any
-machine with Docker, Apple silicon included; XE 21, XE 11 and SQL Server are x86-64 only, so on Apple silicon a
-maintainer runs them in CI, by `workflow_dispatch` on a branch. Either way:
+The comparison runs in its own task, `compareWithRealDatabases`, which writes the detail to
+`dialect-contracts/build/real-databases/<target>/` and prints only counts and case paths, in CI or not. Until the
+licence decision, the detail is made only on a maintainer's machine. Oracle Free runs on arm64 and amd64, so on any
+machine with Docker, Apple silicon included; XE 21, XE 11 and SQL Server are amd64 only, so a maintainer on Apple
+silicon runs them on an amd64 machine, or in a private repository's CI, never the public one's. Then:
 
-1. Fetch the run: `gh run download <run id> -n real-databases -D dialect-contracts/build/real-databases` (or run it
-   locally), from a person's own terminal: an agent's sandbox blocks image pulls and the artifact store.
+1. Run the comparison (`./gradlew :dialect-contracts:compareWithRealDatabases`), from a person's own terminal: an
+   agent's sandbox blocks image pulls. From a private repository's CI, whose jobs upload one artifact per target,
+   `real-databases-<target>` (artifact names are unique within a run), fetch them with
+   `gh run download <run id> -p 'real-databases-*' -D dialect-contracts/build/real-databases`.
 2. Read `claims.txt` and each new or changed difference.
-3. `./gradlew :dialect-contracts:check -PapproveRealDatabases` copies `compared.txt` and the approved side of each
+3. `./gradlew :dialect-contracts:check -PapproveRealDatabases` copies `compared.txt` and the stand-in's side of each
    difference into `approved/`, refusing a run whose settings differ from `settings.txt` or that compared other
    rules or cases than the working tree's.
 4. Commit, with the run's id in the message.
 
-So editing a case and pushing needs one comparison run first; for SQL Server cases that is a CI run. Coverage is
-reported per area, with its denominator, beside the aspects every statement touches without naming them (bind
-typing, nulls, collation, time zone, update counts), never as one figure, and only once the licence decision allows.
+`settings.txt` takes the image digests, the drivers' versions and H2's from the version catalog, written by the build
+and checked by `check`, so a digest bump is one edit; only the settings we set (collation, compatibility level, NLS
+parameters, zone) are kept in it by hand.
+
+So editing a case and pushing needs one comparison run first; for SQL Server cases that is a run on an amd64 machine.
+Coverage is reported per area, with its denominator, beside the aspects every statement touches without naming them
+(bind typing, nulls, collation, time zone, update counts), never as one figure, and only once the licence decision
+allows.
 
 ## The real-database layer
 
@@ -318,9 +376,14 @@ tests, and not in `check`. The task sets `-Duser.language=en -Duser.country=US -
 
 **In CI.** `.github/workflows/real-databases.yml`: one job per database on `ubuntu-latest` (4 CPUs, 16 GB; Oracle
 Free is limited to 2 CPU threads and 2 GB, SQL Server needs 2 GB), on a push changing `dialects/`,
-`dialect-contracts/` or `gradle/libs.versions.toml` (H2's, the drivers' and the images' versions), nightly, by
-`workflow_dispatch`, and by `workflow_call` from the release workflow, which needs it to pass. Images come from GHCR
-and Microsoft's registry, so no login and no secret is needed, and forks' pull requests run it too. Oracle's start
+`dialect-contracts/` or `gradle/libs.versions.toml` (H2's, the drivers' and the images' versions), but not one
+changing only `dialect-contracts/approved/**`, so committing an approval doesn't start another full comparison;
+nightly, by `workflow_dispatch`, and by `workflow_call` from the release workflow, which needs it to pass. Images come
+from GHCR and Microsoft's registry, so no login and no secret is needed. In the public repository the jobs upload no
+artifact and log only counts per aspect id and failing case paths
+([what is committed](#what-is-committed-while-the-licence-question-is-open)); a fork's pull request runs the same
+jobs, whose log is as public as any. A private repository's CI, where the maintainers run one, uploads
+`real-databases-<target>` per job. Oracle's start
 gets three minutes and SQL Server's one; a start is retried once and never a case; a failed start fails as "no
 comparison" without writing the ledger. Each corpus's time is measured in the first increment before any budget is
 promised.
@@ -341,8 +404,10 @@ Every difference ends in one of three places, in the same commit as its case:
 
 1. **A rule and its case,** if a rule can make H2 give the real answer without changing any other statement's
    meaning, with a `!leaves-alone` case beside it.
-2. **An approved known difference** in `differences.txt`, with its kind and reason (Oracle's integer division needs
-   types; `DATETIME`'s rounding).
+2. **An approved known difference** in `differences.txt`, with a reference for its reason (Oracle's integer division
+   needs types; `DATETIME`'s rounding, each as a page of the vendor's manual or a backlog key while
+   [the licence question is open](#what-is-committed-while-the-licence-question-is-open)); its kind is derived again
+   by each run.
 3. **Out of scope,** named.
 
 A project accepting a statement H2 can't run uses [the stand-in ladder](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md)'s
@@ -369,8 +434,8 @@ existing mechanism, a line in that folder's `skips.txt` with its reason; no seco
 `JtdsUrlParser`; Apache 2.0, read): about 1,300 lines leaning on `java.util.logging` (forbidden here), `ParseContext`,
 `DbInfo` and `ServerTarget`, so it is budgeted as a rewrite to this repo's limits, with a NOTICE line and their test
 URLs as the check. Those URLs, about 70 for Oracle, SQL Server and jTDS, go into `dialects/src/test/resources/urls/`,
-`<url>`, tab, the address token, tab, the database, a line; the agent's and the loop's existing cases move there too.
-Added: jConnect's form, `jdbc:jtds:sybase:` with port 7100, and the old forms below.
+`<url>`, tab, the address token, tab, the database, a line; the agent's and the loop's existing cases, step 1's
+`JdbcUrls` stopgap cases included, move there too. Added: jConnect's form, `jdbc:jtds:sybase:` with port 7100, and the old forms below.
 
 | Driver | Forms | Usual port |
 |---|---|---|
@@ -394,11 +459,17 @@ paths may hold spaces):
 <system> \t <address> \t <dialect> [\t <key>=<value>]...
 ```
 
-`<address>` is `host:port`, `tns:<alias>` or `host\instance`. The keys are `schema=<file>`, `stubs=<file>` (from
-[the stubs plan](stored-procedure-stubs-plan.md)) and `version=<version>`; an unknown key refuses the line, so an
-older agent can't misread a newer loop's. Files stay limited to the project's `testing/` folder and the report's
-folder, as today. `RedirectLines.read` and `DialectStandIns.lineFor` change together; the driver isn't in the line,
-since the hook knows it at connect.
+`<address>` is `host:port`, `tns:<alias>` or `host\instance`. A SQL Server URL or set of properties giving both an
+instance and a port makes `host:port`, since mssql-jdbc then connects to the port and ignores the instance;
+`host\instance` only when no port is given. The keys are `schema=<file>`, `stubs=<file>` (from
+[the stubs plan](stored-procedure-stubs-plan.md)) and `version=<version>`; an unknown key refuses the line, so from
+step 2's agent on, an older agent can't misread a newer loop's. Before that, today's agent splits a line on
+whitespace into `<host> <port> <dialect> [schema]`, so a step-2 line read by it gives a key that matches nothing, and
+a new agent refuses an old loop's line: either way the connection fails closed to the network hooks. So that this is
+never silent, **the agent reports each line it refuses**, one report line of kind database naming the file, the
+line's number and the reason, and a person sees why nothing was redirected. Files stay limited to the project's
+`testing/` folder and the report's folder, as today. `RedirectLines.read` and `DialectStandIns.lineFor` change
+together; the driver isn't in the line, since the hook knows it at connect.
 
 ### Connections without a URL
 
@@ -453,8 +524,25 @@ JSQLTranspiler's visitor structure (Apache 2.0). No open converter for `CONNECT 
 
 H2 from 2.2 needs Java 11, and an old Oracle application is often on Java 8, yet `DialectStandIns.withH2` fetches
 2.5.252 for every start. Decided: **the application's own H2 when it has one** (as today, with no measured claims
-unless it is a pinned version); otherwise the loop reads the start's Java version from its JDK's `release` file and
-fetches 2.1.214 for Java 8 to 10, 2.5.252 from 11. Both are pinned and checksummed in the loop as `libs.h2` is now.
+unless it is a pinned version); otherwise the loop reads the start's Java version and fetches 2.1.214 for Java 8 to
+10, 2.5.252 from 11.
+
+* **One choice, for the start and the check.** `H2Jars.fetched` serves both the start (`DialectStandIns.withH2`) and
+  the statement check (`H2Jars.of`, from `LoopRun`), and `CheckCommand` runs the check on the start's own java. So the
+  choice goes in `H2Jars.fetched(libraries, java)`, used by both: if only `withH2` learned it, the check on JDK 8 would
+  load 2.5.252 and fail with `UnsupportedClassVersionError`, and the ladder's gate would decide on another H2 than the
+  start runs. `airgap-postgres.properties` gains `h2forjava8=com.h2database:h2:${h2forjava8}` beside `h2`, and
+  `postgresJars` gains `libs.h2forjava8`, so `airgap-postgres-sha256.properties` carries its jar's SHA-256. A test
+  shows the check's command and the start's class path get the same H2, on a Java 8 start and a Java 11 one.
+* **Reading the Java version.** From the `release` file of the JDK that `bin/java` belongs to: in `bin/java`'s
+  parent's parent, then one folder further up, since on JDK 8 `java.home` is `<jdk>/jre` (the Maven side's java is
+  `java.home/bin/java`, by `RunningJava`) and the file is in `<jdk>`. With no `release` file (a JRE, or a vendor's
+  layout), 2.1.214, which runs on every JDK, and the start's report says so.
+* **An application whose own H2 is older than 2.1.210** is refused by [the security rule](#security), whatever its
+  Java: the loop can't add a second H2 beside it on one class path, so the start's report says "H2 `<version>` on the
+  class path is older than 2.1.210, which runs a script named in its URL (CVE-2022-23221): upgrade it, to 2.1.214 on
+  Java 8". Whether the loop should instead run its own H2 in a class loader of its own is
+  [an open question](#open-questions).
 
 ## Translating errors
 
@@ -597,16 +685,35 @@ imposed on every rule now.
 
 ## Security
 
-The flip runs inside the application's JVM. H2 can run Java (`CREATE ALIAS`), read files and URLs (`RUNSCRIPT FROM`,
-`LINK`), and before 2.1.210 ran a script named in its URL ([CVE-2022-23221](https://nvd.nist.gov/vuln/detail/CVE-2022-23221)).
+The flip runs inside the application's JVM. H2 can run Java (`CREATE ALIAS ... AS`, `CREATE TRIGGER ... AS`), load
+classes (`CREATE AGGREGATE ... FOR`, `CREATE TABLE ... ENGINE`, `SET JAVA_OBJECT_SERIALIZER`), reach another database
+by URL (`CREATE LINKED TABLE`, `LINK_SCHEMA`), read and write files and URLs (`RUNSCRIPT FROM`, `SCRIPT TO`,
+`BACKUP TO`, `FILE_READ`, `FILE_WRITE`, `CSVREAD`, `CSVWRITE`), and before 2.1.210 ran a script named in its URL
+([CVE-2022-23221](https://nvd.nist.gov/vuln/detail/CVE-2022-23221)), as its URL's `INIT` setting still does.
 
-* **Rules can't add code** (step 2). A project's pack with `CREATE ALIAS ... AS` (Java source), and a rule whose
-  output contains `CREATE ALIAS`, `RUNSCRIPT`, `LINK`, a call of an alias or a JNDI name, are refused when read and
-  when they fire. `FOR 'class.method'` is allowed only for `dialects.functions`, the functions jar's package, and a
-  listed JDK method whose class names only `java.base` types (`java.util.UUID.randomUUID`, which the Postgres pack's
-  `UUID_GENERATE_V4` uses). The add-a-dialect-rule skill stops suggesting source.
+**Two JVMs run H2, guarded differently.** In the start, H2 runs in the application's JVM under the agent, whose
+network and file hooks see what H2 does, as [the security plan](security-plan.md) has it for migrations. The
+statement check runs in a JVM of its own **without the agent** (`CheckCommand`), as H2's administrator, running the
+pack, the schema file, the rules' output and the application's recorded statements; there the refusals below are the
+only guard. So, from step 2, the check refuses every statement it would run that holds a refused token before running
+it, writing it `rejected` with the token as its message, and the start refuses the same in what packs and rules add.
+Running the check's JVM under the agent too, in refuse mode as the loop's starts are, would remove the gap at its
+root, and is the alternative recorded: it needs the agent's settings and report in the check, whose JVM today keeps
+the agent's classes where JDBC's can't be seen.
+
+* **Rules can't add code, reach a host or touch files** (step 2). Refused by token, after lexing, wherever read (a
+  project's pack, a rule's output, a schema file, and every statement the check runs): `CREATE ALIAS ... AS` (Java
+  source), `CREATE TRIGGER ... AS` (source), `CREATE LINKED TABLE`, `LINK_SCHEMA`, `CREATE AGGREGATE`, `ENGINE`,
+  `JAVA_OBJECT_SERIALIZER`, `RUNSCRIPT`, `SCRIPT ... TO`, `BACKUP`, `FILE_READ`, `FILE_WRITE`, `CSVREAD`, `CSVWRITE`,
+  `INIT` in any URL a rule or setting gives, and JNDI names; refused when read and when a rule fires, each with a
+  probe case. `CREATE ALIAS ... FOR 'class.method'` and a trigger's class are allowed only from `dialects.functions`,
+  the functions jar's package, and a listed JDK method whose class names only `java.base` types
+  (`java.util.UUID.randomUUID`, which the Postgres pack's `UUID_GENERATE_V4` uses). A rule's output **may call** an
+  alias the shipped pack or a reviewed project pack defines (`INSTR` with four arguments, `CONVERT` with a style, once
+  they are pack functions); what is refused is rule output that defines code or touches files or URLs. The
+  add-a-dialect-rule skill stops suggesting source.
 * **No raw URL settings** (step 2). A project changes only named settings, each a plain word or number.
-* **H2 at 2.1.210 or later,** or refused, saying why.
+* **H2 at 2.1.210 or later,** or refused, saying why ([H2 for Java 8 applications](#h2-for-java-8-applications)).
 * **Never a console or a server;** stubs are data ([safety](stored-procedure-stubs-plan.md#safety)).
 * **The comparison's credentials** are made per run, never committed; it never runs under the agent beside airgapped
   tests.
@@ -614,7 +721,7 @@ The flip runs inside the application's JVM. H2 can run Java (`CREATE ALIAS`), re
 ### The administrator split, deferred
 
 The aim was that the application is not H2's administrator, so neither its SQL nor a rule's output could run
-`CREATE ALIAS`, `RUNSCRIPT` or `LINK` (a non-administrator gets 90040 for all three, measured). Measured too: **a
+`CREATE ALIAS`, `RUNSCRIPT` or `CREATE LINKED TABLE` (a non-administrator gets 90040 for all three, measured). Measured too: **a
 non-administrator can't connect with `DB_CLOSE_DELAY=-1` in its URL** (90040), which every dialect's URL carries, and
 can't read `PUBLIC` tables without a grant (90096). So the split needs each dialect's URL divided into database
 settings, given only on the administrator's first connection (`DB_CLOSE_DELAY`), and session settings any user may
@@ -628,8 +735,10 @@ first connect with a schema it owns; and the set of packed databases keyed by da
   behaviours and JHipster's start: their applications write to `public`, which a non-administrator would own only by
   a grant to be probed, or lose for a schema of its own. Doing it for the new dialects only would leave two user
   models in `H2StandIns`;
-* [the agent guards against accidental calls, not hostile code](decisions/0002-the-airgap-agent-guards-against-accidental-calls-from-old-code-not-against-hostile-code.md),
-  and the refusals above already stop the routes by which a rule or pack adds code;
+* [the agent guards against accidental calls, not hostile code](decisions/0002-the-airgap-agent-guards-against-accidental-calls-from-old-code-not-against-hostile-code.md);
+  in the start, H2 runs under the agent, whose hooks see any host or file it reaches; and in the check's JVM, which
+  runs without the agent, the refusals above stop the routes by which a rule, pack or statement adds code, reaches a
+  host or touches a file;
 * Oracle's user-as-schema needs no split: the administrator session makes and sets the schema.
 
 Until then, Postgres and MySQL keep today's model unchanged, and `Lookups` stays on the application's session in
@@ -645,31 +754,44 @@ change. Code in `agent`, `dialects`, `shared` and `local-start` uses Java 8's AP
 wherever a loop's body throws a checked exception, leaves early, keeps a running value or only appends to a
 `StringBuilder`, it is a for-each loop.
 
-**1. The de-risking week.** Ready to start.
-* [The package split](#package-layout) first, with `CheckCommand.CHECK`; `RuleFiles` as a map from file name to
-  reader (`LinkedHashMap<String, BiConsumer<RuleFiles, String>>`).
+**1. The de-risking week.** Ready to start: it needs nothing still open under
+the-local-start-loop-redirects-jdbc-urls-built-in-code (the database report line, redirects to child processes, the
+`;` split).
+* [The package split](#package-layout) first, with `CheckCommand.CHECK` (done); `RuleFiles` as a map from file name
+  to reader (`LinkedHashMap<String, BiConsumer<RuleFiles, String>>`).
 * `:dialects:mutationTests` and its CI step, as
   [mutation testing runs in a task and a CI step of its own](decisions/0037-mutation-testing-runs-in-a-task-and-a-ci-step-of-its-own-not-in-check.md)
   has it: the skip, the deferred statement and the back-references are deciding code.
-* [The three bug fixes](#three-existing-bugs-fixed-first), with their JUnit tests; then `:dialect-contracts:test` and
+* [The three bug fixes](#three-existing-bugs-fixed-first), with their JUnit tests, and
+  [the skipped verdict](#the-skipped-verdict-end-to-end) for every kind of skip, through `StatementCheck`'s line,
+  the check's schema, `Checked`, `Verdicts`, `SchemaRound` and `NamedByH2`; then `:dialect-contracts:test` and
   `:examples:check`. Fineract's 94 "changes no rows" lines come from plain statements, so expect no change; the check's
-  verdicts may change honestly, and are read before approving.
-* H2 fact probes, in a `probes` test package of `dialects`, with minimal `oracle/` and `sqlserver/`
+  verdicts change honestly (skips now read `skipped`, not `compiled`), and are read before approving.
+* H2 fact probes, in `dialects`' `probes` source set ([the cases](#the-cases)), with minimal `oracle/` and `sqlserver/`
   `dialect.properties` **without `product=`** (or Hibernate would see Oracle 16.0): paging (`LIMIT` refused in Oracle
   and MSSQLServer modes, `FETCH FIRST` everywhere, `TOP` only in MSSQLServer), a multi-statement `execute` (all run,
   one count back), a non-administrator's rights, the transaction words, empty strings in Oracle mode, then
-  [the rest](#facts-the-probes-must-settle) and the transaction plan's H2 probes, so they live in one place. A second
-  task, `testOnH2ForJava8`, runs the probes only on JDK 8 with `libs.h2forjava8`, its class path built as
-  `agent/build.gradle.kts`' `withJava8H2` is. The bootstrap alias probe (a `java.base`-only class aliases; one naming
-  `java.sql` anywhere doesn't) runs in a task of its own on JDK 11 with `-Xbootclasspath/a:` its jar.
+  [the rest](#facts-the-probes-must-settle) and the transaction plan's H2 probes, so they live in one place. The
+  source set is `probes`, compiled to release 8 on `libs.junit5.bom`, and `probesOnJdk<version>` runs it on JDK 8
+  (with `libs.h2forjava8`, its class path built as `agent/build.gradle.kts`' `withJava8H2` is), 11, 17, 21 and 25 (with
+  `libs.h2`), each a dependency of `check`, as `agentTestOnJdk<version>` is. The bootstrap alias probe (a
+  `java.base`-only class aliases; one naming `java.sql` anywhere doesn't) is in the same source set, run by a task of
+  its own, `bootstrapAliasProbe`, on JDK 11 with `-Xbootclasspath/a:` its jar.
+* A stopgap in the agent's `JdbcUrls`, so the driver probe can show a redirect: it reads the three forms the probe
+  uses, Oracle thin's `@//host:port/service` and `@host:port:SID`, `jdbc:sqlserver://host:port;...` and jConnect's
+  `jdbc:sybase:Tds:host:port[/db]`, giving `host:port` and the database, with unit cases for each. Without it every
+  ojdbc, mssql-jdbc and jConnect entry point shows "not redirected", the `DriverManager` path included, and the probe
+  can't tell "the hook isn't entered" from "the URL isn't read". Step 2's reader replaces it, its cases moving to
+  `dialects/src/test/resources/urls/`.
 * The driver and `DataSource` probe, the redirect hook's **first agent test**:
   `agentTest/.../JdbcEntryPointsTest`, one test per driver, each an `assertAll` over its entry points, named for what
   they show today (`oracleDataSourcesAreNotRedirectedToday`), so the fix renames them. A child JVM under the agent with
   `run=local-start` and a `jdbc-redirects.txt` sending `192.0.2.1` on 1521, 1433 and 5000 to the `postgresql`
   stand-in; each driver's `connect` and data source called directly, never through `DriverManager` (whose Postgres
   driver would redirect first), built by name with bean setters by reflection, `loginTimeout=1` and mssql-jdbc's
-  `connectRetryCount=0`. "Reached" means the connection's product name is `PostgreSQL`, observed by outcome, since a
-  frame can't tell `connect`'s overloads apart. Drivers: **ojdbc8** 23.26.4.0.0, **mssql-jdbc 13.6.3.jre8** and jTDS
+  `connectRetryCount=0`, each URL in a form the stopgap reads. "Reached" means the connection's product name is
+  `PostgreSQL`, observed by outcome, since a frame can't tell `connect`'s overloads apart; with the URL read, "not
+  reached" can only mean the hook wasn't entered. Drivers: **ojdbc8** 23.26.4.0.0, **mssql-jdbc 13.6.3.jre8** and jTDS
   1.3.1 on every JDK the agent's tests run on (ojdbc11 is class version 55 and can't load on JDK 8); a `SybDriver`
   in a `com.sybase.jdbc4.jdbc` test package, not registered as a service.
 
@@ -682,10 +804,13 @@ wherever a loop's body throws a checked exception, leaves early, keeps a running
   `lexer.properties`; each new literal form its own class, `Tokenizer` being at 139 lines) with `.lex` cases;
   `Strings` by lexer; corpus splitting by Liquibase 4.x; `Replay` by the corpus's dialect.
 * Metadata with the `version` setting; the start-up queries in the pack; Oracle's user as its schema.
-* [H2 by the start's Java](#h2-for-java-8-applications); `dialects.functions` for Oracle's first functions; the
-  refusals of [rules adding code](#security).
+* [H2 by the start's Java](#h2-for-java-8-applications), in `H2Jars.fetched(libraries, java)`, so the check and the
+  start get the same H2; `dialects.functions` for Oracle's first functions; the refusals of
+  [rules adding code](#security), in project packs, rule output, schema files and every statement the check runs; the
+  agent reporting each redirect line it refuses.
 * Oracle's rules from Spring Batch's, Quartz's and Spring Session's scripts through layer 2, ledgers under
-  `approved/<corpus>-oracle/`; then `examples/oracle-hr` starting under the loop and replaying its behaviours.
+  `approved/<corpus>-oracle/`, replayed on both H2 2.5.252 and 2.1.214 and required equal, so one approved ledger holds
+  for both; then `examples/oracle-hr` starting under the loop and replaying its behaviours.
 
 **3. The first real-database increment.** Oracle only, single-session; one area, **nulls, empty strings and string
 functions**: `''` as null, `NVL`, `NVL2`, `COALESCE`, `||` with nulls, `SUBSTR` (negative and out-of-range starts),
@@ -694,7 +819,9 @@ functions**: `''` as null, `NVL`, `NVL2`, `COALESCE`, `||` with nulls, `SUBSTR` 
 rejects, compared at "both reject". On Free 23 and XE 21 through ojdbc11, and XE 11 through ojdbc6; one user per
 script; `!agrees`, `!block`, `!leaves-alone`, `!known-gap`; the settings header; `compared.txt`, `differences.txt` and
 `settings.txt` with `check`'s stale-case test; the approval workflow; `compareWithRealDatabases` in its own JVM; the
-CI workflow. Its settled-fact probes predict most of the area agrees in Oracle mode, `INSTR` with four arguments is
+CI workflow. The step's code doesn't wait for [the licence decision](#open-questions); its **first approval** does,
+so until then nothing goes under `approved/<dialect>/<target>/` but `settings.txt`, and `check`'s stale-case test is
+proved on its own test fixtures. Its settled-fact probes predict most of the area agrees in Oracle mode, `INSTR` with four arguments is
 "too strict", and `SELECT` without `FROM` is "too permissive" on 21 and 11 only, which is the version effect the step
 wants to show. It settles the isolation unit, the settings header, the version question and the time per case for one
 area before anything else queues behind them. Optionally, a half-day pass of the same comparison over Zonky's
@@ -724,7 +851,8 @@ where the driver is present; each "both reject" case raised to "same error"; eac
 
 **9. The administrator split,** [deferred above](#the-administrator-split-deferred), for every dialect: URLs split,
 users and schemas made, the functions jar, `SETVAL` out of Java source, Postgres's and MySQL's corpora and examples
-re-approved.
+re-approved; every route on [the refusal list](#security) shown refused to the application's user by H2 itself, as
+well as by the token refusals.
 
 **Waiting for a trial:** parse rules; a generator (SQLancer's H2 provider; nightly only, its differences grouped by
 signature, so one root cause is one group); publishing the claims, after the licence decision; XA and application
@@ -755,7 +883,7 @@ confirms each before a rule rests on it.
 * **The real database runs only in CI** for most targets, so a rule may fail on the container; a rule ships only once
   its aspect agrees, or for Sybase, stand-in only with a cited source.
 * **The licence question** may forbid publishing anything measured; the comparison then stays a maintainers' gate
-  whose results live in CI artifacts.
+  whose results live in maintainers' build folders, or a private repository's CI.
 * **Old targets are approximations:** XE 11 is the oldest Oracle image, and SQL Server 2019 at level 100 is not SQL
   Server 2008, so older applications' "too permissive" differences may go unseen.
 * **H2 upgrades** move many claims; each is re-measured, which is the point.
@@ -764,9 +892,12 @@ confirms each before a rule rests on it.
 
 ## Open questions
 
-* **For the maintainers, before step 3's first approval:** whether anything recording an outcome on Oracle or SQL
-  Server may be committed or published (agreements, differences, the list of compared cases), under the XE licence's
-  benchmark clause and SQL Server's terms. Until decided, [nothing is](#what-is-committed-while-the-licence-question-is-open).
+* **For the maintainers, before step 3's first approval** (step 3's code doesn't wait): whether anything recording an
+  outcome on Oracle or SQL Server may be committed or published (agreements, differences with their kinds and
+  reasons, the list of compared cases, CI artifacts and the counts in CI logs), under the XE licence's benchmark clause
+  and SQL Server's terms; and if not in public, which of the alternatives: a private repository's CI, or artifacts
+  encrypted to the maintainers' keys. Until decided, [nothing is](#what-is-committed-while-the-licence-question-is-open),
+  and the detail is made only on a maintainer's machine.
 * Whether the loop should run its own H2 in a class loader of its own, so every application gets measured claims.
 * Whether the claims are part of [Test Stand-Ins](decisions/0035-the-dialect-rules-are-published-as-test-stand-ins-a-library-of-their-own-once-schema-discovery-has-shaped-them-postgres-first.md)'s
   published compatibility report.
@@ -829,3 +960,27 @@ Testcontainers and the images, changed:
   `dialect-contracts/src/test/resources/` (they are data the comparison and `check` both read, like `corpora/`, so
   `dialect-contracts/aspects/`); the bootstrap alias probe in `agentTest` (it needs only `-Xbootclasspath/a`, not the
   agent).
+
+**Round 3.** A targeted review against the code, of what is committed, the administrator split's deferral, the
+redirect line, H2 for Java 8 and step 1's brief, changed:
+
+* **Step 1:** a stopgap in the agent's `JdbcUrls` for Oracle thin, `jdbc:sqlserver:` and jConnect URLs, so the
+  driver probe can show a redirect; the probes in a `probes` source set of their own, compiled to release 8 on
+  JUnit 5 and run on every JDK; [the skipped verdict](#the-skipped-verdict-end-to-end) defined end to end, for every
+  kind of skip; no wait on the redirect item's open parts.
+* **Packages:** the split, done, depends one way, `cases` → `jdbc` → the rules model; error translation becomes
+  `dialects.translation`, apart from `dialects.jdbc.Errors`.
+* **Publishing:** on a public repository CI artifacts and logs are public, so until the licence decision the CI job
+  uploads nothing and logs counts only, the detail is made on a maintainer's machine, and `differences.txt` keeps
+  only the stand-in's side and a reference for the reason. The decision blocks step 3's first approval, not its code.
+* **Stale claims:** `compared.txt` carries the rules', H2's, the drivers', the image's and the comparison rules'
+  hashes and versions, so `check` catches more than an edited case, and a missing case either way; per-target
+  artifact names; an approval doesn't start another run; digests written in one place.
+* **Security:** the deferral rests on H2 running under the agent in the start and on token refusals in the check's
+  un-agented JVM, with the list corrected (`CREATE LINKED TABLE`, `CREATE TRIGGER ... AS`, `CREATE AGGREGATE`,
+  `ENGINE`, `JAVA_OBJECT_SERIALIZER`, the file functions, `SCRIPT TO`, `BACKUP`, `INIT`); rules may call pack aliases.
+* **H2 for Java 8:** chosen in `H2Jars.fetched` for both the start and the check, with a fallback when the JDK has no
+  `release` file; Oracle's corpora replayed on both H2 versions.
+* **The redirect line:** each refused line is reported; an instance with a port makes `host:port`.
+* **Rejected:** making `real-databases.yml` a required pull-request check instead of `check` reading the hashes (it
+  needs containers and minutes a run, while `check` reading hashes is cheap and runs on every machine).
