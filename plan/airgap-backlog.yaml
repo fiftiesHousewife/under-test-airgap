@@ -1073,7 +1073,7 @@ items:
     title: "A file: entry with a relative path matches it under the build's root, as file:config/application-local.properties"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "next"
+    horizon: "now"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1422,7 +1422,7 @@ items:
     title: "The agent's users get AI assistant skills to adopt it, triage its refusals and make an application start locally, as one APM package"
     parent: "the-agent-is-ready-for-a-company-to-approve-and-use"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1443,13 +1443,14 @@ items:
       - "Each plugin fetches Zonky's embedded Postgres and the binaries for this machine alone through the project's repositories, only when a system needs it; neither plugin carries Postgres"
       - "A setting that holds only a host or a port gets that part of the server's address; any other its JDBC URL"
       - "Tried on Fineract"
-    notes: "Found by the Fineract trial (apache/fineract 1.16.1-963, Gradle 9.9, JDK 25): its tenants' database is a JDBC URL setting, but each tenant's is built in code from fineract.tenant.host and port, its migrations are written for Postgres and MariaDB, and it has no H2, so in-process-server can't stand in. Proved by a test that starts a real Postgres from Zonky 2.2.3 with Postgres 17.12 binaries, makes Fineract's two databases and points a URL, a host and a port setting at it; it needs shared memory, so it can't run in a sandbox that refuses shmget. From the person: use the Postgres on Maven Central. Hardened after the security review: an ordinary role with a random password, scram-sha-256, localhost only, no Unix socket, files in the build folder, every fetched jar checked against SHA-256s for all five platforms, host and port settings as a pair, passwords hidden in the build's log. The tests that start a real Postgres need a machine that allows shared memory. A Postgres killed rather than stopped (a killed loop or test JVM, a timed-out command) leaves its System V shared memory segment, and macOS allows 32: on the maintainer's machine all 32 were left by killed runs, and every start then failed in initdb with shmget's 'No space left on device'. To do: keep each system's data folder in one place, so Postgres reclaims a dead server's segment from its postmaster.pid on the next start; and when initdb or the server fails so, say so and give the command that removes unattached segments."
+    status: "done"
+    notes: "Done: its four conditions are met; what is left, a failed start saying why and no shared memory left behind, is its own item. Found by the Fineract trial (apache/fineract 1.16.1-963, Gradle 9.9, JDK 25): its tenants' database is a JDBC URL setting, but each tenant's is built in code from fineract.tenant.host and port, its migrations are written for Postgres and MariaDB, and it has no H2, so in-process-server can't stand in. Proved by a test that starts a real Postgres from Zonky 2.2.3 with Postgres 17.12 binaries, makes Fineract's two databases and points a URL, a host and a port setting at it; it needs shared memory, so it can't run in a sandbox that refuses shmget. From the person: use the Postgres on Maven Central. Hardened after the security review: an ordinary role with a random password, scram-sha-256, localhost only, no Unix socket, files in the build folder, every fetched jar checked against SHA-256s for all five platforms, host and port settings as a pair, passwords hidden in the build's log. The tests that start a real Postgres need a machine that allows shared memory. A Postgres killed rather than stopped (a killed loop or test JVM, a timed-out command) leaves its System V shared memory segment, and macOS allows 32: on the maintainer's machine all 32 were left by killed runs, and every start then failed in initdb with shmget's 'No space left on device'. To do: keep each system's data folder in one place, so Postgres reclaims a dead server's segment from its postmaster.pid on the next start; and when initdb or the server fails so, say so and give the command that removes unattached segments."
   - key: "the-local-start-loop-redirects-jdbc-urls-built-in-code"
     type: "deliverable"
     title: "Under the local-start loop, a JDBC connection to a system's host goes to its stand-in, however the URL was built: H2 in the database's own mode, or the loop's Postgres"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1493,7 +1494,7 @@ items:
     title: "The local-start loop chooses H2 only when every statement from the application's migrations and its recorded SQL compiles in H2 in the database's mode"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1509,7 +1510,7 @@ items:
     title: "The agent records each distinct statement an application sends, its values removed, with the code that sent it"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1537,7 +1538,7 @@ items:
     title: "When an application's database schema isn't checked in, the local-start loop builds one for the H2 stand-in from the SQL the application sends"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1594,7 +1595,7 @@ items:
     title: "When a project has a dump of its database but no migrations, the loop restores the dump's schema into the stand-in and makes migrations from it for the project to keep"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1678,7 +1679,7 @@ items:
     title: "A call to a stored procedure is answered, on every stand-in, by a stub whose rows and OUT values a person gives as data"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1894,7 +1895,7 @@ items:
     title: "No report line, and no stand-in exchange, holds a password, a token or other credentials"
     parent: "the-agent-has-a-security-plan"
     phase: "set-up"
-    horizon: "next"
+    horizon: "now"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1971,7 +1972,7 @@ items:
     title: "The local-start loop explores a running application from outside, to make it send the SQL it sends only when used"
     parent: "the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1985,7 +1986,7 @@ items:
     title: "The local-start loop runs each scheduled job once, so the SQL only a schedule sends is sent"
     parent: "the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -1999,7 +2000,7 @@ items:
     title: "The agent records each route an application registers, as it registers it, and the explorer tries each"
     parent: "the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -2014,7 +2015,7 @@ items:
     title: "The explorer can drive the application's pages as a browser would, scripts and all, for user interfaces a request alone can't reach"
     parent: "the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in"
     phase: "set-up"
-    horizon: "now"
+    horizon: "next"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -2041,7 +2042,7 @@ items:
     title: "Files an application writes in its project during one local start don't stop the next"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "next"
+    horizon: "now"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -2077,7 +2078,7 @@ items:
     title: "Smaller gaps are closed: Byte Buddy in the bill of materials, the Postgres stand-in's needs documented and cleaned up after, and the try-it scripts' version kept with the release"
     parent: "the-agent-has-a-security-plan"
     phase: "set-up"
-    horizon: "next"
+    horizon: "now"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -2286,7 +2287,7 @@ items:
     title: "A real Postgres the loop or the tests start says why it failed to start, and is stopped however the run ends, so none is left holding shared memory"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "next"
+    horizon: "now"
     owner_role: "Technical Architect"
     done_by: "ai"
     done_when:
@@ -2503,7 +2504,7 @@ items:
     title: "Local start adds ForTesting's test dependencies to build.gradle, build.gradle.kts or pom.xml as new lines marked as airgap's, never changing a line"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
     phase: "set-up"
-    horizon: "next"
+    horizon: "now"
     owner_role: "Technical Architect"
     done_by: "ai"
     decision_record: "docs/decisions/0042-when-local-start-finishes-it-writes-an-airgapped-version-of-the-component-into-src-test-replacing-each-system-through-the-components-own-seams-first.md"
