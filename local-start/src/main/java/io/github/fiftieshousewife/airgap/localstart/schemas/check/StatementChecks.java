@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 import lombok.Builder;
 
 /**
@@ -22,6 +23,8 @@ import lombok.Builder;
 @SuppressFBWarnings(value = {"PATH_TRAVERSAL_IN", "COMMAND_INJECTION"},
         justification = "The loop's own files, and the start's own java with the agent's jar")
 public final class StatementChecks {
+
+    private static final Pattern LINE_BREAKS = Pattern.compile("[\r\n]+");
 
     private final List<String> command;
     private final File root;
@@ -40,12 +43,13 @@ public final class StatementChecks {
         if (command.isEmpty()) {
             return null;
         }
-        final String name = schema.getName().replaceFirst("\\.sql$", "");
+        final String name = schema.getName().endsWith(".sql")
+                ? schema.getName().substring(0, schema.getName().length() - 4) : schema.getName();
         final File input = new File(schema.getParentFile(), name + ".statements.tsv");
         final File output = new File(schema.getParentFile(), name + ".checked.tsv");
         final List<String> lines = new ArrayList<>();
         recorded.getStatements().forEach((id, statement) -> lines.add(id + "\t"
-                + statement.checkable().replaceAll("[\r\n]+", " ")));
+                + LINE_BREAKS.matcher(statement.checkable()).replaceAll(" ")));
         Files.write(input.toPath(), lines, StandardCharsets.UTF_8);
         Files.deleteIfExists(output.toPath());
         final File log = new File(schema.getParentFile(), name + ".check.log");

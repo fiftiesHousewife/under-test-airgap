@@ -17,6 +17,7 @@ import java.util.stream.Stream;
  */
 public final class DecisionLinkFixer {
 
+    private static final Pattern RECORD = Pattern.compile("\\d{4}-[a-z0-9-]+\\.md");
     private static final Pattern MARKDOWN_LINK = Pattern.compile("\\]\\(([^)#\\s]*?)\\d{4}-([a-z0-9-]+)\\.md");
     private static final Pattern YAML_PATH =
             Pattern.compile("(?:docs/decisions|decision-guides)/\\d{4}-([a-z0-9-]+)\\.md");
@@ -65,7 +66,7 @@ public final class DecisionLinkFixer {
             }
             try (Stream<Path> files = Files.list(dir)) {
                 files.map(Path::getFileName).map(Path::toString)
-                        .filter(name -> name.matches("\\d{4}-[a-z0-9-]+\\.md"))
+                        .filter(name -> RECORD.matcher(name).matches())
                         .forEach(name -> records.put(name.substring(5, name.length() - 3), dir.resolve(name)));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);

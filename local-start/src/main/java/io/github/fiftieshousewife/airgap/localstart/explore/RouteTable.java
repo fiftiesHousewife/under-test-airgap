@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Collection;
@@ -43,15 +44,15 @@ final class RouteTable {
 
     private void seed(final List<Resource> pages) throws IOException {
         for (final String start : settings.getStart()) {
-            final URL url = new URL(settings.getBase(), start);
+            final URL url = Urls.resolve(settings.getBase(), start);
             starts.add(url.getPath());
             add(new Route("GET", url));
         }
-        final URL root = new URL(settings.getBase(), "/");
+        final URL root = Urls.resolve(settings.getBase(), "/");
         for (final Resource page : pages) {
             PageReader.routes(new Page(root, 0, page.getText())).forEach(this::add);
             for (final String address : Explorer.addressesOf(page)) {
-                add(Route.mapped(new URL(root, address)));
+                add(Route.mapped(Urls.resolve(root, address)));
             }
         }
     }

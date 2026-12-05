@@ -101,7 +101,7 @@ final class KeysAndJoins {
     // With no key found, the column named id or <table>_id (book_id for books or book_info), given NULL first as a key
     private static void namedAsKey(final InferredTable table) {
         final String name = table.getName().substring(table.getName().lastIndexOf('.') + 1);
-        for (final String key : new String[] {"id", name + "_id", name.replaceFirst("s$", "") + "_id",
+        for (final String key : new String[] {"id", name + "_id", (name.endsWith("s") ? name.substring(0, name.length() - 1) : name) + "_id",
             name.split("_")[0] + "_id"}) {
             if (table.has(key) && table.key() == null) {
                 table.column(key).setKey("given NULL first in an INSERT by position, as an auto-increment key is");

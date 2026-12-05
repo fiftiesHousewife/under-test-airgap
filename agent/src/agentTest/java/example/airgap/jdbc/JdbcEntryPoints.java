@@ -1,6 +1,7 @@
 package example.airgap.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.SuppressForbidden;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.sql.Connection;
@@ -23,6 +24,7 @@ public final class JdbcEntryPoints {
     private JdbcEntryPoints() {
     }
 
+    @SuppressForbidden("A program the test starts; the test reads what it prints, a line for each entry point")
     public static void main(final String... arguments) throws Exception {
         for (final Map.Entry<String, Callable> entry : entryPoints(arguments[0]).entrySet()) {
             System.out.println(entry.getKey() + "\t" + outcome(entry.getValue()));

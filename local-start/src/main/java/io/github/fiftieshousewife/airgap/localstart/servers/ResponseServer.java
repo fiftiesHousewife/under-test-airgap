@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.github.fiftieshousewife.airgap.localstart.SuppressForbidden;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
@@ -22,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 // A stand-in for an HTTP system, on this machine: answers each request with the answer recorded for its method and
 // path, or one built for it, or else with an empty JSON object, noting the request so a person can record what it
 // should get, and logging every exchange. It listens on the loopback address only, on a free port.
+@SuppressForbidden("The JDK's own HTTP server, exported by its jdk.httpserver module: a stand-in server needs no library")
 final class ResponseServer implements Closeable {
 
     private static final int CHUNK = 8192;

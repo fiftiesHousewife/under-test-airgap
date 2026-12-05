@@ -70,7 +70,7 @@ public final class SchemaRound implements Round {
      */
     public static File recordOf(final File report) {
         return new File(report.getAbsoluteFile().getParentFile(),
-                report.getName().replaceFirst("\\.jsonl$", "") + "-sql.jsonl");
+                (report.getName().endsWith(".jsonl") ? report.getName().substring(0, report.getName().length() - 6) : report.getName()) + "-sql.jsonl");
     }
 
     @Override

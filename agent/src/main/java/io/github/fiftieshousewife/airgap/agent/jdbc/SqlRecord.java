@@ -48,7 +48,7 @@ public final class SqlRecord {
         final Path report = settings.getReport();
         final Path name = report.getFileName();
         file = settings.recordsSql() && name != null ? new SqlFile(report.resolveSibling(
-                name.toString().replaceFirst("\\.jsonl$", "") + "-sql.jsonl").toFile(), settings.getRun(),
+                withoutEnding(name.toString()) + "-sql.jsonl").toFile(), settings.getRun(),
                 settings.getProject()) : null;
     }
 
@@ -130,5 +130,9 @@ public final class SqlRecord {
         } finally {
             Gate.decidingEnds();
         }
+    }
+
+    private static String withoutEnding(final String name) {
+        return name.endsWith(".jsonl") ? name.substring(0, name.length() - ".jsonl".length()) : name;
     }
 }

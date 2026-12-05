@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
 import java.io.IOException;
-import java.net.URL;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +38,7 @@ final class Replay {
         statements.gained();
         final List<Behaviour> now = new ArrayList<>();
         for (final Behaviour each : was) {
-            final Route route = new Route(each.getMethod(), new URL(settings.getBase(), each.getAddress()));
+            final Route route = new Route(each.getMethod(), Urls.resolve(settings.getBase(), each.getAddress()));
             final Map<String, String> values = dates.read(each.valuesWith(settings.getValues()));
             now.add(each.answered(browser.answer(route, values), statements.gained()));
         }

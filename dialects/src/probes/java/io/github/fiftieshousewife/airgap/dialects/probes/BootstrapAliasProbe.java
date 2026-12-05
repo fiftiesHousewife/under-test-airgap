@@ -17,6 +17,7 @@ public final class BootstrapAliasProbe {
      * @param arguments none
      * @throws SQLException if H2 can't be reached
      */
+    @SuppressForbidden("A probe the build runs; it says why it failed on standard error, as a program does")
     public static void main(final String... arguments) throws SQLException {
         try (Connection h2 = Probe.connect("Regular")) {
             final int baseOnly = Probe.refusal(h2, "CREATE ALIAS TWICE FOR"

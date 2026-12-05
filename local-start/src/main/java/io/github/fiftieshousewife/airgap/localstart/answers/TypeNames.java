@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // A type as Java writes a generic type's name, java.util.List<com.example.Rate> or com.example.Rate[]: its class,
 // its type arguments, and how many array dimensions. A wrapper an HTTP client reads an answer through
@@ -11,6 +12,7 @@ import java.util.List;
 // since the answer is the thing inside.
 final class TypeNames {
 
+    private static final Pattern WILDCARD = Pattern.compile("^\\? (extends|super) ");
     private static final List<String> WRAPPERS = Arrays.asList("org.springframework.http.ResponseEntity",
             "org.springframework.http.HttpEntity", "java.util.Optional", "reactor.core.publisher.Mono",
             "java.util.concurrent.CompletableFuture", "java.util.concurrent.CompletionStage",
@@ -28,7 +30,7 @@ final class TypeNames {
     }
 
     static TypeNames parse(final String text) {
-        final String type = text.trim().replaceFirst("^\\? (extends|super) ", "");
+        final String type = WILDCARD.matcher(text.trim()).replaceFirst("");
         int arrays = 0;
         String rest = type;
         while (rest.endsWith("[]")) {

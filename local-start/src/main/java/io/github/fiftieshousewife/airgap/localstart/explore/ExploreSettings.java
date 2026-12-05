@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -36,7 +37,7 @@ public final class ExploreSettings {
     private final int patience;
 
     private ExploreSettings(final Map<?, ?> read) throws MalformedURLException {
-        this.base = new URL(Values.text(read, "base", ""));
+        this.base = Urls.of(Values.text(read, "base", ""));
         this.start = read.containsKey("start") ? Values.texts(read, "start") : Collections.singletonList("/");
         this.values = Collections.unmodifiableMap(Values.textMap(read, "values"));
         final List<String> avoided = new ArrayList<>(AVOIDED);

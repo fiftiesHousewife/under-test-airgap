@@ -9,7 +9,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.Proxy;
-import java.net.URL;
+import java.net.URI;
 import java.net.UnknownHostException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -26,7 +26,8 @@ class ProxiedRequestsTest {
     @SuppressFBWarnings(value = "URLCONNECTION_SSRF_FD",
             justification = "The tests' own fixed URLs, through a stand-in proxy on the machine itself")
     private static HttpURLConnection through(final StandInProxy proxy, final String url) throws IOException {
-        return (HttpURLConnection) new URL(url).openConnection(new Proxy(Proxy.Type.HTTP, proxy.address()));
+        return (HttpURLConnection) URI.create(url).toURL().openConnection(new Proxy(Proxy.Type.HTTP,
+                proxy.address()));
     }
 
     @Test

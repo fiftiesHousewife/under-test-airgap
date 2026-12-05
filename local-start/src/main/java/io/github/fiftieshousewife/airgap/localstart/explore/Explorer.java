@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
 import java.io.IOException;
-import java.net.URL;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,7 +76,7 @@ public final class Explorer implements Exerciser {
     @Override
     public void run() throws IOException, InterruptedException {
         final Browser browser = new Browser(settings);
-        browser.awaitAnswer(new URL(settings.getBase(), settings.getStart().get(0)));
+        browser.awaitAnswer(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
         final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);
         final RelativeDates dates = new RelativeDates(clock);
         try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true)).showing(progress, settings.getRequests())) {

@@ -140,7 +140,7 @@ public final class CallText {
 
     // A parameter's name as given to a getter or setter: without SQL Server's @, in lower case
     static String plainName(final String name) {
-        return name.replaceFirst("^@", "").toLowerCase(Locale.ROOT);
+        return (name.startsWith("@") ? name.substring(1) : name).toLowerCase(Locale.ROOT);
     }
 
     // The value set at the placeholder's position, or else by the parameter's name

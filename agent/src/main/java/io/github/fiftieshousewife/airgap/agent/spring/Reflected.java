@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.spring;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.SuppressForbidden;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
@@ -35,6 +36,7 @@ final class Reflected {
         }
     }
 
+    @SuppressForbidden("Reads a field of a client the application made, to tell what it sends; the agent's own work")
     private static Object read(final Field field, final Object owner) {
         try {
             field.setAccessible(true);
@@ -46,6 +48,7 @@ final class Reflected {
 
     @SuppressFBWarnings(value = "DP_DO_INSIDE_DO_PRIVILEGED",
             justification = "The agent reads a client's own objects; no security manager is involved since Java 17")
+    @SuppressForbidden("Calls a getter of a client the application made, to tell what it sends; the agent's own work")
     static Object call(final Object owner, final String name) {
         if (owner == null) {
             return null;

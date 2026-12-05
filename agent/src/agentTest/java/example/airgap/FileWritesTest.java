@@ -16,6 +16,7 @@ import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,10 +32,11 @@ import org.junit.jupiter.params.provider.MethodSource;
                 + " opens; the paths are the tests' own")
 class FileWritesTest {
 
+    private static final Pattern NOT_A_LETTER = Pattern.compile("[^A-Za-z]");
     @ParameterizedTest(name = "{0}")
     @MethodSource({"example.airgap.FileWrites#streamWrites", "example.airgap.FileWrites#fileSystemWrites"})
     void refusesAWriteOutsideTheProjectAsAnUnwritableFolderWould(final String name, final FileWrites.Write write) {
-        final File file = new File(OUTSIDE, name.replaceAll("[^A-Za-z]", "-"));
+        final File file = new File(OUTSIDE, NOT_A_LETTER.matcher(name).replaceAll("-"));
 
         final Throwable thrown = catchThrowable(() -> write.make(file, file.toPath()));
 

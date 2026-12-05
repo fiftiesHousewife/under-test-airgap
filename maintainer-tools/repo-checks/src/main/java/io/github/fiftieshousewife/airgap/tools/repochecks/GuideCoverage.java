@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -13,6 +14,7 @@ import java.util.stream.Stream;
  */
 public final class GuideCoverage {
 
+    private static final Pattern RECORD = Pattern.compile("\\d{4}-.+\\.md");
     static final String GUIDES = "decision-guides";
 
     public List<Problem> check(final Path root) {
@@ -32,7 +34,7 @@ public final class GuideCoverage {
     private static List<String> names(final Path guides) {
         try (Stream<Path> files = Files.list(guides)) {
             return files.map(file -> String.valueOf(file.getFileName()))
-                    .filter(name -> name.matches("\\d{4}-.+\\.md"))
+                    .filter(name -> RECORD.matcher(name).matches())
                     .sorted()
                     .toList();
         } catch (IOException e) {

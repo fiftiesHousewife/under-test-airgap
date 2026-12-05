@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -67,7 +68,7 @@ final class Browser {
         if ("POST".equals(route.getMethod())) {
             return follow(route.getUrl(), form, 0);
         }
-        return follow(form.isEmpty() ? route.getUrl() : new URL(route.getUrl() + "?" + form), "", 0);
+        return follow(form.isEmpty() ? route.getUrl() : Urls.of(route.getUrl() + "?" + form), "", 0);
     }
 
     // Sends a POST of the form given, or else a GET, and follows where it is redirected, as a GET
@@ -80,7 +81,7 @@ final class Browser {
         keepCookies(connection);
         final String location = connection.getHeaderField("Location");
         if (status / 100 == 3 && location != null && redirects < REDIRECTS) {
-            return follow(new URL(url, location), "", redirects + 1);
+            return follow(Urls.resolve(url, location), "", redirects + 1);
         }
         return new Page(url, status, body(connection, status));
     }

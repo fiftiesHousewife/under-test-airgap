@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 // With both an exercise and explore set, the loop runs the exercise, then the explorer, in the same start, each with
 // its own log, so the explorer's pages show what the exercise made; with neither, it runs nothing.
+@SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 class ExercisersTest {
 
     @Test

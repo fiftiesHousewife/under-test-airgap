@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.UnsupportedEncodingException;
 import java.net.MalformedURLException;
@@ -110,9 +111,9 @@ final class PageReader {
             return null;
         }
         try {
-            final URL url = new URL(page, plain);
+            final URL url = Urls.resolve(page, plain);
             final Route route = new Route("POST".equals(method) ? method : "GET",
-                    new URL(url.getProtocol(), url.getHost(), url.getPort(), url.getPath()));
+                    Urls.withoutQuery(url));
             query(url.getQuery(), route);
             return url.getProtocol().startsWith("http") ? route : null;
         } catch (MalformedURLException | UnsupportedEncodingException notAnAddress) {

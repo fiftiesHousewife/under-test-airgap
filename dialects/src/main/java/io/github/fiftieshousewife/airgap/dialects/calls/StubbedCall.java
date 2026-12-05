@@ -104,7 +104,7 @@ public final class StubbedCall {
 
     private Object set(final String method, final Object[] arguments) {
         final Object key = arguments[0] instanceof String
-                ? ((String) arguments[0]).replaceFirst("^@", "").toLowerCase(Locale.ROOT) : arguments[0];
+                ? CallText.plainName((String) arguments[0]) : arguments[0];
         given.put(key, "setNull".equals(method) ? null : arguments[1]);
         return null;
     }

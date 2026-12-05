@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -15,6 +16,8 @@ import java.util.stream.Stream;
 // DDL and as a Liquibase changelog, and how its replay of the approved behaviours went.
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The examples and the folders this repo's build names")
 final class LoopRuns {
+
+    private static final Pattern BLANK_LINES = Pattern.compile("(?m)^\\s*\\n");
 
     private static final String CHANGELOG_ENDING = ".changelog.sql";
 
@@ -35,8 +38,9 @@ final class LoopRuns {
 
     private static String schema(final Path build, final String name, final String comment) throws IOException {
         final Path schema = build.resolve("build/airgap/local-start/schemas/" + name);
-        return new String(Files.readAllBytes(schema), StandardCharsets.UTF_8)
-                .replaceAll("(?m)\\s*" + comment + ".*$", "").replaceAll("(?m)^\\s*\\n", "");
+        final String text = new String(Files.readAllBytes(schema), StandardCharsets.UTF_8);
+        return BLANK_LINES.matcher(Pattern.compile("(?m)\\s*" + comment + ".*$").matcher(text).replaceAll(""))
+                .replaceAll("");
     }
 
     // The last line of the loop's explore log: its last start's summary, or how its replay of the approved behaviours

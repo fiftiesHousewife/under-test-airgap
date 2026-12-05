@@ -12,12 +12,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Properties;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // A fetched jar runs only if the loop was built with it, byte for byte; the build records every platform's jars.
 class PostgresLibrariesTest {
 
+    private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
+    private static final Pattern COORDINATES = Pattern.compile("[a-z0-9.]+:[a-z0-9-]+:[0-9.]+");
     private static final String ABC_SHA256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
     private static File jar(final Path folder, final String name, final String text) throws IOException {
@@ -64,7 +67,7 @@ class PostgresLibrariesTest {
                 .anyMatch(name -> name.startsWith("embedded-postgres-binaries-windows-amd64-"))
                 .anyMatch(name -> name.startsWith("embedded-postgres-2."))
                 .anyMatch(name -> name.startsWith("slf4j-simple-"))
-                .allMatch(name -> recorded.getProperty(name).matches("[0-9a-f]{64}"));
+                .allMatch(name -> SHA_256.matcher(recorded.getProperty(name)).matches());
     }
 
     @Test
@@ -75,7 +78,7 @@ class PostgresLibrariesTest {
                 () -> assertThat(PostgresLibraries.platform("Linux", "amd64")).isEqualTo("linux-amd64"),
                 () -> assertThat(PostgresLibraries.platform("Windows 11", "amd64")).isEqualTo("windows-amd64"),
                 () -> assertThat(PostgresLibraries.coordinates("Linux", "aarch64"))
-                        .allMatch(coordinates -> coordinates.matches("[a-z0-9.]+:[a-z0-9-]+:[0-9.]+"))
+                        .allMatch(coordinates -> COORDINATES.matcher(coordinates).matches())
                         .anyMatch(coordinates -> coordinates.startsWith("io.zonky.test:embedded-postgres:"))
                         .anyMatch(coordinates -> coordinates.contains(":embedded-postgres-binaries-linux-arm64v8:"))
                         .anyMatch(coordinates -> coordinates.startsWith("org.slf4j:slf4j-simple:")));

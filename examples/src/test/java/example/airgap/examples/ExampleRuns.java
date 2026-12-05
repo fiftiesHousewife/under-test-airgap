@@ -10,6 +10,7 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.gradle.testkit.runner.GradleRunner;
 
@@ -19,6 +20,7 @@ import org.gradle.testkit.runner.GradleRunner;
         justification = "The examples, Maven and the folders are the ones this repo's build names")
 final class ExampleRuns {
 
+    private static final Pattern REPORT_NAME = Pattern.compile("\\{\"report\":\"[^\"]*\",");
     private ExampleRuns() {
     }
 
@@ -73,7 +75,7 @@ final class ExampleRuns {
 
     private static String summary(final Path file) throws IOException {
         final String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-        return text.replaceFirst("\\{\"report\":\"[^\"]*\",", "{");
+        return REPORT_NAME.matcher(text).replaceFirst("{");
     }
 
     // The approved summary, written first if this run approves; empty if there's none yet.

@@ -7,12 +7,14 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+import java.util.regex.Pattern;
 
 // The name and version the application's own driver gives for itself in its metadata, for the driver or data source a
 // stand-in took the place of, from drivers.properties; none for a class it doesn't name, which leaves H2's own. The
 // version is the one in the driver's jar, or else the major and minor version the driver gives.
 final class DriverName {
 
+    private static final Pattern VERSION = Pattern.compile("\\d+(\\.\\d+)*+.*");
     static final DriverName NONE = new DriverName(null, "0.0");
     private static final Properties BY_CLASS = names();
 
@@ -51,7 +53,7 @@ final class DriverName {
     private static String versionOf(final Object driver) {
         final Package jar = driver.getClass().getPackage();
         final String version = jar == null ? null : jar.getImplementationVersion();
-        return version != null && version.matches("\\d+(\\.\\d+)*.*") ? version : givenVersion(driver);
+        return version != null && VERSION.matcher(version).matches() ? version : givenVersion(driver);
     }
 
     // The major and minor version a java.sql.Driver gives; 0.0 for a data source, which gives none

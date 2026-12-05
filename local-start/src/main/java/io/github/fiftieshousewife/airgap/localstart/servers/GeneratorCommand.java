@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The command that builds stand-in answers: the start's own java, options and agent, with its own report, on the
@@ -14,6 +15,7 @@ import java.util.regex.Matcher;
  */
 public final class GeneratorCommand {
 
+    private static final Pattern REPORT_OPTION = Pattern.compile("report=[^;]*");
     public static final String GENERATOR = "io.github.fiftieshousewife.airgap.localstart.answers.BuiltAnswers";
 
     private GeneratorCommand() {
@@ -33,7 +35,7 @@ public final class GeneratorCommand {
         final String report = new File(folder, "answers-calls.jsonl").getAbsolutePath();
         for (final String part : start.subList(0, classPath)) {
             command.add(part.startsWith("-javaagent:")
-                    ? part.replaceAll("report=[^;]*", Matcher.quoteReplacement("report=" + report)) : part);
+                    ? REPORT_OPTION.matcher(part).replaceAll(Matcher.quoteReplacement("report=" + report)) : part);
         }
         command.add("-cp");
         command.add(start.get(classPath + 1) + File.pathSeparator + OwnCode.classPath());

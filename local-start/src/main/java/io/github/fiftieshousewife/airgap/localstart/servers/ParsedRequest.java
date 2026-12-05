@@ -37,7 +37,7 @@ public final class ParsedRequest {
      * @return the file of parsed requests beside it
      */
     public static File fileFor(final File report) {
-        return new File(report.getAbsoluteFile().getParentFile(), report.getName().replaceFirst("\\.jsonl$", "")
+        return new File(report.getAbsoluteFile().getParentFile(), withoutEnding(report.getName())
                 + "-parsed.jsonl");
     }
 
@@ -79,5 +79,9 @@ public final class ParsedRequest {
     // What the generator is asked to build: the type, after the parser and a tab if the agent named one
     String getWanted() {
         return parser.isEmpty() ? type : parser + "\t" + type;
+    }
+
+    private static String withoutEnding(final String name) {
+        return name.endsWith(".jsonl") ? name.substring(0, name.length() - ".jsonl".length()) : name;
     }
 }

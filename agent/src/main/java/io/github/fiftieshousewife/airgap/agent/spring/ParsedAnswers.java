@@ -13,17 +13,15 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * What an application parses each answer into, noted for the local-start loop's stand-in servers: for each request
- * Spring's {@code RestTemplate}, {@code RestClient} or {@code WebClient}, or a Feign client, reads an answer for, its
- * method, its URL, the type the answer is read into, as {@code List<com.example.Rate>}, and the JSON library that
- * reads it, {@code jackson} or {@code gson}, if the client says. Noted only in a start by the local-start loop, once
- * each, one JSON line each, in the file beside the report named {@code <report>-parsed.jsonl}. Read through the
- * clients' own objects, by reflection, since the agent is built without them; a request whose type can't be found is
- * left out. Loaded by the bootstrap class loader, like {@link Gate}.
+ * The type an application parses each response into, for local start's stand-in servers: for each request a Spring or
+ * Feign client sends, its method, URL, the type (as {@code List<com.example.Rate>}) and the JSON library, one JSON
+ * line each in {@code <report>-parsed.jsonl}. Read by reflection from the clients' own objects, since the agent is
+ * built without them. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class ParsedAnswers {
 
     private static final String LOCAL_START = "local-start";
+    private static final String REPORT_ENDING = ".jsonl";
     private static final Set<String> NOTED = new HashSet<>();
     private static volatile File file;
 
@@ -39,7 +37,7 @@ public final class ParsedAnswers {
     public static void open(final Path report, final String run) {
         final Path name = report.getFileName();
         file = LOCAL_START.equals(run) && name != null
-                ? report.resolveSibling(name.toString().replaceFirst("\\.jsonl$", "") + "-parsed.jsonl").toFile()
+                ? report.resolveSibling(withoutEnding(name.toString()) + "-parsed.jsonl").toFile()
                 : null;
         synchronized (NOTED) {
             NOTED.clear();
@@ -143,5 +141,9 @@ public final class ParsedAnswers {
                 }
             }
         }
+    }
+
+    private static String withoutEnding(final String name) {
+        return name.endsWith(REPORT_ENDING) ? name.substring(0, name.length() - REPORT_ENDING.length()) : name;
     }
 }

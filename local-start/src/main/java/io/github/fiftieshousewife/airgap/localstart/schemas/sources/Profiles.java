@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
  */
 public final class Profiles {
 
+    private static final Pattern SPRING_SETTINGS = Pattern.compile("(?:.*/)?application\\.(?:properties|ya?ml)");
     private static final Pattern ARGUMENT = Pattern.compile("^-{1,2}D?spring\\.profiles\\.active=(.*)$");
     private static final Pattern SETTING = Pattern.compile("(?m)^\\s*spring\\.profiles\\.active\\s*[=:]\\s*(\\S+)");
     private static final Pattern PROFILE_FILE = Pattern.compile(
@@ -54,7 +55,7 @@ public final class Profiles {
      * @return whether it is the application's own settings file, {@code application.properties} or {@code .yml}
      */
     public static boolean isSettings(final Resource file) {
-        return file.getName().matches("(?:.*/)?application\\.(?:properties|ya?ml)");
+        return SPRING_SETTINGS.matcher(file.getName()).matches();
     }
 
     /** @param profile a profile's name @return whether it is active */

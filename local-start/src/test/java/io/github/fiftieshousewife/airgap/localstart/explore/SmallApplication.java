@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.github.fiftieshousewife.airgap.localstart.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -20,6 +21,7 @@ import java.util.Map;
 // A small application behind a login, for the explorer's tests: each statement it "sends" is a line in the record, as
 // the agent writes it, one for each path, another for the item its list names, and another for a group its form
 // creates, only when sent with its create button pressed; one page always fails, with a 500.
+@SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 final class SmallApplication {
 
     private static final String LOGIN = "<form action=\"login.action\" method=\"post\"><input name=\"username\">"

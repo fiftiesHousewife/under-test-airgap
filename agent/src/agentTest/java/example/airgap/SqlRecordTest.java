@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -34,8 +35,8 @@ class SqlRecordTest {
 
     // What the lines of a kind record, each as the expression's groups make it
     private static List<String> each(final List<String> lines, final String kind, final String groups) {
-        return lines.stream().filter(line -> line.contains("\"line\":\"" + kind + "\"")).map(line -> line.replaceAll(
-                groups, "$1 $2").trim()).collect(Collectors.toList());
+        return lines.stream().filter(line -> line.contains("\"line\":\"" + kind + "\"")).map(line -> Pattern.compile(groups)
+                .matcher(line).replaceAll("$1 $2").trim()).collect(Collectors.toList());
     }
 
     @Test
