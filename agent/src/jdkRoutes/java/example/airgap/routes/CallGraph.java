@@ -27,7 +27,7 @@ final class CallGraph {
     private final Set<String> superCalls = new HashSet<>();
     private final List<String[]> rawCalls = new ArrayList<>();
 
-    // classFile: one class file
+    // Reads one compiled class's calls and overrides; call link once every class is added.
     void add(final byte[] classFile) {
         new ClassReader(classFile).accept(ClassFileVisitors.reader(types, rawCalls),
                 ClassReader.SKIP_FRAMES | ClassReader.SKIP_DEBUG);

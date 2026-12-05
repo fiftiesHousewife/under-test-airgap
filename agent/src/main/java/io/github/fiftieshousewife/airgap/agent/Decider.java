@@ -32,7 +32,7 @@ public final class Decider {
     }
 
     /**
-     * A decider.
+     * A decider whose detailed lines carry the time from the given clock, so a test can fix it.
      *
      * @param settings the agent's settings
      * @param report where each call is recorded
@@ -92,7 +92,7 @@ public final class Decider {
     /**
      * Whether a class asking for a native library is the build tool's own, so its libraries go ahead unreported.
      *
-     * @param className the class
+     * @param className the fully qualified name of the class that asked for the library
      * @return true for Gradle's and Maven's own classes
      */
     public boolean isBuildToolsOwn(final String className) {

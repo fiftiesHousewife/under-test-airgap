@@ -21,8 +21,8 @@ public final class SecureStreamGate {
     /**
      * A secure directory stream has been opened on a folder.
      *
-     * @param stream the stream
-     * @param folder its folder
+     * @param stream the stream just opened, held weakly so it can still be collected
+     * @param folder the folder its relative paths resolve against
      */
     public static void openedFolder(final Object stream, final Path folder) {
         if (stream != null && folder != null) {
@@ -33,7 +33,7 @@ public final class SecureStreamGate {
     /**
      * A secure directory stream is deleting or moving a path in its folder.
      *
-     * @param stream the stream
+     * @param stream the stream acting, whose folder {@link #openedFolder} noted
      * @param path the path, relative to the stream's folder unless absolute
      */
     public static void inFolder(final Object stream, final Path path) {
@@ -44,7 +44,7 @@ public final class SecureStreamGate {
      * A secure directory stream is moving a path from its folder to another stream's: as any move, a read of the
      * file and a write where it was and where it goes.
      *
-     * @param stream the stream
+     * @param stream the stream moving it, whose folder {@link #openedFolder} noted
      * @param arguments the path moved, the stream it moves to, and its path there
      * @return where it goes, to count as this JVM's own once moved
      */
@@ -55,7 +55,7 @@ public final class SecureStreamGate {
     /**
      * A secure directory stream is opening a channel in its folder.
      *
-     * @param stream the stream
+     * @param stream the stream opening it, whose folder {@link #openedFolder} noted
      * @param path the path, relative to the stream's folder unless absolute
      * @param options how it's opened
      * @return the file to count as this JVM's own once the channel is open, or {@code null}

@@ -30,7 +30,7 @@ public final class SqlResults {
     /**
      * A prepared statement ran its query.
      *
-     * @param statement the statement
+     * @param statement the prepared statement, recorded only if the SQL it came from was
      * @param results the result set it answered, or null if it threw
      */
     public static void ranQuery(final Object statement, final Object results) {
@@ -42,7 +42,7 @@ public final class SqlResults {
     /**
      * A column is being read from a result set by its name.
      *
-     * @param results the result set
+     * @param results the result set, recorded only if the SQL it came from was
      * @param column the column's name, as the application wrote it
      * @param getter the method it is read by
      */

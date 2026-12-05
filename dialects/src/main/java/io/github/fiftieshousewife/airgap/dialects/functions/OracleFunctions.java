@@ -33,8 +33,8 @@ public final class OracleFunctions {
      * Oracle's MONTHS_BETWEEN: whole months when the two days of the month are the same, or both the last of their
      * months; otherwise the whole months and the rest as a fraction of a 31-day month, time of day included.
      *
-     * @param later the later date
-     * @param earlier the earlier date
+     * @param later the date counted to; if earlier than the other, the result is negative
+     * @param earlier the date counted from
      * @return the months between them, negative if the first is earlier; null if either is null
      */
     public static Double monthsBetween(final LocalDateTime later, final LocalDateTime earlier) {

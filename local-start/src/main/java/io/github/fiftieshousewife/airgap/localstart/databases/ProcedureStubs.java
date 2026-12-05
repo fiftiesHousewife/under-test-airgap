@@ -29,9 +29,9 @@ public final class ProcedureStubs {
     }
 
     /**
-     * @param root the build's root
-     * @param folder the loop's folder
-     * @param system the system
+     * @param root the build's root, under which {@value #FOLDER} is read
+     * @param folder the loop's folder, where the text file is written
+     * @param system the system whose stubs are read, from the folder named by its id
      * @return the text file written; null if the system has no stubs
      * @throws IOException if a stub can't be read, or isn't as its schema says, naming the file
      */

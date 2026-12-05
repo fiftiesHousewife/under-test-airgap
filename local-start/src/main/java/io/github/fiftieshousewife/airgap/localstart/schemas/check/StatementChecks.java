@@ -32,7 +32,7 @@ public final class StatementChecks {
 
     /**
      * @param dialect the database's dialect
-     * @param schema its schema file
+     * @param schema the DDL file the statements are checked against; the check's files are written beside it
      * @param recorded the statements recorded in its dialect
      * @return what the check said, or null if there is no check to run or it didn't finish
      * @throws IOException if its files can't be written or read

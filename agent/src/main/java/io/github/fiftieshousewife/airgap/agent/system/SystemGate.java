@@ -24,7 +24,7 @@ public final class SystemGate {
      * end their JVMs as usual.
      *
      * @param method {@code exit} or {@code halt}
-     * @param status the status
+     * @param status the exit status the JVM would end with
      */
     public static void exit(final String method, final int status) {
         Gate.stopIfProbing(Kind.EXIT);

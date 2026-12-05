@@ -36,7 +36,7 @@ public final class RendezvousGate {
     /**
      * A message is being sent on a transport.
      *
-     * @param transport the transport
+     * @param transport the {@code TibrvTransport} sending it, read by reflection for its service
      * @param message the {@code TibrvMsg}
      */
     public static void send(final Object transport, final Object message) {

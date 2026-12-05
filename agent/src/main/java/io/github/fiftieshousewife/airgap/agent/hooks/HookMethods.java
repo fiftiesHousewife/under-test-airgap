@@ -66,7 +66,7 @@ public final class HookMethods {
     }
 
     /**
-     * @param type the class
+     * @param type the class's fully qualified name
      * @param method the start of a method's name, or empty for any method
      * @return whether the class is on this JDK and declares such a method
      */
@@ -87,7 +87,7 @@ public final class HookMethods {
      * Loads a hooked class without initialising it, through the system class loader, which sees the JDK's classes
      * from every module.
      *
-     * @param type the class
+     * @param type the class's fully qualified name
      * @return the class, or {@code null} if this JDK has none
      */
     public static Class<?> load(final String type) {

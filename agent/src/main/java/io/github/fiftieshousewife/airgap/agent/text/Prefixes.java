@@ -12,8 +12,8 @@ public final class Prefixes {
     }
 
     /**
-     * @param text the text
-     * @param prefixes the prefixes
+     * @param text what to check, never {@code null}
+     * @param prefixes what it may start with; an empty list matches nothing
      * @return true if the text starts with one of them
      */
     public static boolean startsWithAny(final String text, final List<String> prefixes) {

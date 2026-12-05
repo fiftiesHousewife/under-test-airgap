@@ -22,11 +22,11 @@ public final class Calls {
     }
 
     /**
-     * @param method the method
-     * @param on the object called
-     * @param arguments its arguments
+     * @param method the method to call by reflection
+     * @param on the object it is called on, or {@code null} for a static method
+     * @param arguments the arguments to pass, or {@code null} for none
      * @return what it returns
-     * @throws Exception what it throws
+     * @throws Exception what it throws, unwrapped from reflection's {@code InvocationTargetException}
      */
     public static Object called(final Method method, final Object on, final Object[] arguments) throws Exception {
         try {
@@ -40,7 +40,7 @@ public final class Calls {
      * Makes a statement whose results can be scrolled back, as a database whose driver reads every result whole
      * allows: {@code createStatement()} or {@code prepareStatement(sql)} with scroll-insensitive, read-only results.
      *
-     * @param connection the connection
+     * @param connection the JDBC connection the statement is made on
      * @param method {@code createStatement} or {@code prepareStatement}
      * @param arguments the method's arguments: none, or the SQL
      * @return the statement

@@ -29,7 +29,7 @@ public final class Json {
      * Adds a whole-number field.
      *
      * @param name the field's name
-     * @param value its value
+     * @param value the number, written without quotes
      * @return this object
      */
     public Json number(final String name, final long value) {
@@ -41,7 +41,7 @@ public final class Json {
      * Adds an object field; {@code null} leaves the field out.
      *
      * @param name the field's name
-     * @param value the object
+     * @param value the nested object, or {@code null}
      * @return this object
      */
     public Json object(final String name, final Json value) {
@@ -69,7 +69,7 @@ public final class Json {
      * Adds an array of text; an empty list, or {@code null}, leaves the field out.
      *
      * @param name the field's name
-     * @param values the values
+     * @param values the texts, each quoted in the array
      * @return this object
      */
     public Json array(final String name, final List<String> values) {

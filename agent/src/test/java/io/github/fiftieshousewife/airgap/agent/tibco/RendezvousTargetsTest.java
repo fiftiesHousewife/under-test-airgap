@@ -16,7 +16,6 @@ class RendezvousTargetsTest {
             this.service = service;
         }
 
-        // @return the service
         public String getService() {
             return service;
         }
@@ -24,7 +23,6 @@ class RendezvousTargetsTest {
 
     // Stands in for a certified transport, which wraps a Rendezvous transport.
     public static final class Certified {
-        // @return the wrapped transport
         public Transport getTransport() {
             return new Transport("7600");
         }
@@ -32,7 +30,6 @@ class RendezvousTargetsTest {
 
     // Stands in for a message.
     public static final class Message {
-        // @return the subject
         public String getSendSubject() {
             return "ORDERS.NEW";
         }

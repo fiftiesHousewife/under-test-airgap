@@ -7,7 +7,7 @@ import javax.naming.NamingException;
 public interface Probe {
 
     /**
-     * Makes the call.
+     * Makes the hooked call once, so the check sees whether its hook refuses it.
      *
      * @throws IOException as the call may
      * @throws NamingException as a JNDI call may

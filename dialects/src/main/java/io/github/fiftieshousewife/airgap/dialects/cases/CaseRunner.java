@@ -73,7 +73,7 @@ public final class CaseRunner {
 
     /**
      * @param dialect the dialect's rules
-     * @param contract a case
+     * @param contract the case, run on a new H2 database of its own
      * @return why the case doesn't hold, or null if it does
      */
     public static String check(final Dialect dialect, final ContractCase contract) {

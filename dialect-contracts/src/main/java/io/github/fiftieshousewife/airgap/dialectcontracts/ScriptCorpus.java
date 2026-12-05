@@ -42,7 +42,7 @@ public final class ScriptCorpus implements Corpus {
     private final String dialect;
 
     /**
-     * @param name its name
+     * @param name names its test and the folder its approved files are in
      * @param resource the script's path in its jar, written for Postgres
      */
     public ScriptCorpus(final String name, final String resource) {
@@ -50,7 +50,7 @@ public final class ScriptCorpus implements Corpus {
     }
 
     /**
-     * @param name its name
+     * @param name names its test and the folder its approved files are in
      * @param resource the script's path in its jar
      * @param dialect the dialect it is written in
      */

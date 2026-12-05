@@ -74,7 +74,7 @@ public final class StubbedCall {
     /**
      * @param method the name of the callable statement's method called
      * @param returns the type it returns
-     * @param arguments its arguments
+     * @param arguments the arguments it was called with, or {@code null} for none
      * @return what it returns
      * @throws Exception what the stub's answer throws, or what a driver lacking the feature throws
      */

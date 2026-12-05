@@ -46,7 +46,7 @@ public final class NetworkGate {
     /**
      * Whether an address may be pinged: {@code isReachable} sends ICMP echo requests, or TCP ones to port 7.
      *
-     * @param address the address
+     * @param address the address to be pinged
      * @return true if refused, so the check is skipped and answers that it can't be reached
      */
     public static boolean reachability(final InetAddress address) {
@@ -56,7 +56,7 @@ public final class NetworkGate {
     /**
      * An address's name is being looked up. Refused, the caller gets the address back as its name, as offline.
      *
-     * @param address the address
+     * @param address the address whose name is wanted; {@code null} is never refused
      * @return true if refused, so the lookup is skipped
      */
     public static boolean reverseLookup(final InetAddress address) {

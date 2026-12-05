@@ -17,7 +17,7 @@ public final class SchemaDdl {
     }
 
     /**
-     * @param schema the schema
+     * @param schema the tables and columns inferred from the recorded SQL
      * @param dialect the database's dialect, such as mysql or postgresql
      * @return its DDL, statements ending in ; at the end of a line
      */

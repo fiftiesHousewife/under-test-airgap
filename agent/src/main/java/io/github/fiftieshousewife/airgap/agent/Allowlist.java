@@ -35,7 +35,7 @@ public final class Allowlist {
     private final List<String> entries;
 
     /**
-     * An allowlist.
+     * Lower-cases and trims each entry, and checks each host entry's wildcard.
      *
      * @param entries its entries, as the settings or a test give them
      * @throws IllegalArgumentException for a host entry whose {@code *} would match nearly any host

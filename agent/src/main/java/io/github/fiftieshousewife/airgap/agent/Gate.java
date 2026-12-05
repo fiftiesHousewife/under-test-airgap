@@ -96,8 +96,8 @@ public final class Gate {
     /**
      * Whether a host and port would be allowed on this thread now, without making any call.
      *
-     * @param host the host
-     * @param port the port
+     * @param host the name or address a connection would go to
+     * @param port the port on it, from 0 to 65535
      * @return true if the settings or the running test allow it, or it's the machine itself */
     public static boolean isAllowed(final String host, final int port) {
         final Target target = Target.ofAddress(InetSocketAddress.createUnresolved(host, port));

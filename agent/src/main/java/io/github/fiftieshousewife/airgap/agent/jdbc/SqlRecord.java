@@ -55,9 +55,9 @@ public final class SqlRecord {
     /**
      * A connection or statement is being sent SQL.
      *
-     * @param sender the connection or statement
-     * @param sql the statement
-     * @param how the method
+     * @param sender the connection or statement, whose class names the driver and so the dialect
+     * @param sql the SQL text, as the application wrote it
+     * @param how the name of the JDBC method sending it
      * @return what to give {@link #left}
      */
     public static int entering(final Object sender, final String sql, final String how) {

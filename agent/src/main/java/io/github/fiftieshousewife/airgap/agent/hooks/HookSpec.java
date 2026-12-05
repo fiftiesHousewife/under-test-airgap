@@ -11,9 +11,9 @@ public final class HookSpec {
     private final Class<?> advice;
 
     /**
-     * @param typeName the JDK class
-     * @param methods the methods in it
-     * @param advice the advice added to them
+     * @param typeName the JDK class's fully qualified name
+     * @param methods matches the methods in it the hook rewrites
+     * @param advice the class whose Byte Buddy advice is copied into those methods
      */
     public HookSpec(final String typeName, final ElementMatcher<? super MethodDescription> methods,
             final Class<?> advice) {

@@ -15,7 +15,7 @@ import java.net.SocketAddress;
 import java.nio.ByteBuffer;
 
 /**
- * The UDP hooks.
+ * Hooks where a UDP socket or channel connects, sends or is bound.
  *
  * <ul>
  * <li>{@code SOCKET_CONNECT}, {@code SOCKET_CONNECT_ADDRESS}: {@code DatagramSocket.connect(SocketAddress)} and

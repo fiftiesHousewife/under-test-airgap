@@ -44,7 +44,7 @@ public final class CopyGate {
     /**
      * {@code File} is renaming a file, which answers {@code false} when refused.
      *
-     * @param file the file
+     * @param file the file or folder being renamed
      * @param destination its new name
      * @return true if refused, so the rename is skipped
      */

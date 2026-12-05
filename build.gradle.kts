@@ -42,9 +42,4 @@ subprojects {
     tasks.withType<Pmd>().matching { it.name == "pmdAdvice" }.configureEach {
         isConsoleOutput = false
     }
-    // A deliberate use of a JDK API the check refuses says why, in the module's own SuppressForbidden; AGENTS.md lists
-    // each.
-    tasks.withType<de.thetaphi.forbiddenapis.gradle.CheckForbiddenApis>().configureEach {
-        suppressAnnotations = setOf("**.SuppressForbidden")
-    }
 }

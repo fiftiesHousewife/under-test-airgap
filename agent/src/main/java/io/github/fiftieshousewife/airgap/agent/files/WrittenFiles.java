@@ -48,7 +48,7 @@ public final class WrittenFiles {
     /**
      * A folder has been made through the default file system.
      *
-     * @param folder the folder
+     * @param folder the folder made, or {@code null}
      * @param succeeded whether it was made
      */
     public static void made(final Path folder, final boolean succeeded) {

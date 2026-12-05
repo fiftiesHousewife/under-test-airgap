@@ -18,7 +18,7 @@ public interface StubbedDatabase {
 
     /**
      * @param code the database's own error number
-     * @param message its message
+     * @param message the error's text, as the database would word it
      * @return the exception the application's JDBC throws for it
      * @throws Exception if it can't be made
      */

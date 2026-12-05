@@ -70,7 +70,7 @@ public final class JdbcRedirects {
     /**
      * A driver is asked to connect.
      *
-     * @param driver the driver
+     * @param driver the driver asked, whose class loader loads H2 and which the stand-in acts as
      * @param url the URL it was given
      * @param info the user, password and other properties it was given
      * @return the stand-in's connection, or null to let the driver connect

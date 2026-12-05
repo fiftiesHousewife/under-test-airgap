@@ -17,7 +17,7 @@ public final class SchemaChangelog {
     }
 
     /**
-     * @param schema the schema
+     * @param schema the tables and columns inferred from the recorded SQL
      * @param dialect the database's dialect, such as mysql or postgresql
      * @param rows the rows written after the tables, as {@code INSERT}s, or empty
      * @return the changelog

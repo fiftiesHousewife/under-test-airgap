@@ -5,7 +5,6 @@ public final class Location {
 
     private final int line;
 
-    /** @param line the line */
     public Location(final int line) {
         this.line = line;
     }

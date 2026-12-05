@@ -9,8 +9,8 @@ import io.github.fiftieshousewife.airgap.agent.network.advice.JndiProviderAdvice
 import javax.naming.Name;
 
 /**
- * The JNDI hooks. They only see names: the connections JNDI providers then make are also caught by the network hooks,
- * which is how a context made without a URL is caught.
+ * Hooks where JNDI takes a name or a provider URL. They only see names: the connections JNDI providers then make are
+ * also caught by the network hooks, which is how a context made without a URL is caught.
  *
  * <ul>
  * <li>{@code NAME}: names written as strings: every lookup, bind and list on an {@code InitialContext} reaches it.</li>

@@ -15,7 +15,6 @@ class CucumberScenariosTest {
 
     // As Cucumber 4's PickleLocation.
     public static final class PickleLocation {
-        // @return the line
         public int getLine() {
             return 7;
         }
@@ -23,7 +22,6 @@ class CucumberScenariosTest {
 
     // As Cucumber 4's PickleTag.
     public static final class PickleTag {
-        // @return the tag
         public String getName() {
             return "@billing";
         }
@@ -31,17 +29,14 @@ class CucumberScenariosTest {
 
     // As Cucumber 4's Pickle.
     public static final class OldPickle {
-        // @return the name
         public String getName() {
             return "Paying an invoice";
         }
 
-        // @return where it is
         public List<PickleLocation> getLocations() {
             return Arrays.asList(new PickleLocation());
         }
 
-        // @return its tags
         public List<PickleTag> getTags() {
             return Arrays.asList(new PickleTag());
         }

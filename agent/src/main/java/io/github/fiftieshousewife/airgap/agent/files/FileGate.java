@@ -54,7 +54,7 @@ public final class FileGate {
     /**
      * {@code File} is deleting, making or renaming a file or folder, which answers {@code false} when refused.
      *
-     * @param file the file
+     * @param file the file or folder changed; {@code null} is never refused
      * @return true if refused, so the change is skipped
      */
     public static boolean change(final File file) {
