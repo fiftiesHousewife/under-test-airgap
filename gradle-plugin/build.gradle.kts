@@ -80,7 +80,7 @@ tasks.processResources {
 }
 
 // ---------- Integration tests: a sample build under the plugin, on each supported Gradle ----------
-val integrationTest: SourceSet = sourceSets.create("integrationTest")
+val integrationTest: SourceSet = sourceSets.getByName("integrationTest")
 val sampleTestLibraries: Configuration = configurations.create("sampleTestLibraries") {
     isCanBeConsumed = false
 }
@@ -113,7 +113,7 @@ fun jdkHome(jdk: String): Provider<String> {
 }
 val integrationRepo = rootProject.layout.buildDirectory.dir("integration-repo")
 
-val integrationTestTask = tasks.register<Test>("integrationTest") {
+val integrationTestTask = tasks.named<Test>("integrationTest") {
     group = "verification"
     description = "Runs a sample build under the plugin on the latest release of each supported major Gradle version."
     testClassesDirs = integrationTest.output.classesDirs

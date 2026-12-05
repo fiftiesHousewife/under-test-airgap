@@ -86,7 +86,7 @@ publishing {
 // ---------- Integration tests: sample builds under the extension, on the latest release of each supported Maven ----
 // Each Maven comes from Maven Central as an ordinary artifact, unpacked here; the samples' own plugins and libraries
 // download into a local repository kept in the build folder between runs.
-val integrationTest: SourceSet = sourceSets.create("integrationTest")
+val integrationTest: SourceSet = sourceSets.getByName("integrationTest")
 dependencies {
     "integrationTestCompileOnly"(libs.spotbugs.annotations)
     "integrationTestImplementation"(platform(libs.junit.bom))
@@ -147,7 +147,7 @@ val installForIntegrationTest = tasks.register<Copy>("installForIntegrationTest"
     }
 }
 
-val integrationTestTask = tasks.register<Test>("integrationTest") {
+val integrationTestTask = tasks.named<Test>("integrationTest") {
     group = "verification"
     description = "Runs sample builds under the extension on the latest release of each supported Maven line."
     testClassesDirs = integrationTest.output.classesDirs
