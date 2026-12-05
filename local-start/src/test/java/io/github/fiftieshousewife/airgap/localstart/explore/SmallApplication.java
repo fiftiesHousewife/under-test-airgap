@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import io.github.fiftieshousewife.airgap.localstart.SuppressForbidden;
+import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.ByteArrayOutputStream;
 import java.io.File;

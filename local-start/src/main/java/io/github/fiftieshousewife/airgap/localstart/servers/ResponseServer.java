@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import io.github.fiftieshousewife.airgap.localstart.SuppressForbidden;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.IOException;
 import java.io.OutputStream;

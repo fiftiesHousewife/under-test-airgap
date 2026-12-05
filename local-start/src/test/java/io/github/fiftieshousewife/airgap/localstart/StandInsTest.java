@@ -3,6 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
+import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
+import io.github.fiftieshousewife.airgap.localstart.servers.StandInServersTest;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -89,5 +92,15 @@ public class StandInsTest {
                 () -> assertThat(settings.getTask()).isEqualTo("bootRun"),
                 () -> assertThat(settings.getArguments()).containsExactly("--spring.profiles.active=local",
                         "--server.port=0"));
+    }
+
+    @Test
+    void pointsARecordedResponsesSystemsSettingAtItsServerWithThePathOfItsAddress(@TempDir final Path root) throws IOException {
+        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(StandInServersTest.SETTINGS, root.toFile()),
+                root.toFile())) {
+            final StandIns standIns = new StandIns(LocalStartSettings.parse(StandInServersTest.SETTINGS, root.toFile()), servers,
+                    DatabaseServers.none());
+            assertThat(standIns.firstPass().get("rates.url").getValue()).isEqualTo(servers.address("rates") + "/api");
+        }
     }
 }

@@ -5,9 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.StandIns;
-import io.github.fiftieshousewife.airgap.localstart.StandInsTest;
-import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -31,6 +28,9 @@ public class StandInServersTest {
     public static final String SETTINGS = "{\"systems\": [{\"id\": \"rates\", \"addresses\": "
             + "[\"https://rates.example.invalid/api\"], \"approach\": \"recorded-responses\", "
             + "\"settings\": [\"rates.url\"]}]}";
+    private static final String IN_PROCESS_ONLY = "{\"systems\": [{\"id\": \"orders\", \"addresses\":"
+            + " [\"jdbc:postgresql://db.example.invalid:5432/o\"], \"approach\": \"in-process-server\","
+            + " \"settings\": [\"spring.datasource.url\"]}]}";
     public static final String RESPONSES = "{\"responses\": [{\"path\": \"/api/rates\", \"body\": {\"GBP\": 1.25}},"
             + " {\"method\": \"POST\", \"path\": \"/api/quotes\", \"status\": 201, \"body\": \"made\"}]}";
 
@@ -70,16 +70,6 @@ public class StandInServersTest {
     }
 
     @Test
-    void pointsTheSystemsSettingAtItsServerWithThePathOfItsAddress(@TempDir final Path root) throws IOException {
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()),
-                root.toFile())) {
-            final StandIns standIns = new StandIns(LocalStartSettings.parse(SETTINGS, root.toFile()), servers,
-                    DatabaseServers.none());
-            assertThat(standIns.firstPass().get("rates.url").getValue()).isEqualTo(servers.address("rates") + "/api");
-        }
-    }
-
-    @Test
     void stopsWhenTheLoopEnds(@TempDir final Path root) throws IOException {
         final String base;
         try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()),
@@ -91,7 +81,7 @@ public class StandInServersTest {
 
     @Test
     void startsNothingForSystemsThatDontNeedAServer(@TempDir final Path root) throws IOException {
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(StandInsTest.SETTINGS,
+        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(IN_PROCESS_ONLY,
                 root.toFile()), root.toFile())) {
             assertAll(
                     () -> assertThat(servers.address("orders")).isNull(),
