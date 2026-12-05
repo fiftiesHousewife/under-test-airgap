@@ -11,12 +11,11 @@ it on your own machine with a stand-in for each system.**
 
 ## What it does
 
-You are given an old Java service. Its tests don't pass, its settings may point at the production database, and a job
-in it may email customers. You need to run it to test it, but running it could change real systems. Containers,
-firewalls and operating-system sandboxes need rights most company laptops don't give.
+You are given an old Java service. Its settings may point at the production database, and a job in it may email
+customers. Running it to test it could change real systems.
 
-The airgap agent is a Java agent: a jar named on the JVM's command line. It needs nothing installed, and works on JDK 8
-and every later version.
+The airgap agent is a Java agent: a jar named on the JVM's command line. It needs nothing installed, no container
+and no administrator rights, and works on JDK 8 and every later version.
 
 | Part | What it does |
 |---|---|
@@ -105,22 +104,14 @@ JSON line each ([its schema](schema/airgap-report.schema.json)), shortened here:
 {"kind":"process","target":"sendmail","outcome":"refused","test":"com.example.orders.NightlyReportJobTest.runsTheJob","caller":"com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)"}
 ```
 
-The agent replaces each credential it recognises in a line with `***`, such as a password in a URL. It can't
-recognise every secret, so treat reports as confidential.
+- `calls-summary.json`, beside the report, lists each system once: everything your code depends on
+  ([its schema](schema/airgap-summary.schema.json)).
+- The agent replaces each credential it recognises with `***`. Treat reports as confidential all the same.
+- After each run the plugin prints the mode in force and what the settings allow
+  ([Keeping the guard on](docs/guides/keeping-the-guard-on.md)).
 
-Beside the report, `calls-summary.json` lists each system once, with its calls, tests and lines of your code
-([its schema](schema/airgap-summary.schema.json)). It is the list of everything your code depends on.
-
-After each run the plugin prints the mode it ran in, its settings file and what the settings allow, so a mode
-switched off or a wide allow entry is seen in every build:
-
-```text
-airgap: test ran in mode refuse; settings file: /work/orders/testing/airgap.yaml; allowed: localhost:8089
-```
-
-1. For each line, stand in for the system with the tools you already use: a mock, a fake, an in-memory database.
-   Or [allow the call](docs/guides/allowing-calls.md).
-2. Run again until the report is empty.
+For each line, stand in for the system with the tools you already use, or
+[allow the call](docs/guides/allowing-calls.md). Run again until the report is empty.
 
 ## Launching the application
 
@@ -129,29 +120,21 @@ airgap: test ran in mode refuse; settings file: /work/orders/testing/airgap.yaml
 mvn compile io.github.fiftieshousewife.airgap:airgap-maven-plugin:local-start    # Maven
 ```
 
-Local start reads `testing/airgap-local-start.json`, launches the application under the agent, and stands in for each
-system a launch reaches:
+Local start reads `testing/airgap-local-start.json` and launches the application under the agent until it starts
+with nothing refused.
 
-| System | Stand-in |
+| What local start does | How |
 |---|---|
-| A database | H2 in memory in the database's mode, inside the application, or a real Postgres on this machine |
-| Postgres, MySQL, Oracle, Microsoft SQL Server, Sybase ASE | H2 in that database's dialect, with dialect rules where H2's mode falls short, and stored procedures answered from stubs |
-| HTTP services | A server on this machine, sending the responses you recorded, or ones built from your code's own types |
-| Calls the application was ready without | Kept refused |
-
-What else local start does:
-
-| When | What it does |
-|---|---|
-| The project keeps no schema | Infers one from the SQL the application sends and its JPA entities, as DDL and as a Liquibase changelog |
-| `automatic` is set | Chooses each stand-in itself, by rules kept as data |
-| A launch is clean | Explores the application's pages, keeps what it found as behaviours you approve, and writes them as Playwright tests |
-| At the end | Writes `<Application>ForTesting` into `src/test`: your application with its stand-ins, which those tests start with no agent needed |
+| Stands in for a database | H2 in the database's dialect (Postgres, MySQL, Oracle, SQL Server, Sybase), or a real Postgres on this machine |
+| Stands in for HTTP services | A server on this machine, sending responses you recorded or ones built from your code's types |
+| Infers a schema the project doesn't keep | From the SQL sent and the JPA entities, as DDL and as a Liquibase changelog |
+| Explores the application's pages | Keeps what it found as behaviours you approve, and writes them as Playwright tests |
+| Writes `<Application>ForTesting` into `src/test` | Your application with its stand-ins, which those tests start with no agent |
 
 [Making the application start on its own](docs/guides/local-start.md) covers each step.
 
-To run the application on H2 in its database's dialect without the agent, add `airgap-stand-ins` as a test
-dependency and name its driver in the application's settings: `jdbc:airgap:postgresql:orders`.
+To run on H2 in a database's dialect without the agent, add `airgap-stand-ins` as a test dependency and name its
+driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 
 ## Guides
 
@@ -167,21 +150,15 @@ dependency and name its driver in the application's settings: `jdbc:airgap:postg
 
 ### With an AI assistant
 
-This repo is an [APM](https://github.com/microsoft/apm) package of skills for Claude Code and GitHub Copilot:
-
-| Skill | What it does |
-|---|---|
-| adopt-airgap | Adds the agent to your build, with its `testing/airgap.yaml` |
-| triage-airgap-refusals | Goes through a run's reports and says, for each call, whether to stand in, allow, keep refused or fix the test |
-| make-the-application-start-locally | Sets up and runs local start, and acts on why it stopped |
+This repo is an [APM](https://github.com/microsoft/apm) package of three skills for Claude Code and GitHub Copilot:
+`adopt-airgap`, `triage-airgap-refusals` and `make-the-application-start-locally`. Each keeps production hosts,
+credentials files and the end of the JVM refused.
 
 ```yaml
 dependencies:
   apm:
     - fiftiesHousewife/under-test-airgap#v<version>
 ```
-
-Each skill keeps production hosts, credentials files and the end of the JVM refused.
 
 ## Limits
 
@@ -197,19 +174,13 @@ Each skill keeps production hosts, credentials files and the end of the JVM refu
 
 [The design](docs/design.md) sets out every limit.
 
-## Testing and security
-
-Every hook is tested on JDK 8, 11, 17, 21 and 25, and a test reads every class in each JDK and fails if a public route
-to a risky call misses the hooks. In CI the tests run again under the operating system's trace, which must show
-nothing the agent didn't report. Before each release, real open-source projects' tests run under it.
-
-Every jar is on Maven Central under `io.github.fiftieshousewife.airgap`, signed, with its sources and a CycloneDX
-software bill of materials. The agent's jar holds one library, Byte Buddy, moved under the agent's own package.
-[The security plan](docs/security-plan.md) is written for a company's security reviewer.
-
 ## More
 
-- [The design](docs/design.md), [the decision records](docs/decisions/README.md) and [the glossary](GLOSSARY.md).
+- Every hook is tested on JDK 8, 11, 17, 21 and 25, and the agent checks its own hooks at start:
+  [the design](docs/design.md).
+- Every jar is on Maven Central, signed, with a software bill of materials:
+  [the security plan](docs/security-plan.md), written for a company's security reviewer.
+- [The decision records](docs/decisions/README.md) and [the glossary](GLOSSARY.md).
 - To work on the agent, start with [AGENTS.md](AGENTS.md).
 
 ## Licence
