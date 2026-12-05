@@ -17,9 +17,10 @@ import java.util.regex.Pattern;
 // the count or the limit can't be read, the server is started and says for itself.
 final class SharedMemory {
 
-    static final String NONE_FREE = "no shared memory segment is free for a Postgres server: all %d this machine"
-            + " allows are held. List them with `ipcs -m -a`, and remove each one no process is attached to (its"
+    static final String NONE_FREE = " shared memory segments this machine allows are held, so none is free for a"
+            + " Postgres server. List them with `ipcs -m -a`, and remove each one no process is attached to (its"
             + " NATTCH is 0) with `ipcrm -m <its ID>`.";
+    private static final Pattern DIGITS = Pattern.compile("[0-9]{1,9}");
     private static final Pattern SEGMENT = Pattern.compile("^(?:m\\s|0x).*");
     private static final Path LINUX_LIMIT = new File("/proc/sys/kernel/shmmni").toPath();
     private static final int SECONDS = 10;
@@ -36,7 +37,7 @@ final class SharedMemory {
 
     // Why no server can start, or null when a segment is free or the limit isn't known
     static String whyNoneIsFree(final int limit, final int held) {
-        return limit > 0 && held >= limit ? String.format(NONE_FREE, limit) : null;
+        return limit > 0 && held >= limit ? "all " + limit + NONE_FREE : null;
     }
 
     // How many segments ipcs lists: a line each, starting "m" on macOS and with the key, "0x...", on Linux
@@ -52,7 +53,7 @@ final class SharedMemory {
     }
 
     static int number(final String text) {
-        return text.matches("[0-9]{1,9}") ? Integer.parseInt(text) : 0;
+        return DIGITS.matcher(text).matches() ? Integer.parseInt(text) : 0;
     }
 
     private static List<String> linesOf(final Path file) {

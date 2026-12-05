@@ -2296,6 +2296,7 @@ items:
     horizon: "now"
     owner_role: "Technical Architect"
     done_by: "ai"
+    status: "done"
     done_when:
       - "When initdb or the server fails, the error names Postgres's own reason, not only the process that failed"
       - "Before starting, the loop checks whether a System V shared memory segment is free; when none is, it stops saying so, with how to list and remove the segments no process is attached to"

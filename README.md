@@ -20,7 +20,7 @@ and every later version.
 
 | Part | What it does |
 |---|---|
-| **The agent** | Refuses every call to another machine, with the exception an offline machine would throw, and writes each to a report naming the test and your line of code |
+| **The agent** | Refuses every call to another machine, with the exception an offline machine would throw. Writes each call to a report that names the test and your line of code |
 | **Local start** | Launches the application again and again, standing in for each system it reaches, until it starts with nothing refused. It infers a database's schema from the SQL sent, explores the application's pages, and writes Playwright tests from what it found |
 | **The Gradle plugin, the Maven extension and plugin** | Put the agent on every test run, `bootRun` and `exec`, and run local start, without other changes to the build |
 
@@ -105,10 +105,15 @@ JSON line each ([its schema](schema/airgap-report.schema.json)), shortened here:
 {"kind":"process","target":"sendmail","outcome":"refused","test":"com.example.orders.NightlyReportJobTest.runsTheJob","caller":"com.example.orders.NightlyReportJob.mailReport(NightlyReportJob.java:77)"}
 ```
 
-Beside it, `calls-summary.json` lists each system once, with its calls, tests and lines of your code
-([its schema](schema/airgap-summary.schema.json)): the list of everything your code depends on. For each line, stand in
-for the system with the tools you already use (a mock, a fake, an in-memory database), or
-[allow the call](docs/guides/allowing-calls.md). Run again until the report is empty.
+The agent replaces each credential it recognises in a line with `***`, such as a password in a URL. It can't
+recognise every secret, so treat reports as confidential.
+
+Beside the report, `calls-summary.json` lists each system once, with its calls, tests and lines of your code
+([its schema](schema/airgap-summary.schema.json)). It is the list of everything your code depends on.
+
+1. For each line, stand in for the system with the tools you already use: a mock, a fake, an in-memory database.
+   Or [allow the call](docs/guides/allowing-calls.md).
+2. Run again until the report is empty.
 
 ## Launching the application
 
@@ -127,11 +132,16 @@ system a launch reaches:
 | HTTP services | A server on this machine, sending the responses you recorded, or ones built from your code's own types |
 | Calls the application was ready without | Kept refused |
 
-With no schema in the project, it infers one from the SQL the application sends and its JPA entities, as DDL and as a
-Liquibase changelog. With `automatic` set, it chooses each stand-in itself, by rules kept as data. Once a launch is
-clean, it explores the application's pages, keeps what it found as behaviours you approve, and writes them as Playwright
-tests. Last, it writes `<Application>ForTesting` into `src/test`: your application with its stand-ins, which those tests
-start with no agent needed. [Making the application start on its own](docs/guides/local-start.md) covers each step.
+What else local start does:
+
+| When | What it does |
+|---|---|
+| The project keeps no schema | Infers one from the SQL the application sends and its JPA entities, as DDL and as a Liquibase changelog |
+| `automatic` is set | Chooses each stand-in itself, by rules kept as data |
+| A launch is clean | Explores the application's pages, keeps what it found as behaviours you approve, and writes them as Playwright tests |
+| At the end | Writes `<Application>ForTesting` into `src/test`: your application with its stand-ins, which those tests start with no agent needed |
+
+[Making the application start on its own](docs/guides/local-start.md) covers each step.
 
 To run the application on H2 in its database's dialect without the agent, add `airgap-stand-ins` as a test
 dependency and name its driver in the application's settings: `jdbc:airgap:postgresql:orders`.
@@ -163,7 +173,7 @@ dependencies:
     - fiftiesHousewife/under-test-airgap#v<version>
 ```
 
-None of them allows a production host, a credentials file or the end of the JVM.
+Each skill keeps production hosts, credentials files and the end of the JVM refused.
 
 ## Limits
 

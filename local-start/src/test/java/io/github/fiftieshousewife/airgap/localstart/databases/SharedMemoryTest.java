@@ -26,7 +26,7 @@ class SharedMemoryTest {
     @Test
     void saysHowToFreeASegmentOnlyWhenEveryOneIsHeld() {
         assertAll(
-                () -> assertThat(SharedMemory.whyNoneIsFree(32, 32)).contains("all 32 this machine allows are held",
+                () -> assertThat(SharedMemory.whyNoneIsFree(32, 32)).contains("all 32 shared memory segments this machine allows are held",
                         "ipcs -m -a", "ipcrm -m"),
                 () -> assertThat(SharedMemory.whyNoneIsFree(32, 31)).isNull(),
                 () -> assertThat(SharedMemory.whyNoneIsFree(0, 40)).as("a limit that can't be read").isNull(),
