@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
