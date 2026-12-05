@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -76,7 +77,7 @@ public final class DecisionLinkFixer {
     }
 
     private static String replace(final Pattern pattern, final String text,
-                                  final java.util.function.Function<Matcher, String> replacement) {
+                                  final Function<Matcher, String> replacement) {
         final Matcher matcher = pattern.matcher(text);
         final StringBuilder out = new StringBuilder();
         while (matcher.find()) {

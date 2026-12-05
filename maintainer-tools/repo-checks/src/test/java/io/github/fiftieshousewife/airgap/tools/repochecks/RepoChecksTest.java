@@ -13,6 +13,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RepoChecksTest {
 
+    private static final String GUIDE_LINK = "[only](decision-guides/0001-only.md)";
+
     @TempDir
     Path root;
 
@@ -24,8 +26,6 @@ class RepoChecksTest {
         }
         Files.writeString(root.resolve("README.md"), "[broken](nowhere.md) " + GUIDE_LINK);
     }
-
-    private static final String GUIDE_LINK = "[only](decision-guides/0001-only.md)";
 
     @Test
     void checkReportsBrokenLinksAndStaleIndexesUntilIndexesAreRebuilt() throws IOException {

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +56,7 @@ public final class DecisionIndex {
     private static Map<String, List<DecisionRecord>> groups(final List<DecisionRecord> records) {
         final Map<String, List<DecisionRecord>> groups = new LinkedHashMap<>();
         records.forEach(record -> groups
-                .computeIfAbsent(record.metadata().group(), key -> new java.util.ArrayList<>())
+                .computeIfAbsent(record.metadata().group(), key -> new ArrayList<>())
                 .add(record));
         return groups;
     }
