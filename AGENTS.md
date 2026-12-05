@@ -182,6 +182,21 @@ Enforced by `./gradlew check`. The general rules come from the shared
 | **The operating system sees nothing the agent didn't report** | `checkOsTrace`, run in CI on the agent's tests under strace |
 | Versions only in [`gradle/libs.versions.toml`](gradle/libs.versions.toml); ids under `io.github.fiftieshousewife` | Review |
 
+### Rules agents break most
+
+AI assistants writing code here break these rules more than any others. Check each before running the build.
+
+| Rule | Wrong | Right |
+|---|---|---|
+| Declarations in order: public, package, then private fields; constructors after fields | `private static final Pattern RECORD` above `public static final String MARKER` | Public constant first; the private constructor below every field |
+| Import a type rather than naming it in full | `new java.util.ArrayList<>()` | `import java.util.ArrayList;` then `new ArrayList<>()` |
+| A `@param` tag or comment must say more than the name or the code | `@param port the port on it` | Drop the tag when the first sentence covers it |
+| Javadoc only on a public type and its public members | `/** ... */` above a package-private class | A `//` comment, or none |
+| Cyclomatic complexity 5 or less | Three `&&`, a `?:` and an `if` in one method | Move one condition or the parsing into its own method |
+
+For a finding in a minute, run Checkstyle and PMD on the module you changed before the full build:
+`./gradlew :<module>:checkstyleMain :<module>:pmdMain` (and `checkstyleTest pmdTest` for tests).
+
 ## Safety
 This repo's tests make risky calls on purpose, always to addresses reserved for documentation (`192.0.2.1`) or names
 that can't resolve, and always with the agent refusing them. Never point a test at a real host.

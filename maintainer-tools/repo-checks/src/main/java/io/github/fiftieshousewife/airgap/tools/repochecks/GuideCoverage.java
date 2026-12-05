@@ -14,8 +14,8 @@ import java.util.stream.Stream;
  */
 public final class GuideCoverage {
 
-    private static final Pattern RECORD = Pattern.compile("\\d{4}-.+\\.md");
     static final String GUIDES = "decision-guides";
+    private static final Pattern RECORD = Pattern.compile("\\d{4}-.+\\.md");
 
     public List<Problem> check(final Path root) {
         final Path guides = root.resolve(GUIDES);

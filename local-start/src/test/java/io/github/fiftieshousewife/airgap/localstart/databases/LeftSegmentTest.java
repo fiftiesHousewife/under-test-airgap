@@ -23,7 +23,8 @@ class LeftSegmentTest {
     }
 
     @Test
-    void namesTheSegmentOfAServerThatIsGoneAndNothingOtherwise(@TempDir final Path folder) throws Exception {
+    void namesTheSegmentOfAServerThatIsGoneAndNothingOtherwise(@TempDir final Path folder)
+            throws IOException, InterruptedException {
         final String self = ManagementFactory.getRuntimeMXBean().getName().split("@")[0];
         assertAll(
                 () -> assertThat(LeftSegment.segmentOf(pidFile(folder, "gone.pid", GONE_PROCESS))).isEqualTo("65536"),

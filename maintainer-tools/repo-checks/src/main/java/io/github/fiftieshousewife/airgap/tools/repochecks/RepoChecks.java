@@ -18,13 +18,13 @@ public final class RepoChecks {
 
     static final List<String> DECISION_FOLDERS = List.of("docs/decisions", "decision-guides");
 
-    private RepoChecks() {
-    }
-
     private static final Map<String, Consumer<Path>> COMMANDS = Map.of(
             "check", root -> failOn(check(root)),
             "index", root -> decisionFolders(root).forEach(folder -> new DecisionIndex().write(folder)),
             "fix-links", root -> log.info("{} file(s) relinked", new DecisionLinkFixer().fix(new RepoFiles(root))));
+
+    private RepoChecks() {
+    }
 
     public static void main(final String... args) {
         if (args.length != 2) {

@@ -9,12 +9,10 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
-/**
- * The shared memory segment a killed Postgres server left behind. Postgres frees its segment only when it stops
- * cleanly, and macOS allows 32 segments in all, so a few killed servers stop every later server on the machine from
- * starting. Each server's {@code postmaster.pid} names its process on its first line and its segment's key and id on
- * its seventh. Before a server starts in a folder, the segment named there is removed, if its process is gone.
- */
+// The shared memory segment a killed Postgres server left behind. Postgres frees its segment only when it stops
+// cleanly, and macOS allows 32 segments in all, so a few killed servers stop every later server on the machine from
+// starting. Each server's postmaster.pid names its process on its first line and its segment's key and id on its
+// seventh. Before a server starts in a folder, the segment named there is removed, if its process is gone.
 final class LeftSegment {
 
     private static final int PROCESS_LINE = 0;
@@ -43,7 +41,12 @@ final class LeftSegment {
         if (lines.size() <= SEGMENT_LINE || isRunning(lines.get(PROCESS_LINE).trim())) {
             return null;
         }
-        final String[] keyAndId = lines.get(SEGMENT_LINE).trim().split("\\s+");
+        return idIn(lines.get(SEGMENT_LINE));
+    }
+
+    // The segment's id from a line holding its key and id, or null when the line holds something else
+    private static String idIn(final String line) {
+        final String[] keyAndId = line.trim().split("\\s+");
         return keyAndId.length == 2 && NUMBER.matcher(keyAndId[1]).matches() ? keyAndId[1] : null;
     }
 
@@ -52,8 +55,7 @@ final class LeftSegment {
         return !NUMBER.matcher(process).matches() || ran("kill", "-0", process) == 0;
     }
 
-    @SuppressFBWarnings(value = {"COMMAND_INJECTION", "PATH_TRAVERSAL_IN"},
-            justification = "Fixed programs, each given a number read as one")
+    @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "Fixed programs, each given a number read as one")
     private static int ran(final String... command) throws IOException, InterruptedException {
         final Process process = new ProcessBuilder(command).redirectErrorStream(true)
                 .redirectOutput(new File("/dev/null")).start();
