@@ -79,6 +79,8 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 
 | | Item | Type | Owner | Done by | Waiting on |
 |---|---|---|---|---|---|
+| #196 | [The repo holds no unused folders: the empty reports folder goes, and the raw research notes go once nothing in them is missing from the docs](https://github.com/fiftiesHousewife/under-test-airgap/issues/196) | task | Toolkit Owner | ai | – |
+| #197 | [The module names say what each holds: junit, stand-ins and shared are reviewed, with the published jars' names, before version 1.0](https://github.com/fiftiesHousewife/under-test-airgap/issues/197) | decision | Technical Architect | person | – |
 | #78 | [The Maven try-it script keeps the jars it fetches in a folder only the engineer can write, and checks their checksums](https://github.com/fiftiesHousewife/under-test-airgap/issues/78) | task | Toolkit Owner | ai | – |
 
 ## [The airgap agent is ready for a company to approve and use, with Gradle or Maven](https://github.com/fiftiesHousewife/under-test-airgap/issues/3)
