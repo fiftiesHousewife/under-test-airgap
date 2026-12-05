@@ -1845,6 +1845,7 @@ items:
       - "the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in"
     notes: "Proposed, from the person's question: publish from this repo as Test Stand-Ins (test-stand-ins), the person's name for it, once schema discovery is done, Postgres only, with its public interface recorded in a decision of its own and the approved differences from a real Postgres as its compatibility report."
   - key: "the-agent-has-a-security-plan"
+    status: "done"
     type: "deliverable"
     title: "The airgap agent has a security plan: what two security reviews found, what was fixed, and what is still to do before version 1.0"
     parent: "the-agent-is-ready-for-a-company-to-approve-and-use"

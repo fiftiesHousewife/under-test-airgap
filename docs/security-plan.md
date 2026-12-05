@@ -24,6 +24,7 @@ sure the agent, its plugins and the local-start loop add no risk of their own to
 
 Each finding below gives what and where, the risk, and the fix. Status is one of **being fixed** (in the working copy,
 not yet released), **planned** (a backlog item), or **planned, before 1.0** (must be done before version 1.0).
+Every finding marked as needed before 1.0 is done. The planned ones that remain don't hold up version 1.0.
 
 ## Being fixed: the local-start loop's Postgres stand-in
 
