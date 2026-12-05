@@ -169,6 +169,8 @@ val integrationTestTask = tasks.named<Test>("integrationTest") {
     // Maven 4 needs JDK 17; the older lines run on it too.
     val javaHome = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
         .map { it.metadata.installationPath.asFile.absolutePath }
+    val tryIt = rootProject.file("tools/try-it/airgap-mvn.sh")
+    inputs.file(tryIt).withPropertyName("tryItScript")
     val work = layout.buildDirectory.dir("maven-it-work")
     doFirst { work.get().asFile.deleteRecursively() }
     jvmArgumentProviders.add(CommandLineArgumentProvider {
@@ -180,6 +182,7 @@ val integrationTestTask = tasks.named<Test>("integrationTest") {
             "-Dairgap.it.work=${work.get().asFile.absolutePath}",
             "-Dairgap.it.localRepo=${repo.get().asFile.absolutePath}",
             "-Dairgap.it.version=$airgapVersion",
+            "-Dairgap.it.tryIt=${tryIt.absolutePath}",
         )
     })
 }

@@ -70,8 +70,7 @@ class SampleBuildTest {
     @MethodSource("gradleVersions")
     void theInitScriptRunsTheTestsWithTheAgent(final String gradle, final String jdk) throws IOException {
         SampleBuild.write(sample, jdk, false);
-        final BuildResult result = runner(gradle).withArguments("test", "--stacktrace",
-                "--init-script", System.getProperty("airgap.it.initScript")).build();
+        final BuildResult result = runner(gradle).withArguments(withScript("", "test", "--stacktrace")).build();
         assertAll(
                 () -> assertThat(result.getOutput()).contains("airgap: :test made risky calls"),
                 () -> assertThat(read("build/airgap/test/calls.jsonl")).as("each test task has its own report")
@@ -84,8 +83,7 @@ class SampleBuildTest {
     @MethodSource("gradleVersions")
     void theInitScriptNamesEachTestOnTheJunitPlatform(final String gradle, final String jdk) throws IOException {
         SampleBuild.writeJupiter(sample, jdk);
-        runner(gradle).withArguments("test", "--stacktrace", "--init-script",
-                System.getProperty("airgap.it.initScript")).build();
+        runner(gradle).withArguments(withScript("", "test", "--stacktrace")).build();
         assertThat(read("build/airgap/test/calls.jsonl")).contains("\"target\":\"jupiter-test.invalid\"",
                 "\"test\":\"sample.JupiterTest.lookupIsRefused\"", "\"caller\":\"sample.JupiterTest.lookupIsRefused(");
     }
@@ -94,8 +92,8 @@ class SampleBuildTest {
     @Test
     void theInitScriptRunsDisabledTestsAndCarriesOnPastFailures() throws IOException {
         SampleBuild.writeJupiter(sample, System.getProperty("airgap.it.currentJdk"));
-        runner("current").withArguments("test", "-Dairgap.enableDisabled=true", "-Dairgap.ignoreFailures=true",
-                "-Dairgap.headless=true", "--init-script", System.getProperty("airgap.it.initScript")).build();
+        runner("current").withArguments(withScript("", "test", "-Dairgap.enableDisabled=true",
+                "-Dairgap.ignoreFailures=true", "-Dairgap.headless=true")).build();
         assertThat(read("build/airgap/test/calls.jsonl")).contains("\"target\":\"disabled-test.invalid\"",
                 "\"test\":\"sample.JupiterTest.disabledLookupFails\"");
     }
@@ -105,10 +103,34 @@ class SampleBuildTest {
     void theInitScriptSaysSoWhenTheAgentIsMissing() throws IOException {
         SampleBuild.write(sample, System.getProperty("airgap.it.currentJdk"), false);
         final String missing = sample.resolve("no-such-agent.jar").toString();
-        final BuildResult result = runner("current").withArguments("test", "-Dairgap.agent=" + missing,
-                "--init-script", System.getProperty("airgap.it.initScript")).buildAndFail();
+        final BuildResult result = runner("current").withArguments(
+                withScript("", "test", "-Dairgap.agent=" + missing)).buildAndFail();
 
         assertThat(result.getOutput()).contains("airgap agent not found at " + missing);
+    }
+
+    @Test
+    void theInitScriptFetchesOnlyThroughTheBuildsOwnRepositoriesUnlessAsked() throws IOException {
+        SampleBuild.write(sample, System.getProperty("airgap.it.currentJdk"), false);
+        SampleBuild.write(sample, "build.gradle", "plugins { id 'java' }\nrepositories { maven { url '"
+                + sample.resolve("holds-nothing").toUri() + "' } }\n");
+        final BuildResult result = runner("current").withArguments(withScript("", "test")).buildAndFail();
+        assertThat(result.getOutput()).contains("Could not find", ":airgap-junit:", "holds-nothing")
+                .doesNotContain("repo.maven.apache.org");
+    }
+
+    @Test
+    void theInitScriptFetchesFromTheRepositoryAskedFor() throws IOException {
+        SampleBuild.write(sample, System.getProperty("airgap.it.currentJdk"), false);
+        final BuildResult result = runner("current").withArguments(withScript(SampleBuild.repo(), "test")).build();
+        assertThat(result.getOutput()).contains("airgap: :test made risky calls");
+    }
+
+    // The repository is named each time, or as none: Gradle's daemon can keep a property an earlier build set
+    private static String[] withScript(final String repository, final String... arguments) {
+        return Stream.concat(Stream.of(arguments), Stream.of("--init-script",
+                System.getProperty("airgap.it.initScript"), "-Dairgap.repository=" + repository))
+                .toArray(String[]::new);
     }
 
     private GradleRunner runner(final String gradle) {

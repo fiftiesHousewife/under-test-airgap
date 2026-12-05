@@ -55,8 +55,6 @@ apm_modules/
 
 ### Research working notes (reports are promoted into docs/ when useful) ###
 research_notes/
-reports/
-
 
 ### Python ###
 __pycache__/

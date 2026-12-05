@@ -1,4 +1,4 @@
-package example.airgap;
+package example.airgap.gate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** Test code can't switch the agent off through the gate's own entry points, called by name or by reflection. */
 class SwitchingOffTest {
 
-    private static final String NOT_FOR = "is for the agent's own code, not example.airgap.SwitchingOffTest";
+    private static final String NOT_FOR = "is for the agent's own code, not example.airgap.gate.SwitchingOffTest";
 
     @Test
     void theGateRefusesTheEntryPointsThatWouldLetACallThrough() {

@@ -12,9 +12,19 @@ Two scripts run a project's tests under the agent for one run, and change nothin
 | Gradle | `./gradlew test --init-script /path/to/airgap.init.gradle -Dairgap.project=com.example.` ([the script](../../tools/try-it/airgap.init.gradle)) |
 | Maven | `/path/to/airgap-mvn.sh test`, from the project's folder ([the script](../../tools/try-it/airgap-mvn.sh)) |
 
-Both fetch the agent and the JUnit listener from Maven Central. To fetch from a company repository, add
-`-Dairgap.repository=<repository URL>` (Gradle) or set `AIRGAP_REPOSITORY=<repository URL>` (Maven). With Gradle,
-`-Dairgap.agent=<path>` and `-Dairgap.junit=<path>` use jars you already have.
+Where each script fetches the agent and the JUnit listener from:
+
+| Script | By default | To change it |
+|---|---|---|
+| Gradle | The build's own repositories, so a company's repository is used where the build uses one | `-Dairgap.repository=<repository URL>`, or `-Dairgap.repository=central` for Maven Central. `-Dairgap.agent=<path>` and `-Dairgap.junit=<path>` use jars you already have |
+| Maven | Maven's own repositories, as your `settings.xml` sets them | `AIRGAP_REPOSITORY=<repository URL>` adds one. `AIRGAP_JARS=<folder>` uses jars you already have |
+
+The Maven script runs only the jars it checked:
+
+- It fetches into a folder made for the run, which only you can read, and removes it after.
+- It names each jar exactly, by artifact and version, and prints each one's SHA-256 sum.
+- With `AIRGAP_SHA256=<file>`, it runs no jar whose sum isn't in the file. Each line of the file is
+  `<sum>  <jar's file name>`, as `shasum -a 256` writes it.
 
 The Gradle script's options:
 

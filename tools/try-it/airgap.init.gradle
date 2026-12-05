@@ -2,13 +2,14 @@
 //
 //   ./gradlew test --init-script /path/to/airgap.init.gradle
 //
-// The agent and its JUnit listener come from Maven Central, or from the repository named by
-// -Dairgap.repository=<URL> (a company's own repository, say), or from the jars named by -Dairgap.agent=<path> and
-// -Dairgap.junit=<path>. -Dairgap.version=<version> picks a version. They are fetched for this script alone: the
-// build's own repositories don't change. The listener goes on each project's test runtime class path, so each call
-// names the test that made it, on the JUnit Platform (JUnit 5 and later) as on JUnit 4. Each test task's report goes
-// to <project>/build/airgap/<task name>/calls.jsonl, as the plugin's does; no report means no risky calls. The script
-// doesn't apply the plugin, since the plugin's dependencies would come from the build's own repositories.
+// The agent and its JUnit listener come through the build's own repositories, so a company's repository is used
+// where the build uses one. -Dairgap.repository=<URL> fetches them from another repository instead, and
+// -Dairgap.repository=central from Maven Central; fetched that way they are for this script alone, and the build's
+// own repositories don't change. -Dairgap.agent=<path> and -Dairgap.junit=<path> name jars you already have.
+// -Dairgap.version=<version> picks a version. The listener goes on each project's test runtime class path, so each
+// call names the test that made it, on the JUnit Platform (JUnit 5 and later) as on JUnit 4. Each test task's report
+// goes to <project>/build/airgap/<task name>/calls.jsonl, as the plugin's does; no report means no risky calls. The
+// script doesn't apply the plugin, since the plugin's dependencies would come from the build's own repositories.
 //
 // Other settings, each a system property:
 //   -Dairgap.mode=<mode>             refuse (the default, or the project's testing/airgap.yaml's), report, log or off
@@ -19,42 +20,63 @@
 //                                    refuses the socket it otherwise attaches itself through
 //   -Dairgap.headless=true           java.awt.headless, for code that draws images, which can stall on macOS
 initscript {
-    repositories {
-        def repository = System.getProperty("airgap.repository")
-        if (repository) {
-            maven { url repository }
-        } else {
-            mavenCentral()
+    def repository = System.getProperty("airgap.repository")
+    if (repository) {
+        repositories {
+            if (repository == "central") {
+                mavenCentral()
+            } else {
+                maven { url repository }
+            }
         }
-    }
-    // Gradle reads every class on the script's class path, and Gradle 6 and older can't read the newest JDKs' class
-    // files, which the agent carries for those JDKs; there, the agent gets a configuration of its own. Gradle 9
-    // doesn't allow one, and Gradle 7 and later read the agent's classes, so it goes on the class path there.
-    def ownConfiguration = org.gradle.util.GradleVersion.current() < org.gradle.util.GradleVersion.version("7.0")
-    if (ownConfiguration) {
-        configurations.maybeCreate("airgapAgent")
-    }
-    def version = System.getProperty("airgap.version", "0.4.0")
-    dependencies {
-        if (!System.getProperty("airgap.agent")) {
-            add(ownConfiguration ? "airgapAgent" : "classpath",
-                    "io.github.fiftieshousewife.airgap:airgap-agent:${version}")
+        // Gradle reads every class on the script's class path, and Gradle 6 and older can't read the newest JDKs'
+        // class files, which the agent carries for those JDKs; there, the agent gets a configuration of its own.
+        // Gradle 9 doesn't allow one, and Gradle 7 and later read the agent's classes, so it goes on the class path
+        // there.
+        def ownConfiguration = org.gradle.util.GradleVersion.current() < org.gradle.util.GradleVersion.version("7.0")
+        if (ownConfiguration) {
+            configurations.maybeCreate("airgapAgent")
         }
-        // Only its own jar: the JUnit Platform it listens to is the build's own.
-        if (!System.getProperty("airgap.junit")) {
-            add(ownConfiguration ? "airgapAgent" : "classpath",
-                    "io.github.fiftieshousewife.airgap:airgap-junit:${version}") { transitive = false }
+        def version = System.getProperty("airgap.version", "0.4.0")
+        dependencies {
+            if (!System.getProperty("airgap.agent")) {
+                add(ownConfiguration ? "airgapAgent" : "classpath",
+                        "io.github.fiftieshousewife.airgap:airgap-agent:${version}")
+            }
+            // Only its own jar: the JUnit Platform it listens to is the build's own.
+            if (!System.getProperty("airgap.junit")) {
+                add(ownConfiguration ? "airgapAgent" : "classpath",
+                        "io.github.fiftieshousewife.airgap:airgap-junit:${version}") { transitive = false }
+            }
         }
     }
 }
 
-def fetched = (initscript.configurations.findByName("airgapAgent") ?: initscript.configurations.classpath).files
-def jarNamed = { String property, String artifact ->
-    System.getProperty(property) ? new File(System.getProperty(property))
-            : fetched.find { it.name.startsWith(artifact + "-") && !it.name.contains("-plain") }
+def version = System.getProperty("airgap.version", "0.4.0")
+def asked = System.getProperty("airgap.repository") ? true : false
+def fetched = !asked ? [] : (initscript.configurations.findByName("airgapAgent") ?: initscript.configurations.classpath).files
+def isJarOf = { File file, String artifact -> file.name.startsWith(artifact + "-") && !file.name.contains("-plain") }
+// A jar named by its path, or fetched from the repository asked for, or else through the project's own repositories:
+// by a configuration of its own, which leaves the build's configurations as they are
+def jarNamed = { Project project, String property, String artifact ->
+    if (System.getProperty(property)) {
+        return new File(System.getProperty(property))
+    }
+    if (asked) {
+        return fetched.find { isJarOf(it, artifact) }
+    }
+    def own = project.configurations.detachedConfiguration(
+            project.dependencies.create("io.github.fiftieshousewife.airgap:${artifact}:${version}"))
+    own.transitive = false
+    try {
+        return own.files.find { isJarOf(it, artifact) }
+    } catch (Exception notInTheBuildsRepositories) {
+        project.logger.error("airgap: ${artifact} ${version} isn't in the repositories of ${project.displayName}."
+                + " Add it to the repository the build uses, or pass -Dairgap.repository=<URL>, or"
+                + " -Dairgap.repository=central for Maven Central")
+        throw notInTheBuildsRepositories
+    }
 }
-def agentJar = jarNamed("airgap.agent", "airgap-agent")
-def junitJar = jarNamed("airgap.junit", "airgap-junit")
 
 def setting = { String name -> System.getProperty("airgap." + name) ? ";${name}=${System.getProperty("airgap." + name)}" : "" }
 def agentSettings = setting("mode") + setting("project")
@@ -62,13 +84,17 @@ def otherAgents = (System.getProperty("airgap.javaagents") ?: "").split(",").fin
         .collect { "-javaagent:${it.trim()}".toString() }
 def headless = Boolean.getBoolean("airgap.headless") ? ["-Djava.awt.headless=true"] : []
 
-allprojects {
+// Once every project is evaluated, so each project's repositories are the ones its build file names
+gradle.projectsEvaluated {
+gradle.allprojects { project ->
     plugins.withId("java") {
+        def junitJar = jarNamed(project, "airgap.junit", "airgap-junit")
         if (junitJar != null && junitJar.isFile()) {
             dependencies { testRuntimeOnly files(junitJar) }
         }
     }
     tasks.withType(Test).configureEach { test ->
+        def agentJar = jarNamed(project, "airgap.agent", "airgap-agent")
         if (agentJar == null || !agentJar.isFile()) {
             throw new GradleException("airgap agent not found at ${agentJar}: pass -Dairgap.agent=<path to the jar>")
         }
@@ -97,4 +123,5 @@ allprojects {
             }
         }
     }
+}
 }
