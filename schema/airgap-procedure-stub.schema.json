@@ -34,7 +34,11 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "pattern": "^[A-Za-z_@][A-Za-z0-9_$#]*$"
+            "pattern": "^[A-Za-z_@][A-Za-z0-9_$#]*$",
+            "not": {
+              "pattern": "^@?[Rr][Ee][Tt][Uu][Rr][Nn]$"
+            },
+            "description": "Its name; return is kept for a function's return value."
           },
           "type": {
             "type": "string",
@@ -130,7 +134,7 @@
                     },
                     "into": {
                       "type": "string",
-                      "description": "An out parameter whose value these rows are, read as a result set, as an Oracle REF CURSOR is; rows without into are read through the call's own results, in order."
+                      "description": "An out parameter whose value these rows are, read as a result set, as an Oracle REF CURSOR is, or return for a function's return value, as {? = call f(?)} reads it; rows without into are read through the call's own results, in order."
                     }
                   }
                 },

@@ -7,17 +7,21 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 // One procedure's stub as the lines of the text file the agent reads, after checking it as its schema does: a line a
 // fact, its fields separated by tabs, each URL-encoded and a null written \N. "procedure", its name; "parameter", each
 // parameter's name and direction, in order; then for each case, "case", a "when" for each in parameter's value it
 // matches, an "out" for each out parameter's value, its "status", and its answers: "rows", the columns' names and
-// types, an "into" naming the out parameter they are the value of, if any, then a "row" for each row's values; or
+// types, an "into" naming the out parameter they are the value of, or "return" for a function's, if any, then a
+// "row" for each row's values; or
 // "error", the code and message. A number is written as it reads, without a decimal point if it has no fraction.
 final class StubLines {
 
     static final String NULL = "\\N";
     private static final List<String> KEYS = Arrays.asList("$schema", "procedure", "parameters", "cases");
+    private static final String RETURN = "return";
+    private static final Pattern RETURN_NAME = Pattern.compile("@?" + RETURN, Pattern.CASE_INSENSITIVE);
     private static final List<String> DIRECTIONS = Arrays.asList("in", "out", "inout");
 
     private final List<String> lines = new ArrayList<>();
@@ -43,6 +47,7 @@ final class StubLines {
     private void addParameter(final Map<?, ?> parameter) {
         final String name = StubFields.required(parameter, "name");
         final String direction = StubFields.required(parameter, "direction");
+        notReturn(name);
         if (!DIRECTIONS.contains(direction)) {
             throw new IllegalArgumentException("parameter " + name + "'s direction should be one of " + DIRECTIONS);
         }
@@ -51,6 +56,13 @@ final class StubLines {
             ins.add(name);
         }
         add("parameter", name, direction);
+    }
+
+    private static void notReturn(final String name) {
+        if (RETURN_NAME.matcher(name).matches()) {
+            throw new IllegalArgumentException("a parameter can't be named " + name + ": into \"return\" names a"
+                    + " function's return value");
+        }
     }
 
     private void addCase(final Map<?, ?> given) {
@@ -99,8 +111,9 @@ final class StubLines {
         }
     }
 
+    // "return" is a function's return value, a cursor, which no parameter may be named
     private void addInto(final String name) {
-        if (!outs.contains(name)) {
+        if (!outs.contains(name) && !RETURN.equals(name)) {
             throw new IllegalArgumentException("rows go into " + name + ", no out parameter: " + outs);
         }
         add("into", name);

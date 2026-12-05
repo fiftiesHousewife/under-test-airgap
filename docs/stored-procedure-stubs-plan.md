@@ -138,10 +138,11 @@ how to write one. How it differs from the design above, and where each part is:
   `getResultSet` and `getMoreResults`, which closes the one before unless told to keep it; an error, thrown with the
   database's code and, for now, the SQL state `HY000`; out values read by index or name as the getter's type, a null
   as null or zero with `wasNull` (`OutParameters`, `OutValues`); an inout parameter with no out value reads back what
-  was given; a function's `status` as parameter 1; rows `into` an out parameter as its cursor, through `getObject`.
+  was given; a function's `status` as parameter 1; rows `into` an out parameter as its cursor, through `getObject`,
+  and rows `into` `return` as a function's returned cursor, also parameter 1. A parameter can't be named `return`.
   A method a stubbed call can't answer throws `SQLFeatureNotSupportedException`, naming it.
 * **Not yet.** Update counts, warnings, `EXEC` and messages; metadata; the call in the SQL record (the connection's
-  listener records the prepared SQL only); drafts; the per-driver SQL state; a cursor as a function's return value.
+  listener records the prepared SQL only); drafts; the per-driver SQL state.
 
 Tests: `StubbedCallTest`, `OutParametersTest`, `CursorsTest` and `CallTextTest` in `dialects`, end to end on H2 in
 Oracle's and SQL Server's dialects; `ProcedureStubsTest` in `local-start`; `RedirectLinesTest` in the agent.
@@ -153,9 +154,8 @@ servlets, Java 8, over HR's tables) is the first real application to call a stub
 `begin ? := refcur_pkg.incrementsalary(?); end;`, a package function whose return value is a `REF CURSOR`. The
 trial, kept in a scratch folder outside this repo as the Openfire trial was:
 
-1. **A cursor as a function's return value.** Rows `into` the return value, written `"into": "return"` (no
-   parameter may be named `return`), read through `getObject(1)`; the schema, the loop's check and `OutParameters`
-   follow. Proved first in `CursorsTest`.
+1. **Built:** a cursor as a function's return value. Rows `into` `return` are read through `getObject(1)`, proved
+   in `CursorsTest`.
 2. **Build it from Maven Central only**, with ojdbc from Central, and record its commit and the JDK.
 3. **Start it under the loop** with its database named at a `.invalid` host as `h2-in-dialect` on Oracle's address,
    HR's schema kept in `testing/airgap-schemas/`, and a stub for `refcur_pkg.incrementsalary` with a case for a
@@ -226,7 +226,7 @@ two or three classes in `dialects.calls` and a few days' work:
    `getMoreResults`, and errors. Still to try with Spring's `SimpleJdbcCall` (metadata off) and MyBatis.
 3. **(b) Built:** OUT values, by index or name, and a function's return value as its first parameter.
 4. **(c) Built:** a cursor OUT, read through `getObject` with or without the type, and Oracle's anonymous blocks of
-   one call, packages named in full. Next: a cursor as a function's return value, then
+   one call, packages named in full, and a cursor as a function's return value. Next:
    [the HRWebApp trial](#the-hrwebapp-trial-next).
 5. **(d)** Warnings and errors after rows in the result stream built in the SQL Server step, which already gives
    update counts, `SET NOCOUNT` and per-driver filtering; `EXEC`.

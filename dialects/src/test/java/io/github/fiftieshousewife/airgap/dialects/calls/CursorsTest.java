@@ -17,12 +17,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 // Rows a case gives into an out parameter are its value, a cursor, read as a result set through getObject, by index
 // or name, with or without the type asked for, and left out of the call's own results; and a call written as an
-// Oracle anonymous block of one call, BEGIN p(?, ?); END;, is answered as the escape form is.
+// Oracle anonymous block of one call, BEGIN p(?, ?); END;, is answered as the escape form is. Rows into "return" are
+// a function's return value, read as parameter 1.
 class CursorsTest {
 
     private static final String STUBS = String.join("\n", "procedure\thr.emp_pkg.list_jobs",
             "parameter\tdepartment_id\tin", "parameter\tjobs\tout", "case",
-            "rows\tjob_id\tvarchar(10)\tsalary\tinteger", "into\tjobs", "row\tIT_PROG\t9000", "row\tIT_QA\t7000");
+            "rows\tjob_id\tvarchar(10)\tsalary\tinteger", "into\tjobs", "row\tIT_PROG\t9000", "row\tIT_QA\t7000",
+            "procedure\trefcur_pkg.incrementsalary", "parameter\tpercent\tin", "case",
+            "rows\temployee_id\tinteger\tsalary\tinteger", "into\treturn", "row\t103\t9900");
 
     private static Connection standIn(final Path folder) throws Exception {
         final Path stubs = Files.write(folder.resolve("stubs.txt"), STUBS.getBytes(StandardCharsets.UTF_8));
@@ -58,6 +61,22 @@ class CursorsTest {
             call.registerOutParameter(1, -10);
             call.execute();
             assertThat(((ResultSet) call.getObject(1)).next()).isTrue();
+        }
+    }
+
+    @Test
+    void readsAFunctionsReturnedCursorAsParameterOne(@TempDir final Path folder) throws Exception {
+        try (Connection connection = standIn(folder);
+                CallableStatement call = connection.prepareCall("begin ? := refcur_pkg.incrementsalary(?); end;")) {
+            call.registerOutParameter(1, -10);
+            call.setInt(2, 10);
+            call.execute();
+            final ResultSet raised = (ResultSet) call.getObject(1);
+            raised.next();
+            assertAll(
+                    () -> assertThat(raised.getInt("employee_id")).isEqualTo(103),
+                    () -> assertThat(raised.getInt("salary")).isEqualTo(9900),
+                    () -> assertThat(call.getResultSet()).isNull());
         }
     }
 }

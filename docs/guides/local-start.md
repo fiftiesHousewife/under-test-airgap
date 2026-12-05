@@ -179,7 +179,8 @@ H2 can't run your database's procedures. Keep a stub for each one your applicati
 - The first case whose `when` matches the call's values decides what the call returns. Values match by position, by name, or as
   written in the call.
 - The call returns its `answers` in the order your code reads them: rows, or an error with the database's own code.
-- Out parameters are read by index or by name. Rows `into` an out parameter are a cursor.
+- Out parameters are read by index or by name. Rows `into` an out parameter are a cursor. Rows `into` `return` are
+  a function's return value, read as parameter 1 of `{? = call f(?)}` or `begin ? := f(?); end;`.
 - A call that matches no case fails, naming the procedure.
 - A stub is data. It names no class, script or statement to run.
 - Update counts and `EXEC` go to H2. Stubs don't cover them.
