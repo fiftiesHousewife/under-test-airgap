@@ -108,7 +108,7 @@ read.
 * Precision and recall of types, keys and foreign keys inferred from SQL alone, from mappings alone, and from both;
   how many rounds until the schema stops changing?
 * Do the conformance levels predict differences in the behaviour suite on the real database?
-* Which engine scores best on the same corpora: H2 flipped, HSQLDB, pglite4j, native Postgres?
+* Which engine scores best on the same corpora: H2 in a dialect, HSQLDB, pglite4j, native Postgres?
 * Do rules learned on one corpus carry to another; how many does a new application need?
 
 ## Not confirmed

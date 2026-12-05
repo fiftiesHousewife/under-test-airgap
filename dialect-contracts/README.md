@@ -1,9 +1,9 @@
 # dialect-contracts
 
-Contract tests for the [dialect flippers](../dialects/README.md) on real migrations. They go beyond each rule's own
+Contract tests for the [dialect rules](../dialects/README.md) on real migrations. They go beyond each rule's own
 case. This module is never published.
 
-- **Ledger contract.** Each corpus is replayed through the flipper into H2. What happened to each change and each
+- **Ledger contract.** Each corpus is replayed through the dialect rules into H2. What happened to each change and each
   statement must match an approved ledger.
 - **Equivalence contract.** The same replay is compared with the schema a real Postgres keeps after the same
   migrations. The differences must match an approved list.

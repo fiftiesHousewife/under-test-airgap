@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The corpora the dialect flippers are held to. Fineract's tenant changelogs (corpora/fineract, Apache 2.0, with its
+ * The corpora the dialect rules are held to. Fineract's tenant changelogs (corpora/fineract, Apache 2.0, with its
  * licence and notice), run as Fineract runs them for a new tenant: first with its initial_switch context, then
  * without, each time with the contexts it always gives, postgresql among them; with the one skip Fineract needs of
  * its own, a PL/pgSQL backfill. Spring Batch's and Quartz's schemas for Postgres, Oracle, SQL Server and Sybase,

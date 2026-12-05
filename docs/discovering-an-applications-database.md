@@ -44,7 +44,7 @@ recording a schema needs the real database; every other check runs on Java alone
 
 ## Where Postgres stands
 
-Postgres is the first dialect. H2 stands in for it, flipped to its dialect: the connection names itself Postgres, so
+Postgres is the first dialect. H2 stands in for it, in its dialect: the connection names itself Postgres, so
 tools write Postgres's SQL; a pack adds the functions and views H2 lacks; rewrites cover what H2 writes differently;
 statements that can change nothing in a new database are skipped; and each constraint H2 names itself gets the name
 Postgres would give it.

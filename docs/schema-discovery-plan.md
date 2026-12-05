@@ -543,7 +543,7 @@ For Oracle and SQL Server dumps, the same shape follows once those dialects exis
 | Option | For | Against |
 |---|---|---|
 | **Liquibase `generate-changelog` run against the restored stand-in, which names itself Postgres** (`Metadata.naming`) | Real changesets, which teams know. Liquibase snapshots through JDBC metadata. | Liquibase then reads **H2's** catalog: types (`CHARACTER VARYING`), identity columns and constraint names may come out H2-shaped, or as Postgres types it maps oddly. It brings a Liquibase dependency into the loop. Unsure how faithful the output is; it needs a trial. |
-| **Write ourselves:** a Flyway `V1__baseline.sql`, or `schema.sql`, being the **dump's own DDL after replay**, keeping only statements that ran or were rewritten, in the dump's own dialect (the original text, not H2's) | Faithful to production. It is Postgres SQL, so it runs on the real database and through the flipper. The ledger says what was dropped. No new library. | A single baseline file, not fine-grained changesets |
+| **Write ourselves:** a Flyway `V1__baseline.sql`, or `schema.sql`, being the **dump's own DDL after replay**, keeping only statements that ran or were rewritten, in the dump's own dialect (the original text, not H2's) | Faithful to production. It is Postgres SQL, so it runs on the real database and through the dialect rules. The ledger says what was dropped. No new library. | A single baseline file, not fine-grained changesets |
 
 **Recommendation:** write the baseline ourselves.
 

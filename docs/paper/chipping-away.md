@@ -101,7 +101,7 @@ nothing refused.
 
 ### 4.3 Just enough database
 
-For a database, the loop starts with the cheapest stand-in that works: H2 in memory, flipped to the dialect of the
+For a database, the loop starts with the cheapest stand-in that works: H2 in memory, in the dialect of the
 database the component expects, so that frameworks write that database's SQL. The schema comes from the component
 itself: the SQL it sends at start and during exploration is recorded, and the tables and columns it names are
 inferred, written as DDL and as a Liquibase changelog for the team to correct and keep. Only if a statement the
@@ -198,7 +198,7 @@ What a team behind a corporate firewall would want is a stand-in for each databa
 any other library, needs no container or install, and is *proved* to behave like the real database for what the
 application sends. That is the approach this tool takes:
 
-1. **One Java engine, flipped to each dialect.** H2 runs in memory, in its mode for the database, and the JDBC
+1. **One Java engine, in each dialect.** H2 runs in memory, in its mode for the database, and the JDBC
    connection says it *is* that database: its product name, version and metadata. So Hibernate, Liquibase and the
    application's own checks write that database's SQL, as they would in production.
 2. **Rules as data, for each difference.** What H2 does differently is repaired by rules: functions and views H2

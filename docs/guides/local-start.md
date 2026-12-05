@@ -108,7 +108,7 @@ Each system has an `approach`: how local start stands in for it.
 | Approach | For | What local start does |
 |---|---|---|
 | `in-process-server` | A database | Points its setting at an in-memory H2 inside the application |
-| `h2-in-dialect` | A database whose URL your code builds, or whose SQL is its own | Sends each JDBC connection to H2, flipped to the database's dialect. Writes no setting |
+| `h2-in-dialect` | A database whose URL your code builds, or whose SQL is its own | Sends each JDBC connection to H2 in the database's dialect. Writes no setting |
 | `local-postgres-server` | A Postgres database H2 can't stand in for | Starts a real Postgres on your machine |
 | `recorded-responses` | An HTTP service | Starts a server on your machine that answers what you recorded |
 | `keep-refused` | A call the application works without | Keeps it refused, and goes on |

@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A corpus replayed into a database, which stays open to be read: into H2 standing in for its database through the
- * dialect flipper, the built-in rules and the corpus's own, with a ledger of what the rules did; or into a real
+ * dialect rules, the built-in rules and the corpus's own, with a ledger of what the rules did; or into a real
  * Postgres, as it is.
  */
 public final class Replay implements AutoCloseable {

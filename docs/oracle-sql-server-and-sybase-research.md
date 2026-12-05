@@ -181,7 +181,7 @@ still confirms each before a rule rests on it, but none is a guess any more.
 * One researcher believed H2 2.x dropped the `ROWNUM` pseudo-column; the other was right: `ROWNUM`, `ROWNUM()` and
   `FROM DUAL` work in every mode ([settled by review](#settled-by-review)).
 
-**What this means for airgap.** The flip for Oracle and SQL Server starts from real modes and grows by rules, as
+**What this means for airgap.** The dialect rules for Oracle and SQL Server starts from real modes and grows by rules, as
 Postgres did. Sybase starts from MSSQLServer mode with rules of its own on top. HSQLDB is a possible second engine,
 stronger on Oracle functions, weaker on SQL Server syntax; it is measured, not assumed, as
 [the engine that stands in for a database is chosen by measuring each on the same corpora](decisions/0036-the-engine-that-stands-in-for-a-database-is-chosen-by-measuring-each-on-the-same-corpora-h2-until-another-measures-better.md)

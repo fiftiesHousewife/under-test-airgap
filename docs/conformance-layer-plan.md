@@ -1,10 +1,10 @@
 # Plan: the conformance layer for Oracle, SQL Server and Sybase
 
-Draft, for the maintainers. How H2, flipped to the dialect of Oracle, Microsoft SQL Server or SAP Adaptive Server
+Draft, for the maintainers. How H2, in the dialect of Oracle, Microsoft SQL Server or SAP Adaptive Server
 Enterprise (here Sybase), stands in for that database under the local-start loop, so an old Java application that
 uses one of them starts and is tested on a machine with no database; and how each thing the stand-in claims is
 **compared with the real database**, and what that comparison can and can't show. The research behind it is in
-[the Oracle, SQL Server and Sybase research](oracle-sql-server-and-sybase-research.md); what the flip does for Postgres
+[the Oracle, SQL Server and Sybase research](oracle-sql-server-and-sybase-research.md); what the dialect rules do for Postgres
 and MySQL today is in [what H2 does in each database's dialect](database-dialects.md); the ladder of stand-ins it
 belongs to is in [the database stand-in plan](database-stand-in-plan.md). Two parts have plans of their own:
 [stubbing stored procedures](stored-procedure-stubs-plan.md) and [the transaction behaviour plan](transaction-behaviour-plan.md).
@@ -612,7 +612,7 @@ stand-in only with a cited source.
 
 ## Corpora and end-to-end subjects
 
-Layer 2 and the real-database layer replay each corpus through the flipper. Scripts are split by Liquibase 4.x's
+Layer 2 and the real-database layer replay each corpus through the dialect rules. Scripts are split by Liquibase 4.x's
 `StringUtil.processMultiLineSQL(text, true, true, delimiter)` (already a dependency of `dialect-contracts`, respecting
 quotes and comments, with an end delimiter such as `\nGO` or `\n/`). Liquibase is **held below 5.0** by a rich
 version, `strictly("[4.33,5.0)")`, with a note: 5.x is under the Functional Source License (5.0.4's POM, read), which
@@ -686,7 +686,7 @@ imposed on every rule now.
 
 ## Security
 
-The flip runs inside the application's JVM. H2 can run Java (`CREATE ALIAS ... AS`, `CREATE TRIGGER ... AS`), load
+The dialect rules run inside the application's JVM. H2 can run Java (`CREATE ALIAS ... AS`, `CREATE TRIGGER ... AS`), load
 classes (`CREATE AGGREGATE ... FOR`, `CREATE TABLE ... ENGINE`, `SET JAVA_OBJECT_SERIALIZER`), reach another database
 by URL (`CREATE LINKED TABLE`, `LINK_SCHEMA`), read and write files and URLs (`RUNSCRIPT FROM`, `SCRIPT TO`,
 `BACKUP TO`, `FILE_READ`, `FILE_WRITE`, `CSVREAD`, `CSVWRITE`), and before 2.1.210 ran a script named in its URL

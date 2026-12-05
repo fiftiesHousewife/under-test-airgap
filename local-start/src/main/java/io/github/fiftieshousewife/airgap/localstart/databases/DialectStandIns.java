@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Systems whose stand-in approach is {@link #APPROACH}: H2 in memory, flipped to the dialect of the database the
+ * Systems whose stand-in approach is {@link #APPROACH}: H2 in memory, in the dialect of the database the
  * system's address names, by the agent's JDBC hook, however the application builds its URL, and so with no setting
  * written. The loop names each of the system's host and port addresses, with its dialect, in
  * {@code jdbc-redirects.txt} beside the start's report, where the agent reads them, with the file of its schema, if

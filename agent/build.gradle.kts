@@ -28,7 +28,7 @@ underTest {
 
 dependencies {
     implementation(libs.byte.buddy)
-    // The dialect flippers, carried inside the agent's jar, since they run where its JDBC hook does.
+    // The dialect rules, carried inside the agent's jar, since they run where its JDBC hook does.
     implementation(project(":dialects"))
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)

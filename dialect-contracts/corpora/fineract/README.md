@@ -4,7 +4,7 @@ The Liquibase changelogs of [Apache Fineract](https://github.com/apache/fineract
 unchanged from each module's `src/main/resources/db/` into one `db/` folder, as Fineract's class path joins them. Apache
 License 2.0: its licence and notice are `LICENSE` and `NOTICE` beside this file.
 
-The dialect flippers' contract tests replay them as Fineract does for a new tenant (see `Corpora` in
+The dialect rules' contract tests replay them as Fineract does for a new tenant (see `Corpora` in
 `dialect-contracts`), through H2 standing in for Postgres and into a real Postgres. `airgap-dialects/postgresql/` is the
 one rule Fineract needs of its own, kept as a project keeps it. It is not part of Fineract.
 

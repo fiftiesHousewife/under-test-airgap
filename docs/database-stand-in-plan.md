@@ -26,7 +26,7 @@ What Fineract (apache/fineract, Postgres, about 45 modules) has shown so far:
 | The hook, H2 in `MODE=PostgreSQL` | Every connection reached H2; Liquibase failed on its first changeset | Liquibase saw "H2", wrote H2's own SQL (`TINYINT`), which H2's Postgres mode refuses, and skipped the changesets marked for Postgres |
 | The same, the connection saying it is PostgreSQL | Liquibase wrote Postgres's SQL, and failed further on: `setval` | A connection that names the database it stands in for makes each tool write that database's SQL |
 | Rounds of rules, each with a contract case | All ~2,400 changesets ran or were skipped; Fineract started, stayed ready and ran its jobs, no SQL error | Five functions and views, four rewrites (two only after an H2 error), skipping what can change nothing, and one statement a person accepted, were enough |
-| `h2-in-dialect` in the loop, one system entry, H2 taken off its class path | The same: the loop wrote the redirect and put H2 on the class path | The dialect flippers work as a product, with no hand-written files |
+| `h2-in-dialect` in the loop, one system entry, H2 taken off its class path | The same: the loop wrote the redirect and put H2 on the class path | The dialect rules work as a product, with no hand-written files |
 
 ## The rule: a ladder of stand-ins
 
@@ -59,7 +59,7 @@ H2, which stands in meanwhile.
 * The add-a-dialect-rule skill, shipped.
 * Contract testing beyond each rule, in `dialect-contracts` (not published), run by `./gradlew check`. Its corpora are
   Fineract's tenant changelogs (`dialect-contracts/corpora/fineract`, Apache 2.0, with its licence and notice) and the
-  Postgres schemas Spring Batch and Quartz publish in their jars. **Layer 2** replays each through the flipper into H2
+  Postgres schemas Spring Batch and Quartz publish in their jars. **Layer 2** replays each through the dialect rules into H2
   and holds a ledger of each change and how it ran, with every statement a rule changed or skipped and what did it,
   to the approved one in `dialect-contracts/approved/<corpus>/ledger.txt`. **Layer 3** holds what H2 is left with to
   what a real Postgres was left with, recorded in `approved/<corpus>/postgres-schema.txt` (tables, columns by a shared
@@ -128,7 +128,7 @@ Each step ends with the full check passing and a trial on a real application rec
    `sql: record` in `testing/airgap.yaml` for test runs.
 5. **The check:** run the migrations in a stand-in under the agent, compile every recorded statement against the
    schema they built, and write `database-stand-in.json`: each rung tried, each statement's result, and what changed
-   it. Fineract is the first case: rung 1 on its own, then with the flip.
+   it. Fineract is the first case: rung 1 on its own, then with the dialect rules.
 6. **Rung 1's compatibility packs,** starting with Postgres, each entry added because a recorded statement needed it,
    with a test.
 7. **Rung 2:** jOOQ's parsing connection, fetched through the build's repositories when needed, as Zonky is; then
@@ -143,7 +143,7 @@ Each step ends with the full check passing and a trial on a real application rec
 
 | Application | Database | What it should prove |
 |---|---|---|
-| Fineract | Postgres, Liquibase, tenants' URLs built in code | The hook, the flip, rungs 1, 2 and 4 |
+| Fineract | Postgres, Liquibase, tenants' URLs built in code | The hook, the dialect rules, rungs 1, 2 and 4 |
 | spring-petclinic (6b2ad3e, Spring Boot 4.2) | Postgres, `schema.sql` and `data.sql` | Started and stayed ready on rung 1. Found that skipping an `INSERT ... SELECT` of empty tables up front was wrong (a seed's `SELECT ... WHERE NOT EXISTS` inserts into an empty table): now only after H2 rejects one, and only when its result is surely empty. Gave the built-in rule for an index on `LOWER(column)`; keeps one rule of its own, for `ON CONFLICT (columns) DO NOTHING` |
 | JHipster's Gradle sample (8bdbaac, JHipster 9.4), moved to Postgres as its generator does | Postgres, Liquibase 5 | Started and stayed ready on rung 1, with no rule of its own once its two findings were built in: `SET LOCAL SEARCH_PATH` and Liquibase's `pg_settings` query |
 | An old Oracle application, still to find | Oracle, hand-written SQL | Which rewrites rung 2 needs for Oracle |

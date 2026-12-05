@@ -1,6 +1,6 @@
 # dialects
 
-The dialect flippers. They let an application written for Postgres, MySQL, Oracle, SQL Server or Sybase run on H2
+The dialect rules. They let an application written for Postgres, MySQL, Oracle, SQL Server or Sybase run on H2
 standing in for its database, under local start. The agent carries this module in its jar, so it compiles to Java 8,
 uses no library and names no `java.sql` type.
 

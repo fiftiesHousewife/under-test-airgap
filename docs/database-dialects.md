@@ -1,7 +1,6 @@
 # What H2 does in each database's dialect
 
-Under the local-start loop, a system whose approach is `h2-in-dialect` is stood in for by H2 in memory, flipped to
-the dialect of the database its address names. This page says what that flip is, rule by rule, for each dialect
+Under the local-start loop, a system whose approach is `h2-in-dialect` is stood in for by H2 in memory, in the dialect of the database its address names. This page says what those rules are, rule by rule, for each dialect
 built in, and what it still can't do. Why H2 comes first is in
 [A database gets the first stand-in on a ladder whose check passes, H2 flipped to its dialect first](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md).
 

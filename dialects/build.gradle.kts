@@ -3,7 +3,7 @@ plugins {
     id("io.github.fiftieshousewife.java-conventions")
 }
 
-// The dialect flippers: what lets an application written for one database run on H2 standing in for it, under the
+// The dialect rules: what lets an application written for one database run on H2 standing in for it, under the
 // local-start loop. Each dialect's rules are data (a pack of SQL run on each new stand-in database, statement
 // rewrites, and statements skipped), and the engine applies them to each statement before H2 sees it. No library of
 // its own, Java 8 bytecode, and no java.sql types: the agent carries it, on the bootstrap class path, where JDBC is

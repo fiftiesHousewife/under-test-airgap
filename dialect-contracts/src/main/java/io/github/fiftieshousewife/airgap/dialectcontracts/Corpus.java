@@ -6,7 +6,7 @@ import java.sql.Connection;
 import java.util.List;
 
 /**
- * Real migrations, written for one database, replayed the same way into H2 through the dialect flipper and into the
+ * Real migrations, written for one database, replayed the same way into H2 through the dialect rules and into the
  * database itself.
  */
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
