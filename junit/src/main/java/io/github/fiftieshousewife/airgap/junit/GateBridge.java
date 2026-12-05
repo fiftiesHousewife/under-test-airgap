@@ -9,7 +9,7 @@ import java.util.List;
 final class GateBridge {
 
     static final String GATE = "io.github.fiftieshousewife.airgap.agent.Gate";
-    static final String RUNNING_TESTS = "io.github.fiftieshousewife.airgap.agent.tests.RunningTests";
+    static final String RUNNING_TESTS = "io.github.fiftieshousewife.airgap.agent.RunningTests";
     private static final Method ENTER_WITH_TAGS = enterWithTags();
 
     private static final GateBridge ATTACHED = load(GATE);
