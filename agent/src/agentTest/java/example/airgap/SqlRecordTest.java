@@ -35,8 +35,9 @@ class SqlRecordTest {
 
     // What the lines of a kind record, each as the expression's groups make it
     private static List<String> each(final List<String> lines, final String kind, final String groups) {
-        return lines.stream().filter(line -> line.contains("\"line\":\"" + kind + "\"")).map(line -> Pattern.compile(groups)
-                .matcher(line).replaceAll("$1 $2").trim()).collect(Collectors.toList());
+        return lines.stream().filter(line -> line.contains("\"line\":\"" + kind + "\""))
+                .map(line -> Pattern.compile(groups).matcher(line).replaceAll("$1 $2").trim())
+                .collect(Collectors.toList());
     }
 
     @Test

@@ -24,9 +24,9 @@ import java.util.function.BiConsumer;
  */
 public final class SettingsFile {
 
-    private static final Map<String, BiConsumer<SettingsFile, Object>> KEYS = setters();
     public static final List<String> DEFAULT_PRODUCTION_PROFILES = Collections.unmodifiableList(
             Arrays.asList("prod", "production", "live"));
+    private static final Map<String, BiConsumer<SettingsFile, Object>> KEYS = setters();
 
     private Mode mode;
     private final List<String> allow = new ArrayList<>();

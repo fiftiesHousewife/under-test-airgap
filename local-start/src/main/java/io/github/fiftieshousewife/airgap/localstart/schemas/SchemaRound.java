@@ -69,8 +69,9 @@ public final class SchemaRound implements Round {
      * @return the agent's record of the SQL the start sent, beside it
      */
     public static File recordOf(final File report) {
-        return new File(report.getAbsoluteFile().getParentFile(),
-                (report.getName().endsWith(".jsonl") ? report.getName().substring(0, report.getName().length() - 6) : report.getName()) + "-sql.jsonl");
+        final String name = report.getName();
+        final String stem = name.endsWith(".jsonl") ? name.substring(0, name.length() - ".jsonl".length()) : name;
+        return new File(report.getAbsoluteFile().getParentFile(), stem + "-sql.jsonl");
     }
 
     @Override

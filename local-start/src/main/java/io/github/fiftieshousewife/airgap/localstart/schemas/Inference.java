@@ -66,7 +66,7 @@ public final class Inference {
                 .forEach(read -> evidence.add(read.getKey(), read.getValue()));
         inference.results(false);
         new KeysAndJoins(inference.reads, recorded, inference.resolver).find();
-        inference.resolver.getSchema().sequences(Sequences.in(recorded));
+        inference.resolver.getSchema().addSequences(Sequences.in(recorded));
         inference.resolver.getSchema().leaveOut(inference.madeByTheApplication());
         return inference.resolver.getSchema();
     }

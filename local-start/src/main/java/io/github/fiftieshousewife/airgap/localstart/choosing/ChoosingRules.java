@@ -36,7 +36,7 @@ public final class ChoosingRules {
     public static ChoosingRules read(final File root) throws IOException {
         final List<ChoosingRule> rules = new ArrayList<>(parsed(TextFiles.readOr(new File(root, PROJECT), "{}"),
                 PROJECT));
-        rules.addAll(parsed(shipped(), SHIPPED));
+        rules.addAll(parsed(shippedRules(), SHIPPED));
         return new ChoosingRules(rules);
     }
 
@@ -56,7 +56,7 @@ public final class ChoosingRules {
         }
     }
 
-    private static String shipped() throws IOException {
+    private static String shippedRules() throws IOException {
         try (InputStream in = ChoosingRules.class.getResourceAsStream(SHIPPED)) {
             if (in == null) {
                 throw new IOException("the loop's own " + SHIPPED + " is missing from its jar");

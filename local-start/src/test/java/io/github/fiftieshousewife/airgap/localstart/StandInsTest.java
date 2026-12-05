@@ -95,11 +95,11 @@ public class StandInsTest {
     }
 
     @Test
-    void pointsARecordedResponsesSystemsSettingAtItsServerWithThePathOfItsAddress(@TempDir final Path root) throws IOException {
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(StandInServersTest.SETTINGS, root.toFile()),
-                root.toFile())) {
-            final StandIns standIns = new StandIns(LocalStartSettings.parse(StandInServersTest.SETTINGS, root.toFile()), servers,
-                    DatabaseServers.none());
+    void pointsARecordedResponsesSystemsSettingAtItsServerWithThePathOfItsAddress(@TempDir final Path root)
+            throws IOException {
+        final LocalStartSettings settings = LocalStartSettings.parse(StandInServersTest.SETTINGS, root.toFile());
+        try (StandInServers servers = StandInServers.start(settings, root.toFile())) {
+            final StandIns standIns = new StandIns(settings, servers, DatabaseServers.none());
             assertThat(standIns.firstPass().get("rates.url").getValue()).isEqualTo(servers.address("rates") + "/api");
         }
     }

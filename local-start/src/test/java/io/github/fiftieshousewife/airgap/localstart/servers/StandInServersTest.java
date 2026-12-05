@@ -28,11 +28,11 @@ public class StandInServersTest {
     public static final String SETTINGS = "{\"systems\": [{\"id\": \"rates\", \"addresses\": "
             + "[\"https://rates.example.invalid/api\"], \"approach\": \"recorded-responses\", "
             + "\"settings\": [\"rates.url\"]}]}";
+    public static final String RESPONSES = "{\"responses\": [{\"path\": \"/api/rates\", \"body\": {\"GBP\": 1.25}},"
+            + " {\"method\": \"POST\", \"path\": \"/api/quotes\", \"status\": 201, \"body\": \"made\"}]}";
     private static final String IN_PROCESS_ONLY = "{\"systems\": [{\"id\": \"orders\", \"addresses\":"
             + " [\"jdbc:postgresql://db.example.invalid:5432/o\"], \"approach\": \"in-process-server\","
             + " \"settings\": [\"spring.datasource.url\"]}]}";
-    public static final String RESPONSES = "{\"responses\": [{\"path\": \"/api/rates\", \"body\": {\"GBP\": 1.25}},"
-            + " {\"method\": \"POST\", \"path\": \"/api/quotes\", \"status\": 201, \"body\": \"made\"}]}";
 
     public static void record(final Path root, final String system, final String responses) throws IOException {
         final Path folder = Files.createDirectories(root.resolve(RecordedResponses.FOLDER));

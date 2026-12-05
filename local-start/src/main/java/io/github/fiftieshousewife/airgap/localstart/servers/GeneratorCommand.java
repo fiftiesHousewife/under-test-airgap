@@ -15,8 +15,8 @@ import java.util.regex.Pattern;
  */
 public final class GeneratorCommand {
 
-    private static final Pattern REPORT_OPTION = Pattern.compile("report=[^;]*");
     public static final String GENERATOR = "io.github.fiftieshousewife.airgap.localstart.answers.BuiltAnswers";
+    private static final Pattern REPORT_OPTION = Pattern.compile("report=[^;]*");
 
     private GeneratorCommand() {
     }

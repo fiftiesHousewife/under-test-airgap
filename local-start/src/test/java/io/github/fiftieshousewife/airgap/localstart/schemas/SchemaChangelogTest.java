@@ -74,17 +74,15 @@ class SchemaChangelogTest {
         }
     }
 
+    @SuppressWarnings("try")
     private static void update(final Connection connection, final Path folder) throws Exception {
         final Database database = DatabaseFactory.getInstance()
                 .findCorrectDatabaseImplementation(new JdbcConnection(connection));
-        final DirectoryResourceAccessor accessor = new DirectoryResourceAccessor(folder.toFile());
-        try {
+        try (DirectoryResourceAccessor accessor = new DirectoryResourceAccessor(folder.toFile())) {
             Scope.child(Collections.singletonMap(Scope.Attr.resourceAccessor.name(), accessor),
                     () -> new CommandScope(UpdateCommandStep.COMMAND_NAME)
                             .addArgumentValue(DbUrlConnectionArgumentsCommandStep.DATABASE_ARG, database)
                             .addArgumentValue(UpdateCommandStep.CHANGELOG_FILE_ARG, "changelog.sql").execute());
-        } finally {
-            accessor.close();
         }
     }
 

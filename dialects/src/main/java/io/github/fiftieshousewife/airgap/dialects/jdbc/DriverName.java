@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
 // version is the one in the driver's jar, or else the major and minor version the driver gives.
 final class DriverName {
 
-    private static final Pattern VERSION = Pattern.compile("\\d+(\\.\\d+)*+.*");
     static final DriverName NONE = new DriverName(null, "0.0");
+    private static final Pattern VERSION = Pattern.compile("\\d+(\\.\\d+)*+.*");
     private static final Properties BY_CLASS = names();
 
     private final String name;

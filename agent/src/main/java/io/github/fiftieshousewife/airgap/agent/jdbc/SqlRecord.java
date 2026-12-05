@@ -16,13 +16,6 @@ import java.nio.file.Path;
  */
 public final class SqlRecord {
 
-    private static final int PASSED = 0;
-    private static final int NESTED = 1;
-    private static final int OUTERMOST = 2;
-    private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
-    private static final ThreadLocal<String[]> SHAPE = ThreadLocal.withInitial(() -> new String[1]);
-    private static volatile SqlFile file;
-
     public static final StatementListener LISTENER = new StatementListener() {
         @Override
         public int started(final String dialect, final String sql, final String how) {
@@ -39,6 +32,13 @@ public final class SqlRecord {
             SqlRecord.failed(dialect, sql, errorCode);
         }
     };
+
+    private static final int PASSED = 0;
+    private static final int NESTED = 1;
+    private static final int OUTERMOST = 2;
+    private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+    private static final ThreadLocal<String[]> SHAPE = ThreadLocal.withInitial(() -> new String[1]);
+    private static volatile SqlFile file;
 
     private SqlRecord() {
     }

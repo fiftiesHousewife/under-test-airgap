@@ -36,16 +36,14 @@ public final class LiquibaseCorpus implements Corpus {
     private final List<String> runs;
 
     @Override
+    @SuppressWarnings("try")
     public List<String> replay(final Connection connection, final Ledger ledger) throws Exception {
         final Database database = DatabaseFactory.getInstance()
                 .findCorrectDatabaseImplementation(new JdbcConnection(connection));
-        final DirectoryResourceAccessor accessor = new DirectoryResourceAccessor(folder);
-        try {
+        try (DirectoryResourceAccessor accessor = new DirectoryResourceAccessor(folder)) {
             for (final String contexts : runs) {
                 Scope.child(Scope.Attr.resourceAccessor.name(), accessor, () -> update(database, contexts, ledger));
             }
-        } finally {
-            accessor.close();
         }
         return Changes.recorded(connection);
     }

@@ -13,7 +13,9 @@ import java.util.Map;
 import java.util.Objects;
 import lombok.Builder;
 
-/** The loop choosing stand-ins for systems the settings don't list, as far as the settings' {@code automatic} allows. */
+/**
+ * The loop choosing stand-ins for systems the settings don't list, as far as the settings' {@code automatic} allows.
+ */
 @Builder
 public final class Choosing {
 

@@ -35,6 +35,10 @@ public final class Recorded {
     private final Set<String> rejected = new HashSet<>();
     private final Set<String> rejectedForMissingTable = new HashSet<>();
 
+    private Recorded(final String dialect) {
+        this.dialect = dialect;
+    }
+
     /**
      * @param files the record's files, oldest first
      * @return what they hold
@@ -74,10 +78,6 @@ public final class Recorded {
             }
         }
         return recorded;
-    }
-
-    private Recorded(final String dialect) {
-        this.dialect = dialect;
     }
 
     @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Columns' names matched ignoring case, as SQL does")

@@ -33,9 +33,9 @@ public final class AirgapPlugin implements Plugin<Project> {
 
     public static final String AGENT_CONFIGURATION = "airgapAgent";
 
-    private static final String GROUP = "io.github.fiftieshousewife.airgap";
     static final String REPORTS_TASK = "airgapReports";
     static final String BASELINE_TASK = "airgapBaseline";
+    private static final String GROUP = "io.github.fiftieshousewife.airgap";
 
     @Override
     public void apply(final Project project) {

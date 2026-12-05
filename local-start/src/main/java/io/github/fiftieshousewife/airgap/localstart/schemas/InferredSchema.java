@@ -45,7 +45,7 @@ public final class InferredSchema {
         return Collections.unmodifiableSet(sequences);
     }
 
-    void sequences(final Set<String> names) {
+    void addSequences(final Set<String> names) {
         sequences.addAll(names);
     }
 
