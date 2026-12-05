@@ -53,8 +53,6 @@ apm_modules/
 .claude/skills/grilling/
 .claude/skills/architecture-decision-records/
 
-### Research working notes (what is useful is consolidated into docs/) ###
-research_notes/
 
 ### Python ###
 __pycache__/

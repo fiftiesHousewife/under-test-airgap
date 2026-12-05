@@ -2511,6 +2511,7 @@ items:
     done_when:
       - "ForTesting's main relaunches itself with -javaagent and the redirects, only when a system needs them"
   - key: "the-repo-holds-no-unused-folders"
+    status: "done"
     type: "task"
     title: "The repo holds no unused folders: the empty reports folder goes, and the raw research notes go once nothing in them is missing from the docs"
     parent: "this-repo-keeps-itself-in-order"
@@ -2522,7 +2523,7 @@ items:
       - "The reports folder and its line in .gitignore are gone"
       - "Each raw note under research_notes has been read against docs/oracle-sql-server-and-sybase-research.md, and anything missing from that doc is added to it"
       - "With the person's yes, research_notes and its line in .gitignore are gone"
-    notes: "From the person. Both folders are ignored by git and on the maintainer's machine only: reports is empty and nothing reads it; research_notes holds eight notes and a reviews folder, which the research doc says it was consolidated from. The plan folder stays: it holds the backlog, which is data the sync workflow reads. The person deleted the reports folder, and its .gitignore line is gone. Still to do: the check of the raw notes against the research doc."
+    notes: "From the person. Both folders are ignored by git and on the maintainer's machine only: reports is empty and nothing reads it; research_notes holds eight notes and a reviews folder, which the research doc says it was consolidated from. The plan folder stays: it holds the backlog, which is data the sync workflow reads. The person deleted the reports folder, and its .gitignore line is gone. Still to do: the check of the raw notes against the research doc. Done: the person deleted reports; each raw note was read against the research doc and the three plans built on it, the facts missing from all four were added to the research doc, and with the person's yes research_notes and its .gitignore lines were deleted."
   - key: "the-module-names-say-what-each-holds"
     type: "decision"
     title: "The module names say what each holds: junit, stand-ins and shared are reviewed, with the published jars' names, before version 1.0"
