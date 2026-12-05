@@ -1078,7 +1078,8 @@ items:
     done_by: "ai"
     done_when:
       - "file:config/application-local.properties allows a read of <root>/config/application-local.properties, and no other file of that name"
-    notes: "Found by the connection-paths session's local-start trial on spring-petclinic: an entry by file name matched, one by relative path didn't."
+    status: "done"
+    notes: "Found by the connection-paths session's local-start trial on spring-petclinic: an entry by file name matched, one by relative path didn't. Done in Permissions: a read under the build's root is also matched by its path from the root, in the settings, a test's own allowance and the never list alike; proved by DeciderFileReadsByPathTest."
   - key: "the-report-names-the-chain-of-settings-behind-a-call"
     type: "deliverable"
     title: "A call's line names the chain of Spring settings that gave its address, as spring.datasource.url <- POSTGRES_URL"
@@ -1416,7 +1417,8 @@ items:
     done_by: "ai"
     done_when:
       - "The plugins refuse a ; in a path or list they pass to the agent, and the agent stops on a key given twice"
-    notes: "From the security review: a folder named x;mode=off in the root, report or settings path turns the agent off."
+    status: "done"
+    notes: "From the security review: a folder named x;mode=off in the root, report or settings path turns the agent off. Done: AgentCommandLine refuses a ; in any path or setting it is given, for both plugins and the loop's start command; the Gradle plugin passes its settings one by one, not joined and split again; the agent stops on a key given twice."
   - key: "users-get-ai-assistant-skills-for-the-agent"
     type: "deliverable"
     title: "The agent's users get AI assistant skills to adopt it, triage its refusals and make an application start locally, as one APM package"

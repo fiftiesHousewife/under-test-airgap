@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -44,5 +45,15 @@ class AgentCommandLineTest {
         final File jar = new File("/My Tools/airgap-agent.jar");
         assertThat(line().jar(jar).build().line())
                 .startsWith("\"-Xbootclasspath/a:" + jar.getAbsolutePath() + "\" \"-javaagent:");
+    }
+
+    @Test
+    void refusesAPathOrASettingThatWouldAddASettingOfItsOwn() {
+        assertAll(
+                () -> assertThatIllegalArgumentException().isThrownBy(() -> line()
+                        .root(new File("/work/x;mode=off")).build().arguments()).withMessageContaining("holds a ;"),
+                () -> assertThatIllegalArgumentException().isThrownBy(() -> line()
+                        .settings(Arrays.asList("allow=a.example;mode=off")).build().arguments())
+                        .withMessageContaining("allow=a.example;mode=off"));
     }
 }

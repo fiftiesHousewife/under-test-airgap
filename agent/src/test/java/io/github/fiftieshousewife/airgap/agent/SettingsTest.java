@@ -88,6 +88,8 @@ class SettingsTest {
         assertAll(
                 () -> assertThatIllegalArgumentException().isThrownBy(() -> Settings.parse("allwo=a.example"))
                         .withMessageContaining("unknown setting 'allwo'"),
+                () -> assertThatIllegalArgumentException().isThrownBy(() -> Settings.parse("mode=refuse;mode=off"))
+                        .withMessageContaining("'mode' is given twice"),
                 () -> assertThatIllegalArgumentException().isThrownBy(() -> Settings.parse("refuse"))
                         .withMessageContaining("key=value"),
                 () -> assertThatIllegalArgumentException().isThrownBy(() -> Settings.parse("=refuse"))

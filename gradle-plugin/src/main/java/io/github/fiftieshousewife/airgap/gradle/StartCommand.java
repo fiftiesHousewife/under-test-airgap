@@ -42,6 +42,7 @@ final class StartCommand {
 
     private static String refusing(final String agent, final File folder) {
         final String report = "report=" + new File(folder, ReportFiles.REPORT).getAbsolutePath();
+        AgentCommandLine.requireOneSetting(report);
         final String withoutModeAndRun = MODE_AND_RUN.matcher(REPORT.matcher(agent)
                 .replaceAll(Matcher.quoteReplacement(report))).replaceAll("");
         return (withoutModeAndRun.endsWith(";") ? withoutModeAndRun : withoutModeAndRun + ";")

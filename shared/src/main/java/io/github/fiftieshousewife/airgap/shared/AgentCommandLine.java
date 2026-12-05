@@ -41,6 +41,7 @@ public final class AgentCommandLine {
             named.add("settings=" + settingsFile.getAbsolutePath());
         }
         named.addAll(settings);
+        named.forEach(AgentCommandLine::requireOneSetting);
         final List<String> arguments = new ArrayList<>(Arrays.asList("-Xbootclasspath/a:" + path,
                 "-javaagent:" + path + "=" + String.join(";", named)));
         if (settings.contains("run=test")) {
@@ -54,5 +55,19 @@ public final class AgentCommandLine {
         return arguments().stream()
                 .map(argument -> argument.indexOf(' ') < 0 ? argument : '"' + argument + '"')
                 .collect(Collectors.joining(" "));
+    }
+
+    /**
+     * Stops a path or a list's item from adding a setting of its own: the agent reads its settings separated by
+     * {@code ;}, so a folder named {@code x;mode=off} would otherwise switch it off.
+     *
+     * @param setting one setting, {@code key=value}
+     * @throws IllegalArgumentException if it holds a {@code ;}
+     */
+    public static void requireOneSetting(final String setting) {
+        if (setting.indexOf(';') >= 0) {
+            throw new IllegalArgumentException("airgap: '" + setting + "' holds a ; which separates the agent's"
+                    + " settings, so it could add one: rename the folder, or take the ; out of the list");
+        }
     }
 }

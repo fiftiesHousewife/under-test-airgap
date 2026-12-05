@@ -292,7 +292,7 @@ What may go ahead, from four places:
 
 An entry is a host, a host and port, `process:` and a program's file name or full path, `native:` and a library's
 name, `tibrv:` and a Rendezvous service, `unix:` and a Unix socket's file name or full path, or `file:` and a file's
-name or full path, to read; each exactly, or with `*` wildcards. A host takes `*` only at its start, before at least
+name, its path from the build's root, or its full path, to read; each exactly, or with `*` wildcards. A host takes `*` only at its start, before at least
 two names: `*.stand-ins.example.com` matches every name below that domain, but not the domain itself; `*` alone, or
 `*.com`, would match nearly anything, and stops the JVM. Programs unpacked to a new, randomly named folder each run,
 as embedded-redis's are, are listed once in the summary, with `*` for the random part. An allowed call is still

@@ -15,9 +15,9 @@ import java.util.Map;
  * file name or full path), {@code native:name} for a native library (see {@link LibraryNames}),
  * {@code tibrv:service} for a TIBCO Rendezvous service, or {@code unix:path} for a Unix socket, such as
  * {@code unix:docker.sock} (its file name or full path), or {@code file:path} for a file read that a fresh checkout
- * wouldn't have (its file name or full path); each exactly, or with {@code *} wildcards (for hosts, see
- * {@link HostEntries}). Names are compared without regard to case. The machine itself is always allowed, and isn't
- * listed here.
+ * wouldn't have (its file name, its path from the build's root or its full path); each exactly, or with {@code *}
+ * wildcards (for hosts, see {@link HostEntries}). Names are compared without regard to case. The machine itself is
+ * always allowed, and isn't listed here.
  * Nothing allows a test to end the JVM. File writes are allowed by folder, in the settings file's
  * {@code write_folders}, not here.
  */

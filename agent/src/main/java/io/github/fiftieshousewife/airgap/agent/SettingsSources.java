@@ -46,11 +46,19 @@ final class SettingsSources {
         if (equals < 1) {
             throw new IllegalArgumentException("airgap agent: setting '" + pair + "' needs the form key=value");
         }
-        final String key = pair.substring(0, equals).trim();
+        final String key = known(pair.substring(0, equals).trim());
+        if (pairs.containsKey(key)) {
+            throw new IllegalArgumentException("airgap agent: setting '" + key + "' is given twice; a path or a list"
+                    + " with a ; in it may have added the second");
+        }
+        pairs.put(key, pair.substring(equals + 1).trim());
+    }
+
+    private static String known(final String key) {
         if (!KEYS.contains(key)) {
             throw new IllegalArgumentException("airgap agent: unknown setting '" + key + "'; known settings: " + KEYS);
         }
-        pairs.put(key, pair.substring(equals + 1).trim());
+        return key;
     }
 
     // Returns a comma-separated value's items, without spaces around them or empty ones

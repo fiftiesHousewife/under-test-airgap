@@ -98,8 +98,13 @@ refused as a missing file and reported: a `.env` or `application-local.yml` git 
 `/etc/myapp/db.properties`. Files git tracks, what the build makes (`build/`, `target/`), the temporary folder, files
 the run made or wrote over itself, the JDK, your dependencies and the operating system's own files are read as usual.
 Copying, moving or linking a file counts as reading it, and so does opening it to read and write. A new file
-you haven't added to git yet is refused until you `git add` it. To allow a file anyway, add a `file:` entry with its
-name or path (`file:/etc/myapp/*.properties`).
+you haven't added to git yet is refused until you `git add` it. To allow a file anyway, add a `file:` entry:
+
+| Entry | Allows |
+|---|---|
+| `file:local.env` | Any file of that name |
+| `file:config/application-local.properties` | That one file, by its path from the build's root |
+| `file:/etc/myapp/*.properties` | Files by their full path, with `*` wildcards |
 
 ## TIBCO Rendezvous
 

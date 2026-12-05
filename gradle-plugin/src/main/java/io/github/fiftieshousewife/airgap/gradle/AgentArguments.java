@@ -4,7 +4,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -55,6 +54,11 @@ public final class AgentArguments implements CommandLineArgumentProvider {
     /** @return the agent's settings, without the report's path */
     @Input
     public String getSettings() {
+        return String.join(";", settings());
+    }
+
+    // Each setting on its own, so a ; inside one is seen, not read as the end of it
+    private List<String> settings() {
         final List<String> settings = new ArrayList<>();
         if (mode.isPresent()) {
             settings.add("mode=" + mode.get());
@@ -62,7 +66,7 @@ public final class AgentArguments implements CommandLineArgumentProvider {
         settings.add("run=" + run);
         add(settings, "allow", allow);
         add(settings, "project", packages);
-        return String.join(";", settings);
+        return settings;
     }
 
     /** @return whether the task starts with the agent at all: a {@code JavaExec} task may be left unguarded */
@@ -113,7 +117,7 @@ public final class AgentArguments implements CommandLineArgumentProvider {
             return Collections.emptyList();
         }
         return AgentCommandLine.builder().jar(agent.getSingleFile()).report(report.get().getAsFile()).root(rootDir)
-                .settingsFile(nearestSettingsFile()).settings(Arrays.asList(getSettings().split(";"))).build()
+                .settingsFile(nearestSettingsFile()).settings(settings()).build()
                 .arguments();
     }
 
