@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.agent.spring;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.Json;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.shared.text.Secrets;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -21,6 +22,7 @@ import java.util.Set;
  */
 public final class ParsedAnswers {
 
+    private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final String LOCAL_START = "local-start";
     private static final String REPORT_ENDING = ".jsonl";
     private static final Set<String> NOTED = new HashSet<>();
@@ -32,7 +34,6 @@ public final class ParsedAnswers {
     /**
      * Starts noting, for a start by the local-start loop.
      *
-     * @param report the report's path
      * @param run the kind of JVM: notes are kept only for {@code local-start}
      */
     public static void open(final Path report, final String run) {
@@ -55,7 +56,7 @@ public final class ParsedAnswers {
             try {
                 note(RestTemplates.request(URI.class.getName(), arguments));
             } finally {
-                Gate.decidingEnds();
+                OWN_WORK.ends();
             }
         }
     }
@@ -71,7 +72,7 @@ public final class ParsedAnswers {
             try {
                 note(ClientRequests.restClient(spec, type));
             } finally {
-                Gate.decidingEnds();
+                OWN_WORK.ends();
             }
         }
     }
@@ -88,7 +89,7 @@ public final class ParsedAnswers {
             try {
                 note(ClientRequests.webClient(spec, type, method));
             } finally {
-                Gate.decidingEnds();
+                OWN_WORK.ends();
             }
         }
     }
@@ -105,7 +106,7 @@ public final class ParsedAnswers {
             try {
                 note(ClientRequests.feign(decoder, response, type));
             } finally {
-                Gate.decidingEnds();
+                OWN_WORK.ends();
             }
         }
     }
@@ -115,7 +116,7 @@ public final class ParsedAnswers {
         if (file == null || Gate.isDeciding()) {
             return false;
         }
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         return true;
     }
 
@@ -126,9 +127,8 @@ public final class ParsedAnswers {
         }
         final Json line = new Json().field("method", request[0]).field("url", Secrets.removedFrom(request[1]))
                 .field("type", request[2]);
-        final String text = (request[3].isEmpty() ? line : line.field("parser", request[3])).toString();
         try {
-            write(into, text);
+            write(into, (request[3].isEmpty() ? line : line.field("parser", request[3])).toString());
         } catch (IOException | RuntimeException unwritable) {
             // A request the agent can't note is left out: its answer stays the stand-in server's default.
         }

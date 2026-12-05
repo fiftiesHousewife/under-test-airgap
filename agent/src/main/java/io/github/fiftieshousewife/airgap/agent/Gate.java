@@ -6,7 +6,9 @@ import java.net.InetSocketAddress;
 /**
  * Where every hook sends its call. The hooks are copied into the JDK's own methods, so this class is loaded by the
  * bootstrap class loader and its methods are public. Each check is ignored while the agent itself is deciding (so its
- * own work can't trigger a check), and before the gate is open.
+ * own work can't trigger a check), and before the gate is open. The methods that would let a call through unchecked
+ * ({@link #open}, {@link #ownWork}, {@link #setProbing}, {@link #allowForThread}) refuse a caller outside airgap's
+ * own packages.
  *
  * <p>The network hooks go through {@link io.github.fiftieshousewife.airgap.agent.network.NetworkGate NetworkGate},
  * which decides here. The JUnit listener and extension (a separate jar) call {@link #enterTest}, {@link #leaveTest},
@@ -16,6 +18,7 @@ public final class Gate {
 
     private static final ThreadLocal<Boolean> DECIDING = new ThreadLocal<>();
     private static final ThreadLocal<Kind> PROBING = new ThreadLocal<>();
+    private static final OwnWork OWN_WORK = new OwnWork();
     private static volatile Decider decider;
 
     private Gate() {
@@ -26,13 +29,11 @@ public final class Gate {
         private static final long serialVersionUID = 1L;
         private final Kind kind;
 
-        /** @param kind the kind of hook reached */
         public Reached(final Kind kind) {
             super("airgap agent self-check: hook reached", null, false, false);
             this.kind = kind;
         }
 
-        /** @return the kind of hook reached */
         public Kind getKind() {
             return kind;
         }
@@ -43,28 +44,34 @@ public final class Gate {
         return DECIDING.get() != null;
     }
 
-    /** The agent starts its own work on this thread, which no hook checks until {@link #decidingEnds}. */
-    public static void decidingStarts() {
+    // What marks the agent's own work on a thread, for the agent's own code alone
+    public static OwnWork ownWork() {
+        GateCallers.requireAirgaps("Gate.ownWork");
+        return OWN_WORK;
+    }
+
+    static void decidingStarts() {
         DECIDING.set(Boolean.TRUE);
     }
 
-    /** The agent's own work on this thread has ended. */
-    public static void decidingEnds() {
+    static void decidingEnds() {
         DECIDING.remove();
     }
 
-    /** Returns the decider, or null before the gate is open */
+    // The decider, or null before the gate is open
     public static Decider currentDecider() {
         return decider;
     }
 
     // Opens the gate with the decider that judges each call from now on; null closes it
     public static void open(final Decider opened) {
+        GateCallers.requireAirgaps("Gate.open");
         decider = opened;
     }
 
     // Puts this thread in probing mode for a kind of hook, or, with null, takes it out
     public static void setProbing(final Kind kind) {
+        GateCallers.requireAirgaps("Gate.setProbing");
         PROBING.set(kind);
     }
 
@@ -90,6 +97,7 @@ public final class Gate {
 
     // Adds allowlist entries for the rest of the test, on this and its threads.
     public static void allowForThread(final String... targets) {
+        GateCallers.requireAirgaps("Gate.allowForThread");
         RunningTests.allow(targets);
     }
 

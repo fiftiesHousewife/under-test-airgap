@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.HandOver;
+import io.github.fiftieshousewife.airgap.junit.AsTheJUnitPart;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -45,7 +46,7 @@ class HandOverTest {
     private Runnable carriedFromTheTest() {
         Gate.enterTest(TEST);
         try {
-            Gate.allowForThread("handed.example.invalid:8443");
+            AsTheJUnitPart.allow("handed.example.invalid:8443");
             return HandOver.carry(look());
         } finally {
             Gate.leaveTest();
@@ -58,7 +59,7 @@ class HandOverTest {
         final String byExecutor;
         Gate.enterTest(TEST);
         try {
-            Gate.allowForThread("handed.example.invalid:8443");
+            AsTheJUnitPart.allow("handed.example.invalid:8443");
             elsewhere.submit(HandOver.carry(look())).get();
             carried = seen[0];
             CompletableFuture.runAsync(look(), HandOver.carryingTo(elsewhere)).get();

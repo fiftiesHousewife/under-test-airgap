@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.jdbc;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -15,6 +16,7 @@ import java.util.function.BiConsumer;
  */
 public final class SqlResults {
 
+    private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final Map<Object, String> SHAPES = Collections.synchronizedMap(new WeakHashMap<Object, String>());
 
     private SqlResults() {
@@ -94,11 +96,11 @@ public final class SqlResults {
         if (shape == null) {
             return;
         }
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             line.accept(into, shape);
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 }

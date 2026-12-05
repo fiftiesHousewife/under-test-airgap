@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.Refusals;
+import io.github.fiftieshousewife.airgap.junit.AsTheJUnitPart;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.InetSocketAddress;
@@ -66,7 +67,7 @@ class ThreadsAndCallbacksTest {
         final ExecutorService pool = Executors.newSingleThreadExecutor();
         try {
             Gate.enterTest("example.PoolTest.first");
-            Gate.allowForThread(POOL_TARGET + ":443");
+            AsTheJUnitPart.allow(POOL_TARGET + ":443");
             final String during = whatThePoolSees(pool);
             Gate.leaveTest();
             final String after = whatThePoolSees(pool);
@@ -86,9 +87,9 @@ class ThreadsAndCallbacksTest {
     void aTestRunsInsideItsClassAndTheClassComesBackAfter() {
         try {
             Gate.enterTest("example.NestedTest");
-            Gate.allowForThread("class.example.invalid:443");
+            AsTheJUnitPart.allow("class.example.invalid:443");
             Gate.enterTest("example.NestedTest.first");
-            Gate.allowForThread("method.example.invalid:443");
+            AsTheJUnitPart.allow("method.example.invalid:443");
             final boolean classAllowedInTest = Gate.isAllowed("class.example.invalid", 443);
             final boolean methodAllowedInTest = Gate.isAllowed("method.example.invalid", 443);
             Gate.leaveTest();

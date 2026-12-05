@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.jdbc;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.Settings;
 import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.nio.file.Path;
@@ -33,6 +34,7 @@ public final class SqlRecord {
         }
     };
 
+    private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final int PASSED = 0;
     private static final int NESTED = 1;
     private static final int OUTERMOST = 2;
@@ -89,11 +91,11 @@ public final class SqlRecord {
         if (++DEPTH.get()[0] > 1) {
             return NESTED;
         }
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             SHAPE.get()[0] = into.sent(dialect, sql, how);
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
         return OUTERMOST;
     }
@@ -109,11 +111,11 @@ public final class SqlRecord {
         DEPTH.get()[0]--;
         final SqlFile into = file;
         if (entered == OUTERMOST && errorCode != 0 && into != null) {
-            Gate.decidingStarts();
+            OWN_WORK.starts();
             try {
                 into.rejected(SHAPE.get()[0], errorCode, "rejected");
             } finally {
-                Gate.decidingEnds();
+                OWN_WORK.ends();
             }
         }
     }
@@ -124,11 +126,11 @@ public final class SqlRecord {
         if (into == null || errorCode == 0 || isPassedOver(dialect, sql)) {
             return;
         }
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             into.rejected(into.sent(dialect, sql, "prepareStatement"), errorCode, "failed");
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 

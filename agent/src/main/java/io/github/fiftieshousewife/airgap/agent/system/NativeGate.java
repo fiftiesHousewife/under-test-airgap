@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.agent.system;
 import io.github.fiftieshousewife.airgap.agent.Decider;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.Kind;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.Target;
 
 /**
@@ -12,6 +13,8 @@ import io.github.fiftieshousewife.airgap.agent.Target;
  * bootstrap class loader, like {@link Gate}.
  */
 public final class NativeGate {
+
+    private static final OwnWork OWN_WORK = Gate.ownWork();
 
     private NativeGate() {
     }
@@ -61,13 +64,13 @@ public final class NativeGate {
     // Decided with the gate closed to the agent's own work, since reading the stack and the JDK's folder could load.
     private static boolean isTheJdksOrBuildToolsOwn(final Decider current, final String library,
             final boolean jdkFirst) {
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             final String asking = LibraryLoads.askingClass(new Throwable().getStackTrace());
             return LibraryLoads.isJdks(asking) || current.isBuildToolsOwn(asking)
                     || LibraryLoads.isJdksFile(library, jdkFirst && isName(library));
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 }

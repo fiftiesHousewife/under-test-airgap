@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.agent.files;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.ProjectFolders;
 import java.io.File;
 import java.nio.file.Path;
@@ -14,6 +15,8 @@ import java.nio.file.Path;
  */
 public final class WrittenFiles {
 
+    private static final OwnWork OWN_WORK = Gate.ownWork();
+
     private WrittenFiles() {
     }
 
@@ -24,12 +27,12 @@ public final class WrittenFiles {
         if (path == null || Gate.isDeciding()) {
             return null;
         }
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             final String absolute = ProjectFolders.absolute(path);
             return over || !new File(absolute).exists() ? absolute : null;
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 

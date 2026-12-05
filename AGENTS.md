@@ -106,7 +106,7 @@ reaches every hook package.
 
 | Package (under `io.github.fiftieshousewife.airgap.agent`) | What |
 |---|---|
-| the main package | The core every hook shares: `Gate` (where each hook's call is decided; its `isDeciding`, `decidingStarts` and `decidingEnds` keep the agent's own work unchecked), `Decider`, `Target`, `Kind`, the report and summary, settings, the baseline, the running test, and `AirgapAgent`, the entry point, which hands over to `start` by name. It uses only `addresses`, `settings`, `text` and `junit4` |
+| the main package | The core every hook shares: `Gate` (where each hook's call is decided; its `isDeciding` and the `OwnWork` it hands only to airgap's own code keep the agent's own work unchecked; `GateCallers` refuses other callers the entry points that would let a call through), `Decider`, `Target`, `Kind`, the report and summary, settings, the baseline, the running test, and `AirgapAgent`, the entry point, which hands over to `start` by name. It uses only `addresses`, `settings`, `text` and `junit4` |
 | `start` | Starting the agent: `AgentStart`, which installs every hook (`Hooks`, `ApplicationHooks`, `SqlHooks`), and the self-check |
 | `network`, `network.advice` | Host lookups, TCP, UDP, SCTP, SOCKS and HTTP proxies, JNDI: their gates, and the advice copied into the JDK |
 | `addresses` | The host names, JNDI URLs, ports and Unix sockets a call's target is judged by |

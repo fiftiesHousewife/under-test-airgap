@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.agent.files;
 import io.github.fiftieshousewife.airgap.agent.Decider;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.Kind;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.ProjectFolders;
 import io.github.fiftieshousewife.airgap.agent.Target;
 import java.io.File;
@@ -20,6 +21,7 @@ import java.util.Set;
  */
 public final class FileGate {
 
+    private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final int RANDOM_ACCESS_FILE_WRITE_MODE_BIT = 2;
 
     private FileGate() {
@@ -120,14 +122,14 @@ public final class FileGate {
     // The write's absolute path, or null if it's in the project or the agent's or build tool's own: worked out with the
     // gate closed to the agent's own work.
     private static String toDecide(final Decider current, final String path) {
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             final String absolute = ProjectFolders.absolute(path);
             final boolean theirOwn = current.isProjects(absolute)
                     || OwnCalls.isOwnCall(current, new Throwable().getStackTrace());
             return theirOwn ? null : absolute;
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 }

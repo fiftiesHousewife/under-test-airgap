@@ -46,7 +46,16 @@ that's what `application.yml` says, a start-up that fetches its configuration fr
 sends email. That code isn't trying to get past anything; it calls the JDK's ordinary APIs.
 
 **It doesn't guard against hostile code.** Anything running inside a JVM can, with enough effort, get past code in the
-same JVM: native code, deliberate tricks with the JDK's internals. Where code can't be trusted that far, it needs real
+same JVM: native code, deliberate tricks with the JDK's internals. So the agent is an accident guard, not a security
+boundary. What code written to get round it can still do:
+
+| Way round | Why it works |
+|---|---|
+| Call native code | The agent sees Java calls only. It reports or refuses the loading of a native library, not what the library does |
+| Attach an agent of its own | Test JVMs may attach agents to themselves, so Mockito starts no `java` program. An attached agent can rewrite the JDK's classes and take the hooks out |
+| Call the agent's own entry points | The gate's methods are public, since the hooks are copied into the JDK's classes. Those that would let a call through refuse a caller outside airgap's packages, so no test switches the agent off by accident. Code that names its own class as one of airgap's still can |
+
+Where code can't be trusted that far, it needs real
 network separation, such as CI runners that can't reach production, and its secrets scanned before it runs at all. See
 [The airgap agent guards against accidental calls from old code, not against hostile code](decisions/0002-the-airgap-agent-guards-against-accidental-calls-from-old-code-not-against-hostile-code.md).
 

@@ -177,8 +177,10 @@ Each skill keeps production hosts, credentials files and the end of the JVM refu
 
 ## Limits
 
-- The agent guards against calls old code makes by accident. Code written to get round it, with native code or the
-  JDK's internals, can do so ([the decision](docs/decisions/0002-the-airgap-agent-guards-against-accidental-calls-from-old-code-not-against-hostile-code.md)).
+- The agent is an accident guard, not a security boundary. It guards against calls old code makes by accident.
+  Code written to get round it can: by calling native code, by attaching an agent of its own, which test JVMs allow,
+  or through the JDK's internals
+  ([the decision](docs/decisions/0002-the-airgap-agent-guards-against-accidental-calls-from-old-code-not-against-hostile-code.md)).
 - Files on Windows shared drives (`\\server\share`, mapped drives) can still be read, and writing to them is only
   reported.
 - A connection to another program on this machine goes ahead, even when that program passes it on: an SSH tunnel or

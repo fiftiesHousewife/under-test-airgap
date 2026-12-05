@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.files;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.Settings;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 final class EarlierStarts {
 
     static final String FILE = "files-written.txt";
+    private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final String LOCAL_START = "local-start";
     private static volatile Path list;
     private static volatile String root;
@@ -54,13 +56,13 @@ final class EarlierStarts {
         if (into == null || !isInTheProject(absolute)) {
             return;
         }
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try (OutputStream out = new FileOutputStream(into.toFile(), true)) {
             out.write((absolute + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException unwritable) {
             list = null;
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 }

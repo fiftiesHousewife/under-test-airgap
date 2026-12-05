@@ -46,4 +46,15 @@ class CallersTest {
                         .noneMatch(line -> line.contains(".agent.")),
                 () -> assertThat(new Callers(List.of()).trimmed(deep)).hasSize(12));
     }
+
+    @Test
+    void theGatesCallerIsTheNearestClassThatIsNeitherTheGateNorReflection() {
+        assertAll(
+                () -> assertThat(GateCallers.callerIn(frame(GateCallers.class.getName()), frame(Gate.class.getName()),
+                        frame("jdk.internal.reflect.DirectMethodHandleAccessor"), frame("java.lang.reflect.Method"),
+                        frame("com.example.orders.OrderTest"), frame("io.github.fiftieshousewife.airgap.junit.Bridge")))
+                        .isEqualTo("com.example.orders.OrderTest"),
+                () -> assertThat(GateCallers.callerIn(frame(Gate.class.getName()), frame("sun.reflect.Accessor"),
+                        frame("java.lang.invoke.LambdaForm"))).isNull());
+    }
 }

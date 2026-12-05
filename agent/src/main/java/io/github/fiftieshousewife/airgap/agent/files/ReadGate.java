@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agent.Decider;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.Kind;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.ProjectFolders;
 import io.github.fiftieshousewife.airgap.agent.Settings;
 import io.github.fiftieshousewife.airgap.agent.Target;
@@ -27,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class ReadGate {
 
+    private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final Set<String> WRITTEN = ConcurrentHashMap.newKeySet();
     private static volatile ProjectFolders madeOrInstalled;
     private static volatile SourceControl sourceControl;
@@ -101,13 +103,13 @@ public final class ReadGate {
     // The read's absolute path, or null if it goes ahead: worked out with the gate closed to the agent's own work,
     // since reading git's index and the stack read files too.
     private static String toDecide(final Decider current, final String path) {
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             final String absolute = ProjectFolders.absolute(path);
             return wouldBeThere(absolute) || isMissing(absolute)
                     || OwnCalls.isOwnCall(current, new Throwable().getStackTrace()) ? null : absolute;
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 

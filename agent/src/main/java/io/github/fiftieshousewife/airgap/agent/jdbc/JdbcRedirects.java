@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.agent.jdbc;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agent.Decider;
 import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.Target;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
@@ -28,6 +29,7 @@ import java.util.Properties;
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own file and the project's own rules")
 public final class JdbcRedirects {
 
+    private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final String LOCAL_START = "local-start";
     private static volatile Map<String, Dialect> rules = Collections.emptyMap();
 
@@ -44,13 +46,13 @@ public final class JdbcRedirects {
         if (!LOCAL_START.equals(run) || !Files.isRegularFile(file)) {
             return;
         }
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             rules = read(file, new File(root), report);
         } catch (IOException unread) {
             rules = Collections.emptyMap();
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 
@@ -86,13 +88,13 @@ public final class JdbcRedirects {
         if (dialect == null) {
             return null;
         }
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             record(JdbcUrls.headedFor(url, hostAndDatabase), dialect.urlFor(hostAndDatabase[1]));
             return new H2StandIns(driver.getClass().getClassLoader(), dialect).listeningTo(SqlRecord.LISTENER)
                     .asDriver(driver).connect(hostAndDatabase[1], info);
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
     }
 
@@ -123,12 +125,12 @@ public final class JdbcRedirects {
         }
         final String url;
         final Properties login;
-        Gate.decidingStarts();
+        OWN_WORK.starts();
         try {
             url = DataSourceUrls.of(source);
             login = DataSourceUrls.login(source);
         } finally {
-            Gate.decidingEnds();
+            OWN_WORK.ends();
         }
         return connect(source, url, login);
     }
