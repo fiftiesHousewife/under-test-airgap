@@ -53,7 +53,7 @@ final class StandInConnection {
     }
 
     private Object answer(final Object connection, final Method method, final Object[] arguments) throws Exception {
-        final Object call = stubbed.prepared(method, arguments, connection);
+        final Object call = stubbed.prepared(method, arguments, new StubbedCalls.OnH2(connection, listened));
         if (call != null) {
             return call;
         }

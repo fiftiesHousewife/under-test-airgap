@@ -31,14 +31,15 @@ final class StubbedCalls {
         return this;
     }
 
-    // The stand-in's own callable statement for a call a stub answers, its rows made on H2; null for any other call
-    Object prepared(final Method method, final Object[] arguments, final Object h2) throws ClassNotFoundException {
+    // The stand-in's own callable statement for a call a stub answers, its rows made on H2 as part of the call, as
+    // the listener is told it; null for any other call
+    Object prepared(final Method method, final Object[] arguments, final OnH2 h2) throws ClassNotFoundException {
         final CallText call = callOf(method, arguments);
         final Stub stub = call == null ? null : stubs.of(call.getProcedure());
         if (stub == null) {
             return null;
         }
-        final StubbedCall stubbed = new StubbedCall(stub, call, new Database(h2));
+        final StubbedCall stubbed = new StubbedCall(stub, call, new Database(h2, ListenedCall.sqlOf(arguments)));
         return Proxy.newProxyInstance(loader, new Class<?>[] {method.getReturnType()},
                 backs.asking(maker, (proxy, called, given) -> backs.results(called,
                         stubbed.answer(called.getName(), called.getReturnType(), given), proxy)));
@@ -50,20 +51,36 @@ final class StubbedCalls {
                 ? CallText.of(String.valueOf(arguments[0])) : null;
     }
 
+    // H2's connection, and how the stand-in's statements are told to its listener
+    static final class OnH2 {
+
+        private final Object connection;
+        private final ListenedCall told;
+
+        OnH2(final Object connection, final ListenedCall told) {
+            this.connection = connection;
+            this.told = told;
+        }
+    }
+
     // H2's connection making a stub's rows, and the exceptions of the application's own JDBC
     private final class Database implements StubbedDatabase {
 
-        private final Object h2;
+        private final OnH2 h2;
+        private final String call;
 
-        Database(final Object h2) {
+        Database(final OnH2 h2, final String call) {
             this.h2 = h2;
+            this.call = call;
         }
 
         @Override
         public Object query(final String sql) throws Exception {
-            final Object statement = Calls.call(h2, "createStatement");
-            Calls.call(statement, "closeOnCompletion");
-            return Calls.call(statement, "executeQuery", sql);
+            return h2.told.told(call, "execute", () -> {
+                final Object statement = Calls.call(h2.connection, "createStatement");
+                Calls.call(statement, "closeOnCompletion");
+                return Calls.call(statement, "executeQuery", sql);
+            });
         }
 
         @Override

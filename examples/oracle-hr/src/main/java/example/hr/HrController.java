@@ -21,10 +21,13 @@ class HrController {
 
 	private final Jobs jobs;
 
-	HrController(Employees employees, Departments departments, Jobs jobs) {
+	private final Raises raises;
+
+	HrController(Employees employees, Departments departments, Jobs jobs, Raises raises) {
 		this.employees = employees;
 		this.departments = departments;
 		this.jobs = jobs;
+		this.raises = raises;
 	}
 
 	@GetMapping("/")
@@ -50,6 +53,12 @@ class HrController {
 	@GetMapping("/reports/salaries")
 	String salaries(Model model) {
 		model.addAttribute("rows", employees.salariesByDepartment());
+		return "salaries";
+	}
+
+	@GetMapping("/reports/raises")
+	String raises(@RequestParam int percent, Model model) {
+		model.addAttribute("rows", raises.by(percent));
 		return "salaries";
 	}
 

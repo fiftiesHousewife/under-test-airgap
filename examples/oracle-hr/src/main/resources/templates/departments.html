@@ -6,6 +6,7 @@
   <li th:each="d : ${departments}"><a th:href="@{/departments/{id}/employees(id=${d.id})}" th:text="${d.name}">IT</a></li>
 </ul>
 <p><a href="/reports/salaries">Salaries by department</a></p>
+<p><a href="/reports/raises?percent=10">Salaries after a raise of 10%</a></p>
 <form action="/employees/search" method="get">
   <input name="name" value="K"/><button>Search</button>
 </form>

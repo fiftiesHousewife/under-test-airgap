@@ -29,6 +29,8 @@
 {"method":"POST","address":"/employees","values":{"lastName":"Lorentz","email":"DLORENTZ","departmentId":"60","jobId":"","salary":"4200"},"given":[],"status":500,"ended_at":"/employees","statements":[]},
 {"method":"POST","address":"/employees","values":{"lastName":"Lorentz","email":"DLORENTZ","departmentId":"60","jobId":"IT_PROG","salary":""},"given":[],"status":500,"ended_at":"/employees","statements":[]},
 {"method":"POST","address":"/employees","values":{"lastName":"Lorentz","email":"DLORENTZ","departmentId":"60","jobId":"IT_PROG","salary":"4200"},"given":[],"status":500,"ended_at":"/employees","statements":[]},
+{"method":"GET","address":"/reports/raises","values":{"percent":"10"},"given":[],"status":200,"ended_at":"/reports/raises?percent=10","statements":["begin ? := refcur_pkg.incrementsalary(?) ; end ;"]},
+{"method":"GET","address":"/reports/raises","values":{"percent":"5"},"given":[],"status":500,"ended_at":"/reports/raises?percent=5","statements":[]},
 {"method":"GET","address":"/reports/salaries","values":{},"given":[],"status":200,"ended_at":"/reports/salaries","statements":["SELECT d.department_name, COUNT(e.employee_id), NVL(SUM(e.salary), ?), DECODE(COUNT(e.commission_pct), ?, ?, ?) FROM departments d LEFT JOIN employees e ON e.department_id = d.department_id GROUP BY d.department_name ORDER BY d.department_name"]},
 {"method":"GET","address":"/employees","values":{},"given":[],"status":405,"ended_at":"/employees","statements":[]},
 {"method":"GET","address":"/departments/90/employees","values":{},"given":[],"status":200,"ended_at":"/departments/90/employees","statements":[]},

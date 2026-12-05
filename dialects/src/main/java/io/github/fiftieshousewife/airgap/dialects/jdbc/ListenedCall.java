@@ -33,7 +33,13 @@ final class ListenedCall {
         if (sql == null) {
             return prepared == null ? call.call() : ranPrepared(method, call);
         }
-        final int entered = listener.started(dialect, sql, method.getName());
+        return told(sql, method.getName(), call);
+    }
+
+    // Also work the stand-in does to run a statement, such as a stub's rows made by H2: told as that statement, so
+    // what the work sends H2 comes between started and ended, never as a statement itself
+    Object told(final String sql, final String how, final Callable<Object> call) throws Exception {
+        final int entered = listener.started(dialect, sql, how);
         try {
             final Object answer = call.call();
             listener.ended(entered, 0);

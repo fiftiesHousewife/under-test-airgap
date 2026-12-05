@@ -1,5 +1,6 @@
 // A small Oracle application, modelled on Oracle's HR sample schema: departments, jobs and employees, an employee's id
-// from an Oracle sequence, paging Hibernate writes for Oracle, a search and a report in Oracle's own SQL. The
+// from an Oracle sequence, paging Hibernate writes for Oracle, a search and a report in Oracle's own SQL, and a raise
+// through a package function returning a REF CURSOR, which a stub in testing/airgap-procedures/ answers. The
 // local-start loop starts it with H2 in Oracle mode standing in for its database, which its URL names only by an
 // address that can't resolve, and replays the behaviours a person approved.
 plugins {
