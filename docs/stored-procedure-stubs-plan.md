@@ -11,14 +11,15 @@ plan](conformance-layer-plan.md).
 
 ## What was considered
 
-No engine that runs PL/SQL or Transact-SQL comes from Maven Central or runs in a JVM. So the choice is between
-running the procedure somewhere else and answering for it.
+No engine that runs Oracle's PL/SQL or Transact-SQL comes from Maven Central. Apache Hive's HPL/SQL runs a PL/SQL-like
+dialect of its own in a JVM, not Oracle's. So stubs answer for a procedure; running its own code is the separate plan in
+[running PL/SQL with no Oracle database](plsql-without-oracle-plan.md).
 
 | Option | Licence, fit | Choice |
 |---|---|---|
 | IvorySQL, Babelfish for PostgreSQL | Apache 2.0; native; Babelfish lacks `sp_sproc_columns` | **Not a stand-in.** At most a back end for a team that has one |
 | Oracle Database XE and Free, SQL Server Developer | Free for development and testing; in containers | **For comparing stubs in CI only**, never on users' machines |
-| A PL/SQL or Transact-SQL interpreter in Java | grammars-v4 gives a parse tree (MIT), nothing runs it | No |
+| A PL/SQL or Transact-SQL interpreter in Java | grammars-v4 gives a parse tree (its PL/SQL grammar's header says Apache 2.0); nothing runs it here, which [the PL/SQL plan](plsql-without-oracle-plan.md) changes | No |
 | H2's `CREATE ALIAS` | One result set; no OUT parameters, `REF CURSOR`, several results or return status | No: code, and too narrow |
 | Mockrunner-JDBC | The Mockrunner License, based on the Apache Software License 1.1, with an acknowledgment clause (its POM and `LICENSE.txt`, read); Java 8, `com.mockrunner:mockrunner-jdbc:2.0.7`. Its `MockCallableStatement` already implements JDBC's result-stream rules (`getMoreResults(KEEP_CURRENT_RESULT)`, `getUpdateCount` giving -1 at the end, OUT values by index and name), in classes of hundreds of lines implementing `java.sql` directly | **Borrow** (read, re-implement) its result-stream rules and keying: `dialects` can't name `java.sql` types and keeps to 150-line files, so nothing can be copied, and no acknowledgment travels into the agent's documentation |
 | jOOQ's `MockDataProvider` and `MockFileDatabase` | Apache 2.0 for open-source databases; a `MockResult[]`; a text format of SQL, `>` result tables and `@ rows:` counts | **Borrow the shapes** of a call's answer and of the file |

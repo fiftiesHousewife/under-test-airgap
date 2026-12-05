@@ -68,6 +68,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [The stand-in returns a stored procedure call's results from a stub kept as data, matched on the call's arguments, and runs no stub code](0057-the-stand-in-returns-a-stored-procedure-calls-results-from-a-stub-kept-as-data-matched-on-the-calls-arguments-and-runs-no-stub-code.md) | accepted | Airgap maintainers |
 | [A component for testing reaches H2 in a database's dialect through airgap's own JDBC driver, published in airgap-stand-ins, not the agent](0063-a-component-for-testing-reaches-h2-in-a-databases-dialect-through-airgaps-own-jdbc-driver-published-in-airgap-stand-ins-not-the-agent.md) | accepted | Airgap maintainers |
 | [A component for testing needs the agent only as a guard, and warns when it runs without one](0064-a-component-for-testing-needs-the-agent-only-as-a-guard-and-warns-when-it-runs-without-one.md) | accepted | Airgap maintainers |
+| [A project's own PL/SQL runs locally on an interpreter of our own over H2, proved against Oracle Free in CI](0066-a-projects-own-plsql-runs-locally-on-an-interpreter-of-our-own-over-h2-proved-against-oracle-free-in-ci.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 
