@@ -59,6 +59,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [triage-airgap-refusals](.github/skills/triage-airgap-refusals/SKILL.md) (shipped) | Decide what to do about each call in a run's reports: stand in, allow, keep refused, or fix the test |
 | [make-the-application-start-locally](.github/skills/make-the-application-start-locally/SKILL.md) (shipped) | Write the local-start loop's settings from a start's report, run it, and act on why it stopped |
 | grilling (installed by APM) | Interview a person about a decision. In Claude Code, ask one question at a time with the AskUserQuestion tool |
+| grill-with-docs, domain-modeling (installed by APM) | Grill a plan and record what it settles: each decision as a record in `docs/decisions/`, in MADR form from [the template](docs/decisions/template.md) (not `docs/adr/`), and each term in [GLOSSARY.md](GLOSSARY.md) |
 | architecture-decision-records (installed by APM) | The mechanics of writing a MADR record |
 
 The skills marked shipped are for the agent's users: [`apm.yml`](apm.yml) makes this repo an APM package, and a

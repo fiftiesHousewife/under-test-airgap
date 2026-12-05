@@ -12,6 +12,9 @@ devDependencies:
   apm:
     # Interview a person about a decision, one round of questions at a time (Matt Pocock, MIT licence).
     - mattpocock/skills/skills/productivity/grilling#v1.3.2
+    # Grill a plan and write its decision records and glossary as it goes: calls grilling and domain-modeling.
+    - mattpocock/skills/skills/engineering/grill-with-docs#v1.3.2
+    - mattpocock/skills/skills/engineering/domain-modeling#v1.3.2
     # Write decision records in MADR form (wshobson/agents, MIT licence).
     - git: wshobson/agents
       path: plugins/documentation-generation/skills/architecture-decision-records
