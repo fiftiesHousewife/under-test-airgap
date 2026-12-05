@@ -4,7 +4,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.Locale;
 import java.util.Map;
 
 /** A stubbed procedure's call as the application's callable statement, answered by the first case it matches. */
@@ -30,7 +29,7 @@ public final class StubbedCall {
         Object take(Object[] arguments) throws Exception;
     }
 
-    /** A call answered by the stub's cases, its rows and errors made by the stand-in's database. */
+    // A call answered by the stub's cases, its rows and errors made by the stand-in's database.
     public StubbedCall(final Stub stub, final CallText call, final StubbedDatabase database) {
         this.stub = stub;
         this.call = call;
@@ -83,7 +82,7 @@ public final class StubbedCall {
     public Object answer(final String method, final Class<?> returns, final Object[] arguments) throws Exception {
         final Object[] passed = arguments == null ? new Object[0] : arguments;
         if (method.startsWith("set")) {
-            return passed.length >= 2 ? set(method, passed) : null;
+            return passed.length >= 2 ? set(method, passed[0], passed[1]) : null;
         }
         final Step step = steps.get(method);
         return step != null ? step.take(passed) : readOutParameter(method, returns, passed);
@@ -102,10 +101,9 @@ public final class StubbedCall {
         return method.startsWith("get") && arguments.length >= 1 && answered != null;
     }
 
-    private Object set(final String method, final Object[] arguments) {
-        final Object key = arguments[0] instanceof String
-                ? CallText.plainName((String) arguments[0]) : arguments[0];
-        given.put(key, "setNull".equals(method) ? null : arguments[1]);
+    private Object set(final String method, final Object parameter, final Object value) {
+        final Object key = parameter instanceof String ? CallText.plainName((String) parameter) : parameter;
+        given.put(key, "setNull".equals(method) ? null : value);
         return null;
     }
 
@@ -135,14 +133,16 @@ public final class StubbedCall {
 
     private Object nextAnswersRows() throws Exception {
         current = null;
-        if (!answers.hasNext()) {
-            return null;
+        if (answers.hasNext()) {
+            current = rowsOf(answers.next());
         }
-        final Answer answer = answers.next();
+        return current;
+    }
+
+    private Object rowsOf(final Answer answer) throws Exception {
         if (answer.isError()) {
             throw database.error(answer.getErrorCode(), answer.getErrorMessage());
         }
-        current = database.query(RowsSql.of(answer));
-        return current;
+        return database.query(RowsSql.of(answer));
     }
 }

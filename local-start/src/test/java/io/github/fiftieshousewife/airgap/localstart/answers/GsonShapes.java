@@ -54,6 +54,10 @@ final class GsonShapes {
         Runnable getCallback() {
             return callback;
         }
+
+        String getCached() {
+            return cached;
+        }
     }
 
     static final class Page<T> {
@@ -63,6 +67,10 @@ final class GsonShapes {
         List<T> getItems() {
             return items;
         }
+
+        int getTotal() {
+            return total;
+        }
     }
 
     static final class Category {
@@ -70,8 +78,16 @@ final class GsonShapes {
         private Category parent;
         private List<Category> children;
 
+        String getName() {
+            return name;
+        }
+
         Category getParent() {
             return parent;
+        }
+
+        List<Category> getChildren() {
+            return children;
         }
     }
 }

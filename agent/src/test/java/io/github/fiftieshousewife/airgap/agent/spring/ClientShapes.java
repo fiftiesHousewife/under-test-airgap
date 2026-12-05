@@ -31,15 +31,15 @@ final class ClientShapes {
 
     // A client, with its message converters, whose specs are inner classes, as RestClient's are
     static final class Client {
-        private final List<Object> messageConverters;
+        final List<Object> messageConverters;
 
         Client(final List<Object> messageConverters) {
             this.messageConverters = messageConverters;
         }
 
         final class HeadersSpec {
-            private final String httpMethod;
-            private final URI uri;
+            final String httpMethod;
+            final URI uri;
 
             HeadersSpec() {
                 httpMethod = "POST";
@@ -48,18 +48,18 @@ final class ClientShapes {
         }
 
         final class SpringSixTwoSpec {
-            private final HeadersSpec requestHeadersSpec = new HeadersSpec();
+            final HeadersSpec requestHeadersSpec = new HeadersSpec();
         }
 
         final class SpringSixOneSpec {
-            private final Request clientRequest = new Request();
+            final Request clientRequest = new Request();
         }
     }
 
     // WebClient's response spec in Spring 6: the method and URI are its own
     static final class WebClientSpec {
-        private final String httpMethod;
-        private final URI uri;
+        final String httpMethod;
+        final URI uri;
 
         WebClientSpec() {
             httpMethod = "GET";
@@ -69,7 +69,7 @@ final class ClientShapes {
 
     // WebClient's response spec in Spring 5.3: a supplier of the request
     static final class OldWebClientSpec {
-        private final Supplier<Request> requestSupplier = Request::new;
+        final Supplier<Request> requestSupplier = Request::new;
     }
 
     // Feign's request and response

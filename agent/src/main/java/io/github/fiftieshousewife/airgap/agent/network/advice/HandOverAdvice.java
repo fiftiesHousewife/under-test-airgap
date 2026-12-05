@@ -14,7 +14,7 @@ public final class HandOverAdvice {
     }
 
     @Advice.OnMethodEnter
-    @SuppressWarnings("PMD.AvoidReassigningParameters")
+    @SuppressWarnings({"PMD.AvoidReassigningParameters", "PMD.UnusedAssignment"})
     @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE",
             justification = "Byte Buddy turns the assignment into the method's argument")
     static void enter(@Advice.Argument(value = 0, readOnly = false) Runnable task) {

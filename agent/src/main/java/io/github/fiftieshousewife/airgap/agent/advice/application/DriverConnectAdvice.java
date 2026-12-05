@@ -25,6 +25,7 @@ public final class DriverConnectAdvice {
     }
 
     @Advice.OnMethodExit
+    @SuppressWarnings("PMD.UnusedAssignment")
     static void exit(@Advice.Enter final Object standIn,
             @Advice.Return(readOnly = false, typing = Assigner.Typing.DYNAMIC) Object connection) {
         if (standIn != null) {

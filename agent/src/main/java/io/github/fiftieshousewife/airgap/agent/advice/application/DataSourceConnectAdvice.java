@@ -24,6 +24,7 @@ public final class DataSourceConnectAdvice {
 
     // The stand-in's connection in place of the data source's own, where there is one
     @Advice.OnMethodExit
+    @SuppressWarnings("PMD.UnusedAssignment")
     static void exit(@Advice.Enter final Object standIn,
             @Advice.Return(readOnly = false, typing = Assigner.Typing.DYNAMIC) Object connection) {
         connection = standIn == null ? connection : standIn;

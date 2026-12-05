@@ -20,7 +20,7 @@ public final class ReverseLookupAdvice {
     }
 
     @Advice.OnMethodExit
-    @SuppressWarnings("PMD.AvoidReassigningParameters")
+    @SuppressWarnings({"PMD.AvoidReassigningParameters", "PMD.UnusedAssignment"})
     @SuppressFBWarnings(value = {"IP_PARAMETER_IS_DEAD_BUT_OVERWRITTEN", "DLS_DEAD_LOCAL_STORE"},
             justification = "Byte Buddy turns the assignment into the method's return value")
     static void exit(@Advice.Enter final boolean refused, @Advice.Argument(0) final InetAddress address,
