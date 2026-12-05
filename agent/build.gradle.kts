@@ -18,6 +18,8 @@ underTest {
     logging = false
     // The hooks reach package-private parts of the agent, so they share one package.
     maxClassesPerPackage = 40
+    // The agent's tests check how Mockito 4 attaches itself under the agent, and Mockito 4's jar can't be an agent.
+    mockitoAgent = false
     minMutationScore = libs.versions.min.mutation.score.map { it.toInt() }
     // PIT runs in mutationTests, not check, since its output drowns the rest; CI runs it as a step of its own.
     mutationTestingInCheck = false
