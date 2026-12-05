@@ -15,7 +15,7 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 
 ## Checklist for every draft
 - [ ] Each sentence has one idea and about 20 words or fewer.
-- [ ] The subject is a real thing that does something: a person, the loop, the agent, a file.
+- [ ] The subject is a real thing that does something: a person, local start, the agent, a file.
 - [ ] Every subject is something that exists. Rewrite a "no", "nobody", "no one" or "nothing" subject.
 - [ ] Each colon or semicolon could be a full stop. If it could, make it one.
 - [ ] Asides use a full stop, a comma or brackets, never an em dash.
@@ -33,23 +33,23 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 | | | | "an application nobody wrote for us" -> "an application written by others" |
 | | | | "a statement nobody recorded" -> "an unrecorded statement" |
 | **Not X but Y** ("not just", "rather than", "it's not X, it's Y") | Models use it to sound insightful. It makes the reader hold the wrong idea first | State Y. Mention X only if the reader would expect it | "The baseline isn't a list of exceptions, it's a record of known calls" -> "The baseline records the calls a project is known to make" |
-| **Chain of colons and semicolons** | One sentence carries a paragraph. The colon announces a reveal | Split into sentences, or a numbered list if it's steps | "read the settings ...; stand in for each chosen system; start the application ...: then it is finished" -> 1. Read the settings. 2. Start a stand-in for each system. 3. Start the application. 4. Stop when a start builds nothing new. |
-| **Heavy front, verb at the end** | The reader waits for the verb through a long subject | Put the actor and verb first | "By default a start that reaches a system the settings don't list stops, for you to add it." -> "By default the loop stops at an unlisted system, so you can add it." |
+| **Chain of colons and semicolons** | One sentence carries a paragraph. The colon announces a reveal | Split into sentences, or a numbered list if it's steps | "read the settings ...; stand in for each chosen system; start the application ...: then it is finished" -> 1. Read the settings. 2. Start a stand-in for each system. 3. Launch the application. 4. Stop when a launch builds nothing new. |
+| **Heavy front, verb at the end** | The reader waits for the verb through a long subject | Put the actor and verb first | "By default a launch that reaches a system the settings don't list stops, for you to add it." -> "By default local start stops at an unlisted system, so you can add it." |
 | **Em dash aside** | The strongest single sign of model text | Full stop, comma or brackets. Often the aside can go | "The agent — a jar on the command line — refuses calls" -> "The agent is a jar on the command line. It refuses risky calls." |
 | **Rule of three** | Three items sound complete, so models make up the third | Keep the real items. Two is fine | "accepting what is clean, stable and new" -> "accepting what is new and passes twice" |
 | **Avoiding "is"** ("serves as", "acts as", "functions as", "represents", "boasts", "offers") | Inflated where a plain verb works | Use "is", "has" or the real verb | "The baseline serves as a record of known calls" -> "The baseline lists known calls" |
 | **Hidden verb** (a noun made from a verb, "-tion", "-ment") | Formal and slow; hides who acts | Use the verb | "performs the redirection of connections" -> "redirects connections" |
-| **Passive hiding the actor** | The reader can't tell who does it | Name the actor | "The schema is inferred" -> "The loop infers the schema" |
+| **Passive hiding the actor** | The reader can't tell who does it | Name the actor | "The schema is inferred" -> "Local start infers the schema" |
 | **Trailing "-ing" clause** (", ensuring ...", ", highlighting ...") | Bolts on a shallow analysis | Cut it, or make it a sentence with a subject | "It refuses the call, ensuring nothing reaches production" -> "It refuses the call. The call never reaches production." |
-| **Significance and salience** ("This matters.", "crucially", "the key point is", "it's worth noting") | Tells the reader to care instead of showing why | Cut the flag. Say the fact | "It's worth noting that the loop stops at the first refusal" -> "The loop stops at the first refusal." |
+| **Significance and salience** ("This matters.", "crucially", "the key point is", "it's worth noting") | Tells the reader to care instead of showing why | Cut the flag. Say the fact | "It's worth noting that a launch stops at the first refusal" -> "A launch stops at the first refusal." |
 | **Signposts and verdicts** ("Here's the thing", "The honest answer is", "The trap is", "In short", "In summary") | Announces a sentence instead of writing it | Delete the signpost | "The trap is that H2 accepts it" -> "H2 accepts it, and Oracle doesn't." |
 | **Stock metaphor** ("load-bearing", "earns its keep", "under the hood", "first-class", "heavy lifting") | Model favourites; vague | Say the literal thing | "this check earns its keep" -> "this check found two bugs" |
 | **Hedge stack** ("may potentially", "generally tends to", "in most cases typically") | Sounds unsure and padded | One hedge, only where it's true | "may potentially fail" -> "may fail" |
-| **Restating summary** | Closes on what the reader just read | End at the last new fact | Cut "In short, the loop keeps starting until it's ready." after a paragraph that said so |
+| **Restating summary** | Closes on what the reader just read | End at the last new fact | Cut "In short, local start keeps launching until it's ready." after a paragraph that said so |
 | **Elegant variation** | A new name per sentence reads as new things | One word per idea, from the glossary | "stand-in ... double ... fake ... substitute" -> "stand-in" each time |
 | **Noun stack** | Four nouns in a row; the reader has to parse it | Use "of", "for" or a verb | "stand-in server answer file schema" -> "the schema for a stand-in server's answers" |
 | **Chat leftovers** ("Certainly!", "Great question", "I hope this helps", "Let me know if") | Customer-service tone | Answer, then stop | "Certainly! Here's the fix. Let me know if you need more." -> "Fixed in `Choosing.java`." |
-| **Claimed care** ("carefully reviewed", "while preserving", "ensured that") | Unverifiable; common in model commit messages | Say what changed and how you checked it | "Carefully refactored while preserving behaviour" -> "Split `chooseFor` in two; the loop's tests pass unchanged." |
+| **Claimed care** ("carefully reviewed", "while preserving", "ensured that") | Unverifiable; common in model commit messages | Say what changed and how you checked it | "Carefully refactored while preserving behaviour" -> "Split `chooseFor` in two; local start's tests pass unchanged." |
 
 ## Words to replace
 
@@ -88,26 +88,26 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 Before (`LocalStart.java`, above `stopFor`):
 
 ```java
-// A port on this machine the loop didn't open, or a call refused again; else null
+// A port on this machine local start didn't open, or a call refused again; else null
 ```
 
 After:
 
 ```java
-// Why the loop must stop: a call to a port it didn't open, or a call still refused
+// Why local start must stop: a call to a port it didn't open, or a call still refused
 // after its stand-in was written. Null when it can go on
 ```
 
 ### Commit messages
-- Keep this repo's form: the subject states what is now true, in the present tense ("The loop infers a database's
-  schema"), in about 70 characters or fewer.
+- Keep this repo's form: the subject states what is now true, in the present tense ("Local start infers a
+  database's schema"), in about 70 characters or fewer.
 - One change per subject. A subject with a colon and a list is two commits or a body.
 - The body says why, and how you checked it: the test, the trial, the JDK.
 
 Before: "The plan for steps 3 and 4 in detail: choosing by rules kept as data, HTTP, kept refused by what the start
 shows; accepting what is clean, stable and new"
 
-After: "The plan says how the loop chooses stand-ins and accepts what it built", with the details in the body.
+After: "The plan says how local start chooses stand-ins and accepts what it built", with the details in the body.
 
 ### Replies to a person
 - Answer first, in one sentence. Then the evidence.
