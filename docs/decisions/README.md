@@ -49,6 +49,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [The engine that stands in for a database is chosen by measuring each on the same corpora, H2 until another measures better](0036-the-engine-that-stands-in-for-a-database-is-chosen-by-measuring-each-on-the-same-corpora-h2-until-another-measures-better.md) | proposed | Airgap maintainers |
 | [The explorer's requests are kept as behaviours a person approves, and each start replays them in order](0039-the-explorers-requests-are-kept-as-behaviours-a-person-approves-and-each-start-replays-them-in-order.md) | proposed | Airgap maintainers |
 | [An inferred schema is also written as a Liquibase changelog in formatted SQL, its made-up rows in a changeset of their own](0040-an-inferred-schema-is-also-written-as-a-liquibase-changelog-in-formatted-sql-its-made-up-rows-in-a-changeset-of-their-own.md) | proposed | Airgap maintainers |
+| [Local start chooses a stand-in for a system the settings don't list only when asked, by rules kept as data](0041-local-start-chooses-a-stand-in-for-a-system-the-settings-dont-list-only-when-asked-by-rules-kept-as-data.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 
