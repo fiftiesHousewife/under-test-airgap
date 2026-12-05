@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import example.airgap.files.LeftFile;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -65,6 +66,33 @@ class FileReadsTest {
                             && line.contains("readsFilesInSourceControlAndItsOwnWrites"))).isEmpty());
         } finally {
             Files.delete(written.toPath());
+        }
+    }
+
+    // What a JVM of its own, started as this kind of run, does with the file in the folder: LeftFile's one line
+    private static String started(final String run, final String mode, final Path folder)
+            throws IOException, InterruptedException {
+        final String agent = System.getProperty("airgap.test.agent");
+        return JavaRuns.run(JavaRuns.java(), "-Xbootclasspath/a:" + agent, "-javaagent:" + agent + "=report="
+                + Paths.get("build", "earlier-starts", "calls.jsonl").toAbsolutePath() + ";run=" + run + ";root="
+                + Paths.get("").toAbsolutePath(), "-cp", System.getProperty("java.class.path"),
+                LeftFile.class.getName(), mode, folder.toString()).output.trim();
+    }
+
+    @Test
+    void underTheLoopAStartReadsAFileAnEarlierStartLeftInTheProject() throws IOException, InterruptedException {
+        final Path folder = Paths.get("left-by-a-start-" + UUID.randomUUID()).toAbsolutePath();
+        try {
+            started("local-start", "write", folder);
+            final String nextStart = started("local-start", "read", folder);
+            final String testRun = started("test", "read", folder);
+            assertAll(
+                    () -> assertThat(nextStart).endsWith("read: left by a start"),
+                    () -> assertThat(testRun).as("a test run is a fresh checkout").endsWith("not read: "
+                            + "NoSuchFileException"));
+        } finally {
+            Files.deleteIfExists(folder.resolve(LeftFile.NAME));
+            Files.deleteIfExists(folder);
         }
     }
 }

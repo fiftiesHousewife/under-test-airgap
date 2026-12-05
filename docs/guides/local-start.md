@@ -488,6 +488,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `calls-sql.jsonl` | Each SQL statement's shape, its line of code, and what was rejected ([schema](../../schema/airgap-sql.schema.json)) |
 | `start.log` | Each launch's whole output |
 | `stand-in-exchanges.jsonl` | Every request a stand-in server got, and its response ([schema](../../schema/airgap-stand-in-exchanges.schema.json)) |
+| `files-written.txt` | The files in your project that the loop's starts wrote, such as a cache's lock. The next start reads them as usual, and the loop says how many there are. Delete it and they are refused again |
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |

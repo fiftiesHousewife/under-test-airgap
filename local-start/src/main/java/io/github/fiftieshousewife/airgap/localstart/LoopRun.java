@@ -85,7 +85,7 @@ public final class LoopRun implements Attempts.Attempt {
 
     @Override
     public Outcome attempt() throws IOException, InterruptedException {
-        Attempts.requireReportInFolder(folder, report);
+        Attempts.before(folder, report, progress);
         final List<File> places = Places.of(command, root);
         final List<Resource> files = ClassPathResources.of(places, name -> SchemaSources.wants(name)
                 || HbmMappings.wants(name) || Explorer.reads(name));

@@ -28,7 +28,9 @@ import java.util.regex.Pattern;
  * which could start programs ({@code COPY ... TO PROGRAM}) or write files the agent never sees: it gets
  * {@link #USER}, which owns its databases and nothing else, with a random password, and the server takes connections
  * only from this machine, over TCP, with that password, and no Unix socket. Its binaries and data are in the folder
- * named, not the shared temporary folder. It writes its port, user and password to {@code server.properties} there.
+ * named, not the shared temporary folder. What initdb and the server print goes where this JVM's output does, the
+ * loop's log of it, so a server that fails to start says why there. It writes its port, user and password to
+ * {@code server.properties} in its folder.
  * Before each start, the loop asks, on its input, for a database made fresh: the user's tables dropped and the
  * system's schema made, so every start begins on the same data. It stops, removing its data, when its input ends, as
  * it does when the loop that started it ends. Named, not referred to, by {@link DatabaseServers}, since it needs
@@ -59,7 +61,9 @@ public final class PostgresServer {
         try (EmbeddedPostgres postgres = EmbeddedPostgres.builder()
                 .setOverrideWorkingDirectory(new File(folder, "bin")).setDataDirectory(new File(folder, "data"))
                 .setCleanDataDirectory(true).setServerConfig("listen_addresses", "localhost")
-                .setServerConfig("unix_socket_directories", "").start()) {
+                .setServerConfig("unix_socket_directories", "")
+                .setOutputRedirector(ProcessBuilder.Redirect.INHERIT)
+                .setErrorRedirector(ProcessBuilder.Redirect.INHERIT).start()) {
             final String password = lockDown(postgres, folder, Arrays.asList(arguments).subList(1, arguments.length));
             written(new File(folder, SERVER_FILE).toPath(), "port=" + postgres.getPort() + "\nuser=" + USER
                     + "\npassword=" + password + "\n");

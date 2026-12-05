@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
+import io.github.fiftieshousewife.airgap.localstart.files.WrittenBefore;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -38,8 +40,14 @@ final class Attempts {
         return !outcome.isFinished() && !outcome.getUnknownSystemCalls().isEmpty();
     }
 
+    // Before an attempt's starts: the report is where it must be, and the loop says what earlier starts left
+    static void before(final File folder, final File report, final Progress progress) throws IOException {
+        requireReportInFolder(folder, report);
+        WrittenBefore.tell(report, progress);
+    }
+
     // The agent runs a schema only from under testing/ or the report's own folder.
-    static void requireReportInFolder(final File folder, final File report) {
+    private static void requireReportInFolder(final File folder, final File report) {
         if (!folder.getAbsoluteFile().equals(report.getAbsoluteFile().getParentFile())) {
             throw new IllegalArgumentException("airgap: the start's report must be in the loop's folder, " + folder
                     + ", where the loop writes the schemas the agent may run: " + report);

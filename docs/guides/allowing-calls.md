@@ -97,6 +97,7 @@ A run should behave as it would on a fresh checkout on a fresh machine, so readi
 refused as a missing file and reported: a `.env` or `application-local.yml` git doesn't track, `~/.aws/credentials`,
 `/etc/myapp/db.properties`. Files git tracks, what the build makes (`build/`, `target/`), the temporary folder, files
 the run made or wrote over itself, the JDK, your dependencies and the operating system's own files are read as usual.
+Under [local start](local-start.md), a file an earlier start of the loop wrote in your project is read as usual too.
 Copying, moving or linking a file counts as reading it, and so does opening it to read and write. A new file
 you haven't added to git yet is refused until you `git add` it. To allow a file anyway, add a `file:` entry:
 

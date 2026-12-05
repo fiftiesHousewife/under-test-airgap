@@ -11,8 +11,8 @@ import java.util.regex.Pattern;
 
 /**
  * A real Postgres on this machine, from Zonky's embedded Postgres, in the C locale and UTC, so what it sorts and the
- * times it keeps don't depend on the machine; a new database in it for each corpus. Needs shared memory, which some
- * sandboxes refuse.
+ * times it keeps don't depend on the machine; a new database in it for each corpus. What initdb and the server print
+ * goes to this JVM's output, so one that fails to start says why. Needs shared memory, which some sandboxes refuse.
  */
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC", "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"},
         justification = "A database name checked to be lower-case letters and underscores")
@@ -32,7 +32,8 @@ public final class RealPostgres implements AutoCloseable {
      */
     public static RealPostgres started() throws IOException {
         return new RealPostgres(EmbeddedPostgres.builder().setServerConfig("timezone", "UTC")
-                .setLocaleConfig("locale", "C").start());
+                .setLocaleConfig("locale", "C").setOutputRedirector(ProcessBuilder.Redirect.INHERIT)
+                .setErrorRedirector(ProcessBuilder.Redirect.INHERIT).start());
     }
 
     /**

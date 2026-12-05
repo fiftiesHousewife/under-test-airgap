@@ -54,6 +54,7 @@ final class PostgresProcess implements Closeable {
     // system: the system's id, which names its folder and log; databases: to make, besides postgres
     static PostgresProcess start(final ServerLaunch launch, final String system, final List<String> databases)
             throws IOException, InterruptedException {
+        SharedMemory.requireFree();
         final File folder = new File(launch.getFolder(), "postgres-" + system);
         removed(new File(folder, "data").toPath());
         Files.deleteIfExists(new File(folder, PostgresServer.SERVER_FILE).toPath());
