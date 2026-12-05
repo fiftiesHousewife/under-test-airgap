@@ -42,7 +42,7 @@ Put the settings in `testing/airgap-local-start.json` ([schema](../../schema/air
 
 ## How local start works
 
-![The local-start loop. It reads the settings and starts the application under the agent. Each refused call gets its system's stand-in, and local start starts again. An address the settings don't list stops local start, unless automatic lets local start choose. A ready start is explored, and its rounds build schemas and answers. Local start finishes when a start builds nothing new.](../diagrams/local-start-loop.svg)
+![Local start. It reads the settings and launches the application under the agent. Each refused call gets its system's stand-in, and it launches again. An address the settings don't list stops local start, unless automatic lets it choose. A ready launch is explored, and local start builds schemas and responses. It is done when a launch builds nothing new.](../diagrams/local-start-loop.svg)
 
 Local start repeats these steps until it is done:
 
