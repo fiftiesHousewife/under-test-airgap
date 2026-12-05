@@ -1,21 +1,21 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas;
 
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Join;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
-import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Values;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 // What statements say of tables as a whole. A table's key: the column compared alone with a value in the WHERE clause
 // of two statements or more, or, given NULL first in an INSERT by position as MySQL's auto-increment keys are, one
 // named id or <table>_id, or for its first word. A key is given values by the database where an INSERT leaves it out or
 // gives it NULL first. A table an INSERT gives more values by position than it has columns named gets unnamed ones.
 // Columns compared with each other in two tables are joins: each takes the other's type, and, where one is a key, they
-// suggest a foreign key: noted for
-// a person, never created, since an enforced one would stop rows being written to an empty stand-in (Namur's
-// heuristics; see the prior art research).
+// suggest a foreign key: noted for a person, never created, since an enforced one would stop rows being written to an
+// empty stand-in (Namur's heuristics; see the prior art research).
 final class KeysAndJoins {
 
     private static final int KEY_STATEMENTS = 2;
@@ -36,7 +36,7 @@ final class KeysAndJoins {
         counts.entrySet().stream().filter(count -> count.getValue() >= KEY_STATEMENTS)
                 .sorted((one, other) -> other.getValue() - one.getValue()).forEach(this::key);
         reads.values().forEach(this::values);
-        reads.forEach((id, read) -> read.getJoins().forEach(pair -> join(read, pair, caller(id))));
+        reads.forEach((id, read) -> read.getJoins().forEach(join -> join(read, join, caller(id))));
     }
 
     private void countKey(final ReadStatement read, final Map<String, Integer> counts) {
@@ -101,24 +101,22 @@ final class KeysAndJoins {
     // With no key found, the column named id or <table>_id (book_id for books or book_info), given NULL first as a key
     private static void namedAsKey(final InferredTable table) {
         final String name = table.getName().substring(table.getName().lastIndexOf('.') + 1);
-        for (final String key : new String[] {"id", name + "_id", (name.endsWith("s") ? name.substring(0, name.length() - 1) : name) + "_id",
-            name.split("_")[0] + "_id"}) {
-            if (table.has(key) && table.key() == null) {
-                table.column(key).setKey("given NULL first in an INSERT by position, as an auto-increment key is");
-            }
-        }
+        final String singular = name.endsWith("s") ? name.substring(0, name.length() - 1) : name;
+        Stream.of("id", name + "_id", singular + "_id", name.split("_")[0] + "_id").filter(table::has).findFirst()
+                .ifPresent(key -> table.column(key).setKey("given NULL first in an INSERT by position, as an"
+                        + " auto-increment key is"));
         if (table.key() == null) {
             table.note("airgap: an INSERT gives NULL first by position, as for an auto-increment key: which"
                     + " column is it?");
         }
     }
 
-    private void join(final ReadStatement read, final Reference[] pair, final String caller) {
-        final String left = resolver.tableOf(read, pair[0]);
-        final String right = resolver.tableOf(read, pair[1]);
+    private void join(final ReadStatement read, final Join join, final String caller) {
+        final String left = resolver.tableOf(read, join.getLeft());
+        final String right = resolver.tableOf(read, join.getRight());
         if (left != null && right != null && !left.equals(right)) {
-            joined(left + "." + pair[0].getColumn(), right + "." + pair[1].getColumn(), caller);
-            InferredColumn.joined(resolver.column(read, pair[0]), resolver.column(read, pair[1]));
+            joined(left + "." + join.getLeft().getColumn(), right + "." + join.getRight().getColumn(), caller);
+            InferredColumn.joined(resolver.column(read, join.getLeft()), resolver.column(read, join.getRight()));
         }
     }
 

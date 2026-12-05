@@ -13,9 +13,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PlaywrightTestsTest {
 
-    @Test
-    void writesATestForEachBehaviourInOrderWithItsValuesItsStatusAndWhereItEnded(@TempDir final Path folder)
-            throws IOException {
+    // Two behaviours: a GET with a value in its query, and a POST with a date and a given value in its form
+    private static Path writeBehaviours(final Path folder) throws IOException {
         final Path behaviours = folder.resolve("behaviours.json");
         Files.write(behaviours, ("{\"behaviours\": [\n"
                 + "{\"method\":\"GET\",\"address\":\"/owners\",\"values\":{\"lastName\":\"O'Hara\"},\"given\":[],"
@@ -23,7 +22,13 @@ class PlaywrightTestsTest {
                 + "{\"method\":\"POST\",\"address\":\"/login\",\"values\":{\"visitDate\":\"{today+1}\"},"
                 + "\"given\":[\"password\"],\"status\":200,\"ended_at\":\"/\",\"statements\":[]}\n]}")
                 .getBytes(StandardCharsets.UTF_8));
-        final File written = PlaywrightTests.write(behaviours.toFile(), "http://localhost:8080",
+        return behaviours;
+    }
+
+    @Test
+    void writesATestForEachBehaviourInOrderWithItsValuesItsStatusAndWhereItEnded(@TempDir final Path folder)
+            throws IOException {
+        final File written = PlaywrightTests.write(writeBehaviours(folder).toFile(), "http://localhost:8080",
                 folder.resolve("playwright").toFile());
         final String source = new String(Files.readAllBytes(written.toPath()), StandardCharsets.UTF_8);
         assertAll(

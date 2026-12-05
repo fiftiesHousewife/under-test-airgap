@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 
 class StepsTest {
 
-    @Test
-    void printsEachStartWithWhatHappenedIndentedThenHowTheLoopEnded() {
+    // Two launches, the explorer's progress and the ending, as the loop prints them
+    private static List<String> printed() {
         final List<String> lines = new ArrayList<>();
         final Steps steps = new Steps(lines::add);
         steps.began(1);
@@ -21,7 +21,12 @@ class StepsTest {
         steps.bar("explore", 1.5, "200 requests");
         steps.ended("finished", Arrays.asList("finished: ready, and stayed so, with no call refused\n  Kept refused:"
                 + "\n  tcp www.example.invalid:80", "[+] accepted an inferred schema for orders-db"));
-        assertThat(lines).containsExactly(
+        return lines;
+    }
+
+    @Test
+    void printsEachStartWithWhatHappenedIndentedThenHowTheLoopEnded() {
+        assertThat(printed()).containsExactly(
                 "launch 1",
                 "  [x] db.example.invalid:1521 -> stood in: spring.datasource.url",
                 "launch 2",

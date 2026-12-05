@@ -29,12 +29,19 @@ final class Afterwards {
         if ("apply".equals(settings.getAutomatic())) {
             rows.addAll(Acceptance.builder().root(root).folder(folder).relaunch(relaunch).build().accept());
         }
-        final File tests = settings.getExplore() == null || settings.getExplore().getBase() == null ? null
-                : PlaywrightTests.write(new File(folder, Explorer.BEHAVIOURS), settings.getExplore().getBase()
-                        .toString(), new File(folder, "playwright"));
+        final File tests = playwrightTests();
         if (tests != null) {
             rows.add("[+] wrote the explorer's behaviours as Playwright tests, in " + tests);
         }
         return rows;
+    }
+
+    // The explorer's behaviours as Playwright tests, or null if the settings name no address to explore
+    private File playwrightTests() throws IOException {
+        if (settings.getExplore() == null || settings.getExplore().getBase() == null) {
+            return null;
+        }
+        return PlaywrightTests.write(new File(folder, Explorer.BEHAVIOURS), settings.getExplore().getBase().toString(),
+                new File(folder, "playwright"));
     }
 }

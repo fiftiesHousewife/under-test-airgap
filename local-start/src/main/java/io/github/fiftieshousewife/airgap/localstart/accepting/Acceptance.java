@@ -46,13 +46,18 @@ public final class Acceptance {
             rows.add(row(built.getWhat() + " for " + built.getSystem(), why, built.getKept()));
         }
         if (relaunch != null && new File(folder, Explorer.BEHAVIOURS).length() > 0) {
-            final String why = new BehavioursTrial(root, folder, relaunch).whyNot();
-            final Built behaviours = new Built(BEHAVIOURS, "the application", new File(folder, Explorer.BEHAVIOURS),
-                    Explorer.approvedIn(root));
-            log.add(behaviours, why);
-            rows.add(row(BEHAVIOURS, why, behaviours.getKept()));
+            rows.add(acceptBehaviours(log));
         }
         return rows;
+    }
+
+    // The explorer's behaviours, kept only if a second launch answers them as the first did
+    private String acceptBehaviours(final AcceptedLog log) throws IOException, InterruptedException {
+        final String why = new BehavioursTrial(root, folder, relaunch).whyNot();
+        final Built behaviours = new Built(BEHAVIOURS, "the application", new File(folder, Explorer.BEHAVIOURS),
+                Explorer.approvedIn(root));
+        log.add(behaviours, why);
+        return row(BEHAVIOURS, why, behaviours.getKept());
     }
 
     private static String row(final String what, final String why, final File kept) {

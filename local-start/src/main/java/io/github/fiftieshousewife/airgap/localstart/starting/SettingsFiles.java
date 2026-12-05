@@ -53,11 +53,19 @@ public final class SettingsFiles {
 
     private void putBackOrKeep() throws IOException {
         if (before.isEmpty()) {
-            for (final Path file : settingsFiles()) {
-                before.put(file, Files.readAllBytes(file));
-            }
-            return;
+            keep();
+        } else {
+            putBack();
         }
+    }
+
+    private void keep() throws IOException {
+        for (final Path file : settingsFiles()) {
+            before.put(file, Files.readAllBytes(file));
+        }
+    }
+
+    private void putBack() throws IOException {
         for (final Map.Entry<Path, byte[]> kept : before.entrySet()) {
             if (!Arrays.equals(kept.getValue(), Files.isRegularFile(kept.getKey())
                     ? Files.readAllBytes(kept.getKey()) : null)) {

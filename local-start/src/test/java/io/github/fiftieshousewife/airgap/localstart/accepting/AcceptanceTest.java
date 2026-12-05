@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -24,10 +23,8 @@ class AcceptanceTest {
                 .accept();
     }
 
-    @Test
-    void acceptsWhatIsCleanAndNamesWhyNotForTheRest(@TempDir final Path root) throws IOException,
-            InterruptedException {
-        final Path loop = root.resolve("loop");
+    // Two schemas and two stand-ins, one of each clean
+    private static void writeWhatARunBuilt(final Path loop) throws IOException {
         write(loop.resolve("schemas/orders.sql"), "CREATE TABLE orders (id bigint);\n");
         write(loop.resolve("schemas/orders.changelog.sql"), "-- liquibase formatted sql\n");
         write(loop.resolve("schemas/ledger.sql"), "CREATE TABLE ledger (id bigint);\n");
@@ -37,6 +34,12 @@ class AcceptanceTest {
                 + " \"skipped\": 1}, \"ledger\": {\"judged\": 3, \"compiled\": 2, \"skipped\": 0}}}");
         write(loop.resolve("stand-in-exchanges.jsonl"), "{\"system\": \"quotes\", \"answered_by\": \"default\"}\n"
                 + "{\"system\": \"rates\", \"answered_by\": \"built\"}\n");
+    }
+
+    @Test
+    void acceptsWhatIsCleanAndNamesWhyNotForTheRest(@TempDir final Path root) throws IOException,
+            InterruptedException {
+        writeWhatARunBuilt(root.resolve("loop"));
         final List<String> rows = accepted(root);
         assertAll(
                 () -> assertThat(rows).containsExactly(
@@ -68,20 +71,23 @@ class AcceptanceTest {
                         .isEqualTo("CREATE TABLE orders (id integer);\n"));
     }
 
+    // What a run with one behaviour accepts, when its second launch replays it as the replay line says
+    private static List<String> acceptedAfterReplay(final Path root, final String replay)
+            throws IOException, InterruptedException {
+        write(root.resolve("loop/behaviours.json"), "{\"request\": {\"method\": \"GET\", \"path\": \"/\"}}\n");
+        return Acceptance.builder().root(root.toFile()).folder(root.resolve("loop").toFile()).clock(CLOCK)
+                .relaunch(() -> write(root.resolve("loop/explore.jsonl"), replay)).build().accept();
+    }
+
     @Test
     void keepsTheExplorersBehavioursOnlyIfASecondLaunchReplaysThemAllAsApproved(@TempDir final Path root)
             throws IOException, InterruptedException {
         final Path stable = root.resolve("stable");
-        write(stable.resolve("loop/behaviours.json"), "{\"request\": {\"method\": \"GET\", \"path\": \"/\"}}\n");
-        final List<String> kept = Acceptance.builder().root(stable.toFile()).folder(stable.resolve("loop").toFile())
-                .clock(CLOCK).relaunch(() -> write(stable.resolve("loop/explore.jsonl"),
-                        "{\"replay\": {\"replayed\": 1, \"as_approved\": 1, \"differed\": []}}\n")).build().accept();
+        final List<String> kept = acceptedAfterReplay(stable,
+                "{\"replay\": {\"replayed\": 1, \"as_approved\": 1, \"differed\": []}}\n");
         final Path unstable = root.resolve("unstable");
-        write(unstable.resolve("loop/behaviours.json"), "{\"request\": {\"method\": \"GET\", \"path\": \"/\"}}\n");
-        final List<String> dropped = Acceptance.builder().root(unstable.toFile())
-                .folder(unstable.resolve("loop").toFile()).clock(CLOCK).relaunch(() -> write(unstable.resolve(
-                        "loop/explore.jsonl"), "{\"replay\": {\"replayed\": 1, \"as_approved\": 0}}\n")).build()
-                .accept();
+        final List<String> dropped = acceptedAfterReplay(unstable,
+                "{\"replay\": {\"replayed\": 1, \"as_approved\": 0}}\n");
         assertAll(
                 () -> assertThat(kept).containsExactly("[+] accepted the explorer's behaviours, into "
                         + stable.resolve("testing/airgap-behaviours.json").toFile()),

@@ -7,7 +7,7 @@ import java.io.IOException;
 // their size, a long or a double taking two places.
 final class ConstantPool {
 
-    private static final int TEXT = 1;
+    private static final int UTF8 = 1;
     private static final int INTEGER = 3;
     private static final int LONG = 5;
     private static final int DOUBLE = 6;
@@ -30,16 +30,23 @@ final class ConstantPool {
 
     // How many places past this one the entry also takes
     private int readEntry(final DataInputStream in, final int at, final int tag) throws IOException {
-        if (tag == TEXT) {
-            entries[at] = in.readUTF();
-        } else if (tag == INTEGER) {
-            entries[at] = in.readInt();
-        } else if (tag == CLASS) {
-            entries[at] = new int[] {in.readUnsignedShort()};
-        } else {
-            in.readFully(new byte[SIZES[tag]]);
-        }
+        entries[at] = entry(in, tag);
         return tag == LONG || tag == DOUBLE ? 1 : 0;
+    }
+
+    // The entry's value if the pool keeps it, or else null, once its bytes are skipped
+    private static Object entry(final DataInputStream in, final int tag) throws IOException {
+        if (tag == UTF8) {
+            return in.readUTF();
+        }
+        if (tag == INTEGER) {
+            return in.readInt();
+        }
+        if (tag == CLASS) {
+            return new int[] {in.readUnsignedShort()};
+        }
+        in.readFully(new byte[SIZES[tag]]);
+        return null;
     }
 
     String text(final int at) {

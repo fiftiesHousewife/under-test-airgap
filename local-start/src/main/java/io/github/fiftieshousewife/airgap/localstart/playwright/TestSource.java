@@ -12,25 +12,36 @@ final class TestSource {
 
     private static final Pattern NOT_IN_A_NAME = Pattern.compile("[^A-Za-z0-9]++");
 
+    private static final String IMPORTS = "import com.microsoft.playwright.APIRequest;\n"
+            + "import com.microsoft.playwright.APIRequestContext;\n"
+            + "import com.microsoft.playwright.APIResponse;\n"
+            + "import com.microsoft.playwright.Playwright;\n"
+            + "import com.microsoft.playwright.options.FormData;\n"
+            + "import com.microsoft.playwright.options.RequestOptions;\n"
+            + "import java.net.URI;\n"
+            + "import java.time.LocalDate;\n"
+            + "import org.junit.jupiter.api.AfterAll;\n"
+            + "import org.junit.jupiter.api.BeforeAll;\n"
+            + "import org.junit.jupiter.api.MethodOrderer;\n"
+            + "import org.junit.jupiter.api.Order;\n"
+            + "import org.junit.jupiter.api.Test;\n"
+            + "import org.junit.jupiter.api.TestMethodOrder;\n\n"
+            + "import static org.junit.jupiter.api.Assertions.assertEquals;\n\n";
+    private static final String HELPERS = "    private static String value(final String field) {\n"
+            + "        return System.getProperty(\"airgap.value.\" + field, \"\");\n    }\n\n"
+            + "    private static String date(final int days) {\n"
+            + "        return LocalDate.now().plusDays(days).toString();\n    }\n\n"
+            + "    private static String endedAt(final APIResponse response) {\n"
+            + "        final URI ended = URI.create(response.url());\n"
+            + "        final String query = ended.getRawQuery();\n"
+            + "        return ended.getRawPath() + (query == null ? \"\" : \"?\" + query);\n"
+            + "    }\n";
+
     private TestSource() {
     }
 
     static String head(final String base) {
-        return "import com.microsoft.playwright.APIRequest;\n"
-                + "import com.microsoft.playwright.APIRequestContext;\n"
-                + "import com.microsoft.playwright.APIResponse;\n"
-                + "import com.microsoft.playwright.Playwright;\n"
-                + "import com.microsoft.playwright.options.FormData;\n"
-                + "import com.microsoft.playwright.options.RequestOptions;\n"
-                + "import java.net.URI;\n"
-                + "import java.time.LocalDate;\n"
-                + "import org.junit.jupiter.api.AfterAll;\n"
-                + "import org.junit.jupiter.api.BeforeAll;\n"
-                + "import org.junit.jupiter.api.MethodOrderer;\n"
-                + "import org.junit.jupiter.api.Order;\n"
-                + "import org.junit.jupiter.api.Test;\n"
-                + "import org.junit.jupiter.api.TestMethodOrder;\n\n"
-                + "import static org.junit.jupiter.api.Assertions.assertEquals;\n\n"
+        return IMPORTS
                 + "// Written by airgap's local start from the explorer's behaviours: each request in the order sent.\n"
                 + "@TestMethodOrder(MethodOrderer.OrderAnnotation.class)\n"
                 + "class " + PlaywrightTests.CLASS + " {\n\n"
@@ -43,15 +54,7 @@ final class TestSource {
                 + ".setBaseURL(BASE));\n    }\n\n"
                 + "    @AfterAll\n    static void close() {\n        request.dispose();\n        playwright.close();\n"
                 + "    }\n\n"
-                + "    private static String value(final String field) {\n"
-                + "        return System.getProperty(\"airgap.value.\" + field, \"\");\n    }\n\n"
-                + "    private static String date(final int days) {\n"
-                + "        return LocalDate.now().plusDays(days).toString();\n    }\n\n"
-                + "    private static String endedAt(final APIResponse response) {\n"
-                + "        final URI ended = URI.create(response.url());\n"
-                + "        final String query = ended.getRawQuery();\n"
-                + "        return ended.getRawPath() + (query == null ? \"\" : \"?\" + query);\n"
-                + "    }\n";
+                + HELPERS;
     }
 
     static String test(final int order, final Map<?, ?> behaviour) {

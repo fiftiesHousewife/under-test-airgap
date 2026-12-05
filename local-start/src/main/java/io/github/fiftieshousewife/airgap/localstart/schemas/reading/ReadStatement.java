@@ -23,7 +23,7 @@ public final class ReadStatement {
     private final Map<String, String> aliases = new HashMap<>();
     private final Map<Integer, Reference> references = new LinkedHashMap<>();
     private final List<Comparison> comparisons = new ArrayList<>();
-    private final List<Reference[]> joins = new ArrayList<>();
+    private final List<Join> joins = new ArrayList<>();
     private final Map<String, Reference> resultNames = new HashMap<>();
     private final Set<String> made = new HashSet<>();
     private final Set<Integer> taken = new HashSet<>();
@@ -68,7 +68,7 @@ public final class ReadStatement {
     }
 
     /** @return each pair of columns it compares with each other ({@code o.customer_id = c.id}) */
-    public List<Reference[]> getJoins() {
+    public List<Join> getJoins() {
         return Collections.unmodifiableList(joins);
     }
 
@@ -128,7 +128,7 @@ public final class ReadStatement {
     }
 
     void addJoin(final Reference left, final Reference right) {
-        joins.add(new Reference[] {left, right});
+        joins.add(new Join(left, right));
     }
 
     void addResultName(final String name, final Reference column) {

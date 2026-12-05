@@ -27,6 +27,15 @@ final class FailedStatements {
         if (!record.isFile()) {
             return "";
         }
+        final Map<String, StringBuilder> said = lastLaunch(record);
+        return heading("\n  These statements the stand-in refused when they were sent, with H2's error; the"
+                + " application may have carried on without them:", said.get("rejected"))
+                + heading("\n  These statements failed when run on the stand-in, with H2's error; the application"
+                + " may have carried on without them:", said.get("failed"));
+    }
+
+    // The last launch's refusals and failures in the record, each said under its kind
+    private static Map<String, StringBuilder> lastLaunch(final File record) throws IOException {
         final Map<String, Map<?, ?>> statements = new LinkedHashMap<>();
         final Map<String, StringBuilder> said = new LinkedHashMap<>();
         said.put("rejected", new StringBuilder());
@@ -38,10 +47,7 @@ final class FailedStatements {
                 read((Map<?, ?>) JsonText.parse(line), statements, said);
             }
         }
-        return heading("\n  These statements the stand-in refused when they were sent, with H2's error; the"
-                + " application may have carried on without them:", said.get("rejected"))
-                + heading("\n  These statements failed when run on the stand-in, with H2's error; the application"
-                + " may have carried on without them:", said.get("failed"));
+        return said;
     }
 
     private static String heading(final String heading, final StringBuilder lines) {
