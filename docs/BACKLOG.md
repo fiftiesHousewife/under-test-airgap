@@ -8,7 +8,6 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 
 | | Item | Type | Owner | Done by | Waiting on |
 |---|---|---|---|---|---|
-| #87 | [A file: entry with a relative path matches it under the build's root, as file:config/application-local.properties](https://github.com/fiftiesHousewife/under-test-airgap/issues/87) | deliverable | Technical Architect | ai | – |
 | #152 | [Files an application writes in its project during one local start don't stop the next](https://github.com/fiftiesHousewife/under-test-airgap/issues/152) | task | Technical Architect | ai | – |
 | #171 | [A real Postgres the loop or the tests start says why it failed to start, and is stopped however the run ends, so none is left holding shared memory](https://github.com/fiftiesHousewife/under-test-airgap/issues/171) | deliverable | Technical Architect | ai | – |
 | #186 | [Local start adds ForTesting's test dependencies to build.gradle, build.gradle.kts or pom.xml as new lines marked as airgap's, never changing a line](https://github.com/fiftiesHousewife/under-test-airgap/issues/186) | deliverable | Technical Architect | ai | – |
@@ -89,7 +88,6 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 
 | | Item | Type | Owner | Done by | Waiting on |
 |---|---|---|---|---|---|
-| #105 | [A path or list with ; in it can't add settings to the agent's command line](https://github.com/fiftiesHousewife/under-test-airgap/issues/105) | deliverable | Technical Architect | ai | – |
 | #137 | [The airgap agent has a security plan: what two security reviews found, what was fixed, and what is still to do before version 1.0](https://github.com/fiftiesHousewife/under-test-airgap/issues/137) | deliverable | Security and Platform Owner | ai | – |
 | #73 | [Decide whether a project's settings file may loosen the mode (report, log, off) on every engineer's machine](https://github.com/fiftiesHousewife/under-test-airgap/issues/73) | decision | Technical Architect | person | – |
 | #102 | [Decide whether each round's new baseline entries wait for a person's approval before the next run lets them through](https://github.com/fiftiesHousewife/under-test-airgap/issues/102) | decision | Technical Architect | person | – |
