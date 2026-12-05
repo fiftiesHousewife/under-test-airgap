@@ -30,6 +30,9 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 - [ ] Lists of three are there because there are three things.
 - [ ] The last sentence adds something. Cut it if it restates the paragraph.
 - [ ] Words from the list below are gone.
+- [ ] It says what is true now. No history: not what something used to be, what was tried, which test run or trial
+  found it, what is on the backlog, or what is left to do. That goes in commit messages, the backlog's `notes:`
+  and decision records. Link to a decision record for why, by its name.
 - [ ] Read it aloud. Anything you wouldn't say to a colleague, rewrite.
 
 ## Patterns
