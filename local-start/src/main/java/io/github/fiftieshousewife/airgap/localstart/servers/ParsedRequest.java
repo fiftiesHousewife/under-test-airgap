@@ -25,11 +25,11 @@ public final class ParsedRequest {
     private final String type;
     private final String parser;
 
-    private ParsedRequest(final String[] methodUrlType, final String parser) {
-        this.method = methodUrlType[0];
-        this.url = methodUrlType[1];
-        this.type = methodUrlType[2];
-        this.parser = parser;
+    private ParsedRequest(final Map<?, ?> line) {
+        this.method = Values.text(line, "method", "GET");
+        this.url = Values.text(line, "url", "");
+        this.type = Values.text(line, "type", "");
+        this.parser = Values.text(line, "parser", "");
     }
 
     /**
@@ -53,12 +53,9 @@ public final class ParsedRequest {
         final List<ParsedRequest> requests = new ArrayList<>();
         for (final String line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
             try {
-                final Map<?, ?> read = Values.object(JsonText.parse(line), "a parsed request");
-                requests.add(new ParsedRequest(new String[] {Values.text(read, "method", "GET"),
-                    Values.text(read, "url", ""), Values.text(read, "type", "")}, Values.text(read, "parser", "")));
+                requests.add(new ParsedRequest(Values.object(JsonText.parse(line), "a parsed request")));
             } catch (IllegalArgumentException cutOff) {
                 // A line cut off as the start was stopped: the request is noted again next start.
-                cutOff.getClass();
             }
         }
         return requests;

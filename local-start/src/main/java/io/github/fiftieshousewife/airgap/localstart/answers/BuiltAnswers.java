@@ -65,7 +65,6 @@ public final class BuiltAnswers {
                         .newInstance());
             } catch (ReflectiveOperationException | LinkageError absent) {
                 // The application doesn't use this library.
-                absent.getClass();
             }
         }
         return builders;

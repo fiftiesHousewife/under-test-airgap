@@ -63,7 +63,7 @@ public final class Exchanges {
                 Files.write(file.toPath(), Collections.singletonList(JsonWriting.of(line)), StandardCharsets.UTF_8,
                         StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             } catch (IOException unwritable) {
-                unwritable.getClass();
+                // An exchange the log can't take is left out of it; the stand-in server still answers
             }
         }
     }

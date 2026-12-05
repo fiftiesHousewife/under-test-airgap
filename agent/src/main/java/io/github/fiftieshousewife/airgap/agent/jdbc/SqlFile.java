@@ -65,11 +65,11 @@ public final class SqlFile {
         }
         final Shape shape = Literals.shape(sql, rulesOf(dialect));
         final StackTraceElement[] frames = new Throwable().getStackTrace();
-        final String[] origin = {SqlFrames.via(frames), SqlFrames.caller(project, frames)};
+        final SqlLines lines = new SqlLines(dialect, SqlFrames.via(frames), SqlFrames.caller(project, frames));
         if (shape.getDropped() == null) {
-            write(shape.getId(), SqlLines.statement(shape, new String[] {dialect, how, run}, origin), true);
+            write(shape.getId(), lines.statement(shape, how, run), true);
         } else {
-            write(null, SqlLines.dropped(shape.getDropped(), dialect, origin), false);
+            write(null, lines.dropped(shape.getDropped()), false);
         }
         remember(text, shape.getId());
         return shape.getId();
@@ -144,7 +144,6 @@ public final class SqlFile {
             out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException unwritable) {
             // A line the agent can't write is left out; the record says only what it could write.
-            unwritable.getClass();
         }
     }
 }

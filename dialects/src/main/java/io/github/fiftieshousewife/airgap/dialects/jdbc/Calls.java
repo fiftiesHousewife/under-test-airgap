@@ -71,7 +71,7 @@ public final class Calls {
             try {
                 return each.getMethod(name, types);
             } catch (NoSuchMethodException notHere) {
-                notHere.getClass();
+                // Not on this interface: the next one is tried
             }
         }
         return type.getSuperclass() == null ? type.getMethod(name, types)

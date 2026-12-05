@@ -129,7 +129,6 @@ public final class ParsedAnswers {
             write(into, text);
         } catch (IOException | RuntimeException unwritable) {
             // A request the agent can't note is left out: its answer stays the stand-in server's default.
-            unwritable.getClass();
         }
     }
 

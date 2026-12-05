@@ -65,7 +65,7 @@ public final class SqlStatements {
                 throw new IllegalStateException("H2 has no invoices table, so this query is rejected");
             }
         } catch (SQLException expected) {
-            expected.getClass();
+            // H2 rejects the query, as this program means it to
         }
     }
 }

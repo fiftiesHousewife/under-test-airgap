@@ -22,14 +22,15 @@ final class RowsSql {
     private static String select(final List<String[]> columns, final List<String> row) {
         final StringBuilder sql = new StringBuilder("SELECT ");
         for (int at = 0; at < columns.size(); at++) {
-            sql.append(at == 0 ? "" : ", ").append(column(columns.get(at), row == null ? null : row.get(at)));
+            final String[] nameAndType = columns.get(at);
+            final String value = row == null ? null : row.get(at);
+            sql.append(at == 0 ? "" : ", ").append(column(nameAndType[0], nameAndType[1], value));
         }
         return sql.toString();
     }
 
-    private static String column(final String[] nameAndType, final String value) {
-        return "CAST(" + (value == null ? "NULL" : quoted(value)) + " AS " + nameAndType[1] + ") AS \""
-                + nameAndType[0] + '"';
+    private static String column(final String name, final String type, final String value) {
+        return "CAST(" + (value == null ? "NULL" : quoted(value)) + " AS " + type + ") AS \"" + name + '"';
     }
 
     private static String quoted(final String value) {

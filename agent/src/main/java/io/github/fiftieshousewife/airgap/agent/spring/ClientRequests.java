@@ -18,7 +18,7 @@ final class ClientRequests {
     static String[] restClient(final Object spec, final Object type) {
         final Object client = Reflected.field(spec, "this$0");
         final Object converters = Reflected.field(client, "messageConverters");
-        return of(requestOf(spec), Reflected.typeName(type),
+        return requestOf(spec).with(Reflected.typeName(type),
                 converters instanceof Iterable ? Reflected.parser((Iterable<?>) converters) : "");
     }
 
@@ -26,44 +26,56 @@ final class ClientRequests {
     static String[] webClient(final Object spec, final Object type, final String method) {
         final String name = Reflected.typeName(type);
         final boolean list = TAKEN_AS_LISTS.contains(method) && name != null;
-        return of(requestOf(spec), list ? "java.util.List<" + name + ">" : name, "");
+        return requestOf(spec).with(list ? "java.util.List<" + name + ">" : name, "");
     }
 
     // A Feign decoder, given the response, which holds its request
     static String[] feign(final Object decoder, final Object response, final Object type) {
         final Object request = Reflected.call(response, "request");
-        return of(new Object[] {Reflected.call(request, "httpMethod"), Reflected.call(request, "url")},
-                Reflected.typeName(type), Reflected.parser(Collections.singletonList(decoder)));
+        return new MethodAndUrl(Reflected.call(request, "httpMethod"), Reflected.call(request, "url"))
+                .with(Reflected.typeName(type), Reflected.parser(Collections.singletonList(decoder)));
     }
 
-    // {method, URL}: the spec's own fields, else those of the request or spec it holds, else its request supplier's
-    static Object[] requestOf(final Object spec) {
+    // The spec's own fields, else those of the request or spec it holds, else its request supplier's
+    static MethodAndUrl requestOf(final Object spec) {
         final Object method = Reflected.field(spec, "httpMethod");
         final Object url = Reflected.field(spec, "uri");
         if (method != null && url != null) {
-            return new Object[] {method, url};
+            return new MethodAndUrl(method, url);
         }
-        final Object[] held = heldRequest(spec);
-        if (held.length > 0) {
+        final MethodAndUrl held = heldRequest(spec);
+        if (held != null) {
             return held;
         }
         final Object from = Reflected.field(spec, "requestHeadersSpec");
-        return from == null ? new Object[2] : requestOf(from);
+        return from == null ? new MethodAndUrl(null, null) : requestOf(from);
     }
 
-    // {method, URL} of the request the spec holds, or its supplier gives; nothing if neither
-    private static Object[] heldRequest(final Object spec) {
+    // The request the spec holds, or its supplier gives; null if neither
+    private static MethodAndUrl heldRequest(final Object spec) {
         final Object request = Reflected.field(spec, "clientRequest");
         final Object held = request != null ? request : Reflected.call(Reflected.field(spec, "requestSupplier"),
                 "get");
-        return held == null ? new Object[0]
-                : new Object[] {Reflected.call(held, "getMethod"), Reflected.call(held, "getURI")};
+        return held == null ? null
+                : new MethodAndUrl(Reflected.call(held, "getMethod"), Reflected.call(held, "getURI"));
     }
 
-    private static String[] of(final Object[] methodAndUrl, final String type, final String parser) {
-        if (methodAndUrl[0] == null || methodAndUrl[1] == null || type == null) {
-            return new String[0];
+    // A request's method and URL, as the client's own objects hold them; either may be null
+    static final class MethodAndUrl {
+        private final Object method;
+        private final Object url;
+
+        MethodAndUrl(final Object method, final Object url) {
+            this.method = method;
+            this.url = url;
         }
-        return new String[] {String.valueOf(methodAndUrl[0]), String.valueOf(methodAndUrl[1]), type, parser};
+
+        // {method, URL, type, parser}, or nothing if the method, URL or type is missing
+        String[] with(final String type, final String parser) {
+            if (method == null || url == null || type == null) {
+                return new String[0];
+            }
+            return new String[] {String.valueOf(method), String.valueOf(url), type, parser};
+        }
     }
 }

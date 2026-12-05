@@ -118,7 +118,6 @@ public final class ProcessStarter implements Starter {
             }
         } catch (IOException closed) {
             // The program was stopped: its output ends here.
-            ready.getCount();
         }
     }
 

@@ -7,7 +7,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
@@ -40,9 +39,7 @@ class ExchangesTest {
         try (OutputStream out = connection.getOutputStream()) {
             out.write(json.getBytes(StandardCharsets.UTF_8));
         }
-        try (InputStream answer = connection.getInputStream()) {
-            answer.getClass();
-        }
+        connection.getInputStream().close();
     }
 
     private static List<Map<String, Object>> logged(final Path file) throws IOException {
