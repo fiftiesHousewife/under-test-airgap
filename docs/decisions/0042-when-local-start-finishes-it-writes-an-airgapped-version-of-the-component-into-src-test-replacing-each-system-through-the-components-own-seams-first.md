@@ -66,5 +66,6 @@ component's own seams first.
 ## More Information
 
 * Builds on: [Local start chooses a stand-in for a system the settings don't list only when asked, by rules kept as data](0041-local-start-chooses-a-stand-in-for-a-system-the-settings-dont-list-only-when-asked-by-rules-kept-as-data.md)
-* Later decisions that build on this: none yet.
+* Later decisions that build on this: [Local start accepts what it built only when the run finished clean, never over a project's file, and behaviours only once one more launch replays them all as approved](0044-local-start-accepts-what-it-built-only-when-the-run-finished-clean-never-over-a-projects-file-and-behaviours-only-once-one-more-launch-replays-them-all-as-approved.md);
+  [The explorer's behaviours become Playwright tests in Java, sent with Playwright's request API and run by JUnit, one test per behaviour in replay order](0048-the-explorers-behaviours-become-playwright-tests-in-java-sent-with-playwrights-request-api-and-run-by-junit-one-test-per-behaviour-in-replay-order.md)
 * Background: [the end-to-end automation plan](../end-to-end-automation-plan.md).

@@ -56,5 +56,8 @@ data.
 ## More Information
 
 * Builds on: [The Gradle plugin makes an application start on its own, by a loop that stands in for each system a start reaches](0031-the-gradle-plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md)
-* Later decisions that build on this: none yet.
+* Later decisions that build on this: [When local start finishes, it writes an airgapped version of the component into src/test, replacing each system through the component's own seams first](0042-when-local-start-finishes-it-writes-an-airgapped-version-of-the-component-into-src-test-replacing-each-system-through-the-components-own-seams-first.md);
+  [A call the launch was ready without is kept refused, judged by what the launch showed, with no list of hosts](0043-a-call-the-launch-was-ready-without-is-kept-refused-judged-by-what-the-launch-showed-with-no-list-of-hosts.md);
+  [Local start accepts what it built only when the run finished clean, never over a project's file, and behaviours only once one more launch replays them all as approved](0044-local-start-accepts-what-it-built-only-when-the-run-finished-clean-never-over-a-projects-file-and-behaviours-only-once-one-more-launch-replays-them-all-as-approved.md);
+  [An inferred schema takes its tables and types from the SQL sent and the JPA entities, and local start infers one only where the application makes no schema](0045-an-inferred-schema-takes-its-tables-and-types-from-the-sql-sent-and-the-jpa-entities-and-local-start-infers-one-only-where-the-application-makes-no-schema.md)
 * Background: [the end-to-end automation plan](../end-to-end-automation-plan.md), step 3.
