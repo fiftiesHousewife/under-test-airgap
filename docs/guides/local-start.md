@@ -98,7 +98,7 @@ airgap: finished: ready, and stayed so, with no call refused
 | `explore` | none | Explore the application's pages once a launch is ready (see [Exploring](#exploring)) |
 | `local_ports` | none | Ports on this machine a launch may also use: `[6379]` |
 | `external_systems_list` | none | Read the systems from a CALM file (FINOS's Common Architecture Language Model) |
-| `approach_values` | built in | The value each approach gives each kind of system |
+| `approach_values` | built in | The value each approach sets for each kind of system |
 | `console` | `steps` | `steps`: printed as it goes; `lines`: printed at the end |
 
 ## Stand-ins
@@ -252,7 +252,7 @@ Record answers in `testing/airgap-stand-ins/<system id>.json`
 - A request you didn't record gets an empty JSON object.
 - A launch that fails names each request the server couldn't answer.
 
-![Start 3: where nothing was recorded, the stand-in server gives an answer built from the class the application reads it into, written for you to review; the start is ready](../diagrams/local-start-with-a-built-answer.svg)
+![Start 3: where nothing was recorded, the stand-in server answers with a value built from the class the application reads it into, written for you to review; the start is ready](../diagrams/local-start-with-a-built-answer.svg)
 
 Often you need to record nothing. After an empty answer makes a launch fail, local start builds one from the class the
 application reads it into:
@@ -378,7 +378,7 @@ What the explorer requests:
 The values it tries, in order:
 
 1. Yours, from `values`, by the field's name.
-2. The page's own, and values the application answered with or gave in links.
+2. The page's own, and values from the application's answers and links.
 3. Edge cases: empty, zero, negative, long.
 
 How it behaves:
@@ -402,7 +402,7 @@ The explorer's own words match whole words in a name: `add` doesn't match `addre
 anywhere in an address.
 
 Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
-it gave, never their values. After each launch, a line names the routes never answered, and those that answered with a
+it sent, never their values. After each launch, a line names the routes never answered, and those that answered with a
 server error (5xx), with why:
 
 | Why a page failed | What to do |
@@ -434,7 +434,7 @@ where it ended.
 
 - Add `com.microsoft.playwright:playwright` and JUnit to your test dependencies, and copy the class into your tests.
 - One request context runs all the tests, so cookies, such as a login's session, carry from one to the next.
-- A value the explore settings give, such as a password, comes from `-Dairgap.value.<field>`. It is never written.
+- A value set in the explore settings, such as a password, comes from `-Dairgap.value.<field>`. It is never written.
 - A date kept relative to today is made on the day the test runs.
 - A token against forged requests is sent as it was recorded, so a test of a form that checks one may fail.
 

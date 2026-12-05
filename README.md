@@ -186,8 +186,8 @@ build's output names each one with calls in it.
 ### With an AI assistant
 
 This repo is also an [APM](https://github.com/microsoft/apm) (Agent Package Manager) package of skills for Claude Code
-and GitHub Copilot. Name it in your project's `apm.yml`, at a release tag, and `apm install` gives your assistant
-three skills: **adopt-airgap** adds the agent to your build; **triage-airgap-refusals** goes through a run's reports
+and GitHub Copilot. Name it in your project's `apm.yml`, at a release tag, and `apm install` installs
+three skills for your assistant: **adopt-airgap** adds the agent to your build; **triage-airgap-refusals** goes through a run's reports
 and says, for each call, whether to stand in for it, allow it, keep it refused or fix the test; and
 **make-the-application-start-locally** sets up and runs local start. None of them allows a production host, a
 file of credentials or the end of the JVM, or runs your tests in a mode that lets calls through.

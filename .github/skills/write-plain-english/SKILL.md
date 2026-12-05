@@ -20,6 +20,8 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
   subject, and use those words elsewhere only where the sentence needs them.
 - [ ] Each comparison is one the reader needs. One "X, not Y" in a paragraph at most.
 - [ ] Each modifier sits next to what it describes, and each sentence ends on a word that carries meaning.
+- [ ] A thing does only what it can: a file holds, a setting names, a test shows. It doesn't give, claim, tell,
+  know or want. The glossary's defined terms, such as refuse, stay.
 - [ ] Each colon or semicolon could be a full stop. If it could, make it one.
 - [ ] Asides use a full stop, a comma or brackets, never an em dash.
 - [ ] Lists of three are there because there are three things.
@@ -49,6 +51,7 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 | **Trailing "-ing" clause** (", ensuring ...", ", highlighting ...") | Bolts on a shallow analysis | Cut it, or make it a sentence with a subject | "It refuses the call, ensuring nothing reaches production" -> "It refuses the call. The call never reaches production." |
 | **Significance and salience** ("This matters.", "crucially", "the key point is", "it's worth noting") | Tells the reader to care instead of showing why | Cut the flag. Say the fact | "It's worth noting that a launch stops at the first refusal" -> "A launch stops at the first refusal." |
 | **Signposts and verdicts** ("Here's the thing", "The honest answer is", "The trap is", "In short", "In summary") | Announces a sentence instead of writing it | Delete the signpost | "The trap is that H2 accepts it" -> "H2 accepts it, and Oracle doesn't." |
+| **Things that act like people** (a setting "gives", rules "claim", a report "tells", a file "knows" or "wants") | Each verb is a small metaphor, and the reader has to translate it back | Use the literal verb: holds, names, sets, lists, shows, needs. Or name the person or program that acts | "the address the setting gives" -> "the address the setting holds"; "the claims of agreement" -> "the tests that show agreement" |
 | **Stock metaphor** ("load-bearing", "earns its keep", "under the hood", "first-class", "heavy lifting") | Model favourites; vague | Say the literal thing | "this check earns its keep" -> "this check found two bugs" |
 | **Hedge stack** ("may potentially", "generally tends to", "in most cases typically") | Sounds unsure and padded | One hedge, only where it's true | "may potentially fail" -> "may fail" |
 | **Restating summary** | Closes on what the reader just read | End at the last new fact | Cut "In short, local start keeps launching until it's ready." after a paragraph that said so |
