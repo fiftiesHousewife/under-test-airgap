@@ -17,7 +17,7 @@ import java.util.Map;
  * in the file the loop names ({@code FILE}, stand-in-exchanges.jsonl, in its folder), started afresh for each run of
  * the loop. Its format is
  * schema/airgap-stand-in-exchanges.schema.json. A body longer than {@code LONGEST} characters is cut there; a request
- * body is kept as text.
+ * body is kept as text. A request's query and body are logged with each credential replaced (see {@code Secrets}).
  */
 public final class Exchanges {
 

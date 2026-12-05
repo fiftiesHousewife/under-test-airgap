@@ -1,7 +1,9 @@
 package io.github.fiftieshousewife.airgap.agent.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.Decider;
 import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.Target;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
 import java.io.File;
@@ -9,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -85,10 +88,25 @@ public final class JdbcRedirects {
         }
         Gate.decidingStarts();
         try {
+            record(JdbcUrls.headedFor(url, hostAndDatabase), dialect.urlFor(hostAndDatabase[1]));
             return new H2StandIns(driver.getClass().getClassLoader(), dialect).listeningTo(SqlRecord.LISTENER)
                     .asDriver(driver).connect(hostAndDatabase[1], info);
         } finally {
             Gate.decidingEnds();
+        }
+    }
+
+    // An unrecorded connection isn't made, as with every call the report couldn't hold.
+    private static void record(final String headedFor, final String standIn) throws SQLException {
+        final Decider decider = Gate.currentDecider();
+        if (decider == null) {
+            return;
+        }
+        try {
+            decider.redirected(Target.ofDatabase(headedFor), standIn);
+        } catch (IOException unreported) {
+            throw new SQLException(headedFor + ": the airgap agent couldn't write this connection to its report",
+                    unreported);
         }
     }
 

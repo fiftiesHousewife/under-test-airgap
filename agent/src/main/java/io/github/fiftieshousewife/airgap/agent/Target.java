@@ -55,11 +55,9 @@ public final class Target {
         if (address instanceof InetSocketAddress) {
             return ofInternet((InetSocketAddress) address);
         }
-        return address == null ? of("(none)", NO_PORT, Reach.LOCAL) : ofUnixSocket(String.valueOf(address));
-    }
-
-    private static Target ofUnixSocket(final String path) {
-        return of(path, NO_PORT, UnixSockets.isContainerEngine(path) ? Reach.REMOTE : Reach.MACHINE);
+        final String path = String.valueOf(address);
+        return address == null ? of("(none)", NO_PORT, Reach.LOCAL)
+                : of(path, NO_PORT, UnixSockets.isContainerEngine(path) ? Reach.REMOTE : Reach.MACHINE);
     }
 
     private static Target ofInternet(final InetSocketAddress internet) {
@@ -116,6 +114,10 @@ public final class Target {
     // The target for a native library being loaded: its name, as given to loadLibrary, or path, to load
     public static Target ofLibrary(final String library) {
         return of(library, NO_PORT, Reach.REMOTE);
+    }
+
+    public static Target ofDatabase(final String url) {
+        return of(url, NO_PORT, Reach.REMOTE);
     }
 
     // The target for the JVM being ended by exit or halt, with a status: shown as exit(1)

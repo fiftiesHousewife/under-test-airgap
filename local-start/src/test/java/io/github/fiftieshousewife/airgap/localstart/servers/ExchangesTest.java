@@ -100,4 +100,15 @@ class ExchangesTest {
                 () -> assertThat(Exchanges.cut(longBody.toString())).hasSize(Exchanges.LONGEST),
                 () -> assertThat(Exchanges.cut("short")).isEqualTo("short"));
     }
+
+    @Test
+    void logsNoCredentialOfARequest(@TempDir final Path root) throws IOException {
+        final Path file = root.resolve(Exchanges.FILE);
+        Exchanges.into(file.toFile(), NOON).note(Exchange.builder().system("rates").method("POST").path("/login")
+                .query("day=today&access_token=abc123").requestBody("{\"user\":\"ann\",\"password\":\"hunter2\"}")
+                .answer(RecordedResponses.DEFAULT).answeredBy("default").build());
+
+        assertThat(logged(file).get(0)).containsEntry("query", "day=today&access_token=***")
+                .containsEntry("request_body", "{\"user\":\"ann\",\"password\":\"***\"}");
+    }
 }

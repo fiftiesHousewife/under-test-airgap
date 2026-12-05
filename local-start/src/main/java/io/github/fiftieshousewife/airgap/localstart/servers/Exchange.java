@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
+import io.github.fiftieshousewife.airgap.shared.text.Secrets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.Builder;
@@ -24,9 +25,9 @@ final class Exchange {
         fields.put("system", system);
         fields.put("method", method);
         fields.put("path", path);
-        putIfAny(fields, "query", query);
+        putIfAny(fields, "query", Secrets.removedFrom(query));
         putIfAny(fields, "request_content_type", requestContentType);
-        putIfAny(fields, "request_body", requestBody == null ? null : Exchanges.cut(requestBody));
+        putIfAny(fields, "request_body", requestBody == null ? null : Exchanges.cut(Secrets.removedFrom(requestBody)));
         fields.put("status", answer.getStatus());
         fields.put("content_type", answer.getContentType());
         fields.put("body", Exchanges.cut(answer.getBody()));

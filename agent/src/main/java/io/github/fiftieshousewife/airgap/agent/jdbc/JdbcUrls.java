@@ -30,6 +30,13 @@ final class JdbcUrls {
             PARAMETERS.split(rest.substring(slash + 1), 2)[0]};
     }
 
+    // The database a URL was headed for, as jdbc:<driver>://host:port/database for every driver: made from the address
+    // and the database's name alone, so it holds no user name, password or other property
+    static String headedFor(final String url, final String... addressAndDatabase) {
+        return "jdbc:" + Ascii.lowerCase(url.split(":", 3)[1]) + "://" + addressAndDatabase[0] + "/"
+                + addressAndDatabase[1];
+    }
+
     // The address, with the driver's default host and port where it leaves them out
     private static String withDefaults(final String url, final String address) {
         final String host = address.isEmpty() || address.startsWith(":") ? "localhost" + address : address;

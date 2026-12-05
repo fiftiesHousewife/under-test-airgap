@@ -44,7 +44,8 @@ public final class JdbcEntryPoints {
     }
 
     private static void oracle(final Map<String, Callable> points) {
-        points.put("driver", () -> driver("oracle.jdbc.OracleDriver", "jdbc:oracle:thin:@//" + HOST + ":1521/orders"));
+        points.put("driver", () -> driver("oracle.jdbc.OracleDriver",
+                "jdbc:oracle:thin:scott/tiger@//" + HOST + ":1521/orders"));
         points.put("dataSource", () -> dataSource("oracle.jdbc.pool.OracleDataSource",
                 "URL", "jdbc:oracle:thin:@//" + HOST + ":1521/orders"));
     }

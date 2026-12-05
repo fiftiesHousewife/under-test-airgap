@@ -38,6 +38,17 @@ class JdbcEntryPointsTest {
     }
 
     @Test
+    void eachRedirectedConnectionIsReportedWithNoPassword(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        run(folder, "oracle");
+
+        assertThat(new String(Files.readAllBytes(folder.resolve("calls.jsonl")), StandardCharsets.UTF_8))
+                .contains("{\"kind\":\"database\",\"target\":\"jdbc:oracle://192.0.2.1:1521/orders\","
+                        + "\"outcome\":\"redirected\",\"redirected_to\":\"jdbc:h2:mem:orders;MODE=PostgreSQL")
+                .doesNotContain("tiger");
+    }
+
+    @Test
     void sqlServersDriverAndDataSourceAreRedirected(@TempDir final Path folder)
             throws IOException, InterruptedException {
         assertThat(run(folder, "sqlserver")).contains("driver\tredirected", "dataSource\tredirected");

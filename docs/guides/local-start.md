@@ -135,6 +135,11 @@ Each system has an `approach`: how local start stands in for it.
 - Dialects: Postgres, MySQL, Oracle, SQL Server, Sybase.
 - The agent sends each JDBC connection to one of the system's addresses to H2, however your code built the URL.
   That includes data sources set up by setters, as an application server or a pool does.
+- The report has a line for each connection sent to H2, with no user name or password:
+
+  ```json
+  {"kind":"database","target":"jdbc:postgresql://db.orders.example.com:5432/orders","outcome":"redirected","redirected_to":"jdbc:h2:mem:orders;MODE=PostgreSQL;…"}
+  ```
 - The connection says it is that database, so Liquibase and the like write that database's SQL.
 - The dialect's rules add the functions and views H2 lacks, and rewrite what H2 writes otherwise.
   [What H2 does in each database's dialect](../database-dialects.md) lists them.

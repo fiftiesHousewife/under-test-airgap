@@ -233,8 +233,8 @@ JDK 22) applies only where that class is. Each is proved by tests on every suppo
 
 | TIBCO Rendezvous | Rendezvous's own classes, if and when the application loads them: `TibrvRvdTransport`'s constructors, decided by service (7500 by default); each `send`, `sendReply` and `sendRequest` on a transport, and each `TibrvListener`, decided by its transport's service and reported with its subject. Rendezvous sends through a daemon, usually on the machine itself, so the network hooks see only loopback (see [TIBCO Rendezvous is decided at its own transports, sends and listeners, since its daemon on the machine itself carries its traffic](decisions/0026-tibco-rendezvous-is-decided-at-its-own-transports-sends-and-listeners-since-its-daemon-on-the-machine-itself-carries-its-traffic.md)). A `tibrv:` entry allows a service | `TibrvException` with the status `DAEMON_NOT_FOUND`, as a machine with no daemon gives |
 
-**Planned:** higher-level calls recognised too, only to describe them better in the report: a JDBC connection saying
-`kind: database` with its URL, an HTTP client call `kind: http` with its address, a mail transport `kind: mail`.
+**Planned:** higher-level calls recognised too, only to describe them better in the report: a refused JDBC connection saying
+`kind: database` with its URL (today only a connection sent to a stand-in does), an HTTP client call `kind: http` with its address, a mail transport `kind: mail`.
 
 Calls inside the JVM are always allowed, and reported only in the `log` mode: connections and packets on loopback or
 the machine's own network addresses (which RMI and JMX hand out for objects in the same JVM) to a port one of the
@@ -343,8 +343,11 @@ JSON object per line, per call, checked against
 [schema/airgap-report.schema.json](../schema/airgap-report.schema.json). Each line says:
 
 - **what:** its kind (`host-lookup`, `tcp`, `udp`, `jndi`, `process`, `native-library`, `file-write`, `file-read`,
-  `unix-socket`, `exit`, `tibco-rv`; `database`, `http` and `mail` are planned) and its target (host and port, URL, command, library or file);
-- **what happened:** `refused`, `allowed` or `reported`;
+  `unix-socket`, `exit`, `tibco-rv`, and `database` for a JDBC connection that local start sent to a stand-in; `http`
+  and `mail` are planned) and its target (host and port, URL, command, library or file);
+- **what happened:** `refused`, `allowed` or `reported`. A `database` line says `redirected`, with the stand-in's URL
+  in `redirected_to`. Its target is the database the connection was headed for, as
+  `jdbc:<driver>://host:port/database`, so it holds no user name or password;
 - **who:** the test that was running, and the first frame of the project's own code that made the call, with a
   trimmed stack;
 - **where the address came from,** for Spring applications: the setting's name and the file and line it
@@ -353,6 +356,18 @@ JSON object per line, per call, checked against
   baseline doesn't count) and its Java version;
 - **in the `log` mode:** the time, the thread, the whole stack, and the target's detail (a program's whole command,
   arguments included, or a Rendezvous transport's network and daemon).
+
+**A report holds no credentials the agent can recognise.** Before a line is written, the agent replaces with `***`:
+
+| What | Example |
+|---|---|
+| A URL's user name and password | `ldap://admin:hunter2@ldap.example.com` becomes `ldap://ldap.example.com` |
+| A value whose name says it is a secret, in a query, a property or an argument | `?access_token=***`, `-Ddb.password=***`, `--password ***` |
+| A value with the shape of a secret | A JSON Web Token, an AWS access key id, a GitHub or Slack token, a private key |
+
+The local-start loop does the same to each request's query and body in `stand-in-exchanges.jsonl`. The agent can't
+recognise every secret, and a report still lists the systems a project reaches. Treat reports as confidential, and
+keep the CI artifacts that hold them only briefly.
 
 No report must mean no risky calls, so the agent won't start if it can't write the report's folder, and a call whose
 line can't be written is refused, whatever the mode or allowlist, with a message saying the report failed. A line is

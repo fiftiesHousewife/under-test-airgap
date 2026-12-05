@@ -101,4 +101,18 @@ class BaselineTest {
                 () -> assertThat(Baseline.fileFor(root.resolve("calls.jsonl")).getFileName().toString())
                         .isEqualTo("calls-baseline.json"));
     }
+
+    // A JDBC connection that local start sent to a stand-in has a line of its own, which is no call to allow.
+    @Test
+    void neverListsAConnectionSentToAStandIn(@TempDir final Path root) throws IOException {
+        final String headedFor = "jdbc:postgresql://db.example.invalid:5432/orders";
+        recorded.decider("root=" + root).redirected(Target.ofDatabase(headedFor), "jdbc:h2:mem:orders");
+        final String line = recorded.calls().get(0).toJson();
+        assertAll(
+                () -> assertThat(line).startsWith("{\"kind\":\"database\",\"target\":\"" + headedFor
+                        + "\",\"outcome\":\"redirected\",\"redirected_to\":\"jdbc:h2:mem:orders\""),
+                () -> assertThat(recorded.schemaProblems()).isEmpty(),
+                () -> assertThat(new Baseline(Collections.<String>emptySet(), root.toString()).of(line + "\n"))
+                        .doesNotContain("database"));
+    }
 }

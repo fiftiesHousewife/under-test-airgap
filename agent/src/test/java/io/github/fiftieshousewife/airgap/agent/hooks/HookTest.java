@@ -51,7 +51,7 @@ class HookTest {
     void namesEachKindAsTheReportDoes() {
         assertThat(Arrays.stream(Kind.values()).map(Kind::getReportName))
                 .containsExactly("host-lookup", "tcp", "udp", "process", "jndi", "native-library", "file-write",
-                        "file-read", "exit", "tibco-rv", "unix-socket");
+                        "file-read", "exit", "tibco-rv", "unix-socket", "database");
     }
 
     @Test

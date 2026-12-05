@@ -121,4 +121,17 @@ class ReportWritingTest {
     void escapesControlCharacters() {
         assertThat(Json.quote("tab\tcarriage\rbell\u0007")).isEqualTo("\"tab\\tcarriage\\rbell\\u0007\"");
     }
+
+    @Test
+    void noKindOfLineHoldsACredential() {
+        final StringBuilder lines = new StringBuilder();
+        for (final Kind kind : Kind.values()) {
+            lines.append(Call.builder().kind(kind)
+                    .target("https://ann:hunter2@api.example.invalid/x?access_token=abc123")
+                    .proxy("http://ann:hunter2@proxy.example.invalid:3128").detail("tool --password hunter2 -Dkey=1")
+                    .outcome("refused").run("test").javaVersion("25").caller("(unknown)").build().toJson());
+        }
+        assertThat(lines).doesNotContain("hunter2", "abc123")
+                .contains("https://api.example.invalid/x?access_token=***");
+    }
 }

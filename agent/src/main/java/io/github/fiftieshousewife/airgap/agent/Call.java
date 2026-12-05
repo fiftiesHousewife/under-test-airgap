@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.settings.Mode;
+import io.github.fiftieshousewife.airgap.shared.text.Secrets;
 import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
@@ -24,6 +25,7 @@ public final class Call {
     private final String outcome;
     private final String allowedBy;
     private final String proxy;
+    private final String redirectedTo;
     private final String settingName;
     private final String settingFrom;
     private final List<String> profiles;
@@ -59,11 +61,12 @@ public final class Call {
     public String toJson() {
         final Json json = new Json()
                 .field("kind", kind.getReportName())
-                .field("target", target)
+                .field("target", Secrets.removedFrom(target))
                 .field("outcome", outcome)
                 .field("allowed_by", allowedBy)
-                .field("proxy", proxy)
-                .field("detail", detail)
+                .field("proxy", Secrets.removedFrom(proxy))
+                .field("redirected_to", redirectedTo)
+                .field("detail", Secrets.removedFrom(detail))
                 .field("time", time)
                 .field("thread", thread)
                 .object("run", new Json().field("kind", run).field("java_version", javaVersion));

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.agent.spring;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.Json;
+import io.github.fiftieshousewife.airgap.shared.text.Secrets;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -123,7 +124,8 @@ public final class ParsedAnswers {
         if (request.length == 0 || into == null) {
             return;
         }
-        final Json line = new Json().field("method", request[0]).field("url", request[1]).field("type", request[2]);
+        final Json line = new Json().field("method", request[0]).field("url", Secrets.removedFrom(request[1]))
+                .field("type", request[2]);
         final String text = (request[3].isEmpty() ? line : line.field("parser", request[3])).toString();
         try {
             write(into, text);

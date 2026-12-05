@@ -28,4 +28,19 @@ class JdbcUrlsTest {
                 () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:postgresql://db.example.invalid:5432")).isEmpty(),
                 () -> assertThat(JdbcUrls.addressAndDatabase("postgresql://db.example.invalid:5432/x")).isEmpty());
     }
+
+    @Test
+    void showsWhereAUrlWasHeadedWithNoUserPasswordOrProperty() {
+        assertAll(
+                () -> assertThat(headedFor("jdbc:oracle:thin:scott/tiger@//DB.example.invalid:1521/orders"))
+                        .isEqualTo("jdbc:oracle://db.example.invalid:1521/orders"),
+                () -> assertThat(headedFor("jdbc:postgresql://db.example.invalid/orders?user=a&password=tiger"))
+                        .isEqualTo("jdbc:postgresql://db.example.invalid:5432/orders"),
+                () -> assertThat(headedFor("jdbc:sqlserver://db.example.invalid;databaseName=orders;password=tiger"))
+                        .isEqualTo("jdbc:sqlserver://db.example.invalid:1433/orders"));
+    }
+
+    private static String headedFor(final String url) {
+        return JdbcUrls.headedFor(url, JdbcUrls.addressAndDatabase(url));
+    }
 }

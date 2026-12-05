@@ -26,7 +26,7 @@ final class Baseline {
 
     static final Path FILE = Paths.get("testing", "airgap-baseline.json");
     private static final Set<String> NEVER_LISTED = new HashSet<>(Arrays.asList(Kind.EXIT.getReportName(),
-            Kind.FILE_WRITE.getReportName()));
+            Kind.FILE_WRITE.getReportName(), Kind.DATABASE.getReportName()));
     private static final String ROOT = "$ROOT";
     private static final String HOME = "~";
 

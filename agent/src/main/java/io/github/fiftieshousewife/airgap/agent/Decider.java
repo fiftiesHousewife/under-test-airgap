@@ -109,6 +109,18 @@ public final class Decider {
         return folders.contains(path);
     }
 
+    /**
+     * Records a JDBC connection sent to a database's stand-in under local start.
+     *
+     * @param target the database it was headed for (see {@link Target#ofDatabase})
+     * @param standIn the stand-in's URL
+     * @throws IOException if it couldn't be recorded, so the connection must not be made
+     */
+    public void redirected(final Target target, final String standIn) throws IOException {
+        report.record(lines.line(Kind.DATABASE, target, RunningTests.context()).outcome("redirected")
+                .redirectedTo(standIn).build());
+    }
+
     private static String outcome(final boolean refused, final String allowedBy) {
         return refused ? "refused" : allowedBy == null ? "reported" : "allowed";
     }

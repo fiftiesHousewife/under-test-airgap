@@ -11,7 +11,8 @@ import java.net.SocketAddress;
  * renaming or moving a file, or making a folder, outside the project; and ending the
  * JVM with {@code System.exit} or {@code Runtime.halt} while a test is running; and TIBCO Rendezvous transports, sends
  * and listeners, whose traffic goes through a daemon on the machine itself, so the network hooks see only loopback; and
- * connections to Unix domain sockets, such as a container engine's.
+ * connections to Unix domain sockets, such as a container engine's. A database is the kind of a JDBC connection that
+ * local start sent to a stand-in: it is recorded, never decided.
  */
 public enum Kind {
 
@@ -25,7 +26,8 @@ public enum Kind {
     FILE_READ("file-read"),
     EXIT("exit"),
     TIBCO_RV("tibco-rv"),
-    UNIX_SOCKET("unix-socket");
+    UNIX_SOCKET("unix-socket"),
+    DATABASE("database");
 
     private final String reportName;
 

@@ -41,7 +41,8 @@
             "properties": {
               "refused": {"type": "integer", "minimum": 1},
               "allowed": {"type": "integer", "minimum": 1},
-              "reported": {"type": "integer", "minimum": 1}
+              "reported": {"type": "integer", "minimum": 1},
+              "redirected": {"type": "integer", "minimum": 1}
             },
             "description": "How many of the calls ended each way; an outcome with no calls is left out."
           },
