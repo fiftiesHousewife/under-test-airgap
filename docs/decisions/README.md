@@ -50,6 +50,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [The explorer's requests are kept as behaviours a person approves, and each start replays them in order](0039-the-explorers-requests-are-kept-as-behaviours-a-person-approves-and-each-start-replays-them-in-order.md) | proposed | Airgap maintainers |
 | [An inferred schema is also written as a Liquibase changelog in formatted SQL, its made-up rows in a changeset of their own](0040-an-inferred-schema-is-also-written-as-a-liquibase-changelog-in-formatted-sql-its-made-up-rows-in-a-changeset-of-their-own.md) | proposed | Airgap maintainers |
 | [Local start chooses a stand-in for a system the settings don't list only when asked, by rules kept as data](0041-local-start-chooses-a-stand-in-for-a-system-the-settings-dont-list-only-when-asked-by-rules-kept-as-data.md) | accepted | Airgap maintainers |
+| [When local start finishes, it writes an airgapped version of the component into src/test, replacing each system through the component's own seams first](0042-when-local-start-finishes-it-writes-an-airgapped-version-of-the-component-into-src-test-replacing-each-system-through-the-components-own-seams-first.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 
