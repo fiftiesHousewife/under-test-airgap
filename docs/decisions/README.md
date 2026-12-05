@@ -69,6 +69,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [A component for testing reaches H2 in a database's dialect through airgap's own JDBC driver, published in airgap-stand-ins, not the agent](0063-a-component-for-testing-reaches-h2-in-a-databases-dialect-through-airgaps-own-jdbc-driver-published-in-airgap-stand-ins-not-the-agent.md) | accepted | Airgap maintainers |
 | [A component for testing needs the agent only as a guard, and warns when it runs without one](0064-a-component-for-testing-needs-the-agent-only-as-a-guard-and-warns-when-it-runs-without-one.md) | accepted | Airgap maintainers |
 | [A project's own PL/SQL runs locally on an interpreter of our own over H2, proved against Oracle Free in CI](0066-a-projects-own-plsql-runs-locally-on-an-interpreter-of-our-own-over-h2-proved-against-oracle-free-in-ci.md) | accepted | Airgap maintainers |
+| [The agent reads an application's routes from each framework's registry at run time, once it is complete, not from source or configuration files](0067-the-agent-reads-an-applications-routes-from-each-frameworks-registry-at-run-time-once-it-is-complete-not-from-source-or-configuration-files.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

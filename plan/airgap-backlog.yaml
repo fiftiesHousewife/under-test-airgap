@@ -2031,6 +2031,7 @@ items:
     notes: "From the BOS trial: the one statement no page reaches is its Quartz mail job's. Research in docs/exploring-an-application-research.md (Finding every entry point from inside the JVM): Scheduler.getJobKeys then triggerJob; a JDBC job store sends SQL to the QRTZ_ tables, which the schema then needs. Quartz 1.x's signatures are unconfirmed."
   - key: "the-agent-records-the-routes-an-application-registers"
     type: "deliverable"
+    decision_record: "docs/decisions/0067-the-agent-reads-an-applications-routes-from-each-frameworks-registry-at-run-time-once-it-is-complete-not-from-source-or-configuration-files.md"
     title: "The agent records each route an application registers, as it registers it, and the explorer tries each"
     parent: "the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in"
     phase: "set-up"
