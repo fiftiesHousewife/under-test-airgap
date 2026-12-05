@@ -5,7 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.agent.settings.SettingsFile;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class SettingsFileTest {
 
@@ -66,5 +71,21 @@ class SettingsFileTest {
                 () -> assertThat(SettingsFile.read("sql: record\n").isOn("sql")).isTrue(),
                 () -> assertThat(SettingsFile.read("sql: off\n").isOn("sql")).isFalse(),
                 () -> assertThat(SettingsFile.read("").isOn("sql")).as("off by default").isFalse());
+    }
+
+    @Test
+    void aRunsFileHoldsTheModeTheSettingsFileReadAndWhatIsAllowed(@TempDir final Path folder) throws IOException {
+        final Path file = Files.write(folder.resolve("airgap.yaml"), EXAMPLE.getBytes(StandardCharsets.UTF_8));
+        final Path report = folder.resolve("out/calls.jsonl");
+
+        RunFile.write(Settings.parse("settings=" + file + ";report=" + report + ";allow=db.example.com:5432"));
+
+        assertAll(
+                () -> assertThat(new String(Files.readAllBytes(folder.resolve("out/calls-run.json")),
+                        StandardCharsets.UTF_8)).isEqualTo("{\"mode\":\"report\",\"kind\":\"test\",\"settings_file\":"
+                        + Json.quote(file.toAbsolutePath().toString()) + ",\"allow\":[\"localhost:8089\","
+                        + "\"process:git\",\"db.example.com:5432\"]}\n"),
+                () -> assertThat(RunFile.text(Settings.parse("mode=off;settings=" + file)))
+                        .startsWith("{\"mode\":\"off\","));
     }
 }

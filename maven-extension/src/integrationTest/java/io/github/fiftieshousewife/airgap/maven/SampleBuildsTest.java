@@ -27,7 +27,8 @@ class SampleBuildsTest {
                 () -> assertThat(build.report("", "surefire-default-test")).contains("\"kind\":\"tcp\"",
                         "\"target\":\"192.0.2.1:80\"", "\"outcome\":\"refused\"",
                         named("PlainTest")),
-                () -> assertThat(build.output).contains("airgap: plain made risky calls"));
+                () -> assertThat(build.output).contains("airgap: plain made risky calls",
+                        "airgap: surefire-default-test ran in mode refuse; settings file: none; allowed: nothing"));
     }
 
     // Maven 3.6 runs Surefire 2.12.4 when the pom names none, which can't replace {@code @{argLine}}.

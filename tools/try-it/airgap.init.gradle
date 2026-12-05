@@ -118,6 +118,12 @@ gradle.allprojects { project ->
         }
         test.outputs.upToDateWhen { false }
         test.doLast {
+            def ranWith = new File(report.parentFile, "calls-run.json")
+            if (ranWith.isFile()) {
+                def run = new groovy.json.JsonSlurper().parse(ranWith)
+                logger.lifecycle("airgap: ${test.path} ran in mode ${run.mode}; settings file: "
+                        + "${run.settings_file ?: 'none'}; allowed: ${run.allow ? run.allow.join(', ') : 'nothing'}")
+            }
             if (report.isFile()) {
                 logger.lifecycle("airgap: ${test.path} made risky calls; see ${report}")
             }

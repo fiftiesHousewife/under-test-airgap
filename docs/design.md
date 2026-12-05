@@ -390,6 +390,15 @@ calls there were, how many ended each way, and the tests and lines of the projec
 everything the project depends on, for a person to confirm and give stand-ins. See
 [The report is one line of JSON per call, with a schema, and feeds the connection list](decisions/0006-the-report-is-one-line-of-json-per-call-with-a-schema-and-feeds-the-connection-list.md).
 
+### What a run was guarded with
+
+Beside each report, `calls-run.json` (`<name>-run.json` for a report named otherwise,
+[schema](../schema/airgap-run.schema.json)) holds the mode in force, the settings file read and every entry the
+settings allow. The agent writes it as each JVM starts, in every mode, `off` too. The agent itself prints nothing, so
+each plugin prints the file's contents after the run: a mode other than `refuse`, a wide allow entry or a nearer
+settings file is then seen in every build's output, and a CI step can fail on it. See
+[Keeping the guard on](guides/keeping-the-guard-on.md).
+
 Several JVMs may write one report, and none knows which will end last, so each rebuilds the summary from the whole
 report as it ends, from a shutdown hook, under the report's lock: the last to end leaves the summary of all of them.
 A JVM that is killed writes no summary, but loses nothing, since the next to end rebuilds it from the report. The

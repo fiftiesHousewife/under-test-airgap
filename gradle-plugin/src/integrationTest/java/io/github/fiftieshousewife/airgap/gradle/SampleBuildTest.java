@@ -45,7 +45,7 @@ class SampleBuildTest {
         final String testReport = read("build/airgap/test/calls.jsonl");
         final String runReport = read("build/airgap/runSample/calls.jsonl");
         assertAll(
-                () -> assertThat(result.getOutput()).contains("refused by the airgap agent"),
+                () -> assertThat(result.getOutput()).contains("refused by the airgap agent", "test ran in mode refuse"),
                 () -> assertThat(testReport).contains("\"target\":\"sample-test.invalid\"", "\"outcome\":\"refused\"",
                         "\"run\":{\"kind\":\"test\"", "\"caller\":\"sample.SampleTest.lookupIsRefused("),
                 () -> assertThat(runReport).contains("\"target\":\"sample-main.invalid\"",

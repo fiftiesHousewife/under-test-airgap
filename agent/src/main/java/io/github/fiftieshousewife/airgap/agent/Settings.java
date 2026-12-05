@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import lombok.Getter;
 
 /**
  * The agent's settings: {@code key=value} pairs after {@code =} on its command line, separated by {@code ;}, and the
@@ -30,15 +31,21 @@ public final class Settings {
     private static final Path DEFAULT_FILE = Paths.get("testing", "airgap.yaml");
     private static final Map<String, BiConsumer<Settings, String>> SETTERS = settersByKey();
 
+    @Getter
     private Mode mode = Mode.REFUSE;
+    @Getter
     private Path report = Paths.get("build", "airgap", "calls.jsonl");
     private List<String> fileAllow = Collections.emptyList();
+    @Getter
     private Allowlist allowlist = new Allowlist(fileAllow);
+    @Getter
     private String run = "test";
     private List<String> project = Collections.emptyList();
     private Set<String> withoutHooks = Collections.emptySet();
     private String root = System.getProperty("user.dir", ".");
     private SettingsFile file = SettingsFile.read("");
+    @Getter
+    private Path settingsFile;
 
     private Settings() {
     }
@@ -86,30 +93,11 @@ public final class Settings {
             return;
         }
         file = SettingsSources.readFile(path);
+        settingsFile = path;
         mode = file.getMode() == null ? mode : file.getMode();
         fileAllow = file.getAllow();
         allowlist = new Allowlist(fileAllow);
         project = file.getPackages();
-    }
-
-    /** @return how the agent behaves */
-    public Mode getMode() {
-        return mode;
-    }
-
-    /** @return where the report is written */
-    public Path getReport() {
-        return report;
-    }
-
-    /** @return the stand-ins allowed by these settings */
-    public Allowlist getAllowlist() {
-        return allowlist;
-    }
-
-    /** @return the kind of JVM, for the report */
-    public String getRun() {
-        return run;
     }
 
     /** @return package prefixes of the project's own code; empty if not given */

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.gradle;
 
 import io.github.fiftieshousewife.airgap.shared.BaselineFile;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
+import io.github.fiftieshousewife.airgap.shared.RunFiles;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -68,6 +69,10 @@ final class AnnounceReports implements Action<Task> {
     }
 
     private void announce(final Task task, final File run) throws IOException {
+        final String ranWith = RunFiles.lineFor(run);
+        if (ranWith != null) {
+            task.getLogger().lifecycle("{}", ranWith);
+        }
         final File report = new File(run, ReportFiles.REPORT);
         if (!report.isFile()) {
             return;

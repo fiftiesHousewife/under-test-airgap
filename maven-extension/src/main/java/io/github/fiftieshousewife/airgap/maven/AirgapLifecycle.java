@@ -56,7 +56,9 @@ public final class AirgapLifecycle extends AbstractMavenLifecycleParticipant {
             justification = "Logged through Maven's own logger; the names are from the build's own poms")
     public void afterSessionEnd(final MavenSession session) {
         final List<File> runs = new ArrayList<>();
+        final long started = session.getRequest().getStartTime().getTime();
         for (final MavenProject project : session.getProjects()) {
+            RunLines.of(project.getBuild().getDirectory(), started).forEach(LOG::info);
             for (final File report : reports(project)) {
                 LOG.info("airgap: {} made risky calls; see {}", project.getArtifactId(), report);
                 runs.add(report.getParentFile());

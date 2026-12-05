@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-run.schema.json",
+  "title": "What a run was guarded with (build/airgap/<run>/calls-run.json)",
+  "description": "Beside each report, written by the agent as each JVM starts, in every mode: the mode in force, the settings file read and what the settings allow. The build tool's plugin prints it after each run, and a CI step can fail on any mode but refuse. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["mode", "kind", "allow"],
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "enum": ["refuse", "report", "log", "off"],
+      "description": "The mode in force: the settings file's, unless the command line names one."
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The kind of JVM: test, application, build or local-start."
+    },
+    "settings_file": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The settings file read, as an absolute path. Left out when none was read."
+    },
+    "allow": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "Every entry the settings allow, from the settings file and the command line, in lower case. Not the entries a test allows for itself with @AllowCalls."
+    }
+  }
+}

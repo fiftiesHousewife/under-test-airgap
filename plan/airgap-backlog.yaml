@@ -1911,6 +1911,7 @@ items:
       - "The design says reports are confidential and CI artifacts holding them should be kept briefly; the adopters' security notes, when written, say the same"
     notes: "From the adopter's security review, ranked medium: passwords are removed only from JNDI URLs (network/JndiUrls.java); HTTP lines keep query strings (spring/ClientRequests.java); log mode records whole command lines; the loop's exchanges log keeps request bodies. Done: Secrets, in the shared module's text package, the one class of that module built into the agent's jar, replaces credentials by name, as Spring Boot Actuator's Sanitizer and OpenTelemetry do, and by shape, modelled on gitleaks' rules (a JWT, an AWS key id, GitHub and Slack tokens, a private key); Call.toJson applies it to the target, proxy and detail of every kind of line, so in every mode; Exchange applies it to a request's query and body; the note of each HTTP answer's URL has it too. A name is bounded to 40 characters either side, and a test reads 64 KiB of letters in time. Proved by SecretsTest, ReportWritingTest and ExchangesTest. The third condition was reworded: the adopters' notes aren't written yet (the-agents-adopters-have-security-notes), so the design holds the guidance until they are."
   - key: "weakening-the-guard-is-seen-in-review-and-in-every-run"
+    status: "done"
     type: "task"
     title: "Every run prints the mode in force and what is allowed, and the docs say which committed files can weaken the guard"
     parent: "the-agent-has-a-security-plan"
@@ -1924,7 +1925,7 @@ items:
       - "The adopters' security notes give a sample CODEOWNERS for testing/**, .mvn/extensions.xml, the plugin blocks in build files and the baseline, and a CI step that fails on any mode but refuse"
     blocked_by:
       - "the-agents-settings-cant-be-split-by-a-path"
-    notes: "From the adopter's security review, ranked medium: mode off, report or log, wide allow entries, empty production_profiles, a nearer settings file in a subfolder taking over, and -Dairgap.mode in CI all weaken the guard quietly. The ; split is needed before 1.0; its own item is still marked later."
+    notes: "From the adopter's security review, ranked medium: mode off, report or log, wide allow entries, empty production_profiles, a nearer settings file in a subfolder taking over, and -Dairgap.mode in CI all weaken the guard quietly. The ; split is needed before 1.0; its own item is done. Built: the agent writes calls-run.json beside each report as each JVM starts, in every mode (RunFile; schema/airgap-run.schema.json), and the Gradle plugin, the Maven extension and the Gradle try-it script print it after each run. The sample CODEOWNERS and the CI step are in the guide Keeping the guard on (docs/guides/keeping-the-guard-on.md), which the adopters' security notes will link to when they are written. What a test allows for itself with @AllowCalls isn't printed."
   - key: "a-strict-switch-fails-any-unguarded-run"
     type: "task"
     title: "A strict switch fails the build on any unguarded run and on any call to another program on the machine"

@@ -111,6 +111,13 @@ recognise every secret, so treat reports as confidential.
 Beside the report, `calls-summary.json` lists each system once, with its calls, tests and lines of your code
 ([its schema](schema/airgap-summary.schema.json)). It is the list of everything your code depends on.
 
+After each run the plugin prints the mode it ran in, its settings file and what the settings allow, so a mode
+switched off or a wide allow entry is seen in every build:
+
+```text
+airgap: test ran in mode refuse; settings file: /work/orders/testing/airgap.yaml; allowed: localhost:8089
+```
+
 1. For each line, stand in for the system with the tools you already use: a mock, a fake, an in-memory database.
    Or [allow the call](docs/guides/allowing-calls.md).
 2. Run again until the report is empty.
@@ -154,6 +161,7 @@ dependency and name its driver in the application's settings: `jdbc:airgap:postg
 | [The baseline](docs/guides/baseline.md) | Refusing only new calls, in a project with calls it can't yet stand in for |
 | [Making the application start on its own](docs/guides/local-start.md) | Local start: settings, stand-ins, schemas, exploring, Playwright tests |
 | [Running the agent yourself](docs/guides/running-it-yourself.md) | The try-it scripts, the agent without the plugins, and every setting |
+| [Keeping the guard on](docs/guides/keeping-the-guard-on.md) | What every run prints, a CI step that fails on any mode but `refuse`, and the files to protect in review |
 | [When a run goes wrong](docs/guides/when-a-run-goes-wrong.md) | What each failure means, and the check the agent makes at start |
 | [How it works](docs/how-it-works.md) | What a Java agent is, and what happens to each call |
 
