@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart;
+package io.github.fiftieshousewife.airgap.localstart.files;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

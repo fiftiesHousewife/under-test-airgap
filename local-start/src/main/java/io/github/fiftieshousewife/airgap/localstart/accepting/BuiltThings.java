@@ -11,7 +11,7 @@ import java.util.List;
 final class BuiltThings {
 
     static final String SCHEMA = "an inferred schema";
-    static final String ANSWERS = "built answers";
+    static final String ANSWERS = "built responses";
 
     private BuiltThings() {
     }

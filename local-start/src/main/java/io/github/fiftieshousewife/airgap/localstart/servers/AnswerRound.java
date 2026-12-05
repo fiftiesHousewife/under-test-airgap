@@ -37,7 +37,7 @@ public final class AnswerRound implements Round {
 
     @Override
     public String saying() {
-        return "built answers, from the types the application reads them into, for:";
+        return "built responses, from the types the application reads them into, for:";
     }
 
     /**

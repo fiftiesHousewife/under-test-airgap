@@ -26,7 +26,7 @@ final class ServerErrors {
         if (errors == null || errors.isEmpty()) {
             return "";
         }
-        final StringBuilder said = new StringBuilder("\n  The explorer's requests to these were answered with a server"
+        final StringBuilder said = new StringBuilder("\n  These responded to the explorer's requests with a server"
                 + " error (5xx), each with why, from the first time:");
         errors.forEach(error -> said.append("\n  ").append(error));
         return said.toString();

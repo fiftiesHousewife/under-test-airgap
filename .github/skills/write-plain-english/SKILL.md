@@ -12,6 +12,9 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 - Say who reads it and what they need to do next. Write that first.
 - Pick the form before the words: a table, a list, a code block or a sentence.
 - Use the glossary's word for each idea, every time. A new synonym looks like a new thing.
+- Use the technology's own word where it has one: request and response for HTTP, query, result set and row for
+  a database, connection and host lookup for the network. An everyday word in its place (an answer, a reply) reads
+  as a metaphor.
 
 ## Checklist for every draft
 - [ ] Each sentence has one idea and about 20 words or fewer.

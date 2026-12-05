@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.starting;
 
-import static io.github.fiftieshousewife.airgap.localstart.TestFiles.read;
-import static io.github.fiftieshousewife.airgap.localstart.TestFiles.write;
+import static io.github.fiftieshousewife.airgap.localstart.files.TestFiles.read;
+import static io.github.fiftieshousewife.airgap.localstart.files.TestFiles.write;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 

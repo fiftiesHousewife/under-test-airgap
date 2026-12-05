@@ -47,6 +47,6 @@ final class BehavioursTrial {
         final int replayed = Values.number(replay, "replayed", 0);
         final int same = Values.number(replay, "as_approved", 0);
         return replayed > 0 && same == replayed ? null
-                : (replayed - same) + " of " + replayed + " answered otherwise on a second launch";
+                : (replayed - same) + " of " + replayed + " got another response on a second launch";
     }
 }

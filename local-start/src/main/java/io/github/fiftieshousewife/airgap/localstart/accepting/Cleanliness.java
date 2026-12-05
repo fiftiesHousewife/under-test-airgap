@@ -54,7 +54,7 @@ final class Cleanliness {
     private String answersFault(final String system) throws IOException {
         final long defaulted = lines("stand-in-exchanges.jsonl").stream().filter(line -> system.equals(
                 Values.text(line, "system", "")) && "default".equals(Values.text(line, "answered_by", ""))).count();
-        return defaulted == 0 ? null : defaulted + " requests got the default empty answer";
+        return defaulted == 0 ? null : defaulted + " requests got the default empty response";
     }
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "One of the loop's own files, by a fixed name")

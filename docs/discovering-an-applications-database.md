@@ -339,4 +339,4 @@ found new, are in [the prior-art research](prior-art-research.md).
 * [The database stand-in plan](database-stand-in-plan.md): stand-ins for databases whose schema is known.
 * [H2 stands in for a database only if every SQL statement the application is known to send compiles in H2](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md)
 * [Refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md):
-  why a missing table is never answered with an empty result.
+  why a missing table is never responded with an empty result.

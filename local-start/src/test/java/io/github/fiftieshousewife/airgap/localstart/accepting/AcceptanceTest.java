@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.accepting;
 
-import static io.github.fiftieshousewife.airgap.localstart.TestFiles.read;
-import static io.github.fiftieshousewife.airgap.localstart.TestFiles.write;
+import static io.github.fiftieshousewife.airgap.localstart.files.TestFiles.read;
+import static io.github.fiftieshousewife.airgap.localstart.files.TestFiles.write;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
@@ -43,8 +43,8 @@ class AcceptanceTest {
                         "[-] not accepted an inferred schema for ledger: 1 of 3 statements don't compile in H2 with it",
                         "[+] accepted an inferred schema for orders, into " + root.resolve(
                                 "testing/airgap-schemas/orders.sql").toFile(),
-                        "[-] not accepted built answers for quotes: 1 requests got the default empty answer",
-                        "[+] accepted built answers for rates, into " + root.resolve(
+                        "[-] not accepted built responses for quotes: 1 requests got the default empty response",
+                        "[+] accepted built responses for rates, into " + root.resolve(
                                 "testing/airgap-stand-ins/rates.json").toFile()),
                 () -> assertThat(read(root.resolve("testing/airgap-schemas/orders.sql")))
                         .startsWith("-- accepted_by: loop, clean").endsWith("CREATE TABLE orders (id bigint);\n"),
@@ -86,7 +86,7 @@ class AcceptanceTest {
                 () -> assertThat(kept).containsExactly("[+] accepted the explorer's behaviours, into "
                         + stable.resolve("testing/airgap-behaviours.json").toFile()),
                 () -> assertThat(dropped).containsExactly("[-] not accepted the explorer's behaviours: 1 of 1"
-                        + " answered otherwise on a second launch"),
+                        + " got another response on a second launch"),
                 () -> assertThat(unstable.resolve("testing/airgap-behaviours.json")).doesNotExist(),
                 () -> assertThat(read(stable.resolve(AcceptedLog.FILE))).contains(
                         "\"into\":\"testing/airgap-behaviours.json\""));

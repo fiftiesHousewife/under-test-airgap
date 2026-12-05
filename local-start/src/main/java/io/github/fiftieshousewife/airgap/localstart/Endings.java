@@ -44,7 +44,7 @@ final class Endings {
     private String unanswered() throws IOException {
         final List<String> requests = standIns.unanswered();
         return kept.saying() + FailedStatements.in(report) + ServerErrors.in(report) + (requests.isEmpty() ? ""
-                : "\n  A stand-in server answered these with an empty JSON object; record what each should get in "
+                : "\n  A stand-in server responded to these with an empty JSON object; record the response each should get in "
                 + RecordedResponses.FOLDER + ", in a file named for its system:" + LocalStart.lines(requests));
     }
 }

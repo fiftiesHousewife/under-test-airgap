@@ -7,12 +7,14 @@ Propose changes by editing this file in a pull request. Check new documents agai
 1. **Use common English in its everyday sense.** Don't give an ordinary word a special meaning.
 2. **Industry-standard technique and tool names are allowed** (Java agent, mutation testing, JNDI), but each is
    explained in plain words the first time it appears in a document.
-3. **No letter or number codes.** Write the thing's name, never a short code for it.
-4. **Spell out abbreviations** the first time.
-5. **One word per idea.** If two things share a word, rename one.
-6. **Names say what something is or does.** A file, decision or task name should make sense to a newcomer.
-7. **Refer to things by name, with a link.** Never by a code or number.
-8. **Nothing about any one organisation.** Name a product only as an option or an example.
+3. **The technology's own words where it has them.** Request and response for HTTP; query, result set and row
+   for a database; connection and host lookup for the network. Not answer or reply.
+4. **No letter or number codes.** Write the thing's name, never a short code for it.
+5. **Spell out abbreviations** the first time.
+6. **One word per idea.** If two things share a word, rename one.
+7. **Names say what something is or does.** A file, decision or task name should make sense to a newcomer.
+8. **Refer to things by name, with a link.** Never by a code or number.
+9. **Nothing about any one organisation.** Name a product only as an option or an example.
 
 ## Words we use
 

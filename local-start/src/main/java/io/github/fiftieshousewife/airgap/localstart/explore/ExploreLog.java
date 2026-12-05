@@ -82,7 +82,7 @@ final class ExploreLog implements Closeable {
                 .map(route -> route.key() + ": " + route.getServerError()).collect(Collectors.toList()));
         write(Collections.singletonMap("summary", summary));
         progress.bar("explore", 1, routes.size() + " routes, " + statements + " statements in all, "
-                + unanswered.size() + " never answered");
+                + unanswered.size() + " never responded");
     }
 
     // A replay's last line: how many approved behaviours were sent again, how many answered as approved, and how each

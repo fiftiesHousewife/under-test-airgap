@@ -20,7 +20,7 @@
     "what": {
       "enum": [
         "an inferred schema",
-        "built answers",
+        "built responses",
         "the explorer's behaviours"
       ],
       "description": "What the run built."
