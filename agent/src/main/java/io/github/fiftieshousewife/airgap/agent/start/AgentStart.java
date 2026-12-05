@@ -1,8 +1,14 @@
-package io.github.fiftieshousewife.airgap.agent;
+package io.github.fiftieshousewife.airgap.agent.start;
 
+import io.github.fiftieshousewife.airgap.agent.AirgapAgent;
+import io.github.fiftieshousewife.airgap.agent.Decider;
+import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.JsonLinesReport;
+import io.github.fiftieshousewife.airgap.agent.Settings;
 import io.github.fiftieshousewife.airgap.agent.files.ReadGate;
 import io.github.fiftieshousewife.airgap.agent.jdbc.JdbcRedirects;
 import io.github.fiftieshousewife.airgap.agent.jdbc.SqlRecord;
+import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.agent.spring.ParsedAnswers;
 import java.io.UnsupportedEncodingException;
 import java.lang.instrument.Instrumentation;

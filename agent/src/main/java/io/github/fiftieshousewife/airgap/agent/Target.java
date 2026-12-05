@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.agent;
 
-import io.github.fiftieshousewife.airgap.agent.network.OwnPorts;
-import io.github.fiftieshousewife.airgap.agent.network.UnixSockets;
-import io.github.fiftieshousewife.airgap.agent.network.HostNames;
-import io.github.fiftieshousewife.airgap.agent.network.JndiUrls;
+import io.github.fiftieshousewife.airgap.agent.addresses.HostNames;
+import io.github.fiftieshousewife.airgap.agent.addresses.JndiUrls;
+import io.github.fiftieshousewife.airgap.agent.addresses.OwnPorts;
+import io.github.fiftieshousewife.airgap.agent.addresses.UnixSockets;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;

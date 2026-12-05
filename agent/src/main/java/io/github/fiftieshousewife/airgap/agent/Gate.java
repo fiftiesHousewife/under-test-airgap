@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.junit4.JUnit4Names;
-import io.github.fiftieshousewife.airgap.agent.tests.RunningTests;
 
 /**
  * Where every hook sends its call. The hooks are copied into the JDK's own methods, so this class is loaded by the
@@ -58,12 +57,13 @@ public final class Gate {
         return decider;
     }
 
-    static void open(final Decider opened) {
+    /** Opens the gate with the decider that judges each call from now on; null closes it */
+    public static void open(final Decider opened) {
         decider = opened;
     }
 
-    // Puts this thread in probing mode for a kind of hook, or, with null, takes it out.
-    static void setProbing(final Kind kind) {
+    /** Puts this thread in probing mode for a kind of hook, or, with null, takes it out */
+    public static void setProbing(final Kind kind) {
         PROBING.set(kind);
     }
 

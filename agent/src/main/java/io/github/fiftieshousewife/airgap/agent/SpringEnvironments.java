@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.agent.spring;
+package io.github.fiftieshousewife.airgap.agent;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;

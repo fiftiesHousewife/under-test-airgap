@@ -12,12 +12,12 @@ import java.util.jar.JarFile;
  * The agent's entry point, named in the jar's manifest ({@code -javaagent:airgap-agent.jar=...}).
  *
  * <p>The JDK's own classes, which the hooks rewrite, can only see classes the bootstrap class loader loads. So this
- * class first adds the agent's jar to the bootstrap class path, then hands over to {@link AgentStart}, loaded from
+ * class first adds the agent's jar to the bootstrap class path, then hands over to {@code AgentStart}, loaded from
  * there. Nothing else in the agent may be loaded before that, or the JVM would hold two copies of it.</p>
  */
 public final class AirgapAgent {
 
-    private static final String START = "io.github.fiftieshousewife.airgap.agent.AgentStart";
+    private static final String START = "io.github.fiftieshousewife.airgap.agent.start.AgentStart";
 
     private AirgapAgent() {
     }

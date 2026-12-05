@@ -1,5 +1,7 @@
-package io.github.fiftieshousewife.airgap.agent;
+package io.github.fiftieshousewife.airgap.agent.start;
 
+import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.hooks.Hook;
 import io.github.fiftieshousewife.airgap.agent.hooks.HookMethods;
 import io.github.fiftieshousewife.airgap.agent.probes.FileProbes;
 import io.github.fiftieshousewife.airgap.agent.probes.NetworkProbes;

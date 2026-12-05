@@ -1,9 +1,9 @@
-package io.github.fiftieshousewife.airgap.agent;
+package io.github.fiftieshousewife.airgap.agent.hooks;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.agent.hooks.HookMethods;
+import io.github.fiftieshousewife.airgap.agent.Kind;
 import java.util.Arrays;
 import net.bytebuddy.description.method.MethodDescription;
 import org.junit.jupiter.api.Test;

@@ -1,21 +1,13 @@
-package io.github.fiftieshousewife.airgap.agent;
+package io.github.fiftieshousewife.airgap.agent.hooks;
 
-import io.github.fiftieshousewife.airgap.agent.hooks.FileHooks;
-import io.github.fiftieshousewife.airgap.agent.hooks.HookMethods;
-import io.github.fiftieshousewife.airgap.agent.hooks.HookSpec;
-import io.github.fiftieshousewife.airgap.agent.hooks.JndiHooks;
-import io.github.fiftieshousewife.airgap.agent.hooks.LookupHooks;
-import io.github.fiftieshousewife.airgap.agent.hooks.NativeHooks;
-import io.github.fiftieshousewife.airgap.agent.hooks.ProcessHooks;
-import io.github.fiftieshousewife.airgap.agent.hooks.TcpHooks;
-import io.github.fiftieshousewife.airgap.agent.hooks.UdpHooks;
+import io.github.fiftieshousewife.airgap.agent.Kind;
 import java.util.Locale;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.matcher.ElementMatcher;
 
 /**
  * Every hook: the JDK class and methods it rewrites, and the advice it adds. Each is the lowest point in the JDK that
- * every route to that kind of call goes through, on JDK 8 and every version since; {@link SelfCheck} proves each one
+ * every route to that kind of call goes through, on JDK 8 and every version since; {@code SelfCheck} proves each one
  * at start. What each rewrites, and why there, is on its table in {@code hooks} ({@link LookupHooks}, {@link TcpHooks},
  * {@link UdpHooks}, {@link FileHooks} and the rest). A hook's name starts with the {@link Kind} of call it catches.
  */

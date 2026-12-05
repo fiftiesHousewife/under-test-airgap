@@ -1,7 +1,5 @@
 package io.github.fiftieshousewife.airgap.agent;
 
-import io.github.fiftieshousewife.airgap.agent.spring.SpringEnvironments;
-import io.github.fiftieshousewife.airgap.agent.spring.SpringSettings;
 import io.github.fiftieshousewife.airgap.agent.text.Ascii;
 import java.util.List;
 

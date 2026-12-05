@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.agent.network;
+package io.github.fiftieshousewife.airgap.agent.addresses;
 
 import io.github.fiftieshousewife.airgap.agent.text.FileNames;
 

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.agent.spring;
+package io.github.fiftieshousewife.airgap.agent;
 
 import java.lang.reflect.Method;
 import java.util.regex.Pattern;

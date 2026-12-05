@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.agent.settings.SettingsFile;
 import org.junit.jupiter.api.Test;
 

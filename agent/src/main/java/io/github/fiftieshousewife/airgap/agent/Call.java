@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import java.util.Collections;
 import java.util.List;
 import lombok.Builder;

@@ -378,12 +378,13 @@ tasks.register<Test>("checkOsTrace") {
 // the agent attached (its entry point, its hooks and its self-check) are proved by the agent's own tests above, on
 // every JDK, instead.
 val attachedOnly = listOf(
-    "**/agent/AirgapAgent*", "**/agent/AgentStart*", "**/agent/Hooks*", "**/agent/SelfCheck*", "**/agent/advice/**",
+    "**/agent/AirgapAgent*", "**/agent/start/**", "**/agent/advice/**",
     "**/agent/*/advice/**", "**/agent/Gate*", "**/agent/system/NativeGate*",
-    "**/agent/network/SctpGate*", "**/agent/HandOver*", "**/agent/files/FileGate*", "**/agent/ApplicationHooks*",
+    "**/agent/network/SctpGate*", "**/agent/HandOver*", "**/agent/files/FileGate*",
     "**/agent/network/NetworkGate*", "**/agent/files/SecureStreamGate*", "**/agent/probes/**",
-    "**/agent/SpringGate*", "**/agent/spring/**", "**/agent/tibco/RendezvousGate*", "**/agent/jdbc/JdbcRedirects*",
-    "**/agent/jdbc/SqlRecord*", "**/agent/jdbc/SqlResults*", "**/agent/SqlHooks*",
+    "**/agent/SpringGate*", "**/agent/SpringEnvironments*", "**/agent/SpringSettings*", "**/agent/spring/**",
+    "**/agent/tibco/RendezvousGate*", "**/agent/jdbc/JdbcRedirects*", "**/agent/jdbc/SqlRecord*",
+    "**/agent/jdbc/SqlResults*",
 )
 listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { task ->
     task.configure {
@@ -395,10 +396,10 @@ listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { t
 // catch nearly all of them. The classes that only run with the agent attached are left out, as for coverage.
 tasks.named<JavaExec>("pitest") {
     val excludedClasses = listOf(
-        "AirgapAgent*", "AgentStart*", "Hooks*", "SelfCheck*", "advice.*", "*.advice.*", "Gate*",
-        "system.NativeGate*", "network.SctpGate*", "HandOver*", "files.FileGate*", "ApplicationHooks*", "SpringGate*",
-        "spring.*", "network.NetworkGate*", "files.SecureStreamGate*", "probes.*", "tibco.RendezvousGate*",
-        "jdbc.JdbcRedirects*", "jdbc.SqlRecord*", "jdbc.SqlResults*", "SqlHooks*",
+        "AirgapAgent*", "start.*", "advice.*", "*.advice.*", "Gate*",
+        "system.NativeGate*", "network.SctpGate*", "HandOver*", "files.FileGate*", "SpringGate*",
+        "SpringEnvironments*", "SpringSettings*", "spring.*", "network.NetworkGate*", "files.SecureStreamGate*",
+        "probes.*", "tibco.RendezvousGate*", "jdbc.JdbcRedirects*", "jdbc.SqlRecord*", "jdbc.SqlResults*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
     val schemas = listOf(reportSchema, summarySchema, settingsSchema, sqlSchema).map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {

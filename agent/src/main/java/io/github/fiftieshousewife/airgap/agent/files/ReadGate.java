@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * channels opened to read. A read goes ahead unreported if the file would be there on a fresh checkout on a fresh
  * machine: in source control (see {@link SourceControl}) or made by the build or this run, the JDK's, the build tool's
  * downloads, code, or the operating system's own. Anything else, such as an untracked {@code .env} or a file in the
- * home folder, is reported, and in {@link io.github.fiftieshousewife.airgap.agent.Mode#REFUSE REFUSE} refused as a
+ * home folder, is reported, and in {@link io.github.fiftieshousewife.airgap.agent.settings.Mode#REFUSE REFUSE} refused as a
  * missing file unless a {@code file:} entry allows it. The build tool's and the agent's own reads go ahead. Loaded by
  * the bootstrap class loader, like {@link Gate}.
  */

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent;
 
+import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.List;

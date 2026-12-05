@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.agent;
+package io.github.fiftieshousewife.airgap.agent.settings;
 
 /**
  * How the agent behaves in a run.

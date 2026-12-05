@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.probes;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.agent.Hook;
+import io.github.fiftieshousewife.airgap.agent.hooks.Hook;
 import java.io.Closeable;
 import java.io.IOException;
 import java.net.DatagramPacket;

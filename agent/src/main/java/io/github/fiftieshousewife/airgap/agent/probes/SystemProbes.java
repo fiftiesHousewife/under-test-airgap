@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent.probes;
 
-import io.github.fiftieshousewife.airgap.agent.Hook;
+import io.github.fiftieshousewife.airgap.agent.hooks.Hook;
 import java.io.File;
 import java.util.Hashtable;
 import java.util.Map;

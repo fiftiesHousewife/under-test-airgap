@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.agent.settings.NearestFile;
 import io.github.fiftieshousewife.airgap.agent.settings.SettingsFile;
 import java.nio.file.Path;
@@ -79,17 +80,16 @@ public final class Settings {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "The engineer running the build names the project's own settings file")
     private void readFile(final String named, final String rootFolder) {
-        final Path file = named == null ? NearestFile.of(DEFAULT_FILE,
+        final Path path = named == null ? NearestFile.of(DEFAULT_FILE,
                 System.getProperty("user.dir", "."), rootFolder) : Paths.get(named);
-        if (file == null) {
+        if (path == null) {
             return;
         }
-        final SettingsFile read = SettingsSources.readFile(file);
-        mode = read.getMode() == null ? mode : read.getMode();
-        fileAllow = read.getAllow();
+        file = SettingsSources.readFile(path);
+        mode = file.getMode() == null ? mode : file.getMode();
+        fileAllow = file.getAllow();
         allowlist = new Allowlist(fileAllow);
-        project = read.getPackages();
-        this.file = read;
+        project = file.getPackages();
     }
 
     /** @return how the agent behaves */

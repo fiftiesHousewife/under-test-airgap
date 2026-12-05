@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.cucumber;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.agent.tests.RunningTests;
+import io.github.fiftieshousewife.airgap.agent.RunningTests;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;

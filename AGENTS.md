@@ -99,18 +99,22 @@ details here, and keep version numbers out of them.
 
 ## The agent's packages
 
-The agent's code is split by the kind of call each part handles, so a new hook touches one package:
+The agent's code is split by the kind of call each part handles, so a new hook touches one package. No two packages
+import each other, directly or round a cycle (`checkPackageCycles`): the hook packages use the core, and only `start`
+reaches every hook package.
 
 | Package (under `io.github.fiftieshousewife.airgap.agent`) | What |
 |---|---|
-| the main package | The core every hook shares: `Gate` (where each hook's call is decided; its `isDeciding`, `decidingStarts` and `decidingEnds` keep the agent's own work unchecked), `Decider`, `Target`, `Kind`, the report and summary, settings, the baseline, `Hook` and the self-check |
-| `network`, `network.advice` | Host lookups, TCP, UDP, SCTP, SOCKS and HTTP proxies, JNDI: their gates, the names and ports they judge by, and the advice copied into the JDK |
+| the main package | The core every hook shares: `Gate` (where each hook's call is decided; its `isDeciding`, `decidingStarts` and `decidingEnds` keep the agent's own work unchecked), `Decider`, `Target`, `Kind`, the report and summary, settings, the baseline, the running test, and `AirgapAgent`, the entry point, which hands over to `start` by name. It uses only `addresses`, `settings`, `text` and `junit4` |
+| `start` | Starting the agent: `AgentStart`, which installs every hook (`Hooks`, `ApplicationHooks`, `SqlHooks`), and the self-check |
+| `network`, `network.advice` | Host lookups, TCP, UDP, SCTP, SOCKS and HTTP proxies, JNDI: their gates, and the advice copied into the JDK |
+| `addresses` | The host names, JNDI URLs, ports and Unix sockets a call's target is judged by |
 | `files`, `files.advice` | File writes and reads: the gates, the files this JVM wrote, and source control |
 | `system`, `system.advice` | Starting programs, loading native libraries, ending the JVM |
 | `jdbc` | Under local start: each JDBC connection to a stand-in's address sent to H2 in its dialect, and the record of the SQL sent |
-| `hooks`, `probes` | Each hook's JDK class and methods, by kind, and the self-check's probe for each |
-| `advice.application`, `spring`, `tibco`, `cucumber`, `junit4`, `tests` | Hooks in application classes, loaded if the application loads them, and the running test |
-| `settings`, `text` | The settings file's reader, and ASCII text |
+| `hooks`, `probes` | `Hook`, every hook, and each one's JDK class and methods, by kind; and the self-check's probe for each |
+| `advice.application`, `spring`, `tibco`, `cucumber`, `junit4` | Hooks in application classes, loaded if the application loads them |
+| `settings`, `text` | The settings file's reader and the agent's mode, and ASCII text |
 
 Unit tests sit in the package of the class they test; those that open the gate use the test sources' `TestGate`. The
 classes that only run with the agent attached (the gates of `network`, `system` and SCTP, the advice, the self-check)

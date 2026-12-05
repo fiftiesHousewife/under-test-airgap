@@ -1,8 +1,10 @@
-package io.github.fiftieshousewife.airgap.agent;
+package io.github.fiftieshousewife.airgap.agent.start;
 
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
 
+import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.hooks.Hook;
 import io.github.fiftieshousewife.airgap.agent.hooks.HookMethods;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;

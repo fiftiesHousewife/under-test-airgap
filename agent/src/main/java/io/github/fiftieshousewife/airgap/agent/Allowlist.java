@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.agent;
 
-import io.github.fiftieshousewife.airgap.agent.system.LibraryNames;
 import io.github.fiftieshousewife.airgap.agent.text.Ascii;
 import io.github.fiftieshousewife.airgap.agent.text.FileNames;
 import io.github.fiftieshousewife.airgap.agent.text.Prefixes;

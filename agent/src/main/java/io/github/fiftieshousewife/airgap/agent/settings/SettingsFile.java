@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.agent.settings;
 
-import io.github.fiftieshousewife.airgap.agent.Mode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

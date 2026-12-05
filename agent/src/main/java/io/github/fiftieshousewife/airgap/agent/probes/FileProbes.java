@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.agent.probes;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agent.Gate;
-import io.github.fiftieshousewife.airgap.agent.Hook;
 import io.github.fiftieshousewife.airgap.agent.Kind;
+import io.github.fiftieshousewife.airgap.agent.hooks.Hook;
 import java.io.File;
 import java.io.IOException;
 import java.io.FileInputStream;

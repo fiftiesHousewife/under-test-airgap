@@ -1,6 +1,6 @@
 package example.airgap.routes;
 
-import io.github.fiftieshousewife.airgap.agent.Hook;
+import io.github.fiftieshousewife.airgap.agent.hooks.Hook;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;

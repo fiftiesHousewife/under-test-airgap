@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.agent.network.advice;
 
-import io.github.fiftieshousewife.airgap.agent.network.OwnPorts;
+import io.github.fiftieshousewife.airgap.agent.addresses.OwnPorts;
 import net.bytebuddy.asm.Advice;
 
 /**

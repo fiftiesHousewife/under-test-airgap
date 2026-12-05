@@ -1,7 +1,5 @@
-package io.github.fiftieshousewife.airgap.agent.tests;
+package io.github.fiftieshousewife.airgap.agent;
 
-import io.github.fiftieshousewife.airgap.agent.Allowlist;
-import io.github.fiftieshousewife.airgap.agent.CallContext;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

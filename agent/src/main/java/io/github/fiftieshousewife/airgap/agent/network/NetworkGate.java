@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.agent.network;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.Kind;
 import io.github.fiftieshousewife.airgap.agent.Target;
+import io.github.fiftieshousewife.airgap.agent.addresses.HostNames;
+import io.github.fiftieshousewife.airgap.agent.addresses.JndiUrls;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
