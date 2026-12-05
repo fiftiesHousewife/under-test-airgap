@@ -9,6 +9,7 @@ import net.bytebuddy.asm.Advice;
  * Copied into {@code InetAddress.isReachable}. A refused check is skipped and answers that the address can't be
  * reached, as it can't from a machine without a network.
  */
+@SuppressWarnings({"PMD.AvoidReassigningParameters", "PMD.UnusedAssignment"})
 public final class ReachabilityAdvice {
 
     private ReachabilityAdvice() {
@@ -20,7 +21,6 @@ public final class ReachabilityAdvice {
     }
 
     @Advice.OnMethodExit
-    @SuppressWarnings({"PMD.AvoidReassigningParameters", "PMD.UnusedAssignment"})
     @SuppressFBWarnings(value = {"IP_PARAMETER_IS_DEAD_BUT_OVERWRITTEN", "UC_USELESS_VOID_METHOD"},
             justification = "Byte Buddy turns the assignment into the method's return value")
     static void exit(@Advice.Enter final boolean refused, @Advice.Return(readOnly = false) boolean reachable) {
