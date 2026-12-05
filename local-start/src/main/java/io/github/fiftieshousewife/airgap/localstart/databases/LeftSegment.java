@@ -1,0 +1,66 @@
+package io.github.fiftieshousewife.airgap.localstart.databases;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+
+/**
+ * The shared memory segment a killed Postgres server left behind. Postgres frees its segment only when it stops
+ * cleanly, and macOS allows 32 segments in all, so a few killed servers stop every later server on the machine from
+ * starting. Each server's {@code postmaster.pid} names its process on its first line and its segment's key and id on
+ * its seventh. Before a server starts in a folder, the segment named there is removed, if its process is gone.
+ */
+final class LeftSegment {
+
+    private static final int PROCESS_LINE = 0;
+    private static final int SEGMENT_LINE = 6;
+    private static final int STOP_SECONDS = 10;
+    private static final Pattern NUMBER = Pattern.compile("[0-9]+");
+
+    private LeftSegment() {
+    }
+
+    // Removes the segment the server that wrote this file left, when that server is gone; false if there was none
+    static boolean removedFor(final File pidFile) throws IOException, InterruptedException {
+        final String segment = segmentOf(pidFile);
+        if (segment == null) {
+            return false;
+        }
+        return ran("ipcrm", "-m", segment) == 0;
+    }
+
+    // The id of the segment the file names, or null when the file is missing or its server still runs
+    static String segmentOf(final File pidFile) throws IOException, InterruptedException {
+        if (!pidFile.isFile()) {
+            return null;
+        }
+        final List<String> lines = Files.readAllLines(pidFile.toPath(), StandardCharsets.UTF_8);
+        if (lines.size() <= SEGMENT_LINE || isRunning(lines.get(PROCESS_LINE).trim())) {
+            return null;
+        }
+        final String[] keyAndId = lines.get(SEGMENT_LINE).trim().split("\\s+");
+        return keyAndId.length == 2 && NUMBER.matcher(keyAndId[1]).matches() ? keyAndId[1] : null;
+    }
+
+    // A process line that isn't a number is treated as running, so nothing is removed for it
+    private static boolean isRunning(final String process) throws IOException, InterruptedException {
+        return !NUMBER.matcher(process).matches() || ran("kill", "-0", process) == 0;
+    }
+
+    @SuppressFBWarnings(value = {"COMMAND_INJECTION", "PATH_TRAVERSAL_IN"},
+            justification = "Fixed programs, each given a number read as one")
+    private static int ran(final String... command) throws IOException, InterruptedException {
+        final Process process = new ProcessBuilder(command).redirectErrorStream(true)
+                .redirectOutput(new File("/dev/null")).start();
+        if (!process.waitFor(STOP_SECONDS, TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+            return -1;
+        }
+        return process.exitValue();
+    }
+}

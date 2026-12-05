@@ -50,10 +50,12 @@ public final class PostgresServer {
      * @param arguments the server's folder, then each database to make
      * @throws IOException if the server can't start, or its file can't be written
      * @throws SQLException if its user or a database can't be made
+     * @throws InterruptedException if it is stopped while removing a segment a killed server left
      */
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own folder, in the build folder")
-    public static void main(final String... arguments) throws IOException, SQLException {
+    public static void main(final String... arguments) throws IOException, SQLException, InterruptedException {
         final File folder = new File(arguments[0]);
+        LeftSegment.removedFor(new File(folder, "data/postmaster.pid"));
         try (EmbeddedPostgres postgres = EmbeddedPostgres.builder()
                 .setOverrideWorkingDirectory(new File(folder, "bin")).setDataDirectory(new File(folder, "data"))
                 .setCleanDataDirectory(true).setServerConfig("listen_addresses", "localhost")
