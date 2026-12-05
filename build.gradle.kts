@@ -19,7 +19,7 @@ configure<nmcp.NmcpAggregationExtension> {
 }
 
 dependencies {
-    listOf(":agent", ":junit", ":maven-extension", ":maven-plugin", ":gradle-plugin")
+    listOf(":agent", ":junit", ":stand-ins", ":maven-extension", ":maven-plugin", ":gradle-plugin")
         .forEach { "nmcpAggregation"(project(it)) }
 }
 
@@ -31,7 +31,17 @@ class LombokOnNewJdks(@get:Input val version: Provider<Int>) : CommandLineArgume
         if (version.get() >= 23) listOf("--sun-misc-unsafe-memory-access=allow") else emptyList()
 }
 
+// ./gradlew check -Pquick: the check to run while working, in a few minutes. It leaves out the examples, the dialect
+// contracts and the integration tests, and runs the agent's and the dialects' tests on JDK 25 only (see
+// airgap.testJdks). The full check runs before a push, and in CI.
+val quick = providers.gradleProperty("quick").isPresent
+val slowTests = mapOf("examples" to setOf("test"), "dialect-contracts" to setOf("test"))
+
 subprojects {
+    if (quick) {
+        tasks.matching { it.name == "integrationTest" || it.name in slowTests[project.name].orEmpty() }
+            .configureEach { enabled = false }
+    }
     tasks.withType<JavaCompile>().configureEach {
         options.isFork = true
         options.forkOptions.jvmArgumentProviders.add(

@@ -3,10 +3,10 @@
   "time_limit": 600,
   "arguments": [
     "--spring.profiles.active=postgres",
-    "--server.port=8099"
+    "--server.port=@airgap.port@"
   ],
   "explore": {
-    "base": "http://localhost:8099",
+    "base": "http://localhost:@airgap.port@",
     "start": [
       "/"
     ],

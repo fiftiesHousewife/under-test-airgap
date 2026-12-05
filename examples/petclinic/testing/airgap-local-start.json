@@ -1,12 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-local-start.schema.json",
   "time_limit": 600,
-  "arguments": ["--spring.profiles.active=postgres", "--server.port=8099"],
+  "arguments": ["--spring.profiles.active=postgres", "--server.port=@airgap.port@"],
   "systems": [{
     "id": "petclinic-db",
     "addresses": ["db.prd.example.invalid:5432", "jdbc:postgresql://db.prd.example.invalid:5432/petclinic"],
     "approach": "h2-in-dialect",
     "schema": "infer"
   }],
-  "explore": {"base": "http://localhost:8099", "start": ["/"], "requests": 300, "patience": 80}
+  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests": 300, "patience": 80}
 }

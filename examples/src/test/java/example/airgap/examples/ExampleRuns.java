@@ -10,6 +10,7 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.gradle.testkit.runner.GradleRunner;
@@ -26,21 +27,27 @@ final class ExampleRuns {
 
     static Path copy(final String example, final Path to) throws IOException {
         final Path from = Paths.get(System.getProperty("airgap.examples"), example);
+        final String version = System.getProperty("airgap.examples.version");
+        final String port = FreePorts.of(to);
+        final UnaryOperator<String> filled = text -> text.replace("@airgap.version@", version)
+                .replace("@airgap.port@", port);
         try (Stream<Path> files = Files.walk(from)) {
             for (final Path file : (Iterable<Path>) files::iterator) {
-                copyOne(from, file, to.resolve(from.relativize(file).toString()));
+                if (!from.relativize(file).startsWith("approved")) {
+                    copyOne(file, to.resolve(from.relativize(file).toString()), filled);
+                }
             }
         }
         return to;
     }
 
-    private static void copyOne(final Path from, final Path file, final Path target) throws IOException {
+    private static void copyOne(final Path file, final Path target, final UnaryOperator<String> filled)
+            throws IOException {
         if (Files.isDirectory(file)) {
             Files.createDirectories(target);
-        } else if (!from.relativize(file).startsWith("approved")) {
+        } else {
             final String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-            Files.write(target, text.replace("@airgap.version@", System.getProperty("airgap.examples.version"))
-                    .getBytes(StandardCharsets.UTF_8));
+            Files.write(target, filled.apply(text).getBytes(StandardCharsets.UTF_8));
         }
     }
 

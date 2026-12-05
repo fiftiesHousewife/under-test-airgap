@@ -1,3 +1,5 @@
+import org.cyclonedx.gradle.CyclonedxDirectTask
+
 // How every published part of the airgap agent is published: to Maven Central (through its Central Portal, by
 // nmcp, from the root project), with sources, Javadoc, a CycloneDX software bill of materials and signatures; and to a
 // local repository in the build folder that the Gradle plugin's integration tests read.
@@ -55,7 +57,7 @@ tasks.named<Javadoc>("javadoc") {
 }
 
 // The bill of materials lists what the published jar is built from: its runtime class path.
-val bom = tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
+val bom = tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
     includeConfigs = listOf("runtimeClasspath")
     componentName = project.the<BasePluginExtension>().archivesName
 }

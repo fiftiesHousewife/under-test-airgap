@@ -66,6 +66,8 @@ records by `./gradlew buildDecisionIndexes`.
 | [The explorer's rules hold for any application, and its code holds no rules for one application](0055-the-explorers-rules-hold-for-any-application-and-its-code-holds-no-rules-for-one-application.md) | accepted | Airgap maintainers |
 | [A behaviour keeps a date near the day it was found relative to that day, so a replay on a later day still holds](0056-a-behaviour-keeps-a-date-near-the-day-it-was-found-relative-to-that-day-so-a-replay-on-a-later-day-still-holds.md) | accepted | Airgap maintainers |
 | [The stand-in returns a stored procedure call's results from a stub kept as data, matched on the call's arguments, and runs no stub code](0057-the-stand-in-returns-a-stored-procedure-calls-results-from-a-stub-kept-as-data-matched-on-the-calls-arguments-and-runs-no-stub-code.md) | accepted | Airgap maintainers |
+| [A component for testing reaches H2 in a database's dialect through airgap's own JDBC driver, published in airgap-stand-ins, not the agent](0063-a-component-for-testing-reaches-h2-in-a-databases-dialect-through-airgaps-own-jdbc-driver-published-in-airgap-stand-ins-not-the-agent.md) | accepted | Airgap maintainers |
+| [A component for testing needs the agent only as a guard, and warns when it runs without one](0064-a-component-for-testing-needs-the-agent-only-as-a-guard-and-warns-when-it-runs-without-one.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 
@@ -83,4 +85,5 @@ records by `./gradlew buildDecisionIndexes`.
 | [Decisions are grilled and recorded with grill-with-docs from APM, in MADR form in docs/decisions/ from the template](0060-decisions-are-grilled-and-recorded-with-grill-with-docs-from-apm-in-madr-form-in-docs-decisions-from-the-template.md) | accepted | Airgap maintainers |
 | [The README is the front door, in Art of README's order, under about 200 lines, with the detail in guides](0061-the-readme-is-the-front-door-in-art-of-readmes-order-under-about-200-lines-with-the-detail-in-guides.md) | accepted | Airgap maintainers |
 | [A release is published when a change users can see is on main and passes the checks, CI and the real-project trial, and at once for a hook that let a call through](0062-a-release-is-published-when-a-change-users-can-see-is-on-main-and-passes-the-checks-ci-and-the-real-project-trial-and-at-once-for-a-hook-that-let-a-call-through.md) | accepted | Airgap maintainers |
+| [The quick check runs while working, and the full check before a push, with the examples three at a time](0065-the-quick-check-runs-while-working-and-the-full-check-before-a-push-with-the-examples-three-at-a-time.md) | accepted | Airgap maintainers |
 

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-local-start.schema.json",
+  "time_limit": 600,
+  "arguments": [
+    "--spring.profiles.active=postgres,local",
+    "--server.port=@airgap.port@"
+  ],
+  "systems": [
+    {
+      "id": "petclinic-db",
+      "addresses": [
+        "db.prd.example.invalid:5432",
+        "jdbc:postgresql://db.prd.example.invalid:5432/petclinic"
+      ],
+      "approach": "in-process-server",
+      "settings": [
+        "spring.datasource.url"
+      ],
+      "value": "jdbc:airgap:postgresql:petclinic;schema=testing/airgap-schemas/petclinic-db.sql",
+      "also": {
+        "spring.datasource.driver-class-name": "io.github.fiftieshousewife.airgap.standins.AirgapDriver",
+        "spring.jpa.hibernate.ddl-auto": "none"
+      }
+    }
+  ],
+  "explore": {
+    "base": "http://localhost:@airgap.port@",
+    "start": [
+      "/"
+    ],
+    "requests": 300,
+    "patience": 80
+  }
+}

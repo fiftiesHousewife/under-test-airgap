@@ -18,8 +18,6 @@ underTest {
     logging = false
     // The hooks reach package-private parts of the agent, so they share one package.
     maxClassesPerPackage = 40
-    // The agent's tests check how Mockito 4 attaches itself under the agent, and Mockito 4's jar can't be an agent.
-    mockitoAgent = false
     minMutationScore = libs.versions.min.mutation.score.map { it.toInt() }
     // PIT runs in mutationTests, not check, since its output drowns the rest; CI runs it as a step of its own.
     mutationTestingInCheck = false
@@ -142,9 +140,10 @@ dependencies {
     "agentTestImplementation"(libs.byte.buddy.agent)
 }
 
-// Which JDKs the agent's tests run on: all supported by default; -Pairgap.testJdks=25 runs one. Each JDK comes from
+// Which JDKs the agent's tests run on: all supported by default, JDK 25 with -Pquick; -Pairgap.testJdks=25 runs one. Each JDK comes from
 // Gradle's toolchains, or from -Pairgap.jdk<version>=<JDK home> where a machine keeps its JDKs somewhere else.
-val testJdks = providers.gradleProperty("airgap.testJdks").orElse("8,11,17,21,25")
+val testJdks = providers.gradleProperty("airgap.testJdks")
+    .orElse(providers.gradleProperty("quick").map { "25" }).orElse("8,11,17,21,25")
     .map { list -> list.split(",").map { it.trim() }.filter { it.isNotEmpty() } }
 val agentJar = tasks.shadowJar.flatMap { it.archiveFile }
 // A settings file, as a project would have in testing/airgap.yaml, so the tests prove the agent reads one.

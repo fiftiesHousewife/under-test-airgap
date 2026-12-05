@@ -1,11 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-local-start.schema.json",
   "time_limit": 600,
-  "arguments": ["--server.port=8098"],
+  "arguments": ["--server.port=@airgap.port@"],
   "systems": [{
     "id": "hr-db",
     "addresses": ["db.prd.example.invalid:1521", "jdbc:oracle:thin:@//db.prd.example.invalid:1521/HRPDB"],
     "approach": "h2-in-dialect"
   }],
-  "explore": {"base": "http://localhost:8098", "start": ["/"], "requests": 200, "patience": 60}
+  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests": 200, "patience": 60}
 }

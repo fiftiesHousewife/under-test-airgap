@@ -6,7 +6,7 @@ pluginManagement {
     }
     plugins {
         // The shared code-quality standards (https://github.com/fiftiesHousewife/under-test-java-conventions).
-        id("io.github.fiftieshousewife.java-conventions") version "0.7.0"
+        id("io.github.fiftieshousewife.java-conventions") version "0.7.1"
     }
 }
 
@@ -41,4 +41,4 @@ fun includeAll(root: String) {
     }
 }
 includeAll("maintainer-tools")
-include(":agent", ":dialects", ":dialect-contracts", ":junit", ":shared", ":local-start", ":gradle-plugin", ":maven-extension", ":maven-plugin", ":examples")
+include(":agent", ":dialects", ":stand-ins", ":dialect-contracts", ":junit", ":shared", ":local-start", ":gradle-plugin", ":maven-extension", ":maven-plugin", ":examples")

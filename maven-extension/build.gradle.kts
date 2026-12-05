@@ -1,3 +1,5 @@
+import org.cyclonedx.gradle.CyclonedxDirectTask
+
 plugins {
     `java-library`
     id("io.github.fiftieshousewife.java-conventions")
@@ -54,7 +56,7 @@ tasks.named<JavaCompile>("compileJava") {
 
 // The bill of materials names this repo's own projects by their Gradle names; a security review looks for the names
 // they're published under.
-tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
     val outputs = listOf(jsonOutput, xmlOutput)
     doLast {
         for (output in outputs) {

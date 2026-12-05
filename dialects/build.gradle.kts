@@ -65,7 +65,8 @@ val h2ForJava8: Configuration = configurations.create("h2ForJava8") {
 dependencies {
     h2ForJava8(libs.h2forjava8)
 }
-val probesTestJdks = providers.gradleProperty("airgap.testJdks").orElse("8,11,17,21,25")
+val probesTestJdks = providers.gradleProperty("airgap.testJdks")
+    .orElse(providers.gradleProperty("quick").map { "25" }).orElse("8,11,17,21,25")
     .map { list -> list.split(",").map { it.trim() }.filter { it.isNotEmpty() } }
 probesTestJdks.get().forEach { jdk ->
     val task = tasks.register<Test>("probesOnJdk$jdk") {

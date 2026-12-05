@@ -17,6 +17,7 @@ tasks.test {
     val mavenVersion = "3.9.16"
     dependsOn(":agent:publishAllPublicationsToIntegrationRepository",
         ":junit:publishAllPublicationsToIntegrationRepository",
+        ":stand-ins:publishAllPublicationsToIntegrationRepository",
         ":gradle-plugin:publishAllPublicationsToIntegrationRepository",
         ":maven-extension:installForIntegrationTest", ":maven-extension:unpackMaven3916")
     inputs.files(fileTree(layout.projectDirectory) { include("*/**"); exclude("build/**", "src/**", ".gradle/**") })

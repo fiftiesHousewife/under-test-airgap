@@ -141,6 +141,15 @@ Each system has an `approach`: how local start stands in for it.
 - H2 still refuses a statement? Add a rule in `testing/airgap-dialects/<dialect>/`, with a case that proves it.
   The add-a-dialect-rule skill shows how.
 - Local start puts H2 on your class path when the application has none.
+- To run without the agent, as a component written for testing does, name airgap's driver in a property, with
+  `airgap-stand-ins` as a test dependency. It applies the same rules:
+
+  ```properties
+  spring.datasource.url=jdbc:airgap:postgresql:petclinic;schema=testing/airgap-schemas/petclinic-db.sql
+  spring.datasource.driver-class-name=io.github.fiftieshousewife.airgap.standins.AirgapDriver
+  ```
+
+  The URL may also name `stubs=<file>` and `rules=<folder>`, each a path from the folder the application runs in.
 
 #### Stored procedures
 

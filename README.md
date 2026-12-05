@@ -132,6 +132,9 @@ Liquibase changelog. With `automatic` set, it chooses each stand-in itself, by r
 clean, it explores the application's pages, keeps what it found as behaviours you approve, and writes them as Playwright
 tests. [Making the application start on its own](docs/guides/local-start.md) covers each step.
 
+To run the application on H2 in its database's dialect without the agent, add `airgap-stand-ins` as a test
+dependency and name its driver in the application's settings: `jdbc:airgap:postgresql:orders`.
+
 ## Guides
 
 | Guide | For |

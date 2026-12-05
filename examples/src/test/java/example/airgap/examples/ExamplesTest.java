@@ -14,9 +14,10 @@ import org.junit.jupiter.api.io.TempDir;
 // the systems, how each call ended, and which tests and lines of the service made them. Petclinic, kept with no schema,
 // is started by the local-start loop, which infers the schema its approved copy says, replaying the behaviours it
 // keeps, each answered as approved; then on a real Postgres, made with that schema, where each behaviour answered
-// otherwise than on H2 is an edge case, approved as such. The Oracle application starts on H2 in Oracle mode, both
-// when its settings name its database and when the loop must choose that stand-in itself and infer its schema; on an
-// inferred schema, with made-up rows, its behaviours replay but needn't answer as approved.
+// otherwise than on H2 is an edge case, approved as such; and on airgap's stand-in driver, named in a property as a
+// component written for testing names it, where each answers as approved. The Oracle application starts on H2 in
+// Oracle mode, both when its settings name its database and when the loop must choose that stand-in itself and infer
+// its schema; on an inferred schema, with made-up rows, its behaviours replay but needn't answer as approved.
 class ExamplesTest {
 
     @TempDir
@@ -60,6 +61,13 @@ class ExamplesTest {
         LoopRuns.loop(build);
         final String replayed = LoopRuns.replayed(build);
         assertThat(replayed).isEqualTo(ExampleRuns.approvedIn("petclinic", "on-postgres-replay.json", replayed));
+    }
+
+    @Test
+    void petclinicOnAirgapsStandInDriverAnswersItsApprovedBehaviours() throws IOException {
+        final Path build = LoopRuns.overlaid(ExampleRuns.copy("petclinic", folder), "petclinic", "on-the-driver");
+        LoopRuns.loop(build);
+        assertThat(LoopRuns.replayed(build)).startsWith("{\"replay\":").contains("\"differed\":[]");
     }
 
     @Test
