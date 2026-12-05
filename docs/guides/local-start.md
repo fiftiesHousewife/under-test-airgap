@@ -51,7 +51,7 @@ Local start repeats these steps until it is done:
    `build/airgap/local-start/application-local.properties` (`target/` with Maven). Go back to 1.
 3. Not ready, and no call refused? Stop, and say why.
 4. Ready? Make it send its SQL: run your `exercise` program, or explore its pages.
-5. Build what the next launch needs: each database's schema, answers for each stand-in server. Built something new?
+5. Build what the next launch needs: each database's schema, responses for each stand-in server. Built something new?
    Go back to 1.
 6. Nothing new: done. The application launches with no call refused.
 
@@ -110,7 +110,7 @@ Each system has an `approach`: how local start stands in for it.
 | `in-process-server` | A database | Points its setting at an in-memory H2 inside the application |
 | `h2-in-dialect` | A database whose URL your code builds, or whose SQL is its own | Sends each JDBC connection to H2 in the database's dialect. Writes no setting |
 | `local-postgres-server` | A Postgres database H2 can't stand in for | Starts a real Postgres on your machine |
-| `recorded-responses` | An HTTP service | Starts a server on your machine that answers what you recorded |
+| `recorded-responses` | An HTTP service | Starts a server on your machine that sends the responses you recorded |
 | `keep-refused` | A call the application works without | Keeps it refused, and goes on |
 
 ### `in-process-server`
@@ -124,7 +124,7 @@ Each system has an `approach`: how local start stands in for it.
 - For Spring's data source, Hibernate makes the schema from your entities (`ddl-auto=update`).
 - `value`, or settings in `also`, choose otherwise.
 
-![Start 2: local start has written a stand-in setting for each: an in-memory H2 database inside the application, and a stand-in server on your machine answering what you recorded](../diagrams/local-start-with-stand-ins.svg)
+![Start 2: local start has written a stand-in setting for each: an in-memory H2 database inside the application, and a stand-in server on your machine sending the responses you recorded](../diagrams/local-start-with-stand-ins.svg)
 
 ### `h2-in-dialect`
 
@@ -162,13 +162,13 @@ H2 can't run your database's procedures. Keep a stub for each one your applicati
 | A function | `{? = call billing.balance(?)}` |
 | An Oracle block of one call | `BEGIN billing.post(?); END;` |
 
-- The first case whose `when` matches the call's values answers it. Values match by position, by name, or as
+- The first case whose `when` matches the call's values decides what the call returns. Values match by position, by name, or as
   written in the call.
-- Answers come in the order your code reads them: rows, or an error with the database's own code.
+- The call returns its `answers` in the order your code reads them: rows, or an error with the database's own code.
 - Out parameters are read by index or by name. Rows `into` an out parameter are a cursor.
 - A call that matches no case fails, naming the procedure.
 - A stub is data. It names no class, script or statement to run.
-- Update counts and `EXEC` go to H2. Stubs don't answer them.
+- Update counts and `EXEC` go to H2. Stubs don't cover them.
 
 #### A schema local start infers
 
@@ -229,7 +229,7 @@ Before the first launch, local start says whether your application makes its own
 - A host setting gets just the host, a port setting just the port. List them together, or local start won't start: a
   host moved to your machine must never keep production's port.
 - Each launch begins on a fresh database, made from the system's schema, kept or inferred.
-- Replay the same approved behaviours on H2 and on Postgres. Each that answers otherwise is an edge case to name.
+- Replay the same approved behaviours on H2 and on Postgres. Each that responds otherwise is an edge case to name.
 
 ### `recorded-responses`
 
@@ -238,7 +238,7 @@ Before the first launch, local start says whether your application makes its own
  "settings": ["rates.url"]}
 ```
 
-Record answers in `testing/airgap-stand-ins/<system id>.json`
+Record responses in `testing/airgap-stand-ins/<system id>.json`
 ([schema](../../schema/airgap-stand-in-responses.schema.json)):
 
 ```json
@@ -250,11 +250,11 @@ Record answers in `testing/airgap-stand-ins/<system id>.json`
 
 - Local start starts a server on your machine and points the system's settings at it, keeping the address's path.
 - A request you didn't record gets an empty JSON object.
-- A launch that fails names each request the server couldn't answer.
+- A launch that fails names each request the server had no response for.
 
-![Start 3: where nothing was recorded, the stand-in server answers with a value built from the class the application reads it into, written for you to review; the start is ready](../diagrams/local-start-with-a-built-answer.svg)
+![Start 3: where nothing was recorded, the stand-in server responds with a value built from the class the application reads it into, written for you to review; the start is ready](../diagrams/local-start-with-a-built-answer.svg)
 
-Often you need to record nothing. After an empty answer makes a launch fail, local start builds one from the class the
+Often you need to record nothing. After an empty response makes a launch fail, local start builds one from the class the
 application reads it into:
 
 | Read with | Built by |
@@ -267,7 +267,7 @@ application reads it into:
 
 - Values are plausible: text named after its property, `1`, `1.5`, `true`, an enum's first constant, a date, one item
   in each list.
-- An answer is kept only if the library reads it back.
+- A response is kept only if the library reads it back.
 - It is written to `build/airgap/local-start/stand-ins/<system id>.json`. Copy what you want to keep into
   `testing/airgap-stand-ins/`.
 - Code that fetches the text itself and then calls Jackson or Gson isn't read.
@@ -343,14 +343,14 @@ from it.
 | Built | Accepted into | When |
 |---|---|---|
 | An inferred schema | `testing/airgap-schemas/<system id>.sql` | Every statement compiles in H2, and none failed for a missing table, a missing column or a value's type |
-| A stand-in server's built answers | `testing/airgap-stand-ins/<system id>.json` | No request to that system got the default empty answer |
-| The explorer's behaviours | `testing/airgap-behaviours.json` | One more launch replays them, and every one answers as before |
+| A stand-in server's built responses | `testing/airgap-stand-ins/<system id>.json` | No request to that system got the default empty response |
+| The explorer's behaviours | `testing/airgap-behaviours.json` | One more launch replays them, and every one gets the same response as before |
 
-- An accepted file is marked: `-- accepted_by: loop, ...` in a schema, `"accepted_by"` in answers.
+- An accepted file is marked: `-- accepted_by: loop, ...` in a schema, `"accepted_by"` in responses.
 - Local start never writes over a file you keep. If yours differs, it names the file it made instead.
 - Each decision is a line in `testing/airgap-accepted.jsonl` ([schema](../../schema/airgap-accepted.schema.json)).
 - Local start is done only when a launch builds nothing new, so what it built is stable.
-- Behaviours cost one more launch. Ones that answer otherwise are removed again, and the row says how many.
+- Behaviours cost one more launch. Ones that get another response are removed again, and the row says how many.
 
 ## Making the application send its SQL
 
@@ -373,12 +373,12 @@ What the explorer requests:
 - Each of the application's own pages, at its own address.
 - Each address `WEB-INF/web.xml` maps exactly, in a war or in the project (`src/main/webapp`).
 - From each page: every form (once for each named button), every link, and every address in its scripts.
-- A list's paging fields (`page` and `size`, `offset` and `limit`) on any address that answers with JSON.
+- A list's paging fields (`page` and `size`, `offset` and `limit`) on any address that responds with JSON.
 
 The values it tries, in order:
 
 1. Yours, from `values`, by the field's name.
-2. The page's own, and values from the application's answers and links.
+2. The page's own, and values from the application's responses and links.
 3. Edge cases: empty, zero, negative, long.
 
 How it behaves:
@@ -402,7 +402,7 @@ The explorer's own words match whole words in a name: `add` doesn't match `addre
 anywhere in an address.
 
 Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
-it sent, never their values. After each launch, a line names the routes never answered, and those that answered with a
+it sent, never their values. After each launch, a line names the routes that never responded, and those that responded with a
 server error (5xx), with why:
 
 | Why a page failed | What to do |
@@ -418,7 +418,7 @@ what was sent, the status, where it ended, and the new SQL it made the applicati
 
 - A date within a month of the day is kept relative: `{today+1}`. A replay next week still sends "tomorrow".
 - Approve them: copy the file to `testing/airgap-behaviours.json` and commit it.
-- From then on, each launch replays them in order instead of exploring. `explore.jsonl` ends with how many answered as
+- From then on, each launch replays them in order instead of exploring. `explore.jsonl` ends with how many responded as
   approved, and how each other differed: status, page, or SQL.
 - To explore again, remove the file.
 
@@ -448,7 +448,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `calls.jsonl` | The agent's report of each call ([schema](../../schema/airgap-report.schema.json)) |
 | `calls-sql.jsonl` | Each SQL statement's shape, its line of code, and what was rejected ([schema](../../schema/airgap-sql.schema.json)) |
 | `start.log` | Each launch's whole output |
-| `stand-in-exchanges.jsonl` | Every request a stand-in server got, and its answer ([schema](../../schema/airgap-stand-in-exchanges.schema.json)) |
+| `stand-in-exchanges.jsonl` | Every request a stand-in server got, and its response ([schema](../../schema/airgap-stand-in-exchanges.schema.json)) |
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |
@@ -479,7 +479,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 
 ## Safe by default
 
-- Every call stays refused unless a stand-in answers it.
+- Every call stays refused unless a stand-in takes its place.
 - A port on your machine is allowed only if local start opened it, for a stand-in server or a database server. Any other
   port may be a tunnel to production.
 - A production Spring profile stops the launch before it reaches anything. List the profiles the agent treats as

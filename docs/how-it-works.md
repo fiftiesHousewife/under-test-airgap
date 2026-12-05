@@ -72,7 +72,7 @@ shows how to read one.
 
 ## What it doesn't do
 
-* **It doesn't put mocks, fakes or stubs in place.** A refused call fails; it never gets a made-up answer (see
+* **It doesn't put mocks, fakes or stubs in place.** A refused call fails; it never gets a made-up response (see
   [Refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md)).
   You choose stand-ins and allow them: an in-memory database, WireMock, a container on your machine. For a Spring
   application, `airgapLocalStart` (or the Maven plugin's `local-start` goal) writes stand-in settings for each system a

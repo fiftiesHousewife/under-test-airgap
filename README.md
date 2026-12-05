@@ -178,7 +178,7 @@ build's output names each one with calls in it.
 - [Refusing only new calls: the baseline](docs/guides/baseline.md): for a project with calls it can't yet stand in
   for, so it can't gain new ones.
 - [Making the application start on its own](docs/guides/local-start.md): `airgapLocalStart` and the Maven plugin's
-  `local-start` goal, stand-in databases and servers, and answers built from your code.
+  `local-start` goal, stand-in databases and servers, and responses built from your code.
 - [Running the agent yourself](docs/guides/running-it-yourself.md): without the plugin, running the build itself
   under the agent, and every setting.
 - [How it works](docs/how-it-works.md): what a Java agent is, and what happens to each call.
