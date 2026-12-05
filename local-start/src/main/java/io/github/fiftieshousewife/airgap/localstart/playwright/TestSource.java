@@ -10,9 +10,7 @@ import java.util.regex.Pattern;
 // each behaviour, named for its order, method and path.
 final class TestSource {
 
-    private static final Pattern NOT_IN_A_NAME = Pattern.compile("[^A-Za-z0-9]++");
-
-    private static final String IMPORTS = "import com.microsoft.playwright.APIRequest;\n"
+    static final String IMPORTS = "import com.microsoft.playwright.APIRequest;\n"
             + "import com.microsoft.playwright.APIRequestContext;\n"
             + "import com.microsoft.playwright.APIResponse;\n"
             + "import com.microsoft.playwright.Playwright;\n"
@@ -27,24 +25,28 @@ final class TestSource {
             + "import org.junit.jupiter.api.Test;\n"
             + "import org.junit.jupiter.api.TestMethodOrder;\n\n"
             + "import static org.junit.jupiter.api.Assertions.assertEquals;\n\n";
-    private static final String HELPERS = "    private static String value(final String field) {\n"
+    static final String CLASS_LINE = "// Written by airgap's local start from the explorer's behaviours: each request"
+            + " in the order sent.\n@TestMethodOrder(MethodOrderer.OrderAnnotation.class)\nclass "
+            + PlaywrightTests.CLASS + " {\n\n";
+    static final String HELPERS = "    private static String value(final String field) {\n"
             + "        return System.getProperty(\"airgap.value.\" + field, \"\");\n    }\n\n"
             + "    private static String date(final int days) {\n"
             + "        return LocalDate.now().plusDays(days).toString();\n    }\n\n"
             + "    private static String endedAt(final APIResponse response) {\n"
             + "        final URI ended = URI.create(response.url());\n"
             + "        final String query = ended.getRawQuery();\n"
-            + "        return ended.getRawPath() + (query == null ? \"\" : \"?\" + query);\n"
+            + "        final String path = ended.getRawPath().replaceFirst(\"(?i);jsessionid=[^/]*\", \"\");\n"
+            + "        return path + (query == null ? \"\" : \"?\" + query);\n"
             + "    }\n";
+
+    private static final Pattern NOT_IN_A_NAME = Pattern.compile("[^A-Za-z0-9]++");
 
     private TestSource() {
     }
 
     static String head(final String base) {
         return IMPORTS
-                + "// Written by airgap's local start from the explorer's behaviours: each request in the order sent.\n"
-                + "@TestMethodOrder(MethodOrderer.OrderAnnotation.class)\n"
-                + "class " + PlaywrightTests.CLASS + " {\n\n"
+                + CLASS_LINE
                 + "    private static final String BASE = System.getProperty(\"airgap.base\", "
                 + JsonWriting.quoted(base) + ");\n"
                 + "    private static Playwright playwright;\n"

@@ -7,7 +7,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.UnaryOperator;
@@ -56,13 +58,15 @@ final class ExampleRuns {
         return summary(build.resolve("build/airgap/test/calls-summary.json"));
     }
 
-    static void run(final Path build, final String task) throws IOException {
+    // Runs the tasks and any other arguments in the copy, on the examples' JDK, with this build's airgap
+    static void run(final Path build, final String... arguments) throws IOException {
         final String javaHome = System.getProperty("airgap.examples.javaHome").replace('\\', '/');
         Files.write(build.resolve("gradle.properties"),
                 ("org.gradle.java.home=" + javaHome + "\n").getBytes(StandardCharsets.UTF_8));
-        GradleRunner.create().withProjectDir(build.toFile()).forwardOutput().withArguments(task, "--stacktrace",
-                "-PairgapRepository=" + System.getProperty("airgap.examples.repo"),
-                "-PairgapVersion=" + System.getProperty("airgap.examples.version")).build();
+        final List<String> all = new ArrayList<>(Arrays.asList(arguments));
+        all.addAll(Arrays.asList("--stacktrace", "-PairgapRepository=" + System.getProperty("airgap.examples.repo"),
+                "-PairgapVersion=" + System.getProperty("airgap.examples.version")));
+        GradleRunner.create().withProjectDir(build.toFile()).forwardOutput().withArguments(all).build();
     }
 
     static String maven(final Path build) throws IOException, InterruptedException {

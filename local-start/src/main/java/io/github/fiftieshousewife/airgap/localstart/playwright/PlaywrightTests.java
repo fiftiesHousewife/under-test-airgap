@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -30,20 +31,41 @@ public final class PlaywrightTests {
      * @throws IOException if a file can't be read or written
      */
     public static File write(final File behaviours, final String base, final File into) throws IOException {
-        if (!behaviours.isFile()) {
-            return null;
-        }
-        final List<?> each = Values.list(Values.object(JsonText.parse(TextFiles.read(behaviours)), behaviours
-                .getName()), "behaviours");
+        final List<?> each = behavioursIn(behaviours);
         if (each.isEmpty()) {
             return null;
         }
-        final StringBuilder source = new StringBuilder(TestSource.head(base));
+        final File file = new File(into, CLASS + ".java");
+        TextFiles.write(file, withTests(TestSource.head(base), each));
+        return file;
+    }
+
+    /**
+     * @param behaviours the explorer's behaviours file
+     * @param base the address the explorer sent them to, whose path the launched application's address keeps
+     * @param main the application's main class, beside which {@code <Application>ForTesting} is
+     * @return the source of the test class, in the main class's package, which launches the application through
+     *     {@code <Application>ForTesting}; null if there were no behaviours
+     * @throws IOException if the behaviours can't be read
+     */
+    public static String launching(final File behaviours, final String base, final String main) throws IOException {
+        final List<?> each = behavioursIn(behaviours);
+        return each.isEmpty() ? null : withTests(LaunchingHead.of(base, main), each);
+    }
+
+    private static List<?> behavioursIn(final File behaviours) throws IOException {
+        if (!behaviours.isFile()) {
+            return Collections.emptyList();
+        }
+        return Values.list(Values.object(JsonText.parse(TextFiles.read(behaviours)), behaviours.getName()),
+                "behaviours");
+    }
+
+    private static String withTests(final String head, final List<?> each) {
+        final StringBuilder source = new StringBuilder(head);
         for (int at = 0; at < each.size(); at++) {
             source.append(TestSource.test(at + 1, (Map<?, ?>) each.get(at)));
         }
-        final File file = new File(into, CLASS + ".java");
-        TextFiles.write(file, source.append("}\n").toString());
-        return file;
+        return source.append("}\n").toString();
     }
 }

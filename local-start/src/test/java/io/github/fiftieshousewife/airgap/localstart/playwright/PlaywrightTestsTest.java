@@ -38,11 +38,26 @@ class PlaywrightTestsTest {
                         "request.fetch(\"/owners\", RequestOptions.create().setMethod(\"GET\")"
                                 + ".setQueryParam(\"lastName\", \"O'Hara\"));",
                         "assertEquals(\"/owners?lastName=O%27Hara\", endedAt(response));",
+                        "replaceFirst(\"(?i);jsessionid=[^/]*\", \"\")",
                         "@Order(2)\n    void behaviour002_post_login() {",
                         ".setForm(FormData.create().set(\"visitDate\", date(1)).set(\"password\","
                                 + " value(\"password\"))));"),
                 () -> assertThat(source).doesNotContain("the kept user's"),
                 () -> assertThat(PlaywrightTests.write(folder.resolve("none.json").toFile(), "http://x",
                         folder.toFile())).isNull());
+    }
+
+    @Test
+    void launchesTheApplicationThroughItsComponentForTestingInItsPackage(@TempDir final Path folder)
+            throws IOException {
+        final String source = PlaywrightTests.launching(writeBehaviours(folder).toFile(), "http://localhost:8080/app",
+                "org.example.ShopApplication");
+        assertAll(
+                () -> assertThat(source).startsWith("package org.example;\n").contains(
+                        "application = ShopApplicationForTesting.start();",
+                        "getProperty(\"local.server.port\") + \"/app\";", "application.close();",
+                        "void behaviour001_get_owners() {"),
+                () -> assertThat(PlaywrightTests.launching(folder.resolve("none.json").toFile(), "http://x",
+                        "A")).isNull());
     }
 }

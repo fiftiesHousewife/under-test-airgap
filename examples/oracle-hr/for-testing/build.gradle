@@ -1,0 +1,46 @@
+// The Oracle application for ForTesting: the local-start loop writes HrApplicationForTesting with the Playwright tests
+// of its behaviours into src/test. With -PwithoutAirgap the airgap plugin isn't applied, so those tests run with no
+// agent attached, on airgap's stand-in driver in Oracle's dialect.
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'io.github.fiftieshousewife.airgap' apply false
+}
+
+if (!providers.gradleProperty('withoutAirgap').present) {
+    apply plugin: 'io.github.fiftieshousewife.airgap'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    maven { url = providers.gradleProperty('airgapRepository').get() }
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    runtimeOnly 'com.oracle.database.jdbc:ojdbc11'
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'com.microsoft.playwright:playwright:1.65.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'io.github.fiftieshousewife.airgap:airgap-stand-ins:@airgap.version@'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // Playwright's request API needs no browser, so none is downloaded.
+    environment 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD', '1'
+}
+
+pluginManager.withPlugin('io.github.fiftieshousewife.airgap') {
+    airgap {
+        packages.add('example.hr.')
+    }
+}

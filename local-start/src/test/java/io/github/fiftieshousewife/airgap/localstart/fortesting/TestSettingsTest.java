@@ -1,0 +1,54 @@
+package io.github.fiftieshousewife.airgap.localstart.fortesting;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Collections;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// A database H2 stands in for in its dialect gets airgap's driver and its kept schema; one in-process keeps local
+// start's value; a system kept refused, or with no setting, gets a row instead.
+class TestSettingsTest {
+
+    @Test
+    void givesEachDatabaseItsStandIn(@TempDir final Path root) throws IOException {
+        TextFiles.write(new File(root.toFile(), "testing/airgap-schemas/orders.sql"), "create table t (id int);");
+        final TestSettings settings = TestSettings.builder().root(root.toFile()).project(new File(root.toFile(), "app"))
+                .inProcess((system, names) -> Collections.singletonMap(names.get(0), "jdbc:h2:mem:" + system.getId()))
+                .build()
+                .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonList("spring.datasource.url"))
+                .add(Systems.database("audit", "in-process-server"), Collections.singletonList("audit.url"))
+                .add(Systems.database("billing", "keep-refused"), Collections.singletonList("billing.url"))
+                .add(Systems.database("stock", "h2-in-dialect"), Collections.emptyList());
+        final Map<String, String[]> each = settings.settings();
+        assertAll(
+                () -> assertThat(each.get("spring.datasource.url")[0])
+                        .isEqualTo("jdbc:airgap:postgresql:orders;schema=../testing/airgap-schemas/orders.sql"),
+                () -> assertThat(each.get("spring.datasource.driver-class-name")[0]).isEqualTo(TestSettings.DRIVER),
+                () -> assertThat(each.get("spring.jpa.hibernate.ddl-auto")[0]).isEqualTo("none"),
+                () -> assertThat(each.get("audit.url")[0]).isEqualTo("jdbc:h2:mem:audit"),
+                () -> assertThat(each).doesNotContainKey("billing.url"),
+                () -> assertThat(settings.rows()).hasSize(2).anyMatch(row -> row.contains("billing is kept refused"))
+                        .anyMatch(row -> row.contains("stock: no setting")));
+    }
+
+    @Test
+    void namesACopyOfTheSystemsProcedureStubsInItsUrl(@TempDir final Path root) throws IOException {
+        TextFiles.write(new File(root.toFile(), "testing/airgap-procedures/orders/total.json"),
+                "{\"procedure\": \"orders.total\", \"parameters\": [{\"name\": \"total\", \"direction\": \"out\"}],"
+                        + " \"cases\": [{\"out\": {\"total\": 15.5}, \"status\": 0, \"answers\": []}]}");
+        final TestSettings settings = TestSettings.builder().root(root.toFile()).project(root.toFile())
+                .folder(new File(root.toFile(), "build/loop")).build()
+                .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonList("orders.url"));
+        assertAll(
+                () -> assertThat(settings.settings().get("orders.url")[0])
+                        .isEqualTo("jdbc:airgap:postgresql:orders;stubs=src/test/resources/airgap-stubs/orders.txt"),
+                () -> assertThat(settings.files()).containsOnlyKeys("src/test/resources/airgap-stubs/orders.txt"));
+    }
+}

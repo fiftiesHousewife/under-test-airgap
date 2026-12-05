@@ -43,6 +43,19 @@ public final class Places {
         return places;
     }
 
+    /**
+     * @param command the start's command: java, its options, the class path, the main class, then its arguments
+     * @return the main class, or null if the command gives none after its class path
+     */
+    public static String mainClass(final List<String> command) {
+        for (int at = 2; at < command.size(); at++) {
+            if (CLASS_PATH.contains(command.get(at - 2))) {
+                return command.get(at).startsWith("-") ? null : command.get(at);
+            }
+        }
+        return null;
+    }
+
     private static boolean isArchive(final String argument) {
         return !argument.startsWith("-") && (argument.endsWith(".jar") || argument.endsWith(".war"));
     }

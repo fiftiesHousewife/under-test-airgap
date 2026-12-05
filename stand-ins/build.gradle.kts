@@ -1,4 +1,3 @@
-import de.thetaphi.forbiddenapis.gradle.CheckForbiddenApis
 
 plugins {
     `java-library`
@@ -28,13 +27,6 @@ dependencies {
 tasks.named<JavaCompile>("compileJava") {
     options.release = 8
     options.compilerArgs.add("-Xlint:-options")
-}
-
-// java.sql.Driver makes the driver declare getParentLogger, naming java.util.logging's Logger, which it never uses.
-// The class carries @SuppressForbidden, but the check here is given no suppress annotations, so the class is left out
-// of it until java-conventions passes them.
-tasks.named<CheckForbiddenApis>("forbiddenApisMain") {
-    exclude("**/AirgapDriver.class")
 }
 
 tasks.jar {

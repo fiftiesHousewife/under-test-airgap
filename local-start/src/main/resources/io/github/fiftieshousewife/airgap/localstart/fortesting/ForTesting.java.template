@@ -1,0 +1,70 @@
+{{package}}import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+import org.springframework.boot.SpringApplication;
+import org.springframework.context.ConfigurableApplicationContext;
+
+/**
+ * {{simple}} with each system it reaches stood in for, as airgap's local start found them. The stand-ins are the
+ * settings in airgap-for-testing.properties, given to Spring as command-line arguments, so they win over every
+ * settings file and profile. Run by the build, the airgap agent guards it; run from an IDE, add
+ * -javaagent:path/to/airgap-agent.jar to its run configuration to guard it too.
+ */
+public final class {{simple}}ForTesting {
+
+    private static final String[] ARGUMENTS = {{{arguments}}};
+    private static final String STAND_INS = "/airgap-for-testing.properties";
+
+    private {{simple}}ForTesting() {
+    }
+
+    public static void main(final String[] args) {
+        start(args);
+    }
+
+    public static ConfigurableApplicationContext start(final String... args) {
+        if (!isGuarded()) {
+            System.err.println("airgap: this run isn't guarded, so a system local start didn't stand in for would"
+                    + " be reached: add -javaagent:path/to/airgap-agent.jar to guard it");
+        }
+        return SpringApplication.run({{simple}}.class, withStandIns(args.length == 0 ? ARGUMENTS : args));
+    }
+
+    private static String[] withStandIns(final String[] args) {
+        final Properties standIns = new Properties();
+        try (InputStream in = {{simple}}ForTesting.class.getResourceAsStream(STAND_INS)) {
+            if (in == null) {
+                throw new IllegalStateException("airgap: " + STAND_INS + " isn't on the test class path");
+            }
+            standIns.load(in);
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException(unreadable);
+        }
+        final List<String> all = new ArrayList<>();
+        for (final String arg : args) {
+            if (!standIns.containsKey(nameOf(arg))) {
+                all.add(arg);
+            }
+        }
+        standIns.stringPropertyNames().stream().sorted()
+                .forEach(name -> all.add("--" + name + "=" + standIns.getProperty(name)));
+        return all.toArray(new String[0]);
+    }
+
+    private static String nameOf(final String arg) {
+        final int equals = arg.indexOf('=');
+        return arg.startsWith("--") && equals > 0 ? arg.substring(2, equals) : "";
+    }
+
+    private static boolean isGuarded() {
+        try {
+            Class.forName("io.github.fiftieshousewife.airgap.agent.Gate", false, null);
+            return true;
+        } catch (ClassNotFoundException absent) {
+            return false;
+        }
+    }
+}
