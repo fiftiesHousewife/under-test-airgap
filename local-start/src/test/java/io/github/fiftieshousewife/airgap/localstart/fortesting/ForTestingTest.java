@@ -33,12 +33,15 @@ class ForTestingTest {
         final File root = folder.toFile();
         TextFiles.write(new File(root, "build/resources/main/application.properties"),
                 "spring.datasource.url=jdbc:postgresql://db.example.invalid:5432/orders\n");
+        TextFiles.write(new File(root, "build.gradle"), "plugins { id 'java' }\n");
         final List<String> rows = forTesting(root, Arrays.asList("java", "-cp",
                 new File(root, "build/resources/main").getPath(), "org.example.ShopApplication")).apply(true).build()
                 .write();
         final File properties = new File(root, "src/test/resources/airgap-for-testing.properties");
         assertAll(
-                () -> assertThat(rows).hasSize(2).allMatch(row -> row.startsWith("[+] wrote")),
+                () -> assertThat(rows).hasSize(3).allMatch(row -> row.startsWith("[+] ")),
+                () -> assertThat(TextFiles.read(new File(root, "build.gradle")))
+                        .contains("testImplementation(\"io.github.fiftieshousewife.airgap:airgap-stand-ins:"),
                 () -> assertThat(new File(root, "src/test/java/org/example/ShopApplicationForTesting.java")).isFile(),
                 () -> assertThat(TextFiles.read(properties)).contains(
                         "spring.datasource.url=jdbc:airgap:postgresql:orders\n", TestSettings.DRIVER));

@@ -2536,6 +2536,7 @@ items:
       - "The folders, settings.gradle.kts, the docs and the release are changed to match, in one change"
     notes: "From the person: junit is a confusing name, since it reads as JUnit itself or as tests. Also raised: stand-ins holds only the JDBC driver for H2, and shared doesn't say what is shared. Each folder matches its published jar today (junit is airgap-junit), so renaming a folder means renaming the jar, which breaks users' builds, or letting the two differ. First thoughts: junit-listener, jdbc-stand-in, plugin-shared."
   - key: "local-start-adds-for-testings-dependencies-to-the-build-file"
+    status: "done"
     type: "deliverable"
     title: "Local start adds ForTesting's test dependencies to build.gradle, build.gradle.kts or pom.xml as new lines marked as airgap's, never changing a line"
     parent: "the-agent-refuses-and-reports-every-ordinary-risky-call"
@@ -2546,6 +2547,7 @@ items:
     decision_record: "docs/decisions/0042-when-local-start-finishes-it-writes-an-airgapped-version-of-the-component-into-src-test-replacing-each-system-through-the-components-own-seams-first.md"
     done_when:
       - "H2, Playwright and airgap-stand-ins are added as test dependencies where the build lacks them, each line marked, and no existing line changes"
+    notes: "Built: BuildFile adds what TestDependencies says the written files need (airgap-stand-ins and H2 for airgap's driver, H2 for jdbc:h2:, Playwright for the behaviours' tests), at the versions local start was built with, to build.gradle.kts, build.gradle or pom.xml. Gradle files get a dependencies block of their own at the end; a pom gets each dependency before the end of the project's own dependencies, or a new section, and nothing where a closing tag shares its line. Without apply, the changed file is a .proposed beside the other files in for-testing/. A dependency the build gets through a version catalog or a parent isn't seen, and is added again."
   - key: "local-start-and-for-testing-are-tried-on-prison-api"
     type: "task"
     title: "Local start and ForTesting are tried on prison-api, a Spring Boot service on Oracle that calls PL/SQL packages"

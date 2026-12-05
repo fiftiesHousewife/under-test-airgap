@@ -103,6 +103,10 @@ public final class ForTesting {
             rows.add(IntoProject.write(new File(base, file.getKey()), file.getValue()));
         }
         rows.addAll(standing.rows());
+        final List<String> needed = TestDependencies.neededBy(standing.settings().values(), tests != null);
+        if (!needed.isEmpty()) {
+            rows.add(BuildFile.add(runsIn(), needed, base));
+        }
         return rows;
     }
 }

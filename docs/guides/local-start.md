@@ -458,7 +458,11 @@ to start:
   different one goes beside it, ending `.proposed`. Otherwise they go in `for-testing/` in its folder, for you to copy.
 - The stand-ins are passed to Spring as command-line arguments, so they win over every settings file and profile.
 - A database H2 stands in for in its dialect gets airgap's driver, `jdbc:airgap:<dialect>:<system>`, with the schema
-  in `testing/airgap-schemas/`. The class needs no agent: add `airgap-stand-ins` as a test dependency.
+  in `testing/airgap-schemas/`. The class needs no agent.
+- Local start adds the test dependencies the class and its tests need to `build.gradle.kts`, `build.gradle` or
+  `pom.xml`: `airgap-stand-ins` and H2 for airgap's driver, H2 for H2 itself, Playwright for the behaviours' tests.
+  Each one the file doesn't name goes in as a new line marked `airgap: added by local start`. No line you have
+  changes. Without `automatic: apply`, the changed file goes in `for-testing/` as `<build file>.proposed`.
 - A database H2 stands in for inside the application keeps the H2 address local start gave it.
 - The console lists each system the class can't stand in for yet: one kept refused, one whose address no setting
   holds, and other approaches.
@@ -476,8 +480,8 @@ Spring chooses, and stops it after the last test.
 ./gradlew test --tests ApplicationBehavioursTest -Dairgap.value.password=...
 ```
 
-- Add `com.microsoft.playwright:playwright` and JUnit to your test dependencies. Set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`
-  for the test task: the request API needs no browser.
+- Local start adds `com.microsoft.playwright:playwright` to your test dependencies. Set
+  `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for the test task: the request API needs no browser.
 - To test an application already running, set `-Dairgap.base=http://localhost:8080`. Then nothing is started.
 - One request context runs all the tests, so cookies, such as a login's session, carry from one to the next.
 - A value set in the explore settings, such as a password, comes from `-Dairgap.value.<field>`. It is never written.

@@ -20,6 +20,8 @@ jooq = "3.21.10"
 # The dialect flippers' contract tests replay real migrations: Fineract's with the Liquibase it pins, and the schemas
 # Spring Batch and Quartz publish for Postgres, read from their jars.
 liquibase = "4.33.0"
+# Named in the lines local start adds to a project's build file, for the Playwright tests it writes
+playwright = "1.65.2"
 spring-batch = "5.2.2"
 quartz = "2.5.0"
 # The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own.
