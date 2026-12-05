@@ -101,8 +101,12 @@ public final class LoopRun implements Attempts.Attempt {
         final List<MappedTable> mapped = MappedTables.of(files, places);
         final Outcome outcome = loop(start, schemaRound(used.getSystems().stream().filter(schemas::infers)
                 .collect(Collectors.toList()), start, mapped), starter(start, files));
+        return withFirstLine(outcome, SchemaSources.verdict(makers, mapped));
+    }
+
+    private static Outcome withFirstLine(final Outcome outcome, final String line) {
         final List<String> starts = new ArrayList<>(outcome.getStarts());
-        starts.add(0, SchemaSources.verdict(makers, mapped));
+        starts.add(0, line);
         return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns(),
                 outcome.getUnknownSystemCalls());
     }
