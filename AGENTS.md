@@ -106,6 +106,7 @@ The agent's code is split by the kind of call each part handles, so a new hook t
 | `network`, `network.advice` | Host lookups, TCP, UDP, SCTP, SOCKS and HTTP proxies, JNDI: their gates, the names and ports they judge by, and the advice copied into the JDK |
 | `files`, `files.advice` | File writes and reads: the gates, the files this JVM wrote, and source control |
 | `system`, `system.advice` | Starting programs, loading native libraries, ending the JVM |
+| `jdbc` | Under local start: each JDBC connection to a stand-in's address sent to H2 in its dialect, and the record of the SQL sent |
 | `hooks`, `probes` | Each hook's JDK class and methods, by kind, and the self-check's probe for each |
 | `advice.application`, `spring`, `tibco`, `cucumber`, `junit4`, `tests` | Hooks in application classes, loaded if the application loads them, and the running test |
 | `settings`, `text` | The settings file's reader, and ASCII text |
