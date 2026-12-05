@@ -254,7 +254,7 @@ where the cell says so.
 | `'a' + col`, `ISNULL`, `GETDATE`, `NEWID`, `LEN`, `CHARINDEX` | High | Yes | None |
 | `SYSDATETIME`, `GETUTCDATE`, `IIF`, `TRY_CAST` | Medium | No | Pack |
 | `SUBSTRING(s, 0, n)`, a start below 1 | Low | Counted from the end, unlike SQL Server | A known difference until a rule |
-| `DATEADD`, `DATEDIFF` | High | Yes; `DATEDIFF`'s counting of boundaries *(to confirm)* | None |
+| `DATEADD`, `DATEDIFF` | High | Yes; H2's `DATEDIFF` counts crossed boundaries, as SQL Server's does ([H2](https://h2database.com/html/functions.html)) | None |
 | `DATEPART(yy, d)`, `DATENAME`, `EOMONTH` | Medium | No | Rewrite to `EXTRACT`; pack |
 | `CONVERT(varchar(10), d, 120)` and other styles | Medium to high | Arguments swapped; a style is a syntax error | Pack and rewrite for common styles |
 | `IDENTITY(1,1)`, `SCOPE_IDENTITY()` | High | Yes | None |
@@ -314,6 +314,12 @@ ignore case, another that many use a binary, case-sensitive order; a reviewer ho
 stand-in errs strict.
 What `NULL + 'a'` gives in ASE, the datetime range, `*=` and `str_replace` were not read in SAP's own manuals.
 
+**Hibernate's Sybase dialect** writes SQL within these limits ([`SybaseASEDialect`](https://raw.githubusercontent.com/hibernate/hibernate-orm/main/hibernate-core/src/main/java/org/hibernate/dialect/SybaseASEDialect.java)): no cross join, `ON
+DELETE` only as `NO ACTION`, no `VALUES` lists, no `INTERSECT`, `EXCEPT` only from ASE 16.0.3, aliases of 30
+characters at most, `(select 1 c1)` as its one-row table, and `unitext` for `NCLOB`. A SQL Anywhere forum thread
+reports `SET ROWCOUNT` with `ORDER BY` returning one row fewer on some versions
+([SQL Anywhere forum](https://sqlanywhere-forum.sap.com/questions/5143/problem-with-set-rowcount)).
+
 **What this means for airgap.** The commonest forms are already in H2's modes; most of the rest are rewrites that
 strip clauses a new local database doesn't need, pack functions, and skips of session settings. A handful (`(+)`,
 `*=`, `CONNECT BY`, `INSERT ALL`, `APPLY`, `SELECT INTO`) need the statement's structure, which a regular expression
@@ -341,6 +347,17 @@ can't safely see. Several differences raise no error and can't be removed cheapl
   | Can't serialise | 8177 | | |
 
   H2's own entry: duplicate key 23001 and 23505, bad grammar 42000 and others, lock 50200.
+
+  The codes the table leaves out ([`sql-error-codes.xml`](https://raw.githubusercontent.com/spring-projects/spring-framework/main/spring-jdbc/src/main/resources/org/springframework/jdbc/support/sql-error-codes.xml)):
+
+  | Spring's kind | Oracle | SQL Server | Sybase |
+  |---|---|---|---|
+  | Invalid result set access | 17003 | | |
+  | Resource failure | 17002, 17447 | 4060 | |
+  | Transient resource | | | 921, 1105 |
+  | Permission denied | | 229 | |
+
+  HSQLDB's entry has one code: duplicate key -104.
 * Unique indexes and nulls differ, and H2 copies them by mode: Oracle mode lets rows null in every column repeat;
   SQL Server mode allows one null ([`Mode.java`](https://raw.githubusercontent.com/h2database/h2database/master/h2/src/main/org/h2/engine/Mode.java)).
 * SQL Server mode's `GETDATE` is to the millisecond, while H2's `TIMESTAMP` keeps six digits by default
@@ -452,7 +469,21 @@ Maven Central.
   JDBCUnit (licence unstated), neither known to record OUT values; the JDK's own `CachedRowSet` captures a result's
   rows and metadata with no library. Open Tabular Data Stream (TDS,
   the SQL Server and Sybase wire protocol) proxies exist in C# and Go
-  ([TDSBridge](https://github.com/MindFlavor/TDSBridge), [Rmg.Tds](https://github.com/mgaffigan/Rmg.Tds)).
+  ([TDSBridge](https://github.com/MindFlavor/TDSBridge), [Rmg.Tds](https://github.com/mgaffigan/Rmg.Tds),
+  [haystak-tds-spi](https://github.com/RSKGroup/haystak-tds-spi)); CData and Invantive sell TDS servers. Sybase
+  speaks TDS 5.0 and SQL Server TDS 7.x, so one proxy wouldn't serve both.
+* ojdbc's other types ([Oracle extensions](https://docs.oracle.com/en/database/oracle/oracle-database/23/jjdbc/Oracle-extensions.html)):
+  since 18c, PL/SQL associative arrays pass through `createOracleArray`, with only `PLS_INTEGER` keys from a client;
+  `oracle.sql.STRUCT` is deprecated for `OracleStruct`; SQL `BOOLEAN` reports type 16. DataDirect's Oracle driver
+  also returns a REF CURSOR OUT parameter as a result set
+  ([DataDirect](https://docs.progress.com/bundle/datadirect-oracle-jdbc-60/page/REF-CURSOR-data-type.html)).
+* Babelfish lacks more system procedures than `sp_sproc_columns`: `sp_stored_procedures`, `sp_prepare`,
+  `sp_prepexec`, `sp_execute`, `sp_cursor%`, `sp_getapplock` and every `xp_%`
+  ([Babelfish](https://babelfishpg.org/docs/limitations/stored_procedure_limitations/)). It allows 100 parameters at
+  most, reads `READUNCOMMITTED` as `READCOMMITTED`, and formats `@@version` differently
+  ([AWS](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish-compatibility.tsql.limitations.html)).
+  [WiltonDB](https://github.com/wiltondb/wiltondb) packages Babelfish as binaries for Windows and Linux, well behind
+  upstream.
 * grammars-v4 has PL/SQL and Transact-SQL grammars under MIT, the latter "not fully complete"
   ([grammars-v4](https://github.com/antlr/grammars-v4/tree/master/sql/tsql)).
 
@@ -476,6 +507,9 @@ code to depend on. IvorySQL, Babelfish and the vendors' free editions are for ch
 * **Oracle** starts a transaction at the first executable statement; commits before and after every DDL statement;
   rolls back only the failed statement on a run-time error, and nothing on a parse error; keeps a savepoint rolled
   back to ([Oracle's concepts](https://docs.oracle.com/en/database/oracle/oracle-database/23/cncpt/transactions.html)).
+  A client that ends abnormally has its transaction rolled back. A routine marked `PRAGMA AUTONOMOUS_TRANSACTION`
+  runs its own transaction: it doesn't see the caller's uncommitted changes or share its locks, and its `COMMIT`
+  commits only its own work (same page).
   It never reads uncommitted data, offers read committed and serializable, and fails a serializable update of a row
   changed since with ORA-08177 ([Oracle](https://docs.oracle.com/en/database/oracle/oracle-database/23/cncpt/data-concurrency-and-consistency.html)).
 * **SQL Server** counts `BEGIN TRAN` in `@@TRANCOUNT`; `COMMIT` takes one off; `ROLLBACK` sets it to 0 unless to a
@@ -487,6 +521,10 @@ code to depend on. IvorySQL, Babelfish and the vendors' free editions are for ch
   ([`SET XACT_ABORT`](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-xact-abort-transact-sql)). Errors
   fall into classes that end the statement, the batch with or without rollback, the scope, or the connection; a
   transaction can be doomed, so only rollback is possible ([Sommarskog](https://www.sommarskog.se/error_handling/Part2.html)).
+  From the same source: leaving `CATCH` with a doomed transaction raises error 3998; a procedure that ends with a
+  different `@@TRANCOUNT` than it started with raises 266; a batch aborted without rollback leaves an open
+  transaction behind; severity 20 and above ends the connection. `THROW` honours `XACT_ABORT`, and `RAISERROR`
+  doesn't ([`SET XACT_ABORT`](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-xact-abort-transact-sql)).
   Microsoft's JDBC team advises against mixing JDBC's transaction calls with `BEGIN TRAN` in SQL
   ([JDBC team](https://learn.microsoft.com/en-us/archive/blogs/jdbcteam/the-server-failed-to-resume-the-transaction-why)).
 * **Sybase** is unchained by default, needing an explicit `begin transaction`; chained mode starts one before
@@ -505,6 +543,9 @@ code to depend on. IvorySQL, Babelfish and the vendors' free editions are for ch
   documents what each kind does to the transaction ([AWS](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish-strict.html));
   its source lists, per error number, which end the statement, the batch or the transaction (`err_handler.c`), and
   these, not severities, explain SQL Server's conversion error 245, severity 16, rolling back the whole transaction.
+* Hermitage's results for each level: Oracle's serializable is snapshot isolation, so it allows write skew, and its
+  read committed is monotonic atomic view; SQL Server's read committed, with locks or with snapshots, is monotonic
+  atomic view, and its snapshot level is snapshot isolation ([Hermitage](https://github.com/ept/hermitage)).
 * Hermitage tests isolation by hand-run sessions for Postgres, MySQL, Oracle and SQL Server, not Sybase or H2
   ([Hermitage](https://github.com/ept/hermitage), CC BY 4.0); Elle, IsoVista and TxCheck find isolation anomalies in histories of
   concurrent transactions ([Elle](https://arxiv.org/abs/2003.10554), [TxCheck](https://github.com/JZuming/TxCheck)).
@@ -593,8 +634,23 @@ approved by people.
 | [JForum 2](https://github.com/rafaelsteil/jforum2) | BSD-style | Hand-written queries per database, SQL Server 2000 | Built with Ant |
 | [iDempiere](https://github.com/idempiere/idempiere) | GPL | Heavy Oracle PL/SQL | For a trial only, never copied in |
 
-No permissively licensed whole application calling Transact-SQL procedures was found; the one found, a tSQLt demo,
-needs Docker.
+Assessed as well, and weaker:
+
+| Application | Licence | What it has | Why not first |
+|---|---|---|---|
+| [Apache Ranger](https://github.com/apache/ranger/tree/master/security-admin/db) | Apache 2.0 | Install scripts for Oracle (238 procedure, function, trigger and sequence statements), SQL Server and SQL Anywhere | Set up by install scripts and Docker |
+| [Apache Roller](https://github.com/apache/roller) | Apache 2.0 | DDL from templates for Oracle and SQL Server; starts with `mvn jetty:run` | JPA only; no procedures; Java 21 |
+| [MyBatis JPetStore 6](https://github.com/mybatis/jpetstore-6) | Apache 2.0 | A classic shop on Java 8 and Spring 5.3 | HSQLDB scripts only |
+| [Apache Syncope](https://github.com/apache/syncope) | Apache 2.0 | Oracle views and search SQL under JPA | Modern Spring Boot; no SQL Server |
+| [OpenClinica 3](https://github.com/OpenClinica/OpenClinica) | LGPL | Hand-written Oracle SQL in `oracle_*_dao.xml` | LGPL |
+
+Rejected: Microsoft's Java samples are console tutorials; Broadleaf Commerce isn't open source; Fineract has no
+Oracle, SQL Server or Sybase files; Liferay supported Sybase only up to DXP 7.1
+([Liferay](https://learn.liferay.com/kb-article/preparing-a-sybase-database-for-liferay)).
+
+No permissively licensed whole application calling Transact-SQL procedures was found. The one found,
+[a tSQLt demo](https://github.com/lvivJavaClub/spring-boot-sqlserver-tsqlt-demo), needs Docker and has no licence
+checked.
 
 **What this means for airgap.** Every DDL corpus for all three databases is already reachable the way Spring Batch's
 and Quartz's Postgres schemas are, from the build's own dependencies; the readers need the `GO` and `/` separators.
@@ -627,8 +683,16 @@ Openfire, HRWebApp and Guacamole are the end-to-end subjects.
   oracles, such as ternary logic partitioning and NoREC, test an engine against itself
   ([SQLancer](https://www.GitHub.com/sqlancer/sqlancer); [NoREC](https://arxiv.org/pdf/2007.08292.pdf)).
 
-**Inferences, to confirm.** The Free Use Terms' own text (Oracle's page refused the fetch) and Microsoft's terms on
-publishing results were not read. Whether a conformance outcome (this statement fails with this code) is a
+* SQL Server 2025 runs natively on RHEL 9 and 10 and Ubuntu 22.04 and 24.04, x86-64 only, in 2 GB of memory and
+  6 GB of disk, and installs offline from `.deb` or `.rpm` files
+  ([Microsoft](https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-setup?view=sql-server-ver17)). Its
+  Developer edition is split into Standard Developer and Enterprise Developer; Express is free in production.
+  Azure SQL Edge, the one ARM image, was retired on 30 September 2025
+  ([Microsoft](https://learn.microsoft.com/azure/azure-sql-edge/overview)).
+
+**Inferences, to confirm.** The Free Use Terms' own text (Oracle's page refused the fetch) was not read. Microsoft's
+[SQL Server 2022 Developer, Express and Evaluation terms](https://www.microsoft.com/en-us/Useterms/Retail/SQLServer2022/SQLServer2022DeveloperExpressEvaluation/Useterms_Retail_SQLServer2022_SQLServer2022DeveloperExpressEvaluation_English.htm)
+were read in part, not their clauses on publishing results. Whether a conformance outcome (this statement fails with this code) is a
 "benchmark" is a legal question for the maintainers. The images `gvenzl/oracle-free` and
 `mcr.microsoft.com/mssql/server` are widely used in CI through Testcontainers.
 
