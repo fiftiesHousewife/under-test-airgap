@@ -25,11 +25,8 @@ public final class FileGate {
     private FileGate() {
     }
 
-    /**
-     * {@code FileOutputStream} is opening a file, by its path as given, to write over it or append to it.
-     *
-     * @return the file to count as this JVM's own once the open succeeds (see {@link WrittenFiles}), or {@code null}
-     */
+    // FileOutputStream is opening a file, by its path as given, to write over it or append to it.
+    // Returns the file to count as this JVM's own once the open succeeds (see WrittenFiles), or null
     public static String open(final String name, final boolean append) {
         write(name);
         return WrittenFiles.replacing(name, !append);
@@ -42,12 +39,9 @@ public final class FileGate {
         }
     }
 
-    /**
-     * {@code RandomAccessFile} is opening a file with the JDK's mode bits: to write, and read what is already there,
-     * or else only to read.
-     *
-     * @return the file to count as this JVM's own once the open succeeds, or {@code null}
-     */
+    // RandomAccessFile is opening a file with the JDK's mode bits: to write, and read what is already there,
+    // or else only to read.
+    // Returns the file to count as this JVM's own once the open succeeds, or null
     public static String randomAccess(final String name, final int mode) {
         final boolean writes = (mode & RANDOM_ACCESS_FILE_WRITE_MODE_BIT) != 0;
         if (writes) {
@@ -67,11 +61,8 @@ public final class FileGate {
         return file != null && refusal(file.getPath()) != null;
     }
 
-    /**
-     * {@code File} is creating a file, which fails with {@code IOException} when refused.
-     *
-     * @return the file to count as this JVM's own once it's made, or {@code null}
-     */
+    // File is creating a file, which fails with IOException when refused.
+    // Returns the file to count as this JVM's own once it's made, or null
     public static String create(final File file) {
         final Throwable refusal = refusal(file.getPath());
         if (refusal != null) {
@@ -80,12 +71,9 @@ public final class FileGate {
         return WrittenFiles.replacing(file.getPath(), false);
     }
 
-    /**
-     * The default file system is opening a channel: to write, append or delete on close, and to read if asked too;
-     * or else only to read.
-     *
-     * @return the file to count as this JVM's own once the channel is open, or {@code null}
-     */
+    // The default file system is opening a channel: to write, append or delete on close, and to read if asked too;
+    // or else only to read.
+    // Returns the file to count as this JVM's own once the channel is open, or null
     public static String channel(final Path path, final Set<?> options) {
         if (options == null || !opensToChange(options)) {
             ReadGate.path(path);
@@ -98,10 +86,8 @@ public final class FileGate {
         return WrittenFiles.replacing(String.valueOf(path), options.contains(StandardOpenOption.TRUNCATE_EXISTING));
     }
 
-    /**
-     * The default file system is creating, deleting, moving, copying to or linking a path, which fails with
-     * {@link AccessDeniedException} when refused.
-     */
+    // The default file system is creating, deleting, moving, copying to or linking a path, which fails with
+    // AccessDeniedException when refused.
     public static void path(final Path path) {
         if (path == null) {
             return;

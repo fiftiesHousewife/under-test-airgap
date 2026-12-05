@@ -11,7 +11,7 @@ public final class Ascii {
     private Ascii() {
     }
 
-    /** @return whether two texts are the same but for the case of A to Z */
+    // Whether two texts are the same but for the case of A to Z
     public static boolean equalsIgnoringCase(final String one, final String other) {
         if (one.length() != other.length()) {
             return false;
@@ -24,13 +24,13 @@ public final class Ascii {
         return true;
     }
 
-    /** @return whether a text ends with a suffix, but for the case of A to Z */
+    // Whether a text ends with a suffix, but for the case of A to Z
     public static boolean endsWithIgnoringCase(final String text, final String suffix) {
         return text.length() >= suffix.length()
                 && equalsIgnoringCase(text.substring(text.length() - suffix.length()), suffix);
     }
 
-    /** @return the text with A to Z in lower case */
+    // The text with A to Z in lower case
     public static String lowerCase(final String text) {
         final char[] letters = text.toCharArray();
         for (int i = 0; i < letters.length; i++) {

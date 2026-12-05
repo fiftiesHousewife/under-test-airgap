@@ -22,11 +22,8 @@ public final class UdpGate {
     private UdpGate() {
     }
 
-    /**
-     * A {@code DatagramSocket} is being connected to the address given.
-     *
-     * @return whether a call further out on this thread had already been decided, for {@link #socketDone}
-     */
+    // A DatagramSocket is being connected to the address given.
+    // Returns whether a call further out on this thread had already been decided, for socketDone
     public static boolean socket(final SocketAddress address) {
         Gate.check(Kind.UDP, Target.ofAddress(address));
         return decided();
@@ -38,11 +35,8 @@ public final class UdpGate {
         return before;
     }
 
-    /**
-     * A {@code DatagramSocket} is being connected to an address and port.
-     *
-     * @return whether a call further out on this thread had already been decided, for {@link #socketDone}
-     */
+    // A DatagramSocket is being connected to an address and port.
+    // Returns whether a call further out on this thread had already been decided, for socketDone
     public static boolean socket(final InetAddress address, final int port) {
         final Throwable refusal = Gate.refusal(Kind.UDP, Target.ofAddress(address, port));
         if (refusal instanceof IOException) {
@@ -52,11 +46,8 @@ public final class UdpGate {
         return decided();
     }
 
-    /**
-     * A packet is being sent; one without an address goes where its socket is connected, already decided.
-     *
-     * @return whether a call further out on this thread had already been decided, for {@link #socketDone}
-     */
+    // A packet is being sent; one without an address goes where its socket is connected, already decided.
+    // Returns whether a call further out on this thread had already been decided, for socketDone
     public static boolean socket(final DatagramPacket packet) {
         if (packet != null && packet.getAddress() != null) {
             Gate.check(Kind.UDP, Target.ofAddress(packet.getAddress(), packet.getPort()));
@@ -76,7 +67,7 @@ public final class UdpGate {
         }
     }
 
-    /** A datagram channel is being connected, or sending, to the address given, unless its socket decided it. */
+    // A datagram channel is being connected, or sending, to the address given, unless its socket decided it.
     public static void channel(final SocketAddress address) {
         if (SOCKET_DECIDED.get() == null) {
             Gate.check(Kind.UDP, Target.ofAddress(address));

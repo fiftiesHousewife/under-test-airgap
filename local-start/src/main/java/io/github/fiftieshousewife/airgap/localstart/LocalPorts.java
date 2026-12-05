@@ -21,25 +21,21 @@ public final class LocalPorts {
     private final Set<Integer> allowed = new HashSet<>();
 
     /**
-     * @param servers the stand-in servers local start opened
-     * @param databases the database servers it opened
-     * @param listed the ports the settings list
-     * @return the ports a launch may connect to on this machine
-     */
-    static LocalPorts of(final StandInServers servers, final DatabaseServers databases,
-            final Collection<Integer> listed) {
-        final Set<Integer> opened = new HashSet<>(servers.ports());
-        opened.addAll(databases.ports());
-        return new LocalPorts(opened, listed);
-    }
-
-    /**
      * @param opened the ports the loop's own servers listen on
      * @param listed the ports the settings' {@code local_ports} list
      */
     public LocalPorts(final Collection<Integer> opened, final Collection<Integer> listed) {
         allowed.addAll(opened);
         allowed.addAll(listed);
+    }
+
+    // The ports a launch may connect to on this machine: those of the stand-in servers and database servers local
+    // start opened, and those the settings list
+    static LocalPorts of(final StandInServers servers, final DatabaseServers databases,
+            final Collection<Integer> listed) {
+        final Set<Integer> opened = new HashSet<>(servers.ports());
+        opened.addAll(databases.ports());
+        return new LocalPorts(opened, listed);
     }
 
     /** @return no port allowed: any connection to a port on this machine stops the loop */

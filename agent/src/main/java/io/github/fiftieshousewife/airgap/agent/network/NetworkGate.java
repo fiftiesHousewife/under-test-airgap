@@ -26,7 +26,7 @@ public final class NetworkGate {
     private NetworkGate() {
     }
 
-    /** A host name is being looked up; {@code null} means the machine itself. */
+    // A host name is being looked up; null means the machine itself.
     public static void lookup(final String host) {
         if (host != null && OWN_NAME.get() == null) {
             Gate.check(Kind.HOST_LOOKUP, Target.ofLookup(host));
@@ -63,30 +63,26 @@ public final class NetworkGate {
         return address != null && Gate.refusal(Kind.HOST_LOOKUP, Target.ofReverseLookup(address)) != null;
     }
 
-    /** A TCP connection, or a connection to a Unix socket, is being made, to the address given. */
+    // A TCP connection, or a connection to a Unix socket, is being made, to the address given.
     public static void tcp(final SocketAddress address) {
         Gate.check(Kind.ofConnection(address), Target.ofAddress(address));
     }
 
-    /**
-     * A socket is connecting to a SOCKS proxy, given by host and port, to reach its destination through it: the
-     * proxy is what the connection reaches, and is decided as any other connection is. A host written as numbers is
-     * an address; any other is a name nobody has looked up.
-     */
+    // A socket is connecting to a SOCKS proxy, given by host and port, to reach its destination through it: the
+    // proxy is what the connection reaches, and is decided as any other connection is. A host written as numbers is
+    // an address; any other is a name nobody has looked up.
     public static void socksProxy(final String host, final int port) {
         tcp(HostNames.isAddressLiteral(host) ? new InetSocketAddress(host, port)
                 : InetSocketAddress.createUnresolved(host, port));
     }
 
-    /**
-     * @return what an asynchronous TCP connection to the address fails with, through its future or handler, if it's
-     *     refused; or {@code null} if it may go ahead
-     */
+    // Returns what an asynchronous TCP connection to the address fails with, through its future or handler, if it's
+    // refused; or null if it may go ahead
     public static Throwable tcpRefusal(final SocketAddress address) {
         return Gate.refusal(Kind.TCP, Target.ofAddress(address));
     }
 
-    /** @return a future that has failed, with the failure given */
+    // A future that has failed, with the failure given
     public static Future<Void> failedFuture(final Throwable failure) {
         final CompletableFuture<Void> future = new CompletableFuture<>();
         future.completeExceptionally(failure);
@@ -105,7 +101,7 @@ public final class NetworkGate {
         }
     }
 
-    /** A JNDI context is being made from its settings, whose provider URL (a list, by spaces) names the directory. */
+    // A JNDI context is being made from its settings, whose provider URL (a list, by spaces) names the directory.
     public static void jndiProvider(final Map<?, ?> environment) {
         final Object urls = environment == null ? null : environment.get("java.naming.provider.url");
         if (urls instanceof String) {
@@ -115,7 +111,7 @@ public final class NetworkGate {
         }
     }
 
-    /** {@code HttpURLConnection} is opening its server: through an HTTP proxy, its destination is checked too. */
+    // HttpURLConnection is opening its server: through an HTTP proxy, its destination is checked too.
     public static void urlConnectionServer(final String host, final int port, final Proxy proxy) {
         final Target destination = ProxiedRequests.ofUrlConnection(host, port, proxy);
         if (destination != null) {
@@ -123,7 +119,7 @@ public final class NetworkGate {
         }
     }
 
-    /** The JDK's HTTP client is sending a request: through an HTTP proxy, its destination is checked too. */
+    // The JDK's HTTP client is sending a request: through an HTTP proxy, its destination is checked too.
     public static void jdkClientRequest(final Object client, final Object request) {
         final Target destination;
         try {

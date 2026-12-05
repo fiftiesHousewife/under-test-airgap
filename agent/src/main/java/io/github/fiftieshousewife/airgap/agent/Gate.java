@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.junit4.JUnit4Names;
+import java.net.InetSocketAddress;
 
 /**
  * Where every hook sends its call. The hooks are copied into the JDK's own methods, so this class is loaded by the
@@ -57,22 +58,22 @@ public final class Gate {
         return decider;
     }
 
-    /** Opens the gate with the decider that judges each call from now on; null closes it */
+    // Opens the gate with the decider that judges each call from now on; null closes it
     public static void open(final Decider opened) {
         decider = opened;
     }
 
-    /** Puts this thread in probing mode for a kind of hook, or, with null, takes it out */
+    // Puts this thread in probing mode for a kind of hook, or, with null, takes it out
     public static void setProbing(final Kind kind) {
         PROBING.set(kind);
     }
 
-    /** A test ({@code class.method}), or a test class's set-up, starts on this thread, inside any running there. */
+    // A test (class.method), or a test class's set-up, starts on this thread, inside any running there.
     public static void enterTest(final String test) {
         RunningTests.enter(test);
     }
 
-    /** A JUnit 4 test starts on this thread, as JUnit 4's notifier reports it, by its description. */
+    // A JUnit 4 test starts on this thread, as JUnit 4's notifier reports it, by its description.
     public static void enterJUnit4Test(final String description) {
         RunningTests.enter(JUnit4Names.testName(description));
     }
@@ -87,7 +88,7 @@ public final class Gate {
         RunningTests.leave();
     }
 
-    /** Adds allowlist entries for the rest of the test, on this and its threads. */
+    // Adds allowlist entries for the rest of the test, on this and its threads.
     public static void allowForThread(final String... targets) {
         RunningTests.allow(targets);
     }
@@ -99,12 +100,12 @@ public final class Gate {
      * @param port the port
      * @return true if the settings or the running test allow it, or it's the machine itself */
     public static boolean isAllowed(final String host, final int port) {
-        final Target target = Target.ofAddress(java.net.InetSocketAddress.createUnresolved(host, port));
+        final Target target = Target.ofAddress(InetSocketAddress.createUnresolved(host, port));
         final Decider current = decider;
         return target.isLocal() || current != null && current.allows(Kind.TCP, target, RunningTests.context());
     }
 
-    /** While probing, stops the call; a library, exit or file write met probing another kind is the JDK's own. */
+    // While probing, stops the call; a library, exit or file write met probing another kind is the JDK's own.
     public static void stopIfProbing(final Kind kind) {
         final Kind probing = PROBING.get();
         if (probing != null && (probing == kind || !kind.isTheJdksOwnWork())) {
@@ -119,11 +120,8 @@ public final class Gate {
         }
     }
 
-    /**
-     * Decides a call, for the hooks in the application's own classes, such as TIBCO Rendezvous's.
-     *
-     * @return what to throw if the call is refused, or {@code null} if it may go ahead
-     */
+    // Decides a call, for the hooks in the application's own classes, such as TIBCO Rendezvous's.
+    // Returns what to throw if the call is refused, or null if it may go ahead
     public static Throwable refusal(final Kind kind, final Target target) {
         stopIfProbing(kind);
         final Decider current = decider;

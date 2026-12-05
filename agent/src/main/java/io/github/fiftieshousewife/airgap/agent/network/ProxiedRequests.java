@@ -24,16 +24,14 @@ public final class ProxiedRequests {
     private ProxiedRequests() {
     }
 
-    /** The destination, if the proxy is an HTTP one; a direct connection is checked by the socket hooks instead. */
+    // The destination, if the proxy is an HTTP one; a direct connection is checked by the socket hooks instead.
     public static Target ofUrlConnection(final String host, final int port, final Proxy proxy) {
         return host == null || proxy == null || proxy.type() != Proxy.Type.HTTP ? null
                 : Target.ofProxiedRequest(host, port, text(proxy.address()));
     }
 
-    /**
-     * The JDK 11 client's request's destination, if the client's proxy selector picks an HTTP proxy for it: its own,
-     * or, for a client built without one, the system's default, which such a client uses as it is built.
-     */
+    // The JDK 11 client's request's destination, if the client's proxy selector picks an HTTP proxy for it: its own,
+    // or, for a client built without one, the system's default, which such a client uses as it is built.
     public static Target ofJdkClientRequest(final Object client, final Object request)
             throws ReflectiveOperationException {
         // The client's own class loader: the agent's, the bootstrap one, can't see the java.net.http module.

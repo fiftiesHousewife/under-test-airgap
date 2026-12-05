@@ -12,11 +12,11 @@ import java.util.Map;
  * The explorer's behaviours as a JUnit test class that sends each request again with Playwright's request API, in the
  * order the explorer sent them, through one request context that keeps cookies, and checks its status and where it
  * ended. A value the explore settings give, such as a login's password, is read from a system property named
- * {@code airgap.value.<field>}, never written. The base address is {@code airgap.base}, else the explorer's.
+ * {@code airgap.value.<field>}, never written. The base address is {@code airgap.base}, else the explorer's. The test
+ * class and its file in the loop's folder are named {@link #CLASS}.
  */
 public final class PlaywrightTests {
 
-    /** The test class's name, and its file's in the loop's folder. */
     public static final String CLASS = "ApplicationBehavioursTest";
 
     private PlaywrightTests() {

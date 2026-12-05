@@ -41,7 +41,7 @@ public final class ProjectFolders {
         }
     }
 
-    /** Returns the folders for this machine, whose file system ignores case on Windows */
+    // Returns the folders for this machine, whose file system ignores case on Windows
     public static ProjectFolders of(final List<String> folders) {
         return new ProjectFolders(folders, File.separatorChar == '\\');
     }

@@ -27,16 +27,14 @@ public final class JndiUrls {
         return Ascii.equalsIgnoringCase("dns", url.substring(0, Math.max(url.indexOf(':'), 0)));
     }
 
-    /**
-     * Whether a URL reaches the machine itself: its host is, or with no host, LDAP, RMI and CORBA use the machine
-     * itself, DNS the system's servers.
-     */
+    // Whether a URL reaches the machine itself: its host is, or with no host, LDAP, RMI and CORBA use the machine
+    // itself, DNS the system's servers.
     public static boolean isLocal(final String url) {
         final String host = hostOf(authority(url));
         return host.isEmpty() ? !isDns(url) : HostNames.isLocalName(host);
     }
 
-    /** The authority, after any user name: "ldap://user@host:389/dc=example" gives "host:389"; none gives "". */
+    // The authority, after any user name: "ldap://user@host:389/dc=example" gives "host:389"; none gives "".
     public static String authority(final String url) {
         final String afterScheme = url.substring(url.indexOf(':') + 1);
         if (!afterScheme.startsWith("//")) {
@@ -46,7 +44,7 @@ public final class JndiUrls {
         return authority.substring(authority.lastIndexOf('@') + 1);
     }
 
-    /** Returns the URL without a user name and password in its authority, so the report never holds a password */
+    // Returns the URL without a user name and password in its authority, so the report never holds a password
     public static String withoutUserInfo(final String url) {
         final int start = url.indexOf("//");
         final int end = start < 0 ? -1 : indexOfAny(url, start + 2, "/?#");

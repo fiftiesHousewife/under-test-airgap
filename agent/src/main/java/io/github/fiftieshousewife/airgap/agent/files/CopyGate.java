@@ -15,22 +15,16 @@ public final class CopyGate {
     private CopyGate() {
     }
 
-    /**
-     * The default file system is copying a file to another path.
-     *
-     * @return the copy, to count as this JVM's own once made
-     */
+    // The default file system is copying a file to another path.
+    // Returns the copy, to count as this JVM's own once made
     public static String copy(final Path source, final Path target) {
         FileGate.path(target);
         ReadGate.path(source);
         return WrittenFiles.replacing(String.valueOf(target), true);
     }
 
-    /**
-     * The default file system is moving a file to another path, which deletes it where it was.
-     *
-     * @return where it goes, to count as this JVM's own once moved
-     */
+    // The default file system is moving a file to another path, which deletes it where it was.
+    // Returns where it goes, to count as this JVM's own once moved
     public static String move(final Path source, final Path target) {
         FileGate.path(source);
         FileGate.path(target);
@@ -38,10 +32,8 @@ public final class CopyGate {
         return WrittenFiles.replacing(String.valueOf(target), true);
     }
 
-    /**
-     * The default file system is making a link to a file, whose target, for a symbolic link, is beside the link when
-     * relative. Reading the link reads that file.
-     */
+    // The default file system is making a link to a file, whose target, for a symbolic link, is beside the link when
+    // relative. Reading the link reads that file.
     public static void link(final Path link, final Path target, final boolean symbolic) {
         FileGate.path(link);
         if (link != null && target != null) {

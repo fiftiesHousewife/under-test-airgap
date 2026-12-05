@@ -24,7 +24,7 @@ public final class LibraryNames {
         return wildcardMatch(pattern, nameOf(library));
     }
 
-    /** The library's name: /tmp/libsqlitejdbc.so.1 and sqlitejdbc.dll are both sqlitejdbc. */
+    // The library's name: /tmp/libsqlitejdbc.so.1 and sqlitejdbc.dll are both sqlitejdbc.
     public static String nameOf(final String library) {
         final String name = withoutExtension(withoutVersions(FileNames.of(library)));
         return name.startsWith("lib") && name.length() > 3 ? name.substring(3) : name;
@@ -65,10 +65,8 @@ public final class LibraryNames {
         return true;
     }
 
-    /**
-     * Matching with * for any run of characters: the text before the first * starts the name, the text after the last
-     * ends it, and the pieces between are found in order, each as early as it can be, which never misses a match.
-     */
+    // Matching with * for any run of characters: the text before the first * starts the name, the text after the last
+    // ends it, and the pieces between are found in order, each as early as it can be, which never misses a match.
     public static boolean wildcardMatch(final String pattern, final String name) {
         final String[] pieces = pattern.split("\\*", -1);
         if (pieces.length == 1) {

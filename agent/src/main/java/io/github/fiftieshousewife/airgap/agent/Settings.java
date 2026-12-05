@@ -117,7 +117,7 @@ public final class Settings {
         return Collections.unmodifiableList(project);
     }
 
-    /** @return whether a kind is refused: file writes and native libraries only if the file says so, others always */
+    // Whether a kind is refused: file writes and native libraries only if the file says so, others always
     public boolean refuses(final Kind kind) {
         return kind == Kind.FILE_WRITE ? file.isOn("file_writes")
                 : kind != Kind.NATIVE_LIBRARY || file.isOn("native_libraries");

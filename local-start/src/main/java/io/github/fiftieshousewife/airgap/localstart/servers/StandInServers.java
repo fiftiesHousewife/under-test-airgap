@@ -70,7 +70,7 @@ public final class StandInServers implements Closeable {
         return new StandInServers(started);
     }
 
-    /** Returns where the system's server listens, as http://host:port, or null if it has none */
+    // Returns where the system's server listens, as http://host:port, or null if it has none
     public String address(final String system) {
         final ResponseServer server = servers.get(system);
         return server == null ? null : server.address();

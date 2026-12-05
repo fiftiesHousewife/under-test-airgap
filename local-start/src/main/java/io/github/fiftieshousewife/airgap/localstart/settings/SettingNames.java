@@ -21,12 +21,12 @@ public final class SettingNames {
     private SettingNames() {
     }
 
-    /** @return whether the setting holds only a host */
+    // Whether the setting holds only a host
     public static boolean isHost(final String name) {
         return HOST.matcher(name).find();
     }
 
-    /** @return whether the setting holds only a port */
+    // Whether the setting holds only a port
     public static boolean isPort(final String name) {
         return PORT.matcher(name).find();
     }

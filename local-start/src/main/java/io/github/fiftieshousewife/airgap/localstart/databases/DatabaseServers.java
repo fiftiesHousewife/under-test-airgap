@@ -81,13 +81,13 @@ public final class DatabaseServers implements Closeable {
                 process.getUser(), process.getPassword());
     }
 
-    /** @return the system's server, as a JDBC URL to its database, or null if it has none */
+    // The system's server, as a JDBC URL to its database, or null if it has none
     public String address(final String system) {
         final ServerAccess access = addresses.get(system);
         return access == null ? null : access.getAddress();
     }
 
-    /** @return the settings that give the system's user and password ({@link ServerAccess#loginSettings}), if any */
+    // The settings that give the system's user and password (ServerAccess.loginSettings), if any
     public Map<String, String> loginSettings(final String system, final List<String> names) {
         final ServerAccess access = addresses.get(system);
         return access == null ? new LinkedHashMap<>() : access.loginSettings(names);

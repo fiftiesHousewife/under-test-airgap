@@ -20,9 +20,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * channels opened to read. A read goes ahead unreported if the file would be there on a fresh checkout on a fresh
  * machine: in source control (see {@link SourceControl}) or made by the build or this run, the JDK's, the build tool's
  * downloads, code, or the operating system's own. Anything else, such as an untracked {@code .env} or a file in the
- * home folder, is reported, and in {@link io.github.fiftieshousewife.airgap.agent.settings.Mode#REFUSE REFUSE} refused as a
- * missing file unless a {@code file:} entry allows it. The build tool's and the agent's own reads go ahead. Loaded by
- * the bootstrap class loader, like {@link Gate}.
+ * home folder, is reported, and in {@link io.github.fiftieshousewife.airgap.agent.settings.Mode#REFUSE REFUSE}
+ * refused as a missing file unless a {@code file:} entry allows it. The build tool's and the agent's own reads go
+ * ahead. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class ReadGate {
 
@@ -33,7 +33,7 @@ public final class ReadGate {
     private ReadGate() {
     }
 
-    /** Opened before the gate, so open whenever the gate is: the build's root is the first project folder. */
+    // Opened before the gate, so open whenever the gate is: the build's root is the first project folder.
     public static void open(final Settings settings) {
         final List<String> folders = new ArrayList<>(settings.getProjectFolders());
         sourceControl = SourceControl.around(folders.remove(0));
@@ -41,7 +41,7 @@ public final class ReadGate {
         madeOrInstalled = ProjectFolders.of(folders);
     }
 
-    /** {@code FileInputStream} or {@code RandomAccessFile} is opening a file to read, by its path as given. */
+    // FileInputStream or RandomAccessFile is opening a file to read, by its path as given.
     public static void stream(final String name) {
         final Throwable refusal = refusal(name);
         if (refusal != null) {

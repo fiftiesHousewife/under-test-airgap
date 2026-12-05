@@ -34,7 +34,7 @@ public final class RunningTests {
         return scope != null && scope.running ? scope : null;
     }
 
-    /** A test ({@code class.method}, or a scenario), or a test class's set-up, starts on this thread. */
+    // A test (class.method, or a scenario), or a test class's set-up, starts on this thread.
     public static void enter(final String test) {
         enter(test, Collections.<String>emptyList());
     }
@@ -49,7 +49,7 @@ public final class RunningTests {
         start(new TestScope(test, tags, runningHere()));
     }
 
-    /** A Cucumber scenario ({@code file:line name}) starts here, with its tags: its name stays the test inside it. */
+    // A Cucumber scenario (file:line name) starts here, with its tags: its name stays the test inside it.
     public static void enterScenario(final String scenario, final List<String> tags) {
         final TestScope scope = new TestScope(scenario, tags, runningHere());
         scope.scenario = true;
@@ -82,7 +82,7 @@ public final class RunningTests {
         }
     }
 
-    /** Adds to what the scope on this thread allows, starting one for no test if there is none. */
+    // Adds to what the scope on this thread allows, starting one for no test if there is none.
     public static void allow(final String... targets) {
         TestScope scope = runningHere();
         if (scope == null) {

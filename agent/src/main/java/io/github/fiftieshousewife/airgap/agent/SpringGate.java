@@ -15,7 +15,7 @@ public final class SpringGate {
     private SpringGate() {
     }
 
-    /** A Spring {@code Environment} has been made. */
+    // A Spring Environment has been made.
     public static void environmentMade(final Object environment) {
         SpringEnvironments.add(environment);
     }
@@ -30,7 +30,7 @@ public final class SpringGate {
         SpringEnvironments.startUpEnds();
     }
 
-    /** A Spring context is being refreshed: it fails to start if a production profile is active. */
+    // A Spring context is being refreshed: it fails to start if a production profile is active.
     public static void contextRefreshing(final Object context) {
         final Decider decider = Gate.currentDecider();
         final Object environment = SpringEnvironments.of(context);

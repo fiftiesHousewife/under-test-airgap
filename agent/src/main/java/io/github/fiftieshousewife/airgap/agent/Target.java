@@ -45,12 +45,12 @@ public final class Target {
         return local ? Reach.LOCAL : Reach.REMOTE;
     }
 
-    /** @return a host name being looked up; the machine itself, or an address written as numbers, is local */
+    // The target for a host name being looked up; the machine itself, or an address written as numbers, is local
     public static Target ofLookup(final String host) {
         return of(host, NO_PORT, localOrRemote(HostNames.isLocalName(host) || HostNames.isAddressLiteral(host)));
     }
 
-    /** @return where a connection or packet is going; a Unix socket is another program, or remote if it's Docker's */
+    // Where a connection or packet is going; a Unix socket is another program, or remote if it's Docker's
     public static Target ofAddress(final SocketAddress address) {
         if (address instanceof InetSocketAddress) {
             return ofInternet((InetSocketAddress) address);
@@ -74,51 +74,51 @@ public final class Target {
         return of(host, port, OwnPorts.isOwn(port) ? Reach.LOCAL : Reach.MACHINE);
     }
 
-    /** @return where a connection or packet is going, as an address (or {@code null} for none) and a port */
+    // Where a connection or packet is going, as an address (or null for none) and a port
     public static Target ofAddress(final InetAddress address, final int port) {
         return address == null ? of("(none)", port, Reach.LOCAL) : ofAddress(new InetSocketAddress(address, port));
     }
 
-    /** @return a host and port reached through an HTTP proxy, given as {@code host:port}, which the report names */
+    // The target for a host and port reached through an HTTP proxy, given as host:port, which the report names
     public static Target ofProxiedRequest(final String host, final int port, final String proxy) {
         return builder().name(host).port(port).reach(HostNames.isLocalName(host) ? Reach.LOCAL : Reach.UNRESOLVED)
                 .proxy(proxy).build();
     }
 
-    /** @return a program being started, named by the first of its command and arguments */
+    // The target for a program being started, named by the first of its command and arguments
     public static Target ofCommand(final List<String> command) {
         return builder().name(command.isEmpty() ? "" : command.get(0)).reach(Reach.REMOTE)
                 .detail(String.join(" ", command)).build();
     }
 
-    /** @return a TIBCO Rendezvous transport, send or listener, named by the service a {@code tibrv:} entry matches */
+    // The target for a TIBCO Rendezvous transport, send or listener, named by the service a tibrv: entry matches
     public static Target ofRendezvous(final String service, final String shown, final String detail) {
         return builder().name(service).reach(Reach.REMOTE).shownInReport(shown).detail(detail).build();
     }
 
-    /** @return a JNDI URL looked up, judged by its host, shown without user name or password (see {@link JndiUrls}) */
+    // The target for a JNDI URL looked up, judged by its host, shown without user name or password (see JndiUrls)
     public static Target ofJndi(final String url) {
         final String authority = JndiUrls.authority(url);
         return builder().name(JndiUrls.hostOf(authority)).port(JndiUrls.portOf(authority))
                 .reach(localOrRemote(JndiUrls.isLocal(url))).shownInReport(JndiUrls.withoutUserInfo(url)).build();
     }
 
-    /** @return an address whose name is being looked up, by the address; the machine's own addresses are local */
+    // The target for an address whose name is being looked up, by the address; the machine's own addresses are local
     public static Target ofReverseLookup(final InetAddress address) {
         return of(address.getHostAddress(), NO_PORT, localOrRemote(HostNames.isOnTheMachine(address)));
     }
 
-    /** @return a file or folder being written, deleted, moved or made outside the project, by its absolute path */
+    // The target for a file or folder being written, deleted, moved or made outside the project, by its absolute path
     public static Target ofFile(final String path) {
         return of(path, NO_PORT, Reach.REMOTE);
     }
 
-    /** @return a native library being loaded: its name, as given to {@code loadLibrary}, or path, to {@code load} */
+    // The target for a native library being loaded: its name, as given to loadLibrary, or path, to load
     public static Target ofLibrary(final String library) {
         return of(library, NO_PORT, Reach.REMOTE);
     }
 
-    /** @return the JVM being ended by {@code exit} or {@code halt}, with a status: shown as {@code exit(1)} */
+    // The target for the JVM being ended by exit or halt, with a status: shown as exit(1)
     public static Target ofExit(final String method, final int status) {
         return of(method + "(" + status + ")", NO_PORT, Reach.REMOTE);
     }
