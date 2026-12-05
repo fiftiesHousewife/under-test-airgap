@@ -94,6 +94,8 @@ public final class StatementCheck {
         }
     }
 
+    // Asking for the parameters makes the driver check the statement, as some drivers check nothing at prepare
+    @SuppressWarnings("PMD.GetterCallDoesNothing")
     private static void prepare(final Connection standIn, final String sql) throws SQLException {
         try (PreparedStatement statement = standIn.prepareStatement(sql)) {
             statement.getParameterMetaData();

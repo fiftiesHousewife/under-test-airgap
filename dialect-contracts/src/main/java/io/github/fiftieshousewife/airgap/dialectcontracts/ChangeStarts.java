@@ -22,6 +22,7 @@ final class ChangeStarts implements InvocationHandler {
     }
 
     @Override
+    @SuppressWarnings("PMD.ArrayAsParameterObject") // InvocationHandler fixes this signature
     public Object invoke(final Object proxy, final Method method, final Object[] arguments) {
         switch (method.getName()) {
             case "willRun":
