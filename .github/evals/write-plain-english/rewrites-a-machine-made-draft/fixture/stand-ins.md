@@ -9,5 +9,8 @@ whereas the report records every call, as opposed to the summary, which counts t
 agent leverages each stand-in's address in order to facilitate the redirection of connections to it, ensuring that
 the database on port 5432 is never reached and that H2 is the one the application talks to.
 
+The report tells you which calls were refused, and the summary knows how many there were. Earlier versions used to
+print every refused call on the console, until a trial on Openfire showed it was too noisy, so we changed it.
+
 In summary, stand-ins are fast, safe, and simple. Additionally, a stand-in for a service nobody owns is a stand-in
 the team can rely on. Let me know if you have questions!
