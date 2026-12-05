@@ -73,6 +73,9 @@ jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind", ve
 jackson2-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson2" }
 jackson2-jdk8 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jdk8", version.ref = "jackson2" }
 spring-web = { module = "org.springframework:spring-web", version.ref = "spring-web" }
+spring-webmvc = { module = "org.springframework:spring-webmvc", version.ref = "spring-web" }
+spring-test = { module = "org.springframework:spring-test", version.ref = "spring-web" }
+javax-servlet-api = { module = "javax.servlet:javax.servlet-api", version = "4.0.1" }
 spring6-web = { module = "org.springframework:spring-web", version.ref = "spring6" }
 spring6-webflux = { module = "org.springframework:spring-webflux", version.ref = "spring6" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

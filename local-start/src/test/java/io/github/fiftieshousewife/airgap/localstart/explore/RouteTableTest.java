@@ -8,12 +8,16 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 // The routes start from the start pages, each of the application's own pages at its own address (none under WEB-INF nor
 // a template; one in a jar's META-INF/resources or the class path's static from the root), each address a descriptor
@@ -25,7 +29,7 @@ class RouteTableTest {
 
     private static RouteTable seeded(final String start, final Resource... pages) throws IOException {
         return RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse("{\"base\": \"http://localhost:8080\","
-                + " \"start\": [\"" + start + "\"]}")), Arrays.asList(pages));
+                + " \"start\": [\"" + start + "\"]}")), Arrays.asList(pages), null);
     }
 
     private static Route route(final RouteTable routes, final String key) {
@@ -107,5 +111,15 @@ class RouteTableTest {
         final Route route = routes.next(each -> true);
         routes.counted(route, answered(route.getUrl().getPath()), 0);
         return route.key();
+    }
+
+    @Test
+    void addsEachRouteTheApplicationRegistered(@TempDir final Path folder) throws IOException {
+        final Path routes = Files.write(folder.resolve("calls-routes.jsonl"), Arrays.asList(
+                "{\"method\":\"POST\",\"path\":\"/orders/admin\",\"selectors\":[\"action=cancel\"]}"),
+                StandardCharsets.UTF_8);
+        final RouteTable table = RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse(
+                "{\"base\": \"http://localhost:8080\", \"start\": [\"/\"]}")), Arrays.asList(), routes.toFile());
+        assertThat(route(table, "POST /orders/admin").getFields()).containsEntry("action", "cancel");
     }
 }

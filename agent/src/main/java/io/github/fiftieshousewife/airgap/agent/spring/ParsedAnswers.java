@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.spring;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
 import io.github.fiftieshousewife.airgap.agent.Json;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.shared.text.Secrets;
@@ -23,8 +24,6 @@ import java.util.Set;
 public final class ParsedAnswers {
 
     private static final OwnWork OWN_WORK = Gate.ownWork();
-    private static final String LOCAL_START = "local-start";
-    private static final String REPORT_ENDING = ".jsonl";
     private static final Set<String> NOTED = new HashSet<>();
     private static volatile File file;
 
@@ -37,10 +36,7 @@ public final class ParsedAnswers {
      * @param run the kind of JVM: notes are kept only for {@code local-start}
      */
     public static void open(final Path report, final String run) {
-        final Path name = report.getFileName();
-        file = LOCAL_START.equals(run) && name != null
-                ? report.resolveSibling(withoutEnding(name.toString()) + "-parsed.jsonl").toFile()
-                : null;
+        file = LocalStartFiles.beside(report, run, "parsed");
         synchronized (NOTED) {
             NOTED.clear();
         }
@@ -142,9 +138,5 @@ public final class ParsedAnswers {
                 }
             }
         }
-    }
-
-    private static String withoutEnding(final String name) {
-        return name.endsWith(REPORT_ENDING) ? name.substring(0, name.length() - REPORT_ENDING.length()) : name;
     }
 }

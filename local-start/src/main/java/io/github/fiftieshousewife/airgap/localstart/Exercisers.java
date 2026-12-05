@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exercise;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.starting.InTurn;
+import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +47,8 @@ final class Exercisers {
         final List<Resource> pages = new ArrayList<>();
         files.stream().filter(file -> Explorer.reads(file.getName())).forEach(pages::add);
         return Explorer.builder().settings(settings.getExplore()).progress(progress)
-                .record(SchemaRound.recordOf(report)).log(new File(folder, Explorer.LOG))
+                .record(SchemaRound.recordOf(report)).routes(RegisteredRoute.fileFor(report))
+                .log(new File(folder, Explorer.LOG))
                 .approved(Explorer.approvedIn(root)).pages(pages).build();
     }
 }

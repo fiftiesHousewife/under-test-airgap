@@ -53,8 +53,9 @@ final class ApplicationHooks {
 
     static AgentBuilder addTo(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final AgentBuilder spring = withSpring(withJUnit4(builder, adviceFiles), adviceFiles);
-        return SqlHooks.addTo(withJdbc(withClients(withCucumber(withRendezvous(spring, adviceFiles), adviceFiles),
-                adviceFiles), adviceFiles), adviceFiles);
+        final AgentBuilder clients = withClients(withCucumber(withRendezvous(spring, adviceFiles), adviceFiles),
+                adviceFiles);
+        return RouteHooks.addTo(SqlHooks.addTo(withJdbc(clients, adviceFiles), adviceFiles), adviceFiles);
     }
 
     // Each JDBC driver's connect, for the local-start loop's database stand-ins (see JdbcRedirects); H2's own excepted;

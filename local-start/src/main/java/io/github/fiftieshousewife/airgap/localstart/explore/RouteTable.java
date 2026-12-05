@@ -1,7 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Collection;
@@ -36,9 +38,16 @@ final class RouteTable {
 
     // The start pages; and each of the application's own pages at its own address, every route it names, read as from
     // its root, and each address a descriptor maps (see Explorer.addressesOf), so a page nothing links to is reached
-    static RouteTable seeded(final ExploreSettings settings, final List<Resource> pages) throws IOException {
+    // routes: the file of routes the agent kept as the application registered them, or null for none
+    static RouteTable seeded(final ExploreSettings settings, final List<Resource> pages, final File routes)
+            throws IOException {
         final RouteTable table = new RouteTable(settings);
         table.seed(pages);
+        for (final RegisteredRoute registered : RegisteredRoute.read(routes, Urls.resolve(settings.getBase(), "/"))) {
+            final Route route = new Route(registered.getMethod(), registered.getUrl());
+            registered.getFields().forEach(route::addField);
+            table.add(route);
+        }
         return table;
     }
 

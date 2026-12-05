@@ -197,7 +197,11 @@ setting and hides in the build's log; the server takes connections only from the
 setting and a port setting must be listed as a pair. A start that connects to a port on the machine the loop didn't
 open, and that `local_ports` doesn't list, stops the loop, since it may be a tunnel to production. A system whose
 approach is `keep-refused`, such as a library's update check, is never stood in for: its calls stay refused, and the
-loop goes on past them, naming each when it ends. When the loop finishes on a Spring Boot application, it writes the
+loop goes on past them, naming each when it ends. In a start by the loop, the agent also keeps each route the
+application registers, in `<report>-routes.jsonl`, read by reflection from Spring MVC's handler mappings once
+`DispatcherServlet.onRefresh` ends, so the explorer tries pages no link names (see
+[The agent reads an application's routes from each framework's registry at run time](decisions/0067-the-agent-reads-an-applications-routes-from-each-frameworks-registry-at-run-time-once-it-is-complete-not-from-source-or-configuration-files.md)).
+When the loop finishes on a Spring Boot application, it writes the
 component written for testing into `src/test`: `<Application>ForTesting`, which starts the application with each
 database's stand-in as a command-line argument, from `airgap-for-testing.properties`, and the explorer's behaviours as
 Playwright tests that start it. A database on H2 in its dialect gets airgap's JDBC driver from `airgap-stand-ins`, so

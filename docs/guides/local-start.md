@@ -394,6 +394,9 @@ What the explorer requests:
 - The pages you name in `start`.
 - Each of the application's own pages, at its own address.
 - Each address `WEB-INF/web.xml` maps exactly, in a war or in the project (`src/main/webapp`).
+- Each route the application registered, as the agent read it from Spring MVC once its `DispatcherServlet`
+  started: with the fields its handler reads, a parameter that chooses it (`action=cancel`) set, and `1` for each
+  path variable. A route for any method is sent as a GET; a path with a wildcard is left out.
 - From each page: every form (once for each named button), every link, and every address in its scripts.
 - A list's paging fields (`page` and `size`, `offset` and `limit`) on any address that responds with JSON.
 
@@ -502,6 +505,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `stand-in-exchanges.jsonl` | Every request a stand-in server got, and its response ([schema](../../schema/airgap-stand-in-exchanges.schema.json)) |
 | `files-written.txt` | The files in your project that the loop's starts wrote, such as a cache's lock. The next start reads them as usual, and the loop says how many there are. Delete it and they are refused again |
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
+| `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |
 | `playwright/ApplicationBehavioursTest.java` | The behaviours as Playwright tests |

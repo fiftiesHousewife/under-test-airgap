@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-routes.schema.json",
+  "title": "A route an application registered (<report>-routes.jsonl)",
+  "description": "One JSON line for each route a web framework listed once its registry was complete, written by the agent beside its report in a start by the local-start loop. The explorer tries each one. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["framework", "method", "path"],
+  "additionalProperties": false,
+  "properties": {
+    "framework": {
+      "enum": ["spring-mvc"],
+      "description": "The framework whose registry listed it."
+    },
+    "method": {
+      "type": "string",
+      "pattern": "^([A-Z]+|\\*)$",
+      "description": "The HTTP method it answers, or * for any."
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Its path as the framework writes it, with any variables, such as /owners/{id}."
+    },
+    "fields": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "The request fields its handler reads: each request parameter by name, and each property a form object has a setter for. Left out when there are none."
+    },
+    "selectors": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "The request parameters that choose it among handlers on the same path, as the framework writes them: action=cancel, confirm, !dryRun. Left out when there are none."
+    },
+    "handler": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The Java method that handles it, as class.method, or the handler's class or bean name where the mapping names no method."
+    }
+  }
+}

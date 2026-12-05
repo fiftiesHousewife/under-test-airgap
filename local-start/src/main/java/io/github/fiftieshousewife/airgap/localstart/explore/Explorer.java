@@ -46,6 +46,7 @@ public final class Explorer implements Exerciser {
 
     private final ExploreSettings settings;
     private final File record;
+    private final File routes;
     private final File log;
     private final File approved;
     @Builder.Default
@@ -83,7 +84,7 @@ public final class Explorer implements Exerciser {
             if (approved != null && approved.isFile()) {
                 new Replay(settings, record, behaviours).relativeTo(dates).run(browser, approved, out);
             } else {
-                Behaviours.write(behaviours, explore(browser, out, RouteTable.seeded(settings, pages)), dates);
+                Behaviours.write(behaviours, explore(browser, out, RouteTable.seeded(settings, pages, routes)), dates);
             }
         }
     }

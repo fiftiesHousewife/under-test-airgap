@@ -39,17 +39,23 @@ dependencies {
     testImplementation(libs.jackson3.yaml)
     // Spring's RestTemplate, whose requests ParsedAnswersTest notes the answer types of.
     testImplementation(libs.spring.web)
+    // Spring MVC's DispatcherServlet, started on Spring's mock servlet context, whose routes SpringMvcRoutesTest reads.
+    testImplementation(libs.spring.webmvc)
+    testImplementation(libs.spring.test)
+    testImplementation(libs.javax.servlet.api)
 }
 
 val reportSchema = rootProject.layout.projectDirectory.file("schema/airgap-report.schema.json")
 val summarySchema = rootProject.layout.projectDirectory.file("schema/airgap-summary.schema.json")
 val settingsSchema = rootProject.layout.projectDirectory.file("schema/airgap-settings.schema.json")
 val sqlSchema = rootProject.layout.projectDirectory.file("schema/airgap-sql.schema.json")
+val routesSchema = rootProject.layout.projectDirectory.file("schema/airgap-routes.schema.json")
 tasks.test {
     systemProperty("airgap.schema", reportSchema.asFile.absolutePath)
     systemProperty("airgap.summarySchema", summarySchema.asFile.absolutePath)
     systemProperty("airgap.settingsSchema", settingsSchema.asFile.absolutePath)
     systemProperty("airgap.sqlSchema", sqlSchema.asFile.absolutePath)
+    systemProperty("airgap.routesSchema", routesSchema.asFile.absolutePath)
     filter {
         excludeTestsMatching("*AgentTestReportsMatchSchemaTest")
         excludeTestsMatching("*OsTraceMatchesReportsTest")
@@ -121,6 +127,10 @@ dependencies {
     "agentTestImplementation"(libs.junit4)
     // Spring Boot, started in SpringTest, to prove the Spring hooks name each call's setting and profiles.
     "agentTestImplementation"(libs.spring.boot)
+    // Spring MVC, whose DispatcherServlet RoutesTest starts in a local start under the agent.
+    "agentTestImplementation"(libs.spring.webmvc)
+    "agentTestImplementation"(libs.spring.test)
+    "agentTestImplementation"(libs.javax.servlet.api)
     "agentTestRuntimeOnly"("org.junit.jupiter:junit-jupiter-engine")
     "agentTestRuntimeOnly"(libs.junit5.platform.launcher)
     // The common clients old code reaches the network with, each proved refused and reported on every JDK.
@@ -406,13 +416,15 @@ tasks.named<JavaExec>("pitest") {
         "SpringEnvironments*", "SpringSettings*", "spring.*", "network.NetworkGate*", "files.SecureStreamGate*",
         "probes.*", "tibco.RendezvousGate*", "jdbc.JdbcRedirects*", "jdbc.SqlRecord*", "jdbc.SqlResults*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
-    val schemas = listOf(reportSchema, summarySchema, settingsSchema, sqlSchema).map { it.asFile.absolutePath }
+    val schemas = listOf(reportSchema, summarySchema, settingsSchema, sqlSchema, routesSchema)
+        .map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(
             "--excludedClasses", excludedClasses,
             "--excludedTestClasses", "*AgentTestReportsMatchSchemaTest,*OsTraceMatchesReportsTest",
             "--jvmArgs", "-Dairgap.schema=${schemas[0]},-Dairgap.summarySchema=${schemas[1]}," +
-                "-Dairgap.settingsSchema=${schemas[2]},-Dairgap.sqlSchema=${schemas[3]}",
+                "-Dairgap.settingsSchema=${schemas[2]},-Dairgap.sqlSchema=${schemas[3]}," +
+                "-Dairgap.routesSchema=${schemas[4]}",
         )
     })
 }

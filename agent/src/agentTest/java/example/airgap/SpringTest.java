@@ -4,10 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import example.airgap.routes.ShopMain;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.Banner;
 import org.springframework.boot.WebApplicationType;
@@ -17,7 +22,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // With the agent attached, a Spring Boot application's refused calls name the property that held the address, where
-// it was read, and the active profiles; a call made while Spring starts is marked; a production profile stops it.
+// it was read, and the active profiles; a call made while Spring starts is marked; a production profile stops it. In a
+// local start, a DispatcherServlet's routes are kept beside the report once it has started.
 class SpringTest {
 
     private static final String AT_START_UP = "spring-start-up.example.invalid";
@@ -67,5 +73,18 @@ class SpringTest {
     void failsToStartUnderAProductionProfile() {
         assertThatThrownBy(() -> start("prod").close()).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("production profile 'prod'");
+    }
+
+    @Test
+    void aDispatcherServletsRoutesAreKeptInALocalStart(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        final String agent = System.getProperty("airgap.test.agent");
+        JavaRuns.run(JavaRuns.java(), "-Xbootclasspath/a:" + agent, "-javaagent:" + agent + "=report="
+                + folder.resolve("calls.jsonl") + ";run=local-start;root=" + folder, "-cp",
+                System.getProperty("java.class.path"), ShopMain.class.getName());
+        assertThat(new String(Files.readAllBytes(folder.resolve("calls-routes.jsonl")), StandardCharsets.UTF_8))
+                .isEqualTo("{\"framework\":\"spring-mvc\",\"method\":\"GET\",\"path\":\"/orders/search\","
+                        + "\"fields\":[\"customer\"],\"handler\":\"" + ShopMain.Orders.class.getName()
+                        + ".search\"}\n");
     }
 }
