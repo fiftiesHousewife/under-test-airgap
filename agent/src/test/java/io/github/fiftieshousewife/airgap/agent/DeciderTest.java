@@ -8,6 +8,7 @@ import java.net.ConnectException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.PortUnreachableException;
+import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +54,7 @@ class DeciderTest {
                         .isInstanceOf(UnknownHostException.class),
                 () -> assertThat(decider.decide(Kind.UDP, remote("db.example.invalid", 53), CallContext.NONE))
                         .as("a UDP address nobody looked up fails as the JDK refuses one")
-                        .isExactlyInstanceOf(java.net.SocketException.class),
+                        .isExactlyInstanceOf(SocketException.class),
                 () -> assertThat(recorded).extracting(Call::getOutcome).containsOnly("refused").hasSize(5),
                 () -> assertThat(recorded).extracting(call -> schema.problems(call.toJson())).allSatisfy(
                         problems -> assertThat(problems).isEmpty()));

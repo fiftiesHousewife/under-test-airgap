@@ -4,8 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.agent.Kind;
+import java.io.File;
+import java.net.InetAddress;
+import java.net.SocketAddress;
 import java.util.Arrays;
 import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.description.method.MethodList;
+import net.bytebuddy.description.type.TypeDescription;
 import org.junit.jupiter.api.Test;
 
 class HookTest {
@@ -73,10 +78,10 @@ class HookTest {
                 () -> assertThat(Hook.FILE_WRITE_SECURE_FOLDER.refuses()).as("only notes the folder").isFalse(),
                 () -> assertThat(Hook.FILE_WRITE_SECURE_DELETE.refuses()).isTrue(),
                 () -> assertThat(Hook.FILE_WRITE_CHANNEL.getTypeName()).as("the default file system's, here")
-                        .isEqualTo(java.io.File.separatorChar == '\\' ? "sun.nio.fs.WindowsFileSystemProvider"
+                        .isEqualTo(File.separatorChar == '\\' ? "sun.nio.fs.WindowsFileSystemProvider"
                                 : "sun.nio.fs.UnixFileSystemProvider"),
                 () -> assertThat(HookMethods.load("io.github.fiftieshousewife.airgap.agent.NoSuchClass")).isNull(),
-                () -> assertThat(HookMethods.load("java.net.InetAddress")).isEqualTo(java.net.InetAddress.class));
+                () -> assertThat(HookMethods.load("java.net.InetAddress")).isEqualTo(InetAddress.class));
     }
 
     // The build's own JDK is a recent one: from JDK 15 a datagram channel's inner connect, and no JDK 8 zip hook.
@@ -88,15 +93,14 @@ class HookTest {
                 () -> assertThat(HookMethods.zipFileReadsNatively()).as("on the build's JDK").isFalse(),
                 () -> assertThat(HookMethods.datagramChannelConnect().matches(new MethodDescription.ForLoadedMethod(
                         Class.forName("sun.nio.ch.DatagramChannelImpl").getDeclaredMethod("connect",
-                                java.net.SocketAddress.class, boolean.class)))).as("from JDK 15").isTrue());
+                                SocketAddress.class, boolean.class)))).as("from JDK 15").isTrue());
     }
 
     // The lookup hook is on the one private getAllByName0 every lookup reaches: the one with the most parameters.
     @Test
     void hooksTheJdksInnermostLookup() {
-        final net.bytebuddy.description.method.MethodList<?> hooked =
-                net.bytebuddy.description.type.TypeDescription.ForLoadedType.of(java.net.InetAddress.class)
-                        .getDeclaredMethods().filter(Hook.HOST_LOOKUP_ALL.getMethods());
+        final MethodList<?> hooked = TypeDescription.ForLoadedType.of(InetAddress.class).getDeclaredMethods()
+                .filter(Hook.HOST_LOOKUP_ALL.getMethods());
 
         assertThat(hooked).singleElement().satisfies(method -> assertAll(
                 () -> assertThat(method.getName()).isEqualTo("getAllByName0"),

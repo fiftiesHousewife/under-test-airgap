@@ -3,14 +3,11 @@ package io.github.fiftieshousewife.airgap.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class CallersTest {
-
-    private static StackTraceElement frame(final String className) {
-        return new StackTraceElement(className, "run", className + ".java", 7);
-    }
 
     private static final StackTraceElement[] STACK = {
         frame("io.github.fiftieshousewife.airgap.agent.Gate"),
@@ -19,6 +16,10 @@ class CallersTest {
         frame("com.example.orders.OrderRepository"),
         frame("org.junit.platform.Engine"),
     };
+
+    private static StackTraceElement frame(final String className) {
+        return new StackTraceElement(className, "run", className + ".java", 7);
+    }
 
     @Test
     void namesTheFirstFrameOutsideTheJdkAndTheAgent() {
@@ -37,7 +38,7 @@ class CallersTest {
     @Test
     void trimsTheStackWithoutTheAgentsOwnFrames() {
         final StackTraceElement[] deep = new StackTraceElement[30];
-        java.util.Arrays.fill(deep, frame("com.example.Deep"));
+        Arrays.fill(deep, frame("com.example.Deep"));
         deep[0] = frame("io.github.fiftieshousewife.airgap.agent.Decider");
 
         assertAll(

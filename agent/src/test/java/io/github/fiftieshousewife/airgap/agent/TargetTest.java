@@ -6,8 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.agent.addresses.HostNames;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.SocketAddress;
+import java.net.SocketException;
+import java.net.UnknownHostException;
+import java.util.Collections;
 import java.util.List;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -51,7 +56,7 @@ class TargetTest {
     }
 
     @Test
-    void describesConnectionsWithoutLookingAnythingUp() throws java.net.UnknownHostException {
+    void describesConnectionsWithoutLookingAnythingUp() throws UnknownHostException {
         final Target unresolved = Target.ofAddress(InetSocketAddress.createUnresolved("db.example.invalid", 5432));
         final Target loopback = Target.ofAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), 80));
         final Target wildcard = Target.ofAddress(new InetSocketAddress(0));
@@ -68,11 +73,11 @@ class TargetTest {
     }
 
     @Test
-    void treatsTheMachinesOwnAddressesAndTheirNamesAsTheMachine() throws java.net.SocketException {
-        final InetAddress own = java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces()).stream()
-                .flatMap(network -> java.util.Collections.list(network.getInetAddresses()).stream())
+    void treatsTheMachinesOwnAddressesAndTheirNamesAsTheMachine() throws SocketException {
+        final InetAddress own = Collections.list(NetworkInterface.getNetworkInterfaces()).stream()
+                .flatMap(network -> Collections.list(network.getInetAddresses()).stream())
                 .filter(address -> !address.isLoopbackAddress()).findFirst().orElse(null);
-        org.junit.jupiter.api.Assumptions.assumeTrue(own != null, "this machine has no network address but loopback");
+        Assumptions.assumeTrue(own != null, "this machine has no network address but loopback");
 
         assertAll(
                 () -> assertThat(Target.ofAddress(new InetSocketAddress(own, 1099)).isOnThisMachine()).isTrue(),
@@ -93,7 +98,7 @@ class TargetTest {
     }
 
     @Test
-    void namesAReverseLookupByItsAddress() throws java.net.UnknownHostException {
+    void namesAReverseLookupByItsAddress() throws UnknownHostException {
         final Target remote = Target.ofReverseLookup(InetAddress.getByAddress(new byte[] {(byte) 192, 0, 2, 9}));
         assertAll(
                 () -> assertThat(remote.text()).isEqualTo("192.0.2.9"),

@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.zip.ZipFile;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.matcher.ElementMatcher;
 
@@ -99,7 +100,7 @@ public final class HookMethods {
 
     /** @return whether {@code ZipFile} opens files with native code of its own, as on JDK 8, not RandomAccessFile */
     public static boolean zipFileReadsNatively() {
-        for (final Method method : java.util.zip.ZipFile.class.getDeclaredMethods()) {
+        for (final Method method : ZipFile.class.getDeclaredMethods()) {
             if ("open".equals(method.getName()) && Modifier.isNative(method.getModifiers())) {
                 return true;
             }

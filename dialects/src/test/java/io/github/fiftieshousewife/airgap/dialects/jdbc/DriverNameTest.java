@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.dialects.jdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import com.microsoft.sqlserver.jdbc.SQLServerDriver;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import java.io.IOException;
 import java.sql.Connection;
@@ -11,6 +12,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
+import oracle.jdbc.OracleDriver;
 import org.junit.jupiter.api.Test;
 
 // A stand-in's metadata names its driver as the application's own driver names itself, with that driver's version,
@@ -39,9 +41,9 @@ class DriverNameTest {
 
     @Test
     void namesTheDriverTheStandInTookThePlaceOf() throws IOException, SQLException {
-        final List<Object> oracle = metadata("oracle", new oracle.jdbc.OracleDriver());
+        final List<Object> oracle = metadata("oracle", new OracleDriver());
         final List<Object> sqlServer = metadata("sqlserver",
-                new com.microsoft.sqlserver.jdbc.SQLServerDriver());
+                new SQLServerDriver());
         final List<Object> sybase = metadata("sybase", new net.sourceforge.jtds.jdbc.Driver());
         assertAll(
                 () -> assertThat(oracle.get(0)).isEqualTo("Oracle JDBC driver"),

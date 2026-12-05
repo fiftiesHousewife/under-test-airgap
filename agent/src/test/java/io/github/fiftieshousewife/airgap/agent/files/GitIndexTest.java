@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 // The paths a git index lists, read from its bytes in each version of the format.
@@ -26,7 +27,7 @@ class GitIndexTest {
 
     @Test
     void readsVersionFoursPathsFromTheOneBefore() {
-        final String longName = String.join("", java.util.Collections.nCopies(130, "a")) + ".txt";
+        final String longName = String.join("", Collections.nCopies(130, "a")) + ".txt";
         final byte[] index = IndexBytes.prefixed(new int[] {0}, "src/main/App.java", new int[] {8}, "Main.java",
                 new int[] {18}, longName, new int[] {0x80, 0x02}, "b");
 

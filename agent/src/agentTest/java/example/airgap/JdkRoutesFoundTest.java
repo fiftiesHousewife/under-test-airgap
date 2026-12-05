@@ -16,6 +16,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketPermission;
 import java.nio.channels.SocketChannel;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -89,8 +90,8 @@ class JdkRoutesFoundTest {
         final Object global = arena.getMethod("global").invoke(null);
         final Class<?> lookup = Class.forName("java.lang.foreign.SymbolLookup");
         final Method byName = lookup.getMethod("libraryLookup", String.class, arena);
-        final Method byPath = lookup.getMethod("libraryLookup", java.nio.file.Path.class, arena);
-        final java.nio.file.Path library = Paths.get(System.getProperty("java.io.tmpdir"), "libairgapexample.so");
+        final Method byPath = lookup.getMethod("libraryLookup", Path.class, arena);
+        final Path library = Paths.get(System.getProperty("java.io.tmpdir"), "libairgapexample.so");
 
         assertAll(
                 () -> assertThatThrownBy(() -> byName.invoke(null, "airgapexample", global))

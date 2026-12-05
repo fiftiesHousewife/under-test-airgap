@@ -18,6 +18,8 @@ import java.nio.ByteBuffer;
 import java.nio.channels.AsynchronousServerSocketChannel;
 import java.nio.channels.DatagramChannel;
 import java.nio.channels.ServerSocketChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -130,7 +132,7 @@ class OtherProgramsTest {
     @Test
     void refusesDockersSocketAndReportsOtherUnixSockets() throws IOException, ReflectiveOperationException {
         UnixSocketCalls.assumeTheJdkHasThem();
-        final java.nio.file.Path folder = java.nio.file.Files.createTempDirectory("airgap-sockets");
+        final Path folder = Files.createTempDirectory("airgap-sockets");
         final String docker = folder.resolve("docker.sock").toString();
         final String other = folder.resolve("app.sock").toString();
 

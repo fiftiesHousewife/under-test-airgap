@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -90,7 +91,7 @@ class SampleBuildTest {
     }
 
     // With disabled tests switched back on and failures ignored, every test runs, and the build still passes.
-    @org.junit.jupiter.api.Test
+    @Test
     void theInitScriptRunsDisabledTestsAndCarriesOnPastFailures() throws IOException {
         SampleBuild.writeJupiter(sample, System.getProperty("airgap.it.currentJdk"));
         runner("current").withArguments("test", "-Dairgap.enableDisabled=true", "-Dairgap.ignoreFailures=true",
@@ -100,7 +101,7 @@ class SampleBuildTest {
     }
 
     // A jar that isn't there is named in the failure, not met with a null pointer.
-    @org.junit.jupiter.api.Test
+    @Test
     void theInitScriptSaysSoWhenTheAgentIsMissing() throws IOException {
         SampleBuild.write(sample, System.getProperty("airgap.it.currentJdk"), false);
         final String missing = sample.resolve("no-such-agent.jar").toString();

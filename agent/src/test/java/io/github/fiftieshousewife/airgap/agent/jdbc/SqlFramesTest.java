@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.agent.jdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.sql.SQLException;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class SqlFramesTest {
                         .isEqualTo("com.acme.Main.run(Some.java:1)"),
                 () -> assertThat(SqlFrames.caller(Collections.<String>emptyList(), frame("org.h2.Driver")))
                         .isEqualTo("(unknown)"),
-                () -> assertThat(SqlErrors.codeOf(new java.sql.SQLException("no", "42S02", 42102))).isEqualTo(42102),
+                () -> assertThat(SqlErrors.codeOf(new SQLException("no", "42S02", 42102))).isEqualTo(42102),
                 () -> assertThat(SqlErrors.codeOf(new IllegalStateException())).isZero());
     }
 }

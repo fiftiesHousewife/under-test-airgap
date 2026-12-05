@@ -6,6 +6,7 @@ import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -94,7 +95,7 @@ public final class CucumberScenarios {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Only named in the report, never opened")
     private static String filePath(final String uri) {
         final String rest = uri.substring("file:".length());
-        return rest.startsWith("/") ? new File(java.net.URI.create(uri)).getPath() : rest;
+        return rest.startsWith("/") ? new File(URI.create(uri)).getPath() : rest;
     }
 
     private static boolean has(final Object target, final String method) {
@@ -113,8 +114,7 @@ public final class CucumberScenarios {
         }
     }
 
-    // The method as a public class or interface declares it: Cucumber's own classes are often not public, but the
-    // interfaces they implement, such as Pickle, are.
+    // The method as a public type declares it: Cucumber's classes are often not public; interfaces such as Pickle are.
     private static Method publicMethod(final Class<?> type, final String name) {
         if (type == null) {
             return null;

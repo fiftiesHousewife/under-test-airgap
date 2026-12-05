@@ -10,8 +10,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.tasks.testing.Test;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,7 +28,7 @@ class BaselineEdgesTest {
     Path folder;
 
     private static void write(final Path file, final String text) throws IOException {
-        Files.createDirectories(java.util.Objects.requireNonNull(file.getParent()));
+        Files.createDirectories(Objects.requireNonNull(file.getParent()));
         Files.write(file, text.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -59,7 +61,7 @@ class BaselineEdgesTest {
     @org.junit.jupiter.api.Test
     void eachBaselineTheAgentMayReadIsAnInputOfTheRun() throws IOException {
         final Project orders = ProjectBuilder.builder().withName("orders").withProjectDir(folder.toFile()).build();
-        orders.getPlugins().apply(org.gradle.api.plugins.JavaPlugin.class);
+        orders.getPlugins().apply(JavaPlugin.class);
         orders.getPlugins().apply(AirgapPlugin.class);
         final Test test = orders.getTasks().withType(Test.class).getByName("test");
 

@@ -6,11 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.tasks.JavaExec;
@@ -81,7 +84,7 @@ class AirgapPluginTest {
     @org.junit.jupiter.api.Test
     void theProjectsSettingsFileReachesTheAgentAndIsAnInput() throws IOException {
         final Path file = Files.createDirectories(folder.resolve("testing")).resolve("airgap.yaml");
-        Files.write(file, "mode: report\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Files.write(file, "mode: report\n".getBytes(StandardCharsets.UTF_8));
         final Test test = (Test) project.getTasks().getByName("test");
         final File named = project.file("testing/airgap.yaml");
 
@@ -91,7 +94,7 @@ class AirgapPluginTest {
                 () -> assertThat(test.getJvmArgumentProviders()).filteredOn(AgentArguments.class::isInstance)
                         .singleElement()
                         .extracting(provider -> ((AgentArguments) provider).getSettingsFile().getFiles())
-                        .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.ITERABLE).containsExactly(named));
+                        .asInstanceOf(InstanceOfAssertFactories.ITERABLE).containsExactly(named));
     }
 
     @org.junit.jupiter.api.Test
@@ -112,8 +115,8 @@ class AirgapPluginTest {
         final Test test = (Test) project.getTasks().getByName("test");
         final Path report = project.getLayout().getBuildDirectory().file("airgap/test/calls.jsonl").get().getAsFile()
                 .toPath();
-        Files.createDirectories(java.util.Objects.requireNonNull(report.getParent()));
-        Files.write(report, "{}\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Files.createDirectories(Objects.requireNonNull(report.getParent()));
+        Files.write(report, "{}\n".getBytes(StandardCharsets.UTF_8));
         test.getActions().get(0).execute(test);
         assertThat(report).doesNotExist();
     }

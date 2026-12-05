@@ -5,7 +5,6 @@ import java.io.File;
 import java.util.Hashtable;
 import java.util.Map;
 import javax.naming.CompositeName;
-import javax.naming.Context;
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
 
@@ -48,7 +47,7 @@ public final class SystemProbes {
 
         void makeTheDefaultContext() throws NamingException {
             final Hashtable<Object, Object> environment = new Hashtable<>();
-            environment.put(Context.PROVIDER_URL, "ldap://" + NetworkProbes.PROBE_HOST + ":389/o=probe");
+            environment.put(PROVIDER_URL, "ldap://" + NetworkProbes.PROBE_HOST + ":389/o=probe");
             myProps = environment;
             getDefaultInitCtx();
         }

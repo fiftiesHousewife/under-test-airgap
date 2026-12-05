@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.io.IOException;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +31,6 @@ class AllowlistRendezvousTest {
     void refusesARendezvousTransportAsAnUnreachableDaemonWouldBeReported() {
         final Throwable refusal = Refusals.forCall(Kind.TIBCO_RV, service("7500"));
 
-        assertThat(refusal).isInstanceOf(java.io.IOException.class).hasMessage("tibrv:7500: " + Refusals.REFUSED);
+        assertThat(refusal).isInstanceOf(IOException.class).hasMessage("tibrv:7500: " + Refusals.REFUSED);
     }
 }

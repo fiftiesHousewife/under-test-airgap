@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -18,8 +20,8 @@ class NearestFileTest {
 
     private static Path settingsIn(final Path folder) throws IOException {
         final Path file = folder.resolve(FILE);
-        Files.createDirectories(java.util.Objects.requireNonNull(file.getParent()));
-        return Files.write(file, "mode: report\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toRealPath();
+        Files.createDirectories(Objects.requireNonNull(file.getParent()));
+        return Files.write(file, "mode: report\n".getBytes(StandardCharsets.UTF_8)).toRealPath();
     }
 
     @Test

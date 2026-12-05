@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.DefaultArtifact;
 import org.apache.maven.artifact.handler.DefaultArtifactHandler;
@@ -25,7 +26,7 @@ class MavenPluginPartsTest {
 
     private static void classFile(final Path classes, final String name, final String text) throws IOException {
         final Path file = classes.resolve(name.replace('.', '/') + ".class");
-        Files.createDirectories(java.util.Objects.requireNonNull(file.getParent()));
+        Files.createDirectories(Objects.requireNonNull(file.getParent()));
         Files.write(file, text.getBytes(StandardCharsets.ISO_8859_1));
     }
 

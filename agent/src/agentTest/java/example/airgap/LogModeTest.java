@@ -3,11 +3,13 @@ package example.airgap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -18,14 +20,14 @@ class LogModeTest {
 
     @Test
     void reportsCallsToTheMachineItselfInDetail(@TempDir final Path folder)
-            throws java.io.IOException, InterruptedException {
+            throws IOException, InterruptedException {
         final Path report = folder.resolve("calls.jsonl");
         final String agent = System.getProperty("airgap.test.agent");
         final JavaRuns.Result run = JavaRuns.run(JavaRuns.java(), "-Xbootclasspath/a:" + agent,
                 "-javaagent:" + agent + "=mode=log;report=" + report + ";project=example.airgap.",
                 "-cp", System.getProperty("java.class.path"), LoopbackCall.class.getName());
         final List<String> tcp = Files.readAllLines(report, StandardCharsets.UTF_8).stream()
-                .filter(line -> line.contains("\"kind\":\"tcp\"")).collect(java.util.stream.Collectors.toList());
+                .filter(line -> line.contains("\"kind\":\"tcp\"")).collect(Collectors.toList());
 
         assertAll(
                 () -> assertThat(run.exitCode).as(run.output).isZero(),

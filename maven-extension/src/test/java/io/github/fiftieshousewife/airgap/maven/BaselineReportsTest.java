@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,7 +23,7 @@ class BaselineReportsTest {
     private static final String NEW = "{\"kind\":\"host-lookup\",\"target\":\"new.example.invalid\"}";
 
     private static File write(final Path file, final String... entries) throws IOException {
-        Files.createDirectories(java.util.Objects.requireNonNull(file.getParent()));
+        Files.createDirectories(Objects.requireNonNull(file.getParent()));
         Files.write(file, ("{\"baseline\":[\n" + String.join(",\n", entries) + "\n]}\n")
                 .getBytes(StandardCharsets.UTF_8));
         return file.toFile();
