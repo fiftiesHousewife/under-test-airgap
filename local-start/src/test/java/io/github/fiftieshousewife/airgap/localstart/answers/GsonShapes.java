@@ -10,8 +10,7 @@ import java.util.Map;
 // field, a transient and a static one Gson skips, an enum, a map, a list of beans, a generic page of items, an
 // interface
 // Gson can read only as null, and a type that refers to itself.
-@SuppressFBWarnings(value = {"UWF_UNWRITTEN_FIELD", "UUF_UNUSED_FIELD", "URF_UNREAD_FIELD"},
-        justification = "Gson writes and reads their fields")
+@SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD", justification = "Gson writes their fields")
 final class GsonShapes {
 
     private GsonShapes() {

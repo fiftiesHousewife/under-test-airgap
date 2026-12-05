@@ -7,9 +7,8 @@ import java.util.Iterator;
 import java.util.Map;
 
 /** A stubbed procedure's call as the application's callable statement, answered by the first case it matches. */
-@SuppressFBWarnings(value = {"THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION", "IMPROPER_UNICODE"},
-        justification = "What the stand-in's database throws is thrown to the application as it is; a parameter's"
-                + " name is matched in any case, as the database matches it")
+@SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
+        justification = "What the stand-in's database throws is thrown to the application as it is")
 public final class StubbedCall {
 
     private static final int KEEP_CURRENT_RESULT = 2;
