@@ -198,9 +198,19 @@ setting and a port setting must be listed as a pair. A start that connects to a 
 open, and that `local_ports` doesn't list, stops the loop, since it may be a tunnel to production. A system whose
 approach is `keep-refused`, such as a library's update check, is never stood in for: its calls stay refused, and the
 loop goes on past them, naming each when it ends. In a start by the loop, the agent also keeps each route the
-application registers, in `<report>-routes.jsonl`, read by reflection from Spring MVC's handler mappings once
-`DispatcherServlet.onRefresh` ends, so the explorer tries pages no link names (see
+application registers, in `<report>-routes.jsonl`. It reads them by reflection once each framework's list is complete,
+and the explorer tries each one, so it reaches pages no link names:
+
+| Framework | When the list is complete | What else is read |
+|---|---|---|
+| Spring MVC | `DispatcherServlet.onRefresh` ends | Each handler's fields and the parameters that choose it |
+| Servlets, 3.0 and later | `GenericServlet.init(ServletConfig)` ends: a container adds no servlet after the first starts | Mappings from `web.xml`, `@WebServlet` and code alike |
+| Struts 2 | `DefaultConfiguration.rebuildRuntimeConfiguration` ends | A wildcard name such as `userAction_*` expanded into its class's methods, a Spring bean's id resolved by Struts' own object factory |
+| Struts 1 | `ActionServlet.init()` ends | Every module, and a `DispatchAction` once for each method |
+
+A container before Servlet 3.0 takes servlets only from `web.xml`, which the explorer reads already (see
 [The agent reads an application's routes from each framework's registry at run time](decisions/0067-the-agent-reads-an-applications-routes-from-each-frameworks-registry-at-run-time-once-it-is-complete-not-from-source-or-configuration-files.md)).
+
 When the loop finishes on a Spring Boot application, it writes the
 component written for testing into `src/test`: `<Application>ForTesting`, which starts the application with each
 database's stand-in as a command-line argument, from `airgap-for-testing.properties`, and the explorer's behaviours as

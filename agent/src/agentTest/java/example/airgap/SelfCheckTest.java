@@ -104,4 +104,17 @@ class SelfCheckTest {
             Files.delete(settings.toPath());
         }
     }
+
+    // A program that ends its JVM with status 7, as a test runner does once its tests finish
+    public static final class EndsWithSeven {
+
+        static final int STATUS = 7;
+
+        private EndsWithSeven() {
+        }
+
+        public static void main(final String[] arguments) {
+            System.exit(STATUS);
+        }
+    }
 }

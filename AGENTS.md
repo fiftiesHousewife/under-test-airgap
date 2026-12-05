@@ -112,6 +112,7 @@ reaches every hook package.
 | `addresses` | The host names, JNDI URLs, ports and Unix sockets a call's target is judged by |
 | `files`, `files.advice` | File writes and reads: the gates, the files this JVM wrote, and source control |
 | `system`, `system.advice` | Starting programs, loading native libraries, ending the JVM |
+| `routes` | Under local start: the routes an application registers, read by reflection from Spring MVC, the servlet container, Struts 2 and Struts 1 once each has started, for the explorer |
 | `jdbc` | Under local start: each JDBC connection to a stand-in's address sent to H2 in its dialect, and the record of the SQL sent |
 | `hooks`, `probes` | `Hook`, every hook, and each one's JDK class and methods, by kind; and the self-check's probe for each |
 | `advice.application`, `spring`, `tibco`, `cucumber`, `junit4` | Hooks in application classes, loaded if the application loads them |

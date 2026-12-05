@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE struts PUBLIC
+    "-//Apache Software Foundation//DTD Struts Configuration 2.3//EN"
+    "http://struts.apache.org/dtds/struts-2.3.dtd">
+<struts>
+    <bean type="com.opensymphony.xwork2.ObjectFactory" name="beans"
+          class="io.github.fiftieshousewife.airgap.agent.routes.StrutsBeans"/>
+    <constant name="struts.objectFactory" value="beans"/>
+    <constant name="struts.action.extension" value="do,,"/>
+    <package name="shop" extends="struts-default" namespace="/shop">
+        <action name="orderAction_*" class="orderAction" method="{1}"/>
+        <action name="page_*_*">
+            <result>/WEB-INF/pages/{1}/{2}.jsp</result>
+        </action>
+        <action name="staff_*" class="io.github.fiftieshousewife.airgap.agent.routes.StaffAction" method="{1}"/>
+        <action name="home" class="io.github.fiftieshousewife.airgap.agent.routes.OrderAction" method="list"/>
+    </package>
+</struts>

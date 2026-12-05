@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "framework": {
-      "enum": ["spring-mvc"],
+      "enum": ["spring-mvc", "servlet", "struts2", "struts1"],
       "description": "The framework whose registry listed it."
     },
     "method": {
@@ -19,7 +19,7 @@
     "path": {
       "type": "string",
       "minLength": 1,
-      "description": "Its path as the framework writes it, with any variables, such as /owners/{id}."
+      "description": "Its path as the framework writes it, with any variables, such as /owners/{id}, or a servlet mapping with a wildcard, such as /api/* or *.do, which the explorer leaves out."
     },
     "fields": {
       "type": "array",
@@ -34,7 +34,7 @@
     "handler": {
       "type": "string",
       "minLength": 1,
-      "description": "The Java method that handles it, as class.method, or the handler's class or bean name where the mapping names no method."
+      "description": "The Java method that handles it, as class.method, or the handler's class or bean name where the mapping names no method; for a servlet, its class, or its name for a JSP mapped as one."
     }
   }
 }

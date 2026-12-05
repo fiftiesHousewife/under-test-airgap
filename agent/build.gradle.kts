@@ -24,6 +24,8 @@ underTest {
     // The JDK route check's ASM visitors override ASM's own methods, whose signatures take more than three
     // parameters; that one file is kept out of the code-quality checks.
     codeStyleExcludes.add("**/routes/ClassFileVisitors.java")
+    // A Struts 1 DispatchAction's methods take the four parameters Struts calls them with; the test's one is kept out too.
+    codeStyleExcludes.add("**/routes/OrdersDispatch.java")
 }
 
 dependencies {
@@ -43,6 +45,12 @@ dependencies {
     testImplementation(libs.spring.webmvc)
     testImplementation(libs.spring.test)
     testImplementation(libs.javax.servlet.api)
+    // Struts 2 and Struts 1, started on the same mock servlet context, whose actions StrutsRoutesTest and
+    // Struts1RoutesTest read; Struts 2's default configuration names JSP classes.
+    testImplementation(libs.struts2.core)
+    testImplementation(libs.javax.servlet.jsp.api)
+    testImplementation(libs.struts.core)
+    testImplementation(libs.struts.extras)
 }
 
 val reportSchema = rootProject.layout.projectDirectory.file("schema/airgap-report.schema.json")
@@ -127,10 +135,14 @@ dependencies {
     "agentTestImplementation"(libs.junit4)
     // Spring Boot, started in SpringTest, to prove the Spring hooks name each call's setting and profiles.
     "agentTestImplementation"(libs.spring.boot)
-    // Spring MVC, whose DispatcherServlet RoutesTest starts in a local start under the agent.
+    // Spring MVC's DispatcherServlet, an embedded Tomcat, Struts 2 and Struts 1, which RegisteredRoutesTest starts in
+    // a local start under the agent; Tomcat 9 holds the servlet API.
     "agentTestImplementation"(libs.spring.webmvc)
     "agentTestImplementation"(libs.spring.test)
-    "agentTestImplementation"(libs.javax.servlet.api)
+    "agentTestImplementation"(libs.tomcat.embed.core)
+    "agentTestImplementation"(libs.struts2.core)
+    "agentTestImplementation"(libs.struts.core)
+    "agentTestImplementation"(libs.javax.servlet.jsp.api)
     "agentTestRuntimeOnly"("org.junit.jupiter:junit-jupiter-engine")
     "agentTestRuntimeOnly"(libs.junit5.platform.launcher)
     // The common clients old code reaches the network with, each proved refused and reported on every JDK.

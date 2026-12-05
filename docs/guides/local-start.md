@@ -394,9 +394,17 @@ What the explorer requests:
 - The pages you name in `start`.
 - Each of the application's own pages, at its own address.
 - Each address `WEB-INF/web.xml` maps exactly, in a war or in the project (`src/main/webapp`).
-- Each route the application registered, as the agent read it from Spring MVC once its `DispatcherServlet`
-  started: with the fields its handler reads, a parameter that chooses it (`action=cancel`) set, and `1` for each
-  path variable. A route for any method is sent as a GET; a path with a wildcard is left out.
+- Each route the application registered, as the agent read it once the application started:
+
+  | From | What it reads |
+  |---|---|
+  | Spring MVC's `DispatcherServlet` | Each handler's paths and methods, the fields it reads, and a parameter that chooses it (`action=cancel`), which is set |
+  | The servlet container (Servlet 3.0 and later) | Each servlet's mappings, from `web.xml`, `@WebServlet` and code alike |
+  | Struts 2 | Each action by namespace and name, with the action extension (`.action` unless set), and its class's setters as fields, with its model's for a `ModelDriven` action. A name such as `userAction_*` with `method="{1}"` is tried once for each action method of its class, including a class named by a Spring bean's id |
+  | Struts 1 | Each action in each module, at the servlet's mapping (`/search.do`), and its form bean's fields. A `DispatchAction` is tried once for each of its methods, with its parameter set (`method=save`) |
+
+  A path variable gets `1`. A route for any method is sent as a GET. A path with a wildcard (`/api/*`, `*.do`) is
+  left out.
 - From each page: every form (once for each named button), every link, and every address in its scripts.
 - A list's paging fields (`page` and `size`, `offset` and `limit`) on any address that responds with JSON.
 

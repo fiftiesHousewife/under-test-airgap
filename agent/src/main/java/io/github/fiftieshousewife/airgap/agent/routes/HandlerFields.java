@@ -11,14 +11,15 @@ import java.util.Locale;
 
 // The request fields a Spring handler method reads: each @RequestParam by its name, else the parameter's own name where
 // the class was compiled with it; and, for a form object Spring binds the request to, each property it has a setter
-// for. Annotations are read by their names, since the agent is built without Spring.
+// for, declared by the application's own classes. Annotations are read by their names, since the agent is built without
+// Spring.
 final class HandlerFields {
 
     private static final String SPRING_BIND = "org.springframework.web.bind.annotation.";
     private static final List<String> NOT_FIELDS = Arrays.asList("PathVariable", "RequestBody", "RequestHeader",
             "CookieValue", "RequestAttribute", "SessionAttribute");
     private static final List<String> FRAMEWORK_TYPES = Arrays.asList("java.", "javax.", "jakarta.",
-            "org.springframework.");
+            "org.springframework.", "com.opensymphony.", "org.apache.struts");
 
     private HandlerFields() {
     }
@@ -60,12 +61,12 @@ final class HandlerFields {
                 && NOT_FIELDS.stream().noneMatch(name -> annotation(parameter, name) != null);
     }
 
-    private static boolean isApplicationClass(final Class<?> type) {
+    static boolean isApplicationClass(final Class<?> type) {
         return !type.isPrimitive() && !type.isArray() && !type.isInterface()
                 && FRAMEWORK_TYPES.stream().noneMatch(type.getName()::startsWith);
     }
 
-    private static List<String> setters(final Class<?> form) {
+    static List<String> setters(final Class<?> form) {
         final List<String> fields = new ArrayList<>();
         for (final Method method : form.getMethods()) {
             if (isSetter(method)) {
@@ -78,8 +79,12 @@ final class HandlerFields {
     }
 
     private static boolean isSetter(final Method method) {
-        return method.getName().length() > 3 && method.getName().startsWith("set")
-                && method.getParameterCount() == 1 && !Modifier.isStatic(method.getModifiers());
+        return method.getName().length() > 3 && method.getName().startsWith("set") && method.getParameterCount() == 1
+                && isApplicationsOwn(method);
+    }
+
+    private static boolean isApplicationsOwn(final Method method) {
+        return !Modifier.isStatic(method.getModifiers()) && isApplicationClass(method.getDeclaringClass());
     }
 
     private static Annotation annotation(final Parameter parameter, final String simpleName) {

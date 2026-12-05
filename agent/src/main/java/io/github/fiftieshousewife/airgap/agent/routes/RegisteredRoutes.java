@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * The routes an application registers, for the local-start loop's explorer: each route a framework lists once its
@@ -46,13 +47,44 @@ public final class RegisteredRoutes {
      * @param dispatcher the servlet
      */
     public static void springMvc(final Object dispatcher) {
+        keep(dispatcher, SpringMvcRoutes::of);
+    }
+
+    /**
+     * A servlet has started, so its container has every servlet registered.
+     *
+     * @param config the servlet's {@code ServletConfig}
+     */
+    public static void servlets(final Object config) {
+        keep(config, ServletRoutes::of);
+    }
+
+    /**
+     * A Struts 2 or WebWork configuration has rebuilt its runtime configuration, so its actions are complete.
+     *
+     * @param configuration the {@code DefaultConfiguration}
+     */
+    public static void struts(final Object configuration) {
+        keep(configuration, StrutsRoutes::of);
+    }
+
+    /**
+     * A Struts 1 {@code ActionServlet} has started, so every module's actions are complete.
+     *
+     * @param servlet the {@code ActionServlet}, whose servlet context holds each module
+     */
+    public static void struts1(final Object servlet) {
+        keep(servlet, Struts1Routes::of);
+    }
+
+    private static void keep(final Object source, final Function<Object, List<Route>> routes) {
         final File into = file;
         if (into == null || Gate.isDeciding()) {
             return;
         }
         OWN_WORK.starts();
         try {
-            write(into, SpringMvcRoutes.of(dispatcher));
+            write(into, routes.apply(source));
         } catch (IOException | RuntimeException unwritable) {
             // Routes the agent can't keep are left out: the explorer still follows the application's links.
         } finally {
