@@ -3,6 +3,30 @@
 For people using the agent without the Gradle plugin or the Maven extension, or running the build itself under it,
 and for the agent's settings.
 
+## Trying it without changing the build
+
+Two scripts run a project's tests under the agent for one run, and change nothing in the project.
+
+| Build | Command |
+|---|---|
+| Gradle | `./gradlew test --init-script /path/to/airgap.init.gradle -Dairgap.project=com.example.` ([the script](../../tools/try-it/airgap.init.gradle)) |
+| Maven | `/path/to/airgap-mvn.sh test`, from the project's folder ([the script](../../tools/try-it/airgap-mvn.sh)) |
+
+Both fetch the agent and the JUnit listener from Maven Central. To fetch from a company repository, add
+`-Dairgap.repository=<repository URL>` (Gradle) or set `AIRGAP_REPOSITORY=<repository URL>` (Maven). With Gradle,
+`-Dairgap.agent=<path>` and `-Dairgap.junit=<path>` use jars you already have.
+
+The Gradle script's options:
+
+| Option | What it does |
+|---|---|
+| `-Dairgap.project=com.example.` | Your code's packages, comma-separated, so the report names your line rather than a library's |
+| `-Dairgap.mode=report` | The mode, as the agent's `mode` setting; otherwise the project's `testing/airgap.yaml`, or `refuse` |
+| `-Dairgap.ignoreFailures=true` | Every test runs, and failing ones don't fail the build, so one run shows every call |
+| `-Dairgap.enableDisabled=true` | Tests marked `@Disabled` run too (JUnit 5 and later), so their calls are seen |
+| `-Dairgap.javaagents=<jars>` | Other agents to load at start, comma-separated: Mockito's, on a machine that refuses the socket it attaches through |
+| `-Dairgap.headless=true` | Runs the tests headless, for code that draws images, which can stall on macOS |
+
 ## Without the plugin
 
 A Java agent can't be an ordinary dependency. On the class path it does nothing, because the JVM starts an agent only

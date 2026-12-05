@@ -191,6 +191,8 @@ themselves run with it attached, and fail on any risky call (see
 [This repo runs its own builds under its own agent, and fails on any risky call](docs/decisions/0009-this-repo-runs-its-own-builds-under-its-own-agent-and-fails-on-any-risky-call.md)).
 
 ## Releasing
+A release is published when a change users can see is on main and passes `check`, CI and the real-project trial, and
+at once for a fix to a hook that let a call through ([the decision](docs/decisions/0062-a-release-is-published-when-a-change-users-can-see-is-on-main-and-passes-the-checks-ci-and-the-real-project-trial-and-at-once-for-a-hook-that-let-a-call-through.md)).
 A release publishes `airgap-agent`, `airgap-junit`, `airgap-maven-extension`, `airgap-maven-plugin` and `airgap-gradle-plugin` to Maven
 Central, the plugin to the
 Gradle Plugin Portal, and a GitHub release. Each jar goes with its sources, Javadoc, a CycloneDX software bill of

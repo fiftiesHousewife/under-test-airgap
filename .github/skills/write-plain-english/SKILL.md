@@ -93,6 +93,23 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 - Short sentences, everyday words, "you" for the reader.
 - One idea per paragraph, three sentences at most.
 
+### A README
+A reader decides in under a minute whether the project is for them. The order follows
+[Art of README](https://github.com/hackergrrl/art-of-readme) and [Standard Readme](https://github.com/RichardLitt/standard-readme);
+the README is the front door to the [Diátaxis](https://diataxis.fr) kinds of docs, and links to them.
+
+1. The name, the badges, and one line saying what it does.
+2. What it does, for whom: a table or a few bullets, with a picture if one shows it better.
+3. The quick start: the fewest steps to a first result, as code blocks, for each build tool.
+4. What the reader gets: an example of the output, short.
+5. A table of the guides, one task each, and of the other docs.
+6. Limits, in a few lines, linking to the full list.
+7. Licence.
+
+- Keep it under about 200 lines. Troubleshooting, every option and how it is tested go in guides and the design.
+- No version numbers, history or plans: say what it does now. The backlog holds what is coming.
+- Every feature a user can reach has a line and a link. Check the README when a feature lands.
+
 ### Code comments and Javadoc
 - Name things so the code needs no comment. Rename before you write a comment.
 - A comment says why, when the code can't. It never says what the code did before, what was tried, or which trial
