@@ -237,6 +237,13 @@ Before the first launch, local start says whether your application makes its own
 - A real Postgres, from Zonky's embedded Postgres (`io.zonky.test:embedded-postgres`). Your build fetches it through
   its own repositories, the first time a system needs it.
 - It runs only while local start does, and takes connections only from your machine.
+- Its binaries are unpacked under the build folder, in `postgres-<system>/bin`. Endpoint protection may block
+  programs unpacked there: ask for that folder to be allowed, or use `h2-in-dialect`.
+- Postgres needs one shared memory segment. [When a run goes wrong](when-a-run-goes-wrong.md) covers a machine with
+  none free.
+- A Postgres left running by a local start that was killed is stopped by the next one, before it uses that folder.
+- Two local starts at once for the same system use different folders and logs: `postgres-<system>`, then
+  `postgres-<system>-2`.
 - The application gets a user of its own, with a random password, which owns its databases and nothing more.
 - Local start writes that user and password beside each address setting: `spring.datasource.url` gets
   `spring.datasource.username` and `spring.datasource.password`. `also` wins.

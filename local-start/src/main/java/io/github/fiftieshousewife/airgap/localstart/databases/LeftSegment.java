@@ -51,18 +51,23 @@ final class LeftSegment {
     }
 
     // A process line that isn't a number is treated as running, so nothing is removed for it
-    private static boolean isRunning(final String process) throws IOException, InterruptedException {
+    private static boolean isRunning(final String process) throws InterruptedException {
         return !NUMBER.matcher(process).matches() || ran("kill", "-0", process) == 0;
     }
 
+    // The command's exit value, or -1 when it didn't end in time or the machine has no such program
     @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "Fixed programs, each given a number read as one")
-    private static int ran(final String... command) throws IOException, InterruptedException {
-        final Process process = new ProcessBuilder(command).redirectErrorStream(true)
-                .redirectOutput(new File("/dev/null")).start();
-        if (!process.waitFor(STOP_SECONDS, TimeUnit.SECONDS)) {
-            process.destroyForcibly();
+    static int ran(final String... command) throws InterruptedException {
+        try {
+            final Process process = new ProcessBuilder(command).redirectErrorStream(true)
+                    .redirectOutput(new File("/dev/null")).start();
+            if (!process.waitFor(STOP_SECONDS, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                return -1;
+            }
+            return process.exitValue();
+        } catch (IOException noSuchProgram) {
             return -1;
         }
-        return process.exitValue();
     }
 }

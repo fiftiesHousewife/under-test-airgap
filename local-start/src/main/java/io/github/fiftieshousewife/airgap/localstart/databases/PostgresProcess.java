@@ -9,22 +9,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 import lombok.Getter;
 
-// One running PostgresServer, in its own JVM, in postgres-<system>/ in the loop's folder: started with the databases
-// to make, on the plugin's own code first and the fetched jars, each checked against the checksums the plugin was
-// built with; ready once it has written its port, user and password; stopped by closing its input. Data a killed run
-// left is removed first. Before each start its database is made fresh, the schema given made. Its output is kept in
-// postgres-<system>.log. The first start on a machine unpacks Postgres, so it is given minutes.
-@SuppressFBWarnings(value = {"COMMAND_INJECTION", "PATH_TRAVERSAL_IN"},
-        justification = "The build's own java and the loop's own jars and files")
+// One running PostgresServer, in its own JVM, in the ServerFolder it holds in the loop's folder: started with the
+// databases to make, on the plugin's own code first and the fetched jars, each checked against the checksums the
+// plugin was built with; ready once it has written its port, user and password; stopped by closing its input. Before
+// each start its database is made fresh, the schema given made. Its output is kept in the folder's log. The first
+// start on a machine unpacks Postgres, so it is given minutes.
+@SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "The build's own java and the loop's own jars")
 final class PostgresProcess implements Closeable {
 
     static final String SERVER = "io.github.fiftieshousewife.airgap.localstart.databases.PostgresServer";
@@ -42,10 +38,13 @@ final class PostgresProcess implements Closeable {
     private final String password;
 
     private final FreshRequests requests;
+    private final ServerFolder held;
 
-    private PostgresProcess(final Process process, final Properties server, final File folder) {
+    private PostgresProcess(final Process process, final Properties server, final ServerFolder held) {
         this.process = process;
-        this.requests = new FreshRequests(process, new File(folder, PostgresServer.FRESH_FILE), TIME_LIMIT_MILLIS);
+        this.held = held;
+        this.requests = new FreshRequests(process, new File(held.getFolder(), PostgresServer.FRESH_FILE),
+                TIME_LIMIT_MILLIS);
         this.port = Integer.parseInt(server.getProperty("port", "0").trim());
         this.user = server.getProperty("user");
         this.password = server.getProperty("password");
@@ -55,21 +54,28 @@ final class PostgresProcess implements Closeable {
     static PostgresProcess start(final ServerLaunch launch, final String system, final List<String> databases)
             throws IOException, InterruptedException {
         SharedMemory.requireFree();
-        final File folder = new File(launch.getFolder(), "postgres-" + system);
-        removed(new File(folder, "data").toPath());
-        Files.deleteIfExists(new File(folder, PostgresServer.SERVER_FILE).toPath());
-        Files.createDirectories(folder.toPath());
+        final ServerFolder held = ServerFolder.free(launch.getFolder(), system);
+        try {
+            final List<String> command = command(launch, held.getFolder());
+            command.addAll(databases);
+            final Process process = new ProcessBuilder(command).redirectErrorStream(true)
+                    .redirectOutput(held.getLog()).start();
+            return new PostgresProcess(process, onceReady(process,
+                    new File(held.getFolder(), PostgresServer.SERVER_FILE), held.getLog()), held);
+        } catch (IOException | InterruptedException failed) {
+            held.close();
+            throw failed;
+        }
+    }
+
+    private static List<String> command(final ServerLaunch launch, final File folder) throws IOException {
         final List<String> command = new ArrayList<>();
         command.add(launch.getJava());
         command.add("-cp");
         command.add(classPath(launch.getLibraries()));
         command.add(SERVER);
         command.add(folder.getAbsolutePath());
-        command.addAll(databases);
-        final File log = new File(launch.getFolder(), "postgres-" + system + ".log");
-        final Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start();
-        return new PostgresProcess(process, onceReady(process, new File(folder, PostgresServer.SERVER_FILE), log),
-                folder);
+        return command;
     }
 
     // The plugin's own code first, so no fetched jar can stand in for the server, then the fetched jars, checked
@@ -106,17 +112,6 @@ final class PostgresProcess implements Closeable {
         return String.join("\n", lines.subList(Math.max(0, lines.size() - LOG_LINES), lines.size()));
     }
 
-    private static void removed(final Path folder) throws IOException {
-        if (!Files.exists(folder)) {
-            return;
-        }
-        try (Stream<Path> all = Files.walk(folder)) {
-            for (final Path each : (Iterable<Path>) all.sorted(Comparator.reverseOrder())::iterator) {
-                Files.delete(each);
-            }
-        }
-    }
-
     // Has the database made fresh, its user's objects dropped and the schema, if any, made
     void fresh(final String database, final File schema) throws IOException, InterruptedException {
         requests.ask(database, schema);
@@ -125,6 +120,11 @@ final class PostgresProcess implements Closeable {
     @Override
     public void close() throws IOException {
         process.getOutputStream().close();
+        stopped();
+        held.close();
+    }
+
+    private void stopped() {
         try {
             Processes.finished(process, STOP_SECONDS);
         } catch (InterruptedException stopped) {

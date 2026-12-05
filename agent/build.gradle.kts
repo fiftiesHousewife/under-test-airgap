@@ -417,6 +417,22 @@ tasks.named<JavaExec>("pitest") {
     })
 }
 
+// Byte Buddy is inside the agent's jar, under the agent's own package, so no build tool lists it as a dependency:
+// the bill of materials is the one place a security review finds it, and must name it.
+val checkBillOfMaterials by tasks.registering {
+    val billOfMaterials = tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom")
+        .flatMap { it.jsonOutput }
+    inputs.file(billOfMaterials)
+    doLast {
+        if (!billOfMaterials.get().asFile.readText().contains("pkg:maven/net.bytebuddy/byte-buddy@")) {
+            throw GradleException("The agent's bill of materials doesn't list Byte Buddy, which its jar holds")
+        }
+    }
+}
+tasks.check {
+    dependsOn(checkBillOfMaterials)
+}
+
 publishing {
     publications {
         create<MavenPublication>("agent") {
