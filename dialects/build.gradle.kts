@@ -26,6 +26,7 @@ dependencies {
     testImplementation(libs.mssql.jdbc)
     testImplementation(libs.jtds)
     testImplementation(libs.postgresql)
+    testImplementation(libs.spring.jdbc)
     testCompileOnly(libs.spotbugs.annotations)
 }
 

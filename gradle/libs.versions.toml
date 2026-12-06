@@ -76,6 +76,7 @@ jackson2-jdk8 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jdk8
 spring-web = { module = "org.springframework:spring-web", version.ref = "spring-web" }
 spring-webmvc = { module = "org.springframework:spring-webmvc", version.ref = "spring-web" }
 spring-test = { module = "org.springframework:spring-test", version.ref = "spring-web" }
+spring-jdbc = { module = "org.springframework:spring-jdbc", version.ref = "spring-web" }
 javax-servlet-api = { module = "javax.servlet:javax.servlet-api", version = "4.0.1" }
 javax-servlet-jsp-api = { module = "javax.servlet.jsp:javax.servlet.jsp-api", version = "2.3.3" }
 struts-core = { module = "org.apache.struts:struts-core", version.ref = "struts1" }

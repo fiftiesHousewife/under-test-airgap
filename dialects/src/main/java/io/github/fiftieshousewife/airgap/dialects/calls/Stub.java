@@ -27,4 +27,15 @@ public final class Stub {
     public StubCase caseFor(final Map<String, String> given) {
         return cases.stream().filter(each -> each.matches(given)).findFirst().orElse(null);
     }
+
+    // Whether it is a function's: a case gives a status, or rows into return
+    boolean isFunction() {
+        return returnsCursor() || cases.stream().anyMatch(each -> each.getStatus() != null);
+    }
+
+    // Whether a case gives rows into return, a function's cursor
+    boolean returnsCursor() {
+        return cases.stream().anyMatch(each -> each.getAnswers().stream()
+                .anyMatch(answer -> "return".equals(answer.getInto())));
+    }
 }

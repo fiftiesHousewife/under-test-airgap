@@ -42,7 +42,7 @@
           },
           "type": {
             "type": "string",
-            "description": "Its SQL type, such as integer, varchar or numeric, for a person to read; matching compares values only."
+            "description": "Its SQL type, such as integer, varchar, numeric or ref cursor, as the stand-in's metadata reports it to a framework that reads a procedure's parameters, such as Spring's SimpleJdbcCall; matching compares values only."
           },
           "direction": {
             "enum": [

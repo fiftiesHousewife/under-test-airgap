@@ -11,11 +11,11 @@ import java.util.regex.Pattern;
 
 // One procedure's stub as the lines of the text file the agent reads, after checking it as its schema does: a line a
 // fact, its fields separated by tabs, each URL-encoded and a null written \N. "procedure", its name; "parameter", each
-// parameter's name and direction, in order; then for each case, "case", a "when" for each in parameter's value it
-// matches, an "out" for each out parameter's value, its "status", and its answers: "rows", the columns' names and
-// types, an "into" naming the out parameter they are the value of, or "return" for a function's, if any, then a
-// "row" for each row's values; or
-// "error", the code and message. A number is written as it reads, without a decimal point if it has no fraction.
+// parameter's name, direction and type if given, in order; then for each case, "case", a "when" for each in parameter's
+// value it matches, an "out" for each out parameter's value, its "status", and its answers: "rows", the columns' names
+// and types, an "into" naming the out parameter they are the value of, or "return" for a function's, if any, then a
+// "row" for each row's values; or "error", the code and message. A number is written as it reads, without a decimal
+// point if it has no fraction.
 final class StubLines {
 
     static final String NULL = "\\N";
@@ -55,7 +55,11 @@ final class StubLines {
         if ("inout".equals(direction)) {
             ins.add(name);
         }
-        add("parameter", name, direction);
+        addParameterLine(name, direction, StubFields.text(parameter.get("type")));
+    }
+
+    private void addParameterLine(final String name, final String direction, final String type) {
+        add("parameter", type == null ? new String[] {name, direction} : new String[] {name, direction, type});
     }
 
     private static void notReturn(final String name) {

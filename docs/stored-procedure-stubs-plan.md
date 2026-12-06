@@ -117,7 +117,7 @@ answered, in the SQL record.
 
 ## What is built
 
-Steps 1 to 4, and `EXEC` from step 5. A person keeps one stub a procedure in `testing/airgap-procedures/<system>/<procedure>.json`
+Steps 1 to 4, `EXEC` from step 5, and step 6. A person keeps one stub a procedure in `testing/airgap-procedures/<system>/<procedure>.json`
 ([its schema](../schema/airgap-procedure-stub.schema.json)), and the [local-start guide](guides/local-start.md) says
 how to write one. How it differs from the design above, and where each part is:
 
@@ -144,10 +144,17 @@ how to write one. How it differs from the design above, and where each part is:
   was given; a function's `status` as parameter 1; rows `into` an out parameter as its cursor, through `getObject`,
   and rows `into` `return` as a function's returned cursor, also parameter 1. A parameter can't be named `return`.
   A method a stubbed call can't answer throws `SQLFeatureNotSupportedException`, naming it.
-* **Not yet.** Update counts, warnings and messages; metadata; the call in the SQL record (the connection's
+* **Metadata.** Where there are stubs, the stand-in's `getProcedures` and `getProcedureColumns` answer from them,
+  rows made by H2 as a case's rows are (`ProcedureRows`, `ProcedureNames`, `ProcedureTypes`, answered in
+  `jdbc.Metadata`): each parameter's `type` as its JDBC type; on Oracle a two-part name's package as the catalog and
+  a cursor as `OTHER` named `REF CURSOR`; on SQL Server and Sybase each name with its `@`, after the
+  `@RETURN_VALUE` every procedure has; a function's return value, where a case gives a status or rows into
+  `return`, at position 0. A stub naming no schema matches any, since a framework fills in the user's.
+* **Not yet.** Update counts, warnings and messages; overloads; the call in the SQL record (the connection's
   listener records the prepared SQL only); drafts; the per-driver SQL state.
 
-Tests: `StubbedCallTest`, `OutParametersTest`, `CursorsTest`, `ExecTest` and `CallTextTest` in `dialects`, end to end on H2 in
+Tests: `StubbedCallTest`, `OutParametersTest`, `CursorsTest`, `ExecTest`, `ProcedureMetadataTest` (Spring's
+`SimpleJdbcCall` with its metadata read) and `CallTextTest` in `dialects`, end to end on H2 in
 Oracle's and SQL Server's dialects; `ProcedureStubsTest` in `local-start`; `RedirectLinesTest` in the agent.
 
 ## The HRWebApp trial, next
@@ -234,7 +241,8 @@ two or three classes in `dialects.calls` and a few days' work:
 5. **(d)** Warnings and errors after rows in the result stream built in the SQL Server step, which already gives
    update counts, `SET NOCOUNT` and per-driver filtering. **Built:** `EXEC`, through `prepareCall` and
    `prepareStatement`.
-6. **(e)** Metadata for `SimpleJdbcCall`, Oracle-shaped and `@`-named, overloads as separate rows.
+6. **(e) Built:** metadata for `SimpleJdbcCall`, Oracle-shaped and `@`-named. Overloads, as separate rows, wait
+   for a stub format that can give several.
 7. The `registerOutParameter` hook; drafts from the record; the check's `stubbed` verdict; the call log, each
    stubbed call in the SQL record with the case that answered it.
 8. The stub engine's claim on the containers, recorded in `dialect-contracts`, with our own procedures and

@@ -185,6 +185,8 @@ A call in any of these forms is answered whether your code prepares it with `pre
 - Out parameters are read by index or by name. Rows `into` an out parameter are a cursor. Rows `into` `return` are
   a function's return value, read as parameter 1 of `{? = call f(?)}` or `begin ? := f(?); end;`.
 - A call that matches no case fails, naming the procedure.
+- The stand-in's metadata describes each stubbed procedure and its parameters, with each `type` you give. A framework
+  that reads them first, such as Spring's `SimpleJdbcCall`, finds the procedure as it would on the real database.
 - A stub is data. It names no class, script or statement to run.
 - Stubs don't cover update counts, nor an `EXEC` that keeps the status in a variable (`EXEC @status = p`). Those go
   to H2.

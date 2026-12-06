@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -79,6 +80,11 @@ public final class Stubs {
      */
     public Stub of(final String procedure) {
         return byName.get(procedure.toLowerCase(Locale.ROOT));
+    }
+
+    /** @return every stub, in the order the file gives them */
+    public Collection<Stub> all() {
+        return Collections.unmodifiableCollection(byName.values());
     }
 
     /** @return whether there are none */
