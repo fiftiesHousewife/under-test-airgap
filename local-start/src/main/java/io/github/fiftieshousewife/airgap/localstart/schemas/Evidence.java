@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * One piece of evidence of a column's type: the type it suggests, how strong it is (rank 1 the strongest, as in the
  * schema discovery plan), and what it was: a getter, a setter, a literal it was compared with, its name.
@@ -30,6 +33,15 @@ public final class Evidence {
     /** @return the type it suggests, as written in the schema */
     public String getType() {
         return type;
+    }
+
+    // Its rank, type and what it was, for the evidence file
+    Map<String, Object> described() {
+        final Map<String, Object> described = new LinkedHashMap<>();
+        described.put("rank", rank);
+        described.put("type", type);
+        described.put("what", what);
+        return described;
     }
 
     /** @return what it was, for a person reading the schema */

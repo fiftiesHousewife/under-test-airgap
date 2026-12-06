@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** A table inferred from the statements that name it: its columns in the order first seen, and who sent them. */
 public final class InferredTable {
@@ -50,6 +51,17 @@ public final class InferredTable {
     /** @return whether any statement writes to it; one only ever read may be a view */
     public boolean isWritten() {
         return written;
+    }
+
+    // Its name, whether it is written, the code that named it, its notes and columns, for the evidence file
+    Map<String, Object> described() {
+        final Map<String, Object> table = new LinkedHashMap<>();
+        table.put("name", name);
+        table.put("written", written);
+        table.put("callers", getCallers());
+        table.put("notes", new ArrayList<>(notes));
+        table.put("columns", getColumns().stream().map(InferredColumn::described).collect(Collectors.toList()));
+        return table;
     }
 
     InferredColumn column(final String column) {

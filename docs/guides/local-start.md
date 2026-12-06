@@ -212,6 +212,7 @@ flowchart LR
 |---|---|
 | `schemas/<system id>.sql` | The inferred schema, with a made-up row in each table |
 | `schemas/<system id>.changelog.sql` | The same as a Liquibase changelog in formatted SQL |
+| `schemas/<system id>.evidence.json` | Every piece of evidence for each column's type, and the type chosen ([schema](../../schema/airgap-schema-evidence.schema.json)) |
 | `h2-compatibility.json` | Each statement's verdict: compiles, rejected, skipped by a rule (with why), or stubbed, a call a procedure's stub answers ([schema](../../schema/airgap-h2-compatibility.schema.json)) |
 
 - Each guess says where it came from. Check the ones marked `airgap:`.

@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // After each start, the schema of a database the loop infers is inferred from the SQL recorded sent to it, in its
-// dialect, and written with a made-up row a table to the loop's folder; the same schema again is nothing new. A
-// schema the project keeps is the one made, and the loop infers none for it. Every statement is checked in H2 against
-// what was inferred: a column H2 says is missing is added, and the verdict written.
+// dialect, and written with a made-up row a table to the loop's folder, with every piece of evidence beside it; the
+// same schema again is nothing new. A schema the project keeps is the one made, and the loop infers none for it. Every
+// statement is checked in H2 against what was inferred: a column H2 says is missing is added, and the verdict written.
 class SchemaRoundTest {
 
     private static final StartResult READY = new StartResult(true, null, Collections.<String>emptyList());
@@ -66,6 +66,19 @@ class SchemaRoundTest {
                 () -> assertThat(round.build(READY)).isEmpty(),
                 () -> assertThat(files.infers(BOOKS)).isTrue(),
                 () -> assertThat(files.of(ExternalSystem.builder().id("books").build())).isNull());
+    }
+
+    @Test
+    void writesEveryPieceOfEvidenceBesideTheSchema(@TempDir final Path root) throws IOException,
+            InterruptedException {
+        final File report = root.resolve("build/local-start/calls.jsonl").toFile();
+        final SchemaFiles files = new SchemaFiles(root.toFile(), report.getParentFile());
+        SchemaRound.builder().systems(Collections.singletonList(BOOKS)).files(files).record(record(report)).build()
+                .build(READY);
+        assertThat(text(files.evidence(BOOKS).toPath())).startsWith("{\"$schema\":")
+                .contains("\"dialect\":\"mysql\",\"tables\":[{\"name\":\"book_info\",\"written\":true")
+                .contains("\"name\":\"title\",\"type\":")
+                .contains("\"callers\":[\"com.example.BookDao.find(BookDao.java:9)\"]");
     }
 
     @Test

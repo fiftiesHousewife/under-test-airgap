@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-schema-evidence.schema.json",
+  "title": "Every piece of evidence for a database's inferred schema (schemas/<system id>.evidence.json)",
+  "description": "Written by the local-start loop in its folder, beside each schema it infers, after each start: every table and column it inferred, each column's type as chosen and every piece of evidence for it, strongest first by rank, so a reviewer can see why each type was chosen and which a person should choose. Kept in the build folder, never committed. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["dialect", "tables", "sequences", "notes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "dialect": {"type": "string", "description": "The database's dialect, as the schema is written in it."},
+    "tables": {
+      "type": "array",
+      "description": "Each table inferred, by name.",
+      "items": {
+        "type": "object",
+        "required": ["name", "written", "callers", "notes", "columns"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "description": "Its name, with its schema if the application named one."},
+          "written": {"type": "boolean", "description": "Whether any statement writes to it; one only ever read may be a view."},
+          "callers": {"type": "array", "items": {"type": "string"}, "description": "The code that sent each statement naming it, each once, in the order seen."},
+          "notes": {"type": "array", "items": {"type": "string"}, "description": "What a person should know of it."},
+          "columns": {
+            "type": "array",
+            "description": "Its columns: its key first, then the others in the order first seen.",
+            "items": {
+              "type": "object",
+              "required": ["name", "type", "needs_person", "evidence", "notes"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {"type": "string"},
+                "type": {"type": "string", "description": "The type chosen, as written in the schema."},
+                "needs_person": {"type": "boolean", "description": "Whether a person should choose its type: the evidence conflicts, or there is none but its name."},
+                "ask": {"type": "string", "description": "Why a person should choose its type."},
+                "key": {"type": "string", "description": "Why it is taken as its table's key."},
+                "identity": {"type": "boolean", "description": "Whether the database gives it a value when an INSERT leaves it out or gives it NULL."},
+                "evidence": {
+                  "type": "array",
+                  "description": "Every piece of evidence of its type, in the order found. Its name's suggestion, the last resort, isn't listed.",
+                  "items": {
+                    "type": "object",
+                    "required": ["rank", "type", "what"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "rank": {"type": "integer", "minimum": 1, "description": "How strong it is, 1 the strongest, by the ranks in docs/schema-discovery-plan.md."},
+                      "type": {"type": "string", "description": "The type it suggests."},
+                      "what": {"type": "string", "description": "What it was: a getter, a setter, a literal it was compared with."}
+                    }
+                  }
+                },
+                "notes": {"type": "array", "items": {"type": "string"}, "description": "What a person should know of it, such as the tables it might be in instead."}
+              }
+            }
+          }
+        }
+      }
+    },
+    "sequences": {"type": "array", "items": {"type": "string"}, "description": "The sequences the application takes values from, by name."},
+    "notes": {"type": "array", "items": {"type": "string"}, "description": "What a person should know of the schema as a whole, such as the foreign keys its joins suggest, not made."}
+  }
+}

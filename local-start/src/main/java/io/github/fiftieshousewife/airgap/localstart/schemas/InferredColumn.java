@@ -2,9 +2,12 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** A column of an inferred table: its name, every piece of evidence of its type, and what a person should know. */
 public final class InferredColumn {
@@ -74,6 +77,27 @@ public final class InferredColumn {
         if (other.getAsk() == null) {
             add(new Evidence(Evidence.LOOSE, other.getType(), "a join"));
         }
+    }
+
+    // Its chosen type, why a person should choose it, its key and every piece of evidence, for the evidence file
+    Map<String, Object> described() {
+        final Map<String, Object> column = new LinkedHashMap<>();
+        final TypeChoice type = getType();
+        column.put("name", name);
+        column.put("type", type.getType());
+        column.put("needs_person", type.getAsk() != null);
+        if (type.getAsk() != null) {
+            column.put("ask", type.getAsk());
+        }
+        if (key != null) {
+            column.put("key", key);
+        }
+        if (identity) {
+            column.put("identity", true);
+        }
+        column.put("evidence", evidence.stream().map(Evidence::described).collect(Collectors.toList()));
+        column.put("notes", new ArrayList<>(notes));
+        return column;
     }
 
     void note(final String note) {
