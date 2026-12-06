@@ -23,6 +23,13 @@ public final class StartedCopies {
     private StartedCopies() {
     }
 
+    // Opens an H2 database beneath the dialect, through the H2 the application's class loader has
+    static Object openH2(final ClassLoader loader, final String url, final Properties info) throws Exception {
+        final Class<?> h2 = Class.forName("org.h2.Driver", true, loader);
+        return Calls.called(h2.getMethod("connect", String.class, Properties.class), h2.getMethod("load").invoke(null),
+                new Object[] {url, info});
+    }
+
     // Remembers how a stand-in database was first opened, to open it again beneath the dialect
     static void opened(final String url, final ClassLoader loader, final Properties info) {
         synchronized (LOCK) {
@@ -72,9 +79,7 @@ public final class StartedCopies {
         }
 
         void run(final String url, final String... commands) throws Exception {
-            final Class<?> h2 = Class.forName("org.h2.Driver", true, loader);
-            final Object connection = Calls.called(h2.getMethod("connect", String.class, Properties.class),
-                    h2.getMethod("load").invoke(null), new Object[] {url, info});
+            final Object connection = openH2(loader, url, info);
             try {
                 final Object statement = Calls.call(connection, "createStatement");
                 for (final String command : commands) {

@@ -94,4 +94,5 @@ records by `./gradlew buildDecisionIndexes`.
 | [A release is published when a change users can see is on main and passes the checks, CI and the real-project trial, and at once for a hook that let a call through](0062-a-release-is-published-when-a-change-users-can-see-is-on-main-and-passes-the-checks-ci-and-the-real-project-trial-and-at-once-for-a-hook-that-let-a-call-through.md) | accepted | Airgap maintainers |
 | [The quick check runs while working, and the full check before a push, with the examples three at a time](0065-the-quick-check-runs-while-working-and-the-full-check-before-a-push-with-the-examples-three-at-a-time.md) | accepted | Airgap maintainers |
 | [The repo is Java only, and code that writes another language builds it with a DSL: JavaPoet for Java, jOOQ for SQL](0073-the-repo-is-java-only-and-code-that-writes-another-language-builds-it-with-a-dsl-javapoet-for-java-jooq-for-sql.md) | accepted | Airgap maintainers |
+| [The code local start generates is held to this repo's own checks](0074-the-code-local-start-generates-is-held-to-this-repos-own-checks.md) | accepted | Airgap maintainers |
 

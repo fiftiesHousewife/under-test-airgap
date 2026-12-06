@@ -70,9 +70,7 @@ public final class H2StandIns {
      */
     public Object connect(final String database, final Properties info) throws Exception {
         final String url = dialect.urlFor(database);
-        final Class<?> h2 = Class.forName("org.h2.Driver", true, loader);
-        final Object connection = Calls.called(h2.getMethod("connect", String.class, Properties.class),
-                h2.getMethod("load").invoke(null), new Object[] {url, info});
+        final Object connection = StartedCopies.openH2(loader, url, info);
         packOnce(url, connection, dialect);
         StartedCopies.opened(url, loader, info);
         final Object translated = dialect.getTranslating() == null ? connection

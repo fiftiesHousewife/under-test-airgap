@@ -1,44 +1,83 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import com.squareup.javapoet.ArrayTypeName;
+import com.squareup.javapoet.ClassName;
+import com.squareup.javapoet.CodeBlock;
+import com.squareup.javapoet.FieldSpec;
+import com.squareup.javapoet.JavaFile;
+import com.squareup.javapoet.MethodSpec;
+import com.squareup.javapoet.TypeSpec;
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.lang.model.element.Modifier;
 
-// The Java source of <Application>ForTesting, from its template: start(...) launches the Spring Boot application with
-// each stand-in in airgap-for-testing.properties as a command-line argument, and with the arguments local start used
-// when it is given none; main calls it. A run without the agent prints one line saying it isn't guarded.
+// The Java source of <Application>ForTesting: start(...) launches the Spring Boot application with each stand-in in
+// airgap-for-testing.properties as a command-line argument, and with the arguments local start used when it is given
+// none; main calls it; running() starts it once for the run. The arguments' handling is ForTestingArguments'.
 final class ForTestingSource {
 
     static final String SUFFIX = "ForTesting";
     static final String STAND_INS = "airgap-for-testing.properties";
-    private static final String TEMPLATE = "ForTesting.java.template";
+    static final ClassName CONTEXT = ClassName.get("org.springframework.context", "ConfigurableApplicationContext");
+    static final ArrayTypeName STRINGS = ArrayTypeName.of(String.class);
 
     private ForTestingSource() {
     }
 
-    static String of(final String mainClass, final List<String> arguments) throws IOException {
+    static String of(final String mainClass, final List<String> arguments) {
         final int dot = mainClass.lastIndexOf('.');
-        return templateText().replace("{{package}}", dot < 0 ? "" : "package " + mainClass.substring(0, dot) + ";\n\n")
-                .replace("{{simple}}", mainClass.substring(dot + 1)).replace("{{arguments}}", quoted(arguments));
+        final String javaPackage = dot < 0 ? "" : mainClass.substring(0, dot);
+        final ClassName application = ClassName.get(javaPackage, mainClass.substring(dot + 1));
+        final ClassName self = ClassName.get(javaPackage, application.simpleName() + SUFFIX);
+        final ClassName running = self.nestedClass(RunningType.NAME);
+        final TypeSpec type = TypeSpec.classBuilder(self).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
+                .addJavadoc(javadoc(application))
+                .addField(FieldSpec.builder(STRINGS, "ARGUMENTS", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
+                        .initializer("{$L}", CodeBlock.join(arguments.stream().map(each -> CodeBlock.of("$S", each))
+                                .collect(Collectors.toList()), ", ")).build())
+                .addField(FieldSpec.builder(String.class, "STAND_INS", Modifier.PRIVATE, Modifier.STATIC,
+                        Modifier.FINAL).initializer("$S", "/" + STAND_INS).build())
+                .addField(running, "running", Modifier.PRIVATE, Modifier.STATIC)
+                .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
+                .addMethod(runningMethod(running)).addMethod(main()).addMethod(start(application))
+                .addMethods(ForTestingArguments.methods(self))
+                .addType(RunningType.of()).build();
+        return JavaFile.builder(javaPackage, type).indent("    ").build().toString();
     }
 
-    private static String templateText() throws IOException {
-        try (InputStream in = ForTestingSource.class.getResourceAsStream(TEMPLATE)) {
-            if (in == null) {
-                throw new IOException("airgap: the ForTesting template is missing from the jar");
-            }
-            try (BufferedReader lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                return lines.lines().collect(Collectors.joining("\n", "", "\n"));
-            }
-        }
+    private static CodeBlock javadoc(final ClassName application) {
+        return CodeBlock.of("$L with each system it reaches stood in for, as airgap's local start found them. The"
+                + " stand-ins are\nthe settings in $L, given to Spring as command-line arguments, so they win over"
+                + " every\nsettings file and profile. Run by the build, the airgap agent guards it; run from an IDE,"
+                + " add\n-javaagent:path/to/airgap-agent.jar to its run configuration to guard it too.\n\n<p>Tests call"
+                + " {@code running().reset()} before each class: the application starts once for the run,\nand each"
+                + " database standing in is put back to the rows it had once the application had started.\n",
+                application.simpleName(), STAND_INS);
     }
 
-    private static String quoted(final List<String> arguments) {
-        return arguments.stream().map(argument -> "\"" + argument.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
-                .collect(Collectors.joining(", "));
+    private static MethodSpec runningMethod(final ClassName running) {
+        return MethodSpec.methodBuilder("running").addModifiers(Modifier.PUBLIC, Modifier.STATIC,
+                Modifier.SYNCHRONIZED).returns(running)
+                .addJavadoc("@return the application, started on the first call and kept for the rest of the run\n")
+                .beginControlFlow("if (running == null)").addStatement("running = new $T(start())", running)
+                .endControlFlow().addStatement("return running").build();
+    }
+
+    private static MethodSpec main() {
+        return MethodSpec.methodBuilder("main").addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+                .addParameter(STRINGS, "args", Modifier.FINAL).addStatement("start(args)").build();
+    }
+
+    private static MethodSpec start(final ClassName application) {
+        return MethodSpec.methodBuilder("start").addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(CONTEXT)
+                .addParameter(STRINGS, "args", Modifier.FINAL).varargs()
+                .beginControlFlow("if (!isGuarded())")
+                .addStatement("$T.err.println($S)", System.class, "airgap: this run isn't guarded, so a system local"
+                        + " start didn't stand in for would be reached: add -javaagent:path/to/airgap-agent.jar to"
+                        + " guard it")
+                .endControlFlow()
+                .addStatement("return $T.run($T.class, withStandIns(args.length == 0 ? ARGUMENTS : args))",
+                        ClassName.get("org.springframework.boot", "SpringApplication"), application)
+                .build();
     }
 }

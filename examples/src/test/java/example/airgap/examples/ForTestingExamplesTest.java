@@ -69,7 +69,8 @@ class ForTestingExamplesTest {
     // Every behaviours class's results, one after another
     private static String results(final Path build, final String javaPackage) throws IOException {
         try (Stream<Path> files = Files.list(build.resolve("build/test-results/airgapTest"))) {
-            return files.filter(file -> String.valueOf(file.getFileName()).startsWith("TEST-" + javaPackage + ".airgap."))
+            return files
+                    .filter(file -> String.valueOf(file.getFileName()).startsWith("TEST-" + javaPackage + ".airgap."))
                     .map(ForTestingExamplesTest::read).collect(Collectors.joining("\n"));
         }
     }
