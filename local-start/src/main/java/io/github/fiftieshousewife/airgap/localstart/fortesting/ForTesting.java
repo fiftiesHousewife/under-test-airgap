@@ -38,6 +38,7 @@ public final class ForTesting {
     private final File folder;
     private final List<String> command;
     private final boolean apply;
+    private final Map<String, String> environment;
     private final BiFunction<ExternalSystem, List<String>, Map<String, String>> inProcess;
     private final BehaviourTests behaviourTests;
 
@@ -66,7 +67,7 @@ public final class ForTesting {
         final TestSettings standing = TestSettings.builder().root(root).project(runsIn).folder(folder)
                 .inProcess(inProcess::apply).build();
         for (final ExternalSystem system : settings.getSystems()) {
-            standing.add(system, SettingHolding.of(system, files));
+            standing.add(system, SettingHolding.of(system, files, environment));
         }
         return written(apply ? runsIn : new File(folder, "for-testing"), main, standing);
     }

@@ -69,7 +69,8 @@ public final class LoopRun implements Attempts.Attempt {
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
                 .build());
         progress.ended(ended.isFinished() ? "finished" : "stopped", Afterwards.builder().settings(settings).root(root)
-                .folder(folder).relaunch(this::attempt).command(command).project(directory).build().rows(ended));
+                .folder(folder).relaunch(this::attempt).command(command).project(directory).environment(environment)
+                .build().rows(ended));
         return ended;
     }
 

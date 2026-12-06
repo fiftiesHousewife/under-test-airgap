@@ -60,6 +60,15 @@ public final class DialectStandIns {
         return linesFor(system.getAddresses(), dialect, schema);
     }
 
+    /**
+     * @param system a database
+     * @return the host and port each of its addresses names, as {@code host port}, each once
+     */
+    public static List<String> hostsAndPorts(final ExternalSystem system) {
+        return system.getAddresses().stream().map(JdbcAddresses::hostAndPort).filter(Objects::nonNull).distinct()
+                .collect(Collectors.toList());
+    }
+
     // The lines, each naming the system's procedures' stubs at its end, if it has any
     static List<String> withStubs(final List<String> lines, final File stubs) {
         return stubs == null ? lines : lines.stream().map(line -> line + " stubs=" + stubs.getAbsolutePath())

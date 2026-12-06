@@ -44,7 +44,7 @@ class ForTestingTest {
                         .contains("testImplementation(\"io.github.fiftieshousewife.airgap:airgap-stand-ins:"),
                 () -> assertThat(new File(root, "src/test/java/org/example/ShopApplicationForTesting.java")).isFile(),
                 () -> assertThat(TextFiles.read(properties)).contains(
-                        "spring.datasource.url=jdbc:airgap:postgresql:orders\n", TestSettings.DRIVER));
+                        "spring.datasource.url=jdbc:airgap:postgresql:orders\n", DriverSettings.DRIVER));
     }
 
     @Test

@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -16,21 +17,26 @@ import org.junit.jupiter.api.io.TempDir;
 // start's value; a system kept refused, or with no setting, gets a row instead.
 class TestSettingsTest {
 
+    private static TestSettings inLoopsFolder(final Path root) {
+        return TestSettings.builder().root(root.toFile()).project(root.toFile())
+                .folder(new File(root.toFile(), "build/loop")).build();
+    }
+
     @Test
     void givesEachDatabaseItsStandIn(@TempDir final Path root) throws IOException {
         TextFiles.write(new File(root.toFile(), "testing/airgap-schemas/orders.sql"), "create table t (id int);");
         final TestSettings settings = TestSettings.builder().root(root.toFile()).project(new File(root.toFile(), "app"))
                 .inProcess((system, names) -> Collections.singletonMap(names.get(0), "jdbc:h2:mem:" + system.getId()))
                 .build()
-                .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonList("spring.datasource.url"))
-                .add(Systems.database("audit", "in-process-server"), Collections.singletonList("audit.url"))
-                .add(Systems.database("billing", "keep-refused"), Collections.singletonList("billing.url"))
-                .add(Systems.database("stock", "h2-in-dialect"), Collections.emptyList());
+                .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonMap("spring.datasource.url", ""))
+                .add(Systems.database("audit", "in-process-server"), Collections.singletonMap("audit.url", ""))
+                .add(Systems.database("billing", "keep-refused"), Collections.singletonMap("billing.url", ""))
+                .add(Systems.database("stock", "h2-in-dialect"), Collections.<String, String>emptyMap());
         final Map<String, String[]> each = settings.settings();
         assertAll(
                 () -> assertThat(each.get("spring.datasource.url")[0])
                         .isEqualTo("jdbc:airgap:postgresql:orders;schema=../testing/airgap-schemas/orders.sql"),
-                () -> assertThat(each.get("spring.datasource.driver-class-name")[0]).isEqualTo(TestSettings.DRIVER),
+                () -> assertThat(each.get("spring.datasource.driver-class-name")[0]).isEqualTo(DriverSettings.DRIVER),
                 () -> assertThat(each.get("spring.jpa.hibernate.ddl-auto")[0]).isEqualTo("none"),
                 () -> assertThat(each.get("audit.url")[0]).isEqualTo("jdbc:h2:mem:audit"),
                 () -> assertThat(each).doesNotContainKey("billing.url"),
@@ -43,12 +49,27 @@ class TestSettingsTest {
         TextFiles.write(new File(root.toFile(), "testing/airgap-procedures/orders/total.json"),
                 "{\"procedure\": \"orders.total\", \"parameters\": [{\"name\": \"total\", \"direction\": \"out\"}],"
                         + " \"cases\": [{\"out\": {\"total\": 15.5}, \"status\": 0, \"answers\": []}]}");
-        final TestSettings settings = TestSettings.builder().root(root.toFile()).project(root.toFile())
-                .folder(new File(root.toFile(), "build/loop")).build()
-                .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonList("orders.url"));
+        final TestSettings settings = inLoopsFolder(root)
+                .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonMap("orders.url", ""));
         assertAll(
                 () -> assertThat(settings.settings().get("orders.url")[0])
                         .isEqualTo("jdbc:airgap:postgresql:orders;stubs=src/test/resources/airgap-stubs/orders.txt"),
                 () -> assertThat(settings.files()).containsOnlyKeys("src/test/resources/airgap-stubs/orders.txt"));
+    }
+
+    @Test
+    void givesADatabaseWhoseAddressIsBuiltInCodeTheStandInsOwnHostAndTheAgentsRedirects(@TempDir final Path root)
+            throws IOException {
+        final Map<String, String> held = new LinkedHashMap<>();
+        held.put("spring.datasource.hikari.jdbcUrl", "jdbc:postgresql://db.example.invalid:5432/tenants");
+        held.put("tenant.host", "db.example.invalid");
+        final TestSettings settings = inLoopsFolder(root).add(Systems.database("orders", "h2-in-dialect"), held);
+        assertAll(
+                () -> assertThat(settings.settings().get("spring.datasource.hikari.jdbcUrl")[0])
+                        .isEqualTo("jdbc:postgresql://orders.airgap.invalid:5432/tenants"),
+                () -> assertThat(settings.settings().get("tenant.host")[0]).isEqualTo("orders.airgap.invalid"),
+                () -> assertThat(settings.settings()).doesNotContainKey("spring.datasource.hikari.driverClassName"),
+                () -> assertThat(settings.files()).containsEntry("src/test/resources/airgap-jdbc-redirects.txt",
+                        "orders.airgap.invalid 5432 postgresql\n"));
     }
 }

@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import lombok.Builder;
 
@@ -26,6 +27,7 @@ final class Afterwards {
     private final Relaunch relaunch;
     private final List<String> command;
     private final File project;
+    private final Map<String, String> environment;
 
     List<String> rows(final Outcome ended) throws IOException, InterruptedException {
         final List<String> rows = new ArrayList<>(ended.endingRows());
@@ -37,7 +39,8 @@ final class Afterwards {
             rows.addAll(Acceptance.builder().root(root).folder(folder).relaunch(relaunch).build().accept());
         }
         rows.addAll(ForTesting.builder().settings(settings).root(root).project(project).folder(folder)
-                .command(command).apply(apply).inProcess(this::inProcess).behaviourTests(this::launchingTests).build()
+                .command(command).apply(apply).environment(startsEnvironment()).inProcess(this::inProcess)
+                .behaviourTests(this::launchingTests).build()
                 .write());
         final File tests = playwrightTests();
         if (tests != null) {
@@ -69,5 +72,12 @@ final class Afterwards {
         }
         return PlaywrightTests.write(new File(folder, Explorer.BEHAVIOURS), settings.getExplore().getBase().toString(),
                 new File(folder, "playwright"));
+    }
+
+    // The start's environment: this JVM's, with what the start's task sets over it
+    private Map<String, String> startsEnvironment() {
+        final Map<String, String> all = new HashMap<>(System.getenv());
+        all.putAll(environment == null ? Collections.<String, String>emptyMap() : environment);
+        return all;
     }
 }

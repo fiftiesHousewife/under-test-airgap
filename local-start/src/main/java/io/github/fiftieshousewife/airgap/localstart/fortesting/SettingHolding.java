@@ -4,15 +4,16 @@ import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // The settings that hold a system's address: those the system names, or else each key in the application's Spring
-// settings files, application.properties and application-<profile>.yml and the like, whose value holds one of its
-// addresses, such as spring.datasource.url=${POSTGRES_URL:jdbc:postgresql://db.example.com:5432/orders}.
+// settings files, application.properties and application-<profile>.yml and the like, whose value, as the start saw it,
+// holds one of its addresses or is the host of one: spring.datasource.url=${POSTGRES_URL:jdbc:postgresql://...}, with
+// POSTGRES_URL set in the start's environment or not, or tenant.host=${DB_HOST} with DB_HOST the host.
 final class SettingHolding {
 
     private static final List<String> EXTENSIONS = Arrays.asList(".properties", ".yml", ".yaml");
@@ -33,21 +34,28 @@ final class SettingHolding {
         return STEM.equals(stem) || stem.startsWith(STEM + "-") && stem.length() > STEM.length() + 1;
     }
 
-    static List<String> of(final ExternalSystem system, final List<Resource> files) {
+    // Each setting that holds part of one of the system's addresses, with its value as the start saw it, placeholders
+    // filled from the start's environment: the settings the system names, or else those found in the files
+    static Map<String, String> of(final ExternalSystem system, final List<Resource> files,
+            final Map<String, String> environment) {
+        final Map<String, String> found = new LinkedHashMap<>();
         if (!system.getSettings().isEmpty()) {
-            return system.getSettings();
+            system.getSettings().forEach(name -> found.put(name, ""));
+            return found;
         }
-        final Set<String> found = new LinkedHashSet<>();
         for (final Resource file : files) {
             final List<String[]> entries = file.getName().endsWith(".properties") ? properties(file.getText())
                     : yaml(file.getText());
-            entries.stream().filter(entry -> holdsAnAddress(entry[1], system)).forEach(entry -> found.add(entry[0]));
+            entries.stream().map(entry -> new String[] {entry[0], Placeholders.filled(entry[1], environment)})
+                    .filter(entry -> holdsAnAddress(entry[1], system))
+                    .forEach(entry -> found.putIfAbsent(entry[0], entry[1]));
         }
-        return new ArrayList<>(found);
+        return found;
     }
 
-    private static boolean holdsAnAddress(final String value, final ExternalSystem system) {
-        return system.getAddresses().stream().anyMatch(value::contains);
+    // Whether the value holds a whole address of the system, or is the host of one
+    static boolean holdsAnAddress(final String value, final ExternalSystem system) {
+        return system.getAddresses().stream().anyMatch(value::contains) || RedirectedSettings.isHostOf(system, value);
     }
 
     // Each key and value of a properties file, as {key, value}

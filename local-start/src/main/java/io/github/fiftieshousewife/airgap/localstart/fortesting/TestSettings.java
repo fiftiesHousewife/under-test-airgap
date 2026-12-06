@@ -21,8 +21,8 @@ import lombok.Builder;
 @Builder
 final class TestSettings {
 
-    static final String DRIVER = "io.github.fiftieshousewife.airgap.standins.AirgapDriver";
-    private static final String STUBS = "src/test/resources/airgap-stubs/";
+    private static final String RESOURCES = "src/test/resources/";
+    private static final String STUBS = RESOURCES + "airgap-stubs/";
     private static final String IN_PROCESS = "in-process-server";
     private static final String IN_DIALECT = "h2-in-dialect";
 
@@ -33,21 +33,33 @@ final class TestSettings {
     private final Map<String, String[]> written = new TreeMap<>();
     private final List<String> notWritten = new ArrayList<>();
     private final Map<String, String> copies = new TreeMap<>();
+    private final List<String> redirects = new ArrayList<>();
 
     // The settings a database H2 stands in for inside the application is given, from its setting names
     interface InProcess {
         Map<String, String> settingsFor(ExternalSystem system, List<String> names);
     }
 
-    TestSettings add(final ExternalSystem system, final List<String> names) throws IOException {
+    TestSettings add(final ExternalSystem system, final Map<String, String> held) throws IOException {
+        final List<String> names = new ArrayList<>(held.keySet());
         final String why = whyNot(system, names);
-        if (why == null) {
-            put(system, IN_PROCESS.equals(system.getApproach()) ? inProcess.settingsFor(system, names)
-                    : driverSettings(system, names));
-        } else {
+        if (why != null) {
             notWritten.add(why);
+        } else if (IN_PROCESS.equals(system.getApproach())) {
+            put(system, inProcess.settingsFor(system, names));
+        } else {
+            put(system, RedirectedSettings.isNeeded(system, held) ? redirected(system, held)
+                    : driverSettings(system, names));
         }
         return this;
+    }
+
+    // The settings with the stand-in's own host, and its redirect lines added to the component's resources
+    private Map<String, String> redirected(final ExternalSystem system, final Map<String, String> held)
+            throws IOException {
+        redirects.addAll(RedirectedSettings.lines(system, schemaOf(system), stubsOf(system)));
+        copies.put(RESOURCES + RedirectedSettings.FILE, String.join("\n", redirects) + "\n");
+        return RedirectedSettings.settings(system, held);
     }
 
     Map<String, String[]> settings() {
@@ -58,7 +70,8 @@ final class TestSettings {
         return notWritten;
     }
 
-    // The text of each file the settings name, by its path from the project's folder: each system's procedure stubs
+    // The text of each file the settings name, by its path from the project's folder: each system's procedure stubs,
+    // and the agent's redirects
     Map<String, String> files() {
         return copies;
     }
@@ -88,22 +101,8 @@ final class TestSettings {
         final String url = "jdbc:airgap:" + Dialects.of(system) + ":" + system.getId()
                 + (schema == null ? "" : ";schema=" + schema) + stubsOf(system);
         final Map<String, String> each = new TreeMap<>();
-        names.forEach(name -> each.putAll(forName(name, url, schema != null)));
+        names.forEach(name -> each.putAll(DriverSettings.forName(name, url, schema != null)));
         each.putAll(system.getAlso());
-        return each;
-    }
-
-    // The setting itself, the driver beside a URL, and for Spring's data source, no schema made by Hibernate when the
-    // stand-in makes one
-    private static Map<String, String> forName(final String name, final String url, final boolean hasSchema) {
-        final Map<String, String> each = new TreeMap<>();
-        each.put(name, url);
-        if (name.endsWith(".url")) {
-            each.put(name.substring(0, name.length() - "url".length()) + "driver-class-name", DRIVER);
-        }
-        if (hasSchema && name.startsWith("spring.datasource.")) {
-            each.put("spring.jpa.hibernate.ddl-auto", "none");
-        }
         return each;
     }
 
