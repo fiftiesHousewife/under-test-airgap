@@ -226,8 +226,10 @@ claim.
 
 ## The check
 
-A call answered by a stub counts as stubbed in `h2-compatibility.json`, not as compiled; a call to a procedure with
-no stub is named as needing one.
+**Built.** A call answered by a stub counts as stubbed in `h2-compatibility.json`, not as compiled; a call to a
+procedure with no stub is rejected, H2's message naming the procedure as needing one. The check
+(`dialects.cases.StatementCheck`) takes the system's stubs file as a sixth argument, which the loop's
+`StatementChecks` finds beside the schemas' folder.
 
 ## Safety
 
@@ -251,7 +253,7 @@ two or three classes in `dialects.calls` and a few days' work:
    `prepareStatement`.
 6. **(e) Built:** metadata for `SimpleJdbcCall`, Oracle-shaped and `@`-named. Overloads, as separate rows, wait
    for a stub format that can give several.
-7. **Built:** drafts from the record. Next: the `registerOutParameter` hook; the check's `stubbed` verdict; the call log, each
+7. **Built:** drafts from the record; the check's `stubbed` verdict. Next: the `registerOutParameter` hook; the call log, each
    stubbed call in the SQL record with the case that answered it.
 8. The stub engine's claim on the containers, recorded in `dialect-contracts`, with our own procedures and
    WideWorldImporters'.

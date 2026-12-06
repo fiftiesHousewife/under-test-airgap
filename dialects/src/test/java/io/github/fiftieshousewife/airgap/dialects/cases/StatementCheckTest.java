@@ -15,7 +15,8 @@ import org.junit.jupiter.api.io.TempDir;
 // drops a table is run, in order, so later statements see it, but nothing else is, a Java alias not either, and one
 // that would run code, reach files or a URL is refused before H2 sees it; every other
 // is prepared, never run; each is written with H2's code and its message, the statement it quotes left out, under H2's
-// version; one the stand-in skipped rather than gave H2 is written as skipped, with why, never as compiling.
+// version; one the stand-in skipped rather than gave H2 is written as skipped, with why, never as compiling; and a call
+// a stub answers as stubbed, with its procedure, where one with no stub names the procedure as needing one.
 class StatementCheckTest {
 
     private static final String REFUSED = "refused by the stand-in: a function made of java.lang.Runtime.exec, which"
@@ -46,5 +47,22 @@ class StatementCheckTest {
                         "e\t42102\tTable \"class_info\" not found", "f\t0\t", "g\t-1\t" + REFUSED,
                         "h\t90022\tFunction \"shell\" not found",
                         "i\tskipped\tskipped after H2 rejected it, while the table it changes has no rows"));
+    }
+
+    @Test
+    void writesACallAStubAnswersAsStubbedAndNamesOneWithNoStub(@TempDir final Path folder) throws Exception {
+        final Path stubs = Files.write(folder.resolve("stubs.txt"), Arrays.asList("procedure\tbilling.post",
+                "parameter\tid\tin", "case"), StandardCharsets.UTF_8);
+        final Path statements = Files.write(folder.resolve("statements.tsv"), Arrays.asList(
+                "a\t{call billing.post(?)}", "b\tEXEC billing.post ?", "c\t{call billing.other(?)}"),
+                StandardCharsets.UTF_8);
+        final Path checked = folder.resolve("checked.tsv");
+        StatementCheck.main("sqlserver", "-", "-", statements.toString(), checked.toString(), stubs.toString());
+        final List<String> lines = Files.readAllLines(checked, StandardCharsets.UTF_8);
+        assertAll(
+                () -> assertThat(lines.subList(1, 3)).containsExactly("a\tstubbed\tbilling.post",
+                        "b\tstubbed\tbilling.post"),
+                () -> assertThat(lines.get(3)).startsWith("c\t").contains("\tno stub for billing.other in"
+                        + " testing/airgap-procedures/: "));
     }
 }

@@ -2,8 +2,9 @@ package io.github.fiftieshousewife.airgap.dialects.cases;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
-import io.github.fiftieshousewife.airgap.dialects.Outcomes;
 import io.github.fiftieshousewife.airgap.dialects.Refusals;
+import io.github.fiftieshousewife.airgap.dialects.calls.CallText;
+import io.github.fiftieshousewife.airgap.dialects.calls.Stubs;
 import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -29,7 +30,9 @@ import java.util.regex.Pattern;
  * {@code -}, the file of statements (one a line: its id, a tab, its SQL), and the file to write: H2's version on the
  * first line, then one line a statement: its id, a tab, H2's error code (0 if it compiled), a tab, H2's message on
  * one line; or, for a statement the stand-in skipped rather than gave H2, its id, a tab, {@code skipped}, a tab, and
- * why, as the rules told it, so a skip is never counted as compiling.
+ * why, as the rules told it, so a skip is never counted as compiling. An optional sixth argument, the system's
+ * procedures' stubs file, makes a call a stub answers {@code stubbed}, a tab and the procedure, never given to H2;
+ * H2's message for a call with no stub names the procedure as needing one.
  */
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC",
     "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING", "PATH_TRAVERSAL_IN"},
@@ -49,18 +52,20 @@ public final class StatementCheck {
      * @throws Exception if a file can't be read or written, or H2 can't be loaded
      */
     public static void main(final String... arguments) throws Exception {
-        final Dialect dialect = Dialect.named(arguments[0], file(arguments[1])).withSchema(file(arguments[2]));
+        final Dialect dialect = Dialect.named(arguments[0], file(arguments[1])).withSchema(file(arguments[2]))
+                .withStubs(file(arguments.length > 5 ? arguments[5] : "-"));
         final ClassLoader loader = ClassLoader.getSystemClassLoader();
         final List<String> checked = new ArrayList<>();
         checked.add(String.valueOf(Class.forName("org.h2.Driver", false, loader).getPackage()
                 .getImplementationVersion()));
-        final Skipped skipped = new Skipped();
+        final CheckSkips skipped = new CheckSkips();
         try (Connection standIn = (Connection) new H2StandIns(loader, dialect).recordingTo(skipped)
-                .connect("statement_check", new Properties())) {
+                .connect("statement_check_" + dialect.getName(), new Properties())) {
             for (final String line : Files.readAllLines(Paths.get(arguments[3]), StandardCharsets.UTF_8)) {
                 final String[] idAndSql = line.split("\t", 2);
                 skipped.forget();
-                checked.add(idAndSql[0] + "\t" + skipped.or(check(standIn, idAndSql.length > 1 ? idAndSql[1] : "")));
+                checked.add(idAndSql[0] + "\t" + skipped.or(check(standIn, idAndSql.length > 1 ? idAndSql[1] : "",
+                        dialect.getStubs())));
             }
         }
         Files.write(Paths.get(arguments[4]), checked, StandardCharsets.UTF_8);
@@ -70,12 +75,28 @@ public final class StatementCheck {
         return "-".equals(argument) ? null : new File(argument);
     }
 
-    // H2's code and message: 0 and nothing if it compiled; -1 and why for a statement the stand-in refuses to run
-    static String check(final Connection standIn, final String sql) {
+    // H2's code and message: 0 and nothing if it compiled; -1 and why for a statement the stand-in refuses to run;
+    // stubbed and the procedure for a call a stub answers, which H2 never judges
+    static String check(final Connection standIn, final String sql, final Stubs stubs) {
         final String refused = Refusals.anywhere(sql);
         if (refused != null) {
             return "-1\trefused by the stand-in: " + refused;
         }
+        final CallText call = CallText.of(sql);
+        if (call != null && stubs.of(call.getProcedure()) != null) {
+            return "stubbed\t" + call.getProcedure();
+        }
+        return call == null ? judged(standIn, sql) : unstubbed(call, judged(standIn, sql));
+    }
+
+    // What H2 said of a call to a procedure with no stub, naming it as needing one
+    private static String unstubbed(final CallText call, final String said) {
+        final int tab = said.indexOf('\t');
+        return said.startsWith("0\t") ? said : said.substring(0, tab + 1) + "no stub for " + call.getProcedure()
+                + " in testing/airgap-procedures/: " + said.substring(tab + 1);
+    }
+
+    private static String judged(final Connection standIn, final String sql) {
         try {
             if (CHANGES_SCHEMA.matcher(sql).find()) {
                 run(standIn, sql);
@@ -103,31 +124,9 @@ public final class StatementCheck {
     }
 
     // H2's message without the statement it quotes, on one line
-    private static String oneLine(final String message) {
+    static String oneLine(final String message) {
         final String text = message == null ? "" : message;
         final int quoted = text.indexOf("; SQL statement:");
         return SPACES.matcher(quoted < 0 ? text : text.substring(0, quoted)).replaceAll(" ").trim();
-    }
-
-    // The last skip the rules told of, for the statement being checked
-    private static final class Skipped implements Outcomes {
-
-        private String why;
-
-        @Override
-        public void record(final String sql, final String outcome) {
-            if (outcome.startsWith("skipped")) {
-                why = outcome;
-            }
-        }
-
-        void forget() {
-            why = null;
-        }
-
-        // What the check said, or that the statement was skipped, if H2 never judged it
-        String or(final String said) {
-            return why != null && said.startsWith("0\t") ? "skipped\t" + oneLine(why) : said;
-        }
     }
 }

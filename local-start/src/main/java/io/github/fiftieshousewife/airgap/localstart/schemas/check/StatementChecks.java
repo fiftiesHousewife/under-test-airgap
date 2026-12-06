@@ -14,10 +14,10 @@ import java.util.regex.Pattern;
 import lombok.Builder;
 
 /**
- * Runs the statement check (see {@link CheckCommand}) for one database: writes each statement recorded in its
- * dialect, a line each, with its literals given back, has the check prepare them against its schema with the
- * project's rules for the dialect, and reads what it said. Its files, and its output, are beside the schema, in
- * {@code schemas/} in the loop's folder; it is stopped at the time limit.
+ * uns the statement check (see {@link CheckCommand}) for one database: writes each statement recorded in its dialect,
+ * a line each, with its literals given back, has the check prepare them against its schema with the project's rules
+ * for the dialect and the system's procedures' stubs, and reads what it said. Its files, and its output, are beside
+ * the schema, in {@code schemas/} in the loop's folder; it is stopped at the time limit.
  */
 @Builder
 @SuppressFBWarnings(value = {"PATH_TRAVERSAL_IN", "COMMAND_INJECTION"},
@@ -54,7 +54,7 @@ public final class StatementChecks {
         Files.deleteIfExists(output.toPath());
         final File log = new File(schema.getParentFile(), name + ".check.log");
         final boolean finished = check(Arrays.asList(dialect, rules(dialect), schema.getAbsolutePath(),
-                input.getAbsolutePath(), output.getAbsolutePath()), log);
+                input.getAbsolutePath(), output.getAbsolutePath(), stubs(schema, name)), log);
         return finished && output.isFile() ? new Checked(schema, Files.readAllLines(output.toPath(),
                 StandardCharsets.UTF_8)) : null;
     }
@@ -66,6 +66,13 @@ public final class StatementChecks {
         final Process process = new ProcessBuilder(run).directory(root).redirectErrorStream(true).redirectOutput(log)
                 .start();
         return Processes.finished(process, timeLimitSeconds) && process.exitValue() == 0;
+    }
+
+    // The system's procedures' stubs file, in the loop's folder above the schemas', or - for none
+    private static String stubs(final File schema, final String system) {
+        final File folder = schema.getAbsoluteFile().getParentFile().getParentFile();
+        final File stubs = new File(folder, "stubs-" + system + ".txt");
+        return stubs.isFile() ? stubs.getAbsolutePath() : "-";
     }
 
     private String rules(final String dialect) {

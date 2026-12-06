@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,13 +17,22 @@ import java.util.TreeMap;
  * The verdict of each database's statement check, as the decision that H2 stands in only where every statement
  * compiles asks: {@code h2-compatibility.json} beside the profile, so a reviewer can see what it rests on: H2's
  * version, and for each system, the schema it was checked against, how many statements were judged, how many
- * compiled and how many the stand-in skipped, and each statement, the code that sent it, and its verdict: compiled,
- * skipped (with why: H2 never judged it, so it isn't counted as compiling) or rejected (with H2's code and message).
+ * compiled, how many the stand-in skipped and how many a stub answered, and each statement, the code that sent it, and
+ * its verdict: compiled, skipped (with why) or stubbed (with the procedure: H2 never judged either, so neither counts
+ * as compiling), or rejected (with H2's code and message).
  * {@code FILE} is its name.
  */
 public final class Verdicts {
 
     public static final String FILE = "h2-compatibility.json";
+
+    private static final Map<String, String> DETAILS = new HashMap<>();
+
+    static {
+        DETAILS.put("skipped", "why");
+        DETAILS.put("stubbed", "procedure");
+        DETAILS.put("rejected", "message");
+    }
 
     private final File file;
     private final Map<String, Object> systems = new TreeMap<>();
@@ -46,8 +56,10 @@ public final class Verdicts {
         final Map<String, Object> verdict = new LinkedHashMap<>();
         verdict.put("schema", checked.getSchema().getAbsolutePath());
         verdict.put("judged", statements.size());
-        verdict.put("compiled", statements.size() - checked.getRejected().size() - checked.getSkipped().size());
+        verdict.put("compiled", statements.size() - checked.getRejected().size() - checked.getSkipped().size()
+                - checked.getStubbed().size());
         verdict.put("skipped", checked.getSkipped().size());
+        verdict.put("stubbed", checked.getStubbed().size());
         verdict.put("statements", statements);
         systems.put(system, verdict);
         final Map<String, Object> all = new LinkedHashMap<>();
@@ -65,19 +77,19 @@ public final class Verdicts {
         final String verdict = verdictOf(checked, id);
         statement.put("compiled", "compiled".equals(verdict));
         statement.put("verdict", verdict);
-        if ("skipped".equals(verdict)) {
-            statement.put("why", checked.messageOf(id));
-        } else if ("rejected".equals(verdict)) {
+        if ("rejected".equals(verdict)) {
             statement.put("code", checked.codeOf(id));
-            statement.put("message", checked.messageOf(id));
+        }
+        if (!"compiled".equals(verdict)) {
+            statement.put(DETAILS.get(verdict), checked.messageOf(id));
         }
         return statement;
     }
 
-    // Compiled, skipped (H2 never judged it) or rejected
+    // Compiled, skipped or stubbed (H2 never judged it), or rejected
     private static String verdictOf(final Checked checked, final String id) {
-        if (checked.isSkipped(id)) {
-            return "skipped";
+        if (checked.isSkipped(id) || checked.isStubbed(id)) {
+            return checked.isSkipped(id) ? "skipped" : "stubbed";
         }
         return checked.codeOf(id) == 0 ? "compiled" : "rejected";
     }
