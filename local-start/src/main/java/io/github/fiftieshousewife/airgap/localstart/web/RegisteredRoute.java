@@ -20,7 +20,8 @@ import lombok.Getter;
 
 /**
  * A route the agent kept as the application's framework registered it, in {@code <report>-routes.jsonl}, as a request
- * the explorer can send: each path variable given 1, a route for any method sent as a GET, each field given no value,
+ * the explorer can send: each path variable given 1, a route for any method sent as a GET (see {@link #isAnyMethod}),
+ * each field given no value,
  * and a parameter that chooses it ({@code action=cancel}) given its value. A path with a wildcard can't be sent, so is
  * left out.
  */
@@ -33,10 +34,12 @@ public final class RegisteredRoute {
 
     private final String method;
     private final URL url;
+    private final boolean anyMethod;
     private final Map<String, String> fields = new LinkedHashMap<>();
 
     private RegisteredRoute(final String method, final URL url) {
-        this.method = method;
+        this.anyMethod = ANY.equals(method);
+        this.method = anyMethod ? "GET" : method;
         this.url = url;
     }
 
@@ -86,7 +89,7 @@ public final class RegisteredRoute {
     private static RegisteredRoute routeOf(final Map<?, ?> line, final String path, final URL root)
             throws MalformedURLException {
         final String method = Values.text(line, "method", "GET");
-        final RegisteredRoute route = new RegisteredRoute(ANY.equals(method) ? "GET" : method,
+        final RegisteredRoute route = new RegisteredRoute(method,
                 Urls.resolve(root, VARIABLE.matcher(path).replaceAll("1")));
         for (final Object field : list(line.get("fields"))) {
             route.fields.put(String.valueOf(field), "");

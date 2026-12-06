@@ -18,10 +18,7 @@ import java.util.stream.Collectors;
 
 // The routes the explorer knows, each once by its method, path and button, the fields of each sighting merged; which to
 // try next; and each try counted, unless the request was sent back to a start page, with the run of tries that found
-// nothing new. Next is first a form the settings give values for, such as a login; then the route that has just found
-// a new statement before one tried as often that found none. A route that deletes waits until every other has been
-// tried, so it doesn't destroy what their pages show; a link whose fields no page has shown a value for yet waits
-// until those that have values have been, so a page that needs a row's name gets the one a list page shows.
+// nothing new. The order of tries is described at priority, own and waits.
 final class RouteTable {
 
     private static final int FIRST = 1_000;
@@ -30,25 +27,39 @@ final class RouteTable {
     private final ExploreSettings settings;
     private final Map<String, Route> routes = new LinkedHashMap<>();
     private final Set<String> starts = new HashSet<>();
+    private final Set<String> anyMethod = new HashSet<>();
     private int triesFindingNothing;
 
     private RouteTable(final ExploreSettings settings) {
         this.settings = settings;
     }
 
-    // The start pages; and each of the application's own pages at its own address, every route it names, read as from
-    // its root, and each address a descriptor maps (see Explorer.addressesOf), so a page nothing links to is reached
-    // routes: the file of routes the agent kept as the application registered them, or null for none
+    // The start pages; each of the application's own pages, every route it names and each address a descriptor maps
+    // (see Explorer.addressesOf); and each route in the file the agent kept as the application registered them
     static RouteTable seeded(final ExploreSettings settings, final List<Resource> pages, final File routes)
             throws IOException {
         final RouteTable table = new RouteTable(settings);
         table.seed(pages);
-        for (final RegisteredRoute registered : RegisteredRoute.read(routes, Urls.resolve(settings.getBase(), "/"))) {
-            final Route route = new Route(registered.getMethod(), registered.getUrl());
-            registered.getFields().forEach(route::addField);
-            table.add(route);
-        }
+        RegisteredRoute.read(routes, Urls.resolve(settings.getBase(), "/")).forEach(table::addRegistered);
         return table;
+    }
+
+    // A route registered for any method is sent as a GET only where no page names its path; a page's route for the path
+    // found later takes the place of that GET while it is untried, since sending both can undo the page's, as a login's
+    private void addRegistered(final RegisteredRoute registered) {
+        final Route route = Route.mapped(registered.getMethod(), registered.getUrl());
+        registered.getFields().forEach(route::addField);
+        if (registered.isAnyMethod() && routes.values().stream().anyMatch(each -> isOnPathOf(each, route))) {
+            return;
+        }
+        add(route);
+        if (registered.isAnyMethod() && routes.containsKey(route.key())) {
+            anyMethod.add(route.key());
+        }
+    }
+
+    private static boolean isOnPathOf(final Route route, final Route other) {
+        return route.getUrl().getPath().equals(other.getUrl().getPath());
     }
 
     private void seed(final List<Resource> pages) throws IOException {
@@ -61,7 +72,7 @@ final class RouteTable {
         for (final Resource page : pages) {
             PageReader.routes(new Page(root, 0, page.getText())).forEach(this::add);
             for (final String address : Explorer.addressesOf(page)) {
-                add(Route.mapped(Urls.resolve(root, address)));
+                add(Route.mapped("GET", Urls.resolve(root, address)));
             }
         }
     }
@@ -86,12 +97,13 @@ final class RouteTable {
         return routes.values();
     }
 
-    // First a form the settings give values for, such as a login, so what is behind it is reached; then by the route's
+    // First a page's form the settings give values for, such as a login, so what is behind it is reached, not a route
+    // known only from the application's registry, whose fields may hold the same names; then by the route's
     // own. Before that, a route that deletes, removes or the like waits until every other has been tried, so it doesn't
     // destroy what their pages show, and one whose fields have no values yet until those that have them have been
     private int priority(final Route route) {
         final boolean given = route.getFields().keySet().stream().anyMatch(settings.getValues()::containsKey);
-        return own(route) + (given && route.getTries() == 0 ? FIRST : 0);
+        return own(route) + (given && route.isLinked() && route.getTries() == 0 ? FIRST : 0);
     }
 
     // Higher first: a route that found new statements is tried again before one tried as often that found none, and one
@@ -126,6 +138,8 @@ final class RouteTable {
     }
 
     void add(final Route route) {
+        anyMethod.removeIf(key -> routes.get(key).isUntried() && isOnPathOf(routes.get(key), route)
+                && routes.remove(key) != null);
         if (settings.allows(route)) {
             routes.merge(route.key(), route, (kept, other) -> {
                 kept.merge(other);

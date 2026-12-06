@@ -1,0 +1,62 @@
+package io.github.fiftieshousewife.airgap.localstart.explore;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// The routes the agent kept as the application registered them join the route table: each with its fields and the
+// parameters that choose it; one for any method as a GET only where no page names its path, giving way to a page's
+// route found later; and none ahead of a page's form the settings give values for, such as the login.
+class RegisteredRoutesTest {
+
+    private static final Resource LOGIN = new Resource("login.html",
+            "<form action=\"/login.do\" method=\"post\"><input name=\"user\"></form>");
+
+    private static ExploreSettings settings(final String more) {
+        return ExploreSettings.of((Map<?, ?>) JsonText.parse("{\"base\": \"http://localhost:8080\", \"start\": [\"/\"]"
+                + more + "}"));
+    }
+
+    private static File registered(final Path folder, final String... lines) throws IOException {
+        return Files.write(folder.resolve("calls-routes.jsonl"), Arrays.asList(lines), StandardCharsets.UTF_8).toFile();
+    }
+
+    @Test
+    void addsEachRouteTheApplicationRegistered(@TempDir final Path folder) throws IOException {
+        final RouteTable table = RouteTable.seeded(settings(""), Arrays.asList(), registered(folder,
+                "{\"method\":\"POST\",\"path\":\"/orders/admin\",\"selectors\":[\"action=cancel\"]}"));
+        assertThat(table.all().stream().filter(route -> "POST /orders/admin".equals(route.key())).findFirst()
+                .map(Route::getFields).orElseThrow(IllegalStateException::new)).containsEntry("action", "cancel");
+    }
+
+    @Test
+    void sendsARouteForAnyMethodAsAGetOnlyWhereNoPageNamesItsPath(@TempDir final Path folder) throws IOException {
+        final RouteTable table = RouteTable.seeded(settings(""), Arrays.asList(LOGIN), registered(folder,
+                "{\"method\":\"*\",\"path\":\"/login.do\",\"fields\":[\"user\"]}",
+                "{\"method\":\"*\",\"path\":\"/orders.do\"}"));
+        table.add(new Route("POST", URI.create("http://localhost:8080/orders.do").toURL()));
+        assertThat(table.all().stream().map(route -> route.key() + " " + route.getFields().keySet())
+                .collect(Collectors.toList())).containsExactlyInAnyOrder("GET / []", "GET /login.html []",
+                "POST /login.do [user]", "GET /login.do []", "POST /orders.do []");
+    }
+
+    @Test
+    void triesALoginFormBeforeARegisteredRouteWithTheSameFields(@TempDir final Path folder) throws IOException {
+        final RouteTable table = RouteTable.seeded(settings(", \"values\": {\"user\": \"admin\"}"),
+                Arrays.asList(LOGIN), registered(folder,
+                        "{\"method\":\"POST\",\"path\":\"/login_bak.do\",\"fields\":[\"user\"]}"));
+        assertThat(table.next(route -> true).key()).isEqualTo("POST /login.do");
+    }
+}

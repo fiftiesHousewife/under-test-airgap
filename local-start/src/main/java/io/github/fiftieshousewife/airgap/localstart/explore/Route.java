@@ -27,7 +27,6 @@ final class Route {
     private final Set<String> hidden = new HashSet<>();
     @Getter(AccessLevel.NONE)
     private final Set<String> partly = new HashSet<>();
-    @Getter(AccessLevel.NONE)
     private boolean linked = true;
     private final String button;
     private final Map<String, String> pressed;
@@ -50,9 +49,9 @@ final class Route {
         this.pressed = Collections.unmodifiableMap(button.values().iterator().next());
     }
 
-    // A route known only to exist, from a web app's descriptor or a page's own file: no link, so no word on its fields
-    static Route mapped(final URL url) {
-        final Route route = new Route("GET", url);
+    // A route known only to exist, from a web app's descriptor, a page's file or the application's registry: no link
+    static Route mapped(final String method, final URL url) {
+        final Route route = new Route(method, url);
         route.linked = false;
         return route;
     }
