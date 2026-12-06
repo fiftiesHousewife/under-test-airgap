@@ -90,6 +90,13 @@ supports. Where Gradle can't download distributions, pass `-Pairgap.gradleDistri
 They run without this repo's agent attached, since TestKit starts Gradle processes and downloads Gradle; the sample
 builds themselves run under the agent, through the plugin.
 
+In an AI assistant's sandbox, Gradle may fail to download from Maven Central or the Gradle Plugin Portal although
+both are reachable: the sandbox's proxy needs a user and password, which Java sends only when given them as system
+properties. Run the build through [`maintainer-tools/sandbox/gradle-through-proxy.sh`](maintainer-tools/sandbox/gradle-through-proxy.sh)
+`<project folder> <gradle arguments>`: it reads the proxy from `HTTPS_PROXY`, passes it to Gradle's Java, and never
+prints the password. Writes outside the sandbox's folders, such as a build plugin's build-scan data under `~/.gradle`,
+still fail: a person runs those builds.
+
 The Maven extension's integration tests run sample builds on the latest Maven 3.6, 3.8, 3.9 and 4, on JDK 17. Each
 Maven comes from Maven Central as an ordinary artifact; the samples' plugins download into
 `maven-extension/build/maven-it-repo`. Each build's log is in `maven-extension/build/maven-it-work/<version>/<sample>/`.
