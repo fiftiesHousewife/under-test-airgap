@@ -79,6 +79,7 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 
 | | Item | Type | Owner | Done by | Waiting on |
 |---|---|---|---|---|---|
+| #200 | [What a person must do that an AI assistant working in its sandbox can't: review each and resolve it](https://github.com/fiftiesHousewife/under-test-airgap/issues/200) | deliverable | Technical Architect | person | – |
 | #197 | [The module names say what each holds: junit, stand-ins and shared are reviewed, with the published jars' names, before version 1.0](https://github.com/fiftiesHousewife/under-test-airgap/issues/197) | decision | Technical Architect | person | – |
 | #78 | [The Maven try-it script keeps the jars it fetches in a folder only the engineer can write, and checks their checksums](https://github.com/fiftiesHousewife/under-test-airgap/issues/78) | task | Toolkit Owner | ai | – |
 
