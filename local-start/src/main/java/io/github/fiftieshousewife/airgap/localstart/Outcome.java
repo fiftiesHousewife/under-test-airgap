@@ -37,12 +37,14 @@ public class Outcome {
 
     /**
      * @param line a line to show before each start's
-     * @param more lines to show after it, before each start's
+     * @param more lines to show after it
+     * @param evenMore lines to show after those, before each start's
      * @return this outcome with them first
      */
-    public Outcome withFirstStarts(final String line, final List<String> more) {
+    public Outcome withFirstStarts(final String line, final List<String> more, final List<String> evenMore) {
         final List<String> all = new ArrayList<>(Collections.singletonList(line));
         all.addAll(more);
+        all.addAll(evenMore);
         all.addAll(starts);
         return new Outcome(finished, message, all, standIns, unknownSystemCalls);
     }

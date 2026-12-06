@@ -10,16 +10,13 @@ import io.github.fiftieshousewife.airgap.localstart.console.CarriedOnNumbers;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
-import io.github.fiftieshousewife.airgap.localstart.databases.H2Jars;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLaunch;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
+import io.github.fiftieshousewife.airgap.localstart.h2check.H2Checks;
 import io.github.fiftieshousewife.airgap.localstart.procedures.StubDrafts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
-import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckCommand;
-import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
-import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTables;
@@ -44,7 +41,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.Builder;
 
 /** One run of local start, as both plugins make it. The libraries fetch what a database server runs on. */
@@ -99,9 +95,9 @@ public final class LoopRun implements Attempts.Attempt {
         Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
         BuiltFiles.clearIn(folder);
         final List<MappedTable> mapped = MappedTables.of(files, places);
-        final Outcome outcome = loop(start, schemaRound(used.getSystems().stream().filter(schemas::infers)
-                .collect(Collectors.toList()), start, mapped), starter(start, files));
-        return outcome.withFirstStarts(SchemaSources.verdict(makers, mapped),
+        final H2Checks checks = h2Checks(start);
+        final Outcome outcome = loop(start, checks.schemaRound(used.getSystems(), mapped), starter(start, files));
+        return outcome.withFirstStarts(SchemaSources.verdict(makers, mapped), checks.ownSchemas(used.getSystems()),
                 StubDrafts.write(used, folder, SchemaRound.recordOf(report)));
     }
 
@@ -124,13 +120,9 @@ public final class LoopRun implements Attempts.Attempt {
         }
     }
 
-    private Round schemaRound(final List<ExternalSystem> inferred, final List<String> start,
-            final List<MappedTable> mapped) {
-        return SchemaRound.builder().systems(inferred).files(new SchemaFiles(root, folder))
-                .record(SchemaRound.recordOf(report))
-                .checks(StatementChecks.builder().command(CheckCommand.of(start, H2Jars.of(start, libraries)))
-                        .root(root).timeLimitSeconds(settings.getTimeLimitSeconds()).build())
-                .verdicts(new Verdicts(folder)).mapped(mapped).build();
+    private H2Checks h2Checks(final List<String> start) {
+        return H2Checks.builder().start(start).libraries(libraries).root(root).folder(folder).report(report)
+                .timeLimitSeconds(settings.getTimeLimitSeconds()).build();
     }
 
     private ProcessStarter starter(final List<String> start, final List<Resource> files) {

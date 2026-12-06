@@ -32,7 +32,8 @@ public final class StatementChecks {
 
     /**
      * @param dialect the database's dialect
-     * @param schema the DDL file the statements are checked against; the check's files are written beside it
+     * @param schema the DDL file the statements are checked against, or one not there to check them from nothing;
+     *     the check's files are written beside it
      * @param recorded the statements recorded in its dialect
      * @return what the check said, or null if there is no check to run or it didn't finish
      * @throws IOException if its files can't be written or read
@@ -45,18 +46,28 @@ public final class StatementChecks {
         }
         final String name = schema.getName().endsWith(".sql")
                 ? schema.getName().substring(0, schema.getName().length() - 4) : schema.getName();
-        final File input = new File(schema.getParentFile(), name + ".statements.tsv");
+        final File input = written(new File(schema.getParentFile(), name + ".statements.tsv"), recorded);
         final File output = new File(schema.getParentFile(), name + ".checked.tsv");
+        Files.deleteIfExists(output.toPath());
+        final File log = new File(schema.getParentFile(), name + ".check.log");
+        final boolean finished = check(Arrays.asList(dialect, rules(dialect), orNone(schema),
+                input.getAbsolutePath(), output.getAbsolutePath(), stubs(schema, name)), log);
+        return finished && output.isFile() ? new Checked(schema, Files.readAllLines(output.toPath(),
+                StandardCharsets.UTF_8)) : null;
+    }
+
+    // The statements, a line each with its literals given back, for the check to read
+    private static File written(final File input, final Recorded recorded) throws IOException {
+        Files.createDirectories(input.getAbsoluteFile().getParentFile().toPath());
         final List<String> lines = new ArrayList<>();
         recorded.getStatements().forEach((id, statement) -> lines.add(id + "\t"
                 + LINE_BREAKS.matcher(statement.checkable()).replaceAll(" ")));
         Files.write(input.toPath(), lines, StandardCharsets.UTF_8);
-        Files.deleteIfExists(output.toPath());
-        final File log = new File(schema.getParentFile(), name + ".check.log");
-        final boolean finished = check(Arrays.asList(dialect, rules(dialect), schema.getAbsolutePath(),
-                input.getAbsolutePath(), output.getAbsolutePath(), stubs(schema, name)), log);
-        return finished && output.isFile() ? new Checked(schema, Files.readAllLines(output.toPath(),
-                StandardCharsets.UTF_8)) : null;
+        return input;
+    }
+
+    private static String orNone(final File schema) {
+        return schema.isFile() ? schema.getAbsolutePath() : "-";
     }
 
     // Whether the check ran to its end with no error

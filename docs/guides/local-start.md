@@ -237,6 +237,27 @@ Before the first launch, local start says whether your application makes its own
 | `spring.sql.init.mode=always` | Spring's settings |
 | Hibernate making tables | `ddl-auto` or `hibernate.hbm2ddl.auto` of `create`, `create-drop` or `update` |
 
+#### Your own schema, checked
+
+A system on `h2-in-dialect` whose schema local start doesn't infer is checked too, once each attempt ends. Every
+statement your application sent it is checked in H2, in the database's dialect:
+
+| The schema | The check starts from |
+|---|---|
+| Kept in `testing/airgap-schemas/<system id>.sql` | That file, copied to `checks/<system id>.sql` in the loop's folder |
+| Made by your migrations, or by Hibernate | Nothing: the statements your migrations sent make it again, in the order they were sent |
+
+- Each statement's verdict goes into `h2-compatibility.json`, as for an inferred schema.
+- The outcome says how many statements compile, and names the first few H2 rejected, with the code that sent each:
+
+```
+airgap:   ledger-db: checked against the schema its own statements make; 212 of 214 statements compile in H2
+              rejected: com.example.LedgerDao.close(LedgerDao.java:88): Syntax error in SQL statement ...
+```
+
+- A rejected statement needs a dialect rule, or a real database for that system.
+- Only what your application sent is checked. Record SQL from a full run of your tests for a fuller answer.
+
 ### `local-postgres-server`
 
 ```json

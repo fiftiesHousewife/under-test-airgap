@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
-import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
+import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckSummary;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
@@ -37,7 +37,6 @@ import lombok.Builder;
 public final class SchemaRound implements Round {
 
     public static final String LAUNCH_MARK = "{\"line\":\"launch\"}";
-    private static final int REJECTED_SHOWN = 5;
 
     private final List<ExternalSystem> systems;
     private final SchemaFiles files;
@@ -102,8 +101,8 @@ public final class SchemaRound implements Round {
             verdicts.add(system.getId(), schema.getChecked(), recorded);
         }
         return inferred.getTables().isEmpty() || text(file).equals(before) ? null
-                : system.getId() + ": " + SchemaDdl.summary(inferred) + checked(schema.getChecked(), recorded) + ", in "
-                        + file;
+                : system.getId() + ": " + SchemaDdl.summary(inferred) + CheckSummary.of(schema.getChecked(), recorded)
+                        + ", in " + file;
     }
 
     // The system's passes, kept from the starts before, or new ones
@@ -117,21 +116,6 @@ public final class SchemaRound implements Round {
                 .mapped(mapped).leavingOutExistingTables(true).build();
         passes.put(system.getId(), made);
         return made;
-    }
-
-    // How many statements compiled in H2, and the first few that didn't, with the code that sent each and H2's reason
-    private static String checked(final Checked checked, final Recorded recorded) {
-        if (checked == null) {
-            return "; not checked in H2";
-        }
-        final List<String> rejected = checked.getRejected();
-        final int skipped = checked.getSkipped().size();
-        final StringBuilder said = new StringBuilder("; " + (checked.getIds().size() - rejected.size() - skipped)
-                + " of " + checked.getIds().size() + " statements compile in H2" + (skipped == 0 ? ""
-                : ", " + skipped + " skipped by the stand-in's rules") + " (" + Verdicts.FILE + ")");
-        rejected.stream().limit(REJECTED_SHOWN).forEach(id -> said.append("\n    rejected: ")
-                .append(recorded.getStatements().get(id).getCaller()).append(": ").append(checked.messageOf(id)));
-        return said.toString();
     }
 
     private static String text(final File file) throws IOException {

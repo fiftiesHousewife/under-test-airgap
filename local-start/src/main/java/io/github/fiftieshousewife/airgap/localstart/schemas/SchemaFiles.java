@@ -60,6 +60,14 @@ public final class SchemaFiles {
         return new File(folder, "schemas/" + system.getId() + ".sql");
     }
 
+    /**
+     * @param system a system whose schema the loop doesn't infer
+     * @return the file its check starts from: a copy of its kept schema, or none where its migrations make it
+     */
+    public File checked(final ExternalSystem system) {
+        return new File(folder, "checks/" + system.getId() + ".sql");
+    }
+
     /** @param system a system @return the file the loop writes its inferred schema to as a Liquibase changelog */
     public File changelog(final ExternalSystem system) {
         return new File(folder, "schemas/" + system.getId() + ".changelog.sql");

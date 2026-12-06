@@ -248,7 +248,8 @@ two or three classes in `dialects.calls` and a few days' work:
 
 1. **Built:** the stub file's schema; the loop's conversion to the text form; the reader in `dialects`.
 2. **(a) Built:** the escape form with IN parameters and its results, read through `getResultSet` and
-   `getMoreResults`, and errors. Still to try with Spring's `SimpleJdbcCall` (metadata off) and MyBatis.
+   `getMoreResults`, and errors. Tried with Spring's `SimpleJdbcCall` (`ProcedureMetadataTest`) and with MyBatis's
+   `CALLABLE` statements, a procedure's rows and a `jdbcType=CURSOR` out parameter (`MyBatisCallsTest`).
 3. **(b) Built:** OUT values, by index or name, and a function's return value as its first parameter.
 4. **(c) Built:** a cursor OUT, read through `getObject` with or without the type, and Oracle's anonymous blocks of
    one call, packages named in full, and a cursor as a function's return value. Next:
