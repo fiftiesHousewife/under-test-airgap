@@ -8,13 +8,14 @@ import java.util.regex.Pattern;
 
 // A call in Transact-SQL, as SQL Server and Sybase take it: EXEC or EXECUTE, the procedure's name, its owner or
 // database included and any part in brackets, then its arguments, each a ?, a literal or N'text', given by position or
-// as @name = value, and marked OUTPUT or not. Null for SQL that is no such call, a status kept in a variable included.
+// as @name = value (a space after the @ allowed, as a statement's recorded shape writes it), and marked OUTPUT or not.
+// Null for SQL that is no such call, a status kept in a variable included.
 final class ExecText {
 
     private static final String NAME_PART = "(?:\\[[^\\]]+]|[A-Za-z_#][\\w$#]*)";
     private static final Pattern EXEC = Pattern.compile("^\\s*exec(?:ute)?\\s+(" + NAME_PART + "(?:\\." + NAME_PART
             + "){0,2})(?:\\s+(.*?))?\\s*;?\\s*$", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
-    private static final Pattern ARGUMENT = Pattern.compile("\\G\\s*(?:(@[\\w$#]+)\\s*=\\s*)?"
+    private static final Pattern ARGUMENT = Pattern.compile("\\G\\s*(?:@\\s*([\\w$#]+)\\s*=\\s*)?"
             + "(N?'(?:[^']|'')*'|[^,'\\s]+)(?:\\s+out(?:put)?)?\\s*(?:,|$)", Pattern.CASE_INSENSITIVE);
 
     private ExecText() {
@@ -36,7 +37,8 @@ final class ExecText {
         final Matcher argument = ARGUMENT.matcher(written);
         int end = 0;
         while (argument.find()) {
-            arguments.add(new String[] {argument.group(1), unprefixed(argument.group(2))});
+            arguments.add(new String[] {argument.group(1) == null ? null : "@" + argument.group(1),
+                    unprefixed(argument.group(2))});
             end = argument.end();
         }
         return end == written.length() ? arguments : null;

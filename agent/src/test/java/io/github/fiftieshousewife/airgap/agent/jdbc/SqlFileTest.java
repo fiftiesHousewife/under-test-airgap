@@ -17,7 +17,8 @@ import org.junit.jupiter.api.io.TempDir;
 // that differ only in their values are one; a statement that can't be shaped is dropped, with only why; a rejection
 // is written once for each error; a dialect with no lexer drops its statements; a statement seen before is known as it
 // was, kept or dropped; no more than the limit of shapes is written; a column read by name is written
-// once for each statement and getter; a placeholder's setter once for each statement, position and setter.
+// once for each statement and getter; a placeholder's setter once for each statement, position and setter. A call to a
+// stored procedure names the procedure, whether it is a function's, and each argument's parameter where EXEC names it.
 class SqlFileTest {
 
     @Test
@@ -40,6 +41,20 @@ class SqlFileTest {
                 () -> assertThat(lines.get(1)).contains("\"line\":\"dropped\"", "\"why\":\"unlexable\""),
                 () -> assertThat(lines.get(2)).contains("\"line\":\"dropped\"", "\"why\":\"no-lexer\"",
                         "\"dialect\":\"db2\""));
+    }
+
+    @Test
+    void namesTheProcedureACallIsTo(@TempDir final Path folder) throws IOException {
+        final File file = folder.resolve("calls-sql.jsonl").toFile();
+        final SqlFile sql = new SqlFile(file, "test", Collections.<String>emptyList());
+        sql.sent("oracle", "{? = call billing.balance(?, 'open')}", "prepareCall");
+        sql.sent("sqlserver", "EXEC dbo.post_invoice 7, @note = ?", "prepareStatement");
+        final List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        assertAll(
+                () -> assertThat(lines.get(0)).contains("\"placeholders\":[\"param\",\"param\",\"string\"]",
+                        "\"procedure\":\"billing.balance\",\"function\":true,\"argument_names\":[\"\",\"\"]"),
+                () -> assertThat(lines.get(1)).contains("\"procedure\":\"dbo.post_invoice\","
+                        + "\"argument_names\":[\"\",\"@note\"]").doesNotContain("function"));
     }
 
     @Test

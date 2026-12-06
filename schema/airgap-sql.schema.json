@@ -75,6 +75,19 @@
       "type": "string",
       "description": "The kind of JVM, as in the report: test, application, build or local-start."
     },
+    "procedure": {
+      "type": "string",
+      "description": "On a statement that calls a stored procedure, in JDBC's escape form, an Oracle block of one call or Transact-SQL's EXEC: the procedure's name, its package or schema included."
+    },
+    "function": {
+      "type": "boolean",
+      "description": "On a call: true where it is a function's, its first placeholder the value returned; left out otherwise."
+    },
+    "argument_names": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "On a call: the name of the parameter each argument is given for, as EXEC's @name = names it, or an empty string for one given by position."
+    },
     "column": {
       "type": "string",
       "description": "A column the application read by its name from the results of the statement whose shape id it carries, as the application wrote the name."

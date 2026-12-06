@@ -92,6 +92,11 @@ public final class CallText {
         return nth >= 0 && nth < placeholders.size() ? plainName(parameters.get(placeholders.get(nth))[0]) : null;
     }
 
+    /** @return the name of the parameter each argument is given for, as {@code EXEC} names it, or "" for none */
+    public List<String> getArgumentNames() {
+        return arguments.names();
+    }
+
     /** @return each argument as written: a {@code ?}, or a literal */
     public List<String> getArguments() {
         return arguments.written();

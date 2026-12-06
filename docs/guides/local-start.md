@@ -187,6 +187,10 @@ A call in any of these forms is answered whether your code prepares it with `pre
 - A call that matches no case fails, naming the procedure.
 - The stand-in's metadata describes each stubbed procedure and its parameters, with each `type` you give. A framework
   that reads them first, such as Spring's `SimpleJdbcCall`, finds the procedure as it would on the real database.
+- After a start, the loop drafts a stub for each procedure your code called that has none. The draft goes in
+  `stubs/<system>/<procedure>.json` in the loop's folder, and the loop's report names it. A parameter your code set
+  is drafted as `in`, typed by its setter (`setInt` as `integer`), and one it never set as `out`. Its one case answers
+  any call with nothing: fill in its cases and keep it in `testing/airgap-procedures/<system>/`.
 - A stub is data. It names no class, script or statement to run.
 - Stubs don't cover update counts, nor an `EXEC` that keeps the status in a variable (`EXEC @status = p`). Those go
   to H2.

@@ -117,7 +117,7 @@ answered, in the SQL record.
 
 ## What is built
 
-Steps 1 to 4, `EXEC` from step 5, and step 6. A person keeps one stub a procedure in `testing/airgap-procedures/<system>/<procedure>.json`
+Steps 1 to 4, `EXEC` from step 5, step 6, and drafts from step 7. A person keeps one stub a procedure in `testing/airgap-procedures/<system>/<procedure>.json`
 ([its schema](../schema/airgap-procedure-stub.schema.json)), and the [local-start guide](guides/local-start.md) says
 how to write one. How it differs from the design above, and where each part is:
 
@@ -150,11 +150,19 @@ how to write one. How it differs from the design above, and where each part is:
   a cursor as `OTHER` named `REF CURSOR`; on SQL Server and Sybase each name with its `@`, after the
   `@RETURN_VALUE` every procedure has; a function's return value, where a case gives a status or rows into
   `return`, at position 0. A stub naming no schema matches any, since a framework fills in the user's.
-* **Not yet.** Update counts, warnings and messages; overloads; the call in the SQL record (the connection's
+* **Drafts.** The SQL record's line for a call names its procedure, whether it is a function's, and each
+  argument's name where `EXEC` gives one (`jdbc.SqlLines`, through `CallText`). After each attempt the loop writes a
+  draft for each procedure called in a stood-in system's dialect with no stub, `stubs/<system>/<procedure>.json` in
+  its folder (`localstart.procedures.StubDrafts`, `DraftParameters`), and names it in the report: each placeholder
+  set an in parameter typed by its setter, one never set an out parameter, a literal an in parameter; one case with
+  no answers, which the loop takes as a stub as it is. A draft already written is left as it is.
+* **Not yet.** Update counts, warnings and messages; overloads; the `registerOutParameter` hook, which would type an
+  out parameter; the call in the SQL record (the connection's
   listener records the prepared SQL only); drafts; the per-driver SQL state.
 
 Tests: `StubbedCallTest`, `OutParametersTest`, `CursorsTest`, `ExecTest`, `ProcedureMetadataTest` (Spring's
-`SimpleJdbcCall` with its metadata read) and `CallTextTest` in `dialects`, end to end on H2 in
+`SimpleJdbcCall` with its metadata read) and `CallTextTest` in `dialects`; `StubDraftsTest` in `local-start`;
+`SqlFileTest` in the agent, end to end on H2 in
 Oracle's and SQL Server's dialects; `ProcedureStubsTest` in `local-start`; `RedirectLinesTest` in the agent.
 
 ## The HRWebApp trial, next
@@ -243,7 +251,7 @@ two or three classes in `dialects.calls` and a few days' work:
    `prepareStatement`.
 6. **(e) Built:** metadata for `SimpleJdbcCall`, Oracle-shaped and `@`-named. Overloads, as separate rows, wait
    for a stub format that can give several.
-7. The `registerOutParameter` hook; drafts from the record; the check's `stubbed` verdict; the call log, each
+7. **Built:** drafts from the record. Next: the `registerOutParameter` hook; the check's `stubbed` verdict; the call log, each
    stubbed call in the SQL record with the case that answered it.
 8. The stub engine's claim on the containers, recorded in `dialect-contracts`, with our own procedures and
    WideWorldImporters'.

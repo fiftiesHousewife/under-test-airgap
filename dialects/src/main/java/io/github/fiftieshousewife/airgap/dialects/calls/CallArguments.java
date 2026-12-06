@@ -23,6 +23,13 @@ final class CallArguments {
         return values;
     }
 
+    // The name of the parameter each argument is given for, or "" where given by position
+    List<String> names() {
+        final List<String> names = new ArrayList<>();
+        arguments.forEach(argument -> names.add(argument[0] == null ? "" : argument[0]));
+        return names;
+    }
+
     // The position of the parameter each placeholder is given for, in the order the placeholders are written
     List<Integer> placeholderParameters(final List<String[]> parameters) {
         final List<Integer> positions = new ArrayList<>();

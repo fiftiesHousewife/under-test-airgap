@@ -14,6 +14,7 @@ import io.github.fiftieshousewife.airgap.localstart.databases.H2Jars;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLaunch;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
+import io.github.fiftieshousewife.airgap.localstart.procedures.StubDrafts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckCommand;
@@ -39,7 +40,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -101,14 +101,8 @@ public final class LoopRun implements Attempts.Attempt {
         final List<MappedTable> mapped = MappedTables.of(files, places);
         final Outcome outcome = loop(start, schemaRound(used.getSystems().stream().filter(schemas::infers)
                 .collect(Collectors.toList()), start, mapped), starter(start, files));
-        return withFirstLine(outcome, SchemaSources.verdict(makers, mapped));
-    }
-
-    private static Outcome withFirstLine(final Outcome outcome, final String line) {
-        final List<String> starts = new ArrayList<>(outcome.getStarts());
-        starts.add(0, line);
-        return new Outcome(outcome.isFinished(), outcome.getMessage(), starts, outcome.getStandIns(),
-                outcome.getUnknownSystemCalls());
+        return outcome.withFirstStarts(SchemaSources.verdict(makers, mapped),
+                StubDrafts.write(used, folder, SchemaRound.recordOf(report)));
     }
 
     private Outcome loop(final List<String> start, final Round schemaRound, final ProcessStarter starter)

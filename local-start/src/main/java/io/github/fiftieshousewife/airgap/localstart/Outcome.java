@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import lombok.Value;
@@ -32,6 +33,18 @@ public class Outcome {
         rows.add(message);
         rows.addAll(written());
         return rows;
+    }
+
+    /**
+     * @param line a line to show before each start's
+     * @param more lines to show after it, before each start's
+     * @return this outcome with them first
+     */
+    public Outcome withFirstStarts(final String line, final List<String> more) {
+        final List<String> all = new ArrayList<>(Collections.singletonList(line));
+        all.addAll(more);
+        all.addAll(starts);
+        return new Outcome(finished, message, all, standIns, unknownSystemCalls);
     }
 
     private List<String> written() {
