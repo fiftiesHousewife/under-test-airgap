@@ -95,4 +95,5 @@ records by `./gradlew buildDecisionIndexes`.
 | [The quick check runs while working, and the full check before a push, with the examples three at a time](0065-the-quick-check-runs-while-working-and-the-full-check-before-a-push-with-the-examples-three-at-a-time.md) | accepted | Airgap maintainers |
 | [The repo is Java only, and code that writes another language builds it with a DSL: JavaPoet for Java, jOOQ for SQL](0073-the-repo-is-java-only-and-code-that-writes-another-language-builds-it-with-a-dsl-javapoet-for-java-jooq-for-sql.md) | accepted | Airgap maintainers |
 | [The code local start generates is held to this repo's own checks](0074-the-code-local-start-generates-is-held-to-this-repos-own-checks.md) | accepted | Airgap maintainers |
+| [The quick check leaves out test classes tagged slow, and coverage comes from unit tests](0075-the-quick-check-leaves-out-test-classes-tagged-slow-and-coverage-comes-from-unit-tests.md) | accepted | Airgap maintainers |
 

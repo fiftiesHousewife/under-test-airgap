@@ -47,4 +47,4 @@ full check before a push and in CI; and the examples three at a time, each on a 
 ## More Information
 
 * Builds on: [The code is held to strict quality checks run by the build, and pushes go through a script that syncs the issues](0007-the-code-is-held-to-strict-quality-checks-run-by-the-build-and-pushes-go-through-a-script-that-syncs-the-issues.md)
-* Later decisions that build on this: none yet.
+* Later decisions that build on this: [The quick check leaves out test classes tagged slow, and coverage comes from unit tests](0075-the-quick-check-leaves-out-test-classes-tagged-slow-and-coverage-comes-from-unit-tests.md)

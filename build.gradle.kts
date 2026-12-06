@@ -32,7 +32,7 @@ class LombokOnNewJdks(@get:Input val version: Provider<Int>) : CommandLineArgume
 }
 
 // ./gradlew check -Pquick: the check to run while working, in a few minutes. It leaves out the examples, the dialect
-// contracts and the integration tests, and runs the agent's and the dialects' tests on JDK 25 only (see
+// contracts, the integration tests and the test classes tagged slow, and runs the agent's and the dialects' tests on JDK 25 only (see
 // airgap.testJdks). The full check runs before a push, and in CI.
 val quick = providers.gradleProperty("quick").isPresent
 val slowTests = mapOf("examples" to setOf("test"), "dialect-contracts" to setOf("test"))
@@ -41,6 +41,8 @@ subprojects {
     if (quick) {
         tasks.matching { it.name == "integrationTest" || it.name in slowTests[project.name].orEmpty() }
             .configureEach { enabled = false }
+        // A test class tagged slow starts a whole application or build: end to end, it runs in the full check
+        tasks.withType<Test>().configureEach { useJUnitPlatform { excludeTags("slow") } }
     }
     tasks.withType<JavaCompile>().configureEach {
         options.isFork = true

@@ -9,6 +9,7 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -18,6 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 // reads an empty object and fails; the loop builds an answer from the class the application reads it into, the way
 // its library reads it, and the next start is ready. Gson's answers are for a class Jackson can't set, so only an
 // answer built for Gson starts those.
+@Tag("slow")
 class ClientAnswersTest {
 
     @ParameterizedTest

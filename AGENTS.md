@@ -238,8 +238,8 @@ passphrase, and a Gradle Plugin Portal API key. To check a release without publi
 `./gradlew :gradle-plugin:publishPlugins --validate-only`.
 
 ## Before you finish
-While working, run `./gradlew check -Pquick`: everything but the examples, the dialect contracts and the integration
-tests, with the agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`. It must pass. After the push, start the next piece of work by acting
+While working, run `./gradlew check -Pquick`: everything but the examples, the dialect contracts, the integration
+tests and the test classes tagged `slow` (one that starts a whole application or build), with the agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`. It must pass. After the push, start the next piece of work by acting
 on the advice that check reported, which never fails the build: `pmdAdvice` (a for-each loop that would read better
 as a stream, and the like) and, from java-conventions 0.8.0, `packagePrivacyAdvice` (public code nothing outside its
 own package uses, which should be package-private). Fix what the push changed, and what lies near it; the fixes go

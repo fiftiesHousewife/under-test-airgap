@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 // that started it is killed outright, and a server that stops cleanly removes its postmaster.pid and frees its shared
 // memory segment. A server whose own JVM is killed outright keeps running, and is stopped before its folder is used
 // again. Starts a real Postgres, which needs shared memory.
+@Tag("slow")
 @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "This JVM's own java, on its own class path")
 @Timeout(value = 6, unit = TimeUnit.MINUTES)
 class CancelledRunTest {
