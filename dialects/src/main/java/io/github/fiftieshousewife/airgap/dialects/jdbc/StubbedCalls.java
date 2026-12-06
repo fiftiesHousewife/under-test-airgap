@@ -7,12 +7,16 @@ import io.github.fiftieshousewife.airgap.dialects.calls.StubbedDatabase;
 import io.github.fiftieshousewife.airgap.dialects.calls.Stubs;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.Arrays;
+import java.util.List;
 
-// The calls the dialect's stubs answer: prepareCall with a call in JDBC's escape form to a procedure with a stub is
-// made as the stand-in's own callable statement (see StubbedCall), never prepared on H2, which has no such procedure;
-// its rows are made on H2's connection, and its result sets, like its statement, lead back only to the stand-in's own
-// (see BackReferences). Any other call goes to H2.
+// The calls the dialect's stubs answer: prepareCall or prepareStatement with a call to a procedure with a stub, in any
+// form CallText reads, is made as the stand-in's own callable statement (see StubbedCall), never prepared on H2, which
+// has no such procedure; its rows are made on H2's connection, and its result sets, like its statement, lead back only
+// to the stand-in's own (see BackReferences). Any other call goes to H2.
 final class StubbedCalls {
+
+    private static final List<String> PREPARING = Arrays.asList("prepareCall", "prepareStatement");
 
     private final ClassLoader loader;
     private final Stubs stubs;
@@ -45,9 +49,9 @@ final class StubbedCalls {
                         stubbed.answer(called.getName(), called.getReturnType(), given), proxy)));
     }
 
-    // The call prepareCall was given, if there are stubs to answer it; null for any other method
+    // The call prepareCall or prepareStatement was given, if there are stubs to answer it; null for any other method
     private CallText callOf(final Method method, final Object[] arguments) {
-        return "prepareCall".equals(method.getName()) && arguments != null && !stubs.isEmpty()
+        return PREPARING.contains(method.getName()) && arguments != null && !stubs.isEmpty()
                 ? CallText.of(String.valueOf(arguments[0])) : null;
     }
 

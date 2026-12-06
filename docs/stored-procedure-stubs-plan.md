@@ -117,7 +117,7 @@ answered, in the SQL record.
 
 ## What is built
 
-Steps 1 to 4. A person keeps one stub a procedure in `testing/airgap-procedures/<system>/<procedure>.json`
+Steps 1 to 4, and `EXEC` from step 5. A person keeps one stub a procedure in `testing/airgap-procedures/<system>/<procedure>.json`
 ([its schema](../schema/airgap-procedure-stub.schema.json)), and the [local-start guide](guides/local-start.md) says
 how to write one. How it differs from the design above, and where each part is:
 
@@ -128,8 +128,11 @@ how to write one. How it differs from the design above, and where each part is:
   file if any; the agent's `RedirectLines` takes it only from the project's `testing/` or the loop's folder.
   `Dialect.withStubs` reads it (`dialects.calls.Stubs`), refusing a column whose name or type isn't plain.
 * **Call forms.** `{call p(...)}`, `{? = call f(...)}`, and an Oracle anonymous block of one call, `BEGIN p(...);
-  END;` or `BEGIN ? := f(...); END;`, prepared with `prepareCall` (`CallText`). An argument may be a `?` or a
-  literal, which counts as set. A block of several calls, `EXEC`, and a call through `prepareStatement` go to H2.
+  END;` or `BEGIN ? := f(...); END;`, and Transact-SQL's `EXEC` or `EXECUTE p ?, @b = N'x', @c = ? OUTPUT`, its
+  arguments by position or by name in any order and its names' brackets dropped (`ExecText`), prepared with
+  `prepareCall` or `prepareStatement` (`CallText`, `CallArguments`). An argument may be a `?` or a literal, which
+  counts as set. A block of several calls, an `EXEC` keeping its status in a variable, and a call through
+  `createStatement` go to H2.
 * **Matching.** The first case whose `when` values all equal the call's in parameters' values, set by position or by
   name (SQL Server's `@` dropped, any case), numbers compared by value (`CallValues`). A call no case answers fails
   with an `SQLException` naming the procedure.
@@ -141,10 +144,10 @@ how to write one. How it differs from the design above, and where each part is:
   was given; a function's `status` as parameter 1; rows `into` an out parameter as its cursor, through `getObject`,
   and rows `into` `return` as a function's returned cursor, also parameter 1. A parameter can't be named `return`.
   A method a stubbed call can't answer throws `SQLFeatureNotSupportedException`, naming it.
-* **Not yet.** Update counts, warnings, `EXEC` and messages; metadata; the call in the SQL record (the connection's
+* **Not yet.** Update counts, warnings and messages; metadata; the call in the SQL record (the connection's
   listener records the prepared SQL only); drafts; the per-driver SQL state.
 
-Tests: `StubbedCallTest`, `OutParametersTest`, `CursorsTest` and `CallTextTest` in `dialects`, end to end on H2 in
+Tests: `StubbedCallTest`, `OutParametersTest`, `CursorsTest`, `ExecTest` and `CallTextTest` in `dialects`, end to end on H2 in
 Oracle's and SQL Server's dialects; `ProcedureStubsTest` in `local-start`; `RedirectLinesTest` in the agent.
 
 ## The HRWebApp trial, next
@@ -229,7 +232,8 @@ two or three classes in `dialects.calls` and a few days' work:
    one call, packages named in full, and a cursor as a function's return value. Next:
    [the HRWebApp trial](#the-hrwebapp-trial-next).
 5. **(d)** Warnings and errors after rows in the result stream built in the SQL Server step, which already gives
-   update counts, `SET NOCOUNT` and per-driver filtering; `EXEC`.
+   update counts, `SET NOCOUNT` and per-driver filtering. **Built:** `EXEC`, through `prepareCall` and
+   `prepareStatement`.
 6. **(e)** Metadata for `SimpleJdbcCall`, Oracle-shaped and `@`-named, overloads as separate rows.
 7. The `registerOutParameter` hook; drafts from the record; the check's `stubbed` verdict; the call log, each
    stubbed call in the SQL record with the case that answered it.

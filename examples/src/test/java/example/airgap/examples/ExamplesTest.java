@@ -10,14 +10,15 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// Each example old service, run end to end under the agent, reaches exactly what its approved report summary says:
-// the systems, how each call ended, and which tests and lines of the service made them. Petclinic, kept with no schema,
-// is started by the local-start loop, which infers the schema its approved copy says, replaying the behaviours it
-// keeps, each answered as approved; then on a real Postgres, made with that schema, where each behaviour answered
-// otherwise than on H2 is an edge case, approved as such; and on airgap's stand-in driver, named in a property as a
-// component written for testing names it, where each answers as approved. The Oracle application starts on H2 in
-// Oracle mode, both when its settings name its database and when the loop must choose that stand-in itself and infer
-// its schema; on an inferred schema, with made-up rows, its behaviours replay but needn't answer as approved.
+// Each example old service, run end to end under the agent, reaches exactly what its approved report summary says: the
+// systems, how each call ended, and which tests and lines of the service made them. Petclinic, kept with no schema, is
+// started by the local-start loop, which infers the schema its approved copy says, replaying the behaviours it keeps,
+// each answered as approved, with its Spring MVC routes kept; then on a real Postgres, made with that schema, where
+// each behaviour answered otherwise than on H2 is an edge case, approved as such; and on airgap's stand-in driver,
+// named in a property as a component written for testing names it, where each answers as approved. The Oracle
+// application starts on H2 in Oracle mode, both when its settings name its database and when the loop must choose that
+// stand-in itself and infer its schema; on an inferred schema, with made-up rows, its behaviours replay but needn't
+// answer as approved.
 class ExamplesTest {
 
     @TempDir
@@ -47,9 +48,12 @@ class ExamplesTest {
         final String made = LoopRuns.localStart(build, "petclinic-db");
         final String changelog = LoopRuns.changelog(build, "petclinic-db");
         final String replayed = LoopRuns.replayed(build);
+        final String routes = LoopRuns.routes(build);
         LoopRuns.approveBehaviours(build, "petclinic");
         assertAll(
                 () -> assertThat(made).isEqualTo(ExampleRuns.approvedIn("petclinic", "petclinic-db.sql", made)),
+                () -> assertThat(routes).contains("{\"framework\":\"spring-mvc\",\"method\":\"GET\","
+                        + "\"path\":\"/owners/find\","),
                 () -> assertThat(changelog).isEqualTo(ExampleRuns.approvedIn("petclinic",
                         "petclinic-db.changelog.sql", changelog)),
                 () -> assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]"));

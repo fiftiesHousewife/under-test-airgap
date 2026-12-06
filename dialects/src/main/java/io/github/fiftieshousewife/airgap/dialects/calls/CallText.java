@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.dialects.calls;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -12,9 +11,9 @@ import java.util.regex.Pattern;
 /**
  * A call to a stored procedure in JDBC's escape form, {@code {call name(?, 'text', 3)}}, or to a function,
  * {@code {? = call name(?)}}, or in an Oracle anonymous block of one call, {@code BEGIN name(?); END;} or
- * {@code BEGIN ? := name(?); END;}: the procedure's name, its package or schema included, each argument as written, a
- * {@code ?} for one the application sets, and whether its first parameter is the value the function returns. Null
- * for SQL that is no such call.
+ * {@code BEGIN ? := name(?); END;}, or in Transact-SQL's {@code EXEC name ?, @b = 'text'}: the procedure's name, its
+ * package or schema included, each argument as written, a {@code ?} for one the application sets, and whether its
+ * first parameter is the value the function returns. Null for SQL that is no such call.
  */
 public final class CallText {
 
@@ -29,33 +28,34 @@ public final class CallText {
     private static final Pattern ARGUMENT = Pattern.compile("\\s*('(?:[^']|'')*'|[^,']+)\\s*(?:,|$)");
 
     private final String procedure;
-    private final List<String> arguments;
+    private final CallArguments arguments;
     private final boolean returning;
 
-    private CallText(final String procedure, final List<String> arguments, final boolean returning) {
+    // Each argument is the parameter's name it is given for, or null where given by position, and its value as written
+    CallText(final String procedure, final List<String[]> arguments, final boolean returning) {
         this.procedure = procedure;
-        this.arguments = arguments;
+        this.arguments = new CallArguments(arguments);
         this.returning = returning;
     }
 
     /**
      * @param sql the SQL a call was prepared with
-     * @return the call it makes; null if it is no call in the escape form
+     * @return the call it makes; null if it is no call in the escape form, an anonymous block or {@code EXEC}
      */
     public static CallText of(final String sql) {
         final Matcher call = sql == null ? null : matching(sql);
         if (call == null) {
-            return null;
+            return sql == null ? null : ExecText.of(sql);
         }
         return new CallText(call.group(2), argumentsIn(call.group(3)), call.group(1) != null);
     }
 
-    private static List<String> argumentsIn(final String written) {
-        final List<String> arguments = new ArrayList<>();
+    private static List<String[]> argumentsIn(final String written) {
+        final List<String[]> arguments = new ArrayList<>();
         final String given = written == null ? "" : written.trim();
         final Matcher argument = ARGUMENT.matcher(given);
         while (!given.isEmpty() && argument.find()) {
-            arguments.add(argument.group(1).trim());
+            arguments.add(new String[] {null, argument.group(1).trim()});
         }
         return Collections.unmodifiableList(arguments);
     }
@@ -87,24 +87,14 @@ public final class CallText {
      *     a function returns, or an index the call has no placeholder for
      */
     public String nameAt(final int index, final List<String[]> parameters) {
-        final List<Integer> placeholders = placeholderPositions(parameters.size());
+        final List<Integer> placeholders = arguments.placeholderParameters(parameters);
         final int nth = index - (returning ? 2 : 1);
         return nth >= 0 && nth < placeholders.size() ? plainName(parameters.get(placeholders.get(nth))[0]) : null;
     }
 
-    private List<Integer> placeholderPositions(final int parameterCount) {
-        final List<Integer> positions = new ArrayList<>();
-        for (int at = 0; at < Math.min(arguments.size(), parameterCount); at++) {
-            if ("?".equals(arguments.get(at))) {
-                positions.add(at);
-            }
-        }
-        return positions;
-    }
-
     /** @return each argument as written: a {@code ?}, or a literal */
     public List<String> getArguments() {
-        return new ArrayList<>(arguments);
+        return arguments.written();
     }
 
     /**
@@ -125,15 +115,11 @@ public final class CallText {
      *     the literal the call gives, as a stub's value is written
      */
     public Map<String, String> values(final List<String[]> parameters, final Map<Object, Object> set) {
-        final Map<String, String> values = new HashMap<>();
-        int placeholder = returning ? 1 : 0;
-        for (int at = 0; at < Math.min(arguments.size(), parameters.size()); at++) {
-            final String name = plainName(parameters.get(at)[0]);
-            if ("?".equals(arguments.get(at))) {
-                values.put(name, CallValues.text(setAt(set, ++placeholder, name)));
-            } else {
-                values.put(name, literal(arguments.get(at)));
-            }
+        final Map<String, String> values = arguments.literals(parameters);
+        final List<Integer> placeholders = arguments.placeholderParameters(parameters);
+        for (int nth = 0; nth < placeholders.size(); nth++) {
+            final String name = plainName(parameters.get(placeholders.get(nth))[0]);
+            values.put(name, CallValues.text(setAt(set, nth + (returning ? 2 : 1), name)));
         }
         return values;
     }

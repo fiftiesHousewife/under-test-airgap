@@ -51,6 +51,12 @@ final class LoopRuns {
         return log.get(log.size() - 1);
     }
 
+    // The routes the agent kept as the application registered them, in the loop's starts
+    static String routes(final Path build) throws IOException {
+        return new String(Files.readAllBytes(build.resolve("build/airgap/local-start/calls-routes.jsonl")),
+                StandardCharsets.UTF_8);
+    }
+
     // If this run approves, what the loop's last start answered becomes the example's kept behaviours
     static void approveBehaviours(final Path build, final String example) throws IOException {
         if (Boolean.getBoolean("airgap.examples.approve")) {

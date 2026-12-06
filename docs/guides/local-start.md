@@ -175,6 +175,9 @@ H2 can't run your database's procedures. Keep a stub for each one your applicati
 | JDBC's escape form | `{call billing.invoice_lines(?, 'open')}` |
 | A function | `{? = call billing.balance(?)}` |
 | An Oracle block of one call | `BEGIN billing.post(?); END;` |
+| Transact-SQL's `EXEC`, for SQL Server and Sybase | `EXEC billing.post @customer_id = ?, @invoice_id = ? OUTPUT` |
+
+A call in any of these forms is answered whether your code prepares it with `prepareCall` or `prepareStatement`.
 
 - The first case whose `when` matches the call's values decides what the call returns. Values match by position, by name, or as
   written in the call.
@@ -183,7 +186,8 @@ H2 can't run your database's procedures. Keep a stub for each one your applicati
   a function's return value, read as parameter 1 of `{? = call f(?)}` or `begin ? := f(?); end;`.
 - A call that matches no case fails, naming the procedure.
 - A stub is data. It names no class, script or statement to run.
-- Update counts and `EXEC` go to H2. Stubs don't cover them.
+- Stubs don't cover update counts, nor an `EXEC` that keeps the status in a variable (`EXEC @status = p`). Those go
+  to H2.
 
 #### A schema local start infers
 
