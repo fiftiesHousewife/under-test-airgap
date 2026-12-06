@@ -94,3 +94,13 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 | #101 | [Every guarded run leaves a record that the agent started, and the build tools and the loop fail without one](https://github.com/fiftiesHousewife/under-test-airgap/issues/101) | deliverable | Technical Architect | ai | – |
 | #109 | [The agent's users get AI assistant skills to adopt it, triage its refusals and make an application start locally, as one APM package](https://github.com/fiftiesHousewife/under-test-airgap/issues/109) | deliverable | Technical Architect | ai | – |
 | #180 | [under-test-lessons makes a lesson on the airgap agent, and this repo publishes it on its GitHub Pages](https://github.com/fiftiesHousewife/under-test-airgap/issues/180) | deliverable | Technical Architect | ai | – |
+
+## [A real old application is explored, stood in for and tested end to end: every endpoint found, each answering on H2 or stubs, and each covered by passing tests](https://github.com/fiftiesHousewife/under-test-airgap/issues/215)
+
+| | Item | Type | Owner | Done by | Waiting on |
+|---|---|---|---|---|---|
+| #221 | [The code local start generates passes this repo's own checks: Checkstyle, PMD and SpotBugs over the component for testing and its tests](https://github.com/fiftiesHousewife/under-test-airgap/issues/221) | task | Technical Architect | ai | – |
+| #222 | [Code that writes another language uses a DSL, never strings: JavaPoet for the Java local start generates, a builder for the SQL it writes](https://github.com/fiftiesHousewife/under-test-airgap/issues/222) | task | Technical Architect | ai | – |
+| #223 | [Each system's fixtures are generated and adopted with the tests: the schema as Liquibase changesets the tests run, stubs and answers from the class path, and the loop reads the same files](https://github.com/fiftiesHousewife/under-test-airgap/issues/223) | deliverable | Technical Architect | ai | – |
+| #220 | [The generated tests run whatever JUnit and build tool the project uses](https://github.com/fiftiesHousewife/under-test-airgap/issues/220) | task | Technical Architect | ai | – |
+| #224 | [The generated tests' libraries are resolved from the build, not a table](https://github.com/fiftiesHousewife/under-test-airgap/issues/224) | task | Technical Architect | ai | – |
