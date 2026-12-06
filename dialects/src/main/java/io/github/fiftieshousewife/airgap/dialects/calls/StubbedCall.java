@@ -68,7 +68,7 @@ public final class StubbedCall {
         steps.put("isClosed", arguments -> closed);
         steps.put("getWarnings", arguments -> null);
         steps.put("clearWarnings", arguments -> null);
-        steps.put("registerOutParameter", arguments -> null);
+        steps.put("registerOutParameter", arguments -> database.bound(arguments[0], "registerOutParameter"));
     }
 
     /**
@@ -103,7 +103,7 @@ public final class StubbedCall {
     private Object set(final String method, final Object parameter, final Object value) {
         final Object key = parameter instanceof String ? CallText.plainName((String) parameter) : parameter;
         given.put(key, "setNull".equals(method) ? null : value);
-        return null;
+        return database.bound(parameter, method);
     }
 
     private void closeCurrent() throws Exception {
@@ -123,8 +123,7 @@ public final class StubbedCall {
         closeCurrent();
         answered = stub.caseFor(call.values(stub.getParameters(), given));
         if (answered == null) {
-            throw database.error(0, "airgap: no case of the stub for " + stub.getProcedure() + " answers this call;"
-                    + " add one to testing/airgap-procedures/ whose when its values match, or one with no when");
+            throw database.error(0, stub.unanswered());
         }
         answers = answered.getAnswers().stream().filter(answer -> answer.getInto() == null).iterator();
         return nextAnswersRows();

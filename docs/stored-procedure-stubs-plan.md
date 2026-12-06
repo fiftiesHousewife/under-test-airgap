@@ -155,7 +155,12 @@ how to write one. How it differs from the design above, and where each part is:
   draft for each procedure called in a stood-in system's dialect with no stub, `stubs/<system>/<procedure>.json` in
   its folder (`localstart.procedures.StubDrafts`, `DraftParameters`), and names it in the report: each placeholder
   set an in parameter typed by its setter, one never set an out parameter, a literal an in parameter; one case with
-  no answers, which the loop takes as a stub as it is. A draft already written is left as it is.
+  no answers, which the loop takes as a stub as it is. A draft already written is left as it is. The stand-in
+  answers a call to a procedure with no stub with an empty one, so the application's setters and its
+  `registerOutParameter` calls are told to the listener and recorded (a `bound` line each, by position), and the
+  call fails only when run, naming the stub it needs. A placeholder registered as an out parameter is drafted `out`,
+  or `inout` if it was set too. Where nothing was recorded for a call, as through a real driver, each parameter is
+  drafted as an untyped in parameter, and the report says to check each.
 * **Not yet.** Update counts, warnings and messages; overloads; the `registerOutParameter` hook, which would type an
   out parameter; the call in the SQL record (the connection's
   listener records the prepared SQL only); drafts; the per-driver SQL state.
@@ -253,7 +258,8 @@ two or three classes in `dialects.calls` and a few days' work:
    `prepareStatement`.
 6. **(e) Built:** metadata for `SimpleJdbcCall`, Oracle-shaped and `@`-named. Overloads, as separate rows, wait
    for a stub format that can give several.
-7. **Built:** drafts from the record; the check's `stubbed` verdict. Next: the `registerOutParameter` hook; the call log, each
+7. **Built:** drafts from the record; the check's `stubbed` verdict; each placeholder's setter and
+   `registerOutParameter`, told by the stand-in. Next: the call log, each
    stubbed call in the SQL record with the case that answered it.
 8. The stub engine's claim on the containers, recorded in `dialect-contracts`, with our own procedures and
    WideWorldImporters'.

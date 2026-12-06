@@ -31,8 +31,9 @@ import java.util.regex.Pattern;
  * first line, then one line a statement: its id, a tab, H2's error code (0 if it compiled), a tab, H2's message on
  * one line; or, for a statement the stand-in skipped rather than gave H2, its id, a tab, {@code skipped}, a tab, and
  * why, as the rules told it, so a skip is never counted as compiling. An optional sixth argument, the system's
- * procedures' stubs file, makes a call a stub answers {@code stubbed}, a tab and the procedure, never given to H2;
- * H2's message for a call with no stub names the procedure as needing one.
+ * procedures' stubs file, makes a call a stub answers {@code stubbed}, a tab and the procedure; a call with no stub is
+ * rejected with H2's code for a function not found, naming the procedure as needing one. Neither is given to H2,
+ * since the stand-in answers every call to a procedure itself.
  */
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC",
     "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING", "PATH_TRAVERSAL_IN"},
@@ -43,6 +44,7 @@ public final class StatementCheck {
     private static final Pattern CHANGES_SCHEMA = Pattern.compile("(?i)^\\s*(?:CREATE\\s+(?:TABLE|(?:UNIQUE\\s+)?INDEX"
             + "|SEQUENCE|SCHEMA|VIEW)|ALTER\\s+TABLE|DROP\\s+(?:TABLE|INDEX|SEQUENCE|VIEW))\\b");
     private static final Pattern SPACES = Pattern.compile("\\s+");
+    private static final int NO_SUCH_FUNCTION = 90_022;
 
     private StatementCheck() {
     }
@@ -83,17 +85,11 @@ public final class StatementCheck {
             return "-1\trefused by the stand-in: " + refused;
         }
         final CallText call = CallText.of(sql);
-        if (call != null && stubs.of(call.getProcedure()) != null) {
-            return "stubbed\t" + call.getProcedure();
+        if (call == null) {
+            return judged(standIn, sql);
         }
-        return call == null ? judged(standIn, sql) : unstubbed(call, judged(standIn, sql));
-    }
-
-    // What H2 said of a call to a procedure with no stub, naming it as needing one
-    private static String unstubbed(final CallText call, final String said) {
-        final int tab = said.indexOf('\t');
-        return said.startsWith("0\t") ? said : said.substring(0, tab + 1) + "no stub for " + call.getProcedure()
-                + " in testing/airgap-procedures/: " + said.substring(tab + 1);
+        return stubs.of(call.getProcedure()) == null ? NO_SUCH_FUNCTION + "\tno stub for " + call.getProcedure()
+                + " in testing/airgap-procedures/" : "stubbed\t" + call.getProcedure();
     }
 
     private static String judged(final Connection standIn, final String sql) {

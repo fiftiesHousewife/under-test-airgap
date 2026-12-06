@@ -16,9 +16,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // After a start, each procedure called in the system's dialect with no stub gets a draft: a function's returned value
-// left out, a set placeholder an in parameter typed by its setter, a literal one typed by its kind, one never set an
-// out parameter, each named as EXEC names it or by position; one case answering anything with nothing, which the
-// loop takes as a stub as it is. A stubbed procedure, a call in another dialect, and a draft already there get none.
+// left out, a set placeholder an in parameter typed by its setter, one also registered inout, a literal one typed by
+// its kind, one never set an out parameter, unless none was set, when each is an untyped in parameter and the report
+// says so; each named as EXEC names it or by position; one case answering anything with nothing, which the loop takes
+// as a stub as it is. A stubbed procedure, a call in another dialect, and a draft already there get none.
 class StubDraftsTest {
 
     private static final String SETTINGS = "{\"systems\": [{\"id\": \"billing\", \"addresses\":"
@@ -29,7 +30,9 @@ class StubDraftsTest {
         "{\"line\":\"bound\",\"id\":\"a\",\"position\":2,\"set_as\":\"setInt\"}",
         call("b", "billing.post_invoice", "\"placeholders\":[\"param\",\"param\"],\"argument_names\":[\"@note\",\"\"]"),
         "{\"line\":\"bound\",\"id\":\"b\",\"position\":1,\"set_as\":\"setString\"}",
+        "{\"line\":\"bound\",\"id\":\"b\",\"position\":1,\"set_as\":\"registerOutParameter\"}",
         call("c", "billing.post", "\"placeholders\":[]"), call("d", "billing.balance", "\"placeholders\":[]"),
+        call("f", "billing.refund", "\"placeholders\":[\"param\",\"param\"]"),
         "{\"line\":\"statement\",\"id\":\"e\",\"dialect\":\"sqlserver\",\"procedure\":\"dbo.other\"}"};
 
     private static List<String> drafted(final Path root, final String... record) throws IOException {
@@ -54,14 +57,17 @@ class StubDraftsTest {
     void draftsEachParameterFromHowTheCallSetIt(@TempDir final Path root) throws IOException {
         final List<String> written = drafted(root, RECORD);
         assertAll(
-                () -> assertThat(written).hasSize(2).first().asString()
+                () -> assertThat(written).hasSize(3).first().asString()
                         .startsWith("drafted a stub for billing.balance"),
+                () -> assertThat(written.get(2)).contains("no parameter was set before the call failed"),
+                () -> assertThat(draft(root, "billing.refund")).contains("[{\"name\":\"p1\",\"direction\":\"in\"},"
+                        + "{\"name\":\"p2\",\"direction\":\"in\"}]"),
                 () -> assertThat(draft(root, "billing.balance")).contains("\"procedure\":\"billing.Balance\","
                         + "\"parameters\":[{\"name\":\"p1\",\"direction\":\"in\",\"type\":\"integer\"},"
                         + "{\"name\":\"p2\",\"direction\":\"in\",\"type\":\"varchar\"}],"
                         + "\"cases\":[{\"answers\":[]}]}"),
                 () -> assertThat(draft(root, "billing.post_invoice")).contains("{\"name\":\"@note\",\"direction\":"
-                        + "\"in\",\"type\":\"varchar\"},{\"name\":\"p2\",\"direction\":\"out\"}]"));
+                        + "\"inout\",\"type\":\"varchar\"},{\"name\":\"p2\",\"direction\":\"out\"}]"));
     }
 
     @Test
@@ -70,7 +76,7 @@ class StubDraftsTest {
         final Path kept = Files.createDirectories(root.resolve(ProcedureStubs.FOLDER + "/billing"));
         Files.write(kept.resolve("balance.json"), draft(root, "billing.balance").getBytes(StandardCharsets.UTF_8));
         assertAll(
-                () -> assertThat(root.resolve("loop/stubs/billing").toFile().list()).hasSize(2),
+                () -> assertThat(root.resolve("loop/stubs/billing").toFile().list()).hasSize(3),
                 () -> assertThat(drafted(root, RECORD)).isEmpty(),
                 () -> assertThat(ProcedureStubs.write(root.toFile(), root.resolve("loop").toFile(),
                         LocalStartSettings.parse(SETTINGS, root.toFile()).getSystems().get(0))).isFile());

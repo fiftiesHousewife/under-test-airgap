@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
+import io.github.fiftieshousewife.airgap.dialects.Placeholder;
 import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.lang.reflect.Method;
 import java.util.concurrent.Callable;
@@ -48,6 +49,11 @@ final class ListenedCall {
             listener.ended(entered, Errors.codeOf(rejected));
             throw rejected;
         }
+    }
+
+    // A placeholder of the call the stand-in answers itself, set or registered as an out parameter
+    void bound(final String sql, final int position, final String setter) {
+        listener.bound(dialect, new Placeholder(sql, position, setter));
     }
 
     // A prepared statement's own call: an execute that fails is told as its SQL failing when run

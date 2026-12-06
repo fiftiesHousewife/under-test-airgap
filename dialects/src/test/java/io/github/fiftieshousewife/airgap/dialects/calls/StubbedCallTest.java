@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 // values the call's in parameters match, set by position, by name or written in the call: its rows, made by H2 with
 // each column's H2 type, read through the result set and getMoreResults in turn, each closed as the next is read, or
 // its error, with the database's own code. A call no case answers fails, naming the procedure, and a call to a
-// procedure with no stub goes to H2.
+// procedure with no stub is answered, so its setters are seen, and fails when run, naming the stub it needs.
 class StubbedCallTest {
 
     private static final String STUBS = String.join("\n", "procedure\tbilling.invoice_lines",
@@ -100,10 +100,13 @@ class StubbedCallTest {
     }
 
     @Test
-    void sendsACallToAProcedureWithNoStubToH2(@TempDir final Path folder) throws Exception {
-        try (Connection connection = standIn(folder)) {
-            assertThatThrownBy(() -> connection.prepareCall("{call billing.unknown(?)}").close())
-                    .isInstanceOf(SQLException.class).hasMessageContaining("billing.unknown");
+    void answersACallToAProcedureWithNoStubAndFailsItWhenRunNamingTheStubItNeeds(@TempDir final Path folder)
+            throws Exception {
+        try (Connection connection = standIn(folder);
+             CallableStatement call = connection.prepareCall("{call billing.unknown(?)}")) {
+            call.setInt(1, 7);
+            assertThatThrownBy(call::execute).isInstanceOf(SQLException.class)
+                    .hasMessageContaining("no stub for billing.unknown in testing/airgap-procedures/");
         }
     }
 

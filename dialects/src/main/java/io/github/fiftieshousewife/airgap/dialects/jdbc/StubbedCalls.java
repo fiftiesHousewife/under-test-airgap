@@ -39,19 +39,20 @@ final class StubbedCalls {
     // the listener is told it; null for any other call
     Object prepared(final Method method, final Object[] arguments, final OnH2 h2) throws ClassNotFoundException {
         final CallText call = callOf(method, arguments);
-        final Stub stub = call == null ? null : stubs.of(call.getProcedure());
-        if (stub == null) {
+        if (call == null) {
             return null;
         }
+        final Stub stub = stubs.of(call.getProcedure()) == null ? Stub.none(call.getProcedure())
+                : stubs.of(call.getProcedure());
         final StubbedCall stubbed = new StubbedCall(stub, call, new Database(h2, ListenedCall.sqlOf(arguments)));
         return Proxy.newProxyInstance(loader, new Class<?>[] {method.getReturnType()},
                 backs.asking(maker, (proxy, called, given) -> backs.results(called,
                         stubbed.answer(called.getName(), called.getReturnType(), given), proxy)));
     }
 
-    // The call prepareCall or prepareStatement was given, if there are stubs to answer it; null for any other method
+    // The call prepareCall or prepareStatement was given; null for any other method or SQL
     private CallText callOf(final Method method, final Object[] arguments) {
-        return PREPARING.contains(method.getName()) && arguments != null && !stubs.isEmpty()
+        return PREPARING.contains(method.getName()) && arguments != null
                 ? CallText.of(String.valueOf(arguments[0])) : null;
     }
 
@@ -85,6 +86,14 @@ final class StubbedCalls {
                 Calls.call(statement, "closeOnCompletion");
                 return Calls.call(statement, "executeQuery", sql);
             });
+        }
+
+        @Override
+        public Object bound(final Object parameter, final String setter) {
+            if (parameter instanceof Integer) {
+                h2.told.bound(call, (Integer) parameter, setter);
+            }
+            return null;
         }
 
         @Override

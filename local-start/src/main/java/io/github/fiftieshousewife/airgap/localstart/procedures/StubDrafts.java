@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,7 +42,10 @@ public final class StubDrafts {
     private static final String SCHEMA = "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/"
             + "schema/airgap-procedure-stub.schema.json";
 
-    private final Map<String, Map<Integer, String>> bound = new HashMap<>();
+    private static final String GUESSED = "no parameter was set before the call failed, so each is drafted as in;"
+            + " check each direction and type, ";
+
+    private final Map<String, Map<Integer, Set<String>>> bound = new HashMap<>();
     private final List<Map<?, ?>> calls = new ArrayList<>();
 
     private StubDrafts() {
@@ -74,8 +78,8 @@ public final class StubDrafts {
     private void add(final Map<?, ?> line) {
         final String id = Values.text(line, "id", "");
         if ("bound".equals(line.get("line"))) {
-            bound.computeIfAbsent(id, key -> new HashMap<>()).put(Values.number(line, "position", 0),
-                    Values.text(line, "set_as", ""));
+            bound.computeIfAbsent(id, key -> new HashMap<>()).computeIfAbsent(Values.number(line, "position", 0),
+                    key -> new LinkedHashSet<>()).add(Values.text(line, "set_as", ""));
         } else if (line.get("procedure") != null) {
             calls.add(line);
         }
@@ -90,11 +94,16 @@ public final class StubDrafts {
             final File draft = new File(folder, path);
             if (Dialects.of(system).equals(call.get("dialect")) && stubbed.add(procedure) && !draft.exists()) {
                 TextFiles.write(draft, JsonWriting.of(draftOf(call)) + "\n");
-                written.add("drafted a stub for " + procedure + ", called with no stub, in " + path + ": fill in its"
-                        + " cases and keep it in " + ProcedureStubs.FOLDER + "/" + system.getId() + "/");
+                written.add("drafted a stub for " + procedure + ", called with no stub, in " + path + ": "
+                        + todo(call) + " keep it in " + ProcedureStubs.FOLDER + "/" + system.getId() + "/");
             }
         }
         return written;
+    }
+
+    // What a person has to do with the draft, checking each parameter first where nothing was set
+    private String todo(final Map<?, ?> call) {
+        return (bound.containsKey(Values.text(call, "id", "")) ? "" : GUESSED) + "fill in its cases and";
     }
 
     // Each procedure the system's stubs text file names, in lower case

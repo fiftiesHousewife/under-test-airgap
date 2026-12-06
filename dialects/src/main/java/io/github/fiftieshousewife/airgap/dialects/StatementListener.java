@@ -45,4 +45,14 @@ public interface StatementListener {
     default void failed(final String dialect, final String sql, final int errorCode) {
         // Told only to a listener that records failures.
     }
+
+    /**
+     * A placeholder of a call the stand-in answers itself was set, or registered as an out parameter.
+     *
+     * @param dialect the dialect the stand-in stands in for
+     * @param placeholder the call, the placeholder's position and the method it was set by
+     */
+    default void bound(final String dialect, final Placeholder placeholder) {
+        // Told only to a listener that records setters.
+    }
 }

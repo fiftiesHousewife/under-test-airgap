@@ -62,7 +62,7 @@ class StatementCheckTest {
         assertAll(
                 () -> assertThat(lines.subList(1, 3)).containsExactly("a\tstubbed\tbilling.post",
                         "b\tstubbed\tbilling.post"),
-                () -> assertThat(lines.get(3)).startsWith("c\t").contains("\tno stub for billing.other in"
-                        + " testing/airgap-procedures/: "));
+                () -> assertThat(lines.get(3)).isEqualTo("c\t90022\tno stub for billing.other in"
+                        + " testing/airgap-procedures/"));
     }
 }

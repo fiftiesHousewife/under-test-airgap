@@ -32,6 +32,15 @@ public interface StubbedDatabase {
     Exception unsupported(String what) throws Exception;
 
     /**
+     * Tells the stand-in's listener a placeholder was set or registered by its position; one set by name, not.
+     *
+     * @param parameter the placeholder's position, from 1, or its parameter's name
+     * @param setter the method it was set by, or {@code registerOutParameter}
+     * @return null, as a setter returns
+     */
+    Object bound(Object parameter, String setter);
+
+    /**
      * @param results a result set this database made
      * @throws Exception what closing it throws
      */

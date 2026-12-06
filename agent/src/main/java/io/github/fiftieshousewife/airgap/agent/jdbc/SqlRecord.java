@@ -3,8 +3,10 @@ package io.github.fiftieshousewife.airgap.agent.jdbc;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.Settings;
+import io.github.fiftieshousewife.airgap.dialects.Placeholder;
 import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 
 /**
  * Records the SQL an application sends (see {@link SqlFile}), from the advice on every JDBC connection and statement
@@ -31,6 +33,12 @@ public final class SqlRecord {
         @Override
         public void failed(final String dialect, final String sql, final int errorCode) {
             SqlRecord.failed(dialect, sql, errorCode);
+        }
+
+        @Override
+        public void bound(final String dialect, final Placeholder placeholder) {
+            noted(dialect, placeholder.getSql(), into -> into.bound(into.sent(dialect, placeholder.getSql(),
+                    "prepareCall"), placeholder.getPosition(), placeholder.getSetter()));
         }
     };
 
@@ -91,12 +99,7 @@ public final class SqlRecord {
         if (++DEPTH.get()[0] > 1) {
             return NESTED;
         }
-        OWN_WORK.starts();
-        try {
-            SHAPE.get()[0] = into.sent(dialect, sql, how);
-        } finally {
-            OWN_WORK.ends();
-        }
+        asOwnWork(() -> SHAPE.get()[0] = into.sent(dialect, sql, how));
         return OUTERMOST;
     }
 
@@ -111,24 +114,30 @@ public final class SqlRecord {
         DEPTH.get()[0]--;
         final SqlFile into = file;
         if (entered == OUTERMOST && errorCode != 0 && into != null) {
-            OWN_WORK.starts();
-            try {
-                into.rejected(SHAPE.get()[0], errorCode, "rejected");
-            } finally {
-                OWN_WORK.ends();
-            }
+            asOwnWork(() -> into.rejected(SHAPE.get()[0], errorCode, "rejected"));
         }
     }
 
     // A statement prepared earlier, recorded then, failed when it was run: noted against its shape
     static void failed(final String dialect, final String sql, final int errorCode) {
-        final SqlFile into = file;
-        if (into == null || errorCode == 0 || isPassedOver(dialect, sql)) {
-            return;
+        if (errorCode != 0) {
+            noted(dialect, sql, into -> into.rejected(into.sent(dialect, sql, "prepareStatement"), errorCode,
+                    "failed"));
         }
+    }
+
+    // A note against a statement recorded earlier, written as the agent's own work
+    private static void noted(final String dialect, final String sql, final Consumer<SqlFile> note) {
+        final SqlFile into = file;
+        if (into != null && !isPassedOver(dialect, sql)) {
+            asOwnWork(() -> note.accept(into));
+        }
+    }
+
+    private static void asOwnWork(final Runnable work) {
         OWN_WORK.starts();
         try {
-            into.rejected(into.sent(dialect, sql, "prepareStatement"), errorCode, "failed");
+            work.run();
         } finally {
             OWN_WORK.ends();
         }
