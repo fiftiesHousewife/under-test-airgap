@@ -238,7 +238,11 @@ passphrase, and a Gradle Plugin Portal API key. To check a release without publi
 
 ## Before you finish
 While working, run `./gradlew check -Pquick`: everything but the examples, the dialect contracts and the integration
-tests, with the agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`. It must pass. Then commit and `git push`. After a push that changes the backlog,
+tests, with the agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`. It must pass. After the push, start the next piece of work by acting
+on the advice that check reported, which never fails the build: `pmdAdvice` (a for-each loop that would read better
+as a stream, and the like) and, from java-conventions 0.8.0, `packagePrivacyAdvice` (public code nothing outside its
+own package uses, which should be package-private). Fix what the push changed, and what lies near it; the fixes go
+through the next push's check, so no check runs twice. Then commit and `git push`. After a push that changes the backlog,
 [the backlog sync workflow](.github/workflows/sync-backlog.yml) brings the issues up to date and commits
 `docs/BACKLOG.md`, so pull before the next change. Backlog keys never change: the issues are matched by them (see
 [The backlog syncs to the issues in GitHub Actions after each push, and pushes are plain git pushes after the checks](docs/decisions/0021-the-backlog-syncs-to-the-issues-in-github-actions-after-each-push-and-pushes-are-plain-git-pushes-after-the-checks.md)).

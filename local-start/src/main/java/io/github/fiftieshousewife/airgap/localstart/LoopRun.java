@@ -38,6 +38,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Clock;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -92,13 +93,24 @@ public final class LoopRun implements Attempts.Attempt {
         final SchemaFiles schemas = new SchemaFiles(root, folder);
         final List<String> start = DialectStandIns.writeRedirects(used, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
-        Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
-        BuiltFiles.clearIn(folder);
+        clearEarlierFiles();
         final List<MappedTable> mapped = MappedTables.of(files, places);
+        final String verdict = shown(Collections.singletonList(SchemaSources.verdict(makers, mapped))).get(0);
         final H2Checks checks = h2Checks(start);
         final Outcome outcome = loop(start, checks.schemaRound(used.getSystems(), mapped), starter(start, files));
-        return outcome.withFirstStarts(SchemaSources.verdict(makers, mapped), checks.ownSchemas(used.getSystems()),
-                StubDrafts.write(used, folder, SchemaRound.recordOf(report)));
+        return outcome.withFirstStarts(verdict, shown(checks.ownSchemas(used.getSystems())),
+                shown(StubDrafts.write(used, folder, SchemaRound.recordOf(report))));
+    }
+
+    private void clearEarlierFiles() throws IOException {
+        Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
+        BuiltFiles.clearIn(folder);
+    }
+
+    // Lines the console shows as the loop goes, as well as the build tool when it ends
+    private List<String> shown(final List<String> lines) {
+        lines.forEach(progress::row);
+        return lines;
     }
 
     private Outcome loop(final List<String> start, final Round schemaRound, final ProcessStarter starter)

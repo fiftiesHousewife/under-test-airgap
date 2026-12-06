@@ -429,9 +429,10 @@ library is one target, and its name is the `native:` entry that would allow it. 
 Beside the report, `calls-sql.jsonl` (`<name>-sql.jsonl`, [schema](../schema/airgap-sql.schema.json)) records each
 distinct SQL statement the application sends: in a start by the local-start loop always, and in a test run when
 `testing/airgap.yaml` says `sql: record`. It is what the database stand-ins are checked against, and what a schema is
-inferred from where none is kept ([the design](discovering-an-applications-database.md)). Where the application's
-own migrations make the schema, the check runs the recorded statements again in the order they were sent, from an
-empty database, so the migrations' own statements make the schema the rest are checked against.
+inferred from where none is kept ([the design](discovering-an-applications-database.md)). Where the project keeps
+the schema, or the application's own migrations make it, the run itself is the check: each statement was sent to H2
+with its real values against the real schema, and the record notes each one H2 rejected. Running the record again
+can't do as well, since it holds each statement once, its values replaced.
 
 A hook on every JDBC connection's and statement's methods that are sent SQL, and the stand-ins' own listener, see
 each statement. Only the outermost on a thread is recorded, so one sent through a connection pool's wrapper, or the

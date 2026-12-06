@@ -45,7 +45,7 @@ public final class InferSchema {
             }
         }
         final List<MappedTable> mapped = HbmMappings.of(ClassPathResources.of(places, HbmMappings::wants));
-        final String ddl = SchemaDdl.of(Inference.of(Recorded.read(records), mapped), arguments[0]);
+        final String ddl = SchemaDdl.of(Inference.of(Recorded.read(records, null), mapped), arguments[0]);
         Files.write(Paths.get(arguments[1]), ddl.getBytes(StandardCharsets.UTF_8));
     }
 }

@@ -4,76 +4,70 @@ import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckSummary;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
-import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import lombok.Builder;
 
 /**
- * After an attempt, checks the SQL recorded for each database H2 stands in for whose schema the loop doesn't infer:
- * against its kept schema, or, where the application's own migrations make it, from nothing, the migrations' own
- * statements making it as they are run again in the order the application sent them. Each verdict goes into
- * {@link Verdicts#FILE}, and a line says how many statements compile in H2.
+ * After an attempt, judges the SQL recorded for each database H2 stands in for whose schema the loop doesn't infer:
+ * by what the run itself found, since the application sent each statement to the stand-in with its real values,
+ * against the schema it really had, kept or made by its own migrations. A statement H2 rejected when it was sent is
+ * rejected, with H2's error; every other compiled, one that failed only when run, for a value, among them. Each verdict
+ * goes into {@link Verdicts#FILE}, and a line says how many statements compiled in H2.
  */
 @Builder
 public final class OwnSchemaChecks {
 
-    private final StatementChecks checks;
+    static final String REJECTED = "rejected by H2 when the application sent it";
+
+    private final String h2;
     private final Verdicts verdicts;
     private final SchemaFiles files;
     private final File record;
 
     /**
      * @param systems the loop's systems
-     * @return a line for each checked, saying how its check went
-     * @throws IOException if the record or the check's files can't be read or written
-     * @throws InterruptedException if the build is stopped
+     * @return a line for each judged, saying how many of its statements compiled
+     * @throws IOException if the record can't be read or the verdicts written
      */
-    public List<String> run(final List<ExternalSystem> systems) throws IOException, InterruptedException {
+    public List<String> run(final List<ExternalSystem> systems) throws IOException {
         final List<String> said = new ArrayList<>();
         for (final ExternalSystem system : record.isFile() ? systems : Collections.<ExternalSystem>emptyList()) {
-            said.addAll(isChecked(system) ? check(system) : Collections.<String>emptyList());
+            said.addAll(isJudged(system) ? judge(system) : Collections.<String>emptyList());
         }
         return said;
     }
 
-    private boolean isChecked(final ExternalSystem system) {
+    private boolean isJudged(final ExternalSystem system) {
         return DialectStandIns.APPROACH.equals(system.getApproach()) && !files.infers(system);
     }
 
-    // How the system's check went, as a line, or none if nothing was recorded in its dialect
-    private List<String> check(final ExternalSystem system) throws IOException, InterruptedException {
-        final String dialect = Dialects.of(system);
-        final Recorded recorded = Recorded.read(Collections.singletonList(record.toPath()), dialect);
+    // How the system's statements went, as a line, or none if nothing was recorded in its dialect
+    private List<String> judge(final ExternalSystem system) throws IOException {
+        final Recorded recorded = Recorded.read(Collections.singletonList(record.toPath()), Dialects.of(system));
         if (recorded.getStatements().isEmpty()) {
             return Collections.emptyList();
         }
+        final List<String> lines = new ArrayList<>(Collections.singletonList(h2));
+        recorded.getStatements().keySet().forEach(id -> lines.add(String.join("\t", id, verdictOf(recorded, id))));
         final File kept = files.of(system);
-        final Checked checked = checks.run(dialect, startingFrom(kept, files.checked(system)), recorded);
-        if (checked != null) {
-            verdicts.add(system.getId(), checked, recorded);
-        }
-        return Collections.singletonList(system.getId() + ": checked against " + (kept == null
-                ? "the schema its own statements make" : kept.getPath()) + CheckSummary.of(checked, recorded));
+        final Checked checked = new Checked(kept == null ? record : kept, lines);
+        verdicts.add(system.getId(), checked, recorded);
+        final String schema = kept == null ? "the schema its own statements made" : kept.getPath();
+        return Collections.singletonList(String.format(Locale.ROOT, "%s: judged by the run, against %s%s",
+                system.getId(), schema, CheckSummary.of(checked, recorded)));
     }
 
-    // The check's schema: a copy of the kept one, or none, for the statements to make it
-    private static File startingFrom(final File kept, final File start) throws IOException {
-        Files.createDirectories(start.getAbsoluteFile().getParentFile().toPath());
-        if (kept == null) {
-            Files.deleteIfExists(start.toPath());
-        } else {
-            Files.copy(kept.toPath(), start.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        }
-        return start;
+    private static String verdictOf(final Recorded recorded, final String id) {
+        final Integer code = recorded.codeRejectedWhenSent(id);
+        return code == null ? "0\t" : String.join("\t", String.valueOf(code), REJECTED);
     }
 }

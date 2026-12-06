@@ -240,24 +240,26 @@ Before the first launch, local start says whether your application makes its own
 
 #### Your own schema, checked
 
-A system on `h2-in-dialect` whose schema local start doesn't infer is checked too, once each attempt ends. Every
-statement your application sent it is checked in H2, in the database's dialect:
+A system on `h2-in-dialect` whose schema local start doesn't infer is judged too, once each attempt ends. The run
+itself is the check: your application sent every statement to H2, with its real values, against the schema it really
+had, kept in `testing/airgap-schemas/<system id>.sql` or made by your migrations.
 
-| The schema | The check starts from |
+| The statement | Its verdict |
 |---|---|
-| Kept in `testing/airgap-schemas/<system id>.sql` | That file, copied to `checks/<system id>.sql` in the loop's folder |
-| Made by your migrations, or by Hibernate | Nothing: the statements your migrations sent make it again, in the order they were sent |
+| Rejected by H2 when your application sent it | Rejected, with H2's error code |
+| Prepared, then failed when run, for a value | Compiled |
+| Anything else | Compiled |
 
-- Each statement's verdict goes into `h2-compatibility.json`, as for an inferred schema.
-- The outcome says how many statements compile, and names the first few H2 rejected, with the code that sent each:
+- Each verdict goes into `h2-compatibility.json`, as for an inferred schema.
+- The console says how many statements compiled, and names the first few H2 rejected, with the code that sent each:
 
 ```
-airgap:   ledger-db: checked against the schema its own statements make; 212 of 214 statements compile in H2
-              rejected: com.example.LedgerDao.close(LedgerDao.java:88): Syntax error in SQL statement ...
+airgap:   ledger-db: judged by the run, against the schema its own statements made; 212 of 214 statements compile in H2
+              rejected: com.example.LedgerDao.close(LedgerDao.java:88): rejected by H2 when the application sent it
 ```
 
-- A rejected statement needs a dialect rule, or a real database for that system.
-- Only what your application sent is checked. Record SQL from a full run of your tests for a fuller answer.
+- A rejected statement needs a dialect rule, or a real database for that system. Local start leaves the system on H2.
+- Only what your application sent is judged. Record SQL from a full run of your tests for a fuller answer.
 
 ### `local-postgres-server`
 

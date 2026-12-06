@@ -60,14 +60,6 @@ public final class SchemaFiles {
         return new File(folder, "schemas/" + system.getId() + ".sql");
     }
 
-    /**
-     * @param system a system whose schema the loop doesn't infer
-     * @return the file its check starts from: a copy of its kept schema, or none where its migrations make it
-     */
-    public File checked(final ExternalSystem system) {
-        return new File(folder, "checks/" + system.getId() + ".sql");
-    }
-
     /** @param system a system @return the file the loop writes every piece of evidence for its inferred schema to */
     public File evidence(final ExternalSystem system) {
         return new File(folder, "schemas/" + system.getId() + ".evidence.json");

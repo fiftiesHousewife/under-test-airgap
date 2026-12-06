@@ -22,7 +22,11 @@ public final class Checked {
     private final String h2;
     private final Map<String, String[]> statements = new LinkedHashMap<>();
 
-    Checked(final File schema, final List<String> lines) {
+    /**
+     * @param schema the schema the statements were judged against
+     * @param lines H2's version, then a line for each statement: its id, H2's code or a verdict word, and H2's message
+     */
+    public Checked(final File schema, final List<String> lines) {
         this.schema = schema;
         this.h2 = lines.isEmpty() ? "" : lines.get(0);
         for (final String line : lines.subList(Math.min(1, lines.size()), lines.size())) {

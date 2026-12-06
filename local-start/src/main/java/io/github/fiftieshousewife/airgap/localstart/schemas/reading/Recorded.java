@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * What the agent recorded of the SQL an application sent, from one or more of its {@code <report>-sql.jsonl} files:
@@ -32,21 +33,11 @@ public final class Recorded {
     private final Map<String, RecordedStatement> statements = new LinkedHashMap<>();
     private final List<String[]> columns = new ArrayList<>();
     private final Map<String, Set<String>> bound = new HashMap<>();
-    private final Set<String> rejected = new HashSet<>();
-    private final Set<String> rejectedForMissingTable = new HashSet<>();
+    private final Map<String, Integer> rejected = new HashMap<>();
+    private final Set<String> rejectedWhenSent = new HashSet<>();
 
     private Recorded(final String dialect) {
         this.dialect = dialect;
-    }
-
-    /**
-     * @param files the record's files, oldest first
-     * @return what they hold
-     * @throws IOException if one can't be read
-     * @throws IllegalArgumentException if a line isn't JSON
-     */
-    public static Recorded read(final List<Path> files) throws IOException {
-        return read(files, null);
     }
 
     /**
@@ -100,14 +91,10 @@ public final class Recorded {
             bound.computeIfAbsent(id + " " + Values.number(line, "position", 0), key -> new LinkedHashSet<>())
                     .add(Values.text(line, "set_as", ""));
         } else if ("rejected".equals(kind) || "failed".equals(kind)) {
-            addRejected(id, Values.number(line, "code", 0));
-        }
-    }
-
-    private void addRejected(final String id, final int code) {
-        rejected.add(id);
-        if (H2_TABLE_NOT_FOUND.contains(code)) {
-            rejectedForMissingTable.add(id);
+            rejected.putIfAbsent(id, Values.number(line, "code", 0));
+            if ("rejected".equals(kind)) {
+                rejectedWhenSent.add(id);
+            }
         }
     }
 
@@ -122,12 +109,22 @@ public final class Recorded {
 
     /** @return the ids of the statements the database rejected, or that failed when run */
     public Set<String> getRejected() {
-        return Collections.unmodifiableSet(rejected);
+        return Collections.unmodifiableSet(rejected.keySet());
+    }
+
+    /**
+     * @param id a statement's id
+     * @return the error the database rejected it with when the application sent it, or null if it never did: a
+     *     statement prepared and then failing when run, for a value, compiled
+     */
+    public Integer codeRejectedWhenSent(final String id) {
+        return rejectedWhenSent.contains(id) ? rejected.get(id) : null;
     }
 
     /** @return the ids of the statements H2 rejected for a table it hasn't, on the loop's stand-in */
     public Set<String> getRejectedForMissingTable() {
-        return Collections.unmodifiableSet(rejectedForMissingTable);
+        return rejected.keySet().stream().filter(id -> H2_TABLE_NOT_FOUND.contains(rejected.get(id)))
+                .collect(Collectors.toSet());
     }
 
     /** @return each column read by name: the statement's id, the column, lowercased, and the getter */
