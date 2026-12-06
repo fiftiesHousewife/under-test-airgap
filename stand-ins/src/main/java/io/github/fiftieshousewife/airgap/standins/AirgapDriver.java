@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.standins;
 
 import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
+import io.github.fiftieshousewife.airgap.dialects.jdbc.StartedCopies;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.DriverManager;
@@ -30,6 +31,24 @@ public final class AirgapDriver implements Driver {
         } catch (SQLException failed) {
             throw new IllegalStateException("airgap: the stand-in driver couldn't register", failed);
         }
+    }
+
+    /**
+     * Keeps a copy of each database the driver stands in for, as it is now: called once the application has started.
+     *
+     * @throws Exception what H2 throws
+     */
+    public static void keepEach() throws Exception {
+        StartedCopies.keepEach();
+    }
+
+    /**
+     * Puts each database kept back as it was kept, before each class of tests.
+     *
+     * @throws Exception what H2 throws
+     */
+    public static void restoreEach() throws Exception {
+        StartedCopies.restoreEach();
     }
 
     @Override

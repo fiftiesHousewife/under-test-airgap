@@ -74,6 +74,7 @@ public final class H2StandIns {
         final Object connection = Calls.called(h2.getMethod("connect", String.class, Properties.class),
                 h2.getMethod("load").invoke(null), new Object[] {url, info});
         packOnce(url, connection, dialect);
+        StartedCopies.opened(url, loader, info);
         final Object translated = dialect.getTranslating() == null ? connection
                 : Translating.from(dialect.getTranslating(), connection, loader);
         return new StandInConnection(loader, dialect, new Statements(dialect, connection).recordingTo(outcomes))

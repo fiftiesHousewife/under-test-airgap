@@ -24,6 +24,8 @@ liquibase = "4.33.0"
 # The RestAssured the tests local start writes send with, by the Groovy line a build pins, since RestAssured runs only
 # on its own: on Groovy 5, which Spring Boot 4 pins, and needs Java 17; and the last on Groovy 4, which runs on Java 8.
 restassured-groovy5 = "7.0.0"
+# Builds the Java local start generates: Square's last JavaPoet, which runs on Java 8 as local start does.
+javapoet = "1.13.0"
 restassured-groovy4 = "5.5.7"
 spring-batch = "5.2.2"
 quartz = "2.5.0"
@@ -73,6 +75,7 @@ cyclonedx = "3.6.1"
 gradle-plugin-publish = "2.2.1"
 
 [libraries]
+javapoet = { module = "com.squareup:javapoet", version.ref = "javapoet" }
 jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson2" }
 jackson2-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson2" }
 jackson2-jdk8 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jdk8", version.ref = "jackson2" }

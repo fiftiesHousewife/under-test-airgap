@@ -2410,6 +2410,7 @@ items:
     notes: "From the person: we will find JUnit incompatibility issues too, and Maven against Gradle; be thoughtful here."
   - key: "code-that-writes-another-language-uses-a-dsl"
     type: "task"
+    decision_record: "docs/decisions/0073-the-repo-is-java-only-and-code-that-writes-another-language-builds-it-with-a-dsl-javapoet-for-java-jooq-for-sql.md"
     title: "Code that writes another language uses a DSL, never strings: JavaPoet for the Java local start generates, a builder for the SQL it writes"
     parent: "a-real-application-is-explored-stood-in-for-and-tested-end-to-end"
     phase: "set-up"
@@ -2418,7 +2419,7 @@ items:
     done_by: "ai"
     done_when:
       - "ForTesting, Requests and the behaviours' test classes are built with JavaPoet, at a version that runs on Java 8; the .java.template files are gone"
-      - "The schema writers' DDL, changesets and seed rows are built with a SQL DSL, such as jOOQ's, rendered in each dialect, not joined from text"
+      - "The schema writers' DDL, changesets and seed rows are built with jOOQ's DSL, rendered in each dialect, not joined from text"
       - "No main source builds HTML, CSS, SQL or Java by joining strings; AGENTS.md's rule says so, and a check or review finds any that does"
     notes: "From the person: this repo is Java only; we do not mix HTML and CSS and the like into the Java; we use DSLs. Found: generated Java in fortesting/ForTestingSource and behaviourtests (TestClass, TestMethod, two .java.template files); SQL text in eight main sources, mostly the schema writers."
   - key: "each-systems-fixtures-are-generated-and-adopted-with-the-tests"

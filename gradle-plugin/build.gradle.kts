@@ -57,6 +57,7 @@ tasks.named<PluginUnderTestMetadata>("pluginUnderTestMetadata") {
 dependencies {
     bundled(project(":shared"))
     bundled(project(":local-start"))
+    bundled(libs.javapoet)
     compileOnly(libs.gradle.api.oldest.supported)
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)

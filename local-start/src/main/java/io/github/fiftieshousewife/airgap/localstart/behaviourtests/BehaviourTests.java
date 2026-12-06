@@ -37,8 +37,9 @@ public final class BehaviourTests {
         }
         final String folder = TestClass.packageOf(main).replace('.', '/');
         final String prefix = folder.isEmpty() ? "" : folder + "/";
-        sources.put(prefix + "Requests.java", TestClass.requests(main));
-        grouped.forEach((name, each) -> sources.put(prefix + name + ".java", TestClass.of(main, name, each)));
+        sources.put(prefix + RequestsType.NAME + ".java", TestClass.requests(main).toString());
+        grouped.forEach((name, each) -> sources.put(prefix + name + ".java",
+                TestClass.of(main, name, each).toString()));
         return sources;
     }
 
