@@ -14,8 +14,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// With automatic set to apply, the class and its properties go into the project's src/test; otherwise into the loop's
-// folder. A start with no main class writes nothing.
+// With Gradle the class and its properties are generated into build/generated/airgap/tests, and nothing is written
+// once they are adopted into src/airgap-tests. With Maven they go into src/test with automatic set to apply, with the
+// test dependencies added to the build file; otherwise into the loop's folder. A start with no main class writes
+// nothing.
 class ForTestingTest {
 
     private static final String SETTINGS = "{\"systems\": [{\"id\": \"orders\", \"addresses\":"
@@ -28,29 +30,50 @@ class ForTestingTest {
                 .inProcess((system, names) -> Collections.emptyMap());
     }
 
-    @Test
-    void writesTheClassAndItsPropertiesIntoTheProject(@TempDir final Path folder) throws IOException {
-        final File root = folder.toFile();
+    private static List<String> written(final File root, final boolean apply) throws IOException {
         TextFiles.write(new File(root, "build/resources/main/application.properties"),
                 "spring.datasource.url=jdbc:postgresql://db.example.invalid:5432/orders\n");
-        TextFiles.write(new File(root, "build.gradle"), "plugins { id 'java' }\n");
-        final List<String> rows = forTesting(root, Arrays.asList("java", "-cp",
-                new File(root, "build/resources/main").getPath(), "org.example.ShopApplication")).apply(true).build()
-                .write();
-        final File properties = new File(root, "src/test/resources/airgap-for-testing.properties");
+        return forTesting(root, Arrays.asList("java", "-cp", new File(root, "build/resources/main").getPath(),
+                "org.example.ShopApplication")).apply(apply).build().write();
+    }
+
+    @Test
+    void generatesTheClassAndItsPropertiesForThePluginsSourceSetAndNothingOnceAdopted(@TempDir final Path folder)
+            throws IOException {
+        final File root = folder.toFile();
+        final List<String> rows = written(root, false);
+        final File generated = new File(root, ForTesting.GENERATED);
+        final String properties = TextFiles.read(new File(generated, "resources/airgap-for-testing.properties"));
+        TextFiles.write(new File(root, ForTesting.ADOPTED + "/java/Kept.java"), "class Kept {}\n");
         assertAll(
                 () -> assertThat(rows).hasSize(3).allMatch(row -> row.startsWith("[+] ")),
-                () -> assertThat(TextFiles.read(new File(root, "build.gradle")))
-                        .contains("testImplementation(\"io.github.fiftieshousewife.airgap:airgap-stand-ins:"),
+                () -> assertThat(TextFiles.read(new File(generated, ForTesting.DEPENDENCIES)))
+                        .contains("airgap-stand-ins", "com.h2database:h2:"),
+                () -> assertThat(new File(generated, "java/org/example/ShopApplicationForTesting.java")).isFile(),
+                () -> assertThat(properties).contains("spring.datasource.url=jdbc:airgap:postgresql:orders\n",
+                        DriverSettings.DRIVER),
+                () -> assertThat(written(root, false)).singleElement().asString().startsWith("[=] ")
+                        .contains(ForTesting.ADOPTED));
+    }
+
+    @Test
+    void writesIntoMavensTestSourcesWhenApplyingWithTheDependenciesInItsBuildFile(@TempDir final Path folder)
+            throws IOException {
+        final File root = folder.toFile();
+        TextFiles.write(new File(root, "pom.xml"), "<project>\n  <dependencies>\n  </dependencies>\n</project>\n");
+        final List<String> rows = written(root, true);
+        assertAll(
+                () -> assertThat(rows).hasSize(3),
+                () -> assertThat(TextFiles.read(new File(root, "pom.xml"))).contains("airgap-stand-ins"),
                 () -> assertThat(new File(root, "src/test/java/org/example/ShopApplicationForTesting.java")).isFile(),
-                () -> assertThat(TextFiles.read(properties)).contains(
-                        "spring.datasource.url=jdbc:airgap:postgresql:orders\n", DriverSettings.DRIVER));
+                () -> assertThat(new File(root, "src/test/resources/airgap-for-testing.properties")).isFile());
     }
 
     @Test
     void writesIntoTheLoopsFolderUnlessApplyingAndNothingWithNoMainClass(@TempDir final Path folder)
             throws IOException {
         final File root = folder.toFile();
+        TextFiles.write(new File(root, "pom.xml"), "<project>\n  <dependencies>\n  </dependencies>\n</project>\n");
         TextFiles.write(new File(root, "src/main/resources/application.properties"), "a=b\n");
         final List<String> proposed = forTesting(root, Arrays.asList("java", "-cp", "x", "org.example.App"))
                 .apply(false).build().write();

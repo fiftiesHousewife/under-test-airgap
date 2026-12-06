@@ -53,8 +53,9 @@ class TestSettingsTest {
                 .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonMap("orders.url", ""));
         assertAll(
                 () -> assertThat(settings.settings().get("orders.url")[0])
-                        .isEqualTo("jdbc:airgap:postgresql:orders;stubs=src/test/resources/airgap-stubs/orders.txt"),
-                () -> assertThat(settings.files()).containsOnlyKeys("src/test/resources/airgap-stubs/orders.txt"));
+                        .isEqualTo("jdbc:airgap:postgresql:orders;stubs=" + ForTesting.GENERATED
+                                + "/resources/airgap-stubs/orders.txt"),
+                () -> assertThat(settings.files()).containsOnlyKeys("resources/airgap-stubs/orders.txt"));
     }
 
     @Test
@@ -69,7 +70,7 @@ class TestSettingsTest {
                         .isEqualTo("jdbc:postgresql://orders.airgap.invalid:5432/tenants"),
                 () -> assertThat(settings.settings().get("tenant.host")[0]).isEqualTo("orders.airgap.invalid"),
                 () -> assertThat(settings.settings()).doesNotContainKey("spring.datasource.hikari.driverClassName"),
-                () -> assertThat(settings.files()).containsEntry("src/test/resources/airgap-jdbc-redirects.txt",
+                () -> assertThat(settings.files()).containsEntry("resources/airgap-jdbc-redirects.txt",
                         "orders.airgap.invalid 5432 postgresql\n"));
     }
 }

@@ -9,9 +9,12 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import lombok.Builder;
 
 // One database's schema, inferred and checked in passes, kept across the loop's starts: inferred from all the SQL
@@ -36,6 +39,7 @@ final class SchemaPasses {
     private final List<MappedTable> mapped = Collections.emptyList();
     private final boolean leavingOutExistingTables;
     private final NamedByH2 named = new NamedByH2();
+    private final Set<String> written = new HashSet<>();
     private Checked checked;
 
     String getDialect() {
@@ -71,12 +75,21 @@ final class SchemaPasses {
         final InferredSchema schema = Inference.of(recorded, mapped);
         named.addTo(schema);
         if (leavingOutExistingTables) {
-            schema.leaveOut(ExistingTables.on(recorded));
+            schema.leaveOut(notWritten(ExistingTables.on(recorded)));
         }
         return schema;
     }
 
+    // The tables found already there that this schema didn't make: one it wrote, which the application's statements
+    // then ran on without error, is still its own
+    private Set<String> notWritten(final Set<String> existing) {
+        final Set<String> theirs = new HashSet<>(existing);
+        theirs.removeAll(written);
+        return theirs;
+    }
+
     private void write(final InferredSchema schema) throws IOException {
+        schema.getTables().forEach(table -> written.add(table.getName().toLowerCase(Locale.ROOT)));
         final String rows = SampleRows.of(schema, kept);
         TextFiles.write(file, SchemaDdl.of(schema, dialect) + rows);
         if (changelog != null) {

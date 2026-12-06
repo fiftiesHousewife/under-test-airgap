@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.starting.StartResult;
 import java.io.File;
@@ -12,6 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -20,10 +22,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 // After each start, the schema of a database the loop infers is inferred from the SQL recorded sent to it, in its
 // dialect, and written with a made-up row a table to the loop's folder, with every piece of evidence beside it; the
-// same schema again is nothing new. A schema the project keeps is the one made, and the loop infers none for it. Every
-// statement is checked in H2 against what was inferred: a column H2 says is missing is added, and the verdict written.
+// same schema again is nothing new, and a table it made stays its own once statements run on it. A schema the project
+// keeps is the one made, and none is inferred for it. Every statement is checked in H2 against what was inferred: a
+// column H2 says is missing is added, and the verdict written.
 class SchemaRoundTest {
 
+    private static final MappedTable VISITS = new MappedTable("visits", "Visit.java", Collections.emptyList());
     private static final StartResult READY = new StartResult(true, null, Collections.<String>emptyList());
     private static final ExternalSystem BOOKS = ExternalSystem.builder().id("books")
             .addresses(Collections.singletonList("jdbc:mysql://db.example.invalid:3306/library")).schema("infer")
@@ -66,6 +70,19 @@ class SchemaRoundTest {
                 () -> assertThat(round.build(READY)).isEmpty(),
                 () -> assertThat(files.infers(BOOKS)).isTrue(),
                 () -> assertThat(files.of(ExternalSystem.builder().id("books").build())).isNull());
+    }
+
+    @Test
+    void keepsATableItMadeWhenStatementsThenRunOnIt(@TempDir final Path root) throws IOException, InterruptedException {
+        final File report = root.resolve("build/local-start/calls.jsonl").toFile();
+        final SchemaFiles files = new SchemaFiles(root.toFile(), report.getParentFile());
+        final SchemaRound round = SchemaRound.builder().systems(Collections.singletonList(BOOKS)).files(files)
+                .record(record(report)).mapped(Collections.singletonList(VISITS)).build();
+        round.build(READY);
+        Files.write(SchemaRound.recordOf(report).toPath(), Arrays.asList(SchemaRound.LAUNCH_MARK, statement("v",
+                "mysql", "SELECT id FROM visits WHERE id = ?")), StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+        round.build(READY);
+        assertThat(files.inferred(BOOKS)).content().contains("CREATE TABLE visits (", "CREATE TABLE book_info (");
     }
 
     @Test

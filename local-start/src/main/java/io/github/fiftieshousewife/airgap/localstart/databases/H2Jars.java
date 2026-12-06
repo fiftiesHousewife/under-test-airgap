@@ -38,7 +38,7 @@ public final class H2Jars {
 
     // H2's jars on the class path, by their file names: h2-<version>.jar, not one merely holding "h2-"
     static List<File> onClassPath(final String classPath) {
-        return Arrays.stream(classPath.split(Pattern.quote(File.pathSeparator))).map(File::new)
+        return Arrays.stream(classPath.split(File.pathSeparator)).map(File::new)
                 .filter(jar -> H2_JAR.matcher(jar.getName()).matches()).collect(Collectors.toList());
     }
 

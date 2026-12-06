@@ -17,18 +17,20 @@ import java.util.function.BiFunction;
 import lombok.Builder;
 
 /**
- * The component written for testing, once local start has finished: {@code <Application>ForTesting} in
- * {@code src/test/java}, which launches a Spring Boot application with a setting standing in for each database,
- * from {@code src/test/resources/airgap-for-testing.properties}; and the
- * explorer's behaviours as Playwright tests that launch it, {@code ApplicationBehavioursTest}. With
- * {@code automatic} set to apply, they go into the project, beside a file of its own rather than over it; otherwise
- * into {@code for-testing/} in local start's folder, for a person to copy.
+ * The component written for testing, once local start has finished: {@code <Application>ForTesting}, which launches
+ * a Spring Boot application with a setting standing in for each database, from
+ * {@code airgap-for-testing.properties}; and the explorer's behaviours as tests that launch it. With Gradle they are
+ * generated into {@link #GENERATED}, which the airgap plugin compiles and runs as a source set of its own, until they
+ * are adopted into {@link #ADOPTED}. With Maven they go into {@code src/test}, with {@code automatic} set to apply,
+ * or else into {@code for-testing/} in local start's folder, for a person to copy.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The start's own command and the build's root")
 @Builder
 public final class ForTesting {
 
-    private static final String BEHAVIOURS = "ApplicationBehavioursTest.java";
+    public static final String GENERATED = "build/generated/airgap/tests";
+    public static final String ADOPTED = "src/airgap-tests";
+    public static final String DEPENDENCIES = "dependencies.txt";
     private static final String HEADING = "Written by airgap's local start for the component written for testing:"
             + " each setting stands in for a system the application reached.";
 
@@ -38,7 +40,8 @@ public final class ForTesting {
     private final File folder;
     private final List<String> command;
     private final boolean apply;
-    private final Map<String, String> environment;
+    @Builder.Default
+    private final Map<String, String> environment = Collections.emptyMap();
     private final BiFunction<ExternalSystem, List<String>, Map<String, String>> inProcess;
     private final BehaviourTests behaviourTests;
 
@@ -46,10 +49,10 @@ public final class ForTesting {
     public interface BehaviourTests {
         /**
          * @param main the application's main class
-         * @return the test class's source, in the main class's package, or null if there are no behaviours
+         * @return each source file's path under the Java folder and its source; nothing if there are no behaviours
          * @throws IOException if the behaviours can't be read
          */
-        String sourceFor(String main) throws IOException;
+        Map<String, String> sourcesFor(String main) throws IOException;
     }
 
     /**
@@ -63,13 +66,25 @@ public final class ForTesting {
             return Collections.singletonList("[-] no component written for testing: it is written for a Spring Boot"
                     + " application started by its main class");
         }
-        final File runsIn = runsIn();
-        final TestSettings standing = TestSettings.builder().root(root).project(runsIn).folder(folder)
-                .inProcess(inProcess::apply).build();
+        if (new File(runsIn(), ADOPTED).isDirectory()) {
+            return Collections.singletonList("[=] the component written for testing is adopted in " + ADOPTED
+                    + ", so local start doesn't generate it again");
+        }
+        final Layout layout = Layout.of(runsIn());
+        final TestSettings standing = TestSettings.builder().root(root).project(runsIn()).folder(folder)
+                .layout(layout).inProcess(inProcess::apply).build();
         for (final ExternalSystem system : settings.getSystems()) {
             standing.add(system, SettingHolding.of(system, files, environment));
         }
-        return written(apply ? runsIn : new File(folder, "for-testing"), main, standing);
+        return written(layout, main, standing);
+    }
+
+    // Where the layout's folder is: in the project, unless it is the project's own sources and they aren't applied
+    private File baseOf(final Layout layout) {
+        if (!layout.folder().isEmpty() || apply) {
+            return new File(runsIn(), layout.folder());
+        }
+        return new File(folder, "for-testing");
     }
 
     // The project's folder, where the component runs: the module's, else the build's root
@@ -83,31 +98,38 @@ public final class ForTesting {
                 : ClassPathResources.of(Places.of(command, root), SettingHolding::isSpringSettings);
     }
 
-    // The folders of the main class's package, ending in a slash, or nothing for the default package
-    private static String packagePath(final String main) {
-        final int dot = main.lastIndexOf('.');
-        return dot < 0 ? "" : main.substring(0, dot + 1).replace('.', '/');
-    }
 
-    private List<String> written(final File base, final String main, final TestSettings standing)
+    private List<String> written(final Layout layout, final String main, final TestSettings standing)
             throws IOException {
+        final File base = baseOf(layout);
         final List<String> rows = new ArrayList<>();
-        rows.add(IntoProject.write(new File(base, "src/test/java/" + main.replace('.', '/') + ForTestingSource.SUFFIX
+        rows.add(IntoProject.write(new File(base, layout.java() + main.replace('.', '/') + ForTestingSource.SUFFIX
                 + ".java"), ForTestingSource.of(main, settings.getArguments())));
-        rows.add(IntoProject.write(new File(base, "src/test/resources/" + ForTestingSource.STAND_INS),
+        rows.add(IntoProject.write(new File(base, layout.resources() + ForTestingSource.STAND_INS),
                 PropertiesText.of(HEADING, standing.settings())));
-        final String tests = behaviourTests == null ? null : behaviourTests.sourceFor(main);
-        if (tests != null) {
-            rows.add(IntoProject.write(new File(base, "src/test/java/" + packagePath(main) + BEHAVIOURS), tests));
+        final Map<String, String> tests = behaviourTests == null ? Collections.<String, String>emptyMap()
+                : behaviourTests.sourcesFor(main);
+        for (final Map.Entry<String, String> test : tests.entrySet()) {
+            rows.add(IntoProject.write(new File(base, layout.java() + test.getKey()), test.getValue()));
         }
         for (final Map.Entry<String, String> file : standing.files().entrySet()) {
             rows.add(IntoProject.write(new File(base, file.getKey()), file.getValue()));
         }
         rows.addAll(standing.rows());
-        final List<String> needed = TestDependencies.neededBy(standing.settings().values(), tests != null);
-        if (!needed.isEmpty()) {
-            rows.add(BuildFile.add(runsIn(), needed, base));
-        }
+        rows.addAll(buildFileRows(layout, base, TestDependencies.neededBy(standing.settings().values(),
+                !tests.isEmpty())));
         return rows;
+    }
+
+    // The test dependencies: listed beside the component for the airgap plugin to add, or with Maven, added to its
+    // build file or proposed beside the files written
+    private List<String> buildFileRows(final Layout layout, final File base, final List<String> needed)
+            throws IOException {
+        if (!layout.proposesBuildFile()) {
+            return Collections.singletonList(IntoProject.write(new File(base, DEPENDENCIES),
+                    String.join("\n", needed) + "\n"));
+        }
+        return needed.isEmpty() ? Collections.<String>emptyList()
+                : Collections.singletonList(BuildFile.add(runsIn(), needed, base));
     }
 }

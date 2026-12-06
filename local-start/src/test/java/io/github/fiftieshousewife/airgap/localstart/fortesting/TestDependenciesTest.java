@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-// The component needs airgap's stand-ins and H2 for airgap's driver, H2 alone for H2, and Playwright for its tests.
+// The component needs airgap's stand-ins and H2 for airgap's driver, H2 alone for H2, and RestAssured for its tests.
 class TestDependenciesTest {
 
     private static final Pattern COORDINATES = Pattern.compile("[\\w.-]+:[\\w.-]+:\\d[\\w.-]*");
@@ -26,7 +26,7 @@ class TestDependenciesTest {
                         .allMatch(each -> COORDINATES.matcher(each).matches())
                         .anyMatch(each -> each.startsWith("io.github.fiftieshousewife.airgap:airgap-stand-ins:"))
                         .anyMatch(each -> each.startsWith("com.h2database:h2:"))
-                        .anyMatch(each -> each.startsWith("com.microsoft.playwright:playwright:")),
+                        .anyMatch(each -> each.startsWith("io.rest-assured:rest-assured:")),
                 () -> assertThat(TestDependencies.neededBy(H2_ITSELF, false)).hasSize(1)
                         .allMatch(each -> each.startsWith("com.h2database:h2:")),
                 () -> assertThat(TestDependencies.neededBy(Collections.<String[]>emptyList(), false)).isEmpty());

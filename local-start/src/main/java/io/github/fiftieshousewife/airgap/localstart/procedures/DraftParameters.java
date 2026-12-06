@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.procedures;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,9 +27,7 @@ final class DraftParameters {
             {"setString", "varchar"}, {"setNString", "varchar"}, {"setBigDecimal", "numeric"}, {"setDouble", "double"},
             {"setFloat", "real"}, {"setBoolean", "boolean"}, {"setDate", "date"}, {"setTime", "time"},
             {"setTimestamp", "timestamp"}, {"setBytes", "varbinary"}, {"string", "varchar"}, {"number", "numeric"}};
-        for (final String[] setter : setters) {
-            TYPES.put(setter[0], setter[1]);
-        }
+        Arrays.stream(setters).forEach(setter -> TYPES.put(setter[0], setter[1]));
     }
 
     private DraftParameters() {

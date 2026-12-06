@@ -48,8 +48,7 @@ public final class AirgapPlugin implements Plugin<Project> {
             configuration.setCanBeConsumed(false);
         });
         project.getDependencies().add(AGENT_CONFIGURATION, GROUP + ":airgap-agent:" + version);
-        project.getPlugins().withType(JavaPlugin.class, java -> project.getDependencies()
-                .add(JavaPlugin.TEST_IMPLEMENTATION_CONFIGURATION_NAME, GROUP + ":airgap-junit:" + version));
+        project.getPlugins().withType(JavaPlugin.class, java -> AirgapTests.withJava(project, GROUP, version));
         registerReportTasks(project);
         LocalStartTask.register(project);
         guardTasks(project, new Guard(project, agent, settings));

@@ -20,7 +20,7 @@ final class TestDependencies {
     private TestDependencies() {
     }
 
-    // settings: each stand-in setting's values; withBehaviourTests: whether the Playwright tests are written
+    // settings: each stand-in setting's values; withBehaviourTests: whether the behaviours' tests are written
     static List<String> neededBy(final Collection<String[]> settings, final boolean withBehaviourTests)
             throws IOException {
         final Properties versions = versions();
@@ -32,7 +32,7 @@ final class TestDependencies {
             needed.add(versions.getProperty("h2"));
         }
         if (withBehaviourTests) {
-            needed.add(versions.getProperty("playwright"));
+            needed.add(versions.getProperty("restassured"));
         }
         return needed;
     }

@@ -13,24 +13,26 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
 /**
- * Under the local-start loop, sends a JDBC connection to a system's host and port to H2 standing in for it, however
- * the application built the URL. The rules, one a line, {@code <host> <port> <dialect>} and the database's schema
- * file, if it has one (see {@link RedirectLines}), are in {@code jdbc-redirects.txt} beside the report, written by the
- * loop; the dialect's rules are the dialects module's, then the project's own in
- * {@code testing/airgap-dialects/<dialect>/}, then the schema. Any other URL is left to the driver, and so to
- * the network hooks. Loaded by the bootstrap class loader, like {@link Gate}.
+ * Under the local-start loop, and in the tests of a component written for testing, sends a JDBC connection to a
+ * system's host and port to H2 standing in for it, however the application built the URL. The rules, one a line,
+ * {@code <host> <port> <dialect>} and the database's schema file, if it has one (see {@link RedirectLines}), are in
+ * {@code jdbc-redirects.txt} beside the report, written by the loop; the dialect's rules are the dialects module's,
+ * then the project's own in {@code testing/airgap-dialects/<dialect>/}, then the schema. Any other URL is left to the
+ * driver, and so to the network hooks. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own file and the project's own rules")
 public final class JdbcRedirects {
 
     private static final OwnWork OWN_WORK = Gate.ownWork();
-    private static final String LOCAL_START = "local-start";
+    private static final List<String> READ_BY = Arrays.asList("local-start", "test");
     private static volatile Map<String, Dialect> rules = Collections.emptyMap();
 
     private JdbcRedirects() {
@@ -38,12 +40,13 @@ public final class JdbcRedirects {
 
     /**
      * @param report the report's path
-     * @param run the kind of JVM: rules are read only for {@code local-start}
+     * @param run the kind of JVM: rules are read only for {@code local-start}, and for {@code test}, where the airgap
+     *     plugin puts a component written for testing's redirects beside the report
      * @param root the build's root, where the project's own dialect rules are
      */
     public static void open(final Path report, final String run, final String root) {
         final Path file = report.resolveSibling("jdbc-redirects.txt");
-        if (!LOCAL_START.equals(run) || !Files.isRegularFile(file)) {
+        if (!READ_BY.contains(run) || !Files.isRegularFile(file)) {
             return;
         }
         OWN_WORK.starts();

@@ -493,45 +493,66 @@ what was sent, the status, where it ended, and the new SQL it made the applicati
 
 ### The component written for testing
 
-When local start finishes on a Spring Boot application, it writes the application with its stand-ins, for your tests
-to start:
+When local start finishes on a Spring Boot application, it writes the application with its stand-ins, and the
+explorer's behaviours as tests of it. With Gradle, they are generated into `build/generated/airgap/tests/`, which the
+airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 
-| File | What |
+| File, under `build/generated/airgap/tests/` | What |
 |---|---|
-| `src/test/java/<package>/<Application>ForTesting.java` | Starts the application with each stand-in. `start()` returns Spring's context; `main` runs it from an IDE |
-| `src/test/resources/airgap-for-testing.properties` | A setting for each database it stands in for |
-| `src/test/java/<package>/ApplicationBehavioursTest.java` | The behaviours as Playwright tests that start the application through the class above |
+| `java/<package>/<Application>ForTesting.java` | Starts the application with each stand-in. `running()` starts it once for the whole run; `reset()` puts each H2 database back to the rows it had once started, and returns the address; `main` runs it from an IDE |
+| `resources/airgap-for-testing.properties` | A setting for each database it stands in for |
+| `java/<package>/airgap/<Part>BehavioursTest.java` | The behaviours as RestAssured tests: a class for each first part of the path, such as `OwnersBehavioursTest` |
+| `java/<package>/airgap/Requests.java` | What the tests send with |
+| `dependencies.txt` | What the tests need beyond what the plugin adds, such as RestAssured |
 
-- With `automatic: apply`, local start writes them into the project. It never writes over a file you have: a
-  different one goes beside it, ending `.proposed`. Otherwise they go in `for-testing/` in its folder, for you to copy.
+```sh
+./gradlew airgapTest                 # run them, under the agent
+./gradlew airgapAdoptTests           # copy them into src/airgap-tests, to commit
+```
+
+- `airgapTests` builds on your application's classes and their dependencies, never your tests' dependencies, so its
+  JUnit can't clash with the one your own tests use.
+- `airgapTest` runs the tests under the agent, which refuses anything they reach that isn't stood in for.
+- To adopt the tests is to commit them and stop generating them: `airgapAdoptTests` copies them into
+  `src/airgap-tests/`, never over a file there, and from then on the source set reads them from there and local start
+  writes none.
+- With Maven, local start writes them into `src/test` instead, with `automatic: apply`, and adds what they need to
+  `pom.xml`, each line marked `airgap: added by local start`. Without `automatic: apply`, they go in `for-testing/`
+  in its folder, with `pom.xml.proposed`. It never writes over a file you have: a different one goes beside it, ending
+  `.proposed`.
 - The stand-ins are passed to Spring as command-line arguments, so they win over every settings file and profile.
 - A database H2 stands in for in its dialect gets airgap's driver, `jdbc:airgap:<dialect>:<system>`, with the schema
-  in `testing/airgap-schemas/`. The class needs no agent.
-- Local start adds the test dependencies the class and its tests need to `build.gradle.kts`, `build.gradle` or
-  `pom.xml`: `airgap-stand-ins` and H2 for airgap's driver, H2 for H2 itself, Playwright for the behaviours' tests.
-  Each one the file doesn't name goes in as a new line marked `airgap: added by local start`. No line you have
-  changes. Without `automatic: apply`, the changed file goes in `for-testing/` as `<build file>.proposed`.
+  in `testing/airgap-schemas/`. A database whose address the application builds in code, from a host setting, gets a
+  host that never resolves, `<system>.airgap.invalid`, and the agent sends each connection to it to H2 in the
+  database's dialect.
 - A database H2 stands in for inside the application keeps the H2 address local start gave it.
 - The console lists each system the class can't stand in for yet: one kept refused, one whose address no setting
   holds, and other approaches.
-- Run without the agent, the class prints one line saying the run isn't guarded. Run by a build with the airgap
-  plugin, or from an IDE with `-javaagent:path/to/airgap-agent.jar`, the agent still refuses anything left.
+- Run without the agent, the class prints one line saying the run isn't guarded. From an IDE, add
+  `-javaagent:path/to/airgap-agent.jar` to guard it.
 
-### Playwright tests
+### The behaviours' tests
 
-When local start is done, it writes the behaviours as a JUnit test class, `playwright/ApplicationBehavioursTest.java`
-in its folder. Each test sends one request again with Playwright's request API, in order, and checks the status and
-where it ended. The copy in `src/test` starts the application itself, through `<Application>ForTesting`, on the port
-Spring chooses, and stops it after the last test.
+Each test sends one behaviour's request again with RestAssured and checks its status and where it ended.
 
-```sh
-./gradlew test --tests ApplicationBehavioursTest -Dairgap.value.password=...
+```java
+@Test
+@Order(3)
+@DisplayName("GET /owners/1: 200 OK")
+void getsOwners1() {
+    final Requests.Ended ended = requests.send("GET", "/owners/1", Requests.values());
+    assertAll(() -> assertEquals(200, ended.status()),
+            () -> assertEquals("/owners/1", ended.at()));
+}
 ```
 
-- Local start adds `com.microsoft.playwright:playwright` to your test dependencies. Set
-  `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for the test task: the request API needs no browser.
-- To test an application already running, set `-Dairgap.base=http://localhost:8080`. Then nothing is started.
-- One request context runs all the tests, so cookies, such as a login's session, carry from one to the next.
+- Each class calls `<Application>ForTesting.running().reset()` before its tests, so the application starts once for
+  the run, and each class starts from the same rows.
+- A test's name is a sentence for what it does, with how it went when that isn't a success:
+  `getsOwnersByOwnerIdAndIsNotFound`. Two alike are told apart by what they send, never by a number.
+- Its display name is the exact request and status; its order in the class is the order the explorer sent them.
+- Cookies, such as a login's session, carry from one test to the next in a class.
+- A behaviour that failed with a server error is written `@Disabled`, with why, so the run passes and the gap shows.
 - A value set in the explore settings, such as a password, comes from `-Dairgap.value.<field>`. It is never written.
 - A date kept relative to today is made on the day the test runs.
 - A token against forged requests is sent as it was recorded, so a test of a form that checks one may fail.
@@ -552,8 +573,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |
-| `playwright/ApplicationBehavioursTest.java` | The behaviours as Playwright tests |
-| `for-testing/` | The component written for testing, unless `automatic: apply` wrote it into the project |
+| `for-testing/` | With Maven, the component written for testing, unless `automatic: apply` wrote it into the project |
 
 `calls-sql.jsonl` holds no value from your data. Your tests can write it too, with `sql: record` in
 `testing/airgap.yaml`.

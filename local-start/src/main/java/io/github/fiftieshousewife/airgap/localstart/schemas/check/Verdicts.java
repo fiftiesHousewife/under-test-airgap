@@ -88,8 +88,9 @@ public final class Verdicts {
 
     // Compiled, skipped or stubbed (H2 never judged it), or rejected
     private static String verdictOf(final Checked checked, final String id) {
-        if (checked.isSkipped(id) || checked.isStubbed(id)) {
-            return checked.isSkipped(id) ? "skipped" : "stubbed";
+        final boolean skipped = checked.isSkipped(id);
+        if (skipped || checked.isStubbed(id)) {
+            return skipped ? "skipped" : "stubbed";
         }
         return checked.codeOf(id) == 0 ? "compiled" : "rejected";
     }

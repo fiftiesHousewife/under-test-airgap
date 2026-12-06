@@ -212,9 +212,12 @@ A container before Servlet 3.0 takes servlets only from `web.xml`, which the exp
 [The agent reads an application's routes from each framework's registry at run time](decisions/0067-the-agent-reads-an-applications-routes-from-each-frameworks-registry-at-run-time-once-it-is-complete-not-from-source-or-configuration-files.md)).
 
 When the loop finishes on a Spring Boot application, it writes the
-component written for testing into `src/test`: `<Application>ForTesting`, which starts the application with each
+component written for testing: `<Application>ForTesting`, which starts the application once a run with each
 database's stand-in as a command-line argument, from `airgap-for-testing.properties`, and the explorer's behaviours as
-Playwright tests that start it. A database on H2 in its dialect gets airgap's JDBC driver from `airgap-stand-ins`, so
+RestAssured tests of it, a class for each first part of the path. With Gradle it is generated into
+`build/generated/airgap/tests`, which the plugin runs as the source set `airgapTests` under the agent, until a person
+adopts it into `src/airgap-tests`; with Maven it goes into `src/test` (see
+[Generated tests send each behaviour with RestAssured](decisions/0071-generated-tests-send-each-behaviour-with-restassured-check-the-whole-approved-response-and-start-the-application-once-a-run.md)). A database on H2 in its dialect gets airgap's JDBC driver from `airgap-stand-ins`, so
 the component needs no agent (see
 [When local start finishes it writes an airgapped version of the component into src/test](decisions/0042-when-local-start-finishes-it-writes-an-airgapped-version-of-the-component-into-src-test-replacing-each-system-through-the-components-own-seams-first.md)).
 It writes into the project only with `automatic: apply`, and never over a file the project has. For Maven, the airgap

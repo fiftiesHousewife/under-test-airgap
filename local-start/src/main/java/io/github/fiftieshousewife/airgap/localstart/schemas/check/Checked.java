@@ -29,11 +29,9 @@ public final class Checked {
     public Checked(final File schema, final List<String> lines) {
         this.schema = schema;
         this.h2 = lines.isEmpty() ? "" : lines.get(0);
-        for (final String line : lines.subList(Math.min(1, lines.size()), lines.size())) {
-            final String[] parts = line.split("\t", 3);
-            statements.put(parts[0], new String[] {parts.length > 1 ? parts[1] : "0",
-                parts.length > 2 ? parts[2] : ""});
-        }
+        lines.subList(Math.min(1, lines.size()), lines.size()).stream().map(line -> line.split("\t", 3))
+                .forEach(parts -> statements.put(parts[0], new String[] {parts.length > 1 ? parts[1] : "0",
+                    parts.length > 2 ? parts[2] : ""}));
     }
 
     /** @return the schema file it checked against */

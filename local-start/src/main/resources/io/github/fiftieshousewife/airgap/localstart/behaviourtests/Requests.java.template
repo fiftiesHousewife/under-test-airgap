@@ -1,0 +1,114 @@
+{{package}}import io.restassured.RestAssured;
+import io.restassured.filter.cookie.CookieFilter;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
+import java.io.UnsupportedEncodingException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.StringJoiner;
+
+// Written by airgap's local start. Sends a behaviour's request to the started application as the explorer sent it:
+// its values in the query, or as a form for a POST, the class's cookies kept, and each redirect followed to where it
+// ended.
+final class Requests {
+
+    private static final int MOST_REDIRECTS = 10;
+    private static final String FORM = "application/x-www-form-urlencoded; charset=UTF-8";
+
+    private final URI base;
+    private final CookieFilter cookies = new CookieFilter();
+
+    Requests(final String base) {
+        this.base = URI.create(base.endsWith("/") ? base : base + "/");
+    }
+
+    static Map<String, String> values(final String... namesAndValues) {
+        final Map<String, String> values = new LinkedHashMap<>();
+        for (int at = 0; at + 1 < namesAndValues.length; at += 2) {
+            values.put(namesAndValues[at], namesAndValues[at + 1]);
+        }
+        return values;
+    }
+
+    // A value the explore settings give, such as a login's password: read from airgap.value.<field>, never written
+    static String given(final String field) {
+        return System.getProperty("airgap.value." + field, "");
+    }
+
+    // A date kept relative to the day the explorer sent it, made on the day the test runs
+    static String date(final int days) {
+        return LocalDate.now().plusDays(days).toString();
+    }
+
+    Ended send(final String method, final String address, final Map<String, String> values) {
+        final boolean form = "POST".equals(method) && !values.isEmpty();
+        URI at = url(form || values.isEmpty() ? address : address + "?" + encoded(values));
+        RequestSpecification first = spec();
+        if (form) {
+            first = first.contentType(FORM).body(encoded(values));
+        }
+        Response response = first.request(method, at);
+        for (int redirects = 0; redirects < MOST_REDIRECTS && isRedirect(response); redirects++) {
+            at = at.resolve(response.getHeader("Location"));
+            response = spec().get(at);
+        }
+        return new Ended(response.getStatusCode(), relative(at));
+    }
+
+    private RequestSpecification spec() {
+        return RestAssured.given().urlEncodingEnabled(false).redirects().follow(false).filter(cookies);
+    }
+
+    private URI url(final String address) {
+        return base.resolve(address.startsWith("/") ? address.substring(1) : address);
+    }
+
+    private static boolean isRedirect(final Response response) {
+        final int status = response.getStatusCode();
+        return status >= 300 && status < 400 && response.getHeader("Location") != null;
+    }
+
+    // Where a request ended, from the application's root, without a session id in its path
+    private String relative(final URI at) {
+        final String path = at.getRawPath().substring(Math.min(at.getRawPath().length(), base.getRawPath().length() - 1))
+                .replaceFirst("(?i);jsessionid=[^/]*", "");
+        return at.getRawQuery() == null ? path : path + "?" + at.getRawQuery();
+    }
+
+    private static String encoded(final Map<String, String> values) {
+        final StringJoiner joined = new StringJoiner("&");
+        values.forEach((name, value) -> joined.add(encoded(name) + "=" + encoded(value)));
+        return joined.toString();
+    }
+
+    private static String encoded(final String text) {
+        try {
+            return URLEncoder.encode(text, "UTF-8").replace("+", "%20");
+        } catch (UnsupportedEncodingException never) {
+            throw new IllegalStateException(never);
+        }
+    }
+
+    // A request's status, and where it ended once each redirect was followed
+    static final class Ended {
+
+        private final int status;
+        private final String at;
+
+        Ended(final int status, final String at) {
+            this.status = status;
+            this.at = at;
+        }
+
+        int status() {
+            return status;
+        }
+
+        String at() {
+            return at;
+        }
+    }
+}

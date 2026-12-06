@@ -1,15 +1,11 @@
-// Spring Petclinic for ForTesting: the local-start loop infers its schema, accepts it and writes
-// PetClinicApplicationForTesting with the Playwright tests of its behaviours into src/test. With -PwithoutAirgap the
-// airgap plugin isn't applied, so those tests run with no agent attached, on airgap's stand-in driver.
+// Spring Petclinic for ForTesting: the local-start loop infers its schema, accepts it and generates
+// PetClinicApplicationForTesting with the RestAssured tests of its behaviours into build/generated/airgap/tests, which
+// the airgap plugin compiles and runs, under the agent, as airgapTest. The plugin adds what they need.
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
-    id 'io.github.fiftieshousewife.airgap' apply false
-}
-
-if (!providers.gradleProperty('withoutAirgap').present) {
-    apply plugin: 'io.github.fiftieshousewife.airgap'
+    id 'io.github.fiftieshousewife.airgap'
 }
 
 java {
@@ -32,20 +28,8 @@ dependencies {
     implementation 'jakarta.xml.bind:jakarta.xml.bind-api'
     runtimeOnly 'com.github.ben-manes.caffeine:caffeine'
     runtimeOnly 'org.postgresql:postgresql'
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testImplementation 'com.microsoft.playwright:playwright:1.65.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testRuntimeOnly 'io.github.fiftieshousewife.airgap:airgap-stand-ins:@airgap.version@'
 }
 
-tasks.named('test') {
-    useJUnitPlatform()
-    // Playwright's request API needs no browser, so none is downloaded.
-    environment 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD', '1'
-}
-
-pluginManager.withPlugin('io.github.fiftieshousewife.airgap') {
-    airgap {
-        packages.add('org.springframework.samples.petclinic.')
-    }
+airgap {
+    packages.add('org.springframework.samples.petclinic.')
 }

@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * Where an application's classes and settings come from, read from the command that starts it: each entry of its class
@@ -31,7 +30,7 @@ public final class Places {
         final List<File> places = new ArrayList<>();
         for (int at = 1; at < command.size(); at++) {
             if (CLASS_PATH.contains(command.get(at - 1))) {
-                Arrays.stream(command.get(at).split(Pattern.quote(File.pathSeparator))).map(File::new)
+                Arrays.stream(command.get(at).split(File.pathSeparator)).map(File::new)
                         .forEach(places::add);
             } else if (isArchive(command.get(at))) {
                 places.add(new File(command.get(at)));

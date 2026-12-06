@@ -21,8 +21,10 @@ jooq = "3.21.10"
 # The dialect flippers' contract tests replay real migrations: Fineract's with the Liquibase it pins, and the schemas
 # Spring Batch and Quartz publish for Postgres, read from their jars.
 liquibase = "4.33.0"
-# Named in the lines local start adds to a project's build file, for the Playwright tests it writes
-playwright = "1.65.2"
+# The RestAssured the tests local start writes send with, by the Groovy line a build pins, since RestAssured runs only
+# on its own: on Groovy 5, which Spring Boot 4 pins, and needs Java 17; and the last on Groovy 4, which runs on Java 8.
+restassured-groovy5 = "7.0.0"
+restassured-groovy4 = "5.5.7"
 spring-batch = "5.2.2"
 quartz = "2.5.0"
 # The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own.

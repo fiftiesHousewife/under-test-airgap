@@ -202,6 +202,7 @@ AI assistants writing code here break these rules more than any others. Check ea
 | A `@param` tag or comment must say more than the name or the code | `@param port the port on it` | Drop the tag when the first sentence covers it |
 | Javadoc only on a public type and its public members | `/** ... */` above a package-private class | A `//` comment, or none |
 | Cyclomatic complexity 5 or less | Three `&&`, a `?:` and an `if` in one method | Move one condition or the parsing into its own method |
+| The repo is Java only: another language is built with a DSL, never as strings | `"    @Test\n    void " + name + "() {"`, a `.java.template`, HTML or SQL joined from text | JavaPoet's `MethodSpec.methodBuilder(name).addAnnotation(Test.class)`; jOOQ's DSL for SQL |
 
 For a finding in a minute, run Checkstyle and PMD on the module you changed before the full build:
 `./gradlew :<module>:checkstyleMain :<module>:pmdMain` (and `checkstyleTest pmdTest` for tests).

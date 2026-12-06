@@ -21,14 +21,14 @@ import lombok.Builder;
 @Builder
 final class TestSettings {
 
-    private static final String RESOURCES = "src/test/resources/";
-    private static final String STUBS = RESOURCES + "airgap-stubs/";
     private static final String IN_PROCESS = "in-process-server";
     private static final String IN_DIALECT = "h2-in-dialect";
 
     private final File root;
     private final File project;
     private final File folder;
+    @Builder.Default
+    private final Layout layout = Layout.GENERATED;
     private final InProcess inProcess;
     private final Map<String, String[]> written = new TreeMap<>();
     private final List<String> notWritten = new ArrayList<>();
@@ -58,7 +58,7 @@ final class TestSettings {
     private Map<String, String> redirected(final ExternalSystem system, final Map<String, String> held)
             throws IOException {
         redirects.addAll(RedirectedSettings.lines(system, schemaOf(system), stubsOf(system)));
-        copies.put(RESOURCES + RedirectedSettings.FILE, String.join("\n", redirects) + "\n");
+        copies.put(layout.resources() + RedirectedSettings.FILE, String.join("\n", redirects) + "\n");
         return RedirectedSettings.settings(system, held);
     }
 
@@ -113,9 +113,9 @@ final class TestSettings {
         if (stubs == null) {
             return "";
         }
-        final String copy = STUBS + system.getId() + ".txt";
+        final String copy = layout.resources() + "airgap-stubs/" + system.getId() + ".txt";
         copies.put(copy, TextFiles.read(stubs));
-        return ";stubs=" + copy;
+        return ";stubs=" + layout.folder() + copy;
     }
 
     // The kept schema's path from the project's folder, where the component runs, or null if the project keeps none

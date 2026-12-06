@@ -20,7 +20,7 @@ and no administrator rights, and works on JDK 8 and every later version.
 | Part | What it does |
 |---|---|
 | **The agent** | Refuses every call to another machine, with the exception an offline machine would throw. Writes each call to a report that names the test and your line of code |
-| **Local start** | Launches the application again and again, standing in for each system it reaches, until it starts with nothing refused. It infers a database's schema from the SQL sent, explores the application's pages, and writes Playwright tests from what it found |
+| **Local start** | Launches the application again and again, standing in for each system it reaches, until it starts with nothing refused. It infers a database's schema from the SQL sent, explores the application's pages, and writes RestAssured tests from what it found |
 | **The Gradle plugin, the Maven extension and plugin** | Put the agent on every test run, `bootRun` and `exec`, and run local start, without other changes to the build |
 
 ![A test calls your code, which calls a JDBC driver, an HTTP client and a file; under the agent each call to the database, the payments service and the credentials file is refused: as a network that's down, a host that won't resolve and a missing file](docs/diagrams/a-test-run-under-the-agent.svg)
@@ -128,7 +128,7 @@ with nothing refused.
 | Stands in for a database | H2 in the database's dialect (Postgres, MySQL, Oracle, SQL Server, Sybase), or a real Postgres on this machine |
 | Stands in for HTTP services | A server on this machine, sending responses you recorded or ones built from your code's types |
 | Infers a schema the project doesn't keep | From the SQL sent and the JPA entities, as DDL and as a Liquibase changelog |
-| Explores the application's pages | Keeps what it found as behaviours you approve, and writes them as Playwright tests |
+| Explores the application's pages | Keeps what it found as behaviours you approve, and writes them as RestAssured tests |
 | Writes `<Application>ForTesting` into `src/test` | Your application with its stand-ins, which those tests start with no agent |
 
 [Making the application start on its own](docs/guides/local-start.md) covers each step.
@@ -142,7 +142,7 @@ driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 |---|---|
 | [Allowing calls](docs/guides/allowing-calls.md) | `@AllowCalls`, `testing/airgap.yaml`, native libraries, file writes and reads, `log` mode |
 | [The baseline](docs/guides/baseline.md) | Refusing only new calls, in a project with calls it can't yet stand in for |
-| [Making the application start on its own](docs/guides/local-start.md) | Local start: settings, stand-ins, schemas, exploring, Playwright tests |
+| [Making the application start on its own](docs/guides/local-start.md) | Local start: settings, stand-ins, schemas, exploring, the tests it writes |
 | [Running the agent yourself](docs/guides/running-it-yourself.md) | The try-it scripts, the agent without the plugins, and every setting |
 | [Keeping the guard on](docs/guides/keeping-the-guard-on.md) | What every run prints, a CI step that fails on any mode but `refuse`, and the files to protect in review |
 | [When a run goes wrong](docs/guides/when-a-run-goes-wrong.md) | What each failure means, and the check the agent makes at start |

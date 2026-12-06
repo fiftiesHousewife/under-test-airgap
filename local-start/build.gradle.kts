@@ -86,7 +86,8 @@ tasks.processResources {
     filesMatching("**/airgap-postgres.properties") { expand(versions) }
     // The test dependencies local start adds to a project's build file, at the versions this build uses.
     val testDependencies = mapOf("airgap" to project.version.toString(), "h2" to libs.versions.h2.get(),
-            "playwright" to libs.versions.playwright.get())
+            "restassuredGroovy5" to libs.versions.restassured.groovy5.get(),
+            "restassuredGroovy4" to libs.versions.restassured.groovy4.get(), "junit" to libs.versions.junit5.get())
     inputs.properties(testDependencies)
     filesMatching("**/airgap-test-dependencies.properties") { expand(testDependencies) }
     from(postgresChecksums)

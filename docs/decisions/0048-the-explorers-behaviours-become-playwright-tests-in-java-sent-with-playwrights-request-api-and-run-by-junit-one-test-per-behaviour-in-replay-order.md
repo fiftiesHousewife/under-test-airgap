@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "superseded by [Generated tests send each behaviour with RestAssured](0071-generated-tests-send-each-behaviour-with-restassured-check-the-whole-approved-response-and-start-the-application-once-a-run.md)"
 decision-makers: Airgap maintainers
 group: How it works
 ---

@@ -4,19 +4,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-// When local start finishes, with automatic set to apply, it writes the application's ForTesting, its stand-ins and
-// the Playwright tests of its behaviours into src/test. Those tests then pass with the airgap plugin not applied, so
-// no agent is attached: the class launches the application on airgap's stand-in driver, in Postgres's dialect for
-// Petclinic, whose schema the loop inferred and accepted, and in Oracle's for the Oracle one, whose schema it keeps;
-// and it says the run isn't guarded.
+// When local start finishes, it generates the application's ForTesting, its stand-ins and the tests of its behaviours
+// into build/generated/airgap/tests, which the airgap plugin compiles and runs as its own source set, airgapTests. They
+// pass through airgapTest, under the agent: the class launches the application on airgap's stand-in driver, in
+// Postgres's dialect for Petclinic, whose schema the loop inferred and accepted, and in Oracle's for the Oracle one,
+// whose schema it keeps; and the agent refuses nothing. Once adopted into src/airgap-tests they pass from there, and
+// local start no longer generates them.
 class ForTestingExamplesTest {
 
     @TempDir(cleanup = CleanupMode.ON_SUCCESS)
@@ -26,21 +30,55 @@ class ForTestingExamplesTest {
     @CsvSource({
         "petclinic, org.springframework.samples.petclinic.PetClinicApplication, postgresql:petclinic-db",
         "oracle-hr, example.hr.HrApplication, oracle:hr-db"})
-    void theComponentForTestingAnswersItsBehavioursWithNoAgent(final String example, final String application,
-            final String database) throws IOException {
+    void theComponentForTestingAnswersItsBehavioursThroughThePluginsTask(final String example,
+            final String application, final String database) throws IOException {
         final String javaPackage = application.substring(0, application.lastIndexOf('.'));
         final Path build = ExampleRuns.copy(example, folder);
         ExampleRuns.copy(example + "/for-testing", build);
         LoopRuns.loop(build);
-        ExampleRuns.run(build, "test", "-PwithoutAirgap");
-        final String results = new String(Files.readAllBytes(build.resolve("build/test-results/test/TEST-"
-                + javaPackage + ".ApplicationBehavioursTest.xml")), StandardCharsets.UTF_8);
+        ExampleRuns.run(build, "airgapTest");
+        final String generated = results(build, javaPackage);
+        adopt(build);
         assertAll(
-                () -> assertThat(build.resolve("src/test/java/" + application.replace('.', '/') + "ForTesting.java"))
-                        .isRegularFile(),
-                () -> assertThat(build.resolve("src/test/resources/airgap-for-testing.properties")).content()
+                () -> assertThat(build.resolve("build/generated/airgap/tests/resources/airgap-for-testing.properties"))
+                        .doesNotExist(),
+                () -> assertThat(build.resolve("src/airgap-tests/java/" + application.replace('.', '/')
+                        + "ForTesting.java")).isRegularFile(),
+                () -> assertThat(build.resolve("src/airgap-tests/resources/airgap-for-testing.properties")).content()
                         .contains("jdbc:airgap:" + database + ";schema=testing/airgap-schemas/"),
-                () -> assertThat(results).containsPattern("tests=\"[1-9][0-9]*\"").contains("failures=\"0\"",
-                        "errors=\"0\"", "this run isn't guarded"));
+                () -> passed(generated),
+                () -> passed(results(build, javaPackage)),
+                () -> assertThat(refusals(build.resolve("build/airgap/airgapTest/calls.jsonl"))).isEmpty());
+    }
+
+    // Adopts the generated tests, then runs them from where they were adopted
+    private static void adopt(final Path build) throws IOException {
+        ExampleRuns.run(build, "airgapAdoptTests");
+        ExampleRuns.run(build, "clean", "airgapTest");
+    }
+
+    private static void passed(final String results) {
+        assertThat(results).containsPattern("tests=\"[1-9][0-9]*\"").doesNotContainPattern("(failures|errors)=\"[1-9]");
+    }
+
+    // The agent's report lines of refused calls; it writes no report when nothing was reported
+    private static String refusals(final Path report) {
+        return Files.isRegularFile(report) && read(report).contains("\"refused\"") ? read(report) : "";
+    }
+
+    // Every behaviours class's results, one after another
+    private static String results(final Path build, final String javaPackage) throws IOException {
+        try (Stream<Path> files = Files.list(build.resolve("build/test-results/airgapTest"))) {
+            return files.filter(file -> String.valueOf(file.getFileName()).startsWith("TEST-" + javaPackage + ".airgap."))
+                    .map(ForTestingExamplesTest::read).collect(Collectors.joining("\n"));
+        }
+    }
+
+    private static String read(final Path file) {
+        try {
+            return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

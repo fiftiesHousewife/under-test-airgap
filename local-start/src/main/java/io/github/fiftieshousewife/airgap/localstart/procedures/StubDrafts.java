@@ -62,9 +62,8 @@ public final class StubDrafts {
             throws IOException {
         final StubDrafts drafts = new StubDrafts();
         if (record.isFile()) {
-            for (final String line : Files.readAllLines(record.toPath(), StandardCharsets.UTF_8)) {
-                drafts.add(Values.object(JsonText.parse(line), "a line of the SQL record"));
-            }
+            Files.readAllLines(record.toPath(), StandardCharsets.UTF_8)
+                    .forEach(line -> drafts.add(Values.object(JsonText.parse(line), "a line of the SQL record")));
         }
         final List<String> written = new ArrayList<>();
         for (final ExternalSystem system : settings.getSystems()) {

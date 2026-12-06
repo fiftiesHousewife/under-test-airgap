@@ -63,11 +63,8 @@ public final class Recorded {
      */
     public static Recorded of(final List<String> lines, final String dialect) {
         final Recorded recorded = new Recorded(dialect);
-        for (final String line : lines) {
-            if (!line.trim().isEmpty()) {
-                recorded.add(Values.object(JsonText.parse(line), "a line of the SQL record"));
-            }
-        }
+        lines.stream().filter(line -> !line.trim().isEmpty())
+                .forEach(line -> recorded.add(Values.object(JsonText.parse(line), "a line of the SQL record")));
         return recorded;
     }
 

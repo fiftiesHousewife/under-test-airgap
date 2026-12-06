@@ -2,9 +2,9 @@ package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.accepting.Acceptance;
 import io.github.fiftieshousewife.airgap.localstart.accepting.Relaunch;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.fortesting.ForTesting;
-import io.github.fiftieshousewife.airgap.localstart.playwright.PlaywrightTests;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
@@ -17,7 +17,7 @@ import java.util.Map;
 import lombok.Builder;
 
 // Once local start is done: what it built accepted, with automatic set to apply; the component written for testing;
-// and the explorer's behaviours written as Playwright tests; each a row of the console's ending.
+// with the explorer's behaviours as its tests; each a row of the console's ending.
 @Builder
 final class Afterwards {
 
@@ -42,10 +42,6 @@ final class Afterwards {
                 .command(command).apply(apply).environment(startsEnvironment()).inProcess(this::inProcess)
                 .behaviourTests(this::launchingTests).build()
                 .write());
-        final File tests = playwrightTests();
-        if (tests != null) {
-            rows.add("[+] wrote the explorer's behaviours as Playwright tests, in " + tests);
-        }
         return rows;
     }
 
@@ -56,22 +52,12 @@ final class Afterwards {
                 : StandInValues.settingsFor(system, names, value);
     }
 
-    // The explorer's behaviours as Playwright tests that launch the application through ForTesting, or null
-    private String launchingTests(final String main) throws IOException {
+    // The explorer's behaviours as tests of the application launched through ForTesting, or none
+    private Map<String, String> launchingTests(final String main) throws IOException {
         if (settings.getExplore() == null || settings.getExplore().getBase() == null) {
-            return null;
+            return Collections.emptyMap();
         }
-        return PlaywrightTests.launching(new File(folder, Explorer.BEHAVIOURS),
-                settings.getExplore().getBase().toString(), main);
-    }
-
-    // The explorer's behaviours as Playwright tests, or null if the settings name no address to explore
-    private File playwrightTests() throws IOException {
-        if (settings.getExplore() == null || settings.getExplore().getBase() == null) {
-            return null;
-        }
-        return PlaywrightTests.write(new File(folder, Explorer.BEHAVIOURS), settings.getExplore().getBase().toString(),
-                new File(folder, "playwright"));
+        return BehaviourTests.launching(new File(folder, Explorer.BEHAVIOURS), main);
     }
 
     // The start's environment: this JVM's, with what the start's task sets over it

@@ -1,0 +1,129 @@
+package io.github.fiftieshousewife.airgap.gradle;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
+import java.util.Properties;
+import java.util.Set;
+import org.gradle.api.JavaVersion;
+import org.gradle.api.Project;
+import org.gradle.api.plugins.JavaPluginExtension;
+import org.gradle.api.tasks.SourceSet;
+import org.gradle.api.tasks.SourceSetContainer;
+import org.gradle.api.tasks.testing.Test;
+import org.gradle.testfixtures.ProjectBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
+
+// The component written for testing is a source set of its own, airgapTests, read from the generated folder until it
+// is adopted into src/airgap-tests; airgapTest runs it with the database redirects copied beside its report;
+// airgapAdoptTests copies it, never over a file already there; and RestAssured is the one the build's Groovy and
+// Java run.
+class AirgapTestsTest {
+
+    @TempDir
+    Path folder;
+
+    private Project project;
+
+    @BeforeEach
+    void applyThePlugin() {
+        project = ProjectBuilder.builder().withProjectDir(folder.toFile()).build();
+        project.getPluginManager().apply("java");
+        project.getPluginManager().apply(AirgapPlugin.class);
+    }
+
+    private SourceSet sourceSet(final String name) {
+        return project.getExtensions().getByType(SourceSetContainer.class).getByName(name);
+    }
+
+    private Path write(final String path, final String text) throws IOException {
+        final Path file = folder.resolve(path);
+        Files.createDirectories(Objects.requireNonNull(file.getParent(), "the file's folder"));
+        return Files.write(file, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @org.junit.jupiter.api.Test
+    void readsTheGeneratedFolderUntilTheTestsAreAdopted() throws IOException {
+        final Set<File> generated = sourceSet(AirgapTests.SOURCE_SET).getJava().getSrcDirs();
+        Files.createDirectories(folder.resolve(AirgapTests.ADOPTED));
+        final Set<File> adopted = sourceSet(AirgapTests.SOURCE_SET).getJava().getSrcDirs();
+        final Path real = folder.toRealPath();
+        assertAll(
+                () -> assertThat(generated).contains(real.resolve(AirgapTests.GENERATED + "/java").toFile()),
+                () -> assertThat(adopted).contains(real.resolve(AirgapTests.ADOPTED + "/java").toFile())
+                        .doesNotContain(real.resolve(AirgapTests.GENERATED + "/java").toFile()),
+                () -> assertThat(project.getTasks().getByName(AirgapTests.TEST_TASK)).isInstanceOf(Test.class),
+                () -> assertThat(project.getTasks().getByName(AirgapTests.ADOPT_TASK).getGroup())
+                        .isEqualTo("verification"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void adoptsEachGeneratedFileWithItsPathsMovedAndNeverOverAFileThere() throws IOException {
+        write(AirgapTests.GENERATED + "/resources/airgap-for-testing.properties",
+                "url=jdbc:airgap:postgresql:db;stubs=" + AirgapTests.GENERATED + "/resources/stubs.txt\n");
+        write(AirgapTests.GENERATED + "/java/A.java", "class A {}\n");
+        write(AirgapTests.ADOPTED + "/java/A.java", "class A { int kept; }\n");
+        new AdoptTests(folder.resolve(AirgapTests.GENERATED).toFile(), folder.resolve(AirgapTests.ADOPTED).toFile())
+                .execute(project.getTasks().getByName(AirgapTests.ADOPT_TASK));
+        assertAll(
+                () -> assertThat(folder.resolve(AirgapTests.ADOPTED + "/resources/airgap-for-testing.properties"))
+                        .content().contains("stubs=" + AirgapTests.ADOPTED + "/resources/stubs.txt"),
+                () -> assertThat(folder.resolve(AirgapTests.ADOPTED + "/java/A.java")).content().contains("kept"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void refusesToAdoptWhenNothingWasGenerated() {
+        final AdoptTests adopt = new AdoptTests(folder.resolve(AirgapTests.GENERATED).toFile(),
+                folder.resolve(AirgapTests.ADOPTED).toFile());
+        assertThatThrownBy(() -> adopt.execute(project.getTasks().getByName(AirgapTests.ADOPT_TASK)))
+                .hasMessageContaining("run airgapLocalStart first");
+    }
+
+    @org.junit.jupiter.api.Test
+    void copiesTheRedirectsAndTheFilesTheyNameBesideTheReport() throws IOException {
+        final Path resources = folder.resolve("resources");
+        write("resources/" + CopyRedirects.FILE,
+                "db.airgap.invalid 5432 postgresql testing/db.sql stubs=testing/s.txt\n");
+        write("testing/db.sql", "CREATE TABLE t (id INT);\n");
+        write("testing/s.txt", "stub\n");
+        final Test test = (Test) project.getTasks().getByName(AirgapTests.TEST_TASK);
+        new CopyRedirects(folder.toFile(), resources.toFile()).execute(test);
+        final Path report = folder.toRealPath().resolve("build/airgap/" + AirgapTests.TEST_TASK);
+        assertThat(report.resolve("jdbc-redirects.txt")).content().isEqualTo("db.airgap.invalid 5432 postgresql "
+                + report.resolve("db.sql").toAbsolutePath() + " stubs=" + report.resolve("s.txt").toAbsolutePath()
+                + "\n");
+    }
+
+    @org.junit.jupiter.api.Test
+    void choosesTheRestAssuredTheTestsJavaRunsWhenTheBuildPinsNoGroovy() {
+        final Properties table = new Properties();
+        table.setProperty("restassured", "ra:ra:4-default");
+        table.setProperty("restassured.groovy5", "ra:ra:7 17");
+        table.setProperty("restassured.groovy4", "ra:ra:5 8");
+        final JavaPluginExtension java = project.getExtensions().getByType(JavaPluginExtension.class);
+        java.setTargetCompatibility(JavaVersion.VERSION_1_8);
+        final String onJava8 = RestAssuredChoice.of(project, sourceSet("main"), table);
+        java.setTargetCompatibility(JavaVersion.VERSION_17);
+        assertAll(
+                () -> assertThat(onJava8).isEqualTo("ra:ra:5"),
+                () -> assertThat(RestAssuredChoice.of(project, sourceSet("main"), table)).isEqualTo("ra:ra:7"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void choosesTheRestAssuredOnTheGroovyTheBuildPins() {
+        final Properties table = new Properties();
+        table.setProperty("restassured.groovy5", "ra:ra:7 17");
+        table.setProperty("restassured.groovy4", "ra:ra:5 8");
+        project.getConfigurations().getByName("runtimeClasspath").getResolutionStrategy()
+                .force("org.apache.groovy:groovy:4.0.22");
+        assertThat(RestAssuredChoice.of(project, sourceSet("main"), table)).isEqualTo("ra:ra:5");
+    }
+}

@@ -16,11 +16,11 @@ import org.junit.jupiter.api.io.TempDir;
 class BuildFileTest {
 
     private static final String H2 = "com.h2database:h2:2.5.252";
-    private static final String PLAYWRIGHT = "com.microsoft.playwright:playwright:1.65.2";
-    private static final List<String> NEEDED = Arrays.asList(H2, PLAYWRIGHT);
+    private static final String RESTASSURED = "io.rest-assured:rest-assured:5.5.7";
+    private static final List<String> NEEDED = Arrays.asList(H2, RESTASSURED);
     private static final String GRADLE = "plugins { java }\ndependencies {\n    runtimeOnly(\"com.h2database:h2\")\n}";
     private static final String POM = "<project>\n  <dependencyManagement>\n    <dependencies>\n"
-            + "      <dependency><artifactId>playwright</artifactId></dependency>\n    </dependencies>\n"
+            + "      <dependency><artifactId>rest-assured</artifactId></dependency>\n    </dependencies>\n"
             + "  </dependencyManagement>\n  <dependencies>\n    <!-- </dependencies> in a comment -->\n"
             + "    <dependency>\n      <artifactId>h2</artifactId>\n    </dependency>\n  </dependencies>\n"
             + "</project>\n";
@@ -37,9 +37,9 @@ class BuildFileTest {
         final String row = BuildFile.add(project, NEEDED, project);
 
         assertAll(
-                () -> assertThat(row).startsWith("[+] ").endsWith("each marked as airgap's: " + PLAYWRIGHT),
+                () -> assertThat(row).startsWith("[+] ").endsWith("each marked as airgap's: " + RESTASSURED),
                 () -> assertThat(TextFiles.read(new File(project, "build.gradle.kts"))).isEqualTo(GRADLE
-                        + "\n\ndependencies {\n    testImplementation(\"" + PLAYWRIGHT + "\") // " + BuildFile.MARK
+                        + "\n\ndependencies {\n    testImplementation(\"" + RESTASSURED + "\") // " + BuildFile.MARK
                         + "\n}\n"),
                 () -> assertThat(BuildFile.add(project, NEEDED, project)).startsWith("[=] "));
     }
@@ -51,8 +51,8 @@ class BuildFileTest {
         BuildFile.add(project, NEEDED, project);
 
         final String added = "    <dependency> <!-- " + BuildFile.MARK + " -->\n"
-                + "      <groupId>com.microsoft.playwright</groupId>\n      <artifactId>playwright</artifactId>\n"
-                + "      <version>1.65.2</version>\n      <scope>test</scope>\n    </dependency>\n";
+                + "      <groupId>io.rest-assured</groupId>\n      <artifactId>rest-assured</artifactId>\n"
+                + "      <version>5.5.7</version>\n      <scope>test</scope>\n    </dependency>\n";
         assertThat(TextFiles.read(new File(project, "pom.xml")))
                 .isEqualTo(POM.replace("  </dependencies>\n</project>", added + "  </dependencies>\n</project>"));
     }
@@ -80,7 +80,7 @@ class BuildFileTest {
                 () -> assertThat(row).contains(new File(forTesting, "build.gradle.proposed").getPath()),
                 () -> assertThat(TextFiles.read(new File(project, "build.gradle"))).isEqualTo(GRADLE),
                 () -> assertThat(TextFiles.read(new File(forTesting, "build.gradle.proposed"))).startsWith(GRADLE)
-                        .contains(PLAYWRIGHT),
+                        .contains(RESTASSURED),
                 () -> assertThat(BuildFile.add(forTesting, NEEDED, forTesting)).startsWith("[-] no build file in "));
     }
 }
