@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
 import com.squareup.javapoet.ClassName;
+import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
 import javax.lang.model.element.Modifier;
@@ -20,9 +21,14 @@ final class RunningType {
         return TypeSpec.classBuilder(NAME).addModifiers(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL)
                 .addJavadoc("The started application, and each of its stand-in databases as it was once started.\n")
                 .addField(ForTestingSource.CONTEXT, "context", Modifier.PRIVATE, Modifier.FINAL)
+                .addField(FieldSpec.builder(String.class, "STARTED_COPIES", Modifier.PRIVATE, Modifier.STATIC,
+                        Modifier.FINAL).initializer("$S", STARTED_COPIES).build())
                 .addMethod(MethodSpec.constructorBuilder()
                         .addParameter(ForTestingSource.CONTEXT, "context", Modifier.FINAL)
-                        .addStatement("this.context = context")
+                        .addStatement("this.context = context").build())
+                .addMethod(MethodSpec.methodBuilder("keep").addModifiers(Modifier.STATIC)
+                        .addParameter(ForTestingSource.CONTEXT, "context", Modifier.FINAL)
+                        .addComment("Once started: closed when the run ends, and each stand-in database kept")
                         .addStatement("$T.getRuntime().addShutdownHook(new $T(context::close))", Runtime.class,
                                 Thread.class)
                         .addStatement("copies($S)", "keepEach").build())
@@ -53,7 +59,7 @@ final class RunningType {
         return MethodSpec.methodBuilder("copies").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
                 .addParameter(String.class, "step", Modifier.FINAL)
                 .beginControlFlow("try")
-                .addStatement("$T.forName($S).getMethod(step).invoke(null)", Class.class, STARTED_COPIES)
+                .addStatement("$T.forName(STARTED_COPIES).getMethod(step).invoke(null)", Class.class)
                 .nextControlFlow("catch ($T absent)", ClassNotFoundException.class)
                 .addStatement("return")
                 .nextControlFlow("catch ($T failed)", ReflectiveOperationException.class)

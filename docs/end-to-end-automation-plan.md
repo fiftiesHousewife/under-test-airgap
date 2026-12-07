@@ -313,11 +313,12 @@ one, and leaves the loop working as before when `automatic` is off.
    were before the first launch (`starting/SettingsFiles`), from the Openfire trial, where the explorer changed the
    application's language. Still to do: the effect lines and avoiding by effect.
 7. **Playwright tests.** Writing them from behaviours; a test that runs them against an example.
-   **Built:** `localstart.playwright` writes `playwright/ApplicationBehavioursTest.java` when local start is done: JUnit
-   tests in order through one Playwright request context, each checking a status and where it ended; settings' values
-   from system properties, relative dates made on the day. Still to do: the test that runs them against an example,
-   which needs Playwright among the examples' test dependencies, and a token against forged requests taken from the
-   page before rather than sent as recorded.
+   **Built:** `localstart.behaviourtests` writes the behaviours as RestAssured tests when local start is done, built
+   with JavaPoet: a class for each first two words of the path, its tests in the order sent, each checking a status
+   and where it ended; settings' values from system properties, relative dates made on the day. Playwright's request
+   API starts a Node.js program, which the agent refuses, so Playwright waits for UI tests once the explorer drives a
+   browser. The examples run the tests under the agent, and the generated code is held to this repo's own checks.
+   Still to do: a token against forged requests taken from the page before rather than sent as recorded.
 8. **Ways in.** The agent's entry-point hooks, starting with the bound port, servlets and Spring MVC; mappings as
    routes; then listeners and schedules, with a stand-in broker.
 9. **Procedure drafts.** The `registerOutParameter` hook, drafts, signatures from source.

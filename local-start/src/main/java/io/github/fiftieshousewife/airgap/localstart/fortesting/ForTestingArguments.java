@@ -22,13 +22,26 @@ final class ForTestingArguments {
     }
 
     static List<MethodSpec> methods(final ClassName self) {
-        return Arrays.asList(withStandIns(self), nameOf(), isGuarded());
+        return Arrays.asList(withStandIns(), standIns(self), nameOf(), isGuarded());
     }
 
-    private static MethodSpec withStandIns(final ClassName self) {
+    private static MethodSpec withStandIns() {
         final ParameterizedTypeName strings = ParameterizedTypeName.get(List.class, String.class);
         return MethodSpec.methodBuilder("withStandIns").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
                 .returns(ForTestingSource.STRINGS).addParameter(ForTestingSource.STRINGS, "args", Modifier.FINAL)
+                .addStatement("final $T standIns = standIns()", Properties.class)
+                .addStatement("final $T all = new $T<>()", strings, ArrayList.class)
+                .beginControlFlow("for (final String arg : args)")
+                .beginControlFlow("if (!standIns.containsKey(nameOf(arg)))").addStatement("all.add(arg)")
+                .endControlFlow().endControlFlow()
+                .addStatement("standIns.stringPropertyNames().stream().sorted()\n.forEach(name -> all.add($S + name"
+                        + " + $S + standIns.getProperty(name)))", "--", "=")
+                .addStatement("return all.toArray(new String[0])").build();
+    }
+
+    private static MethodSpec standIns(final ClassName self) {
+        return MethodSpec.methodBuilder("standIns").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
+                .returns(Properties.class)
                 .addStatement("final $T standIns = new $T()", Properties.class, Properties.class)
                 .beginControlFlow("try ($T in = $T.class.getResourceAsStream(STAND_INS))", InputStream.class, self)
                 .beginControlFlow("if (in == null)")
@@ -37,13 +50,7 @@ final class ForTestingArguments {
                 .endControlFlow().addStatement("standIns.load(in)")
                 .nextControlFlow("catch ($T unreadable)", IOException.class)
                 .addStatement("throw new $T(unreadable)", UncheckedIOException.class).endControlFlow()
-                .addStatement("final $T all = new $T<>()", strings, ArrayList.class)
-                .beginControlFlow("for (final String arg : args)")
-                .beginControlFlow("if (!standIns.containsKey(nameOf(arg)))").addStatement("all.add(arg)")
-                .endControlFlow().endControlFlow()
-                .addStatement("standIns.stringPropertyNames().stream().sorted()\n.forEach(name -> all.add($S + name"
-                        + " + $S + standIns.getProperty(name)))", "--", "=")
-                .addStatement("return all.toArray(new String[0])").build();
+                .addStatement("return standIns").build();
     }
 
     private static MethodSpec nameOf() {

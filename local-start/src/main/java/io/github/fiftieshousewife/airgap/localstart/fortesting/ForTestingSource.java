@@ -32,17 +32,23 @@ final class ForTestingSource {
         final ClassName running = self.nestedClass(RunningType.NAME);
         final TypeSpec type = TypeSpec.classBuilder(self).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
                 .addJavadoc(javadoc(application))
-                .addField(FieldSpec.builder(STRINGS, "ARGUMENTS", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
-                        .initializer("{$L}", CodeBlock.join(arguments.stream().map(each -> CodeBlock.of("$S", each))
-                                .collect(Collectors.toList()), ", ")).build())
+                .addField(argumentsField(arguments))
                 .addField(FieldSpec.builder(String.class, "STAND_INS", Modifier.PRIVATE, Modifier.STATIC,
                         Modifier.FINAL).initializer("$S", "/" + STAND_INS).build())
-                .addField(running, "running", Modifier.PRIVATE, Modifier.STATIC)
+                .addField(FieldSpec.builder(Object.class, "LOCK", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
+                        .initializer("new $T()", Object.class).build())
+                .addField(CONTEXT, "context", Modifier.PRIVATE, Modifier.STATIC)
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
                 .addMethod(runningMethod(running)).addMethod(main()).addMethod(start(application))
                 .addMethods(ForTestingArguments.methods(self))
                 .addType(RunningType.of()).build();
-        return JavaFile.builder(javaPackage, type).indent("    ").build().toString();
+        return JavaFile.builder(javaPackage, type).indent("    ").skipJavaLangImports(true).build().toString();
+    }
+
+    private static FieldSpec argumentsField(final List<String> arguments) {
+        return FieldSpec.builder(STRINGS, "ARGUMENTS", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
+                .initializer("{$L}", CodeBlock.join(arguments.stream().map(each -> CodeBlock.of("$S", each))
+                        .collect(Collectors.toList()), ",$W")).build();
     }
 
     private static CodeBlock javadoc(final ClassName application) {
@@ -56,11 +62,12 @@ final class ForTestingSource {
     }
 
     private static MethodSpec runningMethod(final ClassName running) {
-        return MethodSpec.methodBuilder("running").addModifiers(Modifier.PUBLIC, Modifier.STATIC,
-                Modifier.SYNCHRONIZED).returns(running)
+        return MethodSpec.methodBuilder("running").addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(running)
                 .addJavadoc("@return the application, started on the first call and kept for the rest of the run\n")
-                .beginControlFlow("if (running == null)").addStatement("running = new $T(start())", running)
-                .endControlFlow().addStatement("return running").build();
+                .beginControlFlow("synchronized (LOCK)")
+                .beginControlFlow("if (context == null)").addStatement("context = start()")
+                .addStatement("$T.keep(context)", running)
+                .endControlFlow().addStatement("return new $T(context)", running).endControlFlow().build();
     }
 
     private static MethodSpec main() {
@@ -72,9 +79,10 @@ final class ForTestingSource {
         return MethodSpec.methodBuilder("start").addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(CONTEXT)
                 .addParameter(STRINGS, "args", Modifier.FINAL).varargs()
                 .beginControlFlow("if (!isGuarded())")
-                .addStatement("$T.err.println($S)", System.class, "airgap: this run isn't guarded, so a system local"
-                        + " start didn't stand in for would be reached: add -javaagent:path/to/airgap-agent.jar to"
-                        + " guard it")
+                .addStatement("$T.getLog($T.class).warn($S$W+ $S$W+ $S)",
+                        ClassName.get("org.apache.commons.logging", "LogFactory"), application,
+                        "airgap: this run isn't guarded, so a system local start", " didn't stand in for would be"
+                        + " reached:", " add -javaagent:path/to/airgap-agent.jar to guard it")
                 .endControlFlow()
                 .addStatement("return $T.run($T.class, withStandIns(args.length == 0 ? ARGUMENTS : args))",
                         ClassName.get("org.springframework.boot", "SpringApplication"), application)

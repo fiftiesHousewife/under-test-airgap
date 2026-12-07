@@ -5,12 +5,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.lang.model.SourceVersion;
+import java.util.stream.Collectors;
 
 // A request's address and values as words for a Java name: each run of letters and digits, capitalised, a page's
 // file type left out, and a path parameter, {clientId}, as ByClientId.
 final class Words {
 
     private static final Pattern WORD = Pattern.compile("[A-Za-z0-9]++");
+    private static final Pattern NUMBER = Pattern.compile("\\d++");
+    private static final Pattern QUERY = Pattern.compile("\\?");
+    private static final int LEADING_PARTS = 2;
     private static final List<String> PAGE_TYPES = Arrays.asList(".html", ".htm", ".jsp", ".jspx", ".xhtml", ".do",
             ".action", ".php");
 
@@ -26,20 +31,20 @@ final class Words {
         return words.toString();
     }
 
-    // The path's first part, as words: /owners/1 as Owners, / as Home
-    static String ofFirstPart(final String address) {
-        final String first = of(withoutPageType(firstPartOf(address)));
-        return first.isEmpty() ? "Home" : first;
+    // The path's first two parts that are words, numbers and parameters left out: /owners/1/edit as OwnersEdit,
+    // / as Home
+    static String ofLeadingParts(final String address) {
+        final String leading = Arrays.stream(QUERY.split(address, 2)[0].split("/"))
+                .filter(part -> !part.isEmpty() && !part.startsWith("{") && !NUMBER.matcher(part).matches())
+                .limit(LEADING_PARTS).map(part -> of(withoutPageType(part))).collect(Collectors.joining());
+        return leading.isEmpty() ? "Home" : leading;
     }
 
-    private static String firstPartOf(final String address) {
-        final String path = address.split("\\?", 2)[0];
-        for (final String part : path.split("/")) {
-            if (!part.isEmpty()) {
-                return part;
-            }
-        }
-        return "";
+    // The path's first part that is a word, as a package's name: /owners/1/edit as owners; one that Java keeps for
+    // itself, or that starts with a digit, after "the"
+    static String ofPackage(final String address) {
+        final String first = ofLeadingParts(address).split("(?=[A-Z])", 2)[0].toLowerCase(Locale.ROOT);
+        return SourceVersion.isKeyword(first) || Character.isDigit(first.charAt(0)) ? "the" + first : first;
     }
 
     static String of(final String text) {

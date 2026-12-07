@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.Properties;
+import java.util.stream.Stream;
 import java.util.concurrent.Callable;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
@@ -106,12 +107,18 @@ final class AirgapTests {
         project.getConfigurations().getByName(tests.getImplementationConfigurationName()).withDependencies(each -> {
             final File listed = folder(project, DEPENDENCIES);
             if (listed.isFile()) {
-                linesOf(listed).stream().map(String::trim).filter(line -> !line.isEmpty())
-                        .map(line -> line.startsWith(REST_ASSURED) ? RestAssuredChoice.of(project, main, versions())
-                                : line)
-                        .forEach(line -> each.add(project.getDependencies().create(line)));
+                listedIn(listed, project, main).forEach(line -> each.add(project.getDependencies().create(line)));
             }
         });
+    }
+
+    // The listed dependencies, RestAssured and its JsonPath at the version the build's Groovy and Java run
+    private static Stream<String> listedIn(final File listed, final Project project, final SourceSet main) {
+        return linesOf(listed).stream().map(String::trim)
+                .filter(line -> !line.isEmpty() && !line.startsWith(RestAssuredChoice.JSON_PATH))
+                .flatMap(line -> line.startsWith(REST_ASSURED)
+                        ? RestAssuredChoice.withJsonPath(RestAssuredChoice.of(project, main, versions()))
+                        : Stream.of(line));
     }
 
     private static List<String> linesOf(final File file) {

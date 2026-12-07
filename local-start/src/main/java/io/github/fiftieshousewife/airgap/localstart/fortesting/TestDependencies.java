@@ -33,6 +33,7 @@ final class TestDependencies {
         }
         if (withBehaviourTests) {
             needed.add(versions.getProperty("restassured"));
+            needed.add(versions.getProperty("restassured-json-path"));
         }
         return needed;
     }

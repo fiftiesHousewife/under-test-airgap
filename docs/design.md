@@ -214,7 +214,10 @@ A container before Servlet 3.0 takes servlets only from `web.xml`, which the exp
 When the loop finishes on a Spring Boot application, it writes the
 component written for testing: `<Application>ForTesting`, which starts the application once a run with each
 database's stand-in as a command-line argument, from `airgap-for-testing.properties`, and the explorer's behaviours as
-RestAssured tests of it, a class for each first part of the path. With Gradle it is generated into
+RestAssured tests of it, a class for each first two words of the path in a package for the first, cut into
+numbered classes where one would break this repo's own checks, which the generated code is held to. Each test first
+re-sends what the explorer sent before it, so it meets the rows the explorer met (see
+[Generated test classes are split by the path's first two words](decisions/0076-generated-test-classes-are-split-by-the-paths-first-two-words-and-each-test-re-sends-what-the-explorer-sent-before-it.md)). With Gradle it is generated into
 `build/generated/airgap/tests`, which the plugin runs as the source set `airgapTests` under the agent, until a person
 adopts it into `src/airgap-tests`; with Maven it goes into `src/test` (see
 [Generated tests send each behaviour with RestAssured](decisions/0071-generated-tests-send-each-behaviour-with-restassured-check-the-whole-approved-response-and-start-the-application-once-a-run.md)). A database on H2 in its dialect gets airgap's JDBC driver from `airgap-stand-ins`, so

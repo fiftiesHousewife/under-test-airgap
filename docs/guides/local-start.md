@@ -501,8 +501,11 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 |---|---|
 | `java/<package>/<Application>ForTesting.java` | Starts the application with each stand-in. `running()` starts it once for the whole run; `reset()` puts each H2 database back to the rows it had once started, and returns the address; `main` runs it from an IDE |
 | `resources/airgap-for-testing.properties` | A setting for each database it stands in for |
-| `java/<package>/airgap/<Part>BehavioursTest.java` | The behaviours as RestAssured tests: a class for each first part of the path, such as `OwnersBehavioursTest` |
+| `java/<package>/airgap/<word>/<Words>BehavioursTest.java` | The behaviours as RestAssured tests: a class for each first two words of the path, numbers and parameters left out, in a package for the first, such as `owners/OwnersEditBehavioursTest` for `/owners/1/edit`; a class that would pass 150 lines goes on in `OwnersEditBehaviours2Test` |
 | `java/<package>/airgap/Requests.java` | What the tests send with |
+| `java/<package>/airgap/Form.java` | Reads a test's values, written as one form-encoded text such as `lastName=Lee&visitDate={today+1}`: a `{today+n}` date is made on the day the test runs, and a `{given}` value is read from the system property `airgap.value.<name>` |
+| `java/<package>/airgap/Explored.java` | Re-sends, before each test, what the explorer sent before that test's request, so the test meets the state the explorer met, alone or in any order |
+| `resources/<package>/airgap/explored.json` | The explorer's behaviours in the order it sent them, which `Explored` reads |
 | `dependencies.txt` | What the tests need beyond what the plugin adds, such as RestAssured |
 
 ```sh
@@ -533,16 +536,16 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 
 ### The behaviours' tests
 
-Each test sends one behaviour's request again with RestAssured and checks its status and where it ended.
+Each test sends one behaviour's request again with RestAssured and checks its status and where it ended. First,
+`upTo` re-sends what the explorer sent before it in the run, so the test meets the rows the explorer met.
 
 ```java
 @Test
 @Order(3)
-@DisplayName("GET /owners/1: 200 OK")
-void getsOwners1() {
-    final Requests.Ended ended = requests.send("GET", "/owners/1", Requests.values());
-    assertAll(() -> assertEquals(200, ended.status()),
-            () -> assertEquals("/owners/1", ended.at()));
+@DisplayName("POST /owners/new: 200 OK")
+void postsOwnersNew() {
+    assertAll(requests.upTo(11).send("POST", "/owners/new",
+            "firstName=Ann&lastName=Lee&city=Leeds").answered(200, "/owners/2"));
 }
 ```
 

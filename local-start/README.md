@@ -20,7 +20,7 @@ Packages under `io.github.fiftieshousewife.airgap.localstart`:
 | `databases` | Database stand-ins: H2 in a dialect (`DialectStandIns`), a real Postgres (`DatabaseServers`), and procedure stubs (`ProcedureStubs`) |
 | `schemas`, `schemas.reading`, `schemas.sources`, `schemas.check` | Infers a database's schema from the recorded SQL (`InferSchema`), tells whether the application makes its own (`SchemaSources`), and checks the statements against it (`StatementChecks`) |
 | `explore` | `Explorer`: tries the application's pages and routes, and keeps the behaviours it finds |
-| `behaviourtests` | `BehaviourTests`: writes the explorer's behaviours as RestAssured tests, a class for each first part of the path |
+| `behaviourtests` | `BehaviourTests`: writes the explorer's behaviours as RestAssured tests, with JavaPoet, a class for each first two words of the path, each within this repo's checks |
 | `accepting` | `Acceptance`: puts what a finished, clean run built into the project's `testing/` folder |
 | `classpath` | Reads files from the application's folders, jars and wars |
 | `console`, `files` | Progress for the console, and text files |

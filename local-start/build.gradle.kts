@@ -98,3 +98,33 @@ tasks.named<JavaCompile>("compileJava") {
     options.release = 8
     options.compilerArgs.add("-Xlint:-options")
 }
+
+// What local start generates, for the examples' approved behaviours as one application's, compiled and held to this repo's own checks as
+// a source set of its own: the component written for testing, and its tests. Java 8 libraries, since a generated test
+// must compile in an old project.
+val generatedSamplesFolder = layout.buildDirectory.dir("generated/samples")
+val generatedSamples: SourceSet = sourceSets.create("generatedSamples")
+val writeGeneratedSamples = tasks.register<JavaExec>("writeGeneratedSamples") {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "io.github.fiftieshousewife.airgap.localstart.fortesting.GeneratedSamples"
+    val behaviours = rootProject.files("examples/petclinic/testing/airgap-behaviours.json",
+            "examples/oracle-hr/testing/airgap-behaviours.json")
+    inputs.files(behaviours)
+    outputs.dir(generatedSamplesFolder)
+    val written = generatedSamplesFolder.get().asFile
+    args(written.absolutePath, rootDir.absolutePath)
+    doFirst { written.deleteRecursively() }
+}
+// The checks that read every source folder read the generated samples too, once written
+listOf("cpdCheck", "cpdAdvice", "testOnlyCodeAdvice", "checkPackageSize").forEach { name ->
+    tasks.matching { it.name == name }.configureEach { dependsOn(writeGeneratedSamples) }
+}
+generatedSamples.java.srcDir(files(generatedSamplesFolder.map { it.dir("java") }).builtBy(writeGeneratedSamples))
+generatedSamples.resources.srcDir(files(generatedSamplesFolder.map { it.dir("resources") })
+        .builtBy(writeGeneratedSamples))
+dependencies {
+    "generatedSamplesImplementation"(libs.spring.boot)
+    "generatedSamplesImplementation"("io.rest-assured:rest-assured:" + libs.versions.restassured.groovy4.get())
+    "generatedSamplesImplementation"(platform(libs.junit5.bom))
+    "generatedSamplesImplementation"(libs.junit5.jupiter.api)
+}

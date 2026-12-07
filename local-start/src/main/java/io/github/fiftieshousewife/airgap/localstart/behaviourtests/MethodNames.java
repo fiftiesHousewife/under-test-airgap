@@ -18,6 +18,9 @@ final class MethodNames {
     private static final List<String> AGAIN = Arrays.asList("Again", "AThirdTime", "AFourthTime", "AFifthTime",
             "ASixthTime", "ASeventhTime", "AnEighthTime", "ANinthTime", "ATenthTime");
 
+    private static final int MOST_LETTERS_OF_A_VALUE = 20;
+    private static final int MOST_LETTERS_OF_VALUES = 40;
+
     private final Set<String> taken = new HashSet<>();
 
     String of(final Map<?, ?> behaviour) {
@@ -41,11 +44,18 @@ final class MethodNames {
         final StringBuilder valued = new StringBuilder();
         Values.map(behaviour, "values").forEach((name, value) -> {
             names.add(String.valueOf(name));
-            valued.append(Words.of(String.valueOf(name))).append(Words.of(String.valueOf(value)));
+            valued.append(Words.of(String.valueOf(name)))
+                    .append(shortened(Words.of(String.valueOf(value)), MOST_LETTERS_OF_A_VALUE));
         });
-        final List<String> told = new ArrayList<>(Arrays.asList("", withNames(names), "With" + valued));
+        final List<String> told = new ArrayList<>(Arrays.asList("", withNames(names),
+                "With" + shortened(valued.toString(), MOST_LETTERS_OF_VALUES)));
         AGAIN.forEach(word -> told.add(withNames(names) + word));
         return told;
+    }
+
+    // A value's words in a name, cut short: a value can be as long as a search box takes
+    private static String shortened(final String words, final int most) {
+        return words.substring(0, Math.min(words.length(), most));
     }
 
     private static String withNames(final List<String> names) {

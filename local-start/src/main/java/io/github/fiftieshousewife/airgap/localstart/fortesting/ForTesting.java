@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
+import static io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests.JAVA;
+import static io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests.RESOURCES;
+
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
@@ -49,7 +52,8 @@ public final class ForTesting {
     public interface BehaviourTests {
         /**
          * @param main the application's main class
-         * @return each source file's path under the Java folder and its source; nothing if there are no behaviours
+         * @return each file's path, under java/ for a source or resources/ for a fixture, and its text; nothing if
+         *     there are no behaviours
          * @throws IOException if the behaviours can't be read
          */
         Map<String, String> sourcesFor(String main) throws IOException;
@@ -110,7 +114,7 @@ public final class ForTesting {
         final Map<String, String> tests = behaviourTests == null ? Collections.<String, String>emptyMap()
                 : behaviourTests.sourcesFor(main);
         for (final Map.Entry<String, String> test : tests.entrySet()) {
-            rows.add(IntoProject.write(new File(base, layout.java() + test.getKey()), test.getValue()));
+            rows.add(IntoProject.write(new File(base, inLayout(layout, test.getKey())), test.getValue()));
         }
         for (final Map.Entry<String, String> file : standing.files().entrySet()) {
             rows.add(IntoProject.write(new File(base, file.getKey()), file.getValue()));
@@ -119,6 +123,13 @@ public final class ForTesting {
         rows.addAll(buildFileRows(layout, base, TestDependencies.neededBy(standing.settings().values(),
                 !tests.isEmpty())));
         return rows;
+    }
+
+    // A generated file's path in the layout: a source under its Java folder, a fixture under its resources folder
+    private static String inLayout(final Layout layout, final String path) {
+        return path.startsWith(RESOURCES)
+                ? layout.resources() + path.substring(RESOURCES.length())
+                : layout.java() + path.substring(JAVA.length());
     }
 
     // The test dependencies: listed beside the component for the airgap plugin to add, or with Maven, added to its

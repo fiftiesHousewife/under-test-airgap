@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.gradle;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import java.util.Properties;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.Project;
@@ -19,6 +20,7 @@ import org.gradle.api.tasks.SourceSet;
 // class path, where only a BOM or a rule can change it. With none pinned, the newest row the tests' Java runs.
 final class RestAssuredChoice {
 
+    static final String JSON_PATH = "io.rest-assured:json-path:";
     private static final String NO_VERSION = "0";
     private static final List<String> GROOVIES = Arrays.asList("org.apache.groovy:groovy",
             "org.codehaus.groovy:groovy");
@@ -39,6 +41,12 @@ final class RestAssuredChoice {
     }
 
     // The major version of the Groovy the build pins for the application, if it pins one
+    // RestAssured and its JsonPath, at the same version: JsonPath reaches only RestAssured's run time, and the
+    // generated Explored reads the explorer's behaviours with it
+    static Stream<String> withJsonPath(final String restAssured) {
+        return Stream.of(restAssured, JSON_PATH + restAssured.substring(restAssured.lastIndexOf(':') + 1));
+    }
+
     static Optional<String> pinnedGroovy(final Project project, final SourceSet main) {
         final Configuration probe = project.getConfigurations()
                 .getByName(main.getRuntimeClasspathConfigurationName()).copyRecursive();

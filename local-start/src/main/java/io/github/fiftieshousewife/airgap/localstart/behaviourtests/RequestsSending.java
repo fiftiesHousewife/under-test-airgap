@@ -2,9 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.MethodSpec;
-import java.io.UnsupportedEncodingException;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.util.Arrays;
 import java.util.List;
 import java.util.StringJoiner;
@@ -22,8 +20,20 @@ final class RequestsSending {
     private RequestsSending() {
     }
 
-    static List<MethodSpec> methods(final ClassName ended) {
-        return Arrays.asList(send(ended), spec(), url(), isRedirect(), relative(), encodedValues(), encodedText());
+    static List<MethodSpec> methods(final ClassName ended, final ClassName form) {
+        return Arrays.asList(sendForm(ended, form), send(ended), followed(ended), spec(), url(), isRedirect(),
+                relative(), encodedValues(form));
+    }
+
+    // A test's values as one form-encoded text, read by Form
+    private static MethodSpec sendForm(final ClassName ended, final ClassName form) {
+        return MethodSpec.methodBuilder("send").addModifiers(Modifier.PUBLIC).returns(ended)
+                .addJavadoc("@param method the request's method, such as POST\n@param address its address from the"
+                        + " application's root\n@param form its values, form-encoded\n@return how it ended\n")
+                .addParameter(String.class, "method", Modifier.FINAL)
+                .addParameter(String.class, "address", Modifier.FINAL)
+                .addParameter(String.class, "form", Modifier.FINAL)
+                .addStatement("return send(method, address, $T.valuesIn(form))", form).build();
     }
 
     private static MethodSpec send(final ClassName ended) {
@@ -32,12 +42,18 @@ final class RequestsSending {
                 .addParameter(String.class, "address", Modifier.FINAL)
                 .addParameter(RequestsType.NAMED_VALUES, "values", Modifier.FINAL)
                 .addStatement("final boolean form = $S.equals(method) && !values.isEmpty()", "POST")
-                .addStatement("$T at = url(form || values.isEmpty() ? address : address + $S + encoded(values))",
+                .addStatement("final $T at = url(form || values.isEmpty() ? address :$Waddress + $S + encoded(values))",
                         URI.class, "?")
-                .addStatement("$T first = spec()", SPECIFICATION)
-                .beginControlFlow("if (form)")
-                .addStatement("first = first.contentType(FORM).body(encoded(values))").endControlFlow()
-                .addStatement("$T response = first.request(method, at)", RESPONSE)
+                .addStatement("final $T first = form ? spec().contentType(FORM).body(encoded(values)) : spec()",
+                        SPECIFICATION)
+                .addStatement("return followed(first.request(method, at), at)").build();
+    }
+
+    private static MethodSpec followed(final ClassName ended) {
+        return MethodSpec.methodBuilder("followed").addModifiers(Modifier.PRIVATE).returns(ended)
+                .addParameter(RESPONSE, "first", Modifier.FINAL).addParameter(URI.class, "sentTo", Modifier.FINAL)
+                .addComment("Each redirect followed by hand, so where the request ended is known")
+                .addStatement("$T response = first", RESPONSE).addStatement("$T at = sentTo", URI.class)
                 .beginControlFlow("for (int redirects = 0; redirects < MOST_REDIRECTS && isRedirect(response);"
                         + " redirects++)")
                 .addStatement("at = at.resolve(response.getHeader($S))", "Location")
@@ -68,27 +84,19 @@ final class RequestsSending {
 
     private static MethodSpec relative() {
         return MethodSpec.methodBuilder("relative").addModifiers(Modifier.PRIVATE).returns(String.class)
-                .addJavadoc("Where a request ended, from the application's root, without a session id in its path.\n")
                 .addParameter(URI.class, "at", Modifier.FINAL)
-                .addStatement("final String path = at.getRawPath().substring(Math.min(at.getRawPath().length(),"
-                        + " base.getRawPath().length() - 1)).replaceFirst($S, $S)", "(?i);jsessionid=[^/]*", "")
+                .addComment("Where a request ended, from the application's root, without a session id in its path")
+                .addStatement("final String path = SESSION_ID.matcher(at.getRawPath().substring($W"
+                        + "Math.min(at.getRawPath().length(), base.getRawPath().length() - 1))).replaceFirst($S)", "")
                 .addStatement("return at.getRawQuery() == null ? path : path + $S + at.getRawQuery()", "?").build();
     }
 
-    private static MethodSpec encodedValues() {
+    private static MethodSpec encodedValues(final ClassName form) {
         return MethodSpec.methodBuilder("encoded").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
                 .returns(String.class).addParameter(RequestsType.NAMED_VALUES, "values", Modifier.FINAL)
                 .addStatement("final $T joined = new $T($S)", StringJoiner.class, StringJoiner.class, "&")
-                .addStatement("values.forEach((name, value) -> joined.add(encoded(name) + $S + encoded(value)))", "=")
+                .addStatement("values.forEach((name, value) -> joined.add($T.coded(name, true) + $S$W"
+                        + "+ $T.coded(value, true)))", form, "=", form)
                 .addStatement("return joined.toString()").build();
-    }
-
-    private static MethodSpec encodedText() {
-        return MethodSpec.methodBuilder("encoded").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
-                .returns(String.class).addParameter(String.class, "text", Modifier.FINAL)
-                .beginControlFlow("try")
-                .addStatement("return $T.encode(text, $S).replace($S, $S)", URLEncoder.class, "UTF-8", "+", "%20")
-                .nextControlFlow("catch ($T never)", UnsupportedEncodingException.class)
-                .addStatement("throw new $T(never)", IllegalStateException.class).endControlFlow().build();
     }
 }
