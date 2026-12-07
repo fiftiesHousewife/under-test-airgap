@@ -10,7 +10,8 @@ with every call to another machine refused, writes a stand-in setting for each s
 profile, and starts it again, until it starts on its own
 ([the guide](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/docs/guides/local-start.md)). This skill
 writes the loop's settings from what the agent has seen, runs the loop when the person asks, and turns each reason it
-stops into the next change. It changes only `testing/airgap-local-start.json` and `testing/airgap-stand-ins/`.
+stops into the next change. It changes only `testing/airgap-local-start.json` and the stand-in answers it keeps (step
+4 says where).
 
 **Never** point a stand-in at a real host, or at another machine: stand-ins are in-memory databases and the loop's own
 servers. **Never** choose a stand-in for a production host's system without saying so in the reply. **Never** copy a
@@ -81,21 +82,36 @@ stand-in servers were sent, in `stand-in-exchanges.jsonl`.
 
 ## 4. Review the stand-in answers
 
+First find where the project keeps what it keeps for each system. Once the component written for testing is adopted,
+it is that component's fixtures, `airgap/<id>/` in its resources: `src/airgap-tests/resources/` with Gradle, once
+`src/airgap-tests/` exists, or `src/test/resources/` with Maven, once `src/test/resources/airgap/` exists. Then keep
+everything below there, never under `testing/`:
+
+| What | Before the component is adopted | Once it is |
+|---|---|---|
+| A stand-in server's answers | `testing/airgap-stand-ins/<id>.json` | `airgap/<id>/answers.json` |
+| A database's schema | `testing/airgap-schemas/<id>.sql` | `airgap/<id>/changelog.sql`: append a changeset; never change one written |
+| Rows for its login | `testing/airgap-schemas/<id>.rows.sql` | `airgap/<id>/rows.sql` |
+| A stored procedure's stub | `testing/airgap-procedures/<id>/<procedure>.json` | `airgap/<id>/procedures/<procedure>.json` |
+
+The loop moves what is left under `testing/` into the fixtures on its next run; one that differs from its fixture
+stays, with a `[!]` row, for the person to merge.
+
 Read `stand-in-exchanges.jsonl` ([schema](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/schema/airgap-stand-in-exchanges.schema.json)):
 each request with `answered_by: default` got an empty JSON object, which the application may have accepted without
-working. For each, and each built answer in `stand-ins/<id>.json`, propose what to keep in
-`testing/airgap-stand-ins/<id>.json` ([schema](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/schema/airgap-stand-in-responses.schema.json)),
-by method and path: copy a built answer as it is, and write the person's own data only where they give it. Copy
-nothing into `testing/` unless the person agrees.
+working. For each, and each built answer in `stand-ins/<id>.json`, propose what to keep in the answers file the
+table names ([schema](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/schema/airgap-stand-in-responses.schema.json)),
+by method and path: copy a built answer as it is, add to what the file already has, and write the person's own data
+only where they give it. Copy nothing into the project unless the person agrees.
 
 For a system with `"schema": "infer"` (an `h2-in-dialect` system whose project keeps no schema: ask the person
 before adding it), read `schemas/<id>.sql` in the loop's folder: list each line marked `airgap:` (a type to choose, a
 key taken from a name, a column order a positional INSERT depends on, a column that may be in another table) for the
 person to decide, and each statement `h2-compatibility.json` beside it says didn't compile in H2 ([schema](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/schema/airgap-h2-compatibility.schema.json)):
 a missing table or column is the schema's to fix, a function or syntax H2 lacks is a dialect rule (the
-add-a-dialect-rule skill). Propose copying the reviewed file to `testing/airgap-schemas/<id>.sql`, made-up rows and all or
-without them, only if they agree. If the application needs rows to get past its login, suggest keeping them in
-`testing/airgap-schemas/<id>.rows.sql`, with the person's own test values, never production's. If the application
+add-a-dialect-rule skill). Before the component is adopted, propose copying the reviewed file to the schema's place in the table, made-up rows
+and all or without them, only if they agree; once it is, the loop appends what it finds to the changelog itself. If
+the application needs rows to get past its login, suggest keeping them where the table says, with the person's own test values, never production's. If the application
 sends its SQL only when used, suggest an `exercise` that calls its
 pages ([the guide](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/docs/guides/local-start.md)).
 

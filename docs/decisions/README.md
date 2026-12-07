@@ -80,6 +80,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [The component written for testing runs each changelog with Liquibase as H2, not as the database the stand-in is for](0078-the-component-written-for-testing-runs-each-changelog-with-liquibase-as-h2-not-as-the-database-the-stand-in-is-for.md) | proposed | Airgap maintainers |
 | [A stand-in database logs every caller in as one user with no password, whatever it gives](0079-a-stand-in-database-logs-every-caller-in-as-one-user-with-no-password-whatever-it-gives.md) | proposed | Airgap maintainers |
 | [The tests' seed rows are the rows local start made up for the explorer, a changeset for each table](0080-the-tests-seed-rows-are-the-rows-local-start-made-up-for-the-explorer-a-changeset-for-each-table.md) | accepted | Airgap maintainers |
+| [The Gradle plugin and the Maven extension write the shipped skills into the project on each run, updating only their own](0081-the-gradle-plugin-and-the-maven-extension-write-the-shipped-skills-into-the-project-on-each-run-updating-only-their-own.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 

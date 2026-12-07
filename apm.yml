@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://microsoft.github.io/apm/specs/schemas/manifest-v0.1.schema.json
 # The airgap agent's skills for its users, as one APM (Agent Package Manager) package. A repo that names it at a
 # release tag in its own apm.yml gets the skills linked from .apm/skills/ copied where its AI assistant finds them:
-# adopt-airgap, triage-airgap-refusals and make-the-application-start-locally. They link to this repo's guides and
+# adopt-airgap, triage-airgap-refusals, make-the-application-start-locally and add-a-dialect-rule. They link to this repo's guides and
 # schemas on GitHub, so they need nothing else from it.
 # devDependencies are for maintaining this repo: `apm install` here installs them, pinned to a tag or commit, with
 # apm.lock.yaml recording exact versions; adopters never get them. This repo's own skills are in .github/skills/ too.

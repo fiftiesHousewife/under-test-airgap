@@ -150,8 +150,8 @@ driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 
 ### With an AI assistant
 
-This repo is an [APM](https://github.com/microsoft/apm) package of three skills for Claude Code and GitHub Copilot:
-`adopt-airgap`, `triage-airgap-refusals` and `make-the-application-start-locally`. Each keeps production hosts,
+This repo is an [APM](https://github.com/microsoft/apm) package of four skills for Claude Code and GitHub Copilot:
+`adopt-airgap`, `triage-airgap-refusals`, `make-the-application-start-locally` and `add-a-dialect-rule`. Each keeps production hosts,
 credentials files and the end of the JVM refused.
 
 ```yaml

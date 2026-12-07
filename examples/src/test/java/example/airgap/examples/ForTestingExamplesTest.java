@@ -8,6 +8,8 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.io.CleanupMode;
@@ -20,7 +22,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 // pass through airgapTest, under the agent: the class launches the application on airgap's stand-in driver, in
 // Postgres's dialect for Petclinic, whose schema the loop inferred and accepted, and in Oracle's for the Oracle one,
 // whose schema it keeps; and the agent refuses nothing. Once adopted into src/airgap-tests they pass from there, and
-// local start no longer generates them.
+// local start no longer generates them; its next run moves what the project keeps under testing/ into their fixtures
+// and reads it from there, and they still pass.
 class ForTestingExamplesTest {
 
     @TempDir(cleanup = CleanupMode.ON_SUCCESS)
@@ -36,10 +39,7 @@ class ForTestingExamplesTest {
         final String system = database.substring(database.indexOf(':') + 1);
         final Path build = ExampleRuns.copy(example, folder);
         ExampleRuns.copy(example + "/for-testing", build);
-        LoopRuns.loop(build);
-        ExampleRuns.run(build, "airgapTest");
-        final String generated = results(build, application);
-        adopt(build);
+        final List<String> runs = generatedAdoptedThenLoopedAgain(build, application);
         assertAll(
                 () -> assertThat(build.resolve("build/generated/airgap/tests/resources/airgap-for-testing.properties"))
                         .doesNotExist(),
@@ -48,8 +48,9 @@ class ForTestingExamplesTest {
                         .contains("airgap.changelog." + system + "=jdbc:airgap:" + database).doesNotContain(";schema="),
                 () -> assertThat(adopted(build, "resources/airgap/" + system + "/changelog.sql")).content()
                         .contains("-- changeset "),
-                () -> passed(generated),
-                () -> passed(results(build, application)),
+                () -> assertThat(runs).hasSize(3).allSatisfy(ForTestingExamplesTest::passed),
+                () -> assertThat(build.resolve("testing"))
+                        .isDirectoryNotContaining("glob:**/airgap-{schemas,procedures}"),
                 () -> assertThat(refusals(build.resolve("build/airgap/airgapTest/calls.jsonl"))).isEmpty());
     }
 
@@ -57,10 +58,20 @@ class ForTestingExamplesTest {
         return build.resolve("src/airgap-tests/" + path);
     }
 
-    // Adopts the generated tests, then runs them from where they were adopted
-    private static void adopt(final Path build) throws IOException {
+    // The tests' results as generated, once adopted, and once the loop has run again on the adopted fixtures
+    private static List<String> generatedAdoptedThenLoopedAgain(final Path build, final String application)
+            throws IOException {
+        final List<String> runs = new ArrayList<>();
+        LoopRuns.loop(build);
+        ExampleRuns.run(build, "airgapTest");
+        runs.add(results(build, application));
         ExampleRuns.run(build, "airgapAdoptTests");
         ExampleRuns.run(build, "clean", "airgapTest");
+        runs.add(results(build, application));
+        LoopRuns.loop(build);
+        ExampleRuns.run(build, "clean", "airgapTest");
+        runs.add(results(build, application));
+        return runs;
     }
 
     private static void passed(final String results) {
