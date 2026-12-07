@@ -32,23 +32,28 @@ class ForTestingExamplesTest {
         "oracle-hr, example.hr.HrApplication, oracle:hr-db"})
     void theComponentForTestingAnswersItsBehavioursThroughThePluginsTask(final String example,
             final String application, final String database) throws IOException {
-        final String javaPackage = application.substring(0, application.lastIndexOf('.'));
+        final String system = database.substring(database.indexOf(':') + 1);
         final Path build = ExampleRuns.copy(example, folder);
         ExampleRuns.copy(example + "/for-testing", build);
         LoopRuns.loop(build);
         ExampleRuns.run(build, "airgapTest");
-        final String generated = results(build, javaPackage);
+        final String generated = results(build, application);
         adopt(build);
         assertAll(
                 () -> assertThat(build.resolve("build/generated/airgap/tests/resources/airgap-for-testing.properties"))
                         .doesNotExist(),
-                () -> assertThat(build.resolve("src/airgap-tests/java/" + application.replace('.', '/')
-                        + "ForTesting.java")).isRegularFile(),
-                () -> assertThat(build.resolve("src/airgap-tests/resources/airgap-for-testing.properties")).content()
-                        .contains("jdbc:airgap:" + database + ";schema=testing/airgap-schemas/"),
+                () -> assertThat(adopted(build, "java/" + application.replace('.', '/') + "ForTesting.java")).exists(),
+                () -> assertThat(adopted(build, "resources/airgap-for-testing.properties")).content()
+                        .contains("airgap.changelog." + system + "=jdbc:airgap:" + database).doesNotContain(";schema="),
+                () -> assertThat(adopted(build, "resources/airgap/" + system + "/changelog.sql")).content()
+                        .contains("-- changeset "),
                 () -> passed(generated),
-                () -> passed(results(build, javaPackage)),
+                () -> passed(results(build, application)),
                 () -> assertThat(refusals(build.resolve("build/airgap/airgapTest/calls.jsonl"))).isEmpty());
+    }
+
+    private static Path adopted(final Path build, final String path) {
+        return build.resolve("src/airgap-tests/" + path);
     }
 
     // Adopts the generated tests, then runs them from where they were adopted
@@ -67,7 +72,8 @@ class ForTestingExamplesTest {
     }
 
     // Every behaviours class's results, one after another
-    private static String results(final Path build, final String javaPackage) throws IOException {
+    private static String results(final Path build, final String application) throws IOException {
+        final String javaPackage = application.substring(0, application.lastIndexOf('.'));
         try (Stream<Path> files = Files.list(build.resolve("build/test-results/airgapTest"))) {
             return files
                     .filter(file -> String.valueOf(file.getFileName()).startsWith("TEST-" + javaPackage + ".airgap."))

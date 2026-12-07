@@ -20,20 +20,30 @@ final class TestDependencies {
     private TestDependencies() {
     }
 
-    // settings: each stand-in setting's values; withBehaviourTests: whether the behaviours' tests are written
-    static List<String> neededBy(final Collection<String[]> settings, final boolean withBehaviourTests)
-            throws IOException {
+    // settings: each stand-in setting's values; withBehaviourTests: whether the behaviours' tests are written;
+    // migrates: whether a stand-in database is made by Liquibase from a changelog fixture
+    static List<String> neededBy(final Collection<String[]> settings, final boolean withBehaviourTests,
+            final boolean migrates) throws IOException {
         final Properties versions = versions();
+        final List<String> needed = forDatabases(settings, versions);
+        if (migrates) {
+            needed.add(versions.getProperty("liquibase"));
+        }
+        if (withBehaviourTests) {
+            needed.add(versions.getProperty("restassured"));
+            needed.add(versions.getProperty("restassured-json-path"));
+        }
+        return needed;
+    }
+
+    // airgap's stand-ins where a setting names its driver, and H2 where one names it or H2 itself
+    private static List<String> forDatabases(final Collection<String[]> settings, final Properties versions) {
         final List<String> needed = new ArrayList<>();
         if (anyHolds(settings, AIRGAPS_DRIVER)) {
             needed.add(versions.getProperty("stand-ins"));
         }
         if (anyHolds(settings, AIRGAPS_DRIVER) || anyHolds(settings, H2)) {
             needed.add(versions.getProperty("h2"));
-        }
-        if (withBehaviourTests) {
-            needed.add(versions.getProperty("restassured"));
-            needed.add(versions.getProperty("restassured-json-path"));
         }
         return needed;
     }

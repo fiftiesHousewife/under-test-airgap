@@ -213,7 +213,10 @@ A container before Servlet 3.0 takes servlets only from `web.xml`, which the exp
 
 When the loop finishes on a Spring Boot application, it writes the
 component written for testing: `<Application>ForTesting`, which starts the application once a run with each
-database's stand-in as a command-line argument, from `airgap-for-testing.properties`, and the explorer's behaviours as
+database's stand-in as a command-line argument, from `airgap-for-testing.properties`, with each database's schema
+made first by Liquibase from a changelog beside the tests, `airgap/<system>/changelog.sql`, appended to as the loop
+finds more and never changed (see
+[Each system's fixtures are generated with the tests and adopted with them](decisions/0072-each-systems-fixtures-are-generated-with-the-tests-and-adopted-with-them-the-schema-as-liquibase-changesets-the-tests-run-and-the-loop-reads-the-same-files.md)); and the explorer's behaviours as
 RestAssured tests of it, a class for each first two words of the path in a package for the first, cut into
 numbered classes where one would break this repo's own checks, which the generated code is held to. Each test first
 re-sends what the explorer sent before it, so it meets the rows the explorer met (see

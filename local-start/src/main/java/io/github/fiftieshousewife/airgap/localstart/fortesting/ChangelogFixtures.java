@@ -9,14 +9,17 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Each inferred schema as a fixture beside the tests, airgap/<system>/changelog.sql in their resources, for the
-// component to run on its stand-in database: what the loop has found since the fixture was written is appended as new
-// changesets, and what is written is never changed (see ChangelogDeltas).
+// Each database's schema as a fixture beside the tests, airgap/<system>/changelog.sql in their resources, for the
+// component to run on its stand-in database with Liquibase. A schema the project keeps is one changeset, written again
+// as the person changes it; for an inferred one, what the loop has found since the fixture was written is appended as
+// new changesets, and what is written is never changed (see ChangelogDeltas).
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Systems' ids are plain names, checked when read")
 final class ChangelogFixtures {
 
     static final String FOLDER = "airgap/";
     static final String FILE = "/changelog.sql";
+    private static final String KEPT_HEADER = "-- liquibase formatted sql\n-- The schema the project keeps in "
+            + SchemaFiles.KEPT + ", written again as it changes\n\n-- changeset airgap:schema-kept-by-a-person\n";
 
     private ChangelogFixtures() {
     }
@@ -25,8 +28,12 @@ final class ChangelogFixtures {
             throws IOException {
         final List<String> rows = new ArrayList<>();
         for (final ExternalSystem system : systems) {
-            if (schemas.infers(system) && schemas.changelog(system).isFile()) {
-                rows.add(written(schemas.changelog(system), new File(resources, FOLDER + system.getId() + FILE)));
+            final File fixture = new File(resources, FOLDER + system.getId() + FILE);
+            final File kept = new File(schemas.root(), SchemaFiles.KEPT + "/" + system.getId() + ".sql");
+            if (kept.isFile()) {
+                rows.add(IntoProject.write(fixture, KEPT_HEADER + TextFiles.read(kept)));
+            } else if (schemas.infers(system) && schemas.changelog(system).isFile()) {
+                rows.add(written(schemas.changelog(system), fixture));
             }
         }
         return rows;

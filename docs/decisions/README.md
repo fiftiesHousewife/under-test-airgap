@@ -76,6 +76,9 @@ records by `./gradlew buildDecisionIndexes`.
 | [Generated tests send each behaviour with RestAssured, check the whole approved response, and start the application once a run](0071-generated-tests-send-each-behaviour-with-restassured-check-the-whole-approved-response-and-start-the-application-once-a-run.md) | accepted | Airgap maintainers |
 | [Each system's fixtures are generated with the tests and adopted with them, the schema as Liquibase changesets the tests run, and the loop reads the same files](0072-each-systems-fixtures-are-generated-with-the-tests-and-adopted-with-them-the-schema-as-liquibase-changesets-the-tests-run-and-the-loop-reads-the-same-files.md) | accepted | Airgap maintainers |
 | [Generated test classes are split by the path's first two words, and each test re-sends what the explorer sent before it](0076-generated-test-classes-are-split-by-the-paths-first-two-words-and-each-test-re-sends-what-the-explorer-sent-before-it.md) | accepted | Airgap maintainers |
+| [The component written for testing turns off Liquibase's analytics, unless a person has set them](0077-the-component-written-for-testing-turns-off-liquibases-analytics-unless-a-person-has-set-them.md) | accepted | Airgap maintainers |
+| [The component written for testing runs each changelog with Liquibase as H2, not as the database the stand-in is for](0078-the-component-written-for-testing-runs-each-changelog-with-liquibase-as-h2-not-as-the-database-the-stand-in-is-for.md) | proposed | Airgap maintainers |
+| [A stand-in database logs every caller in as one user with no password, whatever it gives](0079-a-stand-in-database-logs-every-caller-in-as-one-user-with-no-password-whatever-it-gives.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

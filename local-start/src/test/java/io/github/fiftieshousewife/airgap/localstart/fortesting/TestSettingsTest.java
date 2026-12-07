@@ -34,8 +34,8 @@ class TestSettingsTest {
                 .add(Systems.database("stock", "h2-in-dialect"), Collections.<String, String>emptyMap());
         final Map<String, String[]> each = settings.settings();
         assertAll(
-                () -> assertThat(each.get("spring.datasource.url")[0])
-                        .isEqualTo("jdbc:airgap:postgresql:orders;schema=../testing/airgap-schemas/orders.sql"),
+                () -> assertThat(each.get("spring.datasource.url")[0]).isEqualTo("jdbc:airgap:postgresql:orders"),
+                () -> assertThat(each.get("airgap.changelog.orders")).isEqualTo(each.get("spring.datasource.url")),
                 () -> assertThat(each.get("spring.datasource.driver-class-name")[0]).isEqualTo(DriverSettings.DRIVER),
                 () -> assertThat(each.get("spring.jpa.hibernate.ddl-auto")[0]).isEqualTo("none"),
                 () -> assertThat(each.get("audit.url")[0]).isEqualTo("jdbc:h2:mem:audit"),

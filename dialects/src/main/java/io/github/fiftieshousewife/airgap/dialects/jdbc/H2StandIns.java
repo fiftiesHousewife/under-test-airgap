@@ -70,13 +70,25 @@ public final class H2StandIns {
      */
     public Object connect(final String database, final Properties info) throws Exception {
         final String url = dialect.urlFor(database);
-        final Object connection = StartedCopies.openH2(loader, url, info);
+        final Properties login = login(info);
+        final Object connection = StartedCopies.openH2(loader, url, login);
         packOnce(url, connection, dialect);
-        StartedCopies.opened(url, loader, info);
+        StartedCopies.opened(url, loader, login);
         final Object translated = dialect.getTranslating() == null ? connection
                 : Translating.from(dialect.getTranslating(), connection, loader);
         return new StandInConnection(loader, dialect, new Statements(dialect, connection).recordingTo(outcomes))
                 .listeningTo(listener).drivenBy(driver).of(translated);
+    }
+
+    // The properties the application gave, but logged in as H2's own user with no password, whatever the caller
+    // gave: whoever opens a stand-in database first makes its user, so each caller, a migration tool before the
+    // application say, logs in alike
+    private static Properties login(final Properties info) {
+        final Properties login = new Properties();
+        login.putAll(info);
+        login.setProperty("user", "sa");
+        login.remove("password");
+        return login;
     }
 
     private static void packOnce(final String url, final Object connection, final Dialect dialect) throws Exception {

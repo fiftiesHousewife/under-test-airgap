@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
+import static io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests.JAVA;
+import static io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests.RESOURCES;
+
 import java.io.File;
 
 // Where the component written for testing goes. With Gradle, the plugin compiles it as a source set of its own, from
@@ -35,6 +38,12 @@ enum Layout {
 
     String resources() {
         return resourcesFolder;
+    }
+
+    // A generated file's path in the layout: a source under its Java folder, a fixture under its resources folder
+    String place(final String path) {
+        return path.startsWith(RESOURCES) ? resourcesFolder + path.substring(RESOURCES.length())
+                : javaFolder + path.substring(JAVA.length());
     }
 
     boolean proposesBuildFile() {

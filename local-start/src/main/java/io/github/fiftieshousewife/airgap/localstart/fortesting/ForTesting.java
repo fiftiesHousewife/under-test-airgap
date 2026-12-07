@@ -1,8 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
-import static io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests.JAVA;
-import static io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests.RESOURCES;
-
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
@@ -106,30 +103,33 @@ public final class ForTesting {
     private List<String> written(final Layout layout, final String main, final TestSettings standing)
             throws IOException {
         final File base = baseOf(layout);
-        final List<String> rows = new ArrayList<>();
-        rows.add(IntoProject.write(new File(base, layout.java() + main.replace('.', '/') + ForTestingSource.SUFFIX
-                + ".java"), ForTestingSource.of(main, settings.getArguments())));
-        rows.add(IntoProject.write(new File(base, layout.resources() + ForTestingSource.STAND_INS),
-                PropertiesText.of(HEADING, standing.settings())));
+        final List<String> rows = componentWritten(layout, main, standing);
         final Map<String, String> tests = behaviourTests == null ? Collections.<String, String>emptyMap()
                 : behaviourTests.sourcesFor(main);
         for (final Map.Entry<String, String> test : tests.entrySet()) {
-            rows.add(IntoProject.write(new File(base, inLayout(layout, test.getKey())), test.getValue()));
+            rows.add(IntoProject.write(new File(base, layout.place(test.getKey())), test.getValue()));
         }
         rows.addAll(standing.writtenInto(base));
         rows.addAll(ChangelogFixtures.written(new SchemaFiles(root, folder), settings.getSystems(),
                 new File(base, layout.resources())));
         rows.addAll(standing.rows());
         rows.addAll(buildFileRows(layout, base, TestDependencies.neededBy(standing.settings().values(),
-                !tests.isEmpty())));
+                !tests.isEmpty(), standing.migrates())));
         return rows;
     }
 
-    // A generated file's path in the layout: a source under its Java folder, a fixture under its resources folder
-    private static String inLayout(final Layout layout, final String path) {
-        return path.startsWith(RESOURCES)
-                ? layout.resources() + path.substring(RESOURCES.length())
-                : layout.java() + path.substring(JAVA.length());
+    // The component itself and its stand-in settings, with a console row each
+    private List<String> componentWritten(final Layout layout, final String main, final TestSettings standing)
+            throws IOException {
+        final File base = baseOf(layout);
+        final List<String> rows = new ArrayList<>();
+        for (final Map.Entry<String, String> source
+                : ForTestingSource.files(main, settings.getArguments(), standing.migrates()).entrySet()) {
+            rows.add(IntoProject.write(new File(base, layout.java() + source.getKey()), source.getValue()));
+        }
+        rows.add(IntoProject.write(new File(base, layout.resources() + ForTestingSource.STAND_INS),
+                PropertiesText.of(HEADING, standing.settings())));
+        return rows;
     }
 
     // The test dependencies: listed beside the component for the airgap plugin to add, or with Maven, added to its

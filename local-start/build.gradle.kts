@@ -88,7 +88,8 @@ tasks.processResources {
     // The test dependencies local start adds to a project's build file, at the versions this build uses.
     val testDependencies = mapOf("airgap" to project.version.toString(), "h2" to libs.versions.h2.get(),
             "restassuredGroovy5" to libs.versions.restassured.groovy5.get(),
-            "restassuredGroovy4" to libs.versions.restassured.groovy4.get(), "junit" to libs.versions.junit5.get())
+            "restassuredGroovy4" to libs.versions.restassured.groovy4.get(), "junit" to libs.versions.junit5.get(),
+            "liquibase" to libs.versions.liquibase.get())
     inputs.properties(testDependencies)
     filesMatching("**/airgap-test-dependencies.properties") { expand(testDependencies) }
     from(postgresChecksums)
@@ -127,4 +128,5 @@ dependencies {
     "generatedSamplesImplementation"("io.rest-assured:rest-assured:" + libs.versions.restassured.groovy4.get())
     "generatedSamplesImplementation"(platform(libs.junit5.bom))
     "generatedSamplesImplementation"(libs.junit5.jupiter.api)
+    "generatedSamplesImplementation"(libs.liquibase.core)
 }

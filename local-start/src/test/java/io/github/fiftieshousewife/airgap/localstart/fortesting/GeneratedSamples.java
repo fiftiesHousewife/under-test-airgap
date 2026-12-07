@@ -52,8 +52,8 @@ public final class GeneratedSamples {
 
     private static void write(final Path into, final String main, final Path behaviours) throws IOException {
         final Map<String, String> sources = new LinkedHashMap<>(BehaviourTests.launching(behaviours.toFile(), main));
-        sources.put(BehaviourTests.JAVA + main.replace('.', '/') + ForTestingSource.SUFFIX + ".java",
-                ForTestingSource.of(main, Arrays.asList("--server.port=0", "--spring.profiles.active=airgap")));
+        ForTestingSource.files(main, Arrays.asList("--server.port=0", "--spring.profiles.active=airgap"), true)
+                .forEach((path, text) -> sources.put(BehaviourTests.JAVA + path, text));
         for (final Map.Entry<String, String> source : sources.entrySet()) {
             final Path file = into.resolve(source.getKey());
             Files.createDirectories(Objects.requireNonNull(file.getParent(), "the source's folder"));

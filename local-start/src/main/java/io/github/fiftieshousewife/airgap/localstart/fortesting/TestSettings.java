@@ -16,7 +16,8 @@ import lombok.Builder;
 
 // The settings that stand in for each system in a component written for testing, each with why, and a row for each
 // system they can't stand in for yet. A database H2 stood in for inside the application keeps the value local start
-// gave it; one H2 stood in for in its dialect gets airgap's driver, with the schema the project keeps.
+// gave it; one H2 stood in for in its dialect gets airgap's driver, and its schema from a changelog fixture, which the
+// component runs with Liquibase before the application starts.
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The start's own command and the build's root")
 @Builder
 final class TestSettings {
@@ -70,6 +71,11 @@ final class TestSettings {
         return notWritten;
     }
 
+    // Whether a stand-in database is made by a changelog fixture, which Liquibase runs before the application starts
+    boolean migrates() {
+        return written.keySet().stream().anyMatch(name -> name.startsWith(ChangelogsSource.PREFIX));
+    }
+
     // The text of each file the settings name, by its path from the project's folder: each system's procedure stubs,
     // and the agent's redirects
     Map<String, String> files() {
@@ -107,11 +113,13 @@ final class TestSettings {
 
     private Map<String, String> driverSettings(final ExternalSystem system, final List<String> names)
             throws IOException {
-        final String schema = schemaOf(system);
-        final String url = "jdbc:airgap:" + Dialects.of(system) + ":" + system.getId()
-                + (schema == null ? "" : ";schema=" + schema) + stubsOf(system);
+        final boolean hasSchema = schemaOf(system) != null;
+        final String url = "jdbc:airgap:" + Dialects.of(system) + ":" + system.getId() + stubsOf(system);
         final Map<String, String> each = new TreeMap<>();
-        names.forEach(name -> each.putAll(DriverSettings.forName(name, url, schema != null)));
+        names.forEach(name -> each.putAll(DriverSettings.forName(name, url, hasSchema)));
+        if (hasSchema) {
+            each.put(ChangelogsSource.PREFIX + system.getId(), url);
+        }
         each.putAll(system.getAlso());
         return each;
     }
