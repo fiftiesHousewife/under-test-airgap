@@ -1,3 +1,5 @@
+import java.nio.file.Files
+
 plugins {
     `java-library`
     id("io.github.fiftieshousewife.java-conventions")
@@ -23,3 +25,33 @@ tasks.named<JavaCompile>("compileJava") {
     options.release = 8
     options.compilerArgs.add("-Xlint:-options")
 }
+
+// The skills this repo ships to its users, those .apm/skills/ links to, copied into the jar with a list of their files,
+// since a jar's folders can't be listed. Each plugin writes them into a project on each run (see ShippedSkills).
+val shippedSkills = tasks.register("shippedSkills") {
+    val links = rootProject.file(".apm/skills")
+    val skills = links.listFiles()!!.filter { Files.isSymbolicLink(it.toPath()) }
+        .map { it.name }.sorted()
+    val sources = skills.map { rootProject.file(".github/skills/$it") }
+    val folder = layout.buildDirectory.dir("generated/shipped-skills")
+    inputs.files(sources)
+    inputs.property("skills", skills)
+    val version = project.version.toString()
+    inputs.property("version", version)
+    outputs.dir(folder)
+    doLast {
+        val into = folder.get().asFile.resolve("io/github/fiftieshousewife/airgap/shared/skills")
+        into.deleteRecursively()
+        val listed = mutableListOf<String>()
+        sources.forEach { skill ->
+            skill.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach { file ->
+                val path = skill.name + "/" + file.relativeTo(skill).invariantSeparatorsPath
+                into.resolve(path).apply { parentFile.mkdirs() }.writeBytes(file.readBytes())
+                listed.add(path)
+            }
+        }
+        into.resolve("files.txt").writeText(listed.joinToString("\n", postfix = "\n"))
+        into.resolve("version.txt").writeText(version + "\n")
+    }
+}
+tasks.processResources { from(shippedSkills) }

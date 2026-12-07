@@ -128,6 +128,7 @@ public final class AirgapPlugin implements Plugin<Project> {
 
         void apply(final Task task, final JavaForkOptions options, final String run) {
             final Provider<RegularFile> report = report(task);
+            task.doFirst(WriteSkills.of(project));
             task.doFirst(new ClearReport(report));
             task.finalizedBy(REPORTS_TASK);
             if ("update".equals(project.findProperty("airgap.baseline"))) {

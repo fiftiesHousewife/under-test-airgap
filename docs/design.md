@@ -548,6 +548,12 @@ One jar, Apache-2.0, built from source in this repo; its only dependency, Byte B
 native code, no network access of its own, and it writes only to the build folder. Each release publishes a software
 bill of materials, so a security review has everything in one place.
 
+The Gradle plugin and the Maven extension write one thing outside the build folder: the AI assistant skills airgap
+ships, into `.claude/skills/` and `.github/skills/` in the build's root, on each run. They replace only a skill they
+wrote that nobody has changed, leave a folder they didn't write, and write nothing with `skills: false` in
+`testing/airgap.yaml`, so a company that vets each skill first turns it off in one line (see
+[The Gradle plugin and the Maven extension write the shipped skills into the project on each run](decisions/0081-the-gradle-plugin-and-the-maven-extension-write-the-shipped-skills-into-the-project-on-each-run-updating-only-their-own.md)).
+
 ## Testing it
 
 The agent's value is a promise that no ordinary call gets past it, and its hooks reach into JDK internals that change

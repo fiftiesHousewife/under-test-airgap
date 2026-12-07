@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import io.github.fiftieshousewife.airgap.shared.RunningJava;
+import io.github.fiftieshousewife.airgap.shared.ShippedSkills;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
@@ -83,6 +84,8 @@ public final class LocalStartMojo extends AbstractMojo {
     private Outcome loop() throws IOException, InterruptedException, DependencyResolutionRequiredException,
             MojoExecutionException {
         final File root = root();
+        ShippedSkills.written(root, new File(root, "target/airgap/skills")).forEach(row -> getLog().info("airgap: "
+                + row));
         final LocalStartSettings settings = LocalStartSettings.read(root);
         drawn = settings.isShownAsItGoes();
         final File report = ReportFiles.reportOf(new File(project.getBuild().getDirectory()), ReportFiles.LOCAL_START);

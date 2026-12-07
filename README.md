@@ -150,15 +150,17 @@ driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 
 ### With an AI assistant
 
-This repo is an [APM](https://github.com/microsoft/apm) package of four skills for Claude Code and GitHub Copilot:
-`adopt-airgap`, `triage-airgap-refusals`, `make-the-application-start-locally` and `add-a-dialect-rule`. Each keeps production hosts,
-credentials files and the end of the JVM refused.
+Four skills for Claude Code and GitHub Copilot come with the plugin: `adopt-airgap`, `triage-airgap-refusals`,
+`make-the-application-start-locally` and `add-a-dialect-rule`. Each keeps production hosts, credentials files and the
+end of the JVM refused.
 
-```yaml
-dependencies:
-  apm:
-    - fiftiesHousewife/under-test-airgap#v<version>
-```
+- Each airgap run with Gradle or Maven writes them into `.claude/skills/` and `.github/skills/` in the build's root,
+  with a line for each it writes. Commit them.
+- A later version replaces only a skill still as airgap wrote it. One you changed is left as it is, with the newer one
+  in `build/airgap/skills/` (`target/airgap/skills/` with Maven) to compare.
+- To turn this off, put `skills: false` in `testing/airgap.yaml`.
+- With [APM](https://github.com/microsoft/apm), name this repo instead: `- fiftiesHousewife/under-test-airgap#v<version>`
+  under `dependencies: apm:`. A skill APM installed is left alone.
 
 ## Limits
 

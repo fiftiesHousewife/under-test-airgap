@@ -50,6 +50,7 @@ public final class SettingsFile {
         keys.put("native_libraries", (file, value) -> file.setOn("native_libraries", value, "refuse"));
         keys.put("sql", (file, value) -> file.setOn("sql", value, "record"));
         keys.put("write_folders", (file, value) -> file.writeFolders.addAll(ListedSettings.writeFolders(value)));
+        keys.put("skills", (file, value) -> SettingsEntries.oneOf("skills", value, "true", "false"));
         return Collections.unmodifiableMap(keys);
     }
 

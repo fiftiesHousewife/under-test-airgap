@@ -123,6 +123,13 @@ class AirgapPluginTest {
         assertThat(report).doesNotExist();
     }
 
+    @org.junit.jupiter.api.Test
+    void eachRunWritesTheShippedSkillsIntoTheBuildsRoot() {
+        final Test test = (Test) project.getTasks().getByName("test");
+        test.getActions().get(1).execute(test);
+        assertThat(project.getRootDir().toPath().resolve(".claude/skills/adopt-airgap/SKILL.md")).isRegularFile();
+    }
+
     private static List<String> arguments(final JavaForkOptions options) {
         final List<String> arguments = new ArrayList<>();
         options.getJvmArgumentProviders().forEach(provider -> provider.asArguments().forEach(arguments::add));

@@ -36,6 +36,8 @@ class SettingsFileSchemaTest {
                 Arguments.of("mode: sometimes\n", "mode is 'sometimes'; it must be one of [refuse, report, log, off]"),
                 Arguments.of("mode: Report\n", "mode is 'Report'"),
                 Arguments.of("mode: [refuse]\n", "mode is [refuse]"),
+                Arguments.of("skills: false\n", null),
+                Arguments.of("skills: never\n", "skills is 'never'; it must be one of [true, false]"),
                 Arguments.of("allwo: []\n", "unknown setting 'allwo'; known settings: [mode, allow,"));
     }
 

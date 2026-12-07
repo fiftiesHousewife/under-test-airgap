@@ -23,6 +23,7 @@ final class LocalStartTask {
             task.setDescription("Makes the application start on its own, standing in for each system it reaches.");
             task.getOutputs().upToDateWhen(each -> false);
             task.dependsOn((Callable<Object>) () -> startTask(project).getTaskDependencies());
+            task.doFirst(WriteSkills.of(project));
             task.doLast(new RunLocalStart(project));
         });
     }

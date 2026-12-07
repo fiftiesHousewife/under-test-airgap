@@ -62,6 +62,11 @@
       "default": "off",
       "description": "Whether a test run records each distinct SQL statement the application sends, with every value in it removed, and the code that sent it, in <report>-sql.jsonl beside the report. Off by default; a start by the local-start loop always records. In log mode, statements sent to real databases are recorded too."
     },
+    "skills": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the airgap Gradle plugin and Maven extension write the AI assistant skills airgap ships into .claude/skills/ and .github/skills/ in the build's root on each run, updating only the ones they wrote and a person hasn't changed. Turn it off where a company vets each skill first."
+    },
     "write_folders": {
       "type": "array",
       "description": "Folders outside the build's root that the tests may write in, as if they were the project's.",
