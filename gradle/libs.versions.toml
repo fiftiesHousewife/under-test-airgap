@@ -27,20 +27,20 @@ restassured-groovy5 = "7.0.0"
 # Builds the Java local start generates: Square's last JavaPoet, which runs on Java 8 as local start does.
 javapoet = "1.13.0"
 restassured-groovy4 = "5.5.7"
-spring-batch = "5.2.2"
-quartz = "2.5.0"
+spring-batch = "5.2.6"
+quartz = "2.5.2"
 # The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own.
-jackson2 = "2.18.2"
+jackson2 = "2.18.12"
 spring-web = "5.3.39"
 mybatis = "3.5.19"
 # The local-start loop's end-to-end tests read answers with every client it reads: RestClient needs Spring 6.1.
-spring6 = "6.2.12"
-gson = "2.11.0"
-feign = "13.18"
+spring6 = "6.2.19"
+gson = "2.15.0"
+feign = "13.19"
 json-schema-validator = "3.0.9"
 # The airgap agent: Byte Buddy inside the agent jar; JUnit 5 for the parts and tests that run on JDK 8.
 byte-buddy = "1.18.17"
-junit5 = "5.14.4"
+junit5 = "5.14.5"
 gradle-shadow-plugin = "9.6.1"
 # Common clients the agent's own tests prove refused on every JDK: HTTP clients, Netty, JDBC drivers.
 apache-httpclient4 = "4.5.14"
@@ -89,7 +89,7 @@ javax-servlet-jsp-api = { module = "javax.servlet.jsp:javax.servlet.jsp-api", ve
 struts-core = { module = "org.apache.struts:struts-core", version.ref = "struts1" }
 struts-extras = { module = "org.apache.struts:struts-extras", version.ref = "struts1" }
 struts2-core = { module = "org.apache.struts:struts2-core", version = "2.3.24" }
-tomcat-embed-core = { module = "org.apache.tomcat.embed:tomcat-embed-core", version = "9.0.83" }
+tomcat-embed-core = { module = "org.apache.tomcat.embed:tomcat-embed-core", version = "9.0.124" }
 spring6-web = { module = "org.springframework:spring-web", version.ref = "spring6" }
 spring6-webflux = { module = "org.springframework:spring-webflux", version.ref = "spring6" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

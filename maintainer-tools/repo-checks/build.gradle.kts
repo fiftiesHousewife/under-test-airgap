@@ -22,6 +22,9 @@ val checkRepoFiles = tasks.register<JavaExec>("checkRepoFiles") {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = mainClassName
     args("check", repoRoot)
+    // It reads the whole repo, which isn't declared as its inputs, and the agent attached to it gives it an output
+    // folder: without this, Gradle would skip it as up to date once it had passed
+    outputs.upToDateWhen { false }
 }
 
 tasks.register<JavaExec>("buildDecisionIndexes") {
