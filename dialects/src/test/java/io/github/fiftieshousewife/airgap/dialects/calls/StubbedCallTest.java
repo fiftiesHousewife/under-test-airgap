@@ -120,7 +120,7 @@ class StubbedCallTest {
     void refusesAColumnThatIsNoPlainNameOrType(@TempDir final Path folder) throws IOException {
         final Path bad = Files.write(folder.resolve("bad.txt"), Arrays.asList("procedure\tp", "case",
                 "rows\tx\tinteger%29%3B+DROP+TABLE+t"), StandardCharsets.UTF_8);
-        assertThatThrownBy(() -> Stubs.read(bad.toFile())).isInstanceOf(IOException.class)
+        assertThatThrownBy(() -> Stubs.read(Files.readAllLines(bad), bad.toString())).isInstanceOf(IOException.class)
                 .hasMessageContaining("not a line of procedure stubs");
     }
 }

@@ -22,7 +22,8 @@ final class PomLines {
     }
 
     // The pom with each dependency added, or null where no line can be added without changing one
-    static String added(final String pom, final List<String> coordinates) {
+    static String added(final String pom, final List<String> needed) {
+        final List<String> coordinates = SpringBootManaged.of(pom, needed);
         final int ownEnd = endOf(pom, DEPENDENCIES, 1);
         if (ownEnd >= 0) {
             final int at = lineStartOf(pom, ownEnd);
@@ -61,7 +62,7 @@ final class PomLines {
         return indent + "<dependency> <!-- " + BuildFile.MARK + " -->\n"
                 + indent + step + "<groupId>" + part[0] + "</groupId>\n"
                 + indent + step + "<artifactId>" + part[1] + "</artifactId>\n"
-                + indent + step + "<version>" + part[2] + "</version>\n"
+                + (part.length > 2 ? indent + step + "<version>" + part[2] + "</version>\n" : "")
                 + indent + step + "<scope>test</scope>\n"
                 + indent + "</dependency>\n";
     }

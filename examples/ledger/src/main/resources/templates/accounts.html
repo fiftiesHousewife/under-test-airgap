@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<h1>Accounts</h1>
+<ul>
+  <li th:each="a : ${accounts}"><a th:href="@{/accounts/{id}(id=${a.id})}" th:text="${a.name}">Cash</a></li>
+</ul>
+</body>
+</html>

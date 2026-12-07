@@ -15,11 +15,12 @@ import javax.lang.model.element.Modifier;
 // that database through airgap's driver, as the H2 it is, since Liquibase reads a database's own catalog, such as
 // Oracle's ALL_TABLES, which the dialects don't stand in for; the fixture's SQL still passes the dialect's rules. The
 // stand-in settings name each database as airgap.changelog.<system>=<its URL>; a fixture not yet written is passed
-// over.
+// over. The seed rows are left out when the system property airgap.seed-rows is false.
 final class ChangelogsSource {
 
     static final String NAME = "AirgapChangelogs";
     static final String PREFIX = "airgap.changelog.";
+    static final String SEED_PROPERTY = "airgap.seed-rows";
     private static final String ANALYTICS = "liquibase.analytics.enabled";
     private static final ClassName LIQUIBASE = ClassName.get("liquibase", "Liquibase");
     private static final ClassName RESOURCES = ClassName.get("liquibase.resource", "ClassLoaderResourceAccessor");
@@ -59,7 +60,8 @@ final class ChangelogsSource {
                 .beginControlFlow("try ($T connection = $T.getConnection(url))", Connection.class, DriverManager.class)
                 .addStatement("final $T database = new $T()", H2, H2)
                 .addStatement("database.setConnection(new $T(connection))", JDBC)
-                .addStatement("new $T(file, new $T(), database).update($S)", LIQUIBASE, RESOURCES, "")
+                .addStatement("new $T(file, new $T(), database)$W.update($S.equals($T.getProperty($S)) ? $S : $S)",
+                        LIQUIBASE, RESOURCES, "false", System.class, SEED_PROPERTY, "!" + SeedRows.CONTEXT, "")
                 .nextControlFlow("catch ($T | $T failed)", SQLException.class, FAILED)
                 .addStatement("throw new $T($S + file + $S + url, failed)", IllegalStateException.class,
                         "airgap: Liquibase couldn't run ", " on ")

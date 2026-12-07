@@ -103,6 +103,16 @@ class AirgapTestsTest {
     }
 
     @org.junit.jupiter.api.Test
+    void keepsADatabasesNameAndStubsOnTheClassPathAsTheyAre() throws IOException {
+        final String line = "db.airgap.invalid 5432 postgresql database=db stubs=classpath:airgap/db/stubs.txt\n";
+        write("resources/" + CopyRedirects.FILE, line);
+        final Test test = (Test) project.getTasks().getByName(AirgapTests.TEST_TASK);
+        new CopyRedirects(folder.toFile(), folder.resolve("resources").toFile()).execute(test);
+        assertThat(folder.toRealPath().resolve("build/airgap/" + AirgapTests.TEST_TASK + "/jdbc-redirects.txt"))
+                .content().isEqualTo(line);
+    }
+
+    @org.junit.jupiter.api.Test
     void choosesTheRestAssuredTheTestsJavaRunsWhenTheBuildPinsNoGroovy() {
         final Properties table = new Properties();
         table.setProperty("restassured", "ra:ra:4-default");

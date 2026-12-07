@@ -29,7 +29,8 @@ class ForTestingExamplesTest {
     @ParameterizedTest
     @CsvSource({
         "petclinic, org.springframework.samples.petclinic.PetClinicApplication, postgresql:petclinic-db",
-        "oracle-hr, example.hr.HrApplication, oracle:hr-db"})
+        "oracle-hr, example.hr.HrApplication, oracle:hr-db",
+        "ledger, example.ledger.LedgerApplication, postgresql:ledger-db"})
     void theComponentForTestingAnswersItsBehavioursThroughThePluginsTask(final String example,
             final String application, final String database) throws IOException {
         final String system = database.substring(database.indexOf(':') + 1);

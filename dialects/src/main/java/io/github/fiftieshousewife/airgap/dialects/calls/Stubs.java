@@ -1,12 +1,9 @@
 package io.github.fiftieshousewife.airgap.dialects.calls;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.io.File;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -62,14 +59,15 @@ public final class Stubs {
     }
 
     /**
-     * @param file the text file the loop wrote
-     * @return its stubs
-     * @throws IOException if it can't be read, or a line isn't one the loop writes
+     * @param lines the lines of a file the loop wrote
+     * @param source where they were read from, for an error's message
+     * @return their stubs
+     * @throws IOException if a line isn't one the loop writes
      */
-    public static Stubs read(final File file) throws IOException {
+    public static Stubs read(final List<String> lines, final String source) throws IOException {
         final Stubs stubs = new Stubs();
-        for (final String line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
-            stubs.add(line, file);
+        for (final String line : lines) {
+            stubs.add(line, source);
         }
         return stubs;
     }
@@ -92,7 +90,7 @@ public final class Stubs {
         return byName.isEmpty();
     }
 
-    private void add(final String line, final File file) throws IOException {
+    private void add(final String line, final String source) throws IOException {
         if (line.isEmpty()) {
             return;
         }
@@ -101,7 +99,7 @@ public final class Stubs {
         try {
             kind.accept(decoded(parts));
         } catch (RuntimeException wrong) {
-            throw new IOException("not a line of procedure stubs, in " + file + ": " + line, wrong);
+            throw new IOException("not a line of procedure stubs, in " + source + ": " + line, wrong);
         }
     }
 

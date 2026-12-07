@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-procedure-stub.schema.json",
+  "procedure": "account_balance",
+  "parameters": [{"name": "account", "type": "integer", "direction": "in"}],
+  "cases": [
+    {"when": {"account": 1}, "answers": [{"rows": {"columns": [["balance", "numeric(12, 2)"]], "values": [[120.00]]}}]},
+    {"when": {"account": 2}, "answers": [{"rows": {"columns": [["balance", "numeric(12, 2)"]], "values": [[-120.00]]}}]},
+    {"answers": [{"rows": {"columns": [["balance", "numeric(12, 2)"]], "values": [[0]]}}]}
+  ]
+}

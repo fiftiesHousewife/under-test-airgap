@@ -1,0 +1,4 @@
+procedure	total
+case
+rows	total	integer
+row	15

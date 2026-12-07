@@ -1,6 +1,7 @@
 package example.airgap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import example.airgap.jdbc.JdbcEntryPoints;
 import java.io.IOException;
@@ -8,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -23,8 +26,13 @@ class JdbcEntryPointsTest {
 
     // What each entry point of the driver did, a line each
     private static String run(final Path folder, final String driver) throws IOException, InterruptedException {
-        Files.write(folder.resolve("jdbc-redirects.txt"), Arrays.asList("192.0.2.1 1521 postgresql",
-                "192.0.2.1 1433 postgresql", "192.0.2.1 5000 postgresql"), StandardCharsets.UTF_8);
+        return run(folder, driver, Arrays.asList("192.0.2.1 1521 postgresql", "192.0.2.1 1433 postgresql",
+                "192.0.2.1 5000 postgresql"));
+    }
+
+    private static String run(final Path folder, final String driver, final List<String> redirects)
+            throws IOException, InterruptedException {
+        Files.write(folder.resolve("jdbc-redirects.txt"), redirects, StandardCharsets.UTF_8);
         final String agent = System.getProperty("airgap.test.agent");
         return JavaRuns.run(JavaRuns.java(), "-Xbootclasspath/a:" + agent, "-javaagent:" + agent + "=report="
                 + folder.resolve("calls.jsonl") + ";run=local-start;root=" + folder + ";project=example.airgap.", "-cp",
@@ -46,6 +54,18 @@ class JdbcEntryPointsTest {
                 .contains("{\"kind\":\"database\",\"target\":\"jdbc:oracle://192.0.2.1:1521/orders\","
                         + "\"outcome\":\"redirected\",\"redirected_to\":\"jdbc:h2:mem:orders;MODE=PostgreSQL")
                 .doesNotContain("tiger");
+    }
+
+    @Test
+    void aRedirectSendsEachConnectionToTheDatabaseItNamesWithItsStubsFromTheClassPath(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        final String output = run(folder, "oracle", Collections.singletonList(
+                "192.0.2.1 1521 postgresql database=billing stubs=classpath:airgap/billing/stubs.txt"));
+        assertAll(
+                () -> assertThat(output).contains("driver\tredirected", "dataSource\tredirected"),
+                () -> assertThat(new String(Files.readAllBytes(folder.resolve("calls.jsonl")), StandardCharsets.UTF_8))
+                        .contains("\"redirected_to\":\"jdbc:h2:mem:billing;MODE=PostgreSQL")
+                        .doesNotContain("jdbc:h2:mem:orders"));
     }
 
     @Test

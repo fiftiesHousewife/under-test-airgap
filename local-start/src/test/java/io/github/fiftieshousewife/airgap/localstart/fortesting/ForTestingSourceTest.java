@@ -33,7 +33,7 @@ class ForTestingSourceTest {
                         .contains("AirgapChangelogs.migrated(standIns());\n        return SpringApplication.run("),
                 () -> assertThat(files.get("org/example/shop/AirgapChangelogs.java")).contains(
                         "package org.example.shop;", "import liquibase.Liquibase;", "\"airgap.changelog.\"",
-                        "\"/changelog.sql\"", "new H2Database()",
-                        "\"liquibase.analytics.enabled\", \"false\"", ".update(\"\")"));
+                        "\"/changelog.sql\"", "new H2Database()", "\"airgap.seed-rows\"", "\"!airgap-seed\"",
+                        "\"liquibase.analytics.enabled\", \"false\"", ".update("));
     }
 }

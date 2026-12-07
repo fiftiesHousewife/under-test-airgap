@@ -16,7 +16,8 @@ import org.gradle.api.Task;
 
 // Before the component written for testing's tests run, puts its database redirects where the agent reads them: beside
 // the task's report, as jdbc-redirects.txt, with each schema and stubs file a line names copied beside them, so the
-// agent reads only files in its report's folder. A component with no redirects leaves the folder as it is.
+// agent reads only files in its report's folder; stubs on the class path and a database's name are kept as they are.
+// A component with no redirects leaves the folder as it is.
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Files the component local start wrote names, in"
         + " the project")
 final class CopyRedirects implements Action<Task> {
@@ -62,7 +63,16 @@ final class CopyRedirects implements Action<Task> {
         return copied.toString();
     }
 
+    // A file the part names, copied, and named there; an option that names no file, such as database=<name> or
+    // stubs=classpath:<resource>, as it is
+    private static boolean namesAFile(final String part) {
+        return part.startsWith(STUBS) ? !part.startsWith(STUBS + "classpath:") : !part.contains("=");
+    }
+
     private String copy(final String part, final Path folder) throws IOException {
+        if (!namesAFile(part)) {
+            return part;
+        }
         final boolean stubs = part.startsWith(STUBS);
         final File file = new File(project, stubs ? part.substring(STUBS.length()) : part);
         final Path copy = folder.resolve(file.getName());

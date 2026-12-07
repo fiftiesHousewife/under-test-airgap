@@ -37,9 +37,9 @@ final class RedirectedSettings {
         return each;
     }
 
-    // The redirect line for each port, with the schema's path and the stubs' part as the stand-in driver's URL has them
-    static List<String> lines(final ExternalSystem system, final String schema, final String stubs) {
-        final String rest = Dialects.of(system) + (schema == null ? "" : " " + schema) + stubs.replace(';', ' ');
+    // The redirect line for each port, with its options as the stand-in driver's URL has them: ;name=value
+    static List<String> lines(final ExternalSystem system, final String options) {
+        final String rest = Dialects.of(system) + options.replace(';', ' ');
         return DialectStandIns.hostsAndPorts(system).stream().map(hostAndPort -> hostAndPort.split(" ")[1])
                 .distinct().map(port -> hostOf(system) + " " + port + " " + rest).collect(Collectors.toList());
     }

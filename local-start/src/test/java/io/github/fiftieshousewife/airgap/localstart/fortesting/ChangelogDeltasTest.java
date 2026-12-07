@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import org.junit.jupiter.api.Test;
 
 // The changelog fixture keeps every changeset as written and appends what the loop finds since, a column in a table
-// already written as a changeset that adds it.
+// already written as a changeset that adds it, and the rows it made up as seed rows, a changeset for each table.
 class ChangelogDeltasTest {
 
     private static final String HEADER = "-- liquibase formatted sql\n-- airgap-schema: dialect=postgresql\n";
@@ -14,11 +14,18 @@ class ChangelogDeltasTest {
             + "    id BIGINT, -- id = ?\n    total DECIMAL(19,2) -- total > ?\n);\n-- rollback DROP TABLE orders;\n";
     private static final String ROWS = "\n-- changeset airgap:made-up-rows context:airgap-made-up-rows\n"
             + "INSERT INTO orders (id) VALUES (1);\n";
+    private static final String SEED_ORDERS = "\n-- changeset airgap:seed-orders context:airgap-seed\n"
+            + "-- airgap: the rows the explorer met\nINSERT INTO orders (id) VALUES (1);\n"
+            + "-- rollback DELETE FROM orders;\n";
 
     @Test
-    void writesTheFreshChangelogWithoutTheMadeUpRowsWhenThereIsNoFixtureYet() {
-        assertThat(ChangelogDeltas.appended("", HEADER + ORDERS + ROWS)).isEqualTo(HEADER + ORDERS)
-                .doesNotContain("made-up-rows");
+    void writesTheMadeUpRowsAsSeedRowsThenAppendsOnlyThoseOfATableFoundSince() {
+        final String fixture = ChangelogDeltas.appended("", HEADER + ORDERS + ROWS);
+        final String later = ROWS + "INSERT INTO customers (id) VALUES (1);\n";
+        assertAll(
+                () -> assertThat(fixture).isEqualTo(HEADER + ORDERS + SEED_ORDERS),
+                () -> assertThat(ChangelogDeltas.appended(fixture, HEADER + ORDERS + later))
+                        .isEqualTo(fixture + SEED_ORDERS.replace("orders", "customers")));
     }
 
     @Test

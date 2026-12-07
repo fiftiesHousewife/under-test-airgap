@@ -18,14 +18,14 @@ import org.junit.jupiter.api.io.TempDir;
 class TestSettingsTest {
 
     private static TestSettings inLoopsFolder(final Path root) {
-        return TestSettings.builder().root(root.toFile()).project(root.toFile())
+        return TestSettings.builder().root(root.toFile())
                 .folder(new File(root.toFile(), "build/loop")).build();
     }
 
     @Test
     void givesEachDatabaseItsStandIn(@TempDir final Path root) throws IOException {
         TextFiles.write(new File(root.toFile(), "testing/airgap-schemas/orders.sql"), "create table t (id int);");
-        final TestSettings settings = TestSettings.builder().root(root.toFile()).project(new File(root.toFile(), "app"))
+        final TestSettings settings = TestSettings.builder().root(root.toFile())
                 .inProcess((system, names) -> Collections.singletonMap(names.get(0), "jdbc:h2:mem:" + system.getId()))
                 .build()
                 .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonMap("spring.datasource.url", ""))
@@ -45,7 +45,7 @@ class TestSettingsTest {
     }
 
     @Test
-    void namesACopyOfTheSystemsProcedureStubsInItsUrl(@TempDir final Path root) throws IOException {
+    void namesTheSystemsProcedureStubsAsAFixtureOnTheClassPath(@TempDir final Path root) throws IOException {
         TextFiles.write(new File(root.toFile(), "testing/airgap-procedures/orders/total.json"),
                 "{\"procedure\": \"orders.total\", \"parameters\": [{\"name\": \"total\", \"direction\": \"out\"}],"
                         + " \"cases\": [{\"out\": {\"total\": 15.5}, \"status\": 0, \"answers\": []}]}");
@@ -53,9 +53,8 @@ class TestSettingsTest {
                 .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonMap("orders.url", ""));
         assertAll(
                 () -> assertThat(settings.settings().get("orders.url")[0])
-                        .isEqualTo("jdbc:airgap:postgresql:orders;stubs=" + ForTesting.GENERATED
-                                + "/resources/airgap-stubs/orders.txt"),
-                () -> assertThat(settings.files()).containsOnlyKeys("resources/airgap-stubs/orders.txt"));
+                        .isEqualTo("jdbc:airgap:postgresql:orders;stubs=classpath:airgap/orders/stubs.txt"),
+                () -> assertThat(settings.files()).containsOnlyKeys("resources/airgap/orders/stubs.txt"));
     }
 
     @Test
@@ -71,6 +70,6 @@ class TestSettingsTest {
                 () -> assertThat(settings.settings().get("tenant.host")[0]).isEqualTo("orders.airgap.invalid"),
                 () -> assertThat(settings.settings()).doesNotContainKey("spring.datasource.hikari.driverClassName"),
                 () -> assertThat(settings.files()).containsEntry("resources/airgap-jdbc-redirects.txt",
-                        "orders.airgap.invalid 5432 postgresql\n"));
+                        "orders.airgap.invalid 5432 postgresql database=orders\n"));
     }
 }

@@ -1,0 +1,32 @@
+// A small ledger application that builds its database's address in code: its settings hold only the database's host,
+// port and name, and LedgerDatabase joins them into a Postgres URL, so no setting holds an address local start could
+// replace. The agent redirects its connections to H2 in Postgres's dialect instead, both under the local-start loop
+// and in the component written for testing. It keeps its schema, and an account's balance comes from a function that
+// a stub in testing/airgap-procedures/ answers.
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'io.github.fiftieshousewife.airgap'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    maven { url = providers.gradleProperty('airgapRepository').get() }
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    runtimeOnly 'org.postgresql:postgresql'
+}
+
+airgap {
+    packages.add('example.ledger.')
+}

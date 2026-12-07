@@ -18,7 +18,8 @@ import org.junit.jupiter.api.io.TempDir;
 // named in a property as a component written for testing names it, where each answers as approved. The Oracle
 // application starts on H2 in Oracle mode, both when its settings name its database and when the loop must choose that
 // stand-in itself and infer its schema; on an inferred schema, with made-up rows, its behaviours replay but needn't
-// answer as approved.
+// answer as approved. The ledger, which builds its database's address in code, is reached through the agent's
+// redirect, and answers its approved behaviours.
 class ExamplesTest {
 
     @TempDir
@@ -80,6 +81,16 @@ class ExamplesTest {
         LoopRuns.loop(build);
         final String replayed = LoopRuns.replayed(build);
         LoopRuns.approveBehaviours(build, "oracle-hr");
+        assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]");
+    }
+
+    @Test
+    void anApplicationThatBuildsItsDatabasesAddressInCodeIsRedirectedAndAnswersItsApprovedBehaviours()
+            throws IOException {
+        final Path build = ExampleRuns.copy("ledger", folder);
+        LoopRuns.loop(build);
+        final String replayed = LoopRuns.replayed(build);
+        LoopRuns.approveBehaviours(build, "ledger");
         assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]");
     }
 

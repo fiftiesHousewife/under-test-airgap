@@ -155,6 +155,8 @@ Each system has an `approach`: how local start stands in for it.
   ```
 
   The URL may also name `stubs=<file>` and `rules=<folder>`, each a path from the folder the application runs in.
+  `stubs=classpath:<resource>` reads the stubs from the class path instead, as the component written for testing
+  does, so it runs from any folder.
 
 #### Stored procedures
 
@@ -501,8 +503,9 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 |---|---|
 | `java/<package>/<Application>ForTesting.java` | Starts the application with each stand-in. `running()` starts it once for the whole run; `reset()` puts each H2 database back to the rows it had once started, and returns the address; `main` runs it from an IDE |
 | `resources/airgap-for-testing.properties` | A setting for each database it stands in for |
+| `resources/airgap/<system id>/stubs.txt` | The database's procedure stubs, from `testing/airgap-procedures/<system id>/`, which airgap's driver reads from the class path |
 | `java/<package>/AirgapChangelogs.java` | Runs each database's changelog with Liquibase, before the application starts |
-| `resources/airgap/<system id>/changelog.sql` | The database's schema as a Liquibase changelog: the schema you keep, or the one local start inferred. A later run appends what it has found since as new changesets, and never changes one already written, since Liquibase refuses a changeset that changed once it has run. The rows local start made up are left out |
+| `resources/airgap/<system id>/changelog.sql` | The database's schema as a Liquibase changelog: the schema you keep, or the one local start inferred. A later run appends what it has found since as new changesets, and never changes one already written, since Liquibase refuses a changeset that changed once it has run. The rows local start made up for the explorer are its seed rows, a changeset for each table in the context `airgap-seed`, so each test meets the rows the explorer met. To seed your own way, run the tests with `-Dairgap.seed-rows=false` |
 | `java/<package>/airgap/<word>/<Words>BehavioursTest.java` | The behaviours as RestAssured tests: a class for each first two words of the path, numbers and parameters left out, in a package for the first, such as `owners/OwnersEditBehavioursTest` for `/owners/1/edit`; a class that would pass 150 lines goes on in `OwnersEditBehaviours2Test` |
 | `java/<package>/airgap/Requests.java` | What the tests send with |
 | `java/<package>/airgap/Form.java` | Reads a test's values, written as one form-encoded text such as `lastName=Lee&visitDate={today+1}`: a `{today+n}` date is made on the day the test runs, and a `{given}` value is read from the system property `airgap.value.<name>` |

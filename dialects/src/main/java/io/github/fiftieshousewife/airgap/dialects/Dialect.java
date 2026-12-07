@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.dialects;
 import io.github.fiftieshousewife.airgap.dialects.calls.Stubs;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -90,8 +92,19 @@ public final class Dialect {
      */
     public Dialect withStubs(final File file) throws IOException {
         if (file != null && file.isFile()) {
-            stubs = Stubs.read(file);
+            stubs = Stubs.read(Files.readAllLines(file.toPath(), StandardCharsets.UTF_8), file.toString());
         }
+        return this;
+    }
+
+    /**
+     * @param lines the lines of the system's procedures' stubs, read from the class path
+     * @param source where they were read from
+     * @return these rules, answering calls to those procedures
+     * @throws IOException if a line isn't one the loop writes
+     */
+    public Dialect withStubs(final List<String> lines, final String source) throws IOException {
+        stubs = Stubs.read(lines, source);
         return this;
     }
 

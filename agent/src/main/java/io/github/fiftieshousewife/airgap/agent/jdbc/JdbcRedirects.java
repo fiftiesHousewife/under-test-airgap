@@ -33,7 +33,7 @@ public final class JdbcRedirects {
 
     private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final List<String> READ_BY = Arrays.asList("local-start", "test");
-    private static volatile Map<String, Dialect> rules = Collections.emptyMap();
+    private static volatile Map<String, Redirect> rules = Collections.emptyMap();
 
     private JdbcRedirects() {
     }
@@ -59,16 +59,23 @@ public final class JdbcRedirects {
         }
     }
 
-    private static Map<String, Dialect> read(final Path file, final File root, final Path report) throws IOException {
-        final Map<String, Dialect> read = new HashMap<>();
+    private static Map<String, Redirect> read(final Path file, final File root, final Path report)
+            throws IOException {
+        final Map<String, Redirect> read = new HashMap<>();
         for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             final String[] redirect = RedirectLines.read(line, root, report);
-            if (redirect.length == 4) {
-                read.put(redirect[0], Dialect.named(redirect[1], new File(root, "testing/airgap-dialects/"
-                        + redirect[1])).withSchema(fileOf(redirect[2])).withStubs(fileOf(redirect[3])));
+            if (redirect.length > 0) {
+                final Dialect rules = Dialect.named(redirect[1], new File(root, "testing/airgap-dialects/"
+                        + redirect[1])).withSchema(fileOf(redirect[2])).withStubs(stubsFile(redirect[3]));
+                read.put(redirect[0], new Redirect(rules, redirect[3], redirect[4]));
             }
         }
         return read;
+    }
+
+    // The stubs' file, or null where there are none or they are on the class path, which Redirect reads
+    private static File stubsFile(final String stubs) {
+        return stubs == null || stubs.startsWith(RedirectLines.CLASS_PATH) ? null : new File(stubs);
     }
 
     private static File fileOf(final String path) {
@@ -87,15 +94,18 @@ public final class JdbcRedirects {
     public static Object connect(final Object driver, final String url, final Properties info) throws Exception {
         final String[] hostAndDatabase = url == null || rules.isEmpty() ? new String[0]
                 : JdbcUrls.addressAndDatabase(url);
-        final Dialect dialect = hostAndDatabase.length == 0 ? null : rules.get(hostAndDatabase[0]);
-        if (dialect == null) {
+        final Redirect redirect = hostAndDatabase.length == 0 ? null : rules.get(hostAndDatabase[0]);
+        if (redirect == null) {
             return null;
         }
         OWN_WORK.starts();
         try {
-            record(JdbcUrls.headedFor(url, hostAndDatabase), dialect.urlFor(hostAndDatabase[1]));
-            return new H2StandIns(driver.getClass().getClassLoader(), dialect).listeningTo(SqlRecord.LISTENER)
-                    .asDriver(driver).connect(hostAndDatabase[1], info);
+            final ClassLoader loader = driver.getClass().getClassLoader();
+            final Dialect dialect = redirect.rules(loader);
+            final String database = redirect.databaseFor(hostAndDatabase[1]);
+            record(JdbcUrls.headedFor(url, hostAndDatabase), dialect.urlFor(database));
+            return new H2StandIns(loader, dialect).listeningTo(SqlRecord.LISTENER).asDriver(driver)
+                    .connect(database, info);
         } finally {
             OWN_WORK.ends();
         }

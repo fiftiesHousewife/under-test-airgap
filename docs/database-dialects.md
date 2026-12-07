@@ -26,8 +26,10 @@ naming its file; a statement the check is given is written as refused, with why.
    `postgresql`; `jdbc:mysql:`, `jdbc:mariadb:` or port 3306 is `mysql`. Any other address stops the loop before the
    first start, saying H2 can't stand in for it yet.
 2. **Where connections go.** The loop writes each of the system's host-and-port addresses to `jdbc-redirects.txt`
-   with the dialect and the schema file, if any. The agent's JDBC hook sends any connection to one of them to H2 in
-   memory, at the dialect's URL, however the application built its URL
+   with the dialect and the schema file, if any, and `stubs=<file>` where it has procedure stubs. The agent's JDBC
+   hook sends any connection to one of them to H2 in memory, at the dialect's URL, however the application built its
+   URL. A component written for testing writes `database=<system>`, so every connection goes to the one database its
+   changelog made, and `stubs=classpath:airgap/<system>/stubs.txt`, read through the application's class loader
    ([Under the local-start loop, a JDBC connection to a system's host goes to its stand-in, however the URL was built](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)).
 3. **What H2 is told it is** (`dialect.properties`): H2's own mode and settings in its URL, the product name the
    connection gives (so Liquibase and the like write that database's SQL), whether it names constraints as the

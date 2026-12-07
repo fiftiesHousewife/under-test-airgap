@@ -73,7 +73,7 @@ public final class ForTesting {
                     + ", so local start doesn't generate it again");
         }
         final Layout layout = Layout.of(runsIn());
-        final TestSettings standing = TestSettings.builder().root(root).project(runsIn()).folder(folder)
+        final TestSettings standing = TestSettings.builder().root(root).folder(folder)
                 .layout(layout).inProcess(inProcess::apply).build();
         for (final ExternalSystem system : settings.getSystems()) {
             standing.add(system, SettingHolding.of(system, files, environment));

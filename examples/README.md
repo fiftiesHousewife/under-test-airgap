@@ -12,6 +12,7 @@ shows here first.
 | `plain-billing/` | A plain Java batch job, built with Gradle |
 | `petclinic/` | Spring Petclinic, kept with no schema. Local start launches it, replays its approved behaviours, and infers its schema as DDL and as a Liquibase changelog. `on-postgres/` replays the behaviours on a real Postgres made by that changelog. `chosen/` leaves its database out of the settings, so local start chooses the stand-in |
 | `oracle-hr/` | A small Oracle application of our own, modelled on Oracle's HR schema. Local start launches it on H2 in Oracle mode and replays its approved behaviours. `chosen/` leaves the database out of the settings |
+| `ledger/` | A small ledger application of our own that builds its database's address in code from a host, a port and a name. The agent redirects its connections to H2 in Postgres's dialect, under local start and in the component written for testing, which makes the database from its changelog and answers its procedure from a stub on the class path |
 | `src/test/java/example/airgap/examples/` | `ExamplesTest`, with `ExampleRuns` (runs one example build in a folder of its own) and `LoopRuns` (runs local start on an example and reads what it wrote) |
 
 ## Build and test

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<h1>Account <span th:text="${id}">1</span></h1>
+<p>Balance: <span th:text="${balance}">0</span></p>
+<table>
+  <tr th:each="e : ${entries}"><td th:text="${e.booked_on}">2024-01-05</td><td th:text="${e.amount}">0</td></tr>
+</table>
+<form th:action="@{/accounts/{id}/entries(id=${id})}" method="post">
+  <input name="amount" value="25.00"/>
+  <input name="bookedOn" value="2024-02-01"/>
+  <button>Book</button>
+</form>
+<p><a href="/">Accounts</a></p>
+</body>
+</html>

@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
 
 // A system's changelog fixture, kept with the tests, brought up to date with what the loop has since inferred: every
 // changeset already written is kept as written, since Liquibase refuses one that changed once it has run; a schema,
-// sequence or table found since is appended as its own changeset; and a column found since in a table already written
-// is appended as a changeset that adds it. The made-up rows, which are for the local start only, are left out.
+// sequence or table found since is appended as its own changeset; a column found since in a table already written
+// is appended as a changeset that adds it; and the rows the loop made up are appended as seed rows (see SeedRows).
 final class ChangelogDeltas {
 
     private static final String CHANGESET = "-- changeset ";
@@ -24,11 +24,14 @@ final class ChangelogDeltas {
     }
 
     // existing: the fixture as it is, or empty if there is none yet; fresh: the changelog the loop wrote from its
-    // latest inference. The fixture with what is new appended, or the fresh changelog without its made-up rows if
-    // there was none
+    // latest inference. The fixture with what is new appended, or the fresh changelog if there was none; either way
+    // with its made-up rows as seed rows
     static String appended(final String existing, final String fresh) {
         final Map<String, String> freshSets = changesets(fresh);
-        freshSets.remove(MADE_UP_ROWS);
+        final String madeUp = freshSets.remove(MADE_UP_ROWS);
+        if (madeUp != null) {
+            freshSets.putAll(SeedRows.of(madeUp));
+        }
         if (existing.trim().isEmpty()) {
             return headerOf(fresh) + String.join("", freshSets.values());
         }

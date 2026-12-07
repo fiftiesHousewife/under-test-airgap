@@ -26,7 +26,6 @@ final class TestSettings {
     private static final String IN_DIALECT = "h2-in-dialect";
 
     private final File root;
-    private final File project;
     private final File folder;
     @Builder.Default
     private final Layout layout = Layout.GENERATED;
@@ -55,12 +54,20 @@ final class TestSettings {
         return this;
     }
 
-    // The settings with the stand-in's own host, and its redirect lines added to the component's resources
+    // The settings with the stand-in's own host, and its redirect lines added to the component's resources: every
+    // connection goes to the database named for the system, which Liquibase made first from its changelog fixture
     private Map<String, String> redirected(final ExternalSystem system, final Map<String, String> held)
             throws IOException {
-        redirects.addAll(RedirectedSettings.lines(system, schemaOf(system), stubsOf(system)));
+        final String stubs = stubsOf(system);
+        redirects.addAll(RedirectedSettings.lines(system,
+                ";database=" + system.getId() + (stubs == null ? "" : ";stubs=classpath:" + stubs)));
         copies.put(layout.resources() + RedirectedSettings.FILE, String.join("\n", redirects) + "\n");
-        return RedirectedSettings.settings(system, held);
+        final Map<String, String> settings = RedirectedSettings.settings(system, held);
+        if (hasSchema(system)) {
+            settings.put(ChangelogsSource.PREFIX + system.getId(), "jdbc:airgap:" + Dialects.of(system) + ":"
+                    + system.getId());
+        }
+        return settings;
     }
 
     Map<String, String[]> settings() {
@@ -71,13 +78,12 @@ final class TestSettings {
         return notWritten;
     }
 
-    // Whether a stand-in database is made by a changelog fixture, which Liquibase runs before the application starts
+    // Whether Liquibase makes a stand-in database from its changelog fixture before the application starts
     boolean migrates() {
         return written.keySet().stream().anyMatch(name -> name.startsWith(ChangelogsSource.PREFIX));
     }
 
-    // The text of each file the settings name, by its path from the project's folder: each system's procedure stubs,
-    // and the agent's redirects
+    // The text of each file the settings name, by its path from the project's folder: stubs and the agent's redirects
     Map<String, String> files() {
         return copies;
     }
@@ -113,8 +119,10 @@ final class TestSettings {
 
     private Map<String, String> driverSettings(final ExternalSystem system, final List<String> names)
             throws IOException {
-        final boolean hasSchema = schemaOf(system) != null;
-        final String url = "jdbc:airgap:" + Dialects.of(system) + ":" + system.getId() + stubsOf(system);
+        final boolean hasSchema = hasSchema(system);
+        final String stubs = stubsOf(system);
+        final String url = "jdbc:airgap:" + Dialects.of(system) + ":" + system.getId()
+                + (stubs == null ? "" : ";stubs=classpath:" + stubs);
         final Map<String, String> each = new TreeMap<>();
         names.forEach(name -> each.putAll(DriverSettings.forName(name, url, hasSchema)));
         if (hasSchema) {
@@ -124,25 +132,19 @@ final class TestSettings {
         return each;
     }
 
-    // The URL's stubs part, naming a copy of the system's procedure stubs in the test resources, or nothing if it has
-    // none
+    // The system's procedure stubs as a fixture, airgap/<system>/stubs.txt, by its class path; null if it has none
     private String stubsOf(final ExternalSystem system) throws IOException {
         final File stubs = ProcedureStubs.write(root, folder, system);
         if (stubs == null) {
-            return "";
-        }
-        final String copy = layout.resources() + "airgap-stubs/" + system.getId() + ".txt";
-        copies.put(copy, TextFiles.read(stubs));
-        return ";stubs=" + layout.folder() + copy;
-    }
-
-    // The kept schema's path from the project's folder, where the component runs, or null if the project keeps none
-    private String schemaOf(final ExternalSystem system) {
-        final File schema = new File(root, SchemaFiles.KEPT + "/" + system.getId() + ".sql");
-        if (!schema.isFile() && !system.isInferringSchema()) {
             return null;
         }
-        return project.getAbsoluteFile().toPath().relativize(schema.getAbsoluteFile().toPath()).toString()
-                .replace(File.separatorChar, '/');
+        final String fixture = ChangelogFixtures.FOLDER + system.getId() + "/stubs.txt";
+        copies.put(layout.resources() + fixture, TextFiles.read(stubs));
+        return fixture;
+    }
+
+    // Whether the project keeps the system's schema, or the loop infers it
+    private boolean hasSchema(final ExternalSystem system) {
+        return system.isInferringSchema() || new File(root, SchemaFiles.KEPT + "/" + system.getId() + ".sql").isFile();
     }
 }

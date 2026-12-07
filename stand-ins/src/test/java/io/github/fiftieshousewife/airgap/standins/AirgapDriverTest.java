@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -56,6 +57,18 @@ class AirgapDriverTest {
     }
 
     @Test
+    void answersCallsFromStubsOnTheClassPath() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(
+                "jdbc:airgap:postgresql:billing;stubs=classpath:airgap/billing/stubs.txt");
+                CallableStatement call = connection.prepareCall("{call total()}")) {
+            call.execute();
+            final ResultSet total = call.getResultSet();
+            total.next();
+            assertThat(total.getInt("total")).isEqualTo(15);
+        }
+    }
+
+    @Test
     void leavesOtherUrlsToTheirDrivers() throws SQLException {
         assertThat(new AirgapDriver().connect("jdbc:h2:mem:other", null)).isNull();
     }
@@ -68,6 +81,9 @@ class AirgapDriverTest {
                 () -> assertThatThrownBy(() -> new AirgapDriver().connect("jdbc:airgap:postgresql:db;user=x", null))
                         .hasMessageContaining("isn't one of [schema, stubs, rules]"),
                 () -> assertThatThrownBy(() -> new AirgapDriver().connect("jdbc:airgap:cobol:db", null))
-                        .hasMessageContaining("couldn't open the stand-in"));
+                        .hasMessageContaining("couldn't open the stand-in"),
+                () -> assertThatThrownBy(() -> new AirgapDriver().connect(
+                        "jdbc:airgap:postgresql:db;stubs=classpath:airgap/none/stubs.txt", null))
+                        .hasMessageContaining("airgap/none/stubs.txt aren't on the class path"));
     }
 }
