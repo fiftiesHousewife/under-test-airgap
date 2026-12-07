@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 // POSTGRES_URL set in the start's environment or not, or tenant.host=${DB_HOST} with DB_HOST the host.
 final class SettingHolding {
 
+    private static final Pattern LINES = Pattern.compile("\\R");
     private static final List<String> EXTENSIONS = Arrays.asList(".properties", ".yml", ".yaml");
     private static final String STEM = "application";
     private static final Pattern PROPERTY = Pattern.compile("^\\s*([^#!=:\\s][^=:\\s]*)\\s*[=:]\\s*(.*)$");
@@ -61,7 +62,7 @@ final class SettingHolding {
     // Each key and value of a properties file, as {key, value}
     static List<String[]> properties(final String text) {
         final List<String[]> entries = new ArrayList<>();
-        for (final String line : text.split("\\R")) {
+        for (final String line : LINES.split(text)) {
             final Matcher property = PROPERTY.matcher(line);
             if (property.matches()) {
                 entries.add(new String[] {property.group(1), property.group(2).trim()});
@@ -74,7 +75,7 @@ final class SettingHolding {
     static List<String[]> yaml(final String text) {
         final List<String[]> entries = new ArrayList<>();
         final YamlPath path = new YamlPath();
-        for (final String line : text.split("\\R")) {
+        for (final String line : LINES.split(text)) {
             final Matcher entry = YAML_ENTRY.matcher(line);
             if (entry.matches()) {
                 final String key = path.at(entry.group(1).length(), entry.group(2));

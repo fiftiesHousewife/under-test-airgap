@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 // file type left out, and a path parameter, {clientId}, as ByClientId.
 final class Words {
 
+    private static final Pattern BEFORE_CAPITAL = Pattern.compile("(?=[A-Z])");
     private static final Pattern WORD = Pattern.compile("[A-Za-z0-9]++");
     private static final Pattern NUMBER = Pattern.compile("\\d++");
     private static final Pattern QUERY = Pattern.compile("\\?");
@@ -43,7 +44,7 @@ final class Words {
     // The path's first part that is a word, as a package's name: /owners/1/edit as owners; one that Java keeps for
     // itself, or that starts with a digit, after "the"
     static String ofPackage(final String address) {
-        final String first = ofLeadingParts(address).split("(?=[A-Z])", 2)[0].toLowerCase(Locale.ROOT);
+        final String first = BEFORE_CAPITAL.split(ofLeadingParts(address), 2)[0].toLowerCase(Locale.ROOT);
         return SourceVersion.isKeyword(first) || Character.isDigit(first.charAt(0)) ? "the" + first : first;
     }
 

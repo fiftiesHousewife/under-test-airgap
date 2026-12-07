@@ -31,9 +31,10 @@ final class Comparisons {
     void find() {
         int placeholder = 0;
         for (int at = 0; at < words.size(); at++) {
-            if (words.get(at).isPlaceholder()) {
+            final Word word = words.get(at);
+            if (word.isPlaceholder()) {
                 compared(at, placeholder++);
-            } else if (words.get(at).is("=")) {
+            } else if (word.is("=")) {
                 join(at);
             }
         }

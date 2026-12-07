@@ -37,7 +37,8 @@ final class Tables {
     }
 
     private boolean startsOne(final int at) {
-        return words.get(at).isIn(BEFORE_ONE) || at == 0 && words.get(at).is("update");
+        final Word word = words.get(at);
+        return word.isIn(BEFORE_ONE) || at == 0 && word.is("update");
     }
 
     private void other(final int at) {

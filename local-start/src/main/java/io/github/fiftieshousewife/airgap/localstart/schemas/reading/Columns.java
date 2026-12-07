@@ -33,10 +33,11 @@ final class Columns {
         if (next.is(".")) {
             return qualified(at);
         }
+        final String name = words.get(at).text();
         if (isResultName(at)) {
-            read.addResultName(words.get(at).text(), resultColumn(at));
+            read.addResultName(name, resultColumn(at));
         } else {
-            read.addReference(at, new Reference(null, words.get(at).text()));
+            read.addReference(at, new Reference(null, name));
         }
         return at;
     }

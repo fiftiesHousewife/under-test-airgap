@@ -131,7 +131,8 @@ public final class Stubs {
     private static String[] decoded(final List<String> fields) throws IOException {
         final String[] decoded = new String[fields.size()];
         for (int at = 0; at < decoded.length; at++) {
-            decoded[at] = NULL.equals(fields.get(at)) ? null : decode(fields.get(at));
+            final String field = fields.get(at);
+            decoded[at] = NULL.equals(field) ? null : decode(field);
         }
         return decoded;
     }

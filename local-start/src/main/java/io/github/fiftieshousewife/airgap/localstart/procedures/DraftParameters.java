@@ -64,7 +64,8 @@ final class DraftParameters {
     }
 
     private static String nameOf(final List<String> names, final int argument) {
-        return argument < names.size() && !names.get(argument).isEmpty() ? names.get(argument) : "p" + (argument + 1);
+        final String name = argument < names.size() ? names.get(argument) : "";
+        return name.isEmpty() ? "p" + (argument + 1) : name;
     }
 
     // Its direction, and its type where a setter or a literal's kind says one

@@ -15,10 +15,11 @@ final class StubFields {
     }
 
     static List<?> list(final Map<?, ?> object, final String name) {
-        if (!(object.get(name) instanceof List)) {
+        final Object value = object.get(name);
+        if (!(value instanceof List)) {
             throw new IllegalArgumentException(name + " should be a list");
         }
-        return (List<?>) object.get(name);
+        return (List<?>) value;
     }
 
     static String required(final Map<?, ?> object, final String name) {

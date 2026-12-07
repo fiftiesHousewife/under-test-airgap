@@ -47,8 +47,9 @@ final class CallArguments {
         final Map<String, String> values = new HashMap<>();
         for (int at = 0; at < arguments.size(); at++) {
             final int parameter = parameterOf(at, parameters);
-            if (parameter >= 0 && !PLACEHOLDER.equals(arguments.get(at)[1])) {
-                values.put(CallText.plainName(parameters.get(parameter)[0]), CallText.literal(arguments.get(at)[1]));
+            final String argument = arguments.get(at)[1];
+            if (parameter >= 0 && !PLACEHOLDER.equals(argument)) {
+                values.put(CallText.plainName(parameters.get(parameter)[0]), CallText.literal(argument));
             }
         }
         return values;

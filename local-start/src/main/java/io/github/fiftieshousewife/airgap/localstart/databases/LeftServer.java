@@ -46,7 +46,8 @@ final class LeftServer {
             return null;
         }
         final List<String> lines = Files.readAllLines(pidFile.toPath(), StandardCharsets.UTF_8);
-        return !lines.isEmpty() && NUMBER.matcher(lines.get(0).trim()).matches() ? lines.get(0).trim() : null;
+        final String first = lines.isEmpty() ? "" : lines.get(0).trim();
+        return NUMBER.matcher(first).matches() ? first : null;
     }
 
     // Whether a process's command line is Postgres started on this data folder: a process number is used again once

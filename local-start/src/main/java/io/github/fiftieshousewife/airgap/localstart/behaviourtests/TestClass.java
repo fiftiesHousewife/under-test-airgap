@@ -47,8 +47,8 @@ final class TestClass {
                 .addField(FieldSpec.builder(requests, "requests", Modifier.PRIVATE, Modifier.STATIC).build())
                 .addMethod(start(main, requests));
         for (int at = 0; at < behaviours.size(); at++) {
-            type.addMethod(TestMethod.of(at + 1, Values.text(behaviours.get(at), BehaviourTests.TEST_NAME, "test"),
-                    behaviours.get(at)));
+            final Map<?, ?> behaviour = behaviours.get(at);
+            type.addMethod(TestMethod.of(at + 1, Values.text(behaviour, BehaviourTests.TEST_NAME, "test"), behaviour));
         }
         return type.build();
     }

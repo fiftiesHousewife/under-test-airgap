@@ -103,8 +103,8 @@ final class HbmClass {
 
     // The Java type of the id of the class an element names, by its class or entity-name
     private String idOf(final Element reference) {
-        final String named = reference.getAttribute("class").isEmpty() ? reference.getAttribute("entity-name")
-                : reference.getAttribute("class");
+        final String byClass = reference.getAttribute("class");
+        final String named = byClass.isEmpty() ? reference.getAttribute("entity-name") : byClass;
         return ids.get(simple(named));
     }
 
@@ -113,8 +113,8 @@ final class HbmClass {
         if (column != null) {
             return lower(column.getAttribute("name"));
         }
-        return lower(mapped.getAttribute("column").isEmpty() ? mapped.getAttribute("name")
-                : mapped.getAttribute("column"));
+        final String byColumn = mapped.getAttribute("column");
+        return lower(byColumn.isEmpty() ? mapped.getAttribute("name") : byColumn);
     }
 
     // The Java class an element's type names: Hibernate's own names (string, big_decimal) as their classes; a

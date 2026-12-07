@@ -41,8 +41,8 @@ final class EntityColumns {
         final Map<String, Object> table = JpaEntities.annotation(entity.getAnnotations(), "Table");
         final String simple = entity.getName().substring(Math.max(entity.getName().lastIndexOf('/'),
                 entity.getName().lastIndexOf('$')) + 1);
-        final String name = table == null || !(table.get("name") instanceof String) ? snake(simple)
-                : (String) table.get("name");
+        final Object named = table == null ? null : table.get("name");
+        final String name = named instanceof String ? (String) named : snake(simple);
         final List<ClassFile> topFirst = new ArrayList<>();
         for (ClassFile type = entity; type != null; type = classes.get(type.getSuperName())) {
             topFirst.add(0, type);

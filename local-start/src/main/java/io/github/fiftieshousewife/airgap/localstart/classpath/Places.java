@@ -29,11 +29,11 @@ public final class Places {
     public static List<File> of(final List<String> command, final File root) throws IOException {
         final List<File> places = new ArrayList<>();
         for (int at = 1; at < command.size(); at++) {
+            final String argument = command.get(at);
             if (CLASS_PATH.contains(command.get(at - 1))) {
-                Arrays.stream(command.get(at).split(File.pathSeparator)).map(File::new)
-                        .forEach(places::add);
-            } else if (isArchive(command.get(at))) {
-                places.add(new File(command.get(at)));
+                Arrays.stream(argument.split(File.pathSeparator)).map(File::new).forEach(places::add);
+            } else if (isArchive(argument)) {
+                places.add(new File(argument));
             }
         }
         places.add(new File(root, "src/main/resources"));
@@ -49,7 +49,8 @@ public final class Places {
     public static String mainClass(final List<String> command) {
         for (int at = 2; at < command.size(); at++) {
             if (CLASS_PATH.contains(command.get(at - 2))) {
-                return command.get(at).startsWith("-") ? null : command.get(at);
+                final String main = command.get(at);
+                return main.startsWith("-") ? null : main;
             }
         }
         return null;

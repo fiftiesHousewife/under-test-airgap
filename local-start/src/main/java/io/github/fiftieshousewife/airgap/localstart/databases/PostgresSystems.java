@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.SettingNames;
 import java.io.IOException;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -12,6 +13,8 @@ import java.util.stream.Stream;
 final class PostgresSystems {
 
     static final String POSTGRES_URL = "jdbc:postgresql://";
+
+    private static final Pattern SETTINGS = Pattern.compile("[?;]");
 
     private PostgresSystems() {
     }
@@ -41,7 +44,7 @@ final class PostgresSystems {
         for (final String address : system.getAddresses()) {
             final int slash = address.indexOf('/', POSTGRES_URL.length());
             if (address.startsWith(POSTGRES_URL) && slash > 0) {
-                return address.substring(slash + 1).split("[?;]", 2)[0];
+                return SETTINGS.split(address.substring(slash + 1), 2)[0];
             }
         }
         return system.getDatabases().isEmpty() ? system.getId() : system.getDatabases().get(0);

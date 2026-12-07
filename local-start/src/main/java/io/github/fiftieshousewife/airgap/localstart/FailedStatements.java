@@ -58,10 +58,11 @@ final class FailedStatements {
     private static void read(final Map<?, ?> line, final Map<String, Map<?, ?>> statements,
             final Map<String, StringBuilder> said) {
         final String id = String.valueOf(line.get("id"));
-        if ("statement".equals(line.get("line"))) {
+        final String kindOfLine = String.valueOf(line.get("line"));
+        if ("statement".equals(kindOfLine)) {
             statements.put(id, line);
         }
-        final StringBuilder kind = said.get(String.valueOf(line.get("line")));
+        final StringBuilder kind = said.get(kindOfLine);
         if (kind != null) {
             kind.append(saying(line, statements.get(id)));
         }

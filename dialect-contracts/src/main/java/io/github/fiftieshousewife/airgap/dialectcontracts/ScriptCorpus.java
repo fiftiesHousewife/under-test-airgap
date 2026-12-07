@@ -28,6 +28,7 @@ import lombok.Getter;
                 + " throws")
 public final class ScriptCorpus implements Corpus {
 
+    private static final Pattern LINES = Pattern.compile("\r?\n");
     private static final Pattern CLEAN_UP = Pattern.compile(
             "(?is)^(?:DELETE\\s+FROM|DROP\\s+(?:TABLE|INDEX|SEQUENCE)\\s+(?!IF\\s+EXISTS\\b)|USE\\s"
             + "|ALTER\\s+TABLE\\s+\\S+\\s+DROP\\s+CONSTRAINT\\b"
@@ -88,7 +89,7 @@ public final class ScriptCorpus implements Corpus {
             }
             text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
-        final String code = BLOCK_COMMENT.matcher(Arrays.stream(text.split("\r?\n"))
+        final String code = BLOCK_COMMENT.matcher(Arrays.stream(LINES.split(text))
                 .filter(line -> !line.trim().startsWith("--")).collect(Collectors.joining("\n"))).replaceAll("");
         return onANewDatabase(Arrays.stream(ENDS.split(code)).map(String::trim).filter(sql -> !sql.isEmpty())
                 .collect(Collectors.toList()));

@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 // seventh. Before a server starts in a folder, the segment named there is removed, if its process is gone.
 final class LeftSegment {
 
+    private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final int PROCESS_LINE = 0;
     private static final int SEGMENT_LINE = 6;
     private static final int STOP_SECONDS = 10;
@@ -46,7 +47,7 @@ final class LeftSegment {
 
     // The segment's id from a line holding its key and id, or null when the line holds something else
     private static String idIn(final String line) {
-        final String[] keyAndId = line.trim().split("\\s+");
+        final String[] keyAndId = SPACES.split(line.trim());
         return keyAndId.length == 2 && NUMBER.matcher(keyAndId[1]).matches() ? keyAndId[1] : null;
     }
 

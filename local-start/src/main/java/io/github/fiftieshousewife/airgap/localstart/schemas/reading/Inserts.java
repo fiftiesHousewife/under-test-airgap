@@ -28,8 +28,9 @@ final class Inserts {
 
     private void columns(final int at) {
         for (int next = at; next < words.size() && !words.get(next).is(")"); next++) {
-            if (words.get(next).isName()) {
-                read.getValues().addColumn(words.get(next).text());
+            final Word word = words.get(next);
+            if (word.isName()) {
+                read.getValues().addColumn(word.text());
             }
         }
     }
@@ -39,8 +40,9 @@ final class Inserts {
         int depth = 0;
         int start = at;
         for (int next = at; next < words.size() && depth >= 0; next++) {
-            depth += depthChange(words.get(next));
-            if (endsValue(words.get(next), depth)) {
+            final Word word = words.get(next);
+            depth += depthChange(word);
+            if (endsValue(word, depth)) {
                 value(start, next);
                 start = next + 1;
             }
