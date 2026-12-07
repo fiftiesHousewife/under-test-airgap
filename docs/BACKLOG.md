@@ -87,7 +87,6 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 
 | | Item | Type | Owner | Done by | Waiting on |
 |---|---|---|---|---|---|
-| #230 | [The Gradle plugin and the Maven extension write the shipped skills into the project on each run, updating only their own](https://github.com/fiftiesHousewife/under-test-airgap/issues/230) | task | Technical Architect | ai | – |
 | #73 | [Decide whether a project's settings file may loosen the mode (report, log, off) on every engineer's machine](https://github.com/fiftiesHousewife/under-test-airgap/issues/73) | decision | Technical Architect | person | – |
 | #102 | [Decide whether each round's new baseline entries wait for a person's approval before the next run lets them through](https://github.com/fiftiesHousewife/under-test-airgap/issues/102) | decision | Technical Architect | person | – |
 | #103 | [Decide whether native libraries known to reach the network or a container engine (Netty's native transports, JNA, junixsocket) are refused by default](https://github.com/fiftiesHousewife/under-test-airgap/issues/103) | decision | Technical Architect | person | – |
@@ -101,7 +100,6 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 | | Item | Type | Owner | Done by | Waiting on |
 |---|---|---|---|---|---|
 | #221 | [The code local start generates passes this repo's own checks: Checkstyle, PMD and SpotBugs over the component for testing and its tests](https://github.com/fiftiesHousewife/under-test-airgap/issues/221) | task | Technical Architect | ai | – |
-| #223 | [Each system's fixtures are generated and adopted with the tests: the schema as Liquibase changesets the tests run, stubs and answers from the class path, and the loop reads the same files](https://github.com/fiftiesHousewife/under-test-airgap/issues/223) | deliverable | Technical Architect | ai | – |
 | #220 | [The generated tests run whatever JUnit and build tool the project uses](https://github.com/fiftiesHousewife/under-test-airgap/issues/220) | task | Technical Architect | ai | – |
 | #222 | [Code that writes another language uses a DSL, never strings: JavaPoet for the Java local start generates, a builder for the SQL it writes](https://github.com/fiftiesHousewife/under-test-airgap/issues/222) | task | Technical Architect | ai | – |
 | #228 | [The component written for testing starts each stand-in server, with its answers as fixtures on the class path](https://github.com/fiftiesHousewife/under-test-airgap/issues/228) | task | Technical Architect | ai | – |
