@@ -76,6 +76,16 @@ final class TestSettings {
         return copies;
     }
 
+    // Each file the settings name, each system's procedure stubs and the agent's redirects, written by its path from
+    // the folder given, with a console row each
+    List<String> writtenInto(final File base) throws IOException {
+        final List<String> rows = new ArrayList<>();
+        for (final Map.Entry<String, String> file : copies.entrySet()) {
+            rows.add(IntoProject.write(new File(base, file.getKey()), file.getValue()));
+        }
+        return rows;
+    }
+
     // A console row saying why the component can't stand in for the system, or null if it can
     private static String whyNot(final ExternalSystem system, final List<String> names) {
         final String approach = system.getApproach();

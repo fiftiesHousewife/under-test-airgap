@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.files.PropertiesText;
+import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
@@ -102,7 +103,6 @@ public final class ForTesting {
                 : ClassPathResources.of(Places.of(command, root), SettingHolding::isSpringSettings);
     }
 
-
     private List<String> written(final Layout layout, final String main, final TestSettings standing)
             throws IOException {
         final File base = baseOf(layout);
@@ -116,9 +116,9 @@ public final class ForTesting {
         for (final Map.Entry<String, String> test : tests.entrySet()) {
             rows.add(IntoProject.write(new File(base, inLayout(layout, test.getKey())), test.getValue()));
         }
-        for (final Map.Entry<String, String> file : standing.files().entrySet()) {
-            rows.add(IntoProject.write(new File(base, file.getKey()), file.getValue()));
-        }
+        rows.addAll(standing.writtenInto(base));
+        rows.addAll(ChangelogFixtures.written(new SchemaFiles(root, folder), settings.getSystems(),
+                new File(base, layout.resources())));
         rows.addAll(standing.rows());
         rows.addAll(buildFileRows(layout, base, TestDependencies.neededBy(standing.settings().values(),
                 !tests.isEmpty())));
