@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.ProcedureStubs;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
 import java.io.IOException;
@@ -78,7 +79,7 @@ class StubDraftsTest {
         assertAll(
                 () -> assertThat(root.resolve("loop/stubs/billing").toFile().list()).hasSize(3),
                 () -> assertThat(drafted(root, RECORD)).isEmpty(),
-                () -> assertThat(ProcedureStubs.write(root.toFile(), root.resolve("loop").toFile(),
+                () -> assertThat(ProcedureStubs.write(Fixtures.of(root.toFile(), null), root.resolve("loop").toFile(),
                         LocalStartSettings.parse(SETTINGS, root.toFile()).getSystems().get(0))).isFile());
     }
 }

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.fortesting;
+package io.github.fiftieshousewife.airgap.localstart.fortesting.buildfiles;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
@@ -7,12 +7,14 @@ import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// The project's build file with the test dependencies the component written for testing needs: build.gradle.kts,
-// build.gradle or pom.xml, in that order. Each dependency the file doesn't name is added as a new line, marked as
-// airgap's. No line the file has is changed or removed, so a person can take the lines out again by the mark. A
-// dependency the build gets another way, through a version catalog or a parent, isn't seen, and is added as well.
+/**
+ * The project's build file with the test dependencies the component written for testing needs: build.gradle.kts,
+ * build.gradle or pom.xml, in that order. Each dependency the file doesn't name is added as a new line, marked as
+ * airgap's. No line the file has is changed or removed, so a person can take the lines out again by the mark. A
+ * dependency the build gets another way, through a version catalog or a parent, isn't seen, and is added as well.
+ */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The project's own folder, from the build")
-final class BuildFile {
+public final class BuildFile {
 
     static final String MARK = "airgap: added by local start, for the component written for testing";
     private static final String[] NAMES = {"build.gradle.kts", "build.gradle", "pom.xml"};
@@ -20,9 +22,14 @@ final class BuildFile {
     private BuildFile() {
     }
 
-    // project: the project's folder; into: where the changed file is written, the project's folder to change the
-    // build file itself. Returns a console row
-    static String add(final File project, final List<String> coordinates, final File into) throws IOException {
+    /**
+     * @param project the project's folder
+     * @param coordinates each dependency, as group:artifact:version
+     * @param into where the changed file is written: the project's folder to change the build file itself
+     * @return a console row saying what was added where, or why nothing was
+     * @throws IOException if the build file can't be read or written
+     */
+    public static String add(final File project, final List<String> coordinates, final File into) throws IOException {
         final File file = in(project);
         if (file == null) {
             return "[-] no build file in " + project + ": " + yourself(coordinates);

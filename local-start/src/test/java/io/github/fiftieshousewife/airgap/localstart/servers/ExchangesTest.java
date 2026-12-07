@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
@@ -56,7 +57,7 @@ class ExchangesTest {
     private static void exchange(final Path root, final Path file) throws IOException {
         StandInServersTest.record(root, "rates", StandInServersTest.RESPONSES);
         try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(StandInServersTest.SETTINGS,
-                root.toFile()), root.toFile(), Exchanges.into(file.toFile(), NOON))) {
+                root.toFile()), Fixtures.of(root.toFile(), null), Exchanges.into(file.toFile(), NOON))) {
             final String base = servers.address("rates");
             StandInServersTest.answer(base + "/api/rates?day=today", "GET");
             post(base + "/api/quotes", "{\"amount\":10}");

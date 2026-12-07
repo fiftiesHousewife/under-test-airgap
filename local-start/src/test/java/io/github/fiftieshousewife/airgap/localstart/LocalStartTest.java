@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServersTest;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -128,7 +129,7 @@ class LocalStartTest {
     void namesTheRequestsAStandInServerHadNoAnswerFor(@TempDir final Path folder)
             throws IOException, InterruptedException {
         final LocalStartSettings settings = LocalStartSettings.parse(StandInServersTest.SETTINGS, folder.toFile());
-        try (StandInServers servers = StandInServers.start(settings, folder.toFile())) {
+        try (StandInServers servers = StandInServers.start(settings, Fixtures.of(folder.toFile(), null))) {
             final Starter asks = () -> {
                 Files.write(folder.resolve("calls.jsonl"), new byte[0]);
                 StandInServersTest.answer(servers.address("rates") + "/api/rates", "GET");

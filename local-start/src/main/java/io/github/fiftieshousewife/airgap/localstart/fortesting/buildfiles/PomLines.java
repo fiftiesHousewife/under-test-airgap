@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.fortesting;
+package io.github.fiftieshousewife.airgap.localstart.fortesting.buildfiles;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;

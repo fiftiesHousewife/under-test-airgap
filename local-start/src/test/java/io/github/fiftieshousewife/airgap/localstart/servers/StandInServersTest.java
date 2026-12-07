@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -56,7 +57,7 @@ public class StandInServersTest {
     void answersWhatIsRecordedAndAnEmptyObjectToAnythingElse(@TempDir final Path root) throws IOException {
         record(root, "rates", RESPONSES);
         try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()),
-                root.toFile())) {
+                Fixtures.of(root.toFile(), null))) {
             final String base = servers.address("rates");
             assertAll(
                     () -> assertThat(base).matches("http://127\\.0\\.0\\.1:[0-9]+"),
@@ -73,7 +74,7 @@ public class StandInServersTest {
     void stopsWhenTheLoopEnds(@TempDir final Path root) throws IOException {
         final String base;
         try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()),
-                root.toFile())) {
+                Fixtures.of(root.toFile(), null))) {
             base = servers.address("rates");
         }
         assertThatThrownBy(() -> answer(base + "/api/rates", "GET")).isInstanceOf(ConnectException.class);
@@ -82,7 +83,7 @@ public class StandInServersTest {
     @Test
     void startsNothingForSystemsThatDontNeedAServer(@TempDir final Path root) throws IOException {
         try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(IN_PROCESS_ONLY,
-                root.toFile()), root.toFile())) {
+                root.toFile()), Fixtures.of(root.toFile(), null))) {
             assertAll(
                     () -> assertThat(servers.address("orders")).isNull(),
                     () -> assertThat(servers.unanswered()).isEmpty(),

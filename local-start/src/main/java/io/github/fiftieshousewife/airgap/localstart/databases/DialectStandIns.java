@@ -41,7 +41,7 @@ public final class DialectStandIns {
         final List<String> lines = new ArrayList<>();
         for (final ExternalSystem system : settings.getSystems()) {
             if (APPROACH.equals(system.getApproach())) {
-                final File stubs = ProcedureStubs.write(schemas.root(), report.getParentFile(), system);
+                final File stubs = ProcedureStubs.write(schemas.fixtures(), report.getParentFile(), system);
                 lines.addAll(withStubs(redirects(system, schemas.of(system)), stubs));
             }
         }

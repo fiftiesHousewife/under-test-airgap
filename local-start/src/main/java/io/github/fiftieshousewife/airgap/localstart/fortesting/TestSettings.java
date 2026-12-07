@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.databases.ProcedureStubs;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
-import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import java.io.File;
@@ -25,7 +25,7 @@ final class TestSettings {
     private static final String IN_PROCESS = "in-process-server";
     private static final String IN_DIALECT = "h2-in-dialect";
 
-    private final File root;
+    private final Fixtures fixtures;
     private final File folder;
     @Builder.Default
     private final Layout layout = Layout.GENERATED;
@@ -134,7 +134,7 @@ final class TestSettings {
 
     // The system's procedure stubs as a fixture, airgap/<system>/stubs.txt, by its class path; null if it has none
     private String stubsOf(final ExternalSystem system) throws IOException {
-        final File stubs = ProcedureStubs.write(root, folder, system);
+        final File stubs = ProcedureStubs.write(fixtures, folder, system);
         if (stubs == null) {
             return null;
         }
@@ -145,6 +145,6 @@ final class TestSettings {
 
     // Whether the project keeps the system's schema, or the loop infers it
     private boolean hasSchema(final ExternalSystem system) {
-        return system.isInferringSchema() || new File(root, SchemaFiles.KEPT + "/" + system.getId() + ".sql").isFile();
+        return system.isInferringSchema() || fixtures.schema(system.getId()).isFile();
     }
 }

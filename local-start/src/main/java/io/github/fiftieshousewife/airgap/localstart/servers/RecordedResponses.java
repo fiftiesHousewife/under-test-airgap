@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
@@ -15,14 +15,15 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The answers a stand-in server gives one system, from {@code testing/airgap-stand-ins/<system id>.json}
+ * The answers a stand-in server gives one system, from the adopted fixtures' {@code airgap/<system>/answers.json}, else
+ * from {@code testing/airgap-stand-ins/<system id>.json}
  * ({@code schema/airgap-stand-in-responses.schema.json}): for each method and path, a status, a content type and a
- * body, given as JSON or as text, in {@link #FOLDER} under the build's root. A request with no recorded answer gets
+ * body, given as JSON or as text. A request with no recorded answer gets
  * {@link #DEFAULT}, an empty JSON object.
  */
 public final class RecordedResponses {
 
-    public static final String FOLDER = "testing/airgap-stand-ins";
+    public static final String FOLDER = Fixtures.OLD_ANSWERS;
 
     static final int OK = 200;
     static final Answer DEFAULT = new Answer(OK, "application/json", "{}");
@@ -61,14 +62,13 @@ public final class RecordedResponses {
     }
 
     /**
-     * @param root the build's root
+     * @param fixtures where the system's answers are kept
      * @param system the system's id
      * @return the system's answers, or none if it has no file
      * @throws IOException if the file can't be read, or isn't right
      */
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own files, under its root")
-    public static RecordedResponses read(final File root, final String system) throws IOException {
-        final File file = new File(new File(root, FOLDER), system + ".json");
+    public static RecordedResponses read(final Fixtures fixtures, final String system) throws IOException {
+        final File file = fixtures.answers(system);
         if (!file.isFile()) {
             return new RecordedResponses(Collections.<String, Answer>emptyMap());
         }

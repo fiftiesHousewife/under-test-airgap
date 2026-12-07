@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.accepting;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import java.io.File;
 import java.io.IOException;
@@ -23,6 +24,7 @@ public final class Acceptance {
     private static final Pattern FIRST_BRACE = Pattern.compile("\\{");
 
     private final File root;
+    private final File project;
     private final File folder;
     @Builder.Default
     private final Clock clock = Clock.systemUTC();
@@ -37,7 +39,7 @@ public final class Acceptance {
         final List<String> rows = new ArrayList<>();
         final Cleanliness cleanliness = new Cleanliness(folder);
         final AcceptedLog log = new AcceptedLog(new File(root, AcceptedLog.FILE), clock);
-        for (final Built built : BuiltThings.in(root, folder)) {
+        for (final Built built : BuiltThings.in(root, Fixtures.of(root, project), folder)) {
             final String why = whyNot(built, cleanliness);
             if (why == null) {
                 keep(built);

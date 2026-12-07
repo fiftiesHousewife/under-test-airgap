@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServersTest;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -98,7 +99,7 @@ public class StandInsTest {
     void pointsARecordedResponsesSystemsSettingAtItsServerWithThePathOfItsAddress(@TempDir final Path root)
             throws IOException {
         final LocalStartSettings settings = LocalStartSettings.parse(StandInServersTest.SETTINGS, root.toFile());
-        try (StandInServers servers = StandInServers.start(settings, root.toFile())) {
+        try (StandInServers servers = StandInServers.start(settings, Fixtures.of(root.toFile(), null))) {
             final StandIns standIns = new StandIns(settings, servers, DatabaseServers.none());
             assertThat(standIns.firstPass().get("rates.url").getValue()).isEqualTo(servers.address("rates") + "/api");
         }

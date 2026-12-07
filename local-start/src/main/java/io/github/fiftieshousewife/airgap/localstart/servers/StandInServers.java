@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -38,28 +39,28 @@ public final class StandInServers implements Closeable {
 
     /**
      * @param settings the loop's settings, whose systems may need servers
-     * @param root the build's root, under which each system's recorded responses are
+     * @param fixtures where each system's recorded answers are kept
      * @return the servers, started, logging nothing
      * @throws IOException if a system's answers can't be read, or a server can't start
      */
-    public static StandInServers start(final LocalStartSettings settings, final File root) throws IOException {
-        return start(settings, root, Exchanges.none());
+    public static StandInServers start(final LocalStartSettings settings, final Fixtures fixtures) throws IOException {
+        return start(settings, fixtures, Exchanges.none());
     }
 
     /**
      * @param settings the loop's settings, whose systems may need servers
-     * @param root the build's root, under which each system's recorded responses are
+     * @param fixtures where each system's recorded answers are kept
      * @param log where every request the servers are sent, and its answer, is written
      * @return the servers, started
      * @throws IOException if a system's answers can't be read, or a server can't start
      */
-    public static StandInServers start(final LocalStartSettings settings, final File root, final Exchanges log)
+    public static StandInServers start(final LocalStartSettings settings, final Fixtures fixtures, final Exchanges log)
             throws IOException {
         final Map<String, ResponseServer> started = new LinkedHashMap<>();
         try {
             for (final ExternalSystem system : settings.getSystems()) {
                 if (RECORDED_RESPONSES.equals(system.getApproach())) {
-                    started.put(system.getId(), ResponseServer.start(RecordedResponses.read(root, system.getId()),
+                    started.put(system.getId(), ResponseServer.start(RecordedResponses.read(fixtures, system.getId()),
                             log.named(system.getId())));
                 }
             }

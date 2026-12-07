@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.fortesting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import java.io.File;
 import java.io.IOException;
@@ -18,14 +19,14 @@ import org.junit.jupiter.api.io.TempDir;
 class TestSettingsTest {
 
     private static TestSettings inLoopsFolder(final Path root) {
-        return TestSettings.builder().root(root.toFile())
+        return TestSettings.builder().fixtures(Fixtures.of(root.toFile(), null))
                 .folder(new File(root.toFile(), "build/loop")).build();
     }
 
     @Test
     void givesEachDatabaseItsStandIn(@TempDir final Path root) throws IOException {
         TextFiles.write(new File(root.toFile(), "testing/airgap-schemas/orders.sql"), "create table t (id int);");
-        final TestSettings settings = TestSettings.builder().root(root.toFile())
+        final TestSettings settings = TestSettings.builder().fixtures(Fixtures.of(root.toFile(), null))
                 .inProcess((system, names) -> Collections.singletonMap(names.get(0), "jdbc:h2:mem:" + system.getId()))
                 .build()
                 .add(Systems.database("orders", "h2-in-dialect"), Collections.singletonMap("spring.datasource.url", ""))

@@ -4,7 +4,9 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.PropertiesText;
+import io.github.fiftieshousewife.airgap.localstart.fortesting.buildfiles.BuildFile;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -69,11 +71,11 @@ public final class ForTesting {
                     + " application started by its main class");
         }
         if (new File(runsIn(), ADOPTED).isDirectory()) {
-            return Collections.singletonList("[=] the component written for testing is adopted in " + ADOPTED
-                    + ", so local start doesn't generate it again");
+            return AdoptedFixtures.written(new SchemaFiles(root, project, folder), settings.getSystems(),
+                    new File(runsIn(), ADOPTED + "/resources"));
         }
         final Layout layout = Layout.of(runsIn());
-        final TestSettings standing = TestSettings.builder().root(root).folder(folder)
+        final TestSettings standing = TestSettings.builder().fixtures(Fixtures.of(root, project)).folder(folder)
                 .layout(layout).inProcess(inProcess::apply).build();
         for (final ExternalSystem system : settings.getSystems()) {
             standing.add(system, SettingHolding.of(system, files, environment));
@@ -110,7 +112,7 @@ public final class ForTesting {
             rows.add(IntoProject.write(new File(base, layout.place(test.getKey())), test.getValue()));
         }
         rows.addAll(standing.writtenInto(base));
-        rows.addAll(ChangelogFixtures.written(new SchemaFiles(root, folder), settings.getSystems(),
+        rows.addAll(ChangelogFixtures.written(new SchemaFiles(root, project, folder), settings.getSystems(),
                 new File(base, layout.resources())));
         rows.addAll(standing.rows());
         rows.addAll(buildFileRows(layout, base, TestDependencies.neededBy(standing.settings().values(),

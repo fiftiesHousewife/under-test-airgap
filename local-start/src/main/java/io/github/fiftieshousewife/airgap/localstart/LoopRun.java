@@ -13,6 +13,7 @@ import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLaunch;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.h2check.H2Checks;
 import io.github.fiftieshousewife.airgap.localstart.procedures.StubDrafts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
@@ -66,6 +67,7 @@ public final class LoopRun implements Attempts.Attempt {
      * @throws InterruptedException if the build is stopped
      */
     public Outcome run() throws IOException, InterruptedException {
+        Fixtures.of(root, directory).movedFromTesting().forEach(progress::row);
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
                 .build());
         progress.ended(ended.isFinished() ? "finished" : "stopped", Afterwards.builder().settings(settings).root(root)
@@ -91,7 +93,7 @@ public final class LoopRun implements Attempts.Attempt {
         LocalProfile.checkActive(settings.getSystems(), profiles, files);
         final Set<String> makers = SchemaSources.of(files, profiles);
         final LocalStartSettings used = makers.isEmpty() ? settings : settings.withNoSchemaForChosenSystems();
-        final SchemaFiles schemas = new SchemaFiles(root, folder);
+        final SchemaFiles schemas = new SchemaFiles(root, directory, folder);
         final List<String> start = DialectStandIns.writeRedirects(used, report, schemas)
                 ? DialectStandIns.withH2(command, libraries) : command;
         clearEarlierFiles();
@@ -116,11 +118,11 @@ public final class LoopRun implements Attempts.Attempt {
 
     private Outcome loop(final List<String> start, final Round schemaRound, final ProcessStarter starter)
             throws IOException, InterruptedException {
-        try (StandInServers servers = StandInServers.start(settings, root,
+        try (StandInServers servers = StandInServers.start(settings, Fixtures.of(root, directory),
                 Exchanges.into(new File(folder, Exchanges.FILE), Clock.systemUTC()));
                 DatabaseServers databases = DatabaseServers.start(settings, ServerLaunch.builder()
                         .java(command.get(0)).libraries(libraries).folder(folder)
-                        .schemas(new SchemaFiles(root, folder)).build())) {
+                        .schemas(new SchemaFiles(root, directory, folder)).build())) {
             return LocalStart.builder().standIns(new StandIns(settings, servers, databases))
                     .maxStarts(settings.getMaxStarts())
                     .report(report).profile(new File(folder, "application-local.properties"))
@@ -134,8 +136,8 @@ public final class LoopRun implements Attempts.Attempt {
     }
 
     private H2Checks h2Checks(final List<String> start) {
-        return H2Checks.builder().start(start).libraries(libraries).root(root).folder(folder).report(report)
-                .timeLimitSeconds(settings.getTimeLimitSeconds()).build();
+        return H2Checks.builder().start(start).libraries(libraries).root(root).project(directory).folder(folder)
+                .report(report).timeLimitSeconds(settings.getTimeLimitSeconds()).build();
     }
 
     private ProcessStarter starter(final List<String> start, final List<Resource> files) {

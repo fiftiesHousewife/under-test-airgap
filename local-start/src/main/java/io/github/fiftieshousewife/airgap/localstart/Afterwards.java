@@ -36,7 +36,8 @@ final class Afterwards {
         }
         final boolean apply = "apply".equals(settings.getAutomatic());
         if (apply) {
-            rows.addAll(Acceptance.builder().root(root).folder(folder).relaunch(relaunch).build().accept());
+            rows.addAll(Acceptance.builder().root(root).project(project).folder(folder).relaunch(relaunch).build()
+                    .accept());
         }
         rows.addAll(ForTesting.builder().settings(settings).root(root).project(project).folder(folder)
                 .command(command).apply(apply).environment(startsEnvironment()).inProcess(this::inProcess)

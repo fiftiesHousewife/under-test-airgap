@@ -523,7 +523,7 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 - `airgapTest` runs the tests under the agent, which refuses anything they reach that isn't stood in for.
 - To adopt the tests is to commit them and stop generating them: `airgapAdoptTests` copies them into
   `src/airgap-tests/`, never over a file there, and from then on the source set reads them from there and local start
-  writes none.
+  writes only their fixtures (see [Files you keep, once the tests are adopted](#files-you-keep-once-the-tests-are-adopted)).
 - With Maven, local start writes them into `src/test` instead, with `automatic: apply`, and adds what they need to
   `pom.xml`, each line marked `airgap: added by local start`. Without `automatic: apply`, they go in `for-testing/`
   in its folder, with `pom.xml.proposed`. It never writes over a file you have: a different one goes beside it, ending
@@ -538,6 +538,26 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
   holds, and other approaches.
 - Run without the agent, the class prints one line saying the run isn't guarded. From an IDE, add
   `-javaagent:path/to/airgap-agent.jar` to guard it.
+
+#### Files you keep, once the tests are adopted
+
+Once the tests are adopted, the files you keep for each system live with them, as fixtures under `airgap/<system id>/`
+in their resources: `src/airgap-tests/resources/` with Gradle, `src/test/resources/` with Maven. The tests read them
+from the class path, and local start reads them from there too. Before then, keep them under `testing/`.
+
+| Before the tests are adopted | Once they are |
+|---|---|
+| `testing/airgap-schemas/<system id>.sql` | `airgap/<system id>/changelog.sql`, starting with the changeset `airgap:schema-kept-by-a-person`. To change the schema, append a changeset |
+| `testing/airgap-schemas/<system id>.rows.sql` | `airgap/<system id>/rows.sql` |
+| `testing/airgap-procedures/<system id>/<procedure>.json` | `airgap/<system id>/procedures/<procedure>.json`, from which local start writes `stubs.txt` beside them on each run |
+| `testing/airgap-stand-ins/<system id>.json` | `airgap/<system id>/answers.json` |
+
+- On each run once the tests are adopted, local start moves each file still under `testing/` into its fixture, with a
+  `[~]` row for each. It deletes a file the fixture already holds, and leaves one that differs from it, with a `[!]`
+  row: it reads the fixture, so merge what you need into it and delete the old file.
+- A file it builds and you accept, such as a stand-in server's answers, goes into its fixture. An inferred schema is
+  its changelog already, appended to as local start finds more, so it isn't accepted again.
+- `testing/` keeps the settings, the baseline, the behaviours and `testing/airgap-dialects/`, for a dialect's rules.
 
 ### The behaviours' tests
 

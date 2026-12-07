@@ -59,6 +59,18 @@ class AcceptanceTest {
     }
 
     @Test
+    void acceptsAnswersIntoTheAdoptedFixturesAndLeavesTheInferredSchemaToItsChangelog(@TempDir final Path root)
+            throws IOException, InterruptedException {
+        writeWhatARunBuilt(root.resolve("loop"));
+        write(root.resolve("src/airgap-tests/resources/airgap/orders/changelog.sql"), "-- liquibase formatted sql\n");
+        final List<String> rows = accepted(root);
+        assertAll(
+                () -> assertThat(rows).noneMatch(row -> row.contains("schema")),
+                () -> assertThat(read(root.resolve("src/airgap-tests/resources/airgap/rates/answers.json")))
+                        .endsWith("\"responses\": []}"));
+    }
+
+    @Test
     void neverWritesOverAFileTheProjectKeeps(@TempDir final Path root) throws IOException, InterruptedException {
         write(root.resolve("loop/schemas/orders.sql"), "CREATE TABLE orders (id bigint);\n");
         write(root.resolve("loop/h2-compatibility.json"), "{\"systems\": {\"orders\": {\"judged\": 1,"

@@ -32,6 +32,7 @@ public final class H2Checks {
     private final List<String> start;
     private final ServerLibraries libraries;
     private final File root;
+    private final File project;
     private final File folder;
     private final File report;
     private final int timeLimitSeconds;
@@ -42,7 +43,7 @@ public final class H2Checks {
      * @return the round inferring their schemas after each start
      */
     public Round schemaRound(final List<ExternalSystem> systems, final List<MappedTable> mapped) {
-        final SchemaFiles files = new SchemaFiles(root, folder);
+        final SchemaFiles files = new SchemaFiles(root, project, folder);
         return SchemaRound.builder().systems(systems.stream().filter(files::infers).collect(Collectors.toList()))
                 .files(files).record(SchemaRound.recordOf(report)).checks(statementChecks())
                 .verdicts(new Verdicts(folder)).mapped(mapped).build();
@@ -54,7 +55,7 @@ public final class H2Checks {
      * @throws IOException if the record can't be read or the verdicts written
      */
     public List<String> ownSchemas(final List<ExternalSystem> systems) throws IOException {
-        return OwnSchemaChecks.builder().h2(h2Version()).files(new SchemaFiles(root, folder))
+        return OwnSchemaChecks.builder().h2(h2Version()).files(new SchemaFiles(root, project, folder))
                 .verdicts(new Verdicts(folder)).record(SchemaRound.recordOf(report)).build().run(systems);
     }
 

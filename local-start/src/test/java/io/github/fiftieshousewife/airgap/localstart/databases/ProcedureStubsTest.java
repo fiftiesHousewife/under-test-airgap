@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
@@ -41,10 +42,15 @@ class ProcedureStubsTest {
         Files.write(folder.resolve(name), json.getBytes(StandardCharsets.UTF_8));
     }
 
+    // The stubs kept under the folder, written into it
+    private static File stubsIn(final Path folder) throws IOException {
+        return ProcedureStubs.write(Fixtures.of(folder.toFile(), null), folder.toFile(), billing(folder));
+    }
+
     @Test
     void writesEachStubAsTheLinesTheAgentReads(@TempDir final Path root) throws IOException {
         keep(root, "invoice_lines.json", STUB);
-        final File written = ProcedureStubs.write(root.toFile(), root.toFile(), billing(root));
+        final File written = stubsIn(root);
         assertAll(
                 () -> assertThat(Files.readAllLines(written.toPath(), StandardCharsets.UTF_8)).containsExactly(
                         "procedure\tbilling.invoice_lines", "parameter\tcustomer_id\tin\tinteger",
@@ -53,8 +59,8 @@ class ProcedureStubsTest {
                         "row\t12.5\tit%27s+paid", "row\t3\t\\N", "case", "error\t20001\tORA-20001%3A+none"),
                 () -> assertThat(DialectStandIns.withStubs(Collections.singletonList("db 1521 oracle"), written))
                         .containsExactly("db 1521 oracle stubs=" + written.getAbsolutePath()),
-                () -> assertThat(ProcedureStubs.write(root.resolve("none").toFile(), root.toFile(), billing(root)))
-                        .isNull());
+                () -> assertThat(ProcedureStubs.write(Fixtures.of(root.resolve("none").toFile(), null),
+                        root.toFile(), billing(root))).isNull());
     }
 
     @Test
@@ -68,14 +74,14 @@ class ProcedureStubsTest {
         keep(into, "bad-into.json", STUB.replace("\"values\": [[12.50",
                 "\"into\": \"customer_id\", \"values\": [[12.50"));
         assertAll(
-                () -> assertThatThrownBy(() -> ProcedureStubs.write(root.toFile(), root.toFile(), billing(root)))
+                () -> assertThatThrownBy(() -> stubsIn(root))
                         .isInstanceOf(IOException.class).hasMessageContaining("bad.json")
                         .hasMessageContaining("names total, no in parameter"),
-                () -> assertThatThrownBy(() -> ProcedureStubs.write(other.toFile(), other.toFile(), billing(other)))
+                () -> assertThatThrownBy(() -> stubsIn(other))
                         .isInstanceOf(IOException.class).hasMessageContaining("names customer_id, no out parameter"),
-                () -> assertThatThrownBy(() -> ProcedureStubs.write(into.toFile(), into.toFile(), billing(into)))
+                () -> assertThatThrownBy(() -> stubsIn(into))
                         .isInstanceOf(IOException.class).hasMessageContaining("into customer_id, no out parameter"),
-                () -> assertThatThrownBy(() -> ProcedureStubs.write(named.toFile(), named.toFile(), billing(named)))
+                () -> assertThatThrownBy(() -> stubsIn(named))
                         .isInstanceOf(IOException.class).hasMessageContaining("can't be named @Return"));
     }
 
@@ -83,7 +89,7 @@ class ProcedureStubsTest {
     void takesRowsIntoReturnAsAFunctionsValue(@TempDir final Path root) throws IOException {
         keep(root, "invoice_lines.json",
                 STUB.replace("\"values\": [[12.50", "\"into\": \"return\", \"values\": [[12.50"));
-        final File written = ProcedureStubs.write(root.toFile(), root.toFile(), billing(root));
+        final File written = stubsIn(root);
         assertThat(Files.readAllLines(written.toPath(), StandardCharsets.UTF_8)).contains("into\treturn");
     }
 }

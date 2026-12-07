@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.servers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
 import java.io.IOException;
@@ -40,7 +41,7 @@ class AnswerRoundTest {
 
     private static StandInServers servers(final Path folder) throws IOException {
         return StandInServers.start(LocalStartSettings.parse(StandInServersTest.SETTINGS, folder.toFile()),
-                folder.toFile());
+                Fixtures.of(folder.toFile(), null));
     }
 
     @Test

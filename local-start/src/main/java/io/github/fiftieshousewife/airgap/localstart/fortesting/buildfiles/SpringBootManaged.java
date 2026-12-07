@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.fortesting;
+package io.github.fiftieshousewife.airgap.localstart.fortesting.buildfiles;
 
 import java.util.Arrays;
 import java.util.Collections;

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -44,8 +45,9 @@ class RecordedResponsesTest {
     void hasNoAnswersForASystemWithNoFile(@TempDir final Path root) throws IOException {
         StandInServersTest.record(root, "broken", "{\"responses\": 3}");
         assertAll(
-                () -> assertThat(RecordedResponses.read(root.toFile(), "rates").answer("GET", "/")).isNull(),
-                () -> assertThatThrownBy(() -> RecordedResponses.read(root.toFile(), "broken"))
+                () -> assertThat(RecordedResponses.read(Fixtures.of(root.toFile(), null), "rates")
+                        .answer("GET", "/")).isNull(),
+                () -> assertThatThrownBy(() -> RecordedResponses.read(Fixtures.of(root.toFile(), null), "broken"))
                         .isInstanceOf(IOException.class).hasMessageContaining("broken.json isn't right"));
     }
 }

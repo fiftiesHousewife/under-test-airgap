@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.fortesting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
@@ -54,6 +55,23 @@ class ForTestingTest {
                         DriverSettings.DRIVER),
                 () -> assertThat(written(root, false)).singleElement().asString().startsWith("[=] ")
                         .contains(ForTesting.ADOPTED));
+    }
+
+    @Test
+    void keepsWritingTheAdoptedComponentsStubsFromItsProceduresAndLeavesItsKeptSchema(@TempDir final Path folder)
+            throws IOException {
+        final File root = folder.toFile();
+        final File fixtures = new File(root, ForTesting.ADOPTED + "/resources/airgap/orders");
+        TextFiles.write(new File(fixtures, "procedures/total.json"), "{\"procedure\": \"orders.total\","
+                + " \"parameters\": [], \"cases\": [{\"answers\": [{\"error\": {\"code\": 1, \"message\":"
+                + " \"none\"}}]}]}");
+        TextFiles.write(new File(fixtures, "changelog.sql"), Fixtures.KEPT_HEADER + "CREATE TABLE t (id INT);\n");
+        final List<String> rows = written(root, false);
+        assertAll(
+                () -> assertThat(rows).hasSize(3),
+                () -> assertThat(rows.get(1)).startsWith("[+] wrote ").endsWith("stubs.txt from the procedures' stubs"),
+                () -> assertThat(rows.get(2)).startsWith("[=] ").endsWith("is the schema the project keeps"),
+                () -> assertThat(new File(fixtures, "stubs.txt")).content().contains("orders.total"));
     }
 
     @Test
