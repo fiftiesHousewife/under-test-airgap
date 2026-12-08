@@ -1,0 +1,13 @@
+# Postgres casts in a function's form, date(x); H2 has no function DATE (90022), and the rule calls the pack's own,
+# which takes a timestamp as well as a date. Found in Fineract's LoanChargeReadPlatformServiceImpl.
+-- given
+CREATE TABLE m_loan_disbursement_detail (disbursedon_date TIMESTAMP, expected_disburse_date DATE)
+/
+INSERT INTO m_loan_disbursement_detail VALUES (TIMESTAMP '2024-03-05 10:30:00', DATE '2024-01-01')
+/
+-- run
+SELECT date(coalesce(disbursedon_date, expected_disburse_date)) FROM m_loan_disbursement_detail
+-- after error 90022 becomes
+SELECT AIRGAP_DATE(coalesce(disbursedon_date, expected_disburse_date)) FROM m_loan_disbursement_detail
+-- gives
+2024-03-05

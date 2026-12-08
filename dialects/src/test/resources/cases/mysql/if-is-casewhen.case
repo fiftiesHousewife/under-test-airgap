@@ -1,0 +1,8 @@
+# IF(condition, then, else) becomes H2's CASEWHEN after H2 rejects IF (42001); a null condition takes the else, as in
+# MySQL. Found by the function census.
+-- run
+SELECT CONCAT_WS('|', IF(1 > 0, 'yes', 'no'), IF(NULL, 'yes', 'no'))
+-- after error 42001 becomes
+SELECT CONCAT_WS('|', CASEWHEN(1 > 0, 'yes', 'no'), CASEWHEN(NULL, 'yes', 'no'))
+-- gives
+yes|no

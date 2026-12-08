@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart;
 import io.github.fiftieshousewife.airgap.localstart.accepting.BuiltFiles;
 import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import io.github.fiftieshousewife.airgap.localstart.choosing.Choosing;
+import io.github.fiftieshousewife.airgap.localstart.classpath.ApplicationName;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
@@ -12,13 +13,11 @@ import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLaunch;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
-import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.h2check.H2Checks;
 import io.github.fiftieshousewife.airgap.localstart.procedures.StubDrafts;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
-import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTables;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Profiles;
@@ -31,6 +30,7 @@ import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.starting.AgentPasswords;
 import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
 import io.github.fiftieshousewife.airgap.localstart.starting.Round;
 import io.github.fiftieshousewife.airgap.localstart.starting.SettingsFiles;
@@ -87,18 +87,18 @@ public final class LoopRun implements Attempts.Attempt {
     public Outcome attempt() throws IOException, InterruptedException {
         Attempts.before(folder, report, progress);
         final List<File> places = Places.of(command, root);
-        final List<Resource> files = ClassPathResources.of(places, name -> SchemaSources.wants(name)
-                || HbmMappings.wants(name) || Explorer.reads(name));
+        final List<Resource> files = ClassPathResources.of(places, Attempts::isRead);
         final Profiles profiles = Profiles.of(command, environment, files);
         LocalProfile.checkActive(settings.getSystems(), profiles, files);
         final Set<String> makers = SchemaSources.of(files, profiles);
         final LocalStartSettings used = makers.isEmpty() ? settings : settings.withNoSchemaForChosenSystems();
         final SchemaFiles schemas = new SchemaFiles(root, directory, folder);
-        final List<String> start = DialectStandIns.writeRedirects(used, report, schemas)
-                ? DialectStandIns.withH2(command, libraries) : command;
+        final List<String> start = AgentPasswords.in(settings.isAnyPassword(), DialectStandIns.writeRedirects(used,
+                report, schemas) ? DialectStandIns.withH2(command, libraries) : command);
         clearEarlierFiles();
         final List<MappedTable> mapped = MappedTables.of(files, places);
-        final String verdict = shown(Collections.singletonList(SchemaSources.verdict(makers, mapped))).get(0);
+        final String verdict = shown(Collections.singletonList(SchemaSources.verdict(makers, mapped,
+                ApplicationName.of(Places.mainClass(command))))).get(0);
         final H2Checks checks = h2Checks(start);
         final Outcome outcome = loop(start, checks.schemaRound(used.getSystems(), mapped), starter(start, files));
         return outcome.withFirstStarts(verdict, shown(checks.ownSchemas(used.getSystems())),
@@ -123,9 +123,8 @@ public final class LoopRun implements Attempts.Attempt {
                 DatabaseServers databases = DatabaseServers.start(settings, ServerLaunch.builder()
                         .java(command.get(0)).libraries(libraries).folder(folder)
                         .schemas(new SchemaFiles(root, directory, folder)).build())) {
-            return LocalStart.builder().standIns(new StandIns(settings, servers, databases))
-                    .maxStarts(settings.getMaxStarts())
-                    .report(report).profile(new File(folder, "application-local.properties"))
+            return LocalStart.builder().standIns(new StandIns(settings, servers, databases)).report(report)
+                    .maxStarts(settings.getMaxStarts()).profile(new File(folder, "application-local.properties"))
                     .rounds(Arrays.asList(schemaRound, AnswerRound.builder().servers(servers)
                             .parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
@@ -137,7 +136,8 @@ public final class LoopRun implements Attempts.Attempt {
 
     private H2Checks h2Checks(final List<String> start) {
         return H2Checks.builder().start(start).libraries(libraries).root(root).project(directory).folder(folder)
-                .report(report).timeLimitSeconds(settings.getTimeLimitSeconds()).build();
+                .report(report).timeLimitSeconds(settings.getTimeLimitSeconds())
+                .application(ApplicationName.of(Places.mainClass(start))).build();
     }
 
     private ProcessStarter starter(final List<String> start, final List<Resource> files) {

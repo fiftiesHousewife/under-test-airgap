@@ -1,0 +1,44 @@
+package io.github.fiftieshousewife.airgap.localstart.openapi;
+
+import java.util.regex.Pattern;
+import lombok.Builder;
+import lombok.Getter;
+
+// One value an operation takes: a parameter in its path, query or headers, or a property of its body, by its name,
+// with its schema's type and the value the document gives, if any. A required one is sent every time; any other only
+// in its own turn.
+@Builder(toBuilder = true)
+@Getter
+final class Field {
+
+    enum Place { PATH, QUERY, HEADER, BODY }
+
+    private static final Pattern WHOLE = Pattern.compile("-?\\d{1,18}");
+    private static final Pattern DECIMAL = Pattern.compile("-?\\d{1,18}\\.\\d{1,18}");
+    private static final Pattern TRUTH = Pattern.compile("true|false");
+
+    private final String name;
+    private final Place place;
+    private final String type;
+    private final boolean required;
+    private final String given;
+
+    // The value as its type is written in JSON: a number or true or false when it reads as one, else text, so a value
+    // chosen to be wrong is still sent
+    Object typed(final String value) {
+        if ("boolean".equals(type)) {
+            return TRUTH.matcher(value).matches() ? (Object) Boolean.valueOf(value) : value;
+        }
+        if (!"integer".equals(type) && !"number".equals(type)) {
+            return value;
+        }
+        return number(value);
+    }
+
+    private static Object number(final String value) {
+        if (WHOLE.matcher(value).matches()) {
+            return Long.valueOf(value);
+        }
+        return DECIMAL.matcher(value).matches() ? (Object) Double.valueOf(value) : value;
+    }
+}

@@ -1,0 +1,50 @@
+package io.github.fiftieshousewife.airgap.localstart.openapi;
+
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+// Reads an API document's parts leniently: a part that is missing, or isn't of the kind asked for, reads as empty, as
+// documents written by hand or by old generators often hold a part of another kind
+final class Nodes {
+
+
+    private Nodes() {
+    }
+
+    private static Object part(final Object node, final String key) {
+        return node instanceof Map ? ((Map<?, ?>) node).get(key) : null;
+    }
+
+    static Map<?, ?> map(final Object node, final String key) {
+        final Object part = node instanceof Map ? ((Map<?, ?>) node).get(key) : null;
+        return part instanceof Map ? (Map<?, ?>) part : Collections.emptyMap();
+    }
+
+    static List<?> list(final Object node, final String key) {
+        final Object part = node instanceof Map ? ((Map<?, ?>) node).get(key) : null;
+        return part instanceof List ? (List<?>) part : Collections.emptyList();
+    }
+
+    // A part's text; a whole number as written, 17, not as the 17.0 JSON's numbers are read as
+    static String text(final Object node, final String key) {
+        final Object part = part(node, key);
+        if (part instanceof Double) {
+            return BigDecimal.valueOf((Double) part).stripTrailingZeros().toPlainString();
+        }
+        return part == null || part instanceof Map || part instanceof List ? "" : String.valueOf(part);
+    }
+
+    // The example, default or first allowed value a schema or parameter gives, as text; empty if none
+    static String given(final Map<?, ?> schema) {
+        for (final String key : new String[] {"example", "default", "x-example"}) {
+            if (!text(schema, key).isEmpty()) {
+                return text(schema, key);
+            }
+        }
+        final List<?> allowed = list(schema, "enum");
+        return allowed.isEmpty() || allowed.get(0) == null ? "" : text(Collections.singletonMap("first",
+                allowed.get(0)), "first");
+    }
+}

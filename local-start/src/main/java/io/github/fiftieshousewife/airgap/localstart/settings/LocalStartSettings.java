@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.settings;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.explore.ExploreSettings;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
@@ -140,5 +140,10 @@ public final class LocalStartSettings {
             values.put(String.valueOf(approach), Values.textMap(read, String.valueOf(approach)));
         }
         return values;
+    }
+
+    /** @return whether the explorer's settings say {@code "passwords": "any"}, so no password is checked */
+    public boolean isAnyPassword() {
+        return getExplore() != null && getExplore().isAnyPassword();
     }
 }

@@ -36,6 +36,7 @@ public final class H2Checks {
     private final File folder;
     private final File report;
     private final int timeLimitSeconds;
+    private final String application;
 
     /**
      * @param systems the attempt's systems, of which only those whose schema the loop infers are inferred
@@ -46,7 +47,7 @@ public final class H2Checks {
         final SchemaFiles files = new SchemaFiles(root, project, folder);
         return SchemaRound.builder().systems(systems.stream().filter(files::infers).collect(Collectors.toList()))
                 .files(files).record(SchemaRound.recordOf(report)).checks(statementChecks())
-                .verdicts(new Verdicts(folder)).mapped(mapped).build();
+                .verdicts(new Verdicts(folder)).mapped(mapped).application(application).build();
     }
 
     /**
@@ -56,7 +57,8 @@ public final class H2Checks {
      */
     public List<String> ownSchemas(final List<ExternalSystem> systems) throws IOException {
         return OwnSchemaChecks.builder().h2(h2Version()).files(new SchemaFiles(root, project, folder))
-                .verdicts(new Verdicts(folder)).record(SchemaRound.recordOf(report)).build().run(systems);
+                .verdicts(new Verdicts(folder)).record(SchemaRound.recordOf(report)).application(application).build()
+                .run(systems);
     }
 
     // H2's version, from its jar's name, as h2-2.5.252.jar; unknown if the start has no H2

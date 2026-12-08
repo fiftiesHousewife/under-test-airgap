@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,6 +22,8 @@ import org.junit.jupiter.api.io.TempDir;
  * configuration fetched while Spring starts is turned off instead. Systems come from the settings and from an
  * external systems list in CALM form.
  */
+@Tag("slow")
+@Tag("no-sandbox")
 public class StandInsTest {
 
     public static final String SETTINGS = "{\"approach_values\": "

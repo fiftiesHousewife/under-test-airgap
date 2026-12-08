@@ -1,0 +1,40 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.routes;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import java.util.Collections;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+// The explorer explores only an application on this machine; with no settings it doesn't explore, and what it
+// isn't told has defaults: start at /, at most 400 requests, stop after 80 that find nothing; it always avoids logging
+// out and a picture check, besides what the project names.
+class ExploreSettingsTest {
+
+    private static ExploreSettings of(final String json) {
+        return ExploreSettings.of((Map<?, ?>) JsonText.parse(json));
+    }
+
+    @Test
+    void exploresOnlyThisMachineAndHasDefaults() {
+        final ExploreSettings local = of("{\"base\": \"http://localhost:8080\", \"avoid\": [\"delete\"]}");
+        assertAll(
+                () -> assertThat(ExploreSettings.of(Collections.emptyMap())).isNull(),
+                () -> assertThat(local.getStart()).containsExactly("/"),
+                () -> assertThat(local.getAvoid()).containsExactly("logout", "exit", "captcha", "kaptcha",
+                        "validatecode", "verifycode", "delete"),
+                () -> assertThat(local.mostRequests(30)).isEqualTo(300),
+                () -> assertThat(local.mostFindingNothing(30)).isEqualTo(90),
+                () -> assertThatThrownBy(() -> of("{\"base\": \"http://localhost\", \"requests\": 300}"))
+                        .hasMessageContaining("requests_per_route"),
+                () -> assertThatThrownBy(() -> of("{\"base\": \"http://shop.example.com\"}"))
+                        .hasMessageContaining("on this machine"),
+                () -> assertThatThrownBy(() -> of("{\"base\": \"https://localhost:8443\"}"))
+                        .hasMessageContaining("an http address"),
+                () -> assertThatThrownBy(() -> of("{\"base\": \"http://localhost\", \"depth\": 3}"))
+                        .hasMessageContaining("depth"));
+    }
+}

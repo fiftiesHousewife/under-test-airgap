@@ -3,5 +3,5 @@
   "time_limit": 600,
   "arguments": ["--server.port=@airgap.port@"],
   "automatic": "apply",
-  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests": 200, "patience": 60}
+  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests_per_route": 10, "patience_per_route": 3}
 }

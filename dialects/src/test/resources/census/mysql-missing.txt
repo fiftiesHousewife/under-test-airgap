@@ -1,0 +1,32 @@
+# The census statements H2 still cannot take through the MySQL rules, with H2's message: JSON, STR_TO_DATE, week
+# numbers, time-only text, session counters, DIV and bit operators, user variables, MySQL's literals and a few
+# clauses. A rule that makes one work takes it off this list.
+SELECT STR_TO_DATE('05/03/2024', '%d/%m/%Y')	Function "str_to_date" not found
+SELECT WEEK('2024-03-05'), WEEK('2024-03-05', 1)	Syntax error in SQL statement "SELECT WEEK('2024-03-05'), WEEK('2024-03-05'[*], 1)"; expected "[, ., ::, AT, FORMAT, *, /, %, +, -, ||, NOT, IS, ILIKE, REGEXP, AND, OR, )"
+SELECT YEARWEEK('2024-03-05')	Function "yearweek" not found
+SELECT HOUR('10:30:15'), MINUTE('10:30:15'), SECOND('10:30:15')	Cannot parse "TIMESTAMP" constant "10:30:15"
+SELECT DATE('2024-03-05 10:30:00'), TIME('2024-03-05 10:30:00')	Function "time" not found
+SELECT CONVERT_TZ('2024-03-05 10:30:00', '+00:00', '+01:00')	Function "convert_tz" not found
+SELECT HEX('abc'), UNHEX('616263')	Function "hex" not found
+SELECT FOUND_ROWS()	Function "found_rows" not found
+SELECT ROW_COUNT()	Function "row_count" not found
+SELECT DATABASE(), USER(), VERSION()	Function "version" not found
+SELECT SQL_CALC_FOUND_ROWS name FROM census_people LIMIT 10	Column "sql_calc_found_rows" not found
+INSERT INTO census_people (name, tags) VALUES ('a', 'x') AS new ON DUPLICATE KEY UPDATE tags = new.tags	Syntax error in SQL statement "INSERT INTO census_people (name, tags) VALUES ('a', 'x') [*]AS new ON DUPLICATE KEY UPDATE tags = new.tags"
+SELECT 7 DIV 2, 7 MOD 2, 7 % 2	Syntax error in SQL statement "SELECT 7 DIV [*]2, 7 MOD 2, 7 % 2"
+SELECT BINARY 'a' = 'A'	Syntax error in SQL statement "SELECT BINARY [*]'a' = 'A'"
+SELECT JSON_EXTRACT('{"a": 1}', '$.a')	Function "json_extract" not found
+SELECT JSON_UNQUOTE(JSON_EXTRACT('{"a": "x"}', '$.a'))	Function "json_unquote" not found
+SELECT doc -> '$.a' FROM census_people	Syntax error in SQL statement "SELECT doc -[*]> '$.a' FROM census_people"
+SELECT doc ->> '$.a' FROM census_people	Syntax error in SQL statement "SELECT doc -[*]>> '$.a' FROM census_people"
+SELECT JSON_CONTAINS('[1, 2]', '1'), JSON_LENGTH('[1, 2]')	Function "json_contains" not found
+SELECT JSON_SET('{"a": 1}', '$.b', 2)	Function "json_set" not found
+SELECT name FROM census_people WHERE id = 1 LOCK IN SHARE MODE	Syntax error in SQL statement "SELECT name FROM census_people WHERE id = 1 [*]LOCK IN SHARE MODE"
+SELECT name, COUNT(*) FROM census_people GROUP BY name WITH ROLLUP	Syntax error in SQL statement "SELECT name, COUNT(*) FROM census_people GROUP BY name [*]WITH ROLLUP"
+SELECT name FROM census_people WHERE name LIKE 'a%' COLLATE utf8mb4_general_ci	Syntax error in SQL statement "SELECT name FROM census_people WHERE name LIKE 'a%' [*]COLLATE utf8mb4_general_ci"
+SELECT name FROM census_people WHERE MATCH(name) AGAINST ('a' IN BOOLEAN MODE)	Function "match" not found
+SELECT name FROM census_people USE INDEX (uq_census_name) WHERE name = 'a'	Index "uq_census_name" not found
+SELECT 0x616263, b'1010', X'61'	Syntax error in SQL statement "SELECT 0x616263, b[*]'1010', X'61'"
+SELECT "a"	Column "a" not found
+SELECT @rownum := 0	Syntax error in SQL statement "SELECT @[*]rownum := 0"; expected "identifier"
+SELECT BIT_COUNT(7), 6 & 3, 6 | 3, 6 ^ 3, 1 << 2	Syntax error in SQL statement "SELECT BIT_COUNT(7), 6 [*]& 3, 6 | 3, 6 ^ 3, 1 << 2"

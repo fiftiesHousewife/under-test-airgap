@@ -3,16 +3,19 @@ package io.github.fiftieshousewife.airgap.localstart;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
+import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exercise;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.starting.InTurn;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
+import io.github.fiftieshousewife.airgap.localstart.web.ServedPages;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.Builder;
 
 // What the loop runs once a start is ready: the project's own exercise, if it has one, then the explorer, with the
@@ -45,10 +48,13 @@ final class Exercisers {
             return null;
         }
         final List<Resource> pages = new ArrayList<>();
-        files.stream().filter(file -> Explorer.reads(file.getName())).forEach(pages::add);
+        files.stream().filter(file -> ServedPages.reads(file.getName())).forEach(pages::add);
         return Explorer.builder().settings(settings.getExplore()).progress(progress)
                 .record(SchemaRound.recordOf(report)).routes(RegisteredRoute.fileFor(report))
                 .log(new File(folder, Explorer.LOG))
-                .approved(Explorer.approvedIn(root)).pages(pages).build();
+                .approved(Explorer.approvedIn(root)).pages(pages).project(root)
+                .documents(files.stream().filter(file -> ApiDocument.wants(file.getName()))
+                        .collect(Collectors.toList()))
+                .build();
     }
 }

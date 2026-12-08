@@ -35,6 +35,9 @@ class LombokOnNewJdks(@get:Input val version: Provider<Int>) : CommandLineArgume
 // contracts, the integration tests and the test classes tagged slow, and runs the agent's and the dialects' tests on JDK 25 only (see
 // airgap.testJdks). The full check runs before a push, and in CI.
 val quick = providers.gradleProperty("quick").isPresent
+// -Psandbox: in an AI assistant's sandbox, leave out the test classes tagged no-sandbox, which serve on this machine's
+// own addresses, something the sandbox's network settings stop. A bare ./gradlew, outside the sandbox, runs them.
+val sandbox = providers.gradleProperty("sandbox").isPresent
 val slowTests = mapOf("examples" to setOf("test"), "dialect-contracts" to setOf("test"))
 
 subprojects {
@@ -43,6 +46,9 @@ subprojects {
             .configureEach { enabled = false }
         // A test class tagged slow starts a whole application or build: end to end, it runs in the full check
         tasks.withType<Test>().configureEach { useJUnitPlatform { excludeTags("slow") } }
+    }
+    if (sandbox) {
+        tasks.withType<Test>().configureEach { useJUnitPlatform { excludeTags("no-sandbox") } }
     }
     tasks.withType<JavaCompile>().configureEach {
         options.isFork = true

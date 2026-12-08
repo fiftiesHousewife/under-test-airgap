@@ -1,0 +1,26 @@
+{
+  "swagger": "2.0",
+  "basePath": "/legacy",
+  "paths": {
+    "/accounts": {
+      "post": {
+        "tags": ["Accounts"],
+        "parameters": [{"in": "body", "name": "account", "schema": {"$ref": "#/definitions/Account"}}]
+      },
+      "get": {
+        "parameters": [{"in": "query", "name": "limit", "type": "integer", "x-example": 20}]
+      }
+    },
+    "/accounts/{id}/close": {
+      "post": {
+        "parameters": [
+          {"in": "path", "name": "id", "type": "string"},
+          {"in": "formData", "name": "reason", "type": "string", "required": true}
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "Account": {"type": "object", "properties": {"owner": {"type": "string", "example": "Ada"}}}
+  }
+}

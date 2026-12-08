@@ -13,6 +13,17 @@ configuration from Spring Cloud Config or Vault, are marked `spring_start_up`. A
 `prod`, `production` or `live` profile active fails to start; name your own production profiles in
 `testing/airgap.yaml` (`production_profiles: [prd]`).
 
+The agent never starts on a production machine. If this machine's short host name matches `production_hosts`, the
+JVM stops at start with why:
+
+| Host name | With the default, `.*p` |
+|---|---|
+| `ledger01p.corp.example` | Stops: the short name ends in p |
+| `ledger01d.corp.example` | Starts |
+| `laptop` | Stops: set `production_hosts: "(?!laptop).*p"` |
+
+Name your own pattern in `testing/airgap.yaml`, such as `production_hosts: "prd-.*"`.
+
 ## What goes ahead, and allowing more
 
 Calls to `localhost` are always allowed. Those to the JVM's own servers aren't reported; those to any other program

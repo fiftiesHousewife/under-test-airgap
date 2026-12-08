@@ -6,3 +6,41 @@
 # CLUSTERED and NONCLUSTERED say how ASE stores a key's or an index's rows, which changes no answer. Found in Quartz's
 # tables_sybase.sql.
 (?i)\b(PRIMARY\s+KEY|UNIQUE|CREATE(?:\s+UNIQUE)?)\s+(?:NON)?CLUSTERED\b => $1
+# datepart(yy, d) names its part as a keyword, which no function H2 makes can take; H2's EXTRACT gives the same number
+# for the parts both have: year or yy, quarter or qq, month or mm, day or dd, dayofyear or dy, hour or hh, minute or
+# mi, second or ss. H2 has no DATEPART (90022). The week and the weekday are left, since ASE's depend on the
+# session's first day of the week. Found by the function census.
+(?i)\bDATEPART\s*\(\s*(year|quarter|month|day|hour|minute|second)\s*, => EXTRACT($1 FROM
+(?i)\bDATEPART\s*\(\s*yy\s*, => EXTRACT(YEAR FROM
+(?i)\bDATEPART\s*\(\s*qq\s*, => EXTRACT(QUARTER FROM
+(?i)\bDATEPART\s*\(\s*mm\s*, => EXTRACT(MONTH FROM
+(?i)\bDATEPART\s*\(\s*dd\s*, => EXTRACT(DAY FROM
+(?i)\bDATEPART\s*\(\s*(?:dayofyear|dy)\s*, => EXTRACT(DAY_OF_YEAR FROM
+(?i)\bDATEPART\s*\(\s*hh\s*, => EXTRACT(HOUR FROM
+(?i)\bDATEPART\s*\(\s*mi\s*, => EXTRACT(MINUTE FROM
+(?i)\bDATEPART\s*\(\s*ss\s*, => EXTRACT(SECOND FROM
+# datename(mm, d) and datename(dw, d) give the month's and the day's name in English, for ASE's usual language; H2
+# has no DATENAME (90022), and its MONTHNAME and DAYNAME give the same names, always in English. Other parts are
+# left. Found by the function census.
+(?i)\bDATENAME\s*\(\s*(?:month|mm)\s*,\s* => MONTHNAME(
+(?i)\bDATENAME\s*\(\s*(?:weekday|dw)\s*,\s* => DAYNAME(
+# convert(varchar(10), d, 101) writes a date as text in a numbered style; H2's CONVERT takes no style, and fails on
+# the third argument (42001). The rule calls the pack's AIRGAP_CONVERT_STYLE, for the styles that write only a date
+# with the century (101 to 107, 110 to 112). The value may hold brackets two deep. Styles with the time are left.
+# Found by the function census.
+(?i)\bCONVERT\s*\(\s*(N?VARCHAR|N?CHAR)\s*(?:\(\s*(\d+)\s*\))?\s*,\s*((?:[^,()]|\((?:[^()]|\([^()]*\))*\))+?)\s*,\s*(10[1-7]|11[0-2])\s*\) => AIRGAP_CONVERT_STYLE($3, $4, '$1', '$2')
+# count_big counts as count does, as a bigint, which H2's COUNT already gives. H2 has no COUNT_BIG (90022). Found by
+# the function census.
+(?i)\bCOUNT_BIG\s*\( => COUNT(
+# @@identity is the last identity value the session made, which is H2's SCOPE_IDENTITY() for a statement no trigger
+# inserts from. H2 reads @@ as a syntax error (42001). Found by the function census.
+(?i)@@IDENTITY\b => SCOPE_IDENTITY()
+# holdlock, noholdlock and at isolation say how ASE locks the rows a query reads, which changes no answer for one
+# session. H2 takes none of them (42001). Found by the function census.
+(?i)\s+(?:NO)?HOLDLOCK\b(\s*) => $1
+(?i)\s+AT\s+ISOLATION\s+(?:READ\s+UNCOMMITTED|READ\s+COMMITTED|REPEATABLE\s+READ|SERIALIZABLE|[0-3])\b(\s*) => $1
+# univarchar, unichar and unitext hold Unicode text, as H2's NVARCHAR, NCHAR and NCLOB do; H2 knows none of the three
+# names (50004). Found by the function census.
+[on 50004] (?i)\bUNIVARCHAR\b => NVARCHAR
+[on 50004] (?i)\bUNICHAR\b => NCHAR
+[on 50004] (?i)\bUNITEXT\b => NCLOB

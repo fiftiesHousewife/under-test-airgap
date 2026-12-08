@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.mavenplugin;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.LoopFailure;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
+import io.github.fiftieshousewife.airgap.localstart.console.KeptLines;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.console.Steps;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
@@ -67,17 +69,17 @@ public final class LocalStartMojo extends AbstractMojo {
         }
     }
 
-    // The loop's lines and how it ended, unless the console drew them as the loop went; a stop fails the build
+    // The loop's lines and how it ended, unless the console drew them as the loop went, ending in its box; a stop
+    // fails the build only when the console didn't draw it, as in CI, so a person reads the box, not Maven's failure
     private void report(final Outcome outcome) throws MojoFailureException {
-        if (!drawn) {
-            outcome.lines().forEach(line -> getLog().info("airgap: " + line));
+        if (drawn) {
+            return;
         }
+        outcome.lines().forEach(line -> getLog().info("airgap: " + line));
         if (!outcome.isFinished()) {
             throw new MojoFailureException("airgap: " + outcome.getMessage());
         }
-        if (!drawn) {
-            getLog().info("airgap: " + outcome.getMessage());
-        }
+        getLog().info("airgap: " + outcome.getMessage());
     }
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The module's own folders, from Maven's model")
@@ -95,10 +97,11 @@ public final class LocalStartMojo extends AbstractMojo {
                 .classPath(project.getRuntimeClasspathElements())
                 .mainClass(chooseMainClass(new File(project.getBuild().getOutputDirectory())))
                 .arguments(settings.getArguments()).profileFolder(folder).build().toList();
-        return LoopRun.builder().settings(settings).root(root).folder(folder).command(command)
+        final Progress progress = drawn ? new Steps(new KeptLines(folder, line -> getLog().info(line))) : Progress.NONE;
+        return LoopFailure.kept(folder, () -> LoopRun.builder().settings(settings).root(root).folder(folder)
+                .command(command)
                 .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
-                .libraries(libraries()).progress(drawn ? new Steps(line -> getLog().info("airgap: " + line))
-                        : Progress.NONE).build().run();
+                .libraries(libraries()).progress(progress).build().run());
     }
 
     // Maven's resolver, through the project's repositories; none where Maven gave the goal none, as in its tests.

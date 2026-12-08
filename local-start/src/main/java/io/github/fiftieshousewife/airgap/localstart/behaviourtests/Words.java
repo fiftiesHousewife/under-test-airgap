@@ -32,6 +32,13 @@ final class Words {
         return words.toString();
     }
 
+    // /owners/1/edit as OwnersEdit, and / as TheRoot: the numbers in a path differ from one request to the next
+    static String ofPathWithoutNumbers(final String address) {
+        final String words = ofPath(Arrays.stream(QUERY.split(address, 2)[0].split("/"))
+                .filter(part -> !NUMBER.matcher(part).matches()).collect(Collectors.joining("/")));
+        return words.isEmpty() ? "TheRoot" : words;
+    }
+
     // The path's first two parts that are words, numbers and parameters left out: /owners/1/edit as OwnersEdit,
     // / as Home
     static String ofLeadingParts(final String address) {
@@ -57,7 +64,7 @@ final class Words {
         return words.toString();
     }
 
-    private static String withoutPageType(final String part) {
+    static String withoutPageType(final String part) {
         final String lower = part.toLowerCase(Locale.ROOT);
         return PAGE_TYPES.stream().filter(lower::endsWith).findFirst()
                 .map(type -> part.substring(0, part.length() - type.length())).orElse(part);

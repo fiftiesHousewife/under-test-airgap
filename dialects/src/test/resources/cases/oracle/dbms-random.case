@@ -1,0 +1,8 @@
+# DBMS_RANDOM.VALUE, from 0 up to 1 or between two numbers, becomes H2's RAND(), which H2 can't parse after a dot
+# (42001). Found by the function census.
+-- run
+SELECT CASE WHEN DBMS_RANDOM.VALUE >= 0 AND DBMS_RANDOM.VALUE < 1 AND DBMS_RANDOM.VALUE(5, 6) >= 5 AND DBMS_RANDOM.VALUE(5, 6) < 6 THEN 'in range' END FROM DUAL
+-- becomes
+SELECT CASE WHEN RAND() >= 0 AND RAND() < 1 AND (5 + (6 - 5) * RAND()) >= 5 AND (5 + (6 - 5) * RAND()) < 6 THEN 'in range' END FROM DUAL
+-- gives
+in range

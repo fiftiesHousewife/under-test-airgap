@@ -24,8 +24,47 @@
 # than refusing them: options holding that are left for H2 to refuse. Found in Quartz's tables_sqlServer.sql.
 (?i)\)\s*WITH\s*\((?![^)]*IGNORE_DUP_KEY\s*=\s*ON)[^)]*\) => )
 # DATEPART(year, d) names its part as a keyword, which no function H2 makes can take; H2's EXTRACT gives the same
-# number for the parts both have. SQL Server's abbreviations (yy, mm, dd and the like) aren't read yet.
+# number for the parts both have.
 (?i)\bDATEPART\s*\(\s*(year|quarter|month|day|hour|minute|second)\s*, => EXTRACT($1 FROM
+# SQL Server also takes each part's abbreviations: yy and yyyy for the year, qq and q the quarter, mm and m the month,
+# dd and d the day, hh the hour, mi and n the minute, ss and s the second, and dayofyear, dy and y the day of the
+# year. H2 has no DATEPART (90022). The week and the weekday (dw) are left, since SQL Server's depend on the
+# session's first day of the week. Found by the function census.
+(?i)\bDATEPART\s*\(\s*(?:yyyy|yy)\s*, => EXTRACT(YEAR FROM
+(?i)\bDATEPART\s*\(\s*(?:qq|q)\s*, => EXTRACT(QUARTER FROM
+(?i)\bDATEPART\s*\(\s*(?:mm|m)\s*, => EXTRACT(MONTH FROM
+(?i)\bDATEPART\s*\(\s*(?:dd|d)\s*, => EXTRACT(DAY FROM
+(?i)\bDATEPART\s*\(\s*hh\s*, => EXTRACT(HOUR FROM
+(?i)\bDATEPART\s*\(\s*(?:mi|n)\s*, => EXTRACT(MINUTE FROM
+(?i)\bDATEPART\s*\(\s*(?:ss|s)\s*, => EXTRACT(SECOND FROM
+(?i)\bDATEPART\s*\(\s*(?:dayofyear|dy|y)\s*, => EXTRACT(DAY_OF_YEAR FROM
+# DATENAME(month, d) and DATENAME(weekday, d) give the month's and the day's name in English, for SQL Server's usual
+# language; H2 has no DATENAME (90022), and its MONTHNAME and DAYNAME give the same names, always in English. Other
+# parts are left. Found by the function census.
+(?i)\bDATENAME\s*\(\s*(?:month|mm|m)\s*,\s* => MONTHNAME(
+(?i)\bDATENAME\s*\(\s*(?:weekday|dw)\s*,\s* => DAYNAME(
 # STUFF(text, start, length, added) is H2's INSERT, but for a start past the text's end, where SQL Server answers NULL
 # and H2 the text unchanged: a known difference, for the conformance layer to measure.
 (?i)\bSTUFF\s*\( => INSERT(
+# CONVERT(VARCHAR(10), d, 101) writes a date as text in a numbered style; H2's CONVERT takes no style, and fails on
+# the third argument (42001). The rule calls the pack's AIRGAP_CONVERT_STYLE, for the styles that write only a date
+# (23, 101 to 107, 110 to 112) and for 120, the ODBC form. The value may hold brackets two deep. Styles with
+# fractions of a second (121 and the like) are left, since SQL Server writes datetime's to three places and
+# datetime2's to seven. Found by the function census.
+(?i)\bCONVERT\s*\(\s*(N?VARCHAR|N?CHAR)\s*(?:\(\s*(\d+)\s*\))?\s*,\s*((?:[^,()]|\((?:[^()]|\([^()]*\))*\))+?)\s*,\s*(23|10[1-7]|11[0-2]|120)\s*\) => AIRGAP_CONVERT_STYLE($3, $4, '$1', '$2')
+# LEN counts a text's characters but for trailing spaces; H2's LEN counts them too, so LEN('a ') is 2 on H2 and 1 on
+# SQL Server. The rule calls the pack's AIRGAP_LEN. Found by the function census.
+(?i)\bLEN\s*\( => AIRGAP_LEN(
+# IIF(condition, a, b) is H2's CASEWHEN, which gives b for an unknown condition, as IIF does. H2 has no IIF (90022).
+# Found by the function census.
+(?i)\bIIF\s*\( => CASEWHEN(
+# COUNT_BIG counts as COUNT does, as a bigint, which H2's COUNT already gives. H2 has no COUNT_BIG (90022). Found by
+# the function census.
+(?i)\bCOUNT_BIG\s*\( => COUNT(
+# @@IDENTITY is the last identity value the session made, which is SCOPE_IDENTITY() for a statement no trigger
+# inserts from. H2 reads @@ as a syntax error (42001). Found by the function census.
+(?i)@@IDENTITY\b => SCOPE_IDENTITY()
+# SYSDATETIME() is the local time to seven places, which is H2's LOCALTIMESTAMP(7); SYSDATETIMEOFFSET() the same with
+# the zone's offset, H2's CURRENT_TIMESTAMP(7). H2 has neither (90022). Found by the function census.
+(?i)\bSYSDATETIME\s*\(\s*\) => LOCALTIMESTAMP(7)
+(?i)\bSYSDATETIMEOFFSET\s*\(\s*\) => CURRENT_TIMESTAMP(7)

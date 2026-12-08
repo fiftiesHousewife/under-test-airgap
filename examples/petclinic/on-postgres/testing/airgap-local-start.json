@@ -23,7 +23,7 @@
     "start": [
       "/"
     ],
-    "requests": 300,
-    "patience": 80
+    "requests_per_route": 10,
+    "patience_per_route": 3
   }
 }

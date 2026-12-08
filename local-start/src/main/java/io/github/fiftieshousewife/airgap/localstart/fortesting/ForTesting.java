@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.UnaryOperator;
 import lombok.Builder;
 
 /**
@@ -85,10 +86,8 @@ public final class ForTesting {
 
     // Where the layout's folder is: in the project, unless it is the project's own sources and they aren't applied
     private File baseOf(final Layout layout) {
-        if (!layout.folder().isEmpty() || apply) {
-            return new File(runsIn(), layout.folder());
-        }
-        return new File(folder, "for-testing");
+        final boolean inProject = !layout.folder().isEmpty() || apply;
+        return inProject ? new File(runsIn(), layout.folder()) : new File(folder, "for-testing");
     }
 
     // The project's folder, where the component runs: the module's, else the build's root
@@ -104,14 +103,12 @@ public final class ForTesting {
 
     private List<String> written(final Layout layout, final String main, final TestSettings standing)
             throws IOException {
-        final File base = baseOf(layout);
+        final File base = IntoProject.emptiedIfGenerated(baseOf(layout));
         final List<String> rows = componentWritten(layout, main, standing);
-        final Map<String, String> tests = behaviourTests == null ? Collections.<String, String>emptyMap()
-                : behaviourTests.sourcesFor(main);
-        for (final Map.Entry<String, String> test : tests.entrySet()) {
-            rows.add(IntoProject.write(new File(base, layout.place(test.getKey())), test.getValue()));
-        }
-        rows.addAll(standing.writtenInto(base));
+        final Map<String, String> tests = behaviourTests == null || !standing.standsInForAll()
+                ? Collections.<String, String>emptyMap() : behaviourTests.sourcesFor(main);
+        rows.addAll(IntoProject.summed(IntoProject.written(base, tests, layout::place), "tests", base));
+        rows.addAll(IntoProject.written(base, standing.files(), UnaryOperator.identity()));
         rows.addAll(ChangelogFixtures.written(new SchemaFiles(root, project, folder), settings.getSystems(),
                 new File(base, layout.resources())));
         rows.addAll(standing.rows());
@@ -131,6 +128,7 @@ public final class ForTesting {
         }
         rows.add(IntoProject.write(new File(base, layout.resources() + ForTestingSource.STAND_INS),
                 PropertiesText.of(HEADING, standing.settings())));
+        rows.add(StartedType.writtenInto(new File(base, layout.resources()), main));
         return rows;
     }
 

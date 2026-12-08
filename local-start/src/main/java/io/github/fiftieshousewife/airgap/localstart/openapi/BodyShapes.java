@@ -1,0 +1,125 @@
+package io.github.fiftieshousewife.airgap.localstart.openapi;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+// Turns a body's schema into its shape: an object's properties, an array's one item, and each value a field named for
+// its property, with its type and the value the schema gives. A $ref is followed into the document, by its path from
+// the root, so OpenAPI 3's components and Swagger 2's definitions are both read; allOf's parts are merged. A schema
+// already being followed, which refers to itself, or an object deeper than MOST_DEPTH, is left out. Two properties
+// of the same name are one field, given the same value. A property is sent every time if its object requires it or
+// the document gives it a value, as an example of a body that works; any other only in its own turn.
+final class BodyShapes {
+
+    private static final int MOST_DEPTH = 4;
+
+    private final Map<?, ?> document;
+    private final Map<String, Field> fields = new LinkedHashMap<>();
+    private final Set<String> following = new HashSet<>();
+    private int depth;
+
+    BodyShapes(final Map<?, ?> document) {
+        this.document = document;
+    }
+
+    // The fields found in the shapes made so far, in the order first found
+    List<Field> found() {
+        return new ArrayList<>(fields.values());
+    }
+
+    Object shapeOf(final Map<?, ?> schema) {
+        return shape(schema, "body");
+    }
+
+    private Object shape(final Map<?, ?> schema, final String name) {
+        final String ref = Nodes.text(schema, "$ref");
+        if (!ref.isEmpty()) {
+            return followed(ref, name);
+        }
+        if (!Nodes.list(schema, "allOf").isEmpty()) {
+            return merged(Nodes.list(schema, "allOf"), name);
+        }
+        return typed(schema, name);
+    }
+
+    // An object's properties, an array's one item, or a field
+    private Object typed(final Map<?, ?> schema, final String name) {
+        final String type = typeOf(schema);
+        if ("object".equals(type)) {
+            return depth >= MOST_DEPTH ? Collections.emptyMap() : properties(schema);
+        }
+        return "array".equals(type) ? Collections.singletonList(deeper(Nodes.map(schema, "items"), name))
+                : field(schema, type, name);
+    }
+
+    private Object deeper(final Map<?, ?> schema, final String name) {
+        depth++;
+        final Object shape = shape(schema, name);
+        depth--;
+        return shape;
+    }
+
+    private static String typeOf(final Map<?, ?> schema) {
+        final String type = Nodes.text(schema, "type");
+        return type.isEmpty() && !Nodes.map(schema, "properties").isEmpty() ? "object" : type;
+    }
+
+    private Object followed(final String ref, final String name) {
+        if (!following.add(ref)) {
+            return Collections.emptyMap();
+        }
+        final Object shape = shape(resolved(ref), name);
+        following.remove(ref);
+        return shape;
+    }
+
+    // The part of the document a local $ref, #/components/schemas/Client, names; empty for one in another file
+    Map<?, ?> resolved(final String ref) {
+        Object part = ref.startsWith("#/") ? document : Collections.emptyMap();
+        for (final String step : ref.substring(ref.indexOf('/') + 1).split("/")) {
+            part = Nodes.map(part, step.replace("~1", "/").replace("~0", "~"));
+        }
+        return (Map<?, ?>) part;
+    }
+
+    private Object merged(final List<?> parts, final String name) {
+        final Map<Object, Object> merged = new LinkedHashMap<>();
+        for (final Object part : parts) {
+            final Object shape = shape(part instanceof Map ? (Map<?, ?>) part : Collections.emptyMap(), name);
+            if (shape instanceof Map) {
+                merged.putAll((Map<?, ?>) shape);
+            }
+        }
+        return merged;
+    }
+
+    private Map<Object, Object> properties(final Map<?, ?> object) {
+        final Map<Object, Object> shape = new LinkedHashMap<>();
+        final List<?> required = Nodes.list(object, "required");
+        Nodes.map(object, "properties").forEach((name, schema) -> shape.put(name, property(String.valueOf(name),
+                schema instanceof Map ? (Map<?, ?>) schema : Collections.emptyMap(), required.contains(name))));
+        return shape;
+    }
+
+    // A property's shape; a field its object requires is sent every time
+    private Object property(final String name, final Map<?, ?> schema, final boolean required) {
+        final Object part = deeper(schema, name);
+        if (!required || !(part instanceof Field)) {
+            return part;
+        }
+        final Field sent = ((Field) part).toBuilder().required(true).build();
+        fields.put(name, sent);
+        return sent;
+    }
+
+    private Field field(final Map<?, ?> schema, final String type, final String name) {
+        final String given = Nodes.given(schema);
+        return fields.computeIfAbsent(name, each -> Field.builder().name(name).place(Field.Place.BODY)
+                .type(type.isEmpty() ? "string" : type).required(!given.isEmpty()).given(given).build());
+    }
+}

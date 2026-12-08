@@ -3,7 +3,8 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 import java.util.HashMap;
 import java.util.Map;
 
-// A status's reason, for a test's display name, and the words a test's name ends with when it isn't a success
+// A status's reason, for a test's display name, and the words a test's name ends with when it isn't a success:
+// the response, AndRespondsNotFound
 final class Statuses {
 
     private static final Map<Integer, String> REASONS = new HashMap<>();
@@ -13,13 +14,13 @@ final class Statuses {
         reason(200, "OK", "");
         reason(201, "Created", "");
         reason(204, "No Content", "");
-        reason(400, "Bad Request", "AndIsRefusedAsBadRequest");
-        reason(401, "Unauthorized", "AndIsRefusedAsNotLoggedIn");
-        reason(403, "Forbidden", "AndIsForbidden");
-        reason(404, "Not Found", "AndIsNotFound");
-        reason(405, "Method Not Allowed", "AndIsRefusedAsMethodNotAllowed");
-        reason(409, "Conflict", "AndConflicts");
-        reason(415, "Unsupported Media Type", "AndIsRefusedAsUnsupportedMediaType");
+        reason(400, "Bad Request", "AndRespondsBadRequest");
+        reason(401, "Unauthorized", "AndRespondsUnauthorized");
+        reason(403, "Forbidden", "AndRespondsForbidden");
+        reason(404, "Not Found", "AndRespondsNotFound");
+        reason(405, "Method Not Allowed", "AndRespondsMethodNotAllowed");
+        reason(409, "Conflict", "AndRespondsConflict");
+        reason(415, "Unsupported Media Type", "AndRespondsUnsupportedMediaType");
         reason(500, "Internal Server Error", "");
     }
 
@@ -50,6 +51,6 @@ final class Statuses {
             return "";
         }
         final String known = OUTCOMES.get(status);
-        return known == null ? "AndIsRefused" : known;
+        return known == null ? "AndResponds" + status : known;
     }
 }

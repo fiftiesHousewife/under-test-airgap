@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.dates.RelativeDates;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -22,13 +24,25 @@ final class Behaviours {
     private Behaviours() {
     }
 
-    // Each behaviour a line, each date near today written relative to it (see RelativeDates)
+    // Each behaviour a line, each date near today written relative to it (see RelativeDates), in its values and in
+    // its request
     static void write(final File file, final List<Behaviour> behaviours, final RelativeDates dates)
             throws IOException {
         final List<String> lines = new ArrayList<>();
-        behaviours.forEach(behaviour -> lines.add(JsonWriting.of(json(behaviour.toBuilder()
-                .values(dates.written(behaviour.getValues())).build()))));
+        behaviours.forEach(behaviour -> lines.add(JsonWriting.of(json(withRelativeDates(behaviour, dates)))));
         TextFiles.write(file, "{\"behaviours\": [\n" + String.join(",\n", lines) + "\n]}\n");
+    }
+
+    private static Behaviour withRelativeDates(final Behaviour behaviour, final RelativeDates dates) {
+        final Map<String, String> written = dates.written(behaviour.getValues());
+        final Map<String, String> tokens = new LinkedHashMap<>();
+        behaviour.getValues().forEach((name, value) -> {
+            if (!value.equals(written.get(name))) {
+                tokens.put(value, written.get(name));
+            }
+        });
+        return behaviour.toBuilder().values(written)
+                .request(behaviour.getRequest() == null ? null : behaviour.getRequest().tokened(tokens)).build();
     }
 
     static List<Behaviour> read(final File file) throws IOException {
@@ -46,7 +60,30 @@ final class Behaviours {
         json.put("status", behaviour.getStatus());
         json.put("ended_at", behaviour.getEndedAt());
         json.put("statements", behaviour.getStatements());
+        putUnlessEmpty(json, "group", behaviour.getGroup());
+        putUnlessEmpty(json, "operation", behaviour.getOperation());
+        putUnlessEmpty(json, "reason", behaviour.getReason());
+        if (behaviour.getRequest() != null) {
+            json.put("request", request(behaviour.getRequest()));
+        }
         return json;
+    }
+
+    private static Map<String, Object> request(final RequestSent sent) {
+        final Map<String, Object> json = new LinkedHashMap<>();
+        json.put("address", sent.getAddress());
+        putUnlessEmpty(json, "content_type", sent.getContentType());
+        putUnlessEmpty(json, "body", sent.getBody());
+        if (!sent.getHeaders().isEmpty()) {
+            json.put("headers", sent.getHeaders());
+        }
+        return json;
+    }
+
+    private static void putUnlessEmpty(final Map<String, Object> json, final String key, final String value) {
+        if (!value.isEmpty()) {
+            json.put(key, value);
+        }
     }
 
     private static Behaviour behaviour(final Map<?, ?> json) {
@@ -54,7 +91,19 @@ final class Behaviours {
         ((Map<?, ?>) json.get("values")).forEach((name, value) -> values.put(name.toString(), value.toString()));
         return Behaviour.builder().method(json.get("method").toString()).address(json.get("address").toString())
                 .values(values).given(strings(json.get("given"))).status(((Number) json.get("status")).intValue())
-                .endedAt(json.get("ended_at").toString()).statements(strings(json.get("statements"))).build();
+                .endedAt(json.get("ended_at").toString()).statements(strings(json.get("statements")))
+                .group(Values.text(json, "group", "")).operation(Values.text(json, "operation", ""))
+                .reason(Values.text(json, "reason", "")).request(requestOf(json.get("request"))).build();
+    }
+
+    private static RequestSent requestOf(final Object json) {
+        if (!(json instanceof Map)) {
+            return null;
+        }
+        final Map<?, ?> request = (Map<?, ?>) json;
+        return RequestSent.builder().address(Values.text(request, "address", "/"))
+                .contentType(Values.text(request, "content_type", "")).body(Values.text(request, "body", ""))
+                .headers(Values.textMap(request, "headers")).build();
     }
 
     private static List<String> strings(final Object list) {

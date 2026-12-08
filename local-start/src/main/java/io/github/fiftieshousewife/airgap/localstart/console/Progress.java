@@ -15,6 +15,10 @@ public interface Progress {
     default void began(final int start) {
     }
 
+    /** @param text what the loop is doing now, shown in place until the next, never kept in the log */
+    default void now(final String text) {
+    }
+
     /** @param text what happened, in a line */
     default void row(final String text) {
     }

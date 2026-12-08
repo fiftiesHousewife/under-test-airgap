@@ -1,0 +1,9 @@
+# MySQL's text functions H2's MySQL mode lacks, from the pack, answering as MySQL does: SUBSTRING_INDEX from the
+# front, from the back and past the last delimiter, REVERSE, FIND_IN_SET, FIELD, ELT, ORD, MD5, SHA1, SHA2 and ISNULL.
+# Found by the function census.
+-- run
+SELECT CONCAT_WS('|', SUBSTRING_INDEX('a.b.c', '.', 2), SUBSTRING_INDEX('a.b.c', '.', -1), SUBSTRING_INDEX('a.b.c', '.', 5), REVERSE('abc'), FIND_IN_SET('b', 'a,b,c'), FIELD('b', 'a', 'b', 'c'), ELT(2, 'a', 'b', 'c'), ORD('a'), MD5('a'), SHA1('a'), SHA2('a', 256), ISNULL(NULL))
+-- becomes
+SELECT CONCAT_WS('|', SUBSTRING_INDEX('a.b.c', '.', 2), SUBSTRING_INDEX('a.b.c', '.', -1), SUBSTRING_INDEX('a.b.c', '.', 5), REVERSE('abc'), FIND_IN_SET('b', 'a,b,c'), FIELD('b', 'a', 'b', 'c'), ELT(2, 'a', 'b', 'c'), ORD('a'), MD5('a'), SHA1('a'), SHA2('a', 256), ISNULL(NULL))
+-- gives
+a.b|c|a.b.c|cba|2|2|b|97|0cc175b9c0f1b6a831c399e269772661|86f7e437faa5a7fce15d1ddcb9eaeaea377667b8|ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb|1

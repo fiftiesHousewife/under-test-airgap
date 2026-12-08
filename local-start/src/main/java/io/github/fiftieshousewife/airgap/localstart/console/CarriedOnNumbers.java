@@ -24,6 +24,11 @@ public final class CarriedOnNumbers implements Progress {
     }
 
     @Override
+    public void now(final String text) {
+        shown.now(text);
+    }
+
+    @Override
     public void row(final String text) {
         shown.row(text);
     }

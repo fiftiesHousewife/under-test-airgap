@@ -27,7 +27,12 @@
           "method": {
             "enum": [
               "GET",
-              "POST"
+              "POST",
+              "PUT",
+              "DELETE",
+              "PATCH",
+              "HEAD",
+              "OPTIONS"
             ]
           },
           "address": {
@@ -62,6 +67,47 @@
               "type": "string"
             },
             "description": "The SQL of each statement the application sent for the first time since it started, by the agent's record; compared in any order."
+          },
+          "group": {
+            "type": "string",
+            "description": "What the request was for, as its API document's tag or its controller names it, such as Orders, for the package of its test."
+          },
+          "operation": {
+            "type": "string",
+            "description": "The operation, as its API document's summary or its handler's method names it, such as Place an Order, for the class of its test."
+          },
+          "reason": {
+            "type": "string",
+            "description": "The field a 4xx response named, if it named one, for the name of its test."
+          },
+          "request": {
+            "type": "object",
+            "required": [
+              "address"
+            ],
+            "additionalProperties": false,
+            "description": "The request as it was sent, for a test to send again exactly. A value the explore settings give is written {given.<name>}, and a date kept relative to the day as in values. Behaviours written before requests were kept have none: their tests send the values as a query, or a form for a POST.",
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "The path and query sent, from the application's root, its path's values filled in."
+              },
+              "content_type": {
+                "type": "string",
+                "description": "The body's type, such as application/json; absent with no body."
+              },
+              "body": {
+                "type": "string",
+                "description": "The body sent, as text."
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The headers the operation sent, but not the explore settings' headers, which a test reads from the settings when it runs."
+              }
+            }
           }
         }
       }

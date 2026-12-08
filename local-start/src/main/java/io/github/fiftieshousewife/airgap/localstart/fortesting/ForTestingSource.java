@@ -8,15 +8,16 @@ import com.squareup.javapoet.JavaFile;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.stream.Collectors;
 import javax.lang.model.element.Modifier;
 
-// The Java source of <Application>ForTesting: start(...) launches the Spring Boot application with each stand-in in
-// airgap-for-testing.properties as a command-line argument, and with the arguments local start used when it is given
-// none; main calls it; running() starts it once for the run. The arguments' handling is ForTestingArguments'.
+// The Java source of <Application>ForTesting: start(...) launches the Spring Boot application through its own main
+// method (see StartedType) with each stand-in in airgap-for-testing.properties as a command-line argument, and with the
+// arguments local start used when it is given none; main calls it; running() starts it once for the run. The
+// arguments' handling is ForTestingArguments'.
 final class ForTestingSource {
 
     static final String SUFFIX = "ForTesting";
@@ -27,34 +28,45 @@ final class ForTestingSource {
     private ForTestingSource() {
     }
 
-    // Each source by its path under the Java folder: the component, and AirgapChangelogs beside it if it migrates
+    // Each source by its path under the Java folder: the component, AirgapRunning and AirgapStarted beside it, and
+    // AirgapChangelogs if it migrates
     static Map<String, String> files(final String mainClass, final List<String> arguments, final boolean migrates) {
-        final Map<String, String> files = new TreeMap<>();
+        final String javaPackage = ClassName.bestGuess(mainClass).packageName();
+        final String folder = javaPackage.isEmpty() ? "" : javaPackage.replace('.', '/') + "/";
+        final Map<String, String> files = new LinkedHashMap<>();
         files.put(mainClass.replace('.', '/') + SUFFIX + ".java", of(mainClass, arguments, migrates));
+        files.put(folder + RunningType.NAME + ".java", RunningType.source(javaPackage));
+        files.put(folder + StartedType.NAME + ".java", StartedType.source(javaPackage));
         if (migrates) {
-            final int dot = mainClass.lastIndexOf('.');
-            final String javaPackage = dot < 0 ? "" : mainClass.substring(0, dot);
-            files.put(javaPackage.replace('.', '/') + (dot < 0 ? "" : "/") + ChangelogsSource.NAME + ".java",
-                    ChangelogsSource.of(javaPackage));
+            files.put(folder + ChangelogsSource.NAME + ".java", ChangelogsSource.of(javaPackage));
         }
         return files;
     }
 
     // migrates: whether a stand-in database has a changelog fixture for Liquibase to run before the application starts
     static String of(final String mainClass, final List<String> arguments, final boolean migrates) {
-        final int dot = mainClass.lastIndexOf('.');
-        final String javaPackage = dot < 0 ? "" : mainClass.substring(0, dot);
-        final ClassName application = ClassName.get(javaPackage, mainClass.substring(dot + 1));
-        final ClassName self = ClassName.get(javaPackage, application.simpleName() + SUFFIX);
-        final ClassName running = self.nestedClass(RunningType.NAME);
+        final ClassName application = ClassName.bestGuess(mainClass);
+        final String javaPackage = application.packageName();
+        final ClassName self = self(application);
+        final ClassName running = ClassName.get(javaPackage, RunningType.NAME);
         final TypeSpec type = TypeSpec.classBuilder(self).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
                 .addJavadoc(javadoc(application))
                 .addFields(fields(arguments))
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
-                .addMethod(runningMethod(running)).addMethod(main()).addMethod(start(application, migrates))
-                .addMethods(ForTestingArguments.methods(self))
-                .addType(RunningType.of()).build();
-        return JavaFile.builder(javaPackage, type).indent("    ").skipJavaLangImports(true).build().toString();
+                .addMethods(runningMethods(running)).addMethod(main()).addMethod(start(application, migrates))
+                .addMethod(StartedType.mainCalled(application))
+                .addMethods(ForTestingArguments.methods(self)).build();
+        return written(javaPackage, type);
+    }
+
+    // A source beside the application's main class, said to be written by local start
+    static String written(final String javaPackage, final TypeSpec type) {
+        return JavaFile.builder(javaPackage, type).indent("    ").skipJavaLangImports(true)
+                .addFileComment("Written by airgap's local start, for the application's tests.").build().toString();
+    }
+
+    private static ClassName self(final ClassName application) {
+        return ClassName.get(application.packageName(), application.simpleName() + SUFFIX);
     }
 
     private static List<FieldSpec> fields(final List<String> arguments) {
@@ -63,7 +75,8 @@ final class ForTestingSource {
                         .initializer("$S", "/" + STAND_INS).build(),
                 FieldSpec.builder(Object.class, "LOCK", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
                         .initializer("new $T()", Object.class).build(),
-                FieldSpec.builder(CONTEXT, "context", Modifier.PRIVATE, Modifier.STATIC).build());
+                FieldSpec.builder(CONTEXT, "context", Modifier.PRIVATE, Modifier.STATIC).build(),
+                FieldSpec.builder(IllegalStateException.class, "failed", Modifier.PRIVATE, Modifier.STATIC).build());
     }
 
     private static FieldSpec argumentsField(final List<String> arguments) {
@@ -82,22 +95,44 @@ final class ForTestingSource {
                 application.simpleName(), STAND_INS);
     }
 
-    private static MethodSpec runningMethod(final ClassName running) {
-        return MethodSpec.methodBuilder("running").addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(running)
-                .addJavadoc("@return the application, started on the first call and kept for the rest of the run\n")
+    // A start that failed is thrown again to every later class, not tried again: each failed start leaves threads and
+    // caches behind, and a run of them fills the heap
+    private static List<MethodSpec> runningMethods(final ClassName running) {
+        return Arrays.asList(MethodSpec.methodBuilder("running").addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+                .returns(running)
+                .addJavadoc("Starts the application once for the run.\n\n"
+                        + "@return the application, started on the first call and kept for the rest of the run\n")
                 .beginControlFlow("synchronized (LOCK)")
-                .beginControlFlow("if (context == null)").addStatement("context = start()")
-                .addStatement("$T.keep(context)", running)
-                .endControlFlow().addStatement("return new $T(context)", running).endControlFlow().build();
+                .beginControlFlow("if (context == null)")
+                .addStatement("context = startedOnce()").addStatement("$T.keep(context)", running)
+                .endControlFlow().addStatement("return new $T(context)", running).endControlFlow().build(),
+                startedOnce());
+    }
+
+    private static MethodSpec startedOnce() {
+        return MethodSpec.methodBuilder("startedOnce").addModifiers(Modifier.PRIVATE, Modifier.STATIC).returns(CONTEXT)
+                .beginControlFlow("if (failed != null)")
+                .addStatement("throw new $T($S$W+ $S, failed)", IllegalStateException.class,
+                        "airgap: the application failed to start", " for an earlier test class")
+                .endControlFlow()
+                .beginControlFlow("try").addStatement("return start()")
+                .nextControlFlow("catch ($T startFailed)", IllegalStateException.class)
+                .addStatement("failed = startFailed").addStatement("throw startFailed")
+                .endControlFlow().build();
     }
 
     private static MethodSpec main() {
         return MethodSpec.methodBuilder("main").addModifiers(Modifier.PUBLIC, Modifier.STATIC)
+                .addJavadoc("Starts the application as {@link #start} does, from a run configuration or a command"
+                        + " line.\n\n@param args the application's arguments; with none, those local start used\n")
                 .addParameter(STRINGS, "args", Modifier.FINAL).addStatement("start(args)").build();
     }
 
     private static MethodSpec start(final ClassName application, final boolean migrates) {
         return MethodSpec.methodBuilder("start").addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(CONTEXT)
+                .addJavadoc("Starts the application through its own main method, with a stand-in for each system.\n\n"
+                        + "@param args the application's arguments; with none, those local start used\n"
+                        + "@return the application's context, started\n")
                 .addParameter(STRINGS, "args", Modifier.FINAL).varargs()
                 .beginControlFlow("if (!isGuarded())")
                 .addStatement("$T.getLog($T.class).warn($S$W+ $S$W+ $S)",
@@ -107,8 +142,7 @@ final class ForTestingSource {
                 .endControlFlow()
                 .addCode(migrates ? CodeBlock.of("$T.migrated(standIns());\n",
                         ClassName.get(application.packageName(), ChangelogsSource.NAME)) : CodeBlock.of(""))
-                .addStatement("return $T.run($T.class, withStandIns(args.length == 0 ? ARGUMENTS : args))",
-                        ClassName.get("org.springframework.boot", "SpringApplication"), application)
+                .addCode(StartedType.starting(application.packageName()))
                 .build();
     }
 }

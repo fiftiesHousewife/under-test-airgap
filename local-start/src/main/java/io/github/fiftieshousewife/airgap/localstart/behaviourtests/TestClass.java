@@ -13,11 +13,11 @@ import javax.lang.model.element.Modifier;
 
 // A test class's file: the application started once for the run and its databases reset before the class's tests,
 // then a test for each of its behaviours; and the files of Requests, which they send with. Requests is in the
-// sub-package airgap of the application's own, and each test class in a package of its path's first word below it,
-// airgap.owners, so no package holds more classes than this repo's checks allow.
+// sub-package behaviours of the application's own, and each test class in a package for its group below it,
+// behaviours.orders, so no package holds more classes than this repo's checks allow.
 final class TestClass {
 
-    private static final String SUB_PACKAGE = "airgap";
+    private static final String SUB_PACKAGE = "behaviours";
     private static final String INDENT = "    ";
 
     private TestClass() {
@@ -28,7 +28,7 @@ final class TestClass {
         return dot < 0 ? "" : main.substring(0, dot) + "." + SUB_PACKAGE;
     }
 
-    // name: the class's name after its sub-package, owners.OwnersEditBehavioursTest
+    // name: the class's name after its sub-package, orders.PlaceAnOrderTest
     static JavaFile of(final String main, final String name, final List<Map<?, ?>> behaviours) {
         final int dot = name.indexOf('.');
         final String parent = packageOf(main);
@@ -44,6 +44,8 @@ final class TestClass {
                 .addAnnotation(AnnotationSpec.builder(ClassName.get(TestMethod.JUPITER, "TestMethodOrder"))
                         .addMember("value", "$T.OrderAnnotation.class", ClassName.get(TestMethod.JUPITER,
                                 "MethodOrderer")).build())
+                .addAnnotation(AnnotationSpec.builder(ClassName.get(TestMethod.JUPITER + ".parallel", "ResourceLock"))
+                        .addMember("value", "$S", "airgap-application").build())
                 .addField(FieldSpec.builder(requests, "requests", Modifier.PRIVATE, Modifier.STATIC).build())
                 .addMethod(start(main, requests));
         for (int at = 0; at < behaviours.size(); at++) {
@@ -55,19 +57,26 @@ final class TestClass {
 
     static JavaFile explored(final String main) {
         return file(main, ExploredType.of(ClassName.get(packageOf(main), RequestsType.NAME)), "Written by airgap's"
-                + " local start. The explorer's behaviours in the order it sent them, re-sent before each test\nup to"
-                + " the one it sends, so it meets the state the explorer met.").build();
+                + " local start. The explorer's requests that may have changed the data, in the order it sent them;"
+                + "\neach before a test's own is sent again, unchecked, so the test meets the data the explorer"
+                + " met.").build();
     }
 
-    static JavaFile form(final String main) {
-        return file(main, RequestsForm.of(), "Written by airgap's local start. A test's values as one form-encoded"
-                + " text, with the dates and given values\nmade when the test runs.").build();
+    // settings: the loop's settings file, from the folder the tests run in
+    static JavaFile given(final String main, final String settings) {
+        return file(main, GivenType.of(settings), "Written by airgap's local start. What the explore settings hold,"
+                + " read when the tests run, and the\nrequests' values made from them and from the day.").build();
+    }
+
+    static JavaFile ended(final String main) {
+        return file(main, EndedType.of(), "Written by airgap's local start. How a request a test sent ended, and the"
+                + " test's checks of it.").build();
     }
 
     static JavaFile requests(final String main) {
         return file(main, RequestsType.of(packageOf(main)), "Written by airgap's local start. Sends a behaviour's"
-                + " request to the started application as the explorer\nsent it: its values in the query, or as a"
-                + " form for a POST, the class's cookies kept, and each redirect\nfollowed.").build();
+                + " request to the started application as the explorer\nsent it, with the explore settings' headers,"
+                + " the class's cookies kept, and each redirect followed.").build();
     }
 
     // A file of the application's airgap package, said in a comment above it to be generated, since its types are
@@ -77,13 +86,14 @@ final class TestClass {
                 .addFileComment(comment);
     }
 
-    // Starts the application once for the run, through <Application>ForTesting, and resets its databases
+    // Starts the application once for the run, through <Application>ForTesting, and resets its databases. Every class
+    // holds one lock, so a run in parallel can't reset the rows another class is using
     private static MethodSpec start(final String main, final ClassName requests) {
         final int dot = main.lastIndexOf('.');
         final ClassName forTesting = ClassName.get(dot < 0 ? "" : main.substring(0, dot),
                 main.substring(dot + 1) + "ForTesting");
-        return MethodSpec.methodBuilder("start").addModifiers(Modifier.STATIC)
+        return MethodSpec.methodBuilder("resetTheApplication").addModifiers(Modifier.STATIC)
                 .addAnnotation(ClassName.get(TestMethod.JUPITER, "BeforeAll"))
-                .addStatement("requests = new $T($T.running().reset())", requests, forTesting).build();
+                .addStatement("requests = new $T($T.running().reset().address())", requests, forTesting).build();
     }
 }

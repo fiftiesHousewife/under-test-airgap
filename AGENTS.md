@@ -20,6 +20,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | Path | What |
 |---|---|
 | [`docs/design.md`](docs/design.md) | How the agent works, why, and its limits |
+| [`docs/what-airgap-has-to-cover.md`](docs/what-airgap-has-to-cover.md) | The dimensions an old application varies in (Java version, build tool, packaging, how it starts, web framework, endpoints, login, database, data access, schema, other systems, configuration, the machine), and what that means for the work |
 | [`docs/how-it-works.md`](docs/how-it-works.md) | The explainer for users, with the diagrams in `docs/diagrams/` |
 | [`docs/guides/`](docs/guides/) | Guides for users, one task each: allowing calls, the baseline, the local-start loop, running the agent yourself, keeping the guard on |
 | [`docs/decisions/`](docs/decisions/README.md) | This repo's decisions, in MADR form |
@@ -36,6 +37,8 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/schema-discovery-plan.md`](docs/schema-discovery-plan.md) | The draft plan for an application with no schema in source control (inferring it from the SQL it sends, SQL built at run time included) and for a project with only a dump of its database |
 | [`docs/paper/chipping-away.md`](docs/paper/chipping-away.md) | A draft paper: the start-fail-fix loop developers go through to get an old component running, why it takes months by hand, the options for standing in for a database and why Docker and installs are hard in a company, and the tested doubles delivered through Maven |
 | [`docs/end-to-end-automation-plan.md`](docs/end-to-end-automation-plan.md) | The draft plan for the local start with no questions: choosing stand-ins, the login, pages that act, procedure drafts, accepting what the loop built, finding every way in, wrong answers, Playwright tests from the explorer's behaviours, the console as the loop goes; what it means for the code and how a team extends it. Its research, gap by gap, is in [`docs/end-to-end-automation-research.md`](docs/end-to-end-automation-research.md) |
+| [`docs/api-end-to-end-plan.md`](docs/api-end-to-end-plan.md) | The draft plan for an API application, tried on Fineract, from a cold start to a reviewed suite of tests: what the first explored run showed, the console, Postgres in the tests, values the explorer can't guess, tests written for an API's behaviours, finding endpoints without a document, and the code to bring in from the other repos |
+| [`docs/review-findings-plan.md`](docs/review-findings-plan.md) | What the review of the API work found, in the order it is fixed, and the checks that stop each kind of finding coming back |
 | [`docs/security-plan.md`](docs/security-plan.md) | What the security reviews found, for the maintainers and a company's security reviewer, and what is being done about each |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
 | [`schema/`](schema/) | Schemas: the report, its summary, what a run was guarded with, the baseline, a project's settings, the SQL record, the local-start loop's settings and the systems it chose, the routes an application registers, its stand-in servers' answers and its log of what they were sent, its verdict on whether each statement compiles in H2, the evidence for a schema it infers, a stored procedure's stub, its explorer's log of requests and the behaviours it keeps, the backlog |
@@ -116,7 +119,7 @@ reaches every hook package.
 | the main package | The core every hook shares: `Gate` (where each hook's call is decided; its `isDeciding` and the `OwnWork` it hands only to airgap's own code keep the agent's own work unchecked; `GateCallers` refuses other callers the entry points that would let a call through), `Decider`, `Target`, `Kind`, the report and summary, settings, the baseline, the running test, and `AirgapAgent`, the entry point, which hands over to `start` by name. It uses only `addresses`, `settings`, `text` and `junit4` |
 | `start` | Starting the agent: `AgentStart`, which installs every hook (`Hooks`, `ApplicationHooks`, `SqlHooks`), and the self-check |
 | `network`, `network.advice` | Host lookups, TCP, UDP, SCTP, SOCKS and HTTP proxies, JNDI: their gates, and the advice copied into the JDK |
-| `addresses` | The host names, JNDI URLs, ports and Unix sockets a call's target is judged by |
+| `addresses` | The host names, JNDI URLs, ports and Unix sockets a call's target is judged by, and whether this machine's host name is a production host's |
 | `files`, `files.advice` | File writes and reads: the gates, the files this JVM wrote, and source control |
 | `system`, `system.advice` | Starting programs, loading native libraries, ending the JVM |
 | `routes` | Under local start: the routes an application registers, read by reflection from Spring MVC, the servlet container, Struts 2 and Struts 1 once each has started, for the explorer |
@@ -238,6 +241,9 @@ passphrase, and a Gradle Plugin Portal API key. To check a release without publi
 `./gradlew :gradle-plugin:publishPlugins --validate-only`.
 
 ## Before you finish
+In an AI assistant's sandbox, add `-Psandbox`: it leaves out the test classes tagged `no-sandbox`, which serve on this
+machine's own addresses and can't pass there. CI and a bare `./gradlew` outside the sandbox run them.
+
 While working, run `./gradlew check -Pquick`: everything but the examples, the dialect contracts, the integration
 tests and the test classes tagged `slow` (one that starts a whole application or build), with the agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`. It must pass. After the push, start the next piece of work by acting
 on the advice that check reported, which never fails the build: `pmdAdvice` (a for-each loop that would read better

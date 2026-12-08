@@ -37,6 +37,12 @@
       "items": {"type": "string", "pattern": "^[^\\s]+$"},
       "description": "Package prefixes of the project's own code, such as com.example., so the report names the project's line that made each call, not a library's. The agent's project setting adds to them."
     },
+    "production_hosts": {
+      "type": "string",
+      "minLength": 1,
+      "default": ".*p",
+      "description": "A regular expression for the short host names of production machines, the part before the first dot, matched in full, ignoring case. On a machine whose name matches, the agent doesn't start and the JVM stops, saying why. .*p, a name ending in p, if not given; a machine named laptop or desktop sets one that leaves it out, such as (?!laptop).*p."
+    },
     "production_profiles": {
       "type": "array",
       "items": {"type": "string", "minLength": 1},

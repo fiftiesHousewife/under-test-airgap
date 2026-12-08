@@ -16,6 +16,7 @@ class CarriedOnNumbersTest {
         numbered.began(2);
         numbered.began(1);
         numbered.began(2);
-        assertThat(lines).containsExactly("launch 1", "launch 2", "launch 3", "launch 4");
+        assertThat(lines.stream().filter(line -> line.startsWith("-- launch ")).map(line -> line.split(" ")[2]))
+                .containsExactly("1", "2", "3", "4");
     }
 }

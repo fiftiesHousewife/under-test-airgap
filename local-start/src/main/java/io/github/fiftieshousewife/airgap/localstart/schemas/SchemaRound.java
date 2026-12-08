@@ -44,6 +44,8 @@ public final class SchemaRound implements Round {
     private final StatementChecks checks;
     private final Verdicts verdicts;
     @Builder.Default
+    private final String application = "the application";
+    @Builder.Default
     private final List<MappedTable> mapped = Collections.emptyList();
     private final Map<String, SchemaPasses> passes = new HashMap<>();
 
@@ -87,7 +89,7 @@ public final class SchemaRound implements Round {
 
     @Override
     public String saying() {
-        return "inferred a database's schema from the SQL the application sent, for a person to review, for:";
+        return "inferred a database's schema from the SQL " + application + " sent, for a person to review, for:";
     }
 
     // A line saying what was inferred for the system, and how its check went, or null if nothing new was
@@ -101,7 +103,8 @@ public final class SchemaRound implements Round {
             verdicts.add(system.getId(), schema.getChecked(), recorded);
         }
         return inferred.getTables().isEmpty() || text(file).equals(before) ? null
-                : system.getId() + ": " + SchemaDdl.summary(inferred) + CheckSummary.of(schema.getChecked(), recorded)
+                : system.getId() + ": " + SchemaDdl.summary(inferred) + CheckSummary.of(schema.getChecked(), recorded,
+                        application)
                         + ", in " + file;
     }
 

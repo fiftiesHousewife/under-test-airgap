@@ -136,8 +136,10 @@ public final class AirgapPlugin implements Plugin<Project> {
             }
             options.getJvmArgumentProviders().add(AgentArguments.builder()
                     .agent(agent).mode(settings.getMode())
-                    .allow(settings.getAllow()).packages(settings.getPackages())
+                    .allow(AirgapTests.allowed(project, task, settings.getAllow())).packages(settings.getPackages())
                     .run(run).guarded("test".equals(run) ? project.provider(() -> true) : settings.getGuardJavaExec())
+                    .anyPassword(AirgapTests.TEST_TASK.equals(task.getName()) ? project.provider(() ->
+                            LocalStartTask.isAnyPassword(project)) : null)
                     .report(report).rootDir(project.getRootDir()).settingsFile(project.files(
                             SettingsFiles.candidates(project.getProjectDir(), project.getRootDir())))
                     .build());

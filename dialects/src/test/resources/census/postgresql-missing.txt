@@ -1,0 +1,27 @@
+# The census statements H2 still cannot take through the Postgres rules, with H2's message: JSON, arrays, a few
+# text and date functions, and LATERAL. A rule that makes one work takes it off this list.
+SELECT format('%s-%s', 'a', 'b')	Function "format" not found
+SELECT quote_ident('a'), quote_literal('a')	Function "quote_literal" not found
+SELECT to_number('12.5', '99D9')	Function "to_number" not found
+SELECT age(TIMESTAMP '2024-03-01', TIMESTAMP '2024-01-01')	Function "age" not found
+SELECT to_timestamp(0)	Invalid parameter count for "TO_TIMESTAMP", expected count: "1"
+SELECT array_length(ARRAY[1, 2], 1), cardinality(ARRAY[1, 2])	Syntax error in SQL statement "SELECT array_length(ARRAY[1, 2][*], 1), cardinality(ARRAY[1, 2])"; expected "[, ., ::, AT, FORMAT, *, /, %, +, -, ||, NOT, IS, ILIKE, REGEXP, AND, OR, )"
+SELECT array_to_string(ARRAY['a', 'b'], ','), string_to_array('a,b', ',')	Function "string_to_array" not found
+SELECT ARRAY[1, 2] @> ARRAY[1]	Syntax error in SQL statement "SELECT ARRAY[1, 2] [*]@> ARRAY[1]"
+SELECT encode('abc'::bytea, 'base64'), decode('YWJj', 'base64')	Function "encode" not found
+SELECT to_json('a'::text), to_jsonb('a'::text)	Function "to_json" not found
+SELECT json_build_object('a', 1), jsonb_build_object('a', 1)	Function "json_build_object" not found
+SELECT json_build_array(1, 2), jsonb_build_array(1, 2)	Function "json_build_array" not found
+SELECT json_agg(x), jsonb_agg(x) FROM (VALUES (1)) t(x)	Function "json_agg" not found
+SELECT row_to_json(t) FROM (VALUES (1)) t(x)	Function "row_to_json" not found
+SELECT '{"a": 1}'::json ->> 'a'	Syntax error in SQL statement "SELECT '{""a"": 1}'::json -[*]>> 'a'"
+SELECT '{"a": 1}'::jsonb -> 'a'	Syntax error in SQL statement "SELECT '{""a"": 1}'::jsonb -[*]> 'a'"
+SELECT '{"a": {"b": 1}}'::jsonb #>> '{a,b}'	Syntax error in SQL statement "SELECT '{""a"": {""b"": 1}}'::jsonb [*]#>> '{a,b}'"
+SELECT '{"a": 1}'::jsonb ? 'a'	Syntax error in SQL statement "SELECT '{""a"": 1}'::jsonb [*]? 'a'"
+SELECT '{"a": 1}'::jsonb @> '{"a": 1}'::jsonb	Syntax error in SQL statement "SELECT '{""a"": 1}'::jsonb [*]@> '{""a"": 1}'::jsonb"
+SELECT json_extract_path_text('{"a": 1}'::json, 'a')	Function "json_extract_path_text" not found
+SELECT jsonb_set('{"a": 1}'::jsonb, '{a}', '2'::jsonb)	Function "jsonb_set" not found
+SELECT * FROM json_array_elements('[1, 2]'::json)	Function "json_array_elements" not found
+SELECT * FROM jsonb_array_elements('[1, 2]'::jsonb)	Function "jsonb_array_elements" not found
+SELECT * FROM json_each('{"a": 1}'::json)	Function "json_each" not found
+SELECT x FROM (VALUES (1)) t(x) CROSS JOIN LATERAL (SELECT t.x + 1 AS y) l	Function "lateral" not found

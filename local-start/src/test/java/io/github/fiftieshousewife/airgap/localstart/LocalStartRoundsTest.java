@@ -16,7 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// After a start with no call refused, ready or not, the loop tries each round in turn: the first that builds something
+// After a start with no call blocked, ready or not, the loop tries each round in turn: the first that builds something
 // new has it start again, and says what was built; once none does, a ready start finishes it.
 class LocalStartRoundsTest {
 
@@ -58,9 +58,9 @@ class LocalStartRoundsTest {
                 .rounds(Arrays.asList(once("a schema", asked), once("answers", asked))).build().run();
         assertAll(
                 () -> assertThat(outcome.isFinished()).isTrue(),
-                () -> assertThat(outcome.getStarts()).containsExactly("launch 1: ready, 0 new refused",
-                        "built a schema for:\n  a schema", "launch 2: ready, 0 new refused",
-                        "built answers for:\n  answers", "launch 3: ready, 0 new refused"),
+                () -> assertThat(outcome.getStarts()).containsExactly("launch 1: ready, 0 new calls blocked",
+                        "built a schema for:\n  a schema", "launch 2: ready, 0 new calls blocked",
+                        "built answers for:\n  answers", "launch 3: ready, 0 new calls blocked"),
                 () -> assertThat(asked).containsExactly("a schema", "a schema", "answers", "a schema", "answers"));
     }
 
@@ -71,8 +71,8 @@ class LocalStartRoundsTest {
         final List<StartResult> ends = new ArrayList<>(Arrays.asList(READY, READY));
         loopStartingIn(folder, ends).rounds(Arrays.asList(once("a schema", new ArrayList<>())))
                 .progress(new Told(told)).build().run();
-        assertThat(told).containsExactly("began 1", "[ok] ready, 0 new refused", "[+] built a schema for:\n  a schema",
-                "began 2", "[ok] ready, 0 new refused");
+        assertThat(told).containsExactly("began 1", "[ok] ready, 0 new calls blocked",
+                "[+] built a schema for:\n  a schema", "began 2", "[ok] ready, 0 new calls blocked");
     }
 
     private static final class Told implements Progress {

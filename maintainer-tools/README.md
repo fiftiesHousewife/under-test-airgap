@@ -10,3 +10,4 @@ the Gradle project `:maintainer-tools:<folder>`.
 | [skill-evals](skill-evals/README.md) | Runs the shipped skills' eval cases with `claude plugin eval` |
 | [release](release/README.md) | Tags `main` with a release's version and pushes the tag, which starts the release workflow |
 | [diagrams](diagrams/README.md) | Draws an SVG for each view of the test maps in `docs/diagrams/` |
+| [trials](trials/local-start-trial.sh) | Runs the local-start loop on a real Gradle project for a trial: builds the module with a progress bar, then the loop with only its own lines on screen, keeping each run's console and build log |

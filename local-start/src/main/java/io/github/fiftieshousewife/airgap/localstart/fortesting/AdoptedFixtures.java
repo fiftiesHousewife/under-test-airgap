@@ -37,9 +37,9 @@ final class AdoptedFixtures {
     private static String copied(final List<String> lines, final File fixture) throws IOException {
         final String text = String.join("\n", lines) + "\n";
         if (fixture.isFile() && TextFiles.read(fixture).equals(text)) {
-            return "[=] " + fixture + " is already as written";
+            return "[=] " + WrittenFiles.shown(fixture) + ", already as written";
         }
         TextFiles.write(fixture, text);
-        return "[+] wrote " + fixture + " from the procedures' stubs";
+        return "[+] " + WrittenFiles.shown(fixture);
     }
 }

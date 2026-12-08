@@ -12,6 +12,7 @@ Each of these is a line someone can commit, or a setting someone can pass, and n
 | `mode: report`, `log` or `off` | `testing/airgap.yaml`, or `-Dairgap.mode=` in a CI job | Calls are reported and not refused; with `off` the agent does nothing |
 | A wide `allow` entry | `testing/airgap.yaml`, or `@AllowCalls` on a test | The calls it matches go ahead |
 | An empty `production_profiles` | `testing/airgap.yaml` | A Spring context starts with the production profile active |
+| A `production_hosts` that matches nothing | `testing/airgap.yaml` | The agent starts on a production machine |
 | A settings file in a subfolder | `<module>/testing/airgap.yaml` | It is nearer than the root's, so it is the one read for that module |
 | A new line in the baseline | `testing/airgap-baseline.json` | The call it names goes ahead |
 | The plugin or the extension removed | The build file, `.mvn/extensions.xml` | The run isn't guarded at all |

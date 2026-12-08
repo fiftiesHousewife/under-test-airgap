@@ -1,0 +1,8 @@
+# DATE_ADD, DATE_SUB, ADDDATE and SUBDATE go to the pack's AIRGAP_DATE_ADD, which H2 lacks (90022): a month from 31
+# January lands on 29 February, as MySQL's does; minutes cross the hour. Found by the function census.
+-- run
+SELECT CONCAT_WS('|', DATE_FORMAT(DATE_ADD('2024-01-31', INTERVAL 1 MONTH), '%Y-%m-%d'), DATE_FORMAT(DATE_SUB(TIMESTAMP '2024-03-05 10:00:00', INTERVAL 90 MINUTE), '%H:%i'), DATE_FORMAT(ADDDATE('2024-03-05', 1), '%Y-%m-%d'), DATE_FORMAT(SUBDATE('2024-03-05', INTERVAL 1 YEAR), '%Y-%m-%d'))
+-- becomes
+SELECT CONCAT_WS('|', DATE_FORMAT(AIRGAP_DATE_ADD('2024-01-31', 1, 'MONTH'), '%Y-%m-%d'), DATE_FORMAT(AIRGAP_DATE_ADD(TIMESTAMP '2024-03-05 10:00:00', -(90), 'MINUTE'), '%H:%i'), DATE_FORMAT(AIRGAP_DATE_ADD('2024-03-05', 1, 'DAY'), '%Y-%m-%d'), DATE_FORMAT(AIRGAP_DATE_ADD('2024-03-05', -(1), 'YEAR'), '%Y-%m-%d'))
+-- gives
+2024-02-29|08:30|2024-03-06|2023-03-05

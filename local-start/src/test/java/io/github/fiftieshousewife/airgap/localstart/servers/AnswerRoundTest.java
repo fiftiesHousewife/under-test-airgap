@@ -14,11 +14,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // After a failed start, a request a stand-in server had no answer for gets one built from the type the application
 // reads it into, from the next start on, written beside the profile for a person; each type is built for once.
+@Tag("slow")
+@Tag("no-sandbox")
 class AnswerRoundTest {
 
     private static final String RATES = "com.example.Rates";

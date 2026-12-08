@@ -17,6 +17,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 /**
@@ -45,6 +46,7 @@ public final class StatementCheck {
             + "|SEQUENCE|SCHEMA|VIEW)|ALTER\\s+TABLE|DROP\\s+(?:TABLE|INDEX|SEQUENCE|VIEW))\\b");
     private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final int NO_SUCH_FUNCTION = 90_022;
+    private static final AtomicInteger CHECKS = new AtomicInteger();
 
     private StatementCheck() {
     }
@@ -62,7 +64,7 @@ public final class StatementCheck {
                 .getImplementationVersion()));
         final CheckSkips skipped = new CheckSkips();
         try (Connection standIn = (Connection) new H2StandIns(loader, dialect).recordingTo(skipped)
-                .connect("statement_check_" + dialect.getName(), new Properties())) {
+                .connect("statement_check_" + dialect.getName() + "_" + CHECKS.incrementAndGet(), new Properties())) {
             for (final String line : Files.readAllLines(Paths.get(arguments[3]), StandardCharsets.UTF_8)) {
                 final String[] idAndSql = line.split("\t", 2);
                 skipped.forget();

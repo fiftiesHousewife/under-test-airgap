@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.FieldNames;
 import java.util.Map;
 
 // Why a request was answered with a server error (5xx), so the loop can say what to do about it: a statement the

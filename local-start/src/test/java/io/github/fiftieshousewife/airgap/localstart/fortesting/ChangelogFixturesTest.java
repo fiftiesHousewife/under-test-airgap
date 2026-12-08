@@ -43,8 +43,9 @@ class ChangelogFixturesTest {
         final String found = CHANGELOG.replace("BIGINT -- id = ?", "BIGINT, -- id = ?\n    placed DATE -- placed < ?");
         final List<String> second = afterInferring("orders", found);
         assertAll(
-                () -> assertThat(first).singleElement().asString().startsWith("[+] wrote "),
-                () -> assertThat(second).singleElement().asString().startsWith("[+] appended "),
+                () -> assertThat(first).singleElement().asString()
+                        .isEqualTo("[+] a database's schema and rows: orders/changelog.sql"),
+                () -> assertThat(second).singleElement().asString().endsWith(", with what was found since added"),
                 () -> assertThat(TextFiles.read(new File(root, "resources/airgap/orders/changelog.sql")))
                         .startsWith(CHANGELOG).endsWith("ALTER TABLE orders ADD COLUMN placed DATE; -- placed < ?\n"
                                 + "-- rollback ALTER TABLE orders DROP COLUMN placed;\n"),

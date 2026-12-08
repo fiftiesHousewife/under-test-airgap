@@ -22,8 +22,8 @@ class LocalStartGoalTest {
 
         assertAll(
                 () -> assertThat(build.exit).as(build.output).isZero(),
-                () -> assertThat(build.output).contains("airgap: launch 1", "airgap:   [ok] ready, 0 new refused",
-                        "airgap: finished: ready, and stayed so, with no call refused"));
+                () -> assertThat(build.output).contains("-- launch 1 ", "  [ok] ready, 0 new calls blocked",
+                        "| finished: ready, and stayed so, with no call blocked"));
     }
 
     @ParameterizedTest

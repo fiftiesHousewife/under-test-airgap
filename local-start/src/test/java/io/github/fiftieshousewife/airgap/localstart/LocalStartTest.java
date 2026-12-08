@@ -19,10 +19,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // The loop, with starts played back: each writes the report lines a real start under the agent would.
+@Tag("slow")
+@Tag("no-sandbox")
 class LocalStartTest {
 
     private static final String REFUSED_DB = "{\"kind\": \"tcp\", \"target\": \"db.example.invalid:5432\", "

@@ -88,7 +88,7 @@ final class ApplicationHooks {
         final Advice refresh = Advice.to(SpringRefreshAdvice.class, adviceFiles);
         final Advice run = Advice.to(SpringRunAdvice.class, adviceFiles);
         final Advice restTemplate = Advice.to(RestTemplateAdvice.class, adviceFiles);
-        return builder
+        return LoginHooks.addTo(builder, adviceFiles)
                 .type(named("org.springframework.web.client.RestTemplate"))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(restTemplate.on(named("doExecute").and(not(isAbstract())))))

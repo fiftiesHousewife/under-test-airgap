@@ -2,22 +2,22 @@ package io.github.fiftieshousewife.airgap.gradle;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.fortesting.ForTesting;
+import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.List;
 import java.util.Properties;
-import java.util.stream.Stream;
 import java.util.concurrent.Callable;
 import org.gradle.api.Project;
+import org.gradle.api.Task;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
 import org.gradle.api.plugins.JavaPlugin;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.testing.Test;
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat;
 
 // Sets up the component written for testing as a source set of its own, airgapTests, run by airgapTest: the files local
 // start generates in build/generated/airgap/tests until they are adopted, and src/airgap-tests from then on.
@@ -34,7 +34,6 @@ final class AirgapTests {
     static final String GENERATED = ForTesting.GENERATED;
     static final String ADOPTED = ForTesting.ADOPTED;
     static final String DEPENDENCIES = ForTesting.DEPENDENCIES;
-    private static final String REST_ASSURED = "io.rest-assured:rest-assured:";
     private static final String DEPENDENCIES_FILE = "/io/github/fiftieshousewife/airgap/localstart/fortesting/"
             + "airgap-test-dependencies.properties";
 
@@ -58,8 +57,9 @@ final class AirgapTests {
         extend(project, tests.getImplementationConfigurationName(), main.getImplementationConfigurationName());
         extend(project, tests.getRuntimeOnlyConfigurationName(), main.getRuntimeOnlyConfigurationName());
         addDependencies(project.getDependencies(), tests, project.files(main.getOutput()));
-        addListed(project, main, tests);
         registerTasks(project, tests);
+        ListedDependencies.add(project, main, tests);
+        AsTheProjectsTests.dependOnWhatTheTestsNeed(project, tests);
     }
 
     private static void extend(final Project project, final String configuration, final String from) {
@@ -72,8 +72,13 @@ final class AirgapTests {
             test.setDescription("Runs the component written for testing's tests, standing in for each system.");
             test.setTestClassesDirs(tests.getOutput().getClassesDirs());
             test.setClasspath(tests.getRuntimeClasspath());
+            AsTheProjectsTests.runAsTheApplicationStarts(project, test);
             test.useJUnitPlatform();
+            // A failed behaviour's message says which request it was and what it got back, so it is shown whole
+            test.getTestLogging().setExceptionFormat(TestExceptionFormat.FULL);
+            NoTestsYet.allowed(test);
             test.doFirst(new CopyRedirects(project.getProjectDir(), tests.getOutput().getResourcesDir()));
+            AsTheProjectsTests.withTheTestsMemory(project, test);
         });
         project.getTasks().register(ADOPT_TASK, adopt -> {
             adopt.setGroup("verification");
@@ -81,6 +86,17 @@ final class AirgapTests {
             adopt.doLast(new AdoptTests(new File(project.getProjectDir(), GENERATED),
                     new File(project.getProjectDir(), ADOPTED)));
         });
+    }
+
+    // What the settings allow, and for airgapTest the loop's settings file too, which its tests read for the values
+    // the explorer was given, such as a login's password, kept out of the tests' sources
+    static ListProperty<String> allowed(final Project project, final Task task, final ListProperty<String> allow) {
+        final ListProperty<String> allowed = project.getObjects().listProperty(String.class);
+        allowed.addAll(allow);
+        if (TEST_TASK.equals(task.getName())) {
+            allowed.add("file:" + new File(LocalStartSettings.FILE).getName());
+        }
+        return allowed;
     }
 
     // The adopted folder of this kind, once the tests are adopted, else the generated one
@@ -101,35 +117,7 @@ final class AirgapTests {
         dependencies.add(tests.getRuntimeOnlyConfigurationName(), versions.getProperty("h2"));
     }
 
-    // The dependencies local start listed beside the component, added when its class path is resolved, so the list can
-    // change after the build is configured; RestAssured among them, at the version this build can run
-    private static void addListed(final Project project, final SourceSet main, final SourceSet tests) {
-        project.getConfigurations().getByName(tests.getImplementationConfigurationName()).withDependencies(each -> {
-            final File listed = folder(project, DEPENDENCIES);
-            if (listed.isFile()) {
-                listedIn(listed, project, main).forEach(line -> each.add(project.getDependencies().create(line)));
-            }
-        });
-    }
-
-    // The listed dependencies, RestAssured and its JsonPath at the version the build's Groovy and Java run
-    private static Stream<String> listedIn(final File listed, final Project project, final SourceSet main) {
-        return linesOf(listed).stream().map(String::trim)
-                .filter(line -> !line.isEmpty() && !line.startsWith(RestAssuredChoice.JSON_PATH))
-                .flatMap(line -> line.startsWith(REST_ASSURED)
-                        ? RestAssuredChoice.withJsonPath(RestAssuredChoice.of(project, main, versions()))
-                        : Stream.of(line));
-    }
-
-    private static List<String> linesOf(final File file) {
-        try {
-            return Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException("airgap: can't read " + file, e);
-        }
-    }
-
-    private static Properties versions() {
+    static Properties versions() {
         final Properties read = new Properties();
         try (InputStream in = AirgapTests.class.getResourceAsStream(DEPENDENCIES_FILE)) {
             read.load(in);

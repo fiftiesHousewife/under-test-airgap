@@ -1,0 +1,40 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.routes;
+
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+
+// Whether the explorer has lost its login: after a 2xx, a run of requests that each got 401 or 403 means a request
+// before them deleted, locked or changed the user it signs in as. The explore stops there and says which request got
+// the last 2xx, rather than sending thousands more that can only be refused.
+public final class LostLogin {
+
+    private static final int IN_A_ROW = 25;
+    private String lastAnswered = "";
+    private int refusedInARow;
+
+    void sent(final Route route, final Page page) {
+        final int status = page.getStatus();
+        if (status == 401 || status == 403) {
+            refusedInARow++;
+            return;
+        }
+        refusedInARow = 0;
+        if (status / 100 == 2) {
+            lastAnswered = Urls.shown(route.key());
+        }
+    }
+
+    boolean isLost() {
+        return !lastAnswered.isEmpty() && refusedInARow >= IN_A_ROW;
+    }
+
+    // Whether the explore stops for a lost login; if so, the console is told why
+    public boolean stops(final Progress progress) {
+        final boolean lost = isLost();
+        if (lost) {
+            progress.row("[!] explore stopped: the last " + IN_A_ROW + " requests got 401 or 403 since " + lastAnswered
+                    + " got a 2xx: it may have deleted, locked or changed the user the explorer signs in as");
+        }
+        return lost;
+    }
+}

@@ -1,0 +1,9 @@
+# MySQL's date functions H2's MySQL mode lacks, from the pack: DATE_FORMAT with names, a day's suffix, a 12-hour clock
+# and the day of the year; WEEKDAY from Monday 0; TO_DAYS (MySQL's documentation's example, 733321); SEC_TO_TIME and
+# TIME_TO_SEC past 24 hours. 5 March 2024 is a Tuesday. Found by the function census.
+-- run
+SELECT CONCAT_WS('|', DATE_FORMAT(TIMESTAMP '2024-03-05 14:07:09', '%W %D %M %Y %h:%i:%s %p %j'), DATE_FORMAT('2024-03-05', '%d/%m/%y %a %b %T'), WEEKDAY('2024-03-05'), TO_DAYS('2007-10-07'), SEC_TO_TIME(90061), TIME_TO_SEC('25:01:01'))
+-- becomes
+SELECT CONCAT_WS('|', DATE_FORMAT(TIMESTAMP '2024-03-05 14:07:09', '%W %D %M %Y %h:%i:%s %p %j'), DATE_FORMAT('2024-03-05', '%d/%m/%y %a %b %T'), WEEKDAY('2024-03-05'), TO_DAYS('2007-10-07'), SEC_TO_TIME(90061), TIME_TO_SEC('25:01:01'))
+-- gives
+Tuesday 5th March 2024 02:07:09 PM 065|05/03/24 Tue Mar 00:00:00|1|733321|25:01:01|90061

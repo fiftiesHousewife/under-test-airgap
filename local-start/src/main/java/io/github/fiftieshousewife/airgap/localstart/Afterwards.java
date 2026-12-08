@@ -17,7 +17,8 @@ import java.util.Map;
 import lombok.Builder;
 
 // Once local start is done: what it built accepted, with automatic set to apply; the component written for testing;
-// with the explorer's behaviours as its tests; each a row of the console's ending.
+// with the explorer's behaviours as its tests; each a row of the console's ending, under a line saying what the loop
+// made, with paths below the build's root.
 @Builder
 final class Afterwards {
 
@@ -35,15 +36,25 @@ final class Afterwards {
             return rows;
         }
         final boolean apply = "apply".equals(settings.getAutomatic());
+        final List<String> made = new ArrayList<>();
         if (apply) {
-            rows.addAll(Acceptance.builder().root(root).project(project).folder(folder).relaunch(relaunch).build()
+            made.addAll(Acceptance.builder().root(root).project(project).folder(folder).relaunch(relaunch).build()
                     .accept());
         }
-        rows.addAll(ForTesting.builder().settings(settings).root(root).project(project).folder(folder)
+        made.addAll(ForTesting.builder().settings(withTheChosen()).root(root).project(project).folder(folder)
                 .command(command).apply(apply).environment(startsEnvironment()).inProcess(this::inProcess)
                 .behaviourTests(this::launchingTests).build()
                 .write());
+        rows.add("");
+        rows.add("The local loop made, in " + root + ":");
+        made.forEach(row -> rows.add(row.replace(root.getAbsolutePath() + File.separator, "")));
         return rows;
+    }
+
+    // The settings with the systems the loop chose as it went, kept in the chosen systems' file, so they stand in for
+    // the tests too
+    private LocalStartSettings withTheChosen() throws IOException {
+        return settings.withChosen(LocalStartSettings.read(root).getSystems());
     }
 
     // The settings an in-process H2 database is given, as local start gave them
@@ -55,10 +66,12 @@ final class Afterwards {
 
     // The explorer's behaviours as tests of the application launched through ForTesting, or none
     private Map<String, String> launchingTests(final String main) throws IOException {
-        if (settings.getExplore() == null || settings.getExplore().getBase() == null) {
+        if (settings.getExplore() == null) {
             return Collections.emptyMap();
         }
-        return BehaviourTests.launching(new File(folder, Explorer.BEHAVIOURS), main);
+        return BehaviourTests.launching(new File(folder, Explorer.BEHAVIOURS), main, project.toPath().toAbsolutePath()
+                .relativize(new File(root, LocalStartSettings.FILE).toPath().toAbsolutePath()).toString()
+                .replace(File.separatorChar, '/'));
     }
 
     // The start's environment: this JVM's, with what the start's task sets over it

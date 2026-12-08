@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.starting.AgentPasswords;
 import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;
@@ -44,6 +45,7 @@ public final class AgentArguments implements CommandLineArgumentProvider {
     private final Provider<RegularFile> report;
     private final FileCollection settingsFile;
     private final File rootDir;
+    private final Provider<Boolean> anyPassword;
 
     /** @return the agent's jar */
     @Classpath
@@ -66,6 +68,9 @@ public final class AgentArguments implements CommandLineArgumentProvider {
         settings.add("run=" + run);
         add(settings, "allow", allow);
         add(settings, "project", packages);
+        if (anyPassword != null && anyPassword.get()) {
+            settings.add(AgentPasswords.ANY);
+        }
         return settings;
     }
 

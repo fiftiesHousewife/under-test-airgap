@@ -95,6 +95,23 @@ tasks.processResources {
     from(postgresChecksums)
 }
 
+// Spring Boot's oldest and newest major versions, for the test that starts an application through the class local
+// start generates for its tests: each one changed how an application's context can be reached from outside.
+val springBootVersions: Map<String, FileCollection> = mapOf("2" to libs.spring.boot, "4" to libs.spring.boot4)
+        .mapValues { (version, library) ->
+            configurations.create("springBoot${version}Jars") { isCanBeConsumed = false }.also {
+                dependencies.add(it.name, library)
+            }
+        }
+tasks.withType<Test>().configureEach {
+    springBootVersions.forEach { (version, jars) ->
+        inputs.files(jars)
+        jvmArgumentProviders.add(CommandLineArgumentProvider {
+            listOf("-Dairgap.springBoot$version=" + jars.files.joinToString(File.pathSeparator))
+        })
+    }
+}
+
 tasks.named<JavaCompile>("compileJava") {
     options.release = 8
     options.compilerArgs.add("-Xlint:-options")

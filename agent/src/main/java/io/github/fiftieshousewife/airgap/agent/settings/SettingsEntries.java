@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 // The checks on a settings file's values: that each is text, one of a few words, or a list, and that each entry of a
 // list such as allow names one thing and gives the reason for it. Each failure says what is wrong in the file's own
@@ -87,6 +88,17 @@ final class SettingsEntries {
             throw new IllegalArgumentException(what + " must be text, not " + shown(value));
         }
         return (String) value;
+    }
+
+    // Text that is a regular expression Java compiles
+    static String pattern(final String what, final Object value) {
+        final String pattern = text(what, value);
+        try {
+            Pattern.compile(pattern);
+        } catch (PatternSyntaxException wrong) {
+            throw new IllegalArgumentException(what + " isn't a regular expression: " + wrong.getMessage(), wrong);
+        }
+        return pattern;
     }
 
     private static boolean isEmpty(final Object value) {

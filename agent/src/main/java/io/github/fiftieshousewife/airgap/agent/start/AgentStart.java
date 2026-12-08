@@ -6,11 +6,13 @@ import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.JsonLinesReport;
 import io.github.fiftieshousewife.airgap.agent.RunFile;
 import io.github.fiftieshousewife.airgap.agent.Settings;
+import io.github.fiftieshousewife.airgap.agent.addresses.ProductionHost;
 import io.github.fiftieshousewife.airgap.agent.files.ReadGate;
 import io.github.fiftieshousewife.airgap.agent.jdbc.JdbcRedirects;
 import io.github.fiftieshousewife.airgap.agent.jdbc.SqlRecord;
 import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.agent.routes.RegisteredRoutes;
+import io.github.fiftieshousewife.airgap.agent.spring.AnyPassword;
 import io.github.fiftieshousewife.airgap.agent.spring.ParsedAnswers;
 import java.io.UnsupportedEncodingException;
 import java.lang.instrument.Instrumentation;
@@ -35,6 +37,7 @@ public final class AgentStart {
     public static void start(final String arguments, final Instrumentation instrumentation)
             throws UnsupportedEncodingException {
         final Settings settings = Settings.parse(arguments);
+        ProductionHost.refuseToStartOnOne(settings.getProductionHosts());
         RunFile.write(settings);
         if (settings.getMode() == Mode.OFF) {
             return;
@@ -45,6 +48,7 @@ public final class AgentStart {
         ReadGate.open(settings);
         ParsedAnswers.open(settings.getReport(), settings.getRun());
         RegisteredRoutes.open(settings.getReport(), settings.getRun());
+        AnyPassword.open(settings.acceptsAnyPassword());
         JdbcRedirects.open(settings.getReport(), settings.getRun(), settings.getProjectFolders().get(0));
         SqlRecord.open(settings);
         Gate.open(new Decider(settings, report));

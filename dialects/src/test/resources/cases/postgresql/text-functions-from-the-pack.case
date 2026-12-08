@@ -1,0 +1,8 @@
+# Postgres's text functions H2 lacks, from the pack, answering as Postgres does: initcap, strpos, reverse, split_part
+# and md5. Found by the function census.
+-- run
+SELECT initcap('ann LEE-smith') || '|' || strpos('abc', 'c') || '|' || reverse('abc') || '|' || split_part('a,b,c', ',', 2) || '|' || split_part('a', ',', 3) || '|' || md5('a')
+-- becomes
+SELECT initcap('ann LEE-smith') || '|' || strpos('abc', 'c') || '|' || reverse('abc') || '|' || split_part('a,b,c', ',', 2) || '|' || split_part('a', ',', 3) || '|' || md5('a')
+-- gives
+Ann Lee-Smith|3|cba|b||0cc175b9c0f1b6a831c399e269772661

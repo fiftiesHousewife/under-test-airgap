@@ -50,7 +50,16 @@ public final class DialectStandIns {
         return !lines.isEmpty();
     }
 
-    static List<String> redirects(final ExternalSystem system, final File schema) throws IOException {
+    /**
+     * The loop's redirect lines, one for each host and port; a component's tests use them too, with the stand-in's
+     * own host.
+     *
+     * @param system a database H2 stands in for in its dialect
+     * @param schema its schema file, or null
+     * @return {@code host port dialect}, then the schema file if there is one
+     * @throws IOException if its addresses name no dialect this module has
+     */
+    public static List<String> redirects(final ExternalSystem system, final File schema) throws IOException {
         final String dialect = Dialects.of(system);
         if (dialect == null) {
             throw new IOException("system '" + system.getId() + "' stands in with " + APPROACH + ", but its addresses"

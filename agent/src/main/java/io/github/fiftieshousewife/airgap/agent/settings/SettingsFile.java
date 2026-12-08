@@ -19,13 +19,15 @@ import java.util.function.BiConsumer;
  * with its reason; the targets refused in every mode, whatever else allows them ({@code never}); and whether
  * writes elsewhere ({@code file_writes}) and native libraries ({@code native_libraries})
  * are refused or only reported, as they are by default; {@code production_profiles}, the Spring profiles that fail
- * start-up; and {@code sql}, whether test runs record the SQL the application sends ({@code record}; {@code off} by
- * default, since a local start always records it).
+ * start-up; {@code production_hosts}, the pattern of the host names the agent won't start on; and {@code sql},
+ * whether test runs record the SQL the application sends ({@code record}; {@code off} by default, since a local start
+ * always records it).
  */
 public final class SettingsFile {
 
     public static final List<String> DEFAULT_PRODUCTION_PROFILES = Collections.unmodifiableList(
             Arrays.asList("prod", "production", "live"));
+    public static final String DEFAULT_PRODUCTION_HOSTS = ".*p";
     private static final Map<String, BiConsumer<SettingsFile, Object>> KEYS = setters();
 
     private Mode mode;
@@ -34,6 +36,7 @@ public final class SettingsFile {
     private final List<String> writeFolders = new ArrayList<>();
     private final List<String> packages = new ArrayList<>();
     private List<String> productionProfiles = DEFAULT_PRODUCTION_PROFILES;
+    private String productionHosts = DEFAULT_PRODUCTION_HOSTS;
     private final Set<String> switchedOn = new HashSet<>();
 
     private SettingsFile() {
@@ -46,6 +49,7 @@ public final class SettingsFile {
         keys.put("never", (file, value) -> file.never.addAll(ListedSettings.never(value)));
         keys.put("packages", SettingsFile::setPackages);
         keys.put("production_profiles", SettingsFile::setProductionProfiles);
+        keys.put("production_hosts", SettingsFile::setProductionHosts);
         keys.put("file_writes", (file, value) -> file.setOn("file_writes", value, "refuse"));
         keys.put("native_libraries", (file, value) -> file.setOn("native_libraries", value, "refuse"));
         keys.put("sql", (file, value) -> file.setOn("sql", value, "record"));
@@ -88,6 +92,15 @@ public final class SettingsFile {
         for (final Object profile : SettingsEntries.list("production_profiles", value, "Spring profile names")) {
             productionProfiles.add(SettingsEntries.text("production_profiles entry", profile));
         }
+    }
+
+    private void setProductionHosts(final Object value) {
+        productionHosts = SettingsEntries.pattern("production_hosts", value);
+    }
+
+    /** @return the pattern a production machine's short host name matches; {@code .*p} by default */
+    public String getProductionHosts() {
+        return productionHosts;
     }
 
     // A key with two values: the default, and the one that turns it on (refuse, for file_writes; record, for sql)

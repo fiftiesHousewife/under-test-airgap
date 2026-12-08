@@ -1,0 +1,100 @@
+# Sybase ASE's common functions, operators and syntax, one statement a line, as an application sends them. Each goes
+# through the Sybase rules to H2, prepared, never run; census/sybase-missing.txt is the approved list H2 can't take.
+select isnull(null, 'a')
+select coalesce(null, null, 'a')
+select nullif('a', 'a')
+select getdate()
+select getutcdate()
+select current_date(), current_time()
+select current_bigdatetime()
+select dateadd(dd, 1, '2024-01-31')
+select dateadd(mm, 1, getdate())
+select dateadd(day, -7, getdate())
+select datediff(dd, '2024-01-01', '2024-03-01')
+select datediff(mi, '2024-01-01 10:00', '2024-01-01 11:30')
+select datepart(yy, getdate())
+select datepart(year, getdate())
+select datepart(mm, getdate()), datepart(dd, getdate())
+select datepart(dw, getdate())
+select datepart(cdw, getdate())
+select datepart(hh, getdate()), datepart(mi, getdate()), datepart(ss, getdate())
+select datename(mm, getdate())
+select datename(dw, getdate())
+select year(getdate()), month(getdate()), day(getdate())
+select convert(varchar, getdate(), 101)
+select convert(varchar(10), getdate(), 103)
+select convert(char(10), getdate(), 111)
+select convert(varchar(8), getdate(), 112)
+select convert(varchar(8), getdate(), 108)
+select convert(varchar(26), getdate(), 109)
+select convert(varchar(23), getdate(), 140)
+select convert(datetime, '20240210', 112)
+select convert(datetime, '2024-02-10 10:00:00')
+select convert(date, getdate())
+select convert(int, '12')
+select convert(varchar(10), 12)
+select convert(numeric(10, 2), '12.50')
+select cast('12' as int)
+select char_length('abc')
+select len('abc')
+select datalength('abc')
+select charindex('b', 'abc')
+select patindex('%[0-9]%', 'ab1c')
+select substring('abc', 1, 2)
+select left('abc', 1), right('abc', 1)
+select ltrim('  a'), rtrim('a  ')
+select ltrim(rtrim('  a  '))
+select str_replace('abc', 'b', 'x')
+select str_replace('abc', 'b', null)
+select replicate('ab', 3)
+select reverse('abc')
+select upper('a'), lower('A')
+select space(3)
+select str(12.345, 6, 2)
+select stuff('abcdef', 2, 3, 'x')
+select ascii('A'), char(65)
+select soundex('Smith'), difference('Smith', 'Smyth')
+select 'a' + 'b'
+select 'a' + convert(varchar(10), 1)
+select "a double-quoted string"
+select newid()
+select abs(-1), ceiling(1.2), floor(1.8), round(12.345, 2)
+select power(2, 3), sqrt(16), sign(-5), square(3)
+select pi(), rand(), log(10), log10(100), exp(1)
+select 7 % 3
+select hextoint('0x1f'), inttohex(31)
+select isnumeric('12')
+select case when 1 > 0 then 'y' else 'n' end
+select top 1 x from (select 1 as x union all select 2) t
+select x from (select 1 as x) t where x = @@rowcount
+select @@identity
+select @@version
+select @@spid
+select @@servername
+select @@trancount
+select db_name()
+select suser_name()
+select user_name()
+select host_name()
+select object_id('t')
+select count(*) from (select 1 as x) t
+select count_big(*) from (select 1 as x) t
+select max(x), min(x), avg(x), sum(x) from (select 1 as x) t
+set rowcount 10
+set rowcount 0
+set nocount on
+set transaction isolation level 1
+select x into #t from (select 1 as x) t
+create table #census_temp (id numeric(10, 0) identity, name varchar(50) null, at datetime default getdate())
+create table census_money (id int, amount money, flag bit, small smalldatetime, body text)
+create table census_unicode (id int, name univarchar(20), code unichar(2), body unitext)
+create index census_idx on census_money (id)
+select x from (select 1 as x) t holdlock
+select x from (select 1 as x) t noholdlock
+select x from (select 1 as x) t at isolation read uncommitted
+update m set amount = 3 from census_money m where m.id = 1
+delete census_money from census_money m where m.id = 1
+select id from census_money (index census_idx)
+select id, amount from census_money order by id compute sum(amount)
+select x from (select 'a' as x) t where x like '[a-c]%'
+select x from (select 1 as x) t where x *= 1

@@ -3,6 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart;
 import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.files.WrittenBefore;
+import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.SchemaSources;
+import io.github.fiftieshousewife.airgap.localstart.web.ServedPages;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -20,6 +24,13 @@ final class Attempts {
     }
 
     private Attempts() {
+    }
+
+    // The files on the application's class path read before each attempt: those that say how its schema is made, its
+    // Hibernate mappings, its pages, and its API document
+    static boolean isRead(final String name) {
+        return SchemaSources.wants(name) || HbmMappings.wants(name) || ServedPages.reads(name)
+                || ApiDocument.wants(name);
     }
 
     static Outcome untilNothingMoreChosen(final Attempt first) throws IOException, InterruptedException {

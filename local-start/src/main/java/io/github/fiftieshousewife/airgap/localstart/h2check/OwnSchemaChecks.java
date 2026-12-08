@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.CheckSummary;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Checked;
 import io.github.fiftieshousewife.airgap.localstart.schemas.check.Verdicts;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.MigrationTools;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import lombok.Builder;
 
 /**
@@ -27,11 +29,14 @@ import lombok.Builder;
 public final class OwnSchemaChecks {
 
     static final String REJECTED = "rejected by H2 when the application sent it";
+    private static final Pattern FIRST_SEPARATOR = Pattern.compile("; ");
 
     private final String h2;
     private final Verdicts verdicts;
     private final SchemaFiles files;
     private final File record;
+    @Builder.Default
+    private final String application = "the application";
 
     /**
      * @param systems the loop's systems
@@ -61,13 +66,16 @@ public final class OwnSchemaChecks {
         final File kept = files.of(system);
         final Checked checked = new Checked(kept == null ? record : kept, lines);
         verdicts.add(system.getId(), checked, recorded);
-        final String schema = kept == null ? "the schema its own statements made" : kept.getPath();
-        return Collections.singletonList(String.format(Locale.ROOT, "%s: judged by the run, against %s%s",
-                system.getId(), schema, CheckSummary.of(checked, recorded)));
+        final String schema = kept == null ? "" : ", against " + kept.getName();
+        return Collections.singletonList(FIRST_SEPARATOR.matcher(String.format(Locale.ROOT, "%s%s%s", system.getId(),
+                schema, CheckSummary.of(checked, recorded, application))).replaceFirst(": "));
     }
 
+    // Compiled, unless H2 rejected it when sent, and it wasn't a migration tool asking for its own table, which the
+    // real database rejects too until the tool makes it
     private static String verdictOf(final Recorded recorded, final String id) {
         final Integer code = recorded.codeRejectedWhenSent(id);
-        return code == null ? "0\t" : String.join("\t", String.valueOf(code), REJECTED);
+        return code == null || MigrationTools.isLookingForItsOwnTable(recorded.getStatements().get(id).getSql(), code)
+                ? "0\t" : String.join("\t", String.valueOf(code), REJECTED);
     }
 }

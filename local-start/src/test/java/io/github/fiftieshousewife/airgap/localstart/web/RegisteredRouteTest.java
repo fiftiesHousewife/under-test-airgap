@@ -18,13 +18,16 @@ import org.junit.jupiter.api.io.TempDir;
 
 // The agent's routes, beside a start's report, as requests: a path variable given 1, any method sent as a GET, fields
 // given no value, a selecting parameter given its value and a negated one left out; a wildcard path, a line cut off
-// and a missing file give nothing.
+// and a missing file give nothing. Each is sent below the application's context path.
 class RegisteredRouteTest {
 
     private static List<String> sent(final Path folder, final String... lines) throws IOException {
+        return sent(folder, URI.create("http://localhost:8080/").toURL(), lines);
+    }
+
+    private static List<String> sent(final Path folder, final URL root, final String... lines) throws IOException {
         final File report = folder.resolve("calls.jsonl").toFile();
         Files.write(RegisteredRoute.fileFor(report).toPath(), Arrays.asList(lines), StandardCharsets.UTF_8);
-        final URL root = URI.create("http://localhost:8080/").toURL();
         return RegisteredRoute.read(RegisteredRoute.fileFor(report), root).stream()
                 .map(route -> route.getMethod() + " " + route.getUrl() + " " + route.getFields())
                 .collect(Collectors.toList());
@@ -42,6 +45,13 @@ class RegisteredRouteTest {
                 "GET http://localhost:8080/owners/1/pets/1 {}",
                 "GET http://localhost:8080/legacy.do {}",
                 "POST http://localhost:8080/orders/admin {id=, action=cancel, confirm=}");
+    }
+
+    @Test
+    void sendsEachRouteBelowTheApplicationsContextPath(@TempDir final Path folder) throws IOException {
+        assertThat(sent(folder, Urls.root(URI.create("http://localhost:8080/shop").toURL()),
+                "{\"method\":\"GET\",\"path\":\"/orders\"}"))
+                .containsExactly("GET http://localhost:8080/shop/orders {}");
     }
 
     @Test

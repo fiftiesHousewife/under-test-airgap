@@ -1,7 +1,9 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
+import io.github.fiftieshousewife.airgap.localstart.LoopFailure;
 import io.github.fiftieshousewife.airgap.localstart.LoopRun;
 import io.github.fiftieshousewife.airgap.localstart.Outcome;
+import io.github.fiftieshousewife.airgap.localstart.console.KeptLines;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.console.Steps;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -47,25 +49,29 @@ final class RunLocalStart implements Action<Task> {
         final File folder = report.getParentFile();
         final Map<String, String> environment = new LinkedHashMap<>();
         start.getEnvironment().forEach((name, value) -> environment.put(name, String.valueOf(value)));
-        return LoopRun.builder().settings(settings).root(project.getRootDir()).folder(folder)
-                .command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
+        return LoopFailure.kept(folder, () -> LoopRun.builder().settings(settings).root(project.getRootDir())
+                .folder(folder).command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
                 .directory(start.getWorkingDir()).environment(environment).libraries(new GradleLibraries(project))
-                .report(report).progress(settings.isShownAsItGoes()
-                        ? new Steps(line -> task.getLogger().lifecycle("airgap: {}", line)) : Progress.NONE)
-                .build().run();
+                .report(report).progress(settings.isShownAsItGoes() ? shown(task, folder) : Progress.NONE)
+                .build().run());
     }
 
-    // The loop's lines and how it ended, unless the console drew them as the loop went; a stop fails the task
+    // The loop's lines at the quiet level, so ./gradlew -q shows them and nothing else, kept in console.txt, and what
+    // it is doing now in Gradle's status area
+    private Progress shown(final Task task, final File folder) throws IOException {
+        return new StatusArea(new Steps(new KeptLines(folder, line -> task.getLogger().quiet("{}", line))), project);
+    }
+
+    // The loop's lines and how it ended, unless the console drew them as the loop went, ending in its box; a stop
+    // fails the task only when the console didn't draw it, as in CI, so a person reads the box, not Gradle's failure
     private void report(final Task task, final Outcome outcome) throws IOException {
-        final boolean drawn = LocalStartTask.settings(project).isShownAsItGoes();
-        if (!drawn) {
-            outcome.lines().forEach(line -> task.getLogger().lifecycle("airgap: {}", line));
+        if (LocalStartTask.settings(project).isShownAsItGoes()) {
+            return;
         }
+        outcome.lines().forEach(line -> task.getLogger().lifecycle("airgap: {}", line));
         if (!outcome.isFinished()) {
             throw new GradleException("airgap: " + outcome.getMessage());
         }
-        if (!drawn) {
-            task.getLogger().lifecycle("airgap: {}", outcome.getMessage());
-        }
+        task.getLogger().lifecycle("airgap: {}", outcome.getMessage());
     }
 }

@@ -80,9 +80,8 @@ class OwnSchemaChecksTest {
                 LEDGER.toBuilder().id("elsewhere").approach("recorded-responses").build()));
         final String verdicts = verdicts(root);
         assertAll(
-                () -> assertThat(said).singleElement().asString().startsWith("ledger: judged by the run, against the"
-                        + " schema its own statements made; 2 of 3 statements compile in H2")
-                        .contains("rejected: com.example.Ledger.find(Ledger.java:9): " + OwnSchemaChecks.REJECTED),
+                () -> assertThat(said).singleElement().asString().startsWith("ledger: 2 of 3 statements compile in H2")
+                        .contains("\n  1 more are the application's: SQL no database accepts, or a table or"),
                 () -> assertThat(verdicts).contains("\"h2\":\"2.5.252\"", "calls-sql.jsonl", "\"code\":42102")
                         .doesNotContain("22018"));
     }

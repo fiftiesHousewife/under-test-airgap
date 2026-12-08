@@ -16,6 +16,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -24,6 +25,8 @@ import org.junit.jupiter.api.io.TempDir;
  * recorded for it, and an empty JSON object to anything else, which it notes; its setting points at the server.
  */
 @SuppressFBWarnings(value = "URLCONNECTION_SSRF_FD", justification = "The tests' own stand-in server, on loopback")
+@Tag("slow")
+@Tag("no-sandbox")
 public class StandInServersTest {
 
     public static final String SETTINGS = "{\"systems\": [{\"id\": \"rates\", \"addresses\": "

@@ -211,6 +211,12 @@ and the explorer tries each one, so it reaches pages no link names:
 A container before Servlet 3.0 takes servlets only from `web.xml`, which the explorer reads already (see
 [The agent reads an application's routes from each framework's registry at run time](decisions/0067-the-agent-reads-an-applications-routes-from-each-frameworks-registry-at-run-time-once-it-is-complete-not-from-source-or-configuration-files.md)).
 
+An API is described by its OpenAPI or Swagger document, which the explorer reads instead: the one the explore
+settings name, else one on the class path, else one served at a usual address. Each operation is a route, sent as
+the document says: its path's values filled from what earlier responses held, so an operation waits until it has one;
+its body as JSON or a form, built from the schema, a property sent every time if the schema requires it or gives an
+example. Headers the settings give, such as an API's login, go on every request and are never written down.
+
 When the loop finishes on a Spring Boot application, it writes the
 component written for testing: `<Application>ForTesting`, which starts the application once a run with each
 database's stand-in as a command-line argument, from `airgap-for-testing.properties`, with each database's schema
@@ -357,7 +363,9 @@ lists in square brackets, and lists of `- ` items, each text or keys with text. 
 or text over several lines, stops the run with the line it's on, rather than being read as something it isn't. It
 checks the file by the schema's rules itself, and its tests hold those checks to agree with the schema, file by file.
 A file that's named but missing, isn't YAML it can read, or breaks the schema's rules stops the JVM at start, saying
-what's wrong. `production_profiles` names the Spring profiles that fail start-up (see
+what's wrong. `production_hosts`, by default `.*p`, is the pattern of production machines' short host names: on one,
+the agent stops the JVM before anything else (see [the decision](decisions/0085-the-agent-doesnt-start-on-a-machine-whose-host-name-matches-production-hosts-and-the-jvm-stops-saying-why.md)).
+`production_profiles` names the Spring profiles that fail start-up (see
 [Spring applications](#spring-applications)). `sql: record` has test runs record the SQL the application sends (see
 [The SQL an application sends](#the-sql-an-application-sends)); a start by the local-start loop always does.
 

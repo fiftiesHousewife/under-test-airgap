@@ -23,6 +23,7 @@ import liquibase.database.Database;
 import liquibase.database.DatabaseFactory;
 import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.DirectoryResourceAccessor;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 // a real Postgres.
 @SuppressFBWarnings(value = {"THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION", "SQL_INJECTION_JDBC"},
         justification = "Liquibase's command API throws Exception; the SQL is the test's own")
+@Tag("no-sandbox")
 class SchemaChangelogTest {
 
     private static final InferredSchema SCHEMA = Inference.of(Recorded.of(Arrays.asList(

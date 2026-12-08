@@ -1,0 +1,67 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.routes;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+import java.io.IOException;
+import java.net.URI;
+import java.util.Collections;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+// A request that deletes, or sets a password, names only an id the explorer made for its resource, never a row that
+// was there, such as its own user, nor one a response named in passing.
+class MadeTest {
+
+    private static final String DOCUMENT = "{\"openapi\": \"3.0.3\", \"paths\": {\"/users\": {\"post\": {}},"
+            + " \"/users/{userId}\": {\"delete\": {\"parameters\": [{\"name\": \"userId\", \"in\": \"path\"}]}}}}";
+
+    private static Page answered(final String path, final String body) throws IOException {
+        return new Page(URI.create("http://localhost:8080" + path).toURL(), 200, body);
+    }
+
+    @Test
+    void deletesOnlyWhatTheExplorerMade() throws IOException {
+        final List<Operation> operations = ApiDocument.operations(DOCUMENT, Urls.of("http://localhost:8080/"));
+        final Route create = Requests.of(operations.get(0), Collections.emptySet());
+        final Route delete = Requests.of(operations.get(1), Collections.emptySet());
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        candidates.harvest(route("GET"), answered("/users", "{\"id\": 1}"), Collections.emptyList());
+        final boolean readyBefore = candidates.isReady(delete);
+        final String before = candidates.forTry(delete).get("userId");
+        candidates.harvest(create, answered("/clients", "{\"resourceId\": 7, \"userId\": 1}"),
+                Collections.emptyList());
+        final String inPassing = candidates.forTry(delete).get("userId");
+        candidates.harvest(create, answered("/users", "{\"resourceId\": 4}"), Collections.emptyList());
+        assertAll(
+                () -> assertThat(readyBefore).isFalse(),
+                () -> assertThat(before).isEqualTo("airgap"),
+                () -> assertThat(inPassing).isEqualTo("airgap"),
+                () -> assertThat(candidates.isReady(delete)).isTrue(),
+                () -> assertThat(candidates.forTry(delete)).containsEntry("userId", "4"));
+    }
+
+    private static Route route(final String method) throws IOException {
+        return new Route(method, URI.create("http://localhost:8080/users").toURL());
+    }
+
+    @Test
+    void setsAPasswordOnlyOnWhatTheExplorerMade() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/users/{userId}\": {\"put\": {"
+                + "\"parameters\": [{\"name\": \"userId\", \"in\": \"path\"}, {\"name\": \"password\", \"in\":"
+                + " \"query\"}]}}, \"/offices/{officeId}\": {\"put\": {\"parameters\": [{\"name\": \"officeId\","
+                + " \"in\": \"path\"}]}}}}";
+        final List<Operation> operations = ApiDocument.operations(document, Urls.of("http://localhost:8080/"));
+        final Route user = Requests.of(operations.get(0), Collections.emptySet());
+        final Route office = Requests.of(operations.get(1), Collections.emptySet());
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        candidates.harvest(route("GET"), answered("/users", "{\"id\": 1, \"officeId\": 1}"),
+                Collections.emptyList());
+        assertAll(
+                () -> assertThat(candidates.isReady(user)).isFalse(),
+                () -> assertThat(candidates.isReady(office)).isTrue());
+    }
+}

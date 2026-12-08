@@ -14,12 +14,14 @@ import java.util.Properties;
 import java.util.Set;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.Project;
+import org.gradle.api.Task;
 import org.gradle.api.plugins.JavaPluginExtension;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
-import org.gradle.api.tasks.testing.Test;
+import org.gradle.api.tasks.testing.AbstractTestTask;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // The component written for testing is a source set of its own, airgapTests, read from the generated folder until it
@@ -50,7 +52,7 @@ class AirgapTestsTest {
         return Files.write(file, text.getBytes(StandardCharsets.UTF_8));
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void readsTheGeneratedFolderUntilTheTestsAreAdopted() throws IOException {
         final Set<File> generated = sourceSet(AirgapTests.SOURCE_SET).getJava().getSrcDirs();
         Files.createDirectories(folder.resolve(AirgapTests.ADOPTED));
@@ -60,12 +62,19 @@ class AirgapTestsTest {
                 () -> assertThat(generated).contains(real.resolve(AirgapTests.GENERATED + "/java").toFile()),
                 () -> assertThat(adopted).contains(real.resolve(AirgapTests.ADOPTED + "/java").toFile())
                         .doesNotContain(real.resolve(AirgapTests.GENERATED + "/java").toFile()),
-                () -> assertThat(project.getTasks().getByName(AirgapTests.TEST_TASK)).isInstanceOf(Test.class),
+                () -> assertThat(project.getTasks().getByName(AirgapTests.TEST_TASK))
+                        .isInstanceOf(AbstractTestTask.class),
                 () -> assertThat(project.getTasks().getByName(AirgapTests.ADOPT_TASK).getGroup())
                         .isEqualTo("verification"));
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
+    void airgapTestPassesWithNoTestsBeforeTheExplorerWritesAny() {
+        final AbstractTestTask test = (AbstractTestTask) project.getTasks().getByName(AirgapTests.TEST_TASK);
+        assertThat(test.getFailOnNoDiscoveredTests().get()).isFalse();
+    }
+
+    @Test
     void adoptsEachGeneratedFileWithItsPathsMovedAndNeverOverAFileThere() throws IOException {
         write(AirgapTests.GENERATED + "/resources/airgap-for-testing.properties",
                 "url=jdbc:airgap:postgresql:db;stubs=" + AirgapTests.GENERATED + "/resources/stubs.txt\n");
@@ -79,7 +88,7 @@ class AirgapTestsTest {
                 () -> assertThat(folder.resolve(AirgapTests.ADOPTED + "/java/A.java")).content().contains("kept"));
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void refusesToAdoptWhenNothingWasGenerated() {
         final AdoptTests adopt = new AdoptTests(folder.resolve(AirgapTests.GENERATED).toFile(),
                 folder.resolve(AirgapTests.ADOPTED).toFile());
@@ -87,14 +96,14 @@ class AirgapTestsTest {
                 .hasMessageContaining("run airgapLocalStart first");
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void copiesTheRedirectsAndTheFilesTheyNameBesideTheReport() throws IOException {
         final Path resources = folder.resolve("resources");
         write("resources/" + CopyRedirects.FILE,
                 "db.airgap.invalid 5432 postgresql testing/db.sql stubs=testing/s.txt\n");
         write("testing/db.sql", "CREATE TABLE t (id INT);\n");
         write("testing/s.txt", "stub\n");
-        final Test test = (Test) project.getTasks().getByName(AirgapTests.TEST_TASK);
+        final Task test = project.getTasks().getByName(AirgapTests.TEST_TASK);
         new CopyRedirects(folder.toFile(), resources.toFile()).execute(test);
         final Path report = folder.toRealPath().resolve("build/airgap/" + AirgapTests.TEST_TASK);
         assertThat(report.resolve("jdbc-redirects.txt")).content().isEqualTo("db.airgap.invalid 5432 postgresql "
@@ -102,17 +111,17 @@ class AirgapTestsTest {
                 + "\n");
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void keepsADatabasesNameAndStubsOnTheClassPathAsTheyAre() throws IOException {
         final String line = "db.airgap.invalid 5432 postgresql database=db stubs=classpath:airgap/db/stubs.txt\n";
         write("resources/" + CopyRedirects.FILE, line);
-        final Test test = (Test) project.getTasks().getByName(AirgapTests.TEST_TASK);
+        final Task test = project.getTasks().getByName(AirgapTests.TEST_TASK);
         new CopyRedirects(folder.toFile(), folder.resolve("resources").toFile()).execute(test);
         assertThat(folder.toRealPath().resolve("build/airgap/" + AirgapTests.TEST_TASK + "/jdbc-redirects.txt"))
                 .content().isEqualTo(line);
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void choosesTheRestAssuredTheTestsJavaRunsWhenTheBuildPinsNoGroovy() {
         final Properties table = new Properties();
         table.setProperty("restassured", "ra:ra:4-default");
@@ -127,7 +136,7 @@ class AirgapTestsTest {
                 () -> assertThat(RestAssuredChoice.of(project, sourceSet("main"), table)).isEqualTo("ra:ra:7"));
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void choosesTheRestAssuredOnTheGroovyTheBuildPins() {
         final Properties table = new Properties();
         table.setProperty("restassured.groovy5", "ra:ra:7 17");

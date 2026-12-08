@@ -15,15 +15,17 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import lombok.Builder;
 
 /**
  * Reads the files wanted from the places an application's classes come from: folders, and archives (jars and wars),
  * with the jars inside an archive (a war's WEB-INF/lib, a Spring Boot jar's BOOT-INF/lib), so a mapping file in a
- * module's jar inside a war is found. Each file is read whole up to a megabyte, and passed over if larger.
+ * module's jar inside a war is found. Each file is read whole up to 16 megabytes, as a large API document is, and
+ * passed over if larger.
  */
 public final class ClassPathResources {
 
-    private static final int MOST_BYTES = 1 << 20;
+    private static final int MOST_BYTES = 1 << 24;
     private static final int DEEPEST = 16;
 
     private ClassPathResources() {
@@ -42,7 +44,8 @@ public final class ClassPathResources {
                 fromFolder(place.toPath(), wanted, found);
             } else if (place.isFile()) {
                 try (ZipInputStream archive = new ZipInputStream(new FileInputStream(place))) {
-                    fromArchive(archive, wanted, found);
+                    fromArchive(archive, Source.builder().wanted(wanted).found(found)
+                            .library(place.getName().endsWith(".jar")).build());
                 }
             }
         }
@@ -61,24 +64,22 @@ public final class ClassPathResources {
         }
     }
 
-    // An archive's wanted entries, and those of each jar inside it
-    private static void fromArchive(final ZipInputStream archive, final Predicate<String> wanted,
-            final List<Resource> found) throws IOException {
+    // An archive's wanted entries, and those of each jar inside it, which are a library's
+    private static void fromArchive(final ZipInputStream archive, final Source source) throws IOException {
         for (ZipEntry entry = archive.getNextEntry(); entry != null; entry = archive.getNextEntry()) {
             if (entry.getName().endsWith(".jar")) {
-                fromInner(new ZipInputStream(archive), wanted, found);
-            } else if (wanted.test(entry.getName())) {
-                read(archive, entry.getName(), found);
+                fromInner(new ZipInputStream(archive), source.toBuilder().library(true).build());
+            } else if (source.wanted.test(entry.getName())) {
+                read(archive, entry.getName(), source);
             }
         }
     }
 
     // A jar inside an archive's wanted entries; a jar inside that isn't opened
-    private static void fromInner(final ZipInputStream jar, final Predicate<String> wanted, final List<Resource> found)
-            throws IOException {
+    private static void fromInner(final ZipInputStream jar, final Source source) throws IOException {
         for (ZipEntry entry = jar.getNextEntry(); entry != null; entry = jar.getNextEntry()) {
-            if (wanted.test(entry.getName())) {
-                read(jar, entry.getName(), found);
+            if (source.wanted.test(entry.getName())) {
+                read(jar, entry.getName(), source);
             }
         }
     }
@@ -88,14 +89,22 @@ public final class ClassPathResources {
         return name.endsWith(".class") ? StandardCharsets.ISO_8859_1 : StandardCharsets.UTF_8;
     }
 
-    private static void read(final InputStream in, final String name, final List<Resource> found) throws IOException {
+    private static void read(final InputStream in, final String name, final Source source) throws IOException {
         final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         final byte[] buffer = new byte[8192];
         for (int read = in.read(buffer); read >= 0 && bytes.size() <= MOST_BYTES; read = in.read(buffer)) {
             bytes.write(buffer, 0, read);
         }
         if (bytes.size() <= MOST_BYTES) {
-            found.add(new Resource(name, new String(bytes.toByteArray(), charsetOf(name))));
+            source.found.add(new Resource(name, new String(bytes.toByteArray(), charsetOf(name)), source.library));
         }
+    }
+
+    // Where an archive's entries go: which are wanted, the list they are added to, and whether they are a library's
+    @Builder(toBuilder = true)
+    private static final class Source {
+        private final Predicate<String> wanted;
+        private final List<Resource> found;
+        private final boolean library;
     }
 }

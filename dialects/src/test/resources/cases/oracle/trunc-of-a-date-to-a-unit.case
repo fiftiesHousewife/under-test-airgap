@@ -1,0 +1,9 @@
+# TRUNC of a date with a format cuts it to that unit: month, year, quarter, ISO week (from Monday), week (from Sunday,
+# as in an AMERICA territory) and hour. H2's TRUNC takes no format for a date (7001); the rule calls the pack's
+# AIRGAP_TRUNC_DATE. 17 May 2024 is a Friday. Found by the function census.
+-- run
+SELECT TO_CHAR(TRUNC(TIMESTAMP '2024-05-17 10:30:00', 'MM'), 'YYYY-MM-DD') || '|' || TO_CHAR(TRUNC(ADD_MONTHS(DATE '2024-05-17', -1), 'YYYY'), 'YYYY-MM-DD') || '|' || TO_CHAR(TRUNC(DATE '2024-05-17', 'Q'), 'YYYY-MM-DD') || '|' || TO_CHAR(TRUNC(DATE '2024-05-17', 'IW'), 'YYYY-MM-DD') || '|' || TO_CHAR(TRUNC(DATE '2024-05-17', 'D'), 'YYYY-MM-DD') || '|' || TO_CHAR(TRUNC(TIMESTAMP '2024-05-17 10:30:00', 'HH24'), 'HH24:MI') FROM DUAL
+-- after error 7001 becomes
+SELECT TO_CHAR(AIRGAP_TRUNC_DATE(TIMESTAMP '2024-05-17 10:30:00', 'MM'), 'YYYY-MM-DD') || '|' || TO_CHAR(AIRGAP_TRUNC_DATE(ADD_MONTHS(DATE '2024-05-17', -1), 'YYYY'), 'YYYY-MM-DD') || '|' || TO_CHAR(AIRGAP_TRUNC_DATE(DATE '2024-05-17', 'Q'), 'YYYY-MM-DD') || '|' || TO_CHAR(AIRGAP_TRUNC_DATE(DATE '2024-05-17', 'IW'), 'YYYY-MM-DD') || '|' || TO_CHAR(AIRGAP_TRUNC_DATE(DATE '2024-05-17', 'D'), 'YYYY-MM-DD') || '|' || TO_CHAR(AIRGAP_TRUNC_DATE(TIMESTAMP '2024-05-17 10:30:00', 'HH24'), 'HH24:MI') FROM DUAL
+-- gives
+2024-05-01|2024-01-01|2024-04-01|2024-05-13|2024-05-12|10:00

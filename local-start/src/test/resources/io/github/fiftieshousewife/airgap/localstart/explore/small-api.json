@@ -1,0 +1,27 @@
+{
+  "openapi": "3.0.3",
+  "servers": [{"url": "/api"}, {"url": "https://api.example.invalid/api"}],
+  "paths": {
+    "/clients": {
+      "post": {
+        "tags": ["Clients"],
+        "summary": "Create a client",
+        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Client"}}}}
+      }
+    },
+    "/clients/{clientId}": {
+      "parameters": [{"in": "path", "name": "clientId", "required": true, "schema": {"type": "integer"}}],
+      "get": {"tags": ["Clients"], "summary": "Retrieve a client"},
+      "delete": {"tags": ["Clients"], "summary": "Delete a client"}
+    }
+  },
+  "components": {
+    "schemas": {
+      "Client": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {"name": {"type": "string"}, "age": {"type": "integer", "example": 36}}
+      }
+    }
+  }
+}

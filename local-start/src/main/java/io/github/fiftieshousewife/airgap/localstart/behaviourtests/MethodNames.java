@@ -1,71 +1,64 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.shared.json.Values;
-import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
+import java.util.regex.Pattern;
 
-// The test methods' names in one class, each a sentence for what its behaviour does: the request's method as a verb
-// and its path in words, getsOwnersNew, then how it went if not a success, AndIsNotFound. Two behaviours with the same
-// name are told apart by the names of the values they send, then by those values, then by a word, never a number.
+// The test methods' names in one class, each a sentence for its behaviour's outcome. A success says what the
+// operation does, from its summary or handler (placesTheOrder, processesUpdateOwnerForm), else its method and path
+// as a sentence (see PathSentences: showsTheFormForANewPet); a failure says how (isRejectedWithoutName,
+// isRejectedForItsDateOfBirth, isNotFound, failsWithAServerError). Two alike are told apart by the names of the
+// values they send, then by a word, never a number.
 final class MethodNames {
 
-    private static final List<String> AGAIN = Arrays.asList("Again", "AThirdTime", "AFourthTime", "AFifthTime",
-            "ASixthTime", "ASeventhTime", "AnEighthTime", "ANinthTime", "ATenthTime");
+    private static final Pattern NOT_A_WORD = Pattern.compile("[^A-Za-z0-9]+");
+    private static final Pattern BEFORE_CAPITAL = Pattern.compile("(?=[A-Z])");
 
-    private static final int MOST_LETTERS_OF_A_VALUE = 20;
-    private static final int MOST_LETTERS_OF_VALUES = 40;
-
+    private static final Pattern ARTICLE = Pattern.compile("an?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SIBILANT = Pattern.compile(".*(s|sh|ch|x|z)");
+    private static final Pattern CONSONANT_Y = Pattern.compile(".*[^aeiou]y");
     private final Set<String> taken = new HashSet<>();
 
-    String of(final Map<?, ?> behaviour) {
-        final String sentence = verbOf(Values.text(behaviour, "method", "GET")) + pathOf(behaviour);
-        final String outcome = Statuses.outcome(Values.number(behaviour, "status", 0));
-        final String name = Stream.concat(toldApartBy(behaviour).stream().map(told -> sentence + told + outcome),
-                Stream.iterate(sentence + outcome + "Again", again -> again + "Again"))
-                .filter(candidate -> !taken.contains(candidate)).findFirst().orElseThrow(IllegalStateException::new);
-        taken.add(name);
-        return name;
+    String of(final Map<?, ?> behaviour, final String path) {
+        final String outcome = Outcomes.of(behaviour);
+        final String base = outcome.isEmpty() ? doing(behaviour, path) : outcome;
+        final String unique = taken.contains(base) ? base + Outcomes.sending(behaviour) : base;
+        int again = 0;
+        while (taken.contains(again(unique, again))) {
+            again++;
+        }
+        taken.add(again(unique, again));
+        return again(unique, again);
     }
 
-    private static String pathOf(final Map<?, ?> behaviour) {
-        final String path = Words.ofPath(Values.text(behaviour, "address", "/"));
-        return path.isEmpty() ? "TheRoot" : path;
+    private static String again(final String name, final int times) {
+        return name + String.join("", Collections.nCopies(times, "Again"));
     }
 
-    // Nothing, then the values' names, then their names and values, then a word for each time again
-    private static List<String> toldApartBy(final Map<?, ?> behaviour) {
-        final List<String> names = new ArrayList<>(Values.texts(behaviour, "given"));
-        final StringBuilder valued = new StringBuilder();
-        Values.map(behaviour, "values").forEach((name, value) -> {
-            names.add(String.valueOf(name));
-            valued.append(Words.of(String.valueOf(name)))
-                    .append(shortened(Words.of(String.valueOf(value)), MOST_LETTERS_OF_A_VALUE));
-        });
-        final List<String> told = new ArrayList<>(Arrays.asList("", withNames(names),
-                "With" + shortened(valued.toString(), MOST_LETTERS_OF_VALUES)));
-        AGAIN.forEach(word -> told.add(withNames(names) + word));
-        return told;
+    // What a success does: its operation as a sentence in the third person, else its method and path
+    private static String doing(final Map<?, ?> behaviour, final String path) {
+        final String operation = Values.text(behaviour, "operation", "");
+        if (!Subject.isAName(Words.of(operation))) {
+            return PathSentences.of(Values.text(behaviour, "method", "GET"), path);
+        }
+        final String[] words = NOT_A_WORD.split(String.join(" ", BEFORE_CAPITAL.split(operation)).trim());
+        final StringBuilder sentence = new StringBuilder(verbOf(words[0]));
+        for (int at = 1; at < words.length; at++) {
+            sentence.append(ARTICLE.matcher(words[at]).matches() ? "The" : Words.of(words[at]));
+        }
+        return sentence.toString();
     }
 
-    // A value's words in a name, cut short: a value can be as long as a search box takes
-    private static String shortened(final String words, final int most) {
-        return words.substring(0, Math.min(words.length(), most));
-    }
-
-    private static String withNames(final List<String> names) {
-        final StringBuilder with = new StringBuilder(names.isEmpty() ? "" : "With");
-        names.forEach(name -> with.append(with.length() > "With".length() ? "And" : "").append(Words.of(name)));
-        return with.toString();
-    }
-
-    private static String verbOf(final String method) {
-        final String lower = method.toLowerCase(Locale.ROOT);
-        return lower.endsWith("h") ? lower + "es" : lower + "s";
+    // A verb in the third person: get as gets, search as searches, apply as applies
+    static String verbOf(final String verb) {
+        final String lower = verb.toLowerCase(Locale.ROOT);
+        if (SIBILANT.matcher(lower).matches()) {
+            return lower + "es";
+        }
+        return CONSONANT_Y.matcher(lower).matches() ? lower.substring(0, lower.length() - 1) + "ies" : lower + "s";
     }
 }

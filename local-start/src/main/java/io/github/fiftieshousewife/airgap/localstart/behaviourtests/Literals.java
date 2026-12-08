@@ -1,33 +1,33 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import com.squareup.javapoet.CodeBlock;
-import java.util.ArrayList;
-import java.util.List;
 
-// A string literal in generated code, cut into pieces joined with +, so that JavaPoet can wrap a long one, such as a
-// value the explorer typed into a search box, within the line length this repo's checks allow
+// A string literal in generated code: whole if it is short, else cut after a form's &, a path's / or a space into
+// pieces, each on a line of its own after a +, so the line stays within the length this repo's checks allow; each
+// piece indented to the argument it continues
 final class Literals {
 
-    private static final int PIECE = 60;
+    private static final int PIECE = 70;
 
     private Literals() {
     }
 
     static CodeBlock of(final String text) {
-        final List<CodeBlock> pieces = new ArrayList<>();
+        final CodeBlock.Builder pieces = CodeBlock.builder().add("$>$>");
         int from = 0;
         do {
             final int to = endOfPiece(text, from);
-            pieces.add(CodeBlock.of("$S", text.substring(from, to)));
+            pieces.add(from == 0 ? "$S" : "\n+ $S", text.substring(from, to));
             from = to;
         } while (from < text.length());
-        return CodeBlock.join(pieces, " +$W");
+        return pieces.add("$<$<").build();
     }
 
-    // After the last space, or a form's last &, within a piece's length; or at that length if the piece has neither
+    // After the last &, / or space within a piece's length; or at that length if the piece has none
     private static int endOfPiece(final String text, final int from) {
         final int most = Math.min(text.length(), from + PIECE);
-        final int space = Math.max(text.lastIndexOf(' ', most - 1), text.lastIndexOf('&', most - 1));
-        return most < text.length() && space > from ? space + 1 : most;
+        final int join = Math.max(text.lastIndexOf(' ', most - 1),
+                Math.max(text.lastIndexOf('&', most - 1), text.lastIndexOf('/', most - 1)));
+        return most < text.length() && join > from ? join + 1 : most;
     }
 }

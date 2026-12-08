@@ -41,7 +41,7 @@ final class ChangelogFixtures {
     // The kept schema as its fixture, unless it is the fixture, as it is once adopted
     private static String keptWritten(final File kept, final File fixture) throws IOException {
         if (kept.getCanonicalFile().equals(fixture.getCanonicalFile())) {
-            return "[=] " + fixture + " is the schema the project keeps";
+            return "[=] " + WrittenFiles.shown(fixture) + ", the schema the project keeps";
         }
         return IntoProject.write(fixture, Fixtures.KEPT_HEADER + TextFiles.read(kept));
     }
@@ -55,9 +55,9 @@ final class ChangelogFixtures {
     private static String appended(final File fixture, final String existing, final String updated)
             throws IOException {
         if (updated.equals(existing)) {
-            return "[=] " + fixture + " is already as written";
+            return "[=] " + WrittenFiles.shown(fixture) + ", already as written";
         }
         TextFiles.write(fixture, updated);
-        return (existing.isEmpty() ? "[+] wrote " : "[+] appended what was found since to ") + fixture;
+        return "[+] " + WrittenFiles.shown(fixture) + (existing.isEmpty() ? "" : ", with what was found since added");
     }
 }

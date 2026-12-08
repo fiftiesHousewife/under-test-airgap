@@ -136,8 +136,8 @@ class SchemaRoundTest {
         final String verdict = text(report.toPath().resolveSibling(Verdicts.FILE));
         assertAll(
                 () -> assertThat(built.get(0)).contains("1 tables, 3 columns", "; 1 of 2 statements compile in H2"
-                        + " (h2-compatibility.json)\n    rejected: com.example.BookDao.find(BookDao.java:9): Column"
-                        + " \"isbn\" not found"),
+                        + " (h2-compatibility.json)\n  1 more are the application's: SQL no database accepts, or a"
+                        + " table or column that isn't there"),
                 () -> assertThat(text(files.inferred(BOOKS).toPath()))
                         .contains("    isbn varchar(255), -- airgap: choose a type: no evidence of its type;"
                                 + " only named; airgap: named only by H2"),

@@ -1,0 +1,8 @@
+# Postgres's date and number functions H2 lacks, from the pack, answering as Postgres does: date_part, make_date and
+# div, which rounds toward zero. Found by the function census.
+-- run
+SELECT date_part('year', TIMESTAMP '2024-03-05 10:30:00') || '|' || date_part('dow', TIMESTAMP '2024-03-05 10:30:00') || '|' || make_date(2024, 2, 29) || '|' || div(-7, 2)
+-- becomes
+SELECT date_part('year', TIMESTAMP '2024-03-05 10:30:00') || '|' || date_part('dow', TIMESTAMP '2024-03-05 10:30:00') || '|' || make_date(2024, 2, 29) || '|' || div(-7, 2)
+-- gives
+2024.0|2.0|2024-02-29|-3

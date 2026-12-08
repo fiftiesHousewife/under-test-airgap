@@ -20,7 +20,8 @@ import org.apache.maven.model.Model;
 import org.apache.maven.project.MavenProject;
 
 // The goal, set up to run for real: each start is a JVM with the real agent, running an application compiled with
-// these tests, with the libraries on the tests' class path as the project's.
+// these tests, with the libraries on the tests' class path as the project's. The loop prints plain lines, as in CI,
+// so a stop fails the goal rather than ending in the console's box.
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
         justification = "The test classes' own folder, and the libraries on the tests' class path")
 final class LocalStarts {
@@ -68,7 +69,8 @@ final class LocalStarts {
             throws IOException, URISyntaxException {
         Files.createDirectories(root.resolve("testing"));
         Files.write(root.resolve("testing/airgap-local-start.json"),
-                ("{\"arguments\": [], \"settle\": 0, \"time_limit\": 30, \"max_starts\": 2" + systems + "}")
+                ("{\"arguments\": [], \"settle\": 0, \"time_limit\": 30, \"max_starts\": 2, \"console\": \"lines\""
+                        + systems + "}")
                         .getBytes(StandardCharsets.UTF_8));
         final MavenProject project = new MavenProject(new Model());
         project.setFile(root.resolve("pom.xml").toFile());

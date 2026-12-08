@@ -1,0 +1,45 @@
+# Rewrites for MySQL's SQL on H2 in its MySQL mode, one a line: <regular expression> => <replacement>.
+# A line begun [on <H2 error code>] applies only after H2 rejects a statement with that error.
+# IF(condition, then, else) is MySQL's function for a choice; H2 reads IF as a keyword and rejects the statement
+# (42001), and has CASEWHEN, which takes the same three arguments and reads a null condition as false, as MySQL does.
+# Found by the function census.
+[on 42001] (?i)(?<![\w.`])IF\s*\( => CASEWHEN(
+# SYSDATE() is the time now, to the second; H2's MySQL mode has no SYSDATE (90022). Found by the function census.
+(?i)\bSYSDATE\s*\(\s*\) => LOCALTIMESTAMP(0)
+# DATE_ADD, DATE_SUB, ADDDATE and SUBDATE with an INTERVAL; H2 has none of them (90022), so they go to the pack's
+# AIRGAP_DATE_ADD with the amount and unit as arguments. Only a date with no commas in it, or one call such as NOW().
+# Found by the function census.
+(?i)\b(?:DATE_ADD|ADDDATE)\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*INTERVAL\s+([^(),]+?)\s+(MICROSECOND|SECOND|MINUTE|HOUR|DAY|WEEK|MONTH|QUARTER|YEAR)\s*\) => AIRGAP_DATE_ADD($1, $2, '$3')
+(?i)\b(?:DATE_SUB|SUBDATE)\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*INTERVAL\s+([^(),]+?)\s+(MICROSECOND|SECOND|MINUTE|HOUR|DAY|WEEK|MONTH|QUARTER|YEAR)\s*\) => AIRGAP_DATE_ADD($1, -($2), '$3')
+# ADDDATE and SUBDATE with a number and no INTERVAL move the date by that many days. Found by the function census.
+(?i)\bADDDATE\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*(?!INTERVAL\b)([^(),]+?)\s*\) => AIRGAP_DATE_ADD($1, $2, 'DAY')
+(?i)\bSUBDATE\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*(?!INTERVAL\b)([^(),]+?)\s*\) => AIRGAP_DATE_ADD($1, -($2), 'DAY')
+# MySQL writes an interval's number bare, as in NOW() - INTERVAL 7 DAY; H2 wants it as a string (42001). H2 adds
+# hours or less to a DATE as nothing, where MySQL makes a date and time; a DATETIME, NOW() or CURRENT_TIMESTAMP is
+# moved as MySQL moves it. Found by the function census.
+(?i)\bINTERVAL\s+(-?\d+)\s+(MICROSECOND|SECOND|MINUTE|HOUR|DAY|WEEK|MONTH|QUARTER|YEAR)\b => INTERVAL '$1' $2
+# DATEDIFF(later, earlier) is the days between two dates; H2's DATEDIFF takes the unit first, and the earlier date
+# before the later, and rejects two arguments (90008). Only dates with no commas in them, or one call each. Found by
+# the function census.
+(?i)\bDATEDIFF\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*((?:[^(),]|\([^()]*\))+?)\s*\) => DATEDIFF(DAY, $2, $1)
+# MID is MySQL's other name for SUBSTRING, and POW for POWER; H2 has neither name (90022). Found by the function
+# census.
+(?i)\bMID\s*\( => SUBSTRING(
+(?i)\bPOW\s*\( => POWER(
+# RLIKE is MySQL's other name for REGEXP; H2 has only REGEXP (42000). Found by the function census.
+(?i)\bRLIKE\b => REGEXP
+# CONNECTION_ID() is the session's number; H2 has SESSION_ID() (90022). Found by the function census.
+(?i)\bCONNECTION_ID\s*\(\s*\) => SESSION_ID()
+# CAST(x AS UNSIGNED) and CONVERT(x, UNSIGNED) make a whole number; H2 has no UNSIGNED type (50004), and BIGINT holds
+# every value an application would cast. Found by the function census.
+(?i)(\bAS\s+|,\s*)UNSIGNED(?:\s+INT(?:EGER)?)?(?=\s*\)) => $1BIGINT
+# CONVERT(x USING utf8mb4) changes the text's character set; H2 holds all text alike, so the text is kept as it is
+# (42001). Found by the function census.
+(?i)\bCONVERT\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s+USING\s+\w+\s*\) => ($1)
+# a <=> b is equal, with null equal to null; H2 can't parse it (42001) and has IS NOT DISTINCT FROM. Only a name, a
+# number, a string, NULL or a parameter on each side. Found by the function census.
+(?i)([\w.`]+|\x00\d+\x00|\?)\s*<=>\s*([\w.`]+|\x00\d+\x00|\?) => $1 IS NOT DISTINCT FROM $2
+# STRAIGHT_JOIN tells MySQL to join tables in the order written; H2 can't parse it (42000) and finds the same rows
+# whatever the order. Found by the function census.
+(?i)\bSELECT\s+STRAIGHT_JOIN\b => SELECT
+(?i)\bSTRAIGHT_JOIN\b => JOIN

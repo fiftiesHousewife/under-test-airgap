@@ -4,9 +4,12 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.regex.Pattern;
 
 /** Addresses made through URI, as URL's own constructors are deprecated: one that won't parse is malformed. */
 public final class Urls {
+
+    private static final Pattern BRACES = Pattern.compile("%7[Bb]([^%/]*)%7[Dd]");
 
     private Urls() {
     }
@@ -22,6 +25,26 @@ public final class Urls {
         } catch (URISyntaxException | IllegalArgumentException wrong) {
             throw malformed(address, wrong);
         }
+    }
+
+    /**
+     * @param base the application's root, such as http://localhost:8080/shop, its context path included
+     * @return it as a folder, ending in a slash, without a query
+     * @throws MalformedURLException if it won't parse
+     */
+    public static URL root(final URL base) throws MalformedURLException {
+        final String path = base.getPath().endsWith("/") ? base.getPath() : base.getPath() + "/";
+        return withoutQuery(onHost(base, path));
+    }
+
+    /**
+     * @param root the application's root, from {@link #root(URL)}
+     * @param address an address from the application's root, such as /orders, as an application registers it
+     * @return the address below the root: /shop/orders for a root of /shop/
+     * @throws MalformedURLException if the address won't parse
+     */
+    public static URL under(final URL root, final String address) throws MalformedURLException {
+        return resolve(root, address.startsWith("/") ? address.substring(1) : address);
     }
 
     /**
@@ -51,6 +74,28 @@ public final class Urls {
         } catch (URISyntaxException | IllegalArgumentException wrong) {
             throw malformed(url.toString(), wrong);
         }
+    }
+
+    /**
+     * @param base the application's address
+     * @param path a path that may hold characters a URI doesn't, such as an API document's {clientId}
+     * @return the path on the application's host and port, each such character escaped
+     * @throws MalformedURLException if it can't be written
+     */
+    public static URL onHost(final URL base, final String path) throws MalformedURLException {
+        try {
+            return new URI(base.getProtocol(), null, base.getHost(), base.getPort(), path, null, null).toURL();
+        } catch (URISyntaxException | IllegalArgumentException wrong) {
+            throw malformed(path, wrong);
+        }
+    }
+
+    /**
+     * @param path an address's path
+     * @return it as a person reads it, with an API document's braces, {clientId}, not their escapes
+     */
+    public static String shown(final String path) {
+        return BRACES.matcher(path).replaceAll("{$1}");
     }
 
     private static MalformedURLException malformed(final String address, final Exception wrong) {

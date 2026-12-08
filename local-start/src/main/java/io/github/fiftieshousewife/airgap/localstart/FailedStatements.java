@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.MigrationTools;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.File;
 import java.io.IOException;
@@ -14,7 +15,7 @@ import java.util.Map;
 // couldn't take), with H2's error. An application may catch the error and carry on, so a start that is ready and
 // refused no call may still be answering wrongly; the loop names each, with the code that sent it, when it ends. Some
 // are the application's own checks, such as for a table an older version had, refused as they would be on the
-// database.
+// database; a migration tool asking for its own table before making it isn't named (see MigrationTools).
 final class FailedStatements {
 
     private FailedStatements() {
@@ -28,9 +29,9 @@ final class FailedStatements {
             return "";
         }
         final Map<String, StringBuilder> said = lastLaunch(record);
-        return heading("\n  These statements the stand-in refused when they were sent, with H2's error; the"
+        return heading("\n  These SQL statements H2 rejected when they were sent, with its error code; the"
                 + " application may have carried on without them:", said.get("rejected"))
-                + heading("\n  These statements failed when run on the stand-in, with H2's error; the application"
+                + heading("\n  These SQL statements failed when run on H2, with its error code; the application"
                 + " may have carried on without them:", said.get("failed"));
     }
 
@@ -63,9 +64,14 @@ final class FailedStatements {
             statements.put(id, line);
         }
         final StringBuilder kind = said.get(kindOfLine);
-        if (kind != null) {
+        if (kind != null && !isMigrationToolsOwn(line, statements.get(id))) {
             kind.append(saying(line, statements.get(id)));
         }
+    }
+
+    private static boolean isMigrationToolsOwn(final Map<?, ?> failed, final Map<?, ?> statement) {
+        return statement != null && MigrationTools.isLookingForItsOwnTable(String.valueOf(statement.get("sql")),
+                ((Number) failed.get("code")).intValue());
     }
 
     private static String saying(final Map<?, ?> failed, final Map<?, ?> statement) {

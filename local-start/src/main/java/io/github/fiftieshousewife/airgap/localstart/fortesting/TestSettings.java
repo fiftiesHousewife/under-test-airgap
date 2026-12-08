@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.databases.ProcedureStubs;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
@@ -12,13 +11,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Builder;
 
 // The settings that stand in for each system in a component written for testing, each with why, and a row for each
-// system they can't stand in for yet. A database H2 stood in for inside the application keeps the value local start
-// gave it; one H2 stood in for in its dialect gets airgap's driver, and its schema from a changelog fixture, which the
-// component runs with Liquibase before the application starts.
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The start's own command and the build's root")
+// system they can't stand in for yet, with no tests written if the application would reach it. A database H2 stood in
+// for inside the application keeps local start's value; one H2 stood in for in its dialect gets airgap's driver, and
+// its schema from a changelog fixture, which the component runs with Liquibase before the application starts.
 @Builder
 final class TestSettings {
 
@@ -32,6 +32,7 @@ final class TestSettings {
     private final InProcess inProcess;
     private final Map<String, String[]> written = new TreeMap<>();
     private final List<String> notWritten = new ArrayList<>();
+    private final List<String> notStoodInFor = new ArrayList<>();
     private final Map<String, String> copies = new TreeMap<>();
     private final List<String> redirects = new ArrayList<>();
 
@@ -45,6 +46,7 @@ final class TestSettings {
         final String why = whyNot(system, names);
         if (why != null) {
             notWritten.add(why);
+            Stream.of(system).filter(each -> !each.isKeptRefused()).forEach(each -> notStoodInFor.add(each.getId()));
         } else if (IN_PROCESS.equals(system.getApproach())) {
             put(system, inProcess.settingsFor(system, names));
         } else {
@@ -54,13 +56,11 @@ final class TestSettings {
         return this;
     }
 
-    // The settings with the stand-in's own host, and its redirect lines added to the component's resources: every
-    // connection goes to the database named for the system, which Liquibase made first from its changelog fixture
+    // The settings with the stand-in's own host, and the loop's redirect lines in the component's resources; with a
+    // changelog fixture, every connection goes to the database Liquibase made from it, else each database is its own
     private Map<String, String> redirected(final ExternalSystem system, final Map<String, String> held)
             throws IOException {
-        final String stubs = stubsOf(system);
-        redirects.addAll(RedirectedSettings.lines(system,
-                ";database=" + system.getId() + (stubs == null ? "" : ";stubs=classpath:" + stubs)));
+        redirects.addAll(RedirectedSettings.lines(system, hasSchema(system), stubsOf(system)));
         copies.put(layout.resources() + RedirectedSettings.FILE, String.join("\n", redirects) + "\n");
         final Map<String, String> settings = RedirectedSettings.settings(system, held);
         if (hasSchema(system)) {
@@ -74,8 +74,16 @@ final class TestSettings {
         return written;
     }
 
+    // Whether the application under test reaches no system but one kept refused, so its tests can be written
+    boolean standsInForAll() {
+        return notStoodInFor.isEmpty();
+    }
+
+    // A row for each system the settings can't stand in for, and one saying no tests are written if one is reached
     List<String> rows() {
-        return notWritten;
+        final Stream<String> reached = Stream.of(String.join(", ", notStoodInFor)).filter(ids -> !ids.isEmpty());
+        return Stream.concat(notWritten.stream(), reached.map(ids -> "[-] no tests written: the application under test"
+                + " would reach " + ids)).collect(Collectors.toList());
     }
 
     // Whether Liquibase makes a stand-in database from its changelog fixture before the application starts
@@ -83,30 +91,20 @@ final class TestSettings {
         return written.keySet().stream().anyMatch(name -> name.startsWith(ChangelogsSource.PREFIX));
     }
 
-    // The text of each file the settings name, by its path from the project's folder: stubs and the agent's redirects
+    // The text of each file the settings name, by its path from the project's folder: each system's procedure stubs
+    // and the agent's redirects
     Map<String, String> files() {
         return copies;
     }
 
-    // Each file the settings name, each system's procedure stubs and the agent's redirects, written by its path from
-    // the folder given, with a console row each
-    List<String> writtenInto(final File base) throws IOException {
-        final List<String> rows = new ArrayList<>();
-        for (final Map.Entry<String, String> file : copies.entrySet()) {
-            rows.add(IntoProject.write(new File(base, file.getKey()), file.getValue()));
-        }
-        return rows;
-    }
-
     // A console row saying why the component can't stand in for the system, or null if it can
     private static String whyNot(final ExternalSystem system, final List<String> names) {
-        final String approach = system.getApproach();
-        if ("keep-refused".equals(approach)) {
+        if (system.isKeptRefused()) {
             return "[!] " + system.getId() + " is kept refused: run the component under the agent, or its calls go"
                     + " through";
         }
-        if (!IN_PROCESS.equals(approach) && !IN_DIALECT.equals(approach)) {
-            return "[-] " + system.getId() + ": " + approach + " isn't written into the component yet";
+        if (!IN_PROCESS.equals(system.getApproach()) && !IN_DIALECT.equals(system.getApproach())) {
+            return "[-] " + system.getId() + ": " + system.getApproach() + " isn't written into the component yet";
         }
         return names.isEmpty() ? "[-] " + system.getId() + ": no setting holds its address, so it needs a stand-in bean"
                 : null;

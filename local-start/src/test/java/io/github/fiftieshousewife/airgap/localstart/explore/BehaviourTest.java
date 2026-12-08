@@ -3,11 +3,15 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.dates.RelativeDates;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -25,7 +29,7 @@ class BehaviourTest {
         final Map<String, String> values = new LinkedHashMap<>();
         values.put("username", "admin");
         values.put("city", "Leeds");
-        final Route route = new Route("POST", URI.create("http://127.0.0.1:8080/login.action").toURL());
+        final Route route = Route.mapped("POST", URI.create("http://127.0.0.1:8080/login.action").toURL());
         final Page page = new Page(URI.create("http://127.0.0.1:8080/index.jsp;jsessionid=A11DC").toURL(), 200, "");
         return Behaviour.sent(route, values, Collections.singletonMap("username", "admin"))
                 .answered(page, Arrays.asList("select 1", "select 2"));
@@ -51,6 +55,25 @@ class BehaviourTest {
                 () -> assertThat(read).hasSize(1),
                 () -> assertThat(read.get(0).differenceFrom(login())).isNull(),
                 () -> assertThat(read.get(0).getValues()).isEqualTo(login().getValues()));
+    }
+
+    @Test
+    void keepsTheRequestAsSentWithTheSettingsValuesAndDatesNearTodayAsTokens(@TempDir final Path folder)
+            throws IOException {
+        final Map<String, String> values = new LinkedHashMap<>();
+        values.put("username", "admin");
+        values.put("on", LocalDate.now(Clock.systemUTC()).plusDays(2).toString());
+        final Route route = Route.mapped("POST", URI.create("http://127.0.0.1:8080/visits").toURL());
+        final File file = folder.resolve(Behaviours.FILE).toFile();
+        final Page page = new Page(route.getUrl(), 200, "");
+        Behaviours.write(file, Collections.singletonList(Behaviour.sent(route, values,
+                Collections.singletonMap("username", "admin")).answered(page, Collections.emptyList())),
+                new RelativeDates(Clock.systemUTC()));
+        final RequestSent request = Behaviours.read(file).get(0).getRequest();
+        assertAll(
+                () -> assertThat(request.getAddress()).isEqualTo("/visits"),
+                () -> assertThat(request.getContentType()).isEqualTo("application/x-www-form-urlencoded"),
+                () -> assertThat(request.getBody()).isEqualTo("username={given.username}&on={today+2}"));
     }
 
     @Test

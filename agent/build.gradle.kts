@@ -139,6 +139,8 @@ dependencies {
     // a local start under the agent; Tomcat 9 holds the servlet API.
     "agentTestImplementation"(libs.spring.webmvc)
     "agentTestImplementation"(libs.spring.test)
+    // Spring Security's DaoAuthenticationProvider, whose password check AnyPasswordTest proves skipped with passwords=any.
+    "agentTestImplementation"(libs.spring.security.core)
     "agentTestImplementation"(libs.tomcat.embed.core)
     "agentTestImplementation"(libs.struts2.core)
     "agentTestImplementation"(libs.struts.core)

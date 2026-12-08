@@ -1,0 +1,36 @@
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+// A behaviour that sent a template's text, in its address once decoded, its form's values or its body, gets no test
+class UnrenderedTest {
+
+    private static Map<String, Object> sent(final String address, final Object values, final String body) {
+        final Map<String, Object> behaviour = new HashMap<>();
+        behaviour.put("address", address);
+        behaviour.put("values", values);
+        behaviour.put("body", body);
+        return behaviour;
+    }
+
+    @Test
+    void findsATemplatesTextWhereverTheBehaviourSentIt() {
+        assertAll(
+                () -> assertThat(Unrendered.holdsTemplateText(sent("/vets.html?page=__%24%7Bi%7D__", null, null)))
+                        .isTrue(),
+                () -> assertThat(Unrendered.holdsTemplateText(sent("/", Collections.singletonMap("id", "*{id}"),
+                        null))).isTrue(),
+                () -> assertThat(Unrendered.holdsTemplateText(sent("/api/hooks", null, "{\"name\":\"#{name}\"}")))
+                        .isTrue(),
+                () -> assertThat(Unrendered.holdsTemplateText(sent("/", null, "petId=%24%7Bpet.id%7D"))).isTrue(),
+                () -> assertThat(Unrendered.holdsTemplateText(sent("/owners?lastName=%7Bx", Collections.singletonMap(
+                        "city", "airgap"), "{\"amount\":100}"))).isFalse(),
+                () -> assertThat(Unrendered.holdsTemplateText(sent("/bad%zz", null, null))).isFalse());
+    }
+}

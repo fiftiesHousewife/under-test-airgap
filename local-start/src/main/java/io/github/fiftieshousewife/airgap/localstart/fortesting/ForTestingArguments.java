@@ -5,7 +5,6 @@ import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.ParameterizedTypeName;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -49,7 +48,8 @@ final class ForTestingArguments {
                         " isn't on the test class path")
                 .endControlFlow().addStatement("standIns.load(in)")
                 .nextControlFlow("catch ($T unreadable)", IOException.class)
-                .addStatement("throw new $T(unreadable)", UncheckedIOException.class).endControlFlow()
+                .addStatement("throw new $T($S + STAND_INS + $S, unreadable)", IllegalStateException.class, "airgap: ",
+                        " can't be read").endControlFlow()
                 .addStatement("return standIns").build();
     }
 

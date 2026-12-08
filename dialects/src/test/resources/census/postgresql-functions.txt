@@ -1,0 +1,92 @@
+# Postgres's common functions and operators, one statement a line, as an application sends them. Each goes through
+# the Postgres rules to H2, prepared, never run; census/postgresql-missing.txt is the approved list H2 can't take.
+SELECT length('abc')
+SELECT char_length('abc')
+SELECT lower('A'), upper('a'), initcap('ann lee')
+SELECT trim('  a '), ltrim(' a'), rtrim('a '), btrim('xax', 'x')
+SELECT substring('abc' from 1 for 2)
+SELECT substr('abc', 1, 2)
+SELECT position('b' in 'abc')
+SELECT strpos('abc', 'b')
+SELECT replace('abc', 'b', 'x'), translate('abc', 'b', 'x')
+SELECT concat('a', 1), concat_ws(',', 'a', 'b')
+SELECT left('abc', 1), right('abc', 1)
+SELECT lpad('1', 3, '0'), rpad('1', 3, '0')
+SELECT repeat('a', 3), reverse('abc')
+SELECT split_part('a,b', ',', 2)
+SELECT md5('a')
+SELECT regexp_replace('abc', 'b', 'x')
+SELECT 'abc' ~ 'b', 'abc' ~* 'B'
+SELECT 'abc' ILIKE 'A%'
+SELECT 'a' || 'b'
+SELECT ascii('a'), chr(97)
+SELECT format('%s-%s', 'a', 'b')
+SELECT quote_ident('a'), quote_literal('a')
+SELECT to_char(now(), 'YYYY-MM-DD')
+SELECT to_char(12.5, '999D9')
+SELECT to_number('12.5', '99D9')
+SELECT abs(-1), ceil(1.2), ceiling(1.2), floor(1.8)
+SELECT round(1.55), round(1.55, 1), trunc(1.55, 1)
+SELECT mod(7, 3), div(7, 3), power(2, 3), sqrt(4)
+SELECT exp(1), ln(1), log(10), sign(-2)
+SELECT random()
+SELECT greatest(1, 2), least(1, 2)
+SELECT coalesce(NULL, 1), nullif(1, 1)
+SELECT now(), current_date, current_timestamp, localtimestamp
+SELECT clock_timestamp(), statement_timestamp(), transaction_timestamp()
+SELECT date_trunc('day', now())
+SELECT date_part('year', now())
+SELECT extract(year from now())
+SELECT extract(epoch from now())
+SELECT age(TIMESTAMP '2024-03-01', TIMESTAMP '2024-01-01')
+SELECT to_date('2024-01-01', 'YYYY-MM-DD')
+SELECT to_timestamp('2024-01-01 10:00', 'YYYY-MM-DD HH24:MI')
+SELECT to_timestamp(0)
+SELECT make_date(2024, 1, 1)
+SELECT date(now())
+SELECT now() - interval '1 day'
+SELECT now()::date
+SELECT CAST('1' AS integer), '1'::int, '1'::text, '1'::numeric(10, 2)
+SELECT 1 IS DISTINCT FROM 2
+SELECT count(*), sum(x), avg(x), min(x), max(x) FROM (VALUES (1)) t(x)
+SELECT string_agg(x, ',') FROM (VALUES ('a')) t(x)
+SELECT string_agg(x, ',' ORDER BY x) FROM (VALUES ('a')) t(x)
+SELECT array_agg(x) FROM (VALUES (1)) t(x)
+SELECT bool_and(x), bool_or(x), every(x) FROM (VALUES (true)) t(x)
+SELECT count(*) FILTER (WHERE x > 0) FROM (VALUES (1)) t(x)
+SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY x) FROM (VALUES (1)) t(x)
+SELECT row_number() OVER (ORDER BY x), rank() OVER (ORDER BY x) FROM (VALUES (1)) t(x)
+SELECT lag(x) OVER (ORDER BY x), lead(x) OVER (ORDER BY x) FROM (VALUES (1)) t(x)
+SELECT * FROM generate_series(1, 3)
+SELECT * FROM unnest(ARRAY[1, 2])
+SELECT array_length(ARRAY[1, 2], 1), cardinality(ARRAY[1, 2])
+SELECT array_to_string(ARRAY['a', 'b'], ','), string_to_array('a,b', ',')
+SELECT 1 = ANY(ARRAY[1, 2])
+SELECT ARRAY[1, 2] @> ARRAY[1]
+SELECT gen_random_uuid()
+SELECT uuid_generate_v4()
+SELECT current_schema(), current_user, current_database(), version()
+SELECT pg_advisory_lock(1)
+SELECT pg_try_advisory_lock(1)
+SELECT encode('abc'::bytea, 'base64'), decode('YWJj', 'base64')
+SELECT to_json('a'::text), to_jsonb('a'::text)
+SELECT json_build_object('a', 1), jsonb_build_object('a', 1)
+SELECT json_build_array(1, 2), jsonb_build_array(1, 2)
+SELECT json_agg(x), jsonb_agg(x) FROM (VALUES (1)) t(x)
+SELECT row_to_json(t) FROM (VALUES (1)) t(x)
+SELECT '{"a": 1}'::json ->> 'a'
+SELECT '{"a": 1}'::jsonb -> 'a'
+SELECT '{"a": {"b": 1}}'::jsonb #>> '{a,b}'
+SELECT '{"a": 1}'::jsonb ? 'a'
+SELECT '{"a": 1}'::jsonb @> '{"a": 1}'::jsonb
+SELECT json_extract_path_text('{"a": 1}'::json, 'a')
+SELECT jsonb_set('{"a": 1}'::jsonb, '{a}', '2'::jsonb)
+SELECT * FROM json_array_elements('[1, 2]'::json)
+SELECT * FROM jsonb_array_elements('[1, 2]'::jsonb)
+SELECT * FROM json_each('{"a": 1}'::json)
+SELECT x FROM (VALUES (1)) t(x) CROSS JOIN LATERAL (SELECT t.x + 1 AS y) l
+SELECT x FROM (VALUES (1)) t(x) LIMIT 1 OFFSET 0
+SELECT x FROM (VALUES (1)) t(x) FETCH FIRST 1 ROWS ONLY
+SELECT DISTINCT ON (x) x FROM (VALUES (1)) t(x)
+SELECT x FROM (VALUES (1)) t(x) FOR UPDATE SKIP LOCKED
+WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r

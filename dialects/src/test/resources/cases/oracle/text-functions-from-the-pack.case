@@ -1,0 +1,9 @@
+# Oracle's text and number functions H2's Oracle mode lacks, from the pack, answering as Oracle does: INITCAP,
+# LENGTHB in UTF-8 bytes, REGEXP_INSTR, REGEXP_COUNT, REMAINDER (the nearest whole quotient, the even one at a half)
+# and TO_CLOB. Found by the function census.
+-- run
+SELECT INITCAP('ann LEE-smith') || '|' || LENGTHB('héllo') || '|' || REGEXP_INSTR('abc123', '[0-9]') || '|' || REGEXP_COUNT('a1b22', '[0-9]') || '|' || REMAINDER(11, 4) || '|' || REMAINDER(10, 4) || '|' || TO_CLOB('a') FROM DUAL
+-- becomes
+SELECT INITCAP('ann LEE-smith') || '|' || LENGTHB('héllo') || '|' || REGEXP_INSTR('abc123', '[0-9]') || '|' || REGEXP_COUNT('a1b22', '[0-9]') || '|' || REMAINDER(11, 4) || '|' || REMAINDER(10, 4) || '|' || TO_CLOB('a') FROM DUAL
+-- gives
+Ann Lee-Smith|6|4|3|-1|2|a

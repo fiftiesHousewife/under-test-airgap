@@ -1,0 +1,35 @@
+# The census statements H2 still cannot take through the SQL Server rules, with H2's message: the weekday, styles
+# with fractions of a second and reading text in a style, TRY_CONVERT, FORMAT, STRING_SPLIT, CHOOSE, the session's
+# @@ values and names, APPLY, SELECT INTO a temporary table, OUTPUT, UPDATE and DELETE with FROM, FOR XML and JSON.
+# A rule that makes one work takes it off this list.
+SELECT DATEPART(dw, GETDATE())	Function "DATEPART" not found
+SELECT ISDATE('2024-02-10')	Function "ISDATE" not found
+SELECT CONVERT(VARCHAR(23), GETDATE(), 121)	Syntax error in SQL statement "SELECT CONVERT(VARCHAR(23), GETDATE()[*], 121)"; expected "[, ., ::, AT, FORMAT, *, /, %, +, -, ||, NOT, IS, ILIKE, REGEXP, AND, OR, )"
+SELECT CONVERT(DATE, '20240210', 112)	Syntax error in SQL statement "SELECT CONVERT(DATE, '20240210'[*], 112)"; expected "[, ., ::, AT, FORMAT, *, /, %, +, -, ||, NOT, IS, ILIKE, REGEXP, AND, OR, )"
+SELECT TRY_CONVERT(INT, 'a')	Function "TRY_CONVERT" not found
+SELECT TRY_CAST('a' AS INT)	Function "TRY_CAST" not found
+SELECT DATALENGTH('abc')	Function "DATALENGTH" not found
+SELECT FORMAT(GETDATE(), 'yyyy-MM-dd')	Function "FORMAT" not found
+SELECT FORMAT(12.5, 'N2')	Function "FORMAT" not found
+SELECT value FROM STRING_SPLIT('a,b', ',')	Syntax error in SQL statement "SELECT [*]value FROM STRING_SPLIT('a,b', ',')"; expected "DISTINCT, ALL, *, INTERSECTS (, NOT, EXISTS, UNIQUE, INTERSECTS"
+SELECT CHOOSE(2, 'a', 'b', 'c')	Function "CHOOSE" not found
+SELECT x FROM (VALUES (1)) t(x) WHERE x = @@ROWCOUNT	Syntax error in SQL statement "SELECT x FROM (VALUES (1)) t(x) WHERE x = @[*]@ROWCOUNT"; expected "identifier"
+SELECT @@VERSION	Syntax error in SQL statement "SELECT @[*]@VERSION"; expected "identifier"
+SELECT @@SPID	Syntax error in SQL statement "SELECT @[*]@SPID"; expected "identifier"
+SELECT DB_NAME()	Function "DB_NAME" not found
+SELECT SUSER_SNAME()	Function "SUSER_SNAME" not found
+SELECT USER_NAME()	Function "USER_NAME" not found
+SELECT HOST_NAME()	Function "HOST_NAME" not found
+SELECT OBJECT_ID('t')	Function "OBJECT_ID" not found
+SELECT a.x, b.y FROM (VALUES (1)) a(x) CROSS APPLY (SELECT a.x + 1 AS y) b	Syntax error in SQL statement "SELECT a.x, b.y FROM (VALUES (1)) a(x) CROSS [*]APPLY (SELECT a.x + 1 AS y) b"; expected "JOIN"
+SELECT a.x, b.y FROM (VALUES (1)) a(x) OUTER APPLY (SELECT a.x + 1 AS y) b	Syntax error in SQL statement "SELECT a.x, b.y FROM (VALUES (1)) a(x) [*]OUTER APPLY (SELECT a.x + 1 AS y) b"
+SELECT x INTO #t FROM (VALUES (1)) t(x)	Syntax error in SQL statement "SELECT x INTO [*]#t FROM (VALUES (1)) t(x)"
+INSERT INTO census_money (id, amount) OUTPUT inserted.id VALUES (1, 2.5)	Syntax error in SQL statement "INSERT INTO census_money (id, amount) [*]OUTPUT inserted.id VALUES (1, 2.5)"; expected "OVERRIDING USER VALUE, OVERRIDING SYSTEM VALUE, DIRECT, DEFAULT VALUES, VALUES, SET, WITH, (, SELECT, TABLE, VALUES"
+DELETE FROM census_money OUTPUT deleted.id WHERE id = 1	skipped after H2 rejected it, while the table it changes has no rows
+UPDATE census_money SET amount = 3 OUTPUT inserted.amount WHERE id = 1	skipped after H2 rejected it, while the table it changes has no rows
+UPDATE m SET amount = 3 FROM census_money m WHERE m.id = 1	Table "M" not found
+DELETE m FROM census_money m WHERE m.id = 1	Table "M" not found
+SELECT x FROM (VALUES (1)) t(x) FOR XML PATH('')	Syntax error in SQL statement "SELECT x FROM (VALUES (1)) t(x) FOR [*]XML PATH('')"
+SELECT x FROM (VALUES (1)) t(x) FOR JSON PATH	Syntax error in SQL statement "SELECT x FROM (VALUES (1)) t(x) FOR [*]JSON PATH"
+SELECT JSON_VALUE('{"a": 1}', '$.a')	Function "JSON_VALUE" not found
+SELECT ISJSON('{"a": 1}')	Function "ISJSON" not found

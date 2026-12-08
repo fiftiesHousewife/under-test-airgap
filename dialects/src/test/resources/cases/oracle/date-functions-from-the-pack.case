@@ -1,0 +1,8 @@
+# Oracle's date functions H2's Oracle mode lacks, from the pack: NEXT_DAY, always a later day, its time kept;
+# NUMTODSINTERVAL and NUMTOYMINTERVAL added to a date. 17 May 2024 is a Friday. Found by the function census.
+-- run
+SELECT TO_CHAR(NEXT_DAY(TIMESTAMP '2024-05-17 10:30:00', 'MONDAY'), 'YYYY-MM-DD HH24:MI') || '|' || TO_CHAR(NEXT_DAY(DATE '2024-05-17', 'fri'), 'YYYY-MM-DD') || '|' || TO_CHAR(TIMESTAMP '2024-05-17 10:00:00' + NUMTODSINTERVAL(1.5, 'HOUR'), 'HH24:MI') || '|' || TO_CHAR(DATE '2024-01-15' + NUMTOYMINTERVAL(14, 'MONTH'), 'YYYY-MM-DD') FROM DUAL
+-- becomes
+SELECT TO_CHAR(NEXT_DAY(TIMESTAMP '2024-05-17 10:30:00', 'MONDAY'), 'YYYY-MM-DD HH24:MI') || '|' || TO_CHAR(NEXT_DAY(DATE '2024-05-17', 'fri'), 'YYYY-MM-DD') || '|' || TO_CHAR(TIMESTAMP '2024-05-17 10:00:00' + NUMTODSINTERVAL(1.5, 'HOUR'), 'HH24:MI') || '|' || TO_CHAR(DATE '2024-01-15' + NUMTOYMINTERVAL(14, 'MONTH'), 'YYYY-MM-DD') FROM DUAL
+-- gives
+2024-05-20 10:30|2024-05-24|11:30|2025-03-15

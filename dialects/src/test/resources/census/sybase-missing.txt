@@ -1,0 +1,33 @@
+# The census statements H2 still cannot take through the Sybase rules, with H2's message: the weekday, styles with
+# the time and reading text in a style, a double-quoted string, the session's @@ values and names, set rowcount
+# and nocount, select into a temporary table, update and delete with from, compute, and the old outer join *=.
+# A rule that makes one work takes it off this list.
+select current_bigdatetime()	Function "CURRENT_BIGDATETIME" not found
+select datepart(dw, getdate())	Function "DATEPART" not found
+select datepart(cdw, getdate())	Function "DATEPART" not found
+select convert(varchar(8), getdate(), 108)	Syntax error in SQL statement "select convert(varchar(8), getdate()[*], 108)"; expected "[, ., ::, AT, FORMAT, *, /, %, +, -, ||, NOT, IS, ILIKE, REGEXP, AND, OR, )"
+select convert(varchar(26), getdate(), 109)	Syntax error in SQL statement "select convert(varchar(26), getdate()[*], 109)"; expected "[, ., ::, AT, FORMAT, *, /, %, +, -, ||, NOT, IS, ILIKE, REGEXP, AND, OR, )"
+select convert(varchar(23), getdate(), 140)	Syntax error in SQL statement "select convert(varchar(23), getdate()[*], 140)"; expected "[, ., ::, AT, FORMAT, *, /, %, +, -, ||, NOT, IS, ILIKE, REGEXP, AND, OR, )"
+select convert(datetime, '20240210', 112)	Syntax error in SQL statement "select convert(datetime, '20240210'[*], 112)"; expected "[, ., ::, AT, FORMAT, *, /, %, +, -, ||, NOT, IS, ILIKE, REGEXP, AND, OR, )"
+select datalength('abc')	Function "DATALENGTH" not found
+select "a double-quoted string"	Column "a double-quoted string" not found
+select isnumeric('12')	Function "ISNUMERIC" not found
+select x from (select 1 as x) t where x = @@rowcount	Syntax error in SQL statement "select x from (select 1 as x) t where x = @[*]@rowcount"; expected "identifier"
+select @@version	Syntax error in SQL statement "select @[*]@version"; expected "identifier"
+select @@spid	Syntax error in SQL statement "select @[*]@spid"; expected "identifier"
+select @@servername	Syntax error in SQL statement "select @[*]@servername"; expected "identifier"
+select @@trancount	Syntax error in SQL statement "select @[*]@trancount"; expected "identifier"
+select db_name()	Function "DB_NAME" not found
+select suser_name()	Function "SUSER_NAME" not found
+select user_name()	Function "USER_NAME" not found
+select host_name()	Function "HOST_NAME" not found
+select object_id('t')	Function "OBJECT_ID" not found
+set rowcount 10	Syntax error in SQL statement "set [*]rowcount 10"; expected "@, AUTOCOMMIT, EXCLUSIVE, IGNORECASE, PASSWORD, SALT, MODE, DATABASE, COLLATION, CLUSTER, DATABASE_EVENT_LISTENER, ALLOW_LITERALS, DEFAULT_TABLE_TYPE, SCHEMA, CATALOG, SCHEMA_SEARCH_PATH, JAVA_OBJECT_SERIALIZER, IGNORE_CATALOGS, SESSION, TRANSACTION, TIME, NON_KEYWORDS, DEFAULT_NULL_ORDERING"
+set rowcount 0	Syntax error in SQL statement "set [*]rowcount 0"; expected "@, AUTOCOMMIT, EXCLUSIVE, IGNORECASE, PASSWORD, SALT, MODE, DATABASE, COLLATION, CLUSTER, DATABASE_EVENT_LISTENER, ALLOW_LITERALS, DEFAULT_TABLE_TYPE, SCHEMA, CATALOG, SCHEMA_SEARCH_PATH, JAVA_OBJECT_SERIALIZER, IGNORE_CATALOGS, SESSION, TRANSACTION, TIME, NON_KEYWORDS, DEFAULT_NULL_ORDERING"
+set nocount on	Syntax error in SQL statement "set [*]nocount on"; expected "@, AUTOCOMMIT, EXCLUSIVE, IGNORECASE, PASSWORD, SALT, MODE, DATABASE, COLLATION, CLUSTER, DATABASE_EVENT_LISTENER, ALLOW_LITERALS, DEFAULT_TABLE_TYPE, SCHEMA, CATALOG, SCHEMA_SEARCH_PATH, JAVA_OBJECT_SERIALIZER, IGNORE_CATALOGS, SESSION, TRANSACTION, TIME, NON_KEYWORDS, DEFAULT_NULL_ORDERING"
+set transaction isolation level 1	Syntax error in SQL statement "set transaction isolation level [*]1"; expected "READ, REPEATABLE, SNAPSHOT, SERIALIZABLE"
+select x into #t from (select 1 as x) t	Syntax error in SQL statement "select x into [*]#t from (select 1 as x) t"
+update m set amount = 3 from census_money m where m.id = 1	Table "M" not found
+delete census_money from census_money m where m.id = 1	Syntax error in SQL statement "delete census_money [*]from census_money m where m.id = 1"
+select id, amount from census_money order by id compute sum(amount)	Syntax error in SQL statement "select id, amount from census_money order by id [*]compute sum(amount)"
+select x from (select 1 as x) t where x *= 1	Syntax error in SQL statement "select x from (select 1 as x) t where x *[*]= 1"

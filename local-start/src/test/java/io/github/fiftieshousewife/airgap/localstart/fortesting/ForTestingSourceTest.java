@@ -7,21 +7,29 @@ import java.util.Arrays;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// The class launches the application with its stand-ins as arguments and local start's own, and warns when unguarded.
+// The class launches the application through its own main method, as local start did, with its stand-ins as arguments
+// and local start's own, keeps the context that main starts, and warns when unguarded.
 class ForTestingSourceTest {
 
     @Test
-    void launchesTheApplicationWithItsStandInsAsArguments() {
-        assertThat(ForTestingSource.of("org.example.shop.ShopApplication",
-                Arrays.asList("--server.port=0", "--name=\"a\\b\""), false))
-                .contains("package org.example.shop;", "public final class ShopApplicationForTesting {",
-                        "{\"--server.port=0\", \"--name=\\\"a\\\\b\\\"\"}",
-                        "copies(\"restoreEach\")",
-                        "SpringApplication.run(ShopApplication.class, withStandIns(",
-                        "\"/airgap-for-testing.properties\"",
-                        "io.github.fiftieshousewife.airgap.agent.Gate", "this run isn't guarded",
-                        "io.github.fiftieshousewife.airgap.dialects.jdbc.StartedCopies")
-                .doesNotContain("AirgapChangelogs");
+    void launchesTheApplicationThroughItsMainWithItsStandInsAsArguments() {
+        final Map<String, String> files = ForTestingSource.files("org.example.shop.ShopApplication",
+                Arrays.asList("--server.port=0", "--name=\"a\\b\""), false);
+        assertAll(
+                () -> assertThat(files).containsOnlyKeys("org/example/shop/ShopApplicationForTesting.java",
+                        "org/example/shop/AirgapRunning.java", "org/example/shop/AirgapStarted.java"),
+                () -> assertThat(files.get("org/example/shop/ShopApplicationForTesting.java"))
+                        .contains("package org.example.shop;", "public final class ShopApplicationForTesting {",
+                                "{\"--server.port=0\", \"--name=\\\"a\\\\b\\\"\"}",
+                                "mainCalled(withStandIns(args.length == 0 ? ARGUMENTS : args));",
+                                "ShopApplication.main(arguments);", "return AirgapStarted.started();",
+                                "failed = startFailed;", "\"/airgap-for-testing.properties\"",
+                                "io.github.fiftieshousewife.airgap.agent.Gate", "this run isn't guarded")
+                        .doesNotContain("AirgapChangelogs", "SpringApplication.run("),
+                () -> assertThat(files.get("org/example/shop/AirgapRunning.java")).contains("copies(\"restoreEach\")",
+                        "io.github.fiftieshousewife.airgap.dialects.jdbc.StartedCopies"),
+                () -> assertThat(files.get("org/example/shop/AirgapStarted.java"))
+                        .contains("implements ApplicationContextInitializer<ConfigurableApplicationContext>"));
     }
 
     @Test
@@ -30,7 +38,7 @@ class ForTestingSourceTest {
                 Arrays.asList("--server.port=0"), true);
         assertAll(
                 () -> assertThat(files.get("org/example/shop/ShopApplicationForTesting.java"))
-                        .contains("AirgapChangelogs.migrated(standIns());\n        return SpringApplication.run("),
+                        .contains("AirgapChangelogs.migrated(standIns());\n        mainCalled("),
                 () -> assertThat(files.get("org/example/shop/AirgapChangelogs.java")).contains(
                         "package org.example.shop;", "import liquibase.Liquibase;", "\"airgap.changelog.\"",
                         "\"/changelog.sql\"", "new H2Database()", "\"airgap.seed-rows\"", "\"!airgap-seed\"",

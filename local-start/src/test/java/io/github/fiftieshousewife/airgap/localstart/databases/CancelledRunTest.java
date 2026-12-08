@@ -21,6 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 @Tag("slow")
 @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "This JVM's own java, on its own class path")
 @Timeout(value = 6, unit = TimeUnit.MINUTES)
+@Tag("no-sandbox")
 class CancelledRunTest {
 
     private static final long POLL_MILLIS = 200;

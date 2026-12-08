@@ -85,8 +85,8 @@ public final class LocalStart {
 
     private void record(final int number, final StartResult result, final List<RefusedCall> fresh) {
         starts.add("launch " + number + ": " + (result.isReady() ? "ready" : "not ready") + ", " + fresh.size()
-                + " new refused" + lines(fresh));
-        progress.row((result.isReady() ? "[ok] ready" : "[!] not ready") + ", " + fresh.size() + " new refused");
+                + " new calls blocked" + lines(fresh));
+        progress.row((result.isReady() ? "[ok] ready" : "[!] not ready") + ", " + fresh.size() + " new calls blocked");
     }
 
     private boolean isAgain(final RefusedCall call) {

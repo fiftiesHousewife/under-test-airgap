@@ -22,7 +22,7 @@ import java.util.Map;
 final class SettingsSources {
 
     static final List<String> KEYS = Arrays.asList("settings", "mode", "report", "allow", "run", "project",
-            "withoutHooks", "root");
+            "withoutHooks", "root", "passwords");
 
     private SettingsSources() {
     }
@@ -86,6 +86,13 @@ final class SettingsSources {
             }
         }
         throw new IllegalArgumentException("airgap agent: mode '" + value + "' isn't refuse, report, log or off");
+    }
+
+    static boolean anyPassword(final String value) {
+        if (!"any".equals(value) && !"checked".equals(value)) {
+            throw new IllegalArgumentException("airgap agent: passwords '" + value + "' isn't any or checked");
+        }
+        return "any".equals(value);
     }
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",

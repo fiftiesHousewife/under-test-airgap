@@ -22,8 +22,8 @@ import lombok.Getter;
  * A route the agent kept as the application's framework registered it, in {@code <report>-routes.jsonl}, as a request
  * the explorer can send: each path variable given 1, a route for any method sent as a GET (see {@link #isAnyMethod}),
  * each field given no value,
- * and a parameter that chooses it ({@code action=cancel}) given its value. A path with a wildcard can't be sent, so is
- * left out.
+ * and a parameter that chooses it ({@code action=cancel}) given its value; and its handler, as the agent names it
+ * ({@code org.example.OwnerController.showOwner}), or empty. A path with a wildcard can't be sent, so is left out.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The report's folder, which the loop made")
 @Getter
@@ -36,6 +36,7 @@ public final class RegisteredRoute {
     private final URL url;
     private final boolean anyMethod;
     private final Map<String, String> fields = new LinkedHashMap<>();
+    private String handler = "";
 
     private RegisteredRoute(final String method, final URL url) {
         this.anyMethod = ANY.equals(method);
@@ -90,7 +91,8 @@ public final class RegisteredRoute {
             throws MalformedURLException {
         final String method = Values.text(line, "method", "GET");
         final RegisteredRoute route = new RegisteredRoute(method,
-                Urls.resolve(root, VARIABLE.matcher(path).replaceAll("1")));
+                Urls.under(root, VARIABLE.matcher(path).replaceAll("1")));
+        route.handler = Values.text(line, "handler", "");
         for (final Object field : list(line.get("fields"))) {
             route.fields.put(String.valueOf(field), "");
         }

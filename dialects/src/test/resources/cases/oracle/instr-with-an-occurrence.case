@@ -1,0 +1,9 @@
+# INSTR with a start and an occurrence, forwards and, from a negative start, backwards: Oracle's documentation's
+# examples, 14 and 2. H2's INSTR stops at three arguments (42001); the rule calls the pack's AIRGAP_INSTR. Found by
+# the function census.
+-- run
+SELECT INSTR('CORPORATE FLOOR', 'OR', 3, 2) || '|' || INSTR('CORPORATE FLOOR', 'OR', -3, 2) FROM DUAL
+-- after error 42001 becomes
+SELECT AIRGAP_INSTR('CORPORATE FLOOR', 'OR', 3, 2) || '|' || AIRGAP_INSTR('CORPORATE FLOOR', 'OR', -3, 2) FROM DUAL
+-- gives
+14|2

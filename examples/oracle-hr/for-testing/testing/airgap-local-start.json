@@ -8,5 +8,5 @@
     "addresses": ["db.prd.example.invalid:1521", "jdbc:oracle:thin:@//db.prd.example.invalid:1521/HRPDB"],
     "approach": "h2-in-dialect"
   }],
-  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests": 200, "patience": 60}
+  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests_per_route": 10, "patience_per_route": 3}
 }

@@ -1,0 +1,16 @@
+# DBMS_LOB.GETLENGTH and DBMS_LOB.SUBSTR, its amount before its start, become H2's LENGTH and SUBSTR; H2 has no
+# DBMS_LOB (90079). An EMPTY_CLOB, from the pack, holds nothing and is not null. Found by the function census.
+-- given
+CREATE TABLE documents (id NUMBER(10), body CLOB)
+/
+INSERT INTO documents VALUES (1, 'hello')
+/
+INSERT INTO documents VALUES (2, EMPTY_CLOB())
+/
+-- run
+SELECT DBMS_LOB.GETLENGTH(body) || '|' || DBMS_LOB.SUBSTR(body, 3, 2) || '|' || DBMS_LOB.SUBSTR(body, 2) || '|' || NVL2(body, 'not null', 'null') FROM documents ORDER BY id
+-- becomes
+SELECT LENGTH(body) || '|' || SUBSTR(body, 2, 3) || '|' || SUBSTR(body, 1, 2) || '|' || NVL2(body, 'not null', 'null') FROM documents ORDER BY id
+-- gives
+5|ell|he|not null
+0|||not null

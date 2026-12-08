@@ -6,7 +6,7 @@ Get an old application running on your machine, with nothing it reaches being re
   another machine, or changes this one.
 - So a launch under the agent stops at the first call to another machine.
 - Local start launches it again and again, with a stand-in for each system it reached, until it is done.
-- It is done when the application launches with no call refused.
+- It is done when the application launches with no call blocked.
 
 ![Start 1: the application, started under the agent, reaches the orders database and the rates service; both are refused, and named in the report](../diagrams/local-start-the-first-start.svg)
 
@@ -49,26 +49,41 @@ Local start repeats these steps until it is done:
 1. Launch the application under the agent, with the `local` profile active.
 2. A call refused? Write that system's stand-in into
    `build/airgap/local-start/application-local.properties` (`target/` with Maven). Go back to 1.
-3. Not ready, and no call refused? Stop, and say why.
+3. Not ready, and no call blocked? Stop, and say why.
 4. Ready? Make it send its SQL: run your `exercise` program, or explore its pages.
 5. Build what the next launch needs: each database's schema, responses for each stand-in server. Built something new?
    Go back to 1.
-6. Nothing new: done. The application launches with no call refused.
+6. Nothing new: done. The application launches with no call blocked.
 
 ## What you see
 
-The console prints each launch as it happens, with what happened in it indented below:
+The console prints airgap's banner, then each launch as it happens, with what happened in it indented below, and
+how local start ended in a box:
 
 ```
-airgap: launch 1
-airgap:   [x] db.example.invalid:1521 -> stood in: spring.datasource.url
-airgap: launch 2
-airgap:   [ok] ready, 0 new refused
-airgap:   explore [########-------] 150 requests, 42 new statements
-airgap:   [+] built a database's schema for: orders-db
-airgap: launch 3
-airgap:   [ok] ready, 0 new refused
-airgap: finished: ready, and stayed so, with no call refused
+       _
+  __ _(_)_ __ __ _  __ _ _ __
+ / _` | | '__/ _` |/ _` | '_ \
+| (_| | | | | (_| | (_| | |_) |
+ \__,_|_|_|  \__, |\__,_| .__/
+             |___/      |_|      local loop
+
+Starts your application with a stand-in for each system it calls, explores its HTTP endpoints
+for the SQL they send, and writes what it finds as schemas and tests you can keep.
+
+-- launch 1 -------------------------------------------------------------
+  [x] db.example.invalid:1521 -> stood in: spring.datasource.url
+-- launch 2 -------------------------------------------------------------
+  [ok] ready, 0 new calls blocked
+  explore: 971 operations in the API document
+  explore  [##########....................]  33%   1000 HTTP requests:  2xx   610  3xx     0  4xx   372  5xx    18  none     0     42 new SQL statements
+  [+] built a database's schema for: orders-db
+-- launch 3 -------------------------------------------------------------
+  [ok] ready, 0 new calls blocked
+
++--------------------------------------------------------------------------------------------------+
+| finished: ready, and stayed so, with no call blocked                                             |
++--------------------------------------------------------------------------------------------------+
 ```
 
 | Row | Means |
@@ -77,7 +92,7 @@ airgap: finished: ready, and stayed so, with no call refused
 | `[?] <address> -> chose ...` | Local start chose a stand-in itself. See [Letting local start choose](#letting-local-start-choose) |
 | `[ok]` / `[!]` | The launch was ready / not ready |
 | `[+] built ...` | Local start built something for the next launch |
-| `explore [###---]` | How far the explorer has got |
+| `explore [###...]` | How far the explorer has got, each tenth of the most requests it may send |
 | `[+] accepted ...` / `[-] not accepted ...` | What local start put into `testing/`. See [Accepting what local start built](#accepting-what-local-start-built) |
 
 `"console": "lines"` prints one line for each launch when local start ends, instead.
@@ -256,8 +271,8 @@ had, kept in `testing/airgap-schemas/<system id>.sql` or made by your migrations
 - The console says how many statements compiled, and names the first few H2 rejected, with the code that sent each:
 
 ```
-airgap:   ledger-db: judged by the run, against the schema its own statements made; 212 of 214 statements compile in H2
-              rejected: com.example.LedgerDao.close(LedgerDao.java:88): rejected by H2 when the application sent it
+  ledger-db: 212 of 214 statements compile in H2 (h2-compatibility.json)
+    rejected: LedgerDao.close:88
 ```
 
 - A rejected statement needs a dialect rule, or a real database for that system. Local start leaves the system on H2.
@@ -430,7 +445,9 @@ Much SQL is sent only when a page is used. Two ways to use it:
 What the explorer requests:
 
 - The pages you name in `start`.
-- Each of the application's own pages, at its own address.
+- Each of the application's own pages, at its own address, and the links in it.
+- A library's page only if it is served, from `static/` or `META-INF/resources/` in its jar, and its links from where
+  it is served. A library's other pages, such as a time-zone list or Javadoc, are never read.
 - Each address `WEB-INF/web.xml` maps exactly, in a war or in the project (`src/main/webapp`).
 - Each route the application registered, as the agent read it once the application started:
 
@@ -443,14 +460,26 @@ What the explorer requests:
 
   A path variable gets `1`. A route for any method is sent as a GET. A path with a wildcard (`/api/*`, `*.do`) is
   left out.
+- Each operation in the application's API document (see [An API](#an-api)).
 - From each page: every form (once for each named button), every link, and every address in its scripts.
 - A list's paging fields (`page` and `size`, `offset` and `limit`) on any address that responds with JSON.
 
 The values it tries, in order:
 
 1. Yours, from `values`, by the field's name.
-2. The page's own, and values from the application's responses and links.
-3. Edge cases: empty, zero, negative, long.
+2. For a date's format, such as `dateFormat`, `yyyy-MM-dd`: the format of the dates the explorer sends.
+3. The page's own, and values from the application's responses and links.
+4. Edge cases: empty, zero, negative, long.
+
+How long it explores grows with the application:
+
+| Setting | Default | What |
+|---|---|---|
+| `requests_per_route` | 10 | The most requests, for each route it knows |
+| `patience_per_route` | 3 | How many requests in a row, for each route it knows, may find no new SQL before it stops |
+
+A route is a page, a form, an endpoint or an API operation. The explorer knows more routes as responses name them, so
+both limits grow as it goes, and the explore bar can go back.
 
 How it behaves:
 
@@ -472,15 +501,67 @@ It never requests:
 The explorer's own words match whole words in a name: `add` doesn't match `address`. Your `avoid` words match
 anywhere in an address.
 
+A request that changes the password of the user the explorer logs in as locks it out: every later request gets a
+401. For an application that logs in with Spring Security, set `passwords` to `any` rather than avoid the page:
+
+```json
+"explore": {
+  "base": "http://localhost:8080",
+  "passwords": "any"
+}
+```
+
+| Where | What `any` does |
+|---|---|
+| The loop's starts | Spring Security accepts any password for a user the application holds |
+| `airgapTest`, which runs the tests written from the explorer's behaviours | The same, so a test after one that changed the password still signs in |
+| Unchanged | An unknown user, a locked or disabled account, and each user's roles and permissions |
+
+The agent does this with its `passwords=any` setting, which skips `DaoAuthenticationProvider`'s password check. The
+default, `checked`, leaves it on.
+
 Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
-it sent, never their values. After each launch, a line names the routes that never responded, and those that responded with a
-server error (5xx), with why:
+it sent, never their values. For a 4xx or 5xx response, the line keeps the start of its body, which usually says why:
+the field the application rejected, for example. After each launch, a line names the routes that never got a 2xx
+response, and those that responded with a server error (5xx), with why:
 
 | Why a page failed | What to do |
 |---|---|
 | A statement the stand-in refused, in the same request | Add a dialect rule, or fix the schema |
 | One field changed from its best value | The application's own bug, such as a page size of 0 |
 | Every field at its best value | A row is missing, or a field needs a value: give it in `values` |
+
+### An API
+
+An application with an OpenAPI 3 or Swagger 2 document in JSON has each operation it describes called.
+
+```json
+"explore": {"base": "http://localhost:8080", "start": ["/actuator/health"],
+            "headers": {"Authorization": "Basic <the kept user's>", "X-Tenant": "default"}}
+```
+
+Where the explorer finds the document, first found wins:
+
+| Where | Example |
+|---|---|
+| `openapi` in the explore settings: an address on the application, or a file in the project | `"openapi": "/api/openapi.json"` or `"openapi": "docs/api.json"` |
+| A JSON file on the class path that is one: in `static/`, `public/` or `META-INF/resources/`, or named for one | `static/api.json`, `openapi.json` |
+| An address the application serves one at, below `base` | `/v3/api-docs`, `/openapi.json`, `/swagger.json`, `/v2/api-docs`, `/api-docs` |
+
+How it calls each operation:
+
+| Part | What it sends |
+|---|---|
+| Address | The document's first server that is a path (`/shop/api`), or its `basePath`. A server on another host is never used |
+| Path's values (`{clientId}`) | Values the application responded with earlier, by name: `clientId`, or `id`. The operation waits until it has one, so a client is fetched once one is created |
+| Query and headers | Those the document requires, each time; any other in its own turn |
+| Body | JSON, or a form, built from the schema: each property the schema requires or gives an example for, each time; any other in its own turn. A file's upload is sent with no body |
+| Your `headers` | On every request. Like your `values`, they are never written in a log or a behaviour |
+
+- A DELETE goes last, as other routes that delete do.
+- Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
+  replay sends each as the document says.
+- PATCH isn't sent: the JDK's HTTP client the explorer uses can't send it, so the request gets status 0.
 
 ### Behaviours
 
@@ -506,11 +587,13 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 | `resources/airgap/<system id>/stubs.txt` | The database's procedure stubs, from `testing/airgap-procedures/<system id>/`, which airgap's driver reads from the class path |
 | `java/<package>/AirgapChangelogs.java` | Runs each database's changelog with Liquibase, before the application starts |
 | `resources/airgap/<system id>/changelog.sql` | The database's schema as a Liquibase changelog: the schema you keep, or the one local start inferred. A later run appends what it has found since as new changesets, and never changes one already written, since Liquibase refuses a changeset that changed once it has run. The rows local start made up for the explorer are its seed rows, a changeset for each table in the context `airgap-seed`, so each test meets the rows the explorer met. To seed your own way, run the tests with `-Dairgap.seed-rows=false` |
-| `java/<package>/airgap/<word>/<Words>BehavioursTest.java` | The behaviours as RestAssured tests: a class for each first two words of the path, numbers and parameters left out, in a package for the first, such as `owners/OwnersEditBehavioursTest` for `/owners/1/edit`; a class that would pass 150 lines goes on in `OwnersEditBehaviours2Test` |
-| `java/<package>/airgap/Requests.java` | What the tests send with |
-| `java/<package>/airgap/Form.java` | Reads a test's values, written as one form-encoded text such as `lastName=Lee&visitDate={today+1}`: a `{today+n}` date is made on the day the test runs, and a `{given}` value is read from the system property `airgap.value.<name>` |
-| `java/<package>/airgap/Explored.java` | Re-sends, before each test, what the explorer sent before that test's request, so the test meets the state the explorer met, alone or in any order |
-| `resources/<package>/airgap/explored.json` | The explorer's behaviours in the order it sent them, which `Explored` reads |
+| `java/<package>/behaviours/<group>/<Operation>Test.java` | The behaviours as RestAssured tests: a class for each operation, named for it, in a package for its group, the API document's tag or the path's first word, such as `behaviours/orders/PlaceAnOrderTest` or `behaviours/owners/GetOwnersTest`; a class that would pass 150 lines goes on in `PlaceAnOrderContinuedTest` |
+| `java/<package>/behaviours/Requests.java`, `Ended.java` | What the tests send with, and how a request ended, which each test checks |
+| `java/<package>/AirgapRunning.java`, `AirgapStarted.java` | The started application and its reset; and the initializer that keeps the context the application's own `main` starts |
+| `resources/META-INF/spring.factories` | Names `AirgapStarted`, so Spring Boot calls it as the application starts, on the thread that starts it, even when the application delivers its events on threads of its own |
+| `java/<package>/behaviours/Given.java` | Reads the explore settings when the tests run, for the headers sent with every request and the values you set. It makes each `{given.<name>}` and `{today+n}` in a request: a date on the day the test runs, and a value from the system property `airgap.value.<name>`, else the settings |
+| `java/<package>/behaviours/Explored.java` | Re-sends, unchecked, each request in `explored.json` that the explorer sent before the test's own, so the test meets the data the explorer met, alone or in any order. A request that changes nothing, such as a GET, isn't sent again, so a session or a form's token comes from the test's own requests |
+| `resources/<package>/behaviours/explored.json` | The explorer's requests that may have changed the data (any but a GET, HEAD or OPTIONS, unless it got a 400, 401, 404, 405, 406 or 415, refused before anything was done), in the order it sent them, each as it was sent, with its place in the run, which `Explored` reads |
 | `dependencies.txt` | What the tests need beyond what the plugin adds, such as RestAssured |
 
 ```sh
@@ -520,7 +603,12 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 
 - `airgapTests` builds on your application's classes and their dependencies, never your tests' dependencies, so its
   JUnit can't clash with the one your own tests use.
-- `airgapTest` runs the tests under the agent, which refuses anything they reach that isn't stood in for.
+- `airgapTest` runs the tests under the agent, which blocks anything they reach that isn't stood in for. The tests
+  read the values the explorer was given, such as a login's password, from `testing/airgap-local-start.json`, so the
+  agent lets them read that file even before it is committed.
+- The tests start the whole application in their JVM, so `airgapTest` takes the heap and JVM arguments of your
+  `test` task, such as `maxHeapSize = '2g'`, unless you give `airgapTest` its own.
+- `airgapTest` always has RestAssured, at a version your build's Groovy and Java can run.
 - To adopt the tests is to commit them and stop generating them: `airgapAdoptTests` copies them into
   `src/airgap-tests/`, never over a file there, and from then on the source set reads them from there and local start
   writes only their fixtures (see [Files you keep, once the tests are adopted](#files-you-keep-once-the-tests-are-adopted)).
@@ -535,7 +623,8 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
   database's dialect.
 - A database H2 stands in for inside the application keeps the H2 address local start gave it.
 - The console lists each system the class can't stand in for yet: one kept refused, one whose address no setting
-  holds, and other approaches.
+  holds, and other approaches. Unless each of those is kept refused, no tests are written, since the application
+  under test would reach the system; the console says which systems it would reach.
 - Run without the agent, the class prints one line saying the run isn't guarded. From an IDE, add
   `-javaagent:path/to/airgap-agent.jar` to guard it.
 
@@ -561,27 +650,44 @@ from the class path, and local start reads them from there too. Before then, kee
 
 ### The behaviours' tests
 
-Each test sends one behaviour's request again with RestAssured and checks its status and where it ended. First,
-`upTo` re-sends what the explorer sent before it in the run, so the test meets the rows the explorer met.
+Each test sends one behaviour's request again with RestAssured, exactly as the explorer sent it, and checks its
+status and where it ended. First, `upTo` re-sends what the explorer sent before it in the run that may have changed
+the data, such as a login or a create, so the test meets the rows the explorer met. It leaves out reads, and requests
+the application refused before doing anything, which would only slow the tests down.
 
 ```java
 @Test
 @Order(3)
-@DisplayName("POST /owners/new: 200 OK")
-void postsOwnersNew() {
-    assertAll(requests.upTo(11).send("POST", "/owners/new",
-            "firstName=Ann&lastName=Lee&city=Leeds").answered(200, "/owners/2"));
+@DisplayName("POST /owners/new: 302 Found")
+void addsAnOwner() {
+    assertAll(requests.upTo(11)
+            .send("POST /owners/new", "application/x-www-form-urlencoded", "firstName=Ann&lastName=Lee&city=Leeds")
+            .respondedWith(302, "/owners/2"));
 }
 ```
 
+- The request is the method and address, then for a body its type and the body itself, JSON or a form.
+- A header an operation sends, such as `Accept`, comes first, as `.header("Accept", "text/csv")`. The explore
+  settings' `headers`, such as a login or a tenant's name, go with every request, read from the settings when the
+  tests run, never written in a test.
+
 - Each class calls `<Application>ForTesting.running().reset()` before its tests, so the application starts once for
   the run, and each class starts from the same rows.
-- A test's name is a sentence for what it does, with how it went when that isn't a success:
-  `getsOwnersByOwnerIdAndIsNotFound`. Two alike are told apart by what they send, never by a number.
-- Its display name is the exact request and status; its order in the class is the order the explorer sent them.
+- A test's class names its operation, and its method how it went: `placesTheOrder` for a success,
+  `isRejectedWithoutName` for a 400 that named a field, `isNotFound`, `failsWithAServerError`. Two alike are told
+  apart by what they send, never by a number.
+- A success whose operation has no name is named from its method and path: `GET /owners/1/pets/new` is
+  `showsTheFormForANewPet`, a POST to it `addsAPet`, `GET /owners/1/edit` `showsTheFormToEditTheOwner`, and any other
+  path its words, such as `getsOwners` or `postsToLogin`.
+- A check that fails names the request, and shows the start of what the application responded.
+- Its display name is the exact request sent and its status; its order in the class is the order the explorer sent
+  them.
+- Every class holds one lock, `airgap-application`, so JUnit never runs two at once, even when your build runs tests
+  in parallel.
 - Cookies, such as a login's session, carry from one test to the next in a class.
 - A behaviour that failed with a server error is written `@Disabled`, with why, so the run passes and the gap shows.
-- A value set in the explore settings, such as a password, comes from `-Dairgap.value.<field>`. It is never written.
+- A value set in the explore settings, such as a password, is written `{given.<field>}`, and comes from
+  `-Dairgap.value.<field>`, else from the settings. It is never written in a test.
 - A date kept relative to today is made on the day the test runs.
 - A token against forged requests is sent as it was recorded, so a test of a form that checks one may fail.
 
@@ -616,7 +722,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | A stand-in didn't take | Name the setting the application reads (`spring.datasource.url`), not an environment variable inside it (`${POSTGRES_URL:...}`) |
 | It connected to a port on this machine | Close what is listening, or list the port in `local_ports` if the application needs it |
 | A program can't be stood in for | Turn off what starts it, such as Spring Boot's Docker Compose support |
-| The launch failed with no call refused | Read Spring Boot's diagnosis in the message, and `start.log` |
+| The launch failed with no call blocked | Read Spring Boot's diagnosis in the message, and `start.log` |
 | Statements the stand-in refused | The application may carry on without them. Each is named with its line of code |
 
 ## Each launch begins the same

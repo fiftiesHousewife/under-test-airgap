@@ -51,7 +51,8 @@ public final class GeneratedSamples {
     }
 
     private static void write(final Path into, final String main, final Path behaviours) throws IOException {
-        final Map<String, String> sources = new LinkedHashMap<>(BehaviourTests.launching(behaviours.toFile(), main));
+        final Map<String, String> sources = new LinkedHashMap<>(BehaviourTests.launching(behaviours.toFile(), main,
+                "testing/airgap-local-start.json"));
         ForTestingSource.files(main, Arrays.asList("--server.port=0", "--spring.profiles.active=airgap"), true)
                 .forEach((path, text) -> sources.put(BehaviourTests.JAVA + path, text));
         for (final Map.Entry<String, String> source : sources.entrySet()) {

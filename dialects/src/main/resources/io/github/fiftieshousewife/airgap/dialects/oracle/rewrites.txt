@@ -14,3 +14,21 @@
 # openfire_oracle.sql, whose offline messages and profile cards are LONG.
 (?i)\bLONG\s+RAW\b(?=\s*(?:NOT\b|NULL\b|DEFAULT\b|CONSTRAINT\b|,|\)|$)) => BLOB
 (?i)\bLONG\b(?=\s*(?:NOT\b|NULL\b|DEFAULT\b|CONSTRAINT\b|,|\)|$)) => CLOB
+# TRUNC(date, 'MM') cuts a date to the unit its format names; H2's TRUNC takes no format for a date (7001), so the
+# call goes to the pack's AIRGAP_TRUNC_DATE. Only a format written as a string: TRUNC of a number takes a number. The
+# date may hold strings and one level of brackets, as TRUNC(ADD_MONTHS(SYSDATE, -1), 'MM') does. Found by the
+# function census.
+[on 7001] (?i)\bTRUNC\s*\(((?:[^(),']|'[^']*'|\((?:[^()']|'[^']*')*\))+?)\s*,\s*('\w+')\s*\) => AIRGAP_TRUNC_DATE($1, $2)
+# INSTR with a fourth argument, the occurrence; H2's INSTR stops at three and rejects the statement (42001), so the
+# call goes to the pack's AIRGAP_INSTR. Only arguments with no brackets or commas in them. Found by the function census.
+[on 42001] (?i)\bINSTR\s*\(([^(),]+),([^(),]+),([^(),]+),([^(),]+)\) => AIRGAP_INSTR($1,$2,$3,$4)
+# DBMS_RANDOM.VALUE is a random number from 0 up to 1, or between the two numbers given; H2 can't parse VALUE after a
+# dot, as it is a keyword there (42001), and has RAND(), which gives the same range. Found by the function census.
+(?i)\b(?:SYS\s*\.\s*)?DBMS_RANDOM\s*\.\s*VALUE\s*\(\s*([^(),]+?)\s*,\s*([^(),]+?)\s*\) => ($1 + ($2 - $1) * RAND())
+(?i)\b(?:SYS\s*\.\s*)?DBMS_RANDOM\s*\.\s*VALUE\b(?:\s*\(\s*\))? => RAND()
+# DBMS_LOB.GETLENGTH is a large object's length, in characters for a CLOB and bytes for a BLOB, as H2's LENGTH is;
+# DBMS_LOB.SUBSTR takes the amount before the start, which is 1 if not given, the other way round from SUBSTR. H2 has
+# no DBMS_LOB (90079). Only arguments with no brackets or commas in them. Found by the function census.
+(?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*GETLENGTH\s*\( => LENGTH(
+(?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*SUBSTR\s*\(\s*([^(),]+?)\s*,\s*([^(),]+?)\s*,\s*([^(),]+?)\s*\) => SUBSTR($1, $3, $2)
+(?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*SUBSTR\s*\(\s*([^(),]+?)\s*,\s*([^(),]+?)\s*\) => SUBSTR($1, 1, $2)

@@ -1,0 +1,13 @@
+# The census statements H2 still cannot take through the Oracle rules, with H2's message: hierarchical queries,
+# (+) joins, ROWID, KEEP, q-quoted strings and a few functions. A rule that makes one work takes it off this list.
+SELECT TO_NUMBER('1,234.50', '9,999.99') FROM DUAL	Method "TO_NUMBER (io.github.fiftieshousewife.airgap.dialects.functions.OracleFunctions, parameter count: 2)" not found
+SELECT ROUND(SYSDATE) FROM DUAL	Invalid value "TIMESTAMP(0)" for parameter "ROUND argument"
+SELECT ROWID, name FROM census_people	Column "ROWID" not found
+SELECT name, LEVEL FROM census_people START WITH manager_id IS NULL CONNECT BY PRIOR id = manager_id	Syntax error in SQL statement "SELECT name, LEVEL FROM census_people START [*]WITH manager_id IS NULL CONNECT BY PRIOR id = manager_id"
+SELECT LEVEL FROM DUAL CONNECT BY LEVEL <= 5	Syntax error in SQL statement "SELECT LEVEL FROM DUAL CONNECT [*]BY LEVEL <= 5"
+SELECT SYS_CONNECT_BY_PATH(name, '/') FROM census_people START WITH manager_id IS NULL CONNECT BY PRIOR id = manager_id	Function "SYS_CONNECT_BY_PATH" not found
+SELECT a.name, b.name FROM census_people a, census_people b WHERE a.manager_id = b.id (+)	Schema "B" not found
+SELECT MAX(name) KEEP (DENSE_RANK FIRST ORDER BY born) FROM census_people	Syntax error in SQL statement "SELECT MAX(name) KEEP [*](DENSE_RANK FIRST ORDER BY born) FROM census_people"
+SELECT UID FROM DUAL	Column "UID" not found
+SELECT TO_NCHAR('a') FROM DUAL	Function "TO_NCHAR" not found
+SELECT q'[it's]' FROM DUAL	Syntax error in SQL statement "SELECT q'[it's][*]' FROM DUAL"

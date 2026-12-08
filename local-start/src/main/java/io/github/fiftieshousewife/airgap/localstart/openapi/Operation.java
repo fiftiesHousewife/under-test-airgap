@@ -1,0 +1,128 @@
+package io.github.fiftieshousewife.airgap.localstart.openapi;
+
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import java.io.UnsupportedEncodingException;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+
+/**
+ * One operation an API document describes: its method, its address with the path's parameters in braces, escaped
+ * (see Urls#shown), as {@code /api/v1/clients/%7BclientId%7D}, the tag it is listed under and its summary, and the
+ * values it takes, in its path, query, headers and body. {@link #sent} makes a request from values given each by its
+ * name.
+ */
+@Builder
+@Getter
+public final class Operation {
+
+    private static final String FORM = "application/x-www-form-urlencoded";
+    private static final List<String> MAY_HAVE_A_BODY = Arrays.asList("POST", "PUT", "PATCH");
+    private final String method;
+    private final URL url;
+    private final String tag;
+    private final String summary;
+    @Getter(AccessLevel.NONE)
+    private final List<Field> parameters;
+    @Getter(AccessLevel.NONE)
+    private final Object body;
+    @Getter(AccessLevel.NONE)
+    private final List<Field> properties;
+    @Getter(AccessLevel.NONE)
+    private final boolean form;
+
+    /** @return the method and the address with its path's parameters, which no two operations share */
+    public String key() {
+        return method + " " + Urls.shown(url.getPath());
+    }
+
+    /** @return each value it takes, by its name, with the value the document gives, or empty */
+    public Map<String, String> fields() {
+        final Map<String, String> fields = new LinkedHashMap<>();
+        all().forEach(field -> fields.putIfAbsent(field.getName(), field.getGiven()));
+        return fields;
+    }
+
+    /**
+     * @param name a value's name
+     * @return whether it is sent only in its own turn: a query's or a header's parameter the document doesn't require
+     */
+    public boolean isOptional(final String name) {
+        return all().stream().noneMatch(field -> field.getName().equals(name) && field.isRequired());
+    }
+
+    /**
+     * @param name a value's name
+     * @return whether the address holds it, so the operation can't be sent until it has a value
+     */
+    public boolean isInPath(final String name) {
+        return parameters.stream().anyMatch(field -> field.getName().equals(name)
+                && field.getPlace() == Field.Place.PATH);
+    }
+
+    private List<Field> all() {
+        final List<Field> all = new ArrayList<>(parameters);
+        all.addAll(properties);
+        return all;
+    }
+
+    /**
+     * @param values the value of each field sent, by its name; a field with none is left out
+     * @return the request
+     * @throws MalformedURLException if a value makes the address one no URL can hold
+     */
+    public Sent sent(final Map<String, String> values) throws MalformedURLException {
+        String address = url.toString();
+        for (final Field field : at(Field.Place.PATH, values)) {
+            address = address.replace("%7B" + field.getName() + "%7D",
+                    encoded(values.get(field.getName())).replace("+", "%20"));
+        }
+        final List<String> query = at(Field.Place.QUERY, values).stream()
+                .map(field -> encoded(field.getName()) + "=" + encoded(values.get(field.getName())))
+                .collect(Collectors.toList());
+        final Map<String, String> headers = new LinkedHashMap<>();
+        at(Field.Place.HEADER, values).forEach(field -> headers.put(field.getName(), values.get(field.getName())));
+        return Sent.builder().method(method).url(Urls.of(address + (query.isEmpty() ? "" : "?"
+                + String.join("&", query)))).headers(headers).body(bodyOf(values)).contentType(contentType()).build();
+    }
+
+    // Its parameters in the place given that have a value
+    private List<Field> at(final Field.Place place, final Map<String, String> values) {
+        return parameters.stream().filter(field -> field.getPlace() == place && values.containsKey(field.getName()))
+                .collect(Collectors.toList());
+    }
+
+    // With no body, an empty form for a method that may have one, as a browser and an HTTP client such as RestAssured
+    // send it, so a test sends the same request the explorer did
+    private String contentType() {
+        if (body == null) {
+            return MAY_HAVE_A_BODY.contains(method) ? FORM : "";
+        }
+        return form ? FORM : "application/json";
+    }
+
+    private String bodyOf(final Map<String, String> values) {
+        if (body == null) {
+            return "";
+        }
+        return form ? Shapes.form(properties, values) : JsonWriting.of(Shapes.filled(body, values));
+    }
+
+    static String encoded(final String text) {
+        try {
+            return URLEncoder.encode(text, "UTF-8");
+        } catch (UnsupportedEncodingException never) {
+            throw new IllegalStateException("UTF-8 is always supported", never);
+        }
+    }
+}

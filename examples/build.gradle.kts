@@ -22,6 +22,11 @@ tasks.test {
         ":maven-extension:installForIntegrationTest", ":maven-extension:unpackMaven3916")
     inputs.files(fileTree(layout.projectDirectory) { include("*/**"); exclude("build/**", "src/**", ".gradle/**") })
         .withPropertyName("examples").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The examples run the jars published for them, so a change to any of them runs the examples again
+    inputs.files(fileTree(rootProject.layout.buildDirectory.dir("integration-repo")) { include("**/*.jar") },
+        fileTree(project(":maven-extension").layout.buildDirectory.dir("maven-it-repo/io/github/fiftieshousewife")) {
+            include("**/*.jar")
+        }).withPropertyName("published").withPathSensitivity(PathSensitivity.RELATIVE)
     val javaHome = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
         .map { it.metadata.installationPath.asFile.absolutePath }
     val examples = layout.projectDirectory.asFile.absolutePath

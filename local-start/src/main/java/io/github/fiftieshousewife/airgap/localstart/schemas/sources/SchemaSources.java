@@ -1,9 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,8 +24,10 @@ public final class SchemaSources {
     private static final Pattern SQL_INIT = Pattern.compile("(?:sql\\.init\\.mode|initialization-mode)\\W{0,4}always");
     private static final Pattern CHANGELOG = Pattern.compile("<databaseChangeLog\\b|^databaseChangeLog:",
             Pattern.MULTILINE);
+    private static final Pattern TOOL = Pattern.compile("'s |, ");
     private static final String CHANGELOGS = "db/changelog/";
     private static final String MIGRATIONS = "db/migration/";
+    private static final String LIQUIBASES_OWN = "liquibase/";
 
     private SchemaSources() {
     }
@@ -60,10 +65,16 @@ public final class SchemaSources {
         if (SQL_INIT.matcher(resource.getText()).find()) {
             found.add("Spring's spring.sql.init.mode=always (" + resource.getName() + ")");
         }
-        if (!resource.getName().contains(CHANGELOGS) && CHANGELOG.matcher(resource.getText()).find()) {
+        if (isChangelogElsewhere(resource)) {
             found.add("Liquibase's changelog " + resource.getName());
         }
         return found;
+    }
+
+    // A changelog outside db/changelog, but not one of the examples inside Liquibase's own jar
+    private static boolean isChangelogElsewhere(final Resource resource) {
+        return !resource.getName().contains(CHANGELOGS) && !resource.getName().startsWith(LIQUIBASES_OWN)
+                && CHANGELOG.matcher(resource.getText()).find();
     }
 
     // Liquibase's or Flyway's, by the folder the file is in
@@ -81,15 +92,26 @@ public final class SchemaSources {
     /**
      * @param found each way the application makes its schema
      * @param mapped the tables its ORM mappings name
-     * @return what the loop says of it before the first start
+     * @param application the application's name, Fineract
+     * @return what the loop says of it before the first start, in a line: each tool, with how many of its files
      */
-    public static String verdict(final Set<String> found, final List<MappedTable> mapped) {
-        final String mappings = mapped.isEmpty() ? "" : "; its mapping files name " + mapped.stream()
-                .map(MappedTable::getName).distinct().count() + " tables, read"
-                + " for a schema the loop infers";
-        return found.isEmpty() ? "before launch 1: the application makes no schema of its own that the loop can see (no"
-                + " Liquibase, Flyway, spring.sql.init or Hibernate making tables), so a database it reaches needs a"
-                + " schema inferred (\"schema\": \"infer\") or kept in testing/airgap-schemas/" + mappings
-                : "before launch 1: the application makes its own schema: " + String.join(", ", found) + mappings;
+    public static String verdict(final Set<String> found, final List<MappedTable> mapped,
+            final String application) {
+        final long tables = mapped.stream().map(MappedTable::getName).distinct().count();
+        final String mappings = tables == 0 ? "" : "; its Hibernate and JPA mappings name " + tables + " tables";
+        return found.isEmpty() ? "[!] database tables: " + application + " doesn't create its own, so give the database"
+                + " \"schema\": \"infer\" or keep a schema in testing/airgap-schemas/" + mappings
+                : "[=] database tables: " + application + " creates its own when it starts, with " + tools(found)
+                        + mappings;
+    }
+
+    // Each tool once, in the order found, with how many of its files or settings when more than one:
+    // Liquibase (2 files)
+    private static String tools(final Set<String> found) {
+        final Map<String, Integer> counted = new LinkedHashMap<>();
+        found.forEach(each -> counted.merge(TOOL.split(each, 2)[0], 1, Integer::sum));
+        final StringJoiner joined = new StringJoiner(", ");
+        counted.forEach((tool, times) -> joined.add(times > 1 ? tool + " (" + times + " files)" : tool));
+        return joined.toString();
     }
 }

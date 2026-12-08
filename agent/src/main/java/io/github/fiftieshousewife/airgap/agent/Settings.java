@@ -21,9 +21,9 @@ import lombok.Getter;
  * the nearest {@code testing/airgap.yaml} at or above the starting folder; one named but missing, or wrong, stops the
  * JVM. {@code mode} ({@link Mode}): the file's unless given here; {@code refuse} by default. {@code report}:
  * {@code build/airgap/calls.jsonl} by default. {@code allow}: stand-ins ({@link Allowlist}), added to the file's.
- * {@code run}: {@code test} (the default), {@code application}, {@code build} or {@code local-start} (the local-start
- * loop's starts, where the baseline doesn't count). {@code project}: the project's package prefixes, added to the
- * file's. {@code root}: the build's root, where writes go unreported. {@code withoutHooks}: to test the self-check.
+ * {@code run}: {@code test} (the default), {@code application}, {@code build} or {@code local-start} (the loop's
+ * starts, where the baseline doesn't count). {@code project}: package prefixes, added to the file's. {@code root}:
+ * the build's root. {@code passwords=any}: no password check by Spring Security. {@code withoutHooks}: for tests.
  */
 public final class Settings {
 
@@ -46,6 +46,7 @@ public final class Settings {
     private SettingsFile file = SettingsFile.read("");
     @Getter
     private Path settingsFile;
+    private boolean anyPassword;
 
     private Settings() {
     }
@@ -60,6 +61,7 @@ public final class Settings {
         set.put("run", (settings, value) -> settings.run = value);
         set.put("project", (settings, value) -> settings.project = SettingsSources.plus(settings.project, value));
         set.put("root", (settings, value) -> settings.root = value);
+        set.put("passwords", (settings, value) -> settings.anyPassword = SettingsSources.anyPassword(value));
         set.put("withoutHooks",
                 (settings, value) -> settings.withoutHooks = new LinkedHashSet<>(SettingsSources.list(value)));
         return Collections.unmodifiableMap(set);
@@ -116,6 +118,11 @@ public final class Settings {
         return SettingsSources.projectFolders(root, report, file.getWriteFolders());
     }
 
+    /** @return the pattern of the short host names of production machines, where the agent won't start */
+    public String getProductionHosts() {
+        return file.getProductionHosts();
+    }
+
     /** @return the Spring profiles that mean production: a context started with one active fails to start */
     public List<String> getProductionProfiles() {
         return file.getProductionProfiles();
@@ -129,6 +136,11 @@ public final class Settings {
     /** @return what the file's {@code never} list names: refused in every mode, whatever else allows it */
     public Allowlist getNever() {
         return new Allowlist(file.getNever());
+    }
+
+    /** @return whether Spring Security accepts any password for a user the application holds ({@code passwords=any}) */
+    public boolean acceptsAnyPassword() {
+        return anyPassword;
     }
 
     /** @return the hooks to leave out, by name; empty except when testing the self-check */

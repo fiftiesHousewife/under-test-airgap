@@ -83,6 +83,7 @@ spring-web = { module = "org.springframework:spring-web", version.ref = "spring-
 spring-webmvc = { module = "org.springframework:spring-webmvc", version.ref = "spring-web" }
 spring-test = { module = "org.springframework:spring-test", version.ref = "spring-web" }
 spring-jdbc = { module = "org.springframework:spring-jdbc", version.ref = "spring-web" }
+spring-security-core = { module = "org.springframework.security:spring-security-core", version = "5.8.16" }
 mybatis = { module = "org.mybatis:mybatis", version.ref = "mybatis" }
 javax-servlet-api = { module = "javax.servlet:javax.servlet-api", version = "4.0.1" }
 javax-servlet-jsp-api = { module = "javax.servlet.jsp:javax.servlet.jsp-api", version = "2.3.3" }
@@ -98,6 +99,7 @@ feign-gson = { module = "io.github.openfeign:feign-gson", version.ref = "feign" 
 feign-jackson3 = { module = "io.github.openfeign:feign-jackson3", version.ref = "feign" }
 # Spring Boot 2.7, the last to run on JDK 8, for the agent's own tests of its Spring hooks.
 spring-boot = { module = "org.springframework.boot:spring-boot", version = "2.7.18" }
+spring-boot4 = { module = "org.springframework.boot:spring-boot", version = "4.1.1" }
 spotbugs-annotations = { module = "com.github.spotbugs:spotbugs-annotations", version.ref = "spotbugs" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }

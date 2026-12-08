@@ -20,3 +20,18 @@
 # Liquibase 5 sets Postgres's schema search path on each connection; H2 sets one schema (42001). Found by the
 # JHipster sample's trial. A single unquoted schema only.
 (?i)^\s*SET\s+(?:LOCAL\s+|SESSION\s+)?SEARCH_PATH\s*(?:TO|=)\s*(\w+)\s*$ => SET SCHEMA $1
+# Postgres casts in a function's form, date(x), for a date or a timestamp; H2 has no function DATE (90022), so the
+# call goes to the pack's AIRGAP_DATE, whose date parameter H2 converts the value to. Found in Fineract's
+# LoanChargeReadPlatformServiceImpl.
+[on 90022] (?i)(?<![\w."])date\s*\( => AIRGAP_DATE(
+# Postgres splits a row's JSON array with CROSS JOIN LATERAL json_array_elements(alias.column) name; H2 has no LATERAL
+# (90022). The join becomes one to the pack's AIRGAP_JSON_ELEMENTS, every element of the column's arrays beside the
+# array it came from, joined on that array, with the element named as the alias was. The table is found where the
+# alias is given, before the join. The rule is given twice, as each pass takes the first such join left: Fineract's
+# JobExecutionRepository joins two. Only a plain table name and a column of the alias are matched.
+(?i)\b(\w+)\s+(?:AS\s+)?(\w+)(\s+(?=(?:ON|WHERE|INNER|LEFT|RIGHT|CROSS|JOIN)\b)[\s\S]*?)CROSS\s+JOIN\s+LATERAL\s+json_array_elements\s*\(\s*\2\.(\w+)\s*\)\s+(?:AS\s+)?(\w+) => $1 $2$3INNER JOIN AIRGAP_JSON_ELEMENTS('$1', '$4') $5(AIRGAP_SOURCE, $5) ON $5.AIRGAP_SOURCE = CAST($2.$4 AS VARCHAR)
+(?i)\b(\w+)\s+(?:AS\s+)?(\w+)(\s+(?=(?:ON|WHERE|INNER|LEFT|RIGHT|CROSS|JOIN)\b)[\s\S]*?)CROSS\s+JOIN\s+LATERAL\s+json_array_elements\s*\(\s*\2\.(\w+)\s*\)\s+(?:AS\s+)?(\w+) => $1 $2$3INNER JOIN AIRGAP_JSON_ELEMENTS('$1', '$4') $5(AIRGAP_SOURCE, $5) ON $5.AIRGAP_SOURCE = CAST($2.$4 AS VARCHAR)
+# Postgres's json ->> key is the text of a key of a JSON object; H2 has no such operator (42000). A name or a column
+# before it, not a cast's type after ::, and a string (hidden from rules as \x00n\x00) or a parameter after, become a call to the pack's
+# AIRGAP_JSON_TEXT.
+(?i)(?<![\w.:])([A-Za-z_]\w*(?:\.\w+)?)\s*->>\s*(\x00\d+\x00|\?) => AIRGAP_JSON_TEXT($1, $2)

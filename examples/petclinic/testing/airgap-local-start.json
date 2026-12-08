@@ -8,5 +8,5 @@
     "approach": "h2-in-dialect",
     "schema": "infer"
   }],
-  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests": 300, "patience": 80}
+  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests_per_route": 10, "patience_per_route": 3}
 }

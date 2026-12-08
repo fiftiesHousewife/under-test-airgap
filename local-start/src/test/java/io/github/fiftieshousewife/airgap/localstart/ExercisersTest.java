@@ -16,12 +16,15 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // With both an exercise and explore set, the loop runs the exercise, then the explorer, in the same start, each with
 // its own log, so the explorer's pages show what the exercise made; with neither, it runs nothing.
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
+@Tag("slow")
+@Tag("no-sandbox")
 class ExercisersTest {
 
     @Test
@@ -31,7 +34,7 @@ class ExercisersTest {
         try {
             exercisers(folder, "{\"exercise\": [\"sh\", \"-c\", \"echo exercised; touch made\"], \"explore\":"
                     + " {\"base\": \"http://127.0.0.1:" + application.getAddress().getPort() + "\","
-                    + " \"requests\": 2, \"patience\": 1}}").inTurn().run();
+                    + " \"requests_per_route\": 1, \"patience_per_route\": 1}}").inTurn().run();
         } finally {
             application.stop(0);
         }

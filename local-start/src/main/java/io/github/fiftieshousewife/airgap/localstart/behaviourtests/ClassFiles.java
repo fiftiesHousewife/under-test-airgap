@@ -1,12 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// The test classes for one group of behaviours, OwnersEditBehavioursTest, then OwnersEditBehaviours2Test and so on:
-// each takes the next behaviours in the order sent while its file stays within the lines this repo's checks allow,
-// and always at least one
+// The test classes for one subject's behaviours, PlaceAnOrderTest, then PlaceAnOrderContinuedTest,
+// PlaceAnOrderContinuedAgainTest and so on: each takes the next behaviours in the order sent while its file stays
+// within the lines this repo's checks allow, and always at least one
 final class ClassFiles {
 
     static final int MOST_LINES = 150;
@@ -18,17 +19,21 @@ final class ClassFiles {
         this.main = main;
     }
 
-    // words: the group's package and words, owners.OwnersEdit
+    // words: the subject's package and class, orders.PlaceAnOrder
     Map<String, String> of(final String words, final List<Map<?, ?>> behaviours) {
         final Map<String, String> files = new LinkedHashMap<>();
         int from = 0;
         while (from < behaviours.size()) {
-            final String name = words + "Behaviours" + (files.isEmpty() ? "" : files.size() + 1) + "Test";
+            final String name = words + continued(files.size()) + "Test";
             final int to = fitting(name, behaviours, from);
             files.put(name, source(name, behaviours.subList(from, to)));
             from = to;
         }
         return files;
+    }
+
+    private static String continued(final int before) {
+        return before == 0 ? "" : "Continued" + String.join("", Collections.nCopies(before - 1, "Again"));
     }
 
     // Where the class that starts at from ends: the most behaviours whose file fits, and at least one

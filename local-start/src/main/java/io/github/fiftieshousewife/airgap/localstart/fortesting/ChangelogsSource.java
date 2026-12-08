@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
 import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.JavaFile;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
 import java.sql.Connection;
@@ -36,7 +35,7 @@ final class ChangelogsSource {
         final TypeSpec type = TypeSpec.classBuilder(self).addModifiers(Modifier.FINAL)
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
                 .addMethod(migrated()).addMethod(migrate(self)).build();
-        return JavaFile.builder(javaPackage, type).indent("    ").skipJavaLangImports(true).build().toString();
+        return ForTestingSource.written(javaPackage, type);
     }
 
     private static MethodSpec migrated() {
@@ -47,8 +46,8 @@ final class ChangelogsSource {
                 .addStatement("$T.setProperty($S, $S)", System.class, ANALYTICS, "false").endControlFlow()
                 .beginControlFlow("for (final String name : standIns.stringPropertyNames())")
                 .beginControlFlow("if (name.startsWith($S))", PREFIX)
-                .addStatement("migrate(standIns.getProperty(name),$W$S + name.substring($L) + $S)", "airgap/",
-                        PREFIX.length(), "/changelog.sql")
+                .addStatement("migrate(standIns.getProperty(name),$W$S + name.substring($S.length()) + $S)",
+                        "airgap/", PREFIX, "/changelog.sql")
                 .endControlFlow().endControlFlow().build();
     }
 

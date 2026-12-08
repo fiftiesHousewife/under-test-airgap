@@ -1,0 +1,9 @@
+# ASE's text functions H2 lacks, from the pack, giving what ASE gives: str_replace (putting text in, and deleting),
+# stuff (deleting with a NULL), replicate, reverse, patindex (found inside, and not at the start), str (rounded, and
+# too long for its length), and hextoint and inttohex. Found by the function census.
+-- run
+select str_replace('abcb', 'b', 'x') + '|' + str_replace('abc', 'b', null) + '|' + stuff('abcdef', 2, 3, null) + '|' + replicate('ab', 3) + '|' + reverse('abc') + '|' + convert(varchar(10), patindex('%[0-9]%', 'ab1c')) + '|' + convert(varchar(10), patindex('b%', 'abc')) + '|' + str(123.45, 6, 1) + '|' + str(1223, 2) + '|' + convert(varchar(10), hextoint('0x1f')) + '|' + inttohex(31)
+-- becomes
+select str_replace('abcb', 'b', 'x') + '|' + str_replace('abc', 'b', null) + '|' + stuff('abcdef', 2, 3, null) + '|' + replicate('ab', 3) + '|' + reverse('abc') + '|' + convert(varchar(10), patindex('%[0-9]%', 'ab1c')) + '|' + convert(varchar(10), patindex('b%', 'abc')) + '|' + str(123.45, 6, 1) + '|' + str(1223, 2) + '|' + convert(varchar(10), hextoint('0x1f')) + '|' + inttohex(31)
+-- gives
+axcx|ac|aef|ababab|cba|3|0| 123.5|**|31|0000001F

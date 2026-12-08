@@ -1,0 +1,123 @@
+# MySQL's common functions, operators and syntax, one statement a line, as an application sends them. Each goes
+# through the MySQL rules to H2, prepared, never run; census/mysql-missing.txt is the approved list H2 can't take.
+# The table made first is run, so the statements after it that read or write a table have one.
+CREATE TABLE `census_people` (`id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, `name` VARCHAR(50), `tags` VARCHAR(100), `born` DATETIME, `doc` JSON, UNIQUE KEY `uq_census_name` (`name`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+SELECT 1 FROM DUAL
+SELECT IFNULL(NULL, 'a')
+SELECT IF(1 > 0, 'yes', 'no')
+SELECT COALESCE(NULL, 'a'), NULLIF('a', 'a')
+SELECT CASE WHEN 1 = 1 THEN 'a' ELSE 'b' END
+SELECT NOW(), NOW(3)
+SELECT CURDATE(), CURTIME()
+SELECT CURRENT_DATE, CURRENT_TIME, CURRENT_TIMESTAMP
+SELECT SYSDATE()
+SELECT UTC_TIMESTAMP()
+SELECT UNIX_TIMESTAMP()
+SELECT UNIX_TIMESTAMP('2024-03-05 10:30:00')
+SELECT FROM_UNIXTIME(1700000000)
+SELECT FROM_UNIXTIME(1700000000, '%Y-%m-%d')
+SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+SELECT DATE_FORMAT('2024-03-05', '%d/%m/%Y')
+SELECT STR_TO_DATE('05/03/2024', '%d/%m/%Y')
+SELECT DATE_ADD(NOW(), INTERVAL 1 DAY)
+SELECT DATE_SUB(NOW(), INTERVAL 30 MINUTE)
+SELECT NOW() + INTERVAL 1 HOUR
+SELECT ADDDATE('2024-03-05', 1), SUBDATE('2024-03-05', 1)
+SELECT DATEDIFF('2024-03-05', '2024-03-01')
+SELECT TIMESTAMPDIFF(DAY, '2024-03-01', '2024-03-05')
+SELECT TIMESTAMPADD(MINUTE, 5, NOW())
+SELECT LAST_DAY('2024-02-10')
+SELECT DAYOFWEEK('2024-03-05'), DAYOFMONTH('2024-03-05'), DAYOFYEAR('2024-03-05')
+SELECT WEEKDAY('2024-03-05'), DAYNAME('2024-03-05'), MONTHNAME('2024-03-05')
+SELECT WEEK('2024-03-05'), WEEK('2024-03-05', 1)
+SELECT YEARWEEK('2024-03-05')
+SELECT YEAR('2024-03-05'), MONTH('2024-03-05'), DAY('2024-03-05')
+SELECT HOUR('10:30:15'), MINUTE('10:30:15'), SECOND('10:30:15')
+SELECT DATE('2024-03-05 10:30:00'), TIME('2024-03-05 10:30:00')
+SELECT EXTRACT(YEAR FROM '2024-03-05')
+SELECT TO_DAYS('2024-03-05')
+SELECT SEC_TO_TIME(3600), TIME_TO_SEC('01:00:00')
+SELECT CONVERT_TZ('2024-03-05 10:30:00', '+00:00', '+01:00')
+SELECT GROUP_CONCAT(name) FROM census_people
+SELECT GROUP_CONCAT(name SEPARATOR ';') FROM census_people
+SELECT GROUP_CONCAT(DISTINCT name ORDER BY name DESC SEPARATOR ',') FROM census_people
+SELECT CONCAT('a', 'b', 1)
+SELECT CONCAT_WS(',', 'a', NULL, 'b')
+SELECT SUBSTRING_INDEX('a.b.c', '.', 2)
+SELECT SUBSTRING_INDEX('a.b.c', '.', -1)
+SELECT LOCATE('b', 'abc'), LOCATE('b', 'abcb', 3)
+SELECT INSTR('abc', 'b'), POSITION('b' IN 'abc')
+SELECT LEFT('abc', 1), RIGHT('abc', 1)
+SELECT LPAD('1', 3, '0'), RPAD('1', 3, '0')
+SELECT REPEAT('a', 3), REVERSE('abc'), SPACE(2)
+SELECT SUBSTRING('abc', 2), SUBSTRING('abc', 2, 1), SUBSTR('abc', 2), MID('abc', 2, 1)
+SELECT SUBSTRING('abc' FROM 2 FOR 1)
+SELECT LENGTH('abc'), CHAR_LENGTH('abc'), CHARACTER_LENGTH('abc')
+SELECT UPPER('a'), LOWER('A'), UCASE('a'), LCASE('A')
+SELECT TRIM('  a '), LTRIM(' a'), RTRIM('a ')
+SELECT TRIM(BOTH 'x' FROM 'xax')
+SELECT REPLACE('abc', 'b', 'x')
+SELECT INSERT('abcd', 2, 2, 'x')
+SELECT FIND_IN_SET('b', 'a,b,c')
+SELECT FIELD('b', 'a', 'b', 'c')
+SELECT ELT(2, 'a', 'b', 'c')
+SELECT ASCII('a'), CHAR(97), ORD('a')
+SELECT HEX('abc'), UNHEX('616263')
+SELECT MD5('a')
+SELECT SHA1('a'), SHA2('a', 256)
+SELECT UUID()
+SELECT LAST_INSERT_ID()
+SELECT FOUND_ROWS()
+SELECT ROW_COUNT()
+SELECT DATABASE(), USER(), VERSION()
+SELECT CONNECTION_ID()
+SELECT name FROM census_people LIMIT 10
+SELECT name FROM census_people LIMIT 10, 20
+SELECT name FROM census_people LIMIT 20 OFFSET 10
+SELECT SQL_CALC_FOUND_ROWS name FROM census_people LIMIT 10
+INSERT INTO census_people (name) VALUES ('a') ON DUPLICATE KEY UPDATE name = VALUES(name)
+INSERT INTO census_people (name, tags) VALUES ('a', 'x') AS new ON DUPLICATE KEY UPDATE tags = new.tags
+INSERT IGNORE INTO census_people (name) VALUES ('a')
+REPLACE INTO census_people (id, name) VALUES (1, 'a')
+INSERT INTO census_people SET name = 'a'
+UPDATE census_people SET name = 'b' WHERE id = 1 LIMIT 1
+DELETE FROM census_people WHERE id = 1 LIMIT 1
+SELECT `id`, `name` FROM `census_people` WHERE `id` = 1
+SELECT 'abc' REGEXP '^a', 'abc' RLIKE 'b', 'abc' NOT REGEXP 'z'
+SELECT REGEXP_LIKE('abc', '^a'), REGEXP_REPLACE('abc', 'b', 'x'), REGEXP_SUBSTR('abc1', '[0-9]')
+SELECT NULL <=> NULL, 1 <=> NULL
+SELECT 7 DIV 2, 7 MOD 2, 7 % 2
+SELECT MOD(7, 2), POW(2, 3), POWER(2, 3), SQRT(4), ABS(-1)
+SELECT CEIL(1.2), CEILING(1.2), FLOOR(1.8), ROUND(1.55, 1), TRUNCATE(1.55, 1)
+SELECT RAND(), SIGN(-5), PI(), LOG(10), LOG10(100), LN(1), EXP(0)
+SELECT GREATEST(1, 2, 3), LEAST(1, 2, 3)
+SELECT CAST('1' AS SIGNED), CAST('1' AS UNSIGNED)
+SELECT CAST(1 AS CHAR), CAST('2024-03-05' AS DATE), CAST('1.5' AS DECIMAL(10, 2))
+SELECT CONVERT('1', SIGNED), CONVERT(1, CHAR)
+SELECT CONVERT('a' USING utf8mb4)
+SELECT BINARY 'a' = 'A'
+SELECT JSON_EXTRACT('{"a": 1}', '$.a')
+SELECT JSON_UNQUOTE(JSON_EXTRACT('{"a": "x"}', '$.a'))
+SELECT doc -> '$.a' FROM census_people
+SELECT doc ->> '$.a' FROM census_people
+SELECT JSON_OBJECT('a', 1), JSON_ARRAY(1, 2)
+SELECT JSON_CONTAINS('[1, 2]', '1'), JSON_LENGTH('[1, 2]')
+SELECT JSON_SET('{"a": 1}', '$.b', 2)
+SELECT JSON_ARRAYAGG(name), JSON_OBJECTAGG(id, name) FROM census_people
+SELECT name, ROW_NUMBER() OVER (ORDER BY name), RANK() OVER (PARTITION BY tags ORDER BY name) FROM census_people
+SELECT name, LAG(name) OVER (ORDER BY id), LEAD(name) OVER (ORDER BY id) FROM census_people
+WITH t AS (SELECT 1 AS x) SELECT x FROM t
+SELECT name FROM census_people WHERE id = 1 FOR UPDATE
+SELECT name FROM census_people WHERE id = 1 LOCK IN SHARE MODE
+SELECT name FROM census_people WHERE id = 1 FOR UPDATE SKIP LOCKED
+SELECT name, COUNT(*) FROM census_people GROUP BY name WITH ROLLUP
+SELECT name FROM census_people WHERE name LIKE 'a%' COLLATE utf8mb4_general_ci
+SELECT name FROM census_people WHERE MATCH(name) AGAINST ('a' IN BOOLEAN MODE)
+SELECT name FROM census_people USE INDEX (uq_census_name) WHERE name = 'a'
+SELECT STRAIGHT_JOIN a.name FROM census_people a JOIN census_people b ON a.id = b.id
+SELECT name FROM census_people WHERE born > NOW() - INTERVAL 7 DAY
+SELECT 0x616263, b'1010', X'61'
+SELECT "a"
+SELECT @rownum := 0
+SELECT ISNULL(NULL)
+SELECT BIT_COUNT(7), 6 & 3, 6 | 3, 6 ^ 3, 1 << 2

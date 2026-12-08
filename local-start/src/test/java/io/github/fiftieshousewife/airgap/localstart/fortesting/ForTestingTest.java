@@ -47,7 +47,7 @@ class ForTestingTest {
         final String properties = TextFiles.read(new File(generated, "resources/airgap-for-testing.properties"));
         TextFiles.write(new File(root, ForTesting.ADOPTED + "/java/Kept.java"), "class Kept {}\n");
         assertAll(
-                () -> assertThat(rows).hasSize(3).allMatch(row -> row.startsWith("[+] ")),
+                () -> assertThat(rows).hasSize(6).allMatch(row -> row.startsWith("[+] ")),
                 () -> assertThat(TextFiles.read(new File(generated, ForTesting.DEPENDENCIES)))
                         .contains("airgap-stand-ins", "com.h2database:h2:"),
                 () -> assertThat(new File(generated, "java/org/example/ShopApplicationForTesting.java")).isFile(),
@@ -69,8 +69,9 @@ class ForTestingTest {
         final List<String> rows = written(root, false);
         assertAll(
                 () -> assertThat(rows).hasSize(3),
-                () -> assertThat(rows.get(1)).startsWith("[+] wrote ").endsWith("stubs.txt from the procedures' stubs"),
-                () -> assertThat(rows.get(2)).startsWith("[=] ").endsWith("is the schema the project keeps"),
+                () -> assertThat(rows.get(1)).isEqualTo("[+] a database's procedure stubs: orders/stubs.txt"),
+                () -> assertThat(rows.get(2)).isEqualTo("[=] a database's schema and rows: orders/changelog.sql, the"
+                        + " schema the project keeps"),
                 () -> assertThat(new File(fixtures, "stubs.txt")).content().contains("orders.total"));
     }
 
@@ -81,7 +82,7 @@ class ForTestingTest {
         TextFiles.write(new File(root, "pom.xml"), "<project>\n  <dependencies>\n  </dependencies>\n</project>\n");
         final List<String> rows = written(root, true);
         assertAll(
-                () -> assertThat(rows).hasSize(3),
+                () -> assertThat(rows).hasSize(6),
                 () -> assertThat(TextFiles.read(new File(root, "pom.xml"))).contains("airgap-stand-ins"),
                 () -> assertThat(new File(root, "src/test/java/org/example/ShopApplicationForTesting.java")).isFile(),
                 () -> assertThat(new File(root, "src/test/resources/airgap-for-testing.properties")).isFile());
@@ -97,7 +98,9 @@ class ForTestingTest {
                 .apply(false).build().write();
         final List<String> none = forTesting(root, Arrays.asList("java", "-jar", "app.jar")).build().write();
         assertAll(
-                () -> assertThat(proposed.get(0)).contains("build/airgap-local-start/for-testing/src/test/java"),
+                () -> assertThat(proposed.get(0)).isEqualTo("[+] the application for testing: AppForTesting.java"),
+                () -> assertThat(new File(root, "build/airgap-local-start/for-testing/src/test/java/org/example"
+                        + "/AppForTesting.java")).isFile(),
                 () -> assertThat(none).singleElement().asString().startsWith("[-] no component"));
     }
 }

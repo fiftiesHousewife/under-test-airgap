@@ -1,17 +1,21 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
-import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UnsupportedEncodingException;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,12 +50,18 @@ final class Browser {
     void awaitAnswer(final URL url) throws InterruptedException {
         for (int waited = 0; waited < AWAIT_SECONDS; waited++) {
             try {
-                open(url, "").getResponseCode();
+                open(Requests.get(url)).getResponseCode();
                 return;
             } catch (IOException notYet) {
                 Thread.sleep(1000);
             }
         }
+    }
+
+    // The text the application answers a GET of the address with, if it answers 200; else empty
+    String text(final URL url) {
+        final Page page = answer(Route.mapped("GET", url), Collections.<String, String>emptyMap());
+        return page.getStatus() == 200 ? page.getBody() : "";
     }
 
     // The route's answer, or status 0 and no body if it wasn't answered, so one failed request doesn't end the rest
@@ -64,42 +74,42 @@ final class Browser {
     }
 
     private Page send(final Route route, final Map<String, String> values) throws IOException {
-        final String form = encoded(values);
-        if ("POST".equals(route.getMethod())) {
-            return follow(route.getUrl(), form, 0);
-        }
-        return follow(form.isEmpty() ? route.getUrl() : Urls.of(route.getUrl() + "?" + form), "", 0);
+        return follow(Requests.of(route, values), 0);
     }
 
-    // Sends a POST of the form given, or else a GET, and follows where it is redirected, as a GET
-    private Page follow(final URL url, final String form, final int redirects) throws IOException {
-        if (!settings.allows(url)) {
-            return new Page(url, 0, "");
+    // Sends the request, and follows where it is redirected, as a GET
+    private Page follow(final Sent sent, final int redirects) throws IOException {
+        if (!settings.allows(sent.getUrl())) {
+            return new Page(sent.getUrl(), 0, "");
         }
-        final HttpURLConnection connection = open(url, form);
+        final HttpURLConnection connection = open(sent);
         final int status = connection.getResponseCode();
         keepCookies(connection);
         final String location = connection.getHeaderField("Location");
         if (status / 100 == 3 && location != null && redirects < REDIRECTS) {
-            return follow(Urls.resolve(url, location), "", redirects + 1);
+            return follow(Requests.get(Urls.resolve(sent.getUrl(), location)), redirects + 1);
         }
-        return new Page(url, status, body(connection, status));
+        return new Page(sent.getUrl(), status, body(connection, status));
     }
 
-    private HttpURLConnection open(final URL url, final String form) throws IOException {
-        final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+    // A connection sending the request, with the cookies kept and the settings' headers, which a request's own
+    // headers, an operation's, are sent beside
+    private HttpURLConnection open(final Sent sent) throws IOException {
+        final HttpURLConnection connection = (HttpURLConnection) sent.getUrl().openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(TIMEOUT_MILLIS);
         connection.setReadTimeout(TIMEOUT_MILLIS);
-        final List<String> sent = new ArrayList<>();
-        cookies.forEach((name, value) -> sent.add(name + "=" + value));
-        connection.setRequestProperty("Cookie", String.join("; ", sent));
-        if (!form.isEmpty()) {
-            connection.setRequestMethod("POST");
+        connection.setRequestMethod(sent.getMethod());
+        final List<String> kept = new ArrayList<>();
+        cookies.forEach((name, value) -> kept.add(name + "=" + value));
+        connection.setRequestProperty("Cookie", String.join("; ", kept));
+        settings.getHeaders().forEach(connection::setRequestProperty);
+        sent.getHeaders().forEach(connection::setRequestProperty);
+        if (!sent.getContentType().isEmpty()) {
             connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+            connection.setRequestProperty("Content-Type", sent.getContentType());
             try (OutputStream out = connection.getOutputStream()) {
-                out.write(form.getBytes(StandardCharsets.UTF_8));
+                out.write(sent.getBody().getBytes(StandardCharsets.UTF_8));
             }
         }
         return connection;
@@ -132,13 +142,5 @@ final class Browser {
             }
         }
         return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
-    }
-
-    private static String encoded(final Map<String, String> values) throws UnsupportedEncodingException {
-        final List<String> pairs = new ArrayList<>();
-        for (final Map.Entry<String, String> value : values.entrySet()) {
-            pairs.add(URLEncoder.encode(value.getKey(), "UTF-8") + "=" + URLEncoder.encode(value.getValue(), "UTF-8"));
-        }
-        return String.join("&", pairs);
     }
 }

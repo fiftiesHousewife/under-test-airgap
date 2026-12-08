@@ -1,10 +1,16 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.dates.RelativeDates;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +26,7 @@ final class Replay {
     private final Statements statements;
     private final File behaviours;
     private RelativeDates dates = new RelativeDates(Clock.systemDefaultZone());
+    private final Map<String, Operation> operations = new HashMap<>();
 
     Replay(final ExploreSettings settings, final File record, final File behaviours) {
         this.settings = settings;
@@ -33,12 +40,21 @@ final class Replay {
         return this;
     }
 
+    // The operations the application's API document describes, so a behaviour that called one is sent as it says
+    Replay describedBy(final List<Operation> described) {
+        described.forEach(operation -> operations.put(operation.key(), operation));
+        return this;
+    }
+
     void run(final Browser browser, final File approved, final ExploreLog out) throws IOException {
         final List<Behaviour> was = Behaviours.read(approved);
+        out.limitedTo(was.size());
         statements.gained();
         final List<Behaviour> now = new ArrayList<>();
         for (final Behaviour each : was) {
-            final Route route = new Route(each.getMethod(), Urls.resolve(settings.getBase(), each.getAddress()));
+            final Operation operation = operations.get(each.getMethod() + " " + each.getAddress());
+            final Route route = operation != null ? Requests.of(operation, settings.getValues().keySet())
+                    : Route.mapped(each.getMethod(), Urls.resolve(settings.getBase(), each.getAddress()));
             final Map<String, String> values = dates.read(each.valuesWith(settings.getValues()));
             now.add(each.answered(browser.answer(route, values), statements.gained()));
         }

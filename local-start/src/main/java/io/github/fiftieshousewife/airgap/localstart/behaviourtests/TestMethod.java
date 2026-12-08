@@ -19,29 +19,36 @@ final class TestMethod {
     }
 
     static MethodSpec of(final int order, final String name, final Map<?, ?> behaviour) {
-        final String method = Values.text(behaviour, "method", "GET");
         final String address = Values.text(behaviour, "address", "/");
+        final String sent = RecordedRequest.methodOf(behaviour) + " " + RecordedRequest.of(behaviour).get("address");
         final int status = Values.number(behaviour, "status", 0);
         final MethodSpec.Builder test = MethodSpec.methodBuilder(name)
                 .addAnnotation(ClassName.get(JUPITER, "Test"))
                 .addAnnotation(AnnotationSpec.builder(ClassName.get(JUPITER, "Order")).addMember("value", "$L", order)
                         .build())
                 .addAnnotation(AnnotationSpec.builder(ClassName.get(JUPITER, "DisplayName"))
-                        .addMember("value", Literals.of(method + " " + address + ": " + Statuses.shown(status)))
+                        .addMember("value", Literals.of(sent + ": " + Statuses.shown(status)))
                         .build());
         if (Statuses.isServerError(status)) {
             test.addAnnotation(disabled(status));
         }
-        return test.addCode(body(behaviour, method, address)).build();
+        return test.addCode(body(behaviour, address)).build();
     }
 
-    // One statement, so the copy-paste check finds no run of tests alike: the request, then its approved checks
-    private static CodeBlock body(final Map<?, ?> behaviour, final String method, final String address) {
-        return CodeBlock.builder()
-                .addStatement("assertAll(requests.upTo($L).send($S, $L,$W$L).answered($L, $L))",
-                        Values.number(behaviour, BehaviourTests.EXPLORED_AT, 0), method, Literals.of(address),
-                        Literals.of(FormText.of(behaviour)), Values.number(behaviour, "status", 0),
-                        Literals.of(Values.text(behaviour, "ended_at", address)))
+    // One statement, so the copy-paste check finds no run of tests alike: the request as the explorer sent it (see
+    // RecordedRequest), then its approved checks, each call on a line of its own
+    private static CodeBlock body(final Map<?, ?> behaviour, final String address) {
+        final CodeBlock.Builder call = CodeBlock.builder()
+                .add("assertAll(requests.upTo($L)", Values.number(behaviour, BehaviourTests.EXPLORED_AT, 0));
+        final Map<String, Object> request = RecordedRequest.of(behaviour);
+        ((Map<?, ?>) request.get("headers")).forEach((name, value) -> call.add("\n.header($S, $S)", name, value));
+        call.add("\n.send($L", Literals.of(RecordedRequest.methodOf(behaviour) + " " + request.get("address")));
+        if (!String.valueOf(request.get("content_type")).isEmpty()) {
+            call.add(",$W$S,$W$L", request.get("content_type"),
+                    Literals.of(String.valueOf(request.get("body"))));
+        }
+        return CodeBlock.builder().addStatement("$L)\n.respondedWith($L,$W$L))", call.build(),
+                Values.number(behaviour, "status", 0), Literals.of(Values.text(behaviour, "ended_at", address)))
                 .build();
     }
 

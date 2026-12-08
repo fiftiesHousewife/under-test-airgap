@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
-import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -37,11 +37,20 @@ final class RedirectedSettings {
         return each;
     }
 
-    // The redirect line for each port, with its options as the stand-in driver's URL has them: ;name=value
-    static List<String> lines(final ExternalSystem system, final String options) {
-        final String rest = Dialects.of(system) + options.replace(';', ' ');
-        return DialectStandIns.hostsAndPorts(system).stream().map(hostAndPort -> hostAndPort.split(" ")[1])
-                .distinct().map(port -> hostOf(system) + " " + port + " " + rest).collect(Collectors.toList());
+    // The loop's redirect lines, each with the stand-in's own host in place of the system's; then, with a changelog
+    // fixture, the database Liquibase made from it, and the stubs of the system's procedures, if it has them
+    static List<String> lines(final ExternalSystem system, final boolean changelog, final String stubs)
+            throws IOException {
+        final StringBuilder options = new StringBuilder();
+        if (changelog) {
+            options.append(" database=").append(system.getId());
+        }
+        if (stubs != null) {
+            options.append(" stubs=classpath:").append(stubs);
+        }
+        return DialectStandIns.redirects(system, null).stream()
+                .map(line -> hostOf(system) + line.substring(line.indexOf(' ')) + options)
+                .distinct().collect(Collectors.toList());
     }
 
     static String hostOf(final ExternalSystem system) {
