@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-tables.schema.json",
+  "title": "The class of each table an application holds, by what the explorer's run did to it (<report>-tables.json)",
+  "description": "Written by local start beside the explorer's behaviours, after it explores: every table each stand-in database held as the explorer started, with the rows it held then and how many requests read and wrote it. Reads and writes are counted by the table's name, in whichever database. See the decision record 'Each table is classed by what the explorer's run did to it, and the generated tests check they start from the data the explorer started from'. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["tables"],
+  "additionalProperties": false,
+  "properties": {
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["database", "table", "class", "rows_at_start", "read_by", "written_by"],
+        "additionalProperties": false,
+        "properties": {
+          "database": {"type": "string", "description": "The stand-in database, by the name its H2 address gives it."},
+          "table": {"type": "string", "description": "The table's name, lowercased."},
+          "class": {"enum": ["reference", "configuration", "transactional", "empty"], "description": "reference: rows at the start, written by no request; configuration: rows at the start, written by some requests; transactional: no rows at the start, written by some requests; empty: no rows at the start, written by no request."},
+          "rows_at_start": {"type": "integer", "minimum": 0, "description": "How many rows it held as the explorer started."},
+          "read_by": {"type": "integer", "minimum": 0, "description": "How many of the explorer's requests read it."},
+          "written_by": {"type": "integer", "minimum": 0, "description": "How many of the explorer's requests wrote to it."}
+        }
+      }
+    }
+  }
+}

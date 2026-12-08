@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming;
 
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Collections;
@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 // as a sentence (see PathSentences: showsTheFormForANewPet); a failure says how (isRejectedWithoutName,
 // isRejectedForItsDateOfBirth, isNotFound, failsWithAServerError). Two alike are told apart by the names of the
 // values they send, then by a word, never a number.
-final class MethodNames {
+public final class MethodNames {
 
     private static final Pattern NOT_A_WORD = Pattern.compile("[^A-Za-z0-9]+");
     private static final Pattern BEFORE_CAPITAL = Pattern.compile("(?=[A-Z])");
@@ -23,7 +23,7 @@ final class MethodNames {
     private static final Pattern CONSONANT_Y = Pattern.compile(".*[^aeiou]y");
     private final Set<String> taken = new HashSet<>();
 
-    String of(final Map<?, ?> behaviour, final String path) {
+    public String of(final Map<?, ?> behaviour, final String path) {
         final String outcome = Outcomes.of(behaviour);
         final String base = outcome.isEmpty() ? doing(behaviour, path) : outcome;
         final String unique = taken.contains(base) ? base + Outcomes.sending(behaviour) : base;

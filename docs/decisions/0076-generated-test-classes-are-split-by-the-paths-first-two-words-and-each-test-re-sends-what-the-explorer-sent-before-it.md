@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "superseded by [Generated tests start from the application's reference data, reset only after a write, and create the rows they need, rather than replay the explorer's run](0091-generated-tests-start-from-the-applications-reference-data-reset-only-after-a-write-and-create-the-rows-they-need-rather-than-replay-the-explorers-run.md)"
 decision-makers: Airgap maintainers
 group: How it works
 ---

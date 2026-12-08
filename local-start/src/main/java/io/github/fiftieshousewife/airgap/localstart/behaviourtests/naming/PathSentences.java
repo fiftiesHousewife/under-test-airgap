@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming;
 
 import io.github.fiftieshousewife.airgap.localstart.web.PathWords;
 import java.util.Arrays;

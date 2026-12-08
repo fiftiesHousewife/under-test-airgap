@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.dates.RelativeDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Candidates;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Turns;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.PageReader;
@@ -80,6 +81,7 @@ public final class Explorer implements Exerciser {
                 final RouteTable table = RouteTable.seeded(settings, pages, routes);
                 operations.forEach(operation -> table.add(Requests.of(operation, settings.getValues().keySet())));
                 Behaviours.write(behaviours, explore(browser, out, table), dates);
+                TableClasses.write(record, behaviours);
             }
         }
     }
@@ -100,20 +102,20 @@ public final class Explorer implements Exerciser {
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
         final Candidates candidates = new Candidates(settings.getValues(), browser::cookie);
-        final Statements statements = Statements.fromNow(record);
+        final Statements statements = Statements.fromNow(record).meetingData();
         final List<Behaviour> sent = new ArrayList<>();
         final Subjects subjects = Subjects.of(this.routes, Urls.root(settings.getBase()));
         while (isWithinLimits(sent.size(), routes, out)) {
             final Route route = routes.next(candidates::isReady);
             final Map<String, String> values = candidates.forTry(route);
-            final Behaviour behaviour = Behaviour.sent(route, values, settings.getValues());
+            final Behaviour behaviour = Behaviour.sent(route, values, ValueTokens.given(settings.getValues()));
             final Page page = browser.answer(route, values);
             final List<String> gained = statements.gained();
-            out.failed(route, ServerError.of(page, Candidates.changedIn(route, values), statements.troubled()));
+            out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()));
             routes.counted(route, page, statements.fresh() + candidates.learnedFrom(route, page, values));
             learn(route, page, candidates).forEach(routes::add);
             out.sent(route, page, statements.fresh());
-            sent.add(subjects.about(behaviour, route).answered(page, gained));
+            sent.add(subjects.about(behaviour, route).answered(page, gained, statements.used()));
         }
         out.summary(routes.all(), statements.count());
         return sent;

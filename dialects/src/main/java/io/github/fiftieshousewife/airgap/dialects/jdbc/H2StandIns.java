@@ -71,13 +71,13 @@ public final class H2StandIns {
     public Object connect(final String database, final Properties info) throws Exception {
         final String url = dialect.urlFor(database);
         final Properties login = login(info);
-        final Object connection = StartedCopies.openH2(loader, url, login);
+        final Object connection = Opened.openH2(loader, url, login);
         packOnce(url, connection, dialect);
         StartedCopies.opened(url, loader, login);
         final Object translated = dialect.getTranslating() == null ? connection
                 : Translating.from(dialect.getTranslating(), connection, loader);
         return new StandInConnection(loader, dialect, new Statements(dialect, connection).recordingTo(outcomes))
-                .listeningTo(listener).drivenBy(driver).of(translated);
+                .listeningTo(listener, url).drivenBy(driver).of(translated);
     }
 
     // The properties the application gave, but logged in as H2's own user with no password, whatever the caller

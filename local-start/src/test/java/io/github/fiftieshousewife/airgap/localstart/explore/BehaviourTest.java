@@ -31,8 +31,9 @@ class BehaviourTest {
         values.put("city", "Leeds");
         final Route route = Route.mapped("POST", URI.create("http://127.0.0.1:8080/login.action").toURL());
         final Page page = new Page(URI.create("http://127.0.0.1:8080/index.jsp;jsessionid=A11DC").toURL(), 200, "");
-        return Behaviour.sent(route, values, Collections.singletonMap("username", "admin"))
-                .answered(page, Arrays.asList("select 1", "select 2"));
+        return Behaviour.sent(route, values, ValueTokens.given(Collections.singletonMap("username", "admin")))
+                .answered(page, Arrays.asList("select 1", "select 2"),
+                TableUse.of(Collections.emptyList()));
     }
 
     @Test
@@ -57,20 +58,30 @@ class BehaviourTest {
                 () -> assertThat(read.get(0).getValues()).isEqualTo(login().getValues()));
     }
 
-    @Test
-    void keepsTheRequestAsSentWithTheSettingsValuesAndDatesNearTodayAsTokens(@TempDir final Path folder)
-            throws IOException {
+    private static Map<String, String> adminOnADay() {
         final Map<String, String> values = new LinkedHashMap<>();
         values.put("username", "admin");
         values.put("on", LocalDate.now(Clock.systemUTC()).plusDays(2).toString());
+        return values;
+    }
+
+    @Test
+    void keepsTheRequestAsSentWithTheSettingsValuesAndDatesNearTodayAsTokensAndTheTablesUsed(@TempDir final Path folder)
+            throws IOException {
+        final Map<String, String> values = adminOnADay();
         final Route route = Route.mapped("POST", URI.create("http://127.0.0.1:8080/visits").toURL());
         final File file = folder.resolve(Behaviours.FILE).toFile();
         final Page page = new Page(route.getUrl(), 200, "");
         Behaviours.write(file, Collections.singletonList(Behaviour.sent(route, values,
-                Collections.singletonMap("username", "admin")).answered(page, Collections.emptyList())),
+                ValueTokens.given(Collections.singletonMap("username", "admin"))).answered(page,
+                Collections.emptyList(), TableUse.of(Collections.singletonList(
+                        "insert into Visits (pet_id) select id from pets where name = ?")))),
                 new RelativeDates(Clock.systemUTC()));
-        final RequestSent request = Behaviours.read(file).get(0).getRequest();
+        final Behaviour kept = Behaviours.read(file).get(0);
+        final RequestSent request = kept.getRequest();
         assertAll(
+                () -> assertThat(kept.getReads()).containsExactly("pets", "visits"),
+                () -> assertThat(kept.getWrites()).containsExactly("visits"),
                 () -> assertThat(request.getAddress()).isEqualTo("/visits"),
                 () -> assertThat(request.getContentType()).isEqualTo("application/x-www-form-urlencoded"),
                 () -> assertThat(request.getBody()).isEqualTo("username={given.username}&on={today+2}"));

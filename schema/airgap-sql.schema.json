@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-sql.schema.json",
   "title": "One line of the SQL an application sends, as the airgap agent records it (<report>-sql.jsonl)",
-  "description": "Written beside the report, in a start by the local-start loop always, and in test runs with sql: record in testing/airgap.yaml. Each line is one JSON object: a distinct statement's shape, a kind of statement dropped, an error a statement was rejected with as it was sent, an error a statement prepared earlier failed with when it was run (a value the database couldn't take, a constraint), a column read by name from a statement's results, the setter a prepared statement's placeholder had its value bound by, or the limit reached. No value written in a statement or bound to one is ever recorded. Words follow GLOSSARY.md.",
+  "description": "Written beside the report, in a start by the local-start loop always, and in test runs with sql: record in testing/airgap.yaml. Each line is one JSON object: a distinct statement's shape, a kind of statement dropped, an error a statement was rejected with as it was sent, an error a statement prepared earlier failed with when it was run (a value the database couldn't take, a constraint), a column read by name from a statement's results, the setter a prepared statement's placeholder had its value bound by, or the limit reached; and in a local start, each time a statement runs. No value written in a statement or bound to one is ever recorded. Words follow GLOSSARY.md.",
   "type": "object",
   "required": ["line"],
   "oneOf": [
@@ -31,6 +31,10 @@
       "required": ["line", "id", "position", "set_as"]
     },
     {
+      "properties": {"line": {"const": "ran"}},
+      "required": ["line", "id"]
+    },
+    {
       "properties": {"line": {"const": "limit"}},
       "required": ["line", "shapes"]
     }
@@ -38,8 +42,8 @@
   "additionalProperties": false,
   "properties": {
     "line": {
-      "enum": ["statement", "dropped", "rejected", "failed", "column", "bound", "limit", "launch"],
-      "description": "What the line records. launch: written by local start before each launch, so what failed in an earlier launch can be told from what fails in the last."
+      "enum": ["statement", "dropped", "rejected", "failed", "column", "bound", "ran", "limit", "launch"],
+      "description": "What the line records. ran: written in a local start each time a statement runs, after its shape's line, so the explorer can tell which statements each request made the application run. launch: written by local start before each launch, so what failed in an earlier launch can be told from what fails in the last."
     },
     "id": {
       "type": "string",

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming;
 
 import java.util.Arrays;
 import java.util.List;

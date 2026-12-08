@@ -16,7 +16,7 @@ import java.net.InetSocketAddress;
  */
 public final class Gate {
 
-    private static final ThreadLocal<Boolean> DECIDING = new ThreadLocal<>();
+    private static final ThreadLocal<int[]> DECIDING = ThreadLocal.withInitial(() -> new int[1]);
     private static final ThreadLocal<Kind> PROBING = new ThreadLocal<>();
     private static final OwnWork OWN_WORK = new OwnWork();
     private static volatile Decider decider;
@@ -39,9 +39,9 @@ public final class Gate {
         }
     }
 
-    /** @return whether the agent is deciding a call on this thread, when its own work is never checked */
+    /** @return whether the agent is deciding a call, or doing its own work (counted, as it nests), on this thread */
     public static boolean isDeciding() {
-        return DECIDING.get() != null;
+        return DECIDING.get()[0] > 0;
     }
 
     // What marks the agent's own work on a thread, for the agent's own code alone
@@ -51,11 +51,11 @@ public final class Gate {
     }
 
     static void decidingStarts() {
-        DECIDING.set(Boolean.TRUE);
+        DECIDING.get()[0]++;
     }
 
     static void decidingEnds() {
-        DECIDING.remove();
+        DECIDING.get()[0]--;
     }
 
     // The decider, or null before the gate is open
@@ -132,14 +132,14 @@ public final class Gate {
     public static Throwable refusal(final Kind kind, final Target target) {
         stopIfProbing(kind);
         final Decider current = decider;
-        if (current == null || DECIDING.get() != null) {
+        if (current == null || isDeciding()) {
             return null;
         }
-        DECIDING.set(Boolean.TRUE);
+        decidingStarts();
         try {
             return current.decide(kind, target, RunningTests.context());
         } finally {
-            DECIDING.remove();
+            decidingEnds();
         }
     }
 

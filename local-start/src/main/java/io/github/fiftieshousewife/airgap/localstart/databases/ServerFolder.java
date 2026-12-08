@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.databases;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.Closeable;
+import io.github.fiftieshousewife.airgap.localstart.files.Folders;
 import java.io.File;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -9,8 +10,6 @@ import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.Comparator;
-import java.util.stream.Stream;
 import lombok.Getter;
 
 // The folder and log of one Postgres server in the loop's folder, held with a file lock for as long as the server
@@ -61,23 +60,12 @@ final class ServerFolder implements Closeable {
         return null;
     }
 
-    private static void removed(final Path folder) throws IOException {
-        if (!Files.exists(folder)) {
-            return;
-        }
-        try (Stream<Path> all = Files.walk(folder)) {
-            for (final Path each : (Iterable<Path>) all.sorted(Comparator.reverseOrder())::iterator) {
-                Files.delete(each);
-            }
-        }
-    }
-
     private ServerFolder cleared() throws IOException, InterruptedException {
         try {
             final File running = new File(folder, "data/postmaster.pid");
             LeftServer.stopped(running);
             LeftSegment.removedFor(running);
-            removed(new File(folder, "data").toPath());
+            Folders.removed(new File(folder, "data").toPath());
             Files.deleteIfExists(new File(folder, PostgresServer.SERVER_FILE).toPath());
             Files.createDirectories(folder.toPath());
             return this;

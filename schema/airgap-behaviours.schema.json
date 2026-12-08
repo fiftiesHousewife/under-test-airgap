@@ -68,6 +68,28 @@
             },
             "description": "The SQL of each statement the application sent for the first time since it started, by the agent's record; compared in any order."
           },
+          "reads": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The tables, lowercased, that a statement the request made the application run named: what it read, the tables it wrote included. Left out if none."
+          },
+          "writes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The tables, lowercased, that a statement the request made the application run inserted into, updated, deleted from or merged into. Left out if none."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[^/@]+/[^/@]+@[0-9,-]*$"
+            },
+            "description": "The data the request met in each table it read that a request before it had written to, as <database>/<table>@<ranges>: the versions of its rows the table held when the request read it, by their numbers in calls-data/<database>/<table>/, such as 1-11,14. A generated test loads them before it sends the request. Left out if the request met only reference data."
+          },
           "group": {
             "type": "string",
             "description": "What the request was for, as its API document's tag or its controller names it, such as Orders, for the package of its test."

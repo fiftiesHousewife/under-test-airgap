@@ -21,8 +21,8 @@ final class Made {
 
     void record(final Route route, final Page page) {
         if ("POST".equals(route.getMethod()) && page.getStatus() / 100 == 2) {
-            AnsweredValues.idsOf(page).forEach(value -> ids.computeIfAbsent(key(value.getKey()),
-                    name -> new HashSet<>()).add(value.getValue()));
+            AnsweredValues.idsOf(page).forEach(id -> ids.computeIfAbsent(key(id.getName()), name -> new HashSet<>())
+                    .add(id.getValue()));
         }
     }
 

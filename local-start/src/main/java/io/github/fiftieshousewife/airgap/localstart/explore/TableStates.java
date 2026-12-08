@@ -1,0 +1,70 @@
+package io.github.fiftieshousewife.airgap.localstart.explore;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.files.Folders;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+// The data of each table the explorer's requests met, as the stand-in writes it out (calls-data.jsonl, its files in
+// calls-data): the stand-in writes out nothing until the explorer makes that folder, afresh, as it starts. A table is
+// written out before the first statement that names it after a write, so a request's first file for a table holds the
+// data it met; one written out by no request since the application started holds its reference data, and needs none.
+final class TableStates {
+
+    private static final String RECORD_ENDING = "-sql.jsonl";
+
+    private final GrowingFile log;
+    private final Map<String, String> current = new HashMap<>();
+    private Map<String, String> metNow = new HashMap<>();
+
+    private TableStates(final File log) {
+        this.log = new GrowingFile(log);
+    }
+
+    // Beside the SQL record, calls-sql.jsonl: its folder made afresh, and its log emptied, so the stand-in starts
+    // writing out the data from now
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record, in the loop's own folder")
+    static TableStates fromNow(final File record) throws IOException {
+        final String stem = record.getPath().substring(0, record.getPath().length() - RECORD_ENDING.length());
+        final File log = new File(stem + "-data.jsonl");
+        final Path folder = new File(stem + "-data").toPath();
+        Folders.removed(folder);
+        Files.deleteIfExists(log.toPath());
+        Files.createDirectories(folder);
+        return new TableStates(log);
+    }
+
+    // Reads what the log gained in the last request: the first file for each table is the data it met
+    void gained() throws IOException {
+        metNow = new HashMap<>();
+        for (final String line : log.gained().split("\n")) {
+            if (!line.isEmpty()) {
+                final Map<?, ?> json = (Map<?, ?>) JsonText.parse(line);
+                final String table = String.valueOf(json.get("table"));
+                final String data = String.valueOf(json.get("data"));
+                metNow.putIfAbsent(table, data);
+                current.put(table, data);
+            }
+        }
+    }
+
+    // The data each table the last request read met, as <database>/<table>/<hash>; none for one at its reference data
+    Set<String> metBy(final Collection<String> tables) {
+        final Set<String> met = new TreeSet<>();
+        for (final String table : tables) {
+            final String data = metNow.getOrDefault(table, current.getOrDefault(table, ""));
+            if (!data.isEmpty()) {
+                met.add(data);
+            }
+        }
+        return met;
+    }
+}

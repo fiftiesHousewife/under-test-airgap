@@ -1,11 +1,11 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming;
 
 import java.util.HashMap;
 import java.util.Map;
 
 // A status's reason, for a test's display name, and the words a test's name ends with when it isn't a success:
 // the response, AndRespondsNotFound
-final class Statuses {
+public final class Statuses {
 
     private static final Map<Integer, String> REASONS = new HashMap<>();
     private static final Map<Integer, String> OUTCOMES = new HashMap<>();
@@ -33,12 +33,12 @@ final class Statuses {
     }
 
     // "200 OK", or the number alone for a status with no reason here
-    static String shown(final int status) {
+    public static String shown(final int status) {
         final String reason = REASONS.get(status);
         return reason == null ? String.valueOf(status) : status + " " + reason;
     }
 
-    static boolean isServerError(final int status) {
+    public static boolean isServerError(final int status) {
         return status >= 500;
     }
 

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming;
 
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Locale;
@@ -12,7 +12,7 @@ import javax.lang.model.SourceVersion;
 // path's first word is the package and the method and path in words the class, numbers left out: GetOwnersEdit for
 // /owners/1/edit. So too for an operation whose name runs past a short sentence, such as a summary that lists each
 // command a path takes, which would make a file name too long for the file system.
-final class Subject {
+public final class Subject {
 
     private static final int LONGEST = 60;
     private static final Pattern HANDLER_KIND = Pattern.compile("(Api)?(Controller|Resource|Action|Servlet|Endpoint)$");
@@ -21,7 +21,7 @@ final class Subject {
     }
 
     // path: its address as grouped (see GroupingPaths); returns owners.ShowOwner
-    static String of(final Map<?, ?> behaviour, final String path) {
+    public static String of(final Map<?, ?> behaviour, final String path) {
         final String group = Values.text(behaviour, "group", "");
         final String operation = Values.text(behaviour, "operation", "");
         final String pack = group.isEmpty() ? Words.ofPackage(path) : packageOf(group);

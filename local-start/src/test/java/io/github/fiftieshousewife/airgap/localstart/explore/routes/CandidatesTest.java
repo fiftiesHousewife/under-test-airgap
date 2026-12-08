@@ -39,7 +39,7 @@ class CandidatesTest {
         for (int at = 0; at < 3; at++) {
             final Map<String, String> values = candidates.forTry(route);
             tries.add(values);
-            changed.add(Candidates.changedIn(route, values));
+            changed.add(Turns.changedIn(route, values));
             route.tried(0, 200);
         }
         assertAll(

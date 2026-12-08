@@ -12,25 +12,32 @@ final class ListenedCall {
 
     private final StatementListener listener;
     private final String dialect;
+    private final String database;
     private final String prepared;
 
-    ListenedCall(final StatementListener listener, final String dialect) {
-        this(listener, dialect, null);
-    }
-
-    private ListenedCall(final StatementListener listener, final String dialect, final String prepared) {
+    // database: the H2 URL of the database it is on
+    ListenedCall(final StatementListener listener, final String dialect, final String database) {
         this.listener = listener;
         this.dialect = dialect;
+        this.database = database;
+        this.prepared = null;
+    }
+
+    private ListenedCall(final ListenedCall on, final String prepared) {
+        this.listener = on.listener;
+        this.dialect = on.dialect;
+        this.database = on.database;
         this.prepared = prepared;
     }
 
     // The same, for a statement prepared with this SQL, or made with none
     ListenedCall preparedAs(final String sql) {
-        return new ListenedCall(listener, dialect, sql);
+        return new ListenedCall(this, sql);
     }
 
     Object call(final Method method, final Object[] arguments, final Callable<Object> call) throws Exception {
         final String sql = sqlGiven(method, arguments);
+        ranIfExecuted(method, sql == null ? prepared : sql);
         if (sql == null) {
             return prepared == null ? call.call() : ranPrepared(method, call);
         }
@@ -65,6 +72,16 @@ final class ListenedCall {
                 listener.failed(dialect, prepared, Errors.codeOf(failed));
             }
             throw failed;
+        }
+    }
+
+    // An execute, or a statement added to a batch, told to the started copies, which mark the databases changed by any
+    // statement but a plain read, and to the tables' data, written out under local start; a prepare isn't, as a
+    // statement prepared may run after a restore, or never
+    private void ranIfExecuted(final Method method, final String sql) {
+        if (sql != null && (method.getName().startsWith("execute") || "addBatch".equals(method.getName()))) {
+            StartedCopies.ran(sql);
+            TableData.ran(sql, database, listener);
         }
     }
 

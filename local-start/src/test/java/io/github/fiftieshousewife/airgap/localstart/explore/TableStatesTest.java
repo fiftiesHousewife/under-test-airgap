@@ -1,0 +1,41 @@
+package io.github.fiftieshousewife.airgap.localstart.explore;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// A request meets the first data written out for a table during it, or else the last written out before it; a table
+// never written out is at its reference data, and names none. The folder is made afresh as the explorer starts.
+class TableStatesTest {
+
+    private static void logged(final Path log, final String table, final String data) throws IOException {
+        Files.write(log, ("{\"table\":\"" + table + "\",\"data\":\"shop/" + table + "/" + data + "\"}\n")
+                .getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    @Test
+    void meetsTheFirstDataWrittenOutInARequestOrTheLastBefore(@TempDir final Path folder) throws IOException {
+        Files.createDirectories(folder.resolve("calls-data/old"));
+        final TableStates states = TableStates.fromNow(folder.resolve("calls-sql.jsonl").toFile());
+        final Path log = folder.resolve("calls-data.jsonl");
+        logged(log, "orders", "a");
+        logged(log, "orders", "b");
+        states.gained();
+        final String first = String.join(" ", states.metBy(Arrays.asList("orders", "clients")));
+        logged(log, "clients", "c");
+        states.gained();
+        assertAll(
+                () -> assertThat(first).isEqualTo("shop/orders/a"),
+                () -> assertThat(states.metBy(Arrays.asList("orders", "clients")))
+                        .containsExactly("shop/clients/c", "shop/orders/b"),
+                () -> assertThat(folder.resolve("calls-data")).isEmptyDirectory());
+    }
+}

@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -46,20 +45,6 @@ public final class Candidates {
         return lessons.learned(route, page, sent);
     }
 
-    // The field the route's next try changes from its best value, with the value these give it; null for the try with
-    // every field at its best. Asked before the try is counted
-    public static Map.Entry<String, String> changedIn(final Route route, final Map<String, String> values) {
-        final String changed = changed(route);
-        return changed == null ? null : new AbstractMap.SimpleImmutableEntry<>(changed, values.get(changed));
-    }
-
-    // The field the route's next try changes from its best value; null for the try with every field at its best
-    private static String changed(final Route route) {
-        final List<String> names = new ArrayList<>(route.getFields().keySet());
-        final int at = route.roundTries() % (names.size() + 1) - 1;
-        return at < 0 ? null : names.get(at);
-    }
-
     // Whether a GET's fields each have a value the application gave (a page's, a link's, an answer's), or its name
     // suggests: one that has none yet waits, so a page that needs a row's name, which a list page shows, gets it. A
     // form, whose empty fields are a person's to fill in, and a route the settings give values for, such as a login,
@@ -87,7 +72,7 @@ public final class Candidates {
         final List<String> names = new ArrayList<>(route.getFields().keySet());
         // A round's first try has every field at its best, so one failed for a passing reason is tried again
         final int round = route.roundTries() / (names.size() + 1);
-        final String changed = changed(route);
+        final String changed = Turns.changed(route);
         for (final String name : names) {
             if (name.equals(changed) || !route.isOptional(name)) {
                 values.put(name, pick(candidatesFor(route, name), turn(route, name, changed), round));

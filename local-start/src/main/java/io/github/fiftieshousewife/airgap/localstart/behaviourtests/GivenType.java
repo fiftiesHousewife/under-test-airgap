@@ -14,12 +14,12 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import javax.lang.model.element.Modifier;
 
-// The generated class Given, which Requests and Explored use: what the explore settings hold, read when the tests run
-// from the loop's settings file, so no password is written into a test. Its headers go with every request; its values
-// fill each {given.<name>} in a request, and {today+n} becomes the date that many days from the day the test runs
-// (see GivenFilling). airgap.value.<name> overrides a value, and airgap.localStartSettings the settings file, which
-// must then be there. With no file at the default path there are no headers, so a test that needs none runs from any
-// folder; a value neither holds fails the test saying so, rather than sending a request without it.
+// The generated class Given, which Requests, Setup and Ended use: what the explore settings hold, read when the tests
+// run from the loop's settings file, so no password is written into a test. Its headers go with every request; its
+// values fill each {given.<name>} in a request, and {today+n} becomes the date that many days from the day the test
+// runs (see GivenFilling). airgap.value.<name> overrides a value, and airgap.localStartSettings the settings file,
+// which must then be there. With no file at the default path there are no headers, so a test that needs none runs
+// from any folder; a value neither holds fails the test saying so, rather than sending a request without it.
 final class GivenType {
 
     static final String NAME = "Given";

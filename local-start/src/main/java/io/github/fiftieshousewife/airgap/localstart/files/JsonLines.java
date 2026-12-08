@@ -1,0 +1,36 @@
+package io.github.fiftieshousewife.airgap.localstart.files;
+
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A file of one JSON object a line, as the stand-in writes its data's logs.
+ */
+public final class JsonLines {
+
+    private JsonLines() {
+    }
+
+    /**
+     * @param file the file, or null
+     * @param name the text each line holds under that name
+     * @return each line's text, in order; nothing if there is no file
+     * @throws IOException if it can't be read
+     */
+    public static List<String> texts(final File file, final String name) throws IOException {
+        final List<String> texts = new ArrayList<>();
+        if (file == null || !file.isFile()) {
+            return texts;
+        }
+        for (final String line : TextFiles.read(file).split("\n")) {
+            if (!line.trim().isEmpty()) {
+                texts.add(Values.text(Values.object(JsonText.parse(line), file.getName()), name, ""));
+            }
+        }
+        return texts;
+    }
+}

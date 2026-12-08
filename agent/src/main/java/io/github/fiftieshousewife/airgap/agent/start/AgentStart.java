@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.agent.AirgapAgent;
 import io.github.fiftieshousewife.airgap.agent.Decider;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.JsonLinesReport;
+import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
 import io.github.fiftieshousewife.airgap.agent.RunFile;
 import io.github.fiftieshousewife.airgap.agent.Settings;
 import io.github.fiftieshousewife.airgap.agent.addresses.ProductionHost;
@@ -13,6 +14,7 @@ import io.github.fiftieshousewife.airgap.agent.jdbc.SqlRecord;
 import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.agent.routes.RegisteredRoutes;
 import io.github.fiftieshousewife.airgap.agent.spring.ParsedAnswers;
+import io.github.fiftieshousewife.airgap.dialects.jdbc.TableData;
 import java.io.UnsupportedEncodingException;
 import java.lang.instrument.Instrumentation;
 
@@ -49,6 +51,7 @@ public final class AgentStart {
         RegisteredRoutes.open(settings.getReport(), settings.getRun());
         JdbcRedirects.open(settings.getReport(), settings.getRun(), settings.getProjectFolders().get(0));
         SqlRecord.open(settings);
+        TableData.captureInto(LocalStartFiles.beside(settings.getReport(), settings.getRun(), "data"));
         Gate.open(new Decider(settings, report));
         SelfCheck.run(Hooks.install(instrumentation, settings), settings.getWithoutHooks());
     }

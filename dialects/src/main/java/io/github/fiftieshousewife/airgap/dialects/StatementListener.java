@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects;
 
+import java.util.concurrent.Callable;
+
 /**
  * Told each statement as the application sent it to a stand-in, before the rules rewrite it, and how it ended: for
  * recording the SQL an application sends. What it is told while a statement runs (the stand-in's own work, H2's
@@ -54,5 +56,17 @@ public interface StatementListener {
      */
     default void bound(final String dialect, final Placeholder placeholder) {
         // Told only to a listener that records setters.
+    }
+
+    /**
+     * Does the stand-in's own work that isn't the application's, such as writing out a table's data: unrecorded, and
+     * unchecked by a listener that checks what the application does, or, by default, by the airgap agent if attached.
+     *
+     * @param <T> what the work gives
+     * @return what the work gives
+     * @throws Exception what it throws
+     */
+    default <T> T unrecorded(final Callable<T> work) throws Exception {
+        return AgentsOwnWork.unrecorded(work);
     }
 }

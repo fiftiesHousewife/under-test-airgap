@@ -1,15 +1,18 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
+import io.github.fiftieshousewife.airgap.dialects.data.Baseline;
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
- * A copy of each H2 database standing in, as the application left it once started: kept when asked, and restored
- * before each class of tests, so each starts from the same rows. Taken from H2 beneath the dialect, with H2's own
- * commands, which no DSL builds, so it works the same in every dialect and for every way the schema was made.
+ * Each H2 database standing in, as the application left it once started: kept, and reverted if a statement since may
+ * have changed it, table by table (see {@code Baseline}), or whole from a copy after a change to the schema. Beneath
+ * the dialect, with H2's own commands, which no DSL builds, so the same in every dialect.
  */
 public final class StartedCopies {
 
@@ -19,15 +22,28 @@ public final class StartedCopies {
     private static final Object LOCK = new Object();
     private static final Map<String, Opened> HOW_OPENED = new LinkedHashMap<>();
     private static final Map<String, File> KEPT = new LinkedHashMap<>();
+    private static final Map<String, Baseline> BASELINES = new LinkedHashMap<>();
+    private static final Pattern READS = Pattern.compile(
+            "^\\s*(?:select|with|values|show|explain|describe|set|commit|rollback|savepoint|release)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern ADVANCES = Pattern.compile("nextval|next value for", Pattern.CASE_INSENSITIVE);
+    private static final Pattern RESHAPES = Pattern.compile("^\\s*(?:create|alter|drop|rename)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static volatile boolean changed;
+    private static volatile boolean reshaped;
 
     private StartedCopies() {
     }
 
-    // Opens an H2 database beneath the dialect, through the H2 the application's class loader has
-    static Object openH2(final ClassLoader loader, final String url, final Properties info) throws Exception {
-        final Class<?> h2 = Class.forName("org.h2.Driver", true, loader);
-        return Calls.called(h2.getMethod("connect", String.class, Properties.class), h2.getMethod("load").invoke(null),
-                new Object[] {url, info});
+    // Marks the databases changed by a statement run that isn't a plain read: a write, DDL, a procedure's call, or a
+    // read that hands out a sequence's next value; and reshaped by one that makes, alters or drops something
+    static void ran(final String sql) {
+        changed = changed || !READS.matcher(sql).find() || ADVANCES.matcher(sql).find();
+        reshaped = reshaped || RESHAPES.matcher(sql).find();
+    }
+
+    static boolean isChanged() {
+        return changed;
     }
 
     // Remembers how a stand-in database was first opened, to open it again beneath the dialect
@@ -38,7 +54,8 @@ public final class StartedCopies {
     }
 
     /**
-     * Keeps a copy of each database standing in, in a temporary file deleted when the JVM ends.
+     * Keeps the reference data of each database standing in: a copy of it whole, in a file deleted when the JVM ends,
+     * and each table's rows beside it.
      *
      * @throws Exception what H2 throws
      */
@@ -49,45 +66,54 @@ public final class StartedCopies {
                 copy.deleteOnExit();
                 each.getValue().run(each.getKey(), String.format(Locale.ROOT, KEEP, copy.getAbsolutePath()));
                 KEPT.put(each.getKey(), copy);
+                BASELINES.put(each.getKey(), each.getValue().on(each.getKey(), Baseline::keep));
             }
+            changed = false;
+            reshaped = false;
         }
     }
 
     /**
-     * Puts each database kept back as it was kept: everything in it dropped, then its copy run.
+     * Reverts each database kept to its reference data, if a statement since may have changed it: each table that
+     * changed, or, after a change to the schema, the whole copy.
      *
      * @throws Exception what H2 throws
      */
     public static void restoreEach() throws Exception {
         synchronized (LOCK) {
-            for (final Map.Entry<String, File> each : KEPT.entrySet()) {
-                HOW_OPENED.get(each.getKey()).run(each.getKey(), CLEAR,
-                        String.format(Locale.ROOT, RESTORE, each.getValue().getAbsolutePath()));
+            if (!changed) {
+                return;
             }
+            for (final Map.Entry<String, File> each : KEPT.entrySet()) {
+                final Opened opened = HOW_OPENED.get(each.getKey());
+                if (reshaped || !reverted(opened, each.getKey())) {
+                    opened.run(each.getKey(), CLEAR,
+                            String.format(Locale.ROOT, RESTORE, each.getValue().getAbsolutePath()));
+                    BASELINES.put(each.getKey(), opened.on(each.getKey(), Baseline::keep));
+                }
+            }
+            changed = false;
+            reshaped = false;
         }
     }
 
-    // The class loader that has H2, and the login the application gave
-    private static final class Opened {
-
-        private final ClassLoader loader;
-        private final Properties info;
-
-        Opened(final ClassLoader loader, final Properties info) {
-            this.loader = loader;
-            this.info = info;
+    // Does the work on each database standing in, given its name, as its H2 URL names it: jdbc:h2:mem:<name>;...
+    static void onEach(final Function<String, Opened.Work<?>> work) throws Exception {
+        final Map<String, Opened> each;
+        synchronized (LOCK) {
+            each = new LinkedHashMap<>(HOW_OPENED);
         }
+        for (final Map.Entry<String, Opened> one : each.entrySet()) {
+            one.getValue().on(one.getKey(), work.apply(Opened.nameOf(one.getKey())));
+        }
+    }
 
-        void run(final String url, final String... commands) throws Exception {
-            final Object connection = openH2(loader, url, info);
-            try {
-                final Object statement = Calls.call(connection, "createStatement");
-                for (final String command : commands) {
-                    Calls.call(statement, "execute", command);
-                }
-            } finally {
-                Calls.call(connection, "close");
-            }
+    // False where a table's rows can't be put back as they were kept, such as after a column was added
+    private static boolean reverted(final Opened opened, final String url) {
+        try {
+            return opened.on(url, BASELINES.get(url)::revert);
+        } catch (Exception unrevertable) {
+            return false;
         }
     }
 }

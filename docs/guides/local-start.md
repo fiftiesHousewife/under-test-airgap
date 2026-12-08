@@ -614,13 +614,15 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 | `resources/airgap/<system id>/stubs.txt` | The database's procedure stubs, from `testing/airgap-procedures/<system id>/`, which airgap's driver reads from the class path |
 | `java/<package>/AirgapChangelogs.java` | Runs each database's changelog with Liquibase, before the application starts |
 | `resources/airgap/<system id>/changelog.sql` | The database's schema as a Liquibase changelog: the schema you keep, or the one local start inferred. A later run appends what it has found since as new changesets, and never changes one already written, since Liquibase rejects a changeset that changed once it has run. The rows local start made up for the explorer are its seed rows, a changeset for each table in the context `airgap-seed`, so each test meets the rows the explorer met. To seed your own way, run the tests with `-Dairgap.seed-rows=false` |
-| `java/<package>/behaviours/<group>/<Operation>Test.java` | The behaviours as RestAssured tests: a class for each operation, named for it, in a package for its group, the API document's tag or the path's first word, such as `behaviours/orders/PlaceAnOrderTest` or `behaviours/owners/GetOwnersTest`; a class that would pass 150 lines goes on in `PlaceAnOrderContinuedTest` |
+| `java/<package>/behaviours/<group>/<Operation>Test.java` | The behaviours as RestAssured tests: a class for each operation, named for it, in a package for its group, the API document's tag or the path's first word, such as `behaviours/orders/PlaceAnOrderTest` or `behaviours/owners/GetOwnersTest`; a class that would pass 150 lines goes on in `PlaceAnOrderContinuedTest`. A large group's package may hold more than twenty classes: if your build limits that, leave these tests out of the limit |
 | `java/<package>/behaviours/Requests.java`, `Ended.java` | What the tests send with, and how a request ended, which each test checks |
 | `java/<package>/AirgapRunning.java`, `AirgapStarted.java` | The started application and its reset; and the initializer that keeps the context the application's own `main` starts |
 | `resources/META-INF/spring.factories` | Names `AirgapStarted`, so Spring Boot calls it as the application starts, on the thread that starts it, even when the application delivers its events on threads of its own |
-| `java/<package>/behaviours/Given.java` | Reads the explore settings when the tests run, for the headers sent with every request and the values you set. It makes each `{given.<name>}` and `{today+n}` in a request: a date on the day the test runs, and a value from the system property `airgap.value.<name>`, else the settings |
-| `java/<package>/behaviours/Explored.java` | Re-sends, unchecked, each request in `explored.json` that the explorer sent before the test's own, so the test meets the data the explorer met, alone or in any order. A request that changes nothing, such as a GET, isn't sent again, so a session or a form's token comes from the test's own requests |
-| `resources/<package>/behaviours/explored.json` | The explorer's requests that may have changed the data (any but a GET, HEAD or OPTIONS, unless it got a 400, 401, 404, 405, 406 or 415, rejected before anything was done), in the order it sent them, each as it was sent, with its place in the run, which `Explored` reads |
+| `java/<package>/behaviours/Given.java` | Reads the explore settings when the tests run, for the headers sent with every request and the values you set. It makes each `{given.<name>}` and `{today+n}` in a request: a value from the system property `airgap.value.<name>`, else the settings; and a date on the day the test runs |
+| `java/<package>/behaviours/Setup.java` | Starts the application, checks each table against the explorer's start before the first class, sends a class's sign-in from `setup.json` and checks the application took it; and puts the databases back after the class |
+| `java/<package>/behaviours/StartingDataTest.java` | A test for each table: that it started with the rows it held as the explorer started |
+| `resources/<package>/behaviours/setup.json` | The sign-in, as the explorer sent it, with its place in the order the explorer sent its requests; and each table's state at the explorer's start. `Setup` reads both |
+| `resources/airgap/data/<database>/<table>.csv` | Every version of a table's rows the explorer met, each once, numbered in the column `AIRGAP_ROW`. A test loads the versions a request the explorer sent met before it sends that request |
 | `dependencies.txt` | What the tests need beyond what the plugin adds, such as RestAssured |
 
 ```sh
@@ -683,28 +685,90 @@ from the class path, and local start reads them from there too. Before then, kee
 ### The behaviours' tests
 
 Each test sends one behaviour's request again with RestAssured, exactly as the explorer sent it, and checks its
-status and where it ended. First, `upTo` re-sends what the explorer sent before it in the run that may have changed
-the data, such as a login or a create, so the test meets the rows the explorer met. It leaves out reads, and requests
-the application rejected before doing anything, which would only slow the tests down.
+status and where it ended. Before it sends the request, it loads the data the explorer's request met in each table
+it read. Each class starts from the application's reference data, the rows it has once started, from its migrations,
+its own start and the seed rows, and puts the databases back to it after.
+
+```java
+@BeforeAll
+static void setUp() {
+    // Sends POST /api/v1/authentication
+    requests = Setup.setUp(3);
+}
+
+@AfterAll
+static void tearDown() {
+    Setup.tearDown();
+}
+
+@Test
+@Order(2)
+@DisplayName("GET /api/v1/clients/12: 200 OK")
+void retrievesAClient() {
+    assertAll(requests
+            .meeting("bank/clients@1-11,14", "bank/offices@1-2")
+            .send("GET /api/v1/clients/12")
+            .respondedWith(200, "/api/v1/clients/12"));
+}
+```
+
+- `setUp` signs in: it sends the first POST the application took that sends a value the explore settings give, such
+  as a password, unless each test's own request sends one. A comment names it. It must be taken, a 2xx or a redirect
+  followed to one, or the class fails saying what the application responded.
+- `meeting` loads each table's rows, as the explorer's request met them, in place of the rows the table holds:
+  `bank/clients@1-11,14` is the versions numbered 1 to 11 and 14 in `airgap/data/bank/clients.csv`. Each identity
+  column then starts after the highest id loaded. A table the request read at its reference data isn't
+  named, and a test that met only reference data loads nothing.
+- A test sends the ids the explorer sent, such as client 12, since the data it loads holds the rows they name.
+- The tests run in the order the explorer sent them.
+- `tearDown` puts back only the tables that changed since the application started, and only if a statement may have
+  changed one: anything but a plain read, such as an insert, an update, DDL, a procedure's call or a sequence's next
+  value. After a class that only read, it does nothing.
+- How the data is kept: while the explorer runs, the stand-in keeps a table's state the first time a statement names it
+  after a write, before that statement runs, so a request's first state for a table holds the rows it met. Each
+  version of a row is kept once, so a table that only grows, such as a log of commands, costs a few bytes a state.
+  The versions are in `calls-data/<database>/<table>/`, and each state is a line of `calls-data.jsonl`.
+
+#### Whether the tests start from the explorer's data
+
+A test that met a table no request wrote loads nothing for it: it relies on the application making the same rows
+when it starts under test as it did when the explorer ran. `StartingDataTest` checks that, a test for each table:
 
 ```java
 @Test
-@Order(3)
-@DisplayName("POST /owners/new: 302 Found")
-void addsAnOwner() {
-    assertAll(requests.upTo(11)
-            .send("POST /owners/new", "application/x-www-form-urlencoded", "firstName=Ann&lastName=Lee&city=Leeds")
-            .respondedWith(302, "/owners/2"));
+@DisplayName("bank/m_currency starts as the explorer met it")
+void bankMCurrencyStartsAsTheExplorerMetIt() {
+    assertEquals("", Setup.startedAs("bank/m_currency"));
 }
 ```
+
+- The stand-in keeps every table's rows as the explorer starts, in `calls-data-start.jsonl`, and `setup.json` holds
+  them.
+- The first class to set up checks every table against them, before any test runs, and `startedAs` says how a table
+  differed: `2 rows the explorer didn't meet, 1 row it met missing`.
+- A behaviour's test that fails while a starting-data test fails may be failing from the data, not the application.
+  A table the application fills at start from the clock or at random differs on every run.
+
+Local start also classes each table by what the explorer's run did to it, in `calls-tables.json`:
+
+| Class | Rows at the start | Written by a request |
+|---|---|---|
+| Reference | Yes | No |
+| Configuration | Yes | Yes |
+| Transactional | No | Yes |
+| Empty | No | No |
+
+The rows at the start come from what the loop loads before the application starts, its schema's changelog and seed
+rows, and from what the application makes as it starts, its migrations among them. Both happen again under test, so the
+changelog holds no more of them (see
+[Each table is classed by what the explorer's run did to it](../decisions/0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md)).
 
 - The request is the method and address, then for a body its type and the body itself, JSON or a form.
 - A header an operation sends, such as `Accept`, comes first, as `.header("Accept", "text/csv")`. The explore
   settings' `headers`, such as a login or a tenant's name, go with every request, read from the settings when the
   tests run, never written in a test.
 
-- Each class calls `<Application>ForTesting.running().reset()` before its tests, so the application starts once for
-  the run, and each class starts from the same rows.
+- The application starts once for the run, the first time a test calls `running()`.
 - A test's class names its operation, and its method how it went: `placesTheOrder` for a success,
   `isRejectedWithoutName` for a 400 that named a field, `isNotFound`, `failsWithAServerError`. Two alike are told
   apart by what they send, never by a number.
@@ -738,6 +802,9 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
+| `calls-data/`, `calls-data.jsonl` | Each version of each table's rows the explorer's requests met, as CSV, and a line for each state of a table they met, naming its versions, while the explorer ran. They hold the stand-in's rows: seed rows and what the explorer made |
+| `calls-data-start.jsonl` | Each table's state as the explorer started, its versions in `calls-data/` |
+| `calls-tables.json` | Each table's class, the rows it held at the start, and how many of the explorer's requests read and wrote it ([schema](../../schema/airgap-tables.schema.json)) |
 | `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |
 | `for-testing/` | With Maven, the component written for testing, unless `automatic: apply` wrote it into the project |
 

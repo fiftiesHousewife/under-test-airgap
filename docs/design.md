@@ -238,10 +238,21 @@ finds more and never changed; once the tests are adopted, the loop reads each sy
 fixtures, and moves a project's `testing/airgap-schemas/`, `airgap-procedures/` and `airgap-stand-ins/` into them,
 never into the generated folder, which a clean deletes (see
 [Each system's fixtures are generated with the tests and adopted with them](decisions/0072-each-systems-fixtures-are-generated-with-the-tests-and-adopted-with-them-the-schema-as-liquibase-changesets-the-tests-run-and-the-loop-reads-the-same-files.md)); and the explorer's behaviours as
-RestAssured tests of it, a class for each first two words of the path in a package for the first, cut into
-numbered classes where one would break this repo's own checks, which the generated code is held to. Each test first
-re-sends what the explorer sent before it, so it meets the rows the explorer met (see
-[Generated test classes are split by the path's first two words](decisions/0076-generated-test-classes-are-split-by-the-paths-first-two-words-and-each-test-re-sends-what-the-explorer-sent-before-it.md)). With Gradle it is generated into
+RestAssured tests of it, a class for each operation in a package for its group, a test for each outcome, continued in
+a second class where one would pass this repo's limit on a file's lines, which the generated code is held to (see
+[Generated tests are named for their operation and outcome](decisions/0089-generated-tests-are-named-for-their-operation-and-outcome-and-each-sends-the-request-the-explorer-kept-exactly.md)).
+A package of them may hold more than twenty classes, the one limit the generated code is excused (see
+[A package of generated tests may hold more than twenty classes](decisions/0093-a-package-of-generated-tests-may-hold-more-than-twenty-classes.md)).
+Each test class starts from the application's reference data, the rows it has once started, and signs in. Each test
+loads the rows of each table its request read, as the explorer's request met them: the stand-in kept each version of
+a row once, as CSV, while the explorer ran, and a state as the versions a table held, the first time a statement
+named it after a write. It then sends the explorer's own
+ids. After the class, the tables that changed are put back to the reference data (see
+[Each generated test class loads the data its tests read, as the explorer met it](decisions/0092-each-generated-test-class-loads-the-data-its-tests-read-as-the-explorer-met-it-and-reverts-to-the-reference-data-after.md)).
+Before the first class, every table is checked against its rows as the explorer started, and `StartingDataTest` has a
+test for each, so a test failing from the data shows apart from one failing from the application; each table is classed
+by what the explorer's run did to it, as reference, configuration, transactional or empty (see
+[Each table is classed by what the explorer's run did to it](decisions/0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md)). With Gradle it is generated into
 `build/generated/airgap/tests`, which the plugin runs as the source set `airgapTests` under the agent, with the
 application's console output in `build/airgap/application-output.log` so no test's results hold it, until a person
 adopts it into `src/airgap-tests`; with Maven it goes into `src/test` (see

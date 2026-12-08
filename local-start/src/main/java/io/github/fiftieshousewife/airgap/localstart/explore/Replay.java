@@ -50,13 +50,14 @@ final class Replay {
         final List<Behaviour> was = Behaviours.read(approved);
         out.limitedTo(was.size());
         statements.gained();
+        statements.meetingData();
         final List<Behaviour> now = new ArrayList<>();
         for (final Behaviour each : was) {
             final Operation operation = operations.get(each.getMethod() + " " + each.getAddress());
             final Route route = operation != null ? Requests.of(operation, settings.getValues().keySet())
                     : Route.mapped(each.getMethod(), Urls.resolve(settings.getBase(), each.getAddress()));
             final Map<String, String> values = dates.read(each.valuesWith(settings.getValues()));
-            now.add(each.answered(browser.answer(route, values), statements.gained()));
+            now.add(each.answered(browser.answer(route, values), statements.gained(), statements.used()));
         }
         Behaviours.write(behaviours, now, dates);
         out.compared(was, now);

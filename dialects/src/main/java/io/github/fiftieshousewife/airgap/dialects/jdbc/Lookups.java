@@ -1,11 +1,12 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
+import io.github.fiftieshousewife.airgap.dialects.data.Database;
 import java.util.ArrayList;
 import java.util.List;
 
 // What the stand-in database itself says, and statements run on it past the rules: whether a table has rows, and the
 // rows a query of its catalog answers. Through the stand-in's own connection, by reflection.
-final class Lookups {
+final class Lookups implements Database {
 
     private final Object connection;
 
@@ -32,7 +33,8 @@ final class Lookups {
     }
 
     // Each row a query answers, its first columns as text, the query given its text parameters in order
-    List<String[]> rows(final String sql, final int columns, final String... parameters) throws Exception {
+    @Override
+    public List<String[]> rows(final String sql, final int columns, final String... parameters) throws Exception {
         final Object statement = Calls.call(connection, "prepareStatement", sql);
         for (int each = 0; each < parameters.length; each++) {
             Calls.call(statement, "setString", each + 1, parameters[each]);
@@ -50,7 +52,8 @@ final class Lookups {
     }
 
     // Runs a statement on the stand-in itself, past the rules
-    void run(final String sql) throws Exception {
+    @Override
+    public void run(final String sql) throws Exception {
         Calls.call(Calls.call(connection, "createStatement"), "execute", sql);
     }
 }

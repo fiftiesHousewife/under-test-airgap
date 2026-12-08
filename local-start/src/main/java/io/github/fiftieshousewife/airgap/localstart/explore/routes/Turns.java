@@ -1,0 +1,28 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.routes;
+
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+// Which field a route's try changes: a round's first try has every field at its best, then each try changes one
+// field alone, in the order the route lists them (see Candidates).
+public final class Turns {
+
+    private Turns() {
+    }
+
+    // The field the route's next try changes from its best value, with the value these give it; null for the try with
+    // every field at its best. Asked before the try is counted
+    public static Map.Entry<String, String> changedIn(final Route route, final Map<String, String> values) {
+        final String changed = changed(route);
+        return changed == null ? null : new AbstractMap.SimpleImmutableEntry<>(changed, values.get(changed));
+    }
+
+    // The field the route's next try changes from its best value; null for the try with every field at its best
+    static String changed(final Route route) {
+        final List<String> names = new ArrayList<>(route.getFields().keySet());
+        final int at = route.roundTries() % (names.size() + 1) - 1;
+        return at < 0 ? null : names.get(at);
+    }
+}

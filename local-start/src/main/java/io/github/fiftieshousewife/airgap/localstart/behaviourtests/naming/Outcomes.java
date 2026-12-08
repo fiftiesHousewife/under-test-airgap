@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming;
 
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.HashMap;
@@ -7,7 +7,7 @@ import java.util.Map;
 // How a behaviour that isn't a success went, as the words of its test's name: a 400 with the field its response named
 // as rejected for it, if it was sent, or without it, if not; another client error, a server error, or no response.
 // Empty for a success or a redirect.
-final class Outcomes {
+public final class Outcomes {
 
     private static final Map<Integer, String> CLIENT_ERRORS = new HashMap<>();
 
@@ -52,7 +52,7 @@ final class Outcomes {
     }
 
     // The key two behaviours of one class share when they are the same outcome, so only the first is kept
-    static String key(final Map<?, ?> behaviour) {
+    public static String key(final Map<?, ?> behaviour) {
         final String reason = Values.text(behaviour, "reason", "");
         return Values.number(behaviour, "status", 0) + " " + reason + " " + isSent(behaviour, reason);
     }

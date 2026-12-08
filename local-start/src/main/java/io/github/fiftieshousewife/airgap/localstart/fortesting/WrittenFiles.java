@@ -21,7 +21,7 @@ final class WrittenFiles {
         final Map<String, String> what = new LinkedHashMap<>();
         what.put(ForTestingSource.SUFFIX + ".java", "the application for testing");
         what.put(ChangelogsSource.NAME + ".java", "the runner of the databases' changelogs");
-        what.put(RunningType.NAME + ".java", "the started application, reset before each test class");
+        what.put(RunningType.NAME + ".java", "the started application, reset after each test class");
         what.put(ApplicationOutput.NAME + ".java", "where the application's console output goes in the tests");
         what.put(StartedType.NAME + ".java", "the listener that keeps the application's context");
         what.put(ForTestingSource.STAND_INS, "the stand-ins' settings");

@@ -17,6 +17,7 @@ final class EndedType {
     static final String NAME = "Ended";
     private static final ClassName RESPONSE = ClassName.get("io.restassured.response", "Response");
     private static final int MOST_SHOWN = 300;
+    private static final int FIRST_REJECTED = 400;
     private static final ClassName EXECUTABLE = ClassName.get(TestMethod.JUPITER + ".function", "Executable");
 
     private EndedType() {
@@ -33,7 +34,7 @@ final class EndedType {
                 .addField(int.class, "statusCode", Modifier.PRIVATE, Modifier.FINAL)
                 .addField(String.class, "endedAt", Modifier.PRIVATE, Modifier.FINAL)
                 .addField(String.class, "responded", Modifier.PRIVATE, Modifier.FINAL)
-                .addMethod(constructor()).addMethod(respondedWith()).addMethod(plain()).build();
+                .addMethod(constructor()).addMethod(respondedWith()).addMethod(taken()).addMethod(plain()).build();
     }
 
     // Keeps the start of the response's body, for a failed check's message
@@ -45,6 +46,15 @@ final class EndedType {
                 .addStatement("this.endedAt = endedAt").addStatement("final String body = response.asString()")
                 .addStatement("this.responded = body.length() > MOST_SHOWN ? body.substring(0, MOST_SHOWN) + $S"
                         + " : body", "...").build();
+    }
+
+    // A setup's request: it must be taken, a 2xx or a redirect followed to one
+    private static MethodSpec taken() {
+        return MethodSpec.methodBuilder("taken")
+                .beginControlFlow("if (statusCode >= $L)", FIRST_REJECTED)
+                .addStatement("throw new $T($S + request + $S + statusCode$W+ $S + responded)", AssertionError.class,
+                        "airgap: the setup request ", " responded ", ": ")
+                .endControlFlow().build();
     }
 
     // An address as compared: its path as sent, each run of slashes as one, since a server may close up a //; and its

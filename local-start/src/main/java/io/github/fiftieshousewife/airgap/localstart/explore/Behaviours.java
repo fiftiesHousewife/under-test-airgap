@@ -60,6 +60,9 @@ final class Behaviours {
         json.put("status", behaviour.getStatus());
         json.put("ended_at", behaviour.getEndedAt());
         json.put("statements", behaviour.getStatements());
+        putUnlessEmpty(json, "reads", behaviour.getReads());
+        putUnlessEmpty(json, "writes", behaviour.getWrites());
+        putUnlessEmpty(json, "data", behaviour.getData());
         putUnlessEmpty(json, "group", behaviour.getGroup());
         putUnlessEmpty(json, "operation", behaviour.getOperation());
         putUnlessEmpty(json, "reason", behaviour.getReason());
@@ -86,12 +89,20 @@ final class Behaviours {
         }
     }
 
+    private static void putUnlessEmpty(final Map<String, Object> json, final String key, final List<String> value) {
+        if (!value.isEmpty()) {
+            json.put(key, value);
+        }
+    }
+
     private static Behaviour behaviour(final Map<?, ?> json) {
         final Map<String, String> values = new LinkedHashMap<>();
         ((Map<?, ?>) json.get("values")).forEach((name, value) -> values.put(name.toString(), value.toString()));
         return Behaviour.builder().method(json.get("method").toString()).address(json.get("address").toString())
                 .values(values).given(strings(json.get("given"))).status(((Number) json.get("status")).intValue())
                 .endedAt(json.get("ended_at").toString()).statements(strings(json.get("statements")))
+                .reads(Values.texts(json, "reads")).writes(Values.texts(json, "writes"))
+                .data(Values.texts(json, "data"))
                 .group(Values.text(json, "group", "")).operation(Values.text(json, "operation", ""))
                 .reason(Values.text(json, "reason", "")).request(requestOf(json.get("request"))).build();
     }

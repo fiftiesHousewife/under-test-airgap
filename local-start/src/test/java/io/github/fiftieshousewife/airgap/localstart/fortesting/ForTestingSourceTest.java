@@ -28,8 +28,9 @@ class ForTestingSourceTest {
                                 "\"/airgap-for-testing.properties\"",
                                 "io.github.fiftieshousewife.airgap.agent.Gate", "this run isn't guarded")
                         .doesNotContain("AirgapChangelogs", "SpringApplication.run("),
-                () -> assertThat(files.get("org/example/shop/AirgapRunning.java")).contains("copies(\"restoreEach\")",
-                        "io.github.fiftieshousewife.airgap.dialects.jdbc.StartedCopies"));
+                () -> assertThat(files.get("org/example/shop/AirgapRunning.java"))
+                        .contains("standIn(STARTED_COPIES, \"restoreEach\")", "standIn(TABLE_DATA, \"load\", (Object)"
+                                + " data)", "io.github.fiftieshousewife.airgap.dialects.jdbc.StartedCopies"));
     }
 
     @Test

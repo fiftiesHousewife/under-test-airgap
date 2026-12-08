@@ -21,12 +21,12 @@ class BehaviourTestsTest {
     private static final String MAIN = "org.example.ShopApplication";
     private static final String SETTINGS = "../testing/airgap-local-start.json";
     private static final String JAVA = "java/org/example/behaviours/";
-    private static final String[] FILES = Stream.concat(Stream.of("Requests", "Ended", "Explored", "Given",
+    private static final String[] FILES = Stream.concat(Stream.of("Requests", "Ended", "Setup", "Given",
             "home/GetTheRootTest", "owners/GetOwnersTest", "owners/GetOwnersEditTest", "vets/GetVetsTest")
             .map(name -> JAVA + name + ".java"),
-            Stream.of("resources/org/example/behaviours/explored.json")).toArray(String[]::new);
+            Stream.of("resources/org/example/behaviours/setup.json")).toArray(String[]::new);
 
-    private static Map<String, String> written(final Path folder, final String... behaviours) throws IOException {
+    static Map<String, String> written(final Path folder, final String... behaviours) throws IOException {
         final Path file = folder.resolve("behaviours.json");
         Files.write(file, ("{\"behaviours\": [" + String.join(",\n", behaviours) + "]}")
                 .getBytes(StandardCharsets.UTF_8));
@@ -66,8 +66,8 @@ class BehaviourTestsTest {
                 () -> assertThat(sources.get(JAVA + "Requests.java")).startsWith("// Written by airgap's local start.")
                         .contains("package org.example.behaviours;\n\nimport io.restassured.RestAssured;"),
                 () -> assertThat(sources.get(JAVA + "owners/GetOwnersTest.java")).contains(
-                        "package org.example.behaviours.owners;", "import org.example.ShopApplicationForTesting;",
-                        "requests = new Requests(ShopApplicationForTesting.running().reset().address());",
+                        "package org.example.behaviours.owners;",
+                        "@BeforeAll\n    static void setUp() {\n        requests = Setup.setUp();",
                         "@Order(1)\n    @DisplayName(\"GET /owners/1: 200 OK\")\n    void getsOwners() {")
                         .doesNotContain("Disabled", "/owners/2"));
     }
@@ -84,13 +84,13 @@ class BehaviourTestsTest {
         assertAll(
                 () -> assertThat(orders).contains("void placesTheOrder() {", "void isRejectedWithoutName() {",
                         "void isRejectedForItsDeliveryDate() {", "void isNotFound() {",
-                        "assertAll(requests.upTo(0)\n", ".send(\"POST /api/v1/orders\",",
+                        "assertAll(requests\n", ".send(\"POST /api/v1/orders\",",
                         "\"application/x-www-form-urlencoded\",", "\"name=Ann\")")
                         .doesNotContain("name=Lee"),
                 () -> assertThat(sources.get(JAVA + "owner/ProcessUpdateOwnerFormTest.java"))
                         .contains("void processesUpdateOwnerForm() {"),
                 () -> assertThat(sources.get(JAVA + "owners/GetOwnersByOwnerIdTest.java"))
-                        .contains("void isNotFound() {", "upTo(6)\n", ".send(\"GET /owners/{ownerId}\")"),
+                        .contains("void isNotFound() {", ".send(\"GET /owners/{ownerId}\")"),
                 () -> assertThat(sources.get(JAVA + "owners/DeleteOwnersTest.java")).contains("void isNotAllowed() {"));
     }
 
@@ -116,8 +116,6 @@ class BehaviourTestsTest {
                 () -> assertThat(sources.get(JAVA + "orders/PlaceAnOrderTest.java")).contains(".header(\"Accept\","
                         + " \"text/csv\")\n", ".send(\"POST /api/v1/orders?shop={given.shop}\",",
                         "\"application/json\",", "\"{\\\"name\\\":\\\"Ann\\\"}\")"),
-                () -> assertThat(sources.get("resources/org/example/behaviours/explored.json")).contains(
-                        "\"method\":\"POST\",\"address\":\"/api/v1/orders?shop={given.shop}\""),
                 () -> assertThat(sources.get(JAVA + "Given.java")).contains(
                         "private static final String SETTINGS = \"../testing/airgap-local-start.json\";",
                         "\"explore.headers\""));

@@ -22,29 +22,24 @@ final class RequestsType {
     private RequestsType() {
     }
 
-    static TypeSpec of(final String javaPackage) {
+    // forTesting: <Application>ForTesting, which starts the application once for the run and loads a test's data
+    static TypeSpec of(final String javaPackage, final ClassName forTesting) {
         final ClassName ended = ClassName.get(javaPackage, EndedType.NAME);
-        final ClassName explored = ClassName.get(javaPackage, ExploredType.NAME);
         return TypeSpec.classBuilder(NAME).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
                 .addJavadoc("Sends a behaviour's request to the started application as the explorer sent it.\n")
-                .addFields(constants()).addFields(fields(explored))
-                .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PUBLIC)
-                        .addJavadoc("Sends to the application at the address.\n\n"
-                                + "@param base the address the application serves at\n")
+                .addFields(constants()).addFields(fields())
+                .addMethod(MethodSpec.constructorBuilder()
                         .addParameter(String.class, "base", Modifier.FINAL)
                         .addStatement("this.base = $T.create(base.endsWith($S) ? base : base + $S)", URI.class, "/",
                                 "/").build())
-                .addMethod(upTo(ClassName.get(javaPackage, NAME)))
+                .addMethod(meeting(ClassName.get(javaPackage, NAME), forTesting))
                 .addMethods(RequestsSending.methods(ClassName.get(javaPackage, NAME), ended,
                         ClassName.get(javaPackage, GivenType.NAME))).build();
     }
 
-    // The application's address, the requests before a test's, the class's cookies, and the headers the next
-    // request's operation sends
-    private static List<FieldSpec> fields(final ClassName explored) {
+    // The application's address, the class's cookies, and the headers the next request's operation sends
+    private static List<FieldSpec> fields() {
         return Arrays.asList(FieldSpec.builder(URI.class, "base", Modifier.PRIVATE, Modifier.FINAL).build(),
-                FieldSpec.builder(explored, "explored", Modifier.PRIVATE, Modifier.FINAL)
-                        .initializer("new $T(this)", explored).build(),
                 FieldSpec.builder(COOKIE_FILTER, "cookies", Modifier.PRIVATE, Modifier.FINAL)
                         .initializer("new $T()", COOKIE_FILTER).build(),
                 FieldSpec.builder(GivenType.TEXTS, "headers", Modifier.PRIVATE, Modifier.FINAL)
@@ -65,13 +60,12 @@ final class RequestsType {
                 .build();
     }
 
-    private static MethodSpec upTo(final ClassName self) {
-        return MethodSpec.methodBuilder("upTo").addModifiers(Modifier.PUBLIC).returns(self)
-                .addParameter(int.class, "at", Modifier.FINAL)
-                .addJavadoc("Sends again, unchecked, each request the explorer sent before a behaviour that may have"
-                        + " changed the data.\n\n"
-                        + "@param at a behaviour's place in the order the explorer sent them\n"
-                        + "@return this, once those requests are sent again\n")
-                .addStatement("explored.upTo(at)").addStatement("return this").build();
+    private static MethodSpec meeting(final ClassName self, final ClassName forTesting) {
+        return MethodSpec.methodBuilder("meeting").addModifiers(Modifier.PUBLIC).returns(self).varargs()
+                .addParameter(String[].class, "data", Modifier.FINAL)
+                .addJavadoc("Loads the data the explorer's request met, each table's in place of its rows.\n\n"
+                        + "@param data each as {@code <database>/<table>/<hash>}, a file under {@code airgap/data}\n"
+                        + "@return these requests, to send the test's own\n")
+                .addStatement("$T.running().load(data)", forTesting).addStatement("return this").build();
     }
 }

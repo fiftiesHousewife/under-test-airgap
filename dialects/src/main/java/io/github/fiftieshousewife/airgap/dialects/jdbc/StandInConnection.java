@@ -31,11 +31,11 @@ final class StandInConnection {
         this.statements = statements;
         this.backs = new BackReferences(loader);
         this.stubbed = new StubbedCalls(loader, dialect.getStubs(), backs);
-        this.listened = new ListenedCall(StatementListener.NONE, dialect.getName());
+        this.listened = new ListenedCall(StatementListener.NONE, dialect.getName(), "");
     }
 
-    StandInConnection listeningTo(final StatementListener listener) {
-        this.listened = new ListenedCall(listener, dialect.getName());
+    StandInConnection listeningTo(final StatementListener listener, final String url) {
+        this.listened = new ListenedCall(listener, dialect.getName(), url);
         return this;
     }
 

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 // application's context path, as long as what follows still differs; then without a leading api, rest or version
 // part, v1. /ledger-service/api/v1/clients/{clientId} is grouped as /clients/{clientId}, beside
 // /ledger-service/actuator/health as /actuator/health.
-final class GroupingPaths {
+public final class GroupingPaths {
 
     private static final Pattern API_PART = Pattern.compile("(?i)api|rest|v\\d+");
     private static final Pattern WORD = Pattern.compile("[A-Za-z][\\w.-]*");
@@ -22,7 +22,7 @@ final class GroupingPaths {
         this.shared = shared;
     }
 
-    static GroupingPaths of(final List<String> addresses) {
+    public static GroupingPaths of(final List<String> addresses) {
         final List<List<String>> paths = addresses.stream().map(GroupingPaths::parts).collect(Collectors.toList());
         final List<String> shared = new ArrayList<>();
         while (isSharedBy(paths, shared.size()) && differAfter(paths, shared.size() + 1)) {
@@ -31,7 +31,7 @@ final class GroupingPaths {
         return new GroupingPaths("/" + String.join("/", shared));
     }
 
-    String of(final String address) {
+    public String of(final String address) {
         final String path = shared.length() > 1 && address.startsWith(shared + "/")
                 ? address.substring(shared.length()) : address;
         final List<String> parts = parts(path);

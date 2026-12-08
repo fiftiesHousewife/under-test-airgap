@@ -1,0 +1,75 @@
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+
+import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+// The requests a test class sends before its tests, each by its place in the order the explorer sent them: the
+// sign-in, the first POST with a value the explore settings give that the application took, for a test whose own
+// request sends none, so it has the session the explorer had. The data each test met it loads itself (see TestMethod).
+final class Setups {
+
+    static final String GIVEN_TOKEN = "{given.";
+    private static final int FIRST_TAKEN = 200;
+    private static final int FIRST_REJECTED = 400;
+
+    private final List<?> behaviours;
+    private final int signIn;
+    private final Set<Integer> used = new TreeSet<>();
+
+    // behaviours: every behaviour the explorer kept, in the order sent
+    Setups(final List<?> behaviours) {
+        this.behaviours = behaviours;
+        this.signIn = signInOf(behaviours);
+    }
+
+    // Adds to the behaviour at that place the places of the requests its test sends first, and each as shown
+    void addTo(final Map<Object, Object> behaviour, final int at) {
+        final List<Integer> first = of(behaviour, at);
+        used.addAll(first);
+        behaviour.put(BehaviourTests.SET_UP, first);
+        behaviour.put(BehaviourTests.SET_UP_SHOWN, first.stream().map(place -> RecordedRequest.methodOf(at(place))
+                + " " + RecordedRequest.of(at(place)).get("address")).collect(Collectors.toList()));
+    }
+
+    // The places of every request a test sends first, earliest first, for the fixture
+    Set<Integer> places() {
+        return used;
+    }
+
+    // The sign-in's place, if it came before the behaviour at that place and the behaviour's own request sends no
+    // value the explore settings give
+    List<Integer> of(final Map<?, ?> behaviour, final int at) {
+        return signIn >= 0 && signIn < at && !textOf(behaviour).contains(GIVEN_TOKEN)
+                ? Collections.singletonList(signIn) : Collections.emptyList();
+    }
+
+    Map<?, ?> at(final int place) {
+        return (Map<?, ?>) behaviours.get(place);
+    }
+
+    private static int signInOf(final List<?> behaviours) {
+        for (int at = 0; at < behaviours.size(); at++) {
+            final Map<?, ?> each = (Map<?, ?>) behaviours.get(at);
+            if ("POST".equals(RecordedRequest.methodOf(each)) && isTaken(each) && textOf(each).contains(GIVEN_TOKEN)) {
+                return at;
+            }
+        }
+        return -1;
+    }
+
+    // Responded with a 2xx, or a redirect followed to one
+    private static boolean isTaken(final Map<?, ?> behaviour) {
+        final int status = Values.number(behaviour, "status", 0);
+        return status >= FIRST_TAKEN && status < FIRST_REJECTED;
+    }
+
+    private static String textOf(final Map<?, ?> behaviour) {
+        final Map<String, Object> request = RecordedRequest.of(behaviour);
+        return request.get("address") + " " + request.get("body") + " " + request.get("headers");
+    }
+}

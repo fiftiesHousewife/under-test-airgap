@@ -1,0 +1,90 @@
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// A test class sends the sign-in before its tests, and a test loads the data its request met, as the explorer met it,
+// before sending it; the setup's fixture holds only the sign-in, and each table's state at the explorer's start, which
+// the first class's setup checks the tables against.
+class SetupsTest {
+
+    private static final String JAVA = "java/org/example/behaviours/";
+
+    // A behaviour's JSON: its method, address, status and the request it sent
+    private static String sent(final String request, final int status, final String requestSent) {
+        final String[] methodAndAddress = request.split(" ");
+        return "{\"method\":\"" + methodAndAddress[0] + "\",\"address\":\"" + methodAndAddress[1]
+                + "\",\"values\":{},\"given\":[],\"status\":" + status + ",\"ended_at\":\"" + methodAndAddress[1]
+                + "\",\"statements\":[],\"request\":{" + requestSent + "}}";
+    }
+
+    // Versions of a table's rows, as the explorer's run wrote them out, in a file named for the first
+    private static void written(final Path folder, final String file, final String rows) throws IOException {
+        final int slash = file.indexOf('/');
+        final Path versions = Files.createDirectories(folder.resolve("calls-data/shop/" + file.substring(0, slash)))
+                .resolve(file.substring(slash + 1));
+        Files.write(versions, ("\"AIRGAP_ROW\",\"id\"\n" + rows).getBytes(StandardCharsets.UTF_8));
+    }
+
+    // The orders' versions 2 and 3, then 10
+    private static void writtenInTwoFiles(final Path folder) throws IOException {
+        written(folder, "orders/10.csv", "\"10\",\"9\"\n");
+        written(folder, "orders/2.csv", "\"2\",\"7\"\n\"3\",\"8\"\n");
+    }
+
+    // The same, with the data it met
+    private static String meeting(final String behaviour, final String data) {
+        return behaviour.substring(0, behaviour.length() - 1) + ",\"data\":[\"shop/orders@2-3\", \"" + data + "\"]}";
+    }
+
+    @Test
+    void signsInBeforeTheClassAndLoadsTheDataEachTestMet(@TempDir final Path folder) throws IOException {
+        writtenInTwoFiles(folder);
+        final Map<String, String> sources = BehaviourTestsTest.written(folder,
+                sent("POST /login", 302, "\"address\":\"/login\",\"content_type\":"
+                        + "\"application/x-www-form-urlencoded\",\"body\":\"password={given.password}\""),
+                sent("POST /api/v1/orders", 201, "\"address\":\"/api/v1/orders\",\"content_type\":"
+                        + "\"application/json\",\"body\":\"{}\""),
+                meeting(sent("GET /api/v1/orders/7", 200, "\"address\":\"/api/v1/orders/7\""), "shop/clients@"));
+        assertAll(
+                () -> assertThat(sources.get(JAVA + "orders/GetOrdersTest.java")).contains(
+                        "@BeforeAll\n    static void setUp() {\n        // Sends POST /login\n",
+                        "requests = Setup.setUp(0);",
+                        "@AfterAll\n    static void tearDown() {\n        Setup.tearDown();",
+                        ".meeting(\"shop/orders@2-3\", \"shop/clients@\")"),
+                () -> assertThat(sources.get("resources/org/example/behaviours/setup.json"))
+                        .contains("\"at\":0,").doesNotContain("\"at\":1,"),
+                () -> assertThat(sources.get("resources/airgap/data/shop/orders.csv"))
+                        .isEqualTo("\"AIRGAP_ROW\",\"id\"\n\"2\",\"7\"\n\"3\",\"8\"\n\"10\",\"9\"\n"),
+                () -> assertThat(sources).doesNotContainKey("resources/airgap/data/shop/clients.csv"));
+    }
+
+    @Test
+    void checksEachTableAgainstTheExplorersStartBeforeTheFirstClass(@TempDir final Path folder) throws IOException {
+        written(folder, "orders/1.csv", "\"1\",\"5\"\n");
+        Files.write(folder.resolve("calls-data-start.jsonl"), ("{\"table\":\"orders\",\"data\":\"shop/orders@1\"}\n"
+                + "{\"table\":\"clients\",\"data\":\"shop/clients@\"}\n").getBytes(StandardCharsets.UTF_8));
+        final Map<String, String> sources = BehaviourTestsTest.written(folder,
+                sent("GET /api/v1/orders", 200, "\"address\":\"/api/v1/orders\""));
+        assertAll(
+                () -> assertThat(sources.get(JAVA + "StartingDataTest.java")).contains(
+                        "@DisplayName(\"shop/orders starts as the explorer met it\")\n"
+                                + "    void shopOrdersStartsAsTheExplorerMetIt() {\n"
+                                + "        assertEquals(\"\", Setup.startedAs(\"shop/orders\"));",
+                        "void shopClientsStartsAsTheExplorerMetIt()"),
+                () -> assertThat(sources.get(JAVA + "Setup.java"))
+                        .contains("ShopApplicationForTesting.running().differing(started)"),
+                () -> assertThat(sources.get("resources/org/example/behaviours/setup.json"))
+                        .endsWith("\"start\": [\"shop/orders@1\",\"shop/clients@\"]}\n"),
+                () -> assertThat(sources.get("resources/airgap/data/shop/orders.csv"))
+                        .isEqualTo("\"AIRGAP_ROW\",\"id\"\n\"1\",\"5\"\n"));
+    }
+}

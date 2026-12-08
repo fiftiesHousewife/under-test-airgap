@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.agent.jdbc;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.Settings;
-import io.github.fiftieshousewife.airgap.dialects.Placeholder;
 import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import java.nio.file.Path;
+import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 /**
@@ -19,28 +19,7 @@ import java.util.function.Consumer;
  */
 public final class SqlRecord {
 
-    public static final StatementListener LISTENER = new StatementListener() {
-        @Override
-        public int started(final String dialect, final String sql, final String how) {
-            return SqlRecord.started(dialect, sql, how);
-        }
-
-        @Override
-        public void ended(final int entered, final int errorCode) {
-            SqlRecord.ended(entered, errorCode);
-        }
-
-        @Override
-        public void failed(final String dialect, final String sql, final int errorCode) {
-            SqlRecord.failed(dialect, sql, errorCode);
-        }
-
-        @Override
-        public void bound(final String dialect, final Placeholder placeholder) {
-            noted(dialect, placeholder.getSql(), into -> into.bound(into.sent(dialect, placeholder.getSql(),
-                    "prepareCall"), placeholder.getPosition(), placeholder.getSetter()));
-        }
-    };
+    public static final StatementListener LISTENER = new StandInListener();
 
     private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final int PASSED = 0;
@@ -99,7 +78,7 @@ public final class SqlRecord {
         if (++DEPTH.get()[0] > 1) {
             return NESTED;
         }
-        asOwnWork(() -> SHAPE.get()[0] = into.sent(dialect, sql, how));
+        asOwnWork(() -> SHAPE.get()[0] = RanStatements.noted(into, into.sent(dialect, sql, how)));
         return OUTERMOST;
     }
 
@@ -127,17 +106,27 @@ public final class SqlRecord {
     }
 
     // A note against a statement recorded earlier, written as the agent's own work
-    private static void noted(final String dialect, final String sql, final Consumer<SqlFile> note) {
+    static void noted(final String dialect, final String sql, final Consumer<SqlFile> note) {
         final SqlFile into = file;
         if (into != null && !isPassedOver(dialect, sql)) {
             asOwnWork(() -> note.accept(into));
         }
     }
 
-    private static void asOwnWork(final Runnable work) {
+    static void asOwnWork(final Runnable work) {
         OWN_WORK.starts();
         try {
             work.run();
+        } finally {
+            OWN_WORK.ends();
+        }
+    }
+
+    // The same, for work that gives something, and may throw what it throws
+    static <T> T givenByOwnWork(final Callable<T> work) throws Exception {
+        OWN_WORK.starts();
+        try {
+            return work.call();
         } finally {
             OWN_WORK.ends();
         }

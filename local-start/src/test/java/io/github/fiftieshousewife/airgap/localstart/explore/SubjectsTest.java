@@ -24,7 +24,8 @@ class SubjectsTest {
 
     private Behaviour about(final Subjects subjects, final URL root, final String path) throws IOException {
         final Route route = Route.mapped("GET", URI.create(root + path.substring(1)).toURL());
-        return subjects.about(Behaviour.sent(route, Collections.emptyMap(), Collections.emptyMap()), route);
+        return subjects.about(Behaviour.sent(route, Collections.emptyMap(), ValueTokens.given(Collections.emptyMap())),
+                route);
     }
 
     @Test

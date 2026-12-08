@@ -35,14 +35,15 @@ final class RequestSent {
         return "{given." + name + "}";
     }
 
-    // With the token of each given value its JSON body sent as a number, true or false, not as text, unquoted, so a
-    // test sends it with the same type; sent is the body the request sent, its values in place of the tokens
-    RequestSent typedAs(final String sent, final Map<String, String> given) {
+    // With each token its JSON body sent as a number, true or false, not as text, unquoted, so a test sends it with
+    // the same type; sent is the body the request sent, with the values in place of the tokens each field has
+    RequestSent typedAs(final String sent, final Map<String, String> values, final Map<String, String> tokens) {
         String typed = body;
-        for (final Map.Entry<String, String> each : given.entrySet()) {
-            if (Pattern.compile("\"" + Pattern.quote(each.getKey()) + "\"\\s*:\\s*" + Pattern.quote(each.getValue())
-                    + "(?=\\s*[,}\\]])").matcher(sent).find()) {
-                typed = typed.replace("\"" + given(each.getKey()) + "\"", given(each.getKey()));
+        for (final Map.Entry<String, String> each : values.entrySet()) {
+            final String token = tokens.get(each.getKey());
+            if (!each.getValue().equals(token) && Pattern.compile("\"" + Pattern.quote(each.getKey())
+                    + "\"\\s*:\\s*" + Pattern.quote(each.getValue()) + "(?=\\s*[,}\\]])").matcher(sent).find()) {
+                typed = typed.replace("\"" + token + "\"", token);
             }
         }
         return toBuilder().body(typed).build();

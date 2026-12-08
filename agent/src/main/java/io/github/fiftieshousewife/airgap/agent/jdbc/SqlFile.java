@@ -18,14 +18,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The SQL an application sends, one JSON line for each distinct statement's shape (see {@link Literals}), with the
- * code that sent it and the library it went through; one for each kind of statement dropped, by why and who sent it,
- * with nothing of the statement; one for each error a statement was rejected with, or failed with when run; and one
- * for each column read
- * by its name from a statement's results, with the getter, and for each placeholder of a prepared statement with the
- * setter its value was bound by, never the value (see {@link SqlLines}). A statement seen before is known from its
- * text at once, with no lexing and no stack. After 20,000 shapes, one line says the limit was reached
- * and no more are written. A line that can't be written is left out.
+ * The SQL an application sends: a JSON line for each distinct statement's shape (see {@link Literals}), and for each
+ * statement dropped, rejection, column read by name and placeholder's setter, never a value (see {@link SqlLines}); in
+ * a local start, one each time a statement runs (see {@link RanStatements}). After 20,000 shapes, one line says so.
  */
 public final class SqlFile {
 
@@ -139,7 +134,11 @@ public final class SqlFile {
         return shapes <= SHAPES && written.add(key);
     }
 
-    private void append(final String line) {
+    boolean isLocalStart() {
+        return "local-start".equals(run);
+    }
+
+    void append(final String line) {
         try (OutputStream out = new FileOutputStream(file, true)) {
             out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException unwritable) {
