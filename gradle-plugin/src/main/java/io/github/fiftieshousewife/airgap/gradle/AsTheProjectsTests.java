@@ -28,7 +28,7 @@ final class AsTheProjectsTests {
             return test == null ? Collections.emptySet() : test.getDependsOn();
         };
         project.getTasks().named(tests.getCompileJavaTaskName()).configure(compile -> compile.dependsOn(needs));
-        project.getTasks().named(AirgapTests.TEST_TASK).configure(test -> test.dependsOn(needs));
+        project.getTasks().named(CharacterizationTests.TEST_TASK).configure(test -> test.dependsOn(needs));
     }
 
     // The tests start the application as the loop did, so they run on the class path of the start task the loop ran
@@ -45,10 +45,10 @@ final class AsTheProjectsTests {
         });
     }
 
-    // The tests start the whole application in their JVM, as a project's own tests often do, so airgapTest takes the
-    // heap and the JVM arguments the project's test task has, such as a larger heap or metaspace, where the build gives
-    // airgapTest none of its own: Gradle's default heap for a test JVM is too small for many applications. Read as the
-    // task starts, after the build has set its test task up
+    // The tests start the whole application in their JVM, as a project's own tests often do, so characterizationTest
+    // takes the heap and the JVM arguments the project's test task has, such as a larger heap or metaspace, where the
+    // build gives characterizationTest none of its own: Gradle's default heap for a test JVM is too small for many
+    // applications. Read as the task starts, after the build has set its test task up
     static void withTheTestsMemory(final Project project, final Test test) {
         test.doFirst(new TheTestsMemory(project));
     }

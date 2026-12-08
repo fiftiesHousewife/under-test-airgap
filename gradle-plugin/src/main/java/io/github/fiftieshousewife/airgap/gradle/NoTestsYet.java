@@ -5,8 +5,8 @@ import java.lang.reflect.Method;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.testing.Test;
 
-// airgapTest passes with no tests: before the explorer writes behaviours' tests, the source set holds only the
-// component itself. Gradle 9 fails a test task that finds none in its sources, through failOnNoDiscoveredTests, a
+// characterizationTest passes with no tests: before the explorer writes behaviours' tests, the source set holds only
+// the component itself. Gradle 9 fails a test task that finds none in its sources, through failOnNoDiscoveredTests, a
 // property older Gradles don't have, so it is set by its name.
 final class NoTestsYet {
 
@@ -20,7 +20,7 @@ final class NoTestsYet {
         } catch (NoSuchMethodException olderGradle) {
             return;
         } catch (IllegalAccessException | InvocationTargetException wrong) {
-            throw new IllegalStateException("airgap: can't let airgapTest pass with no tests", wrong);
+            throw new IllegalStateException("airgap: can't let characterizationTest pass with no tests", wrong);
         }
     }
 

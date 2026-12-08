@@ -529,7 +529,7 @@ A request that changes the password of the user the explorer logs in as locks it
 | Where | What `any` does |
 |---|---|
 | The loop's starts | Spring Security accepts any password for a user the application holds |
-| `airgapTest`, which runs the tests written from the explorer's behaviours | The same, so a test after one that changed the password still signs in |
+| `characterizationTest`, which runs the tests written from the explorer's behaviours | The same, so a test after one that changed the password still signs in |
 | Unchanged | An unknown user, a locked or disabled account, and each user's roles and permissions |
 
 The agent does this with its `passwords=any` setting, which skips `DaoAuthenticationProvider`'s password check. The
@@ -603,11 +603,11 @@ what was sent, the status, where it ended, and the new SQL it made the applicati
 
 ### The component written for testing
 
-When local start finishes on a Spring Boot application, it writes the application with its stand-ins, and the
-explorer's behaviours as tests of it. With Gradle, they are generated into `build/generated/airgap/tests/`, which the
-airgap plugin compiles and runs as a source set of its own, `airgapTests`:
+When local start finishes on a Spring Boot application, it writes the application with its stand-ins, and the explorer's
+behaviours as tests of it. With Gradle, they are generated into `build/generated/airgap/characterization-tests/`, which
+the airgap plugin compiles and runs as a source set of its own, `characterizationTests`:
 
-| File, under `build/generated/airgap/tests/` | What |
+| File, under `build/generated/airgap/characterization-tests/` | What |
 |---|---|
 | `java/<package>/<Application>ForTesting.java` | Starts the application with each stand-in. `running()` starts it once for the whole run; `reset()` puts each H2 database back to the rows it had once started, and returns the address; `main` runs it from an IDE |
 | `resources/airgap-for-testing.properties` | A setting for each database it stands in for |
@@ -626,26 +626,27 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 | `dependencies.txt` | What the tests need beyond what the plugin adds, such as RestAssured |
 
 ```sh
-./gradlew airgapTest                 # run them, under the agent
-./gradlew airgapAdoptTests           # copy them into src/airgap-tests, to commit
+./gradlew characterizationTest               # run them, under the agent
+./gradlew airgapAdoptCharacterizationTests   # copy them into src/characterization-tests, to commit
 ```
 
-- `airgapTests` builds on your application's classes and their dependencies, never your tests' dependencies, so its
-  JUnit can't clash with the one your own tests use.
-- `airgapTest` runs the tests under the agent, which blocks anything they reach that isn't stood in for. The tests
-  read the values the explorer was given, such as a login's password, from `testing/airgap-local-start.json`, so the
-  agent lets them read that file even before it is committed.
-- The tests start the whole application in their JVM, so `airgapTest` takes the heap and JVM arguments of your
-  `test` task, such as `maxHeapSize = '2g'`, unless you give `airgapTest` its own.
+- `characterizationTests` builds on your application's classes and their dependencies, never your tests' dependencies,
+  so its JUnit can't clash with the one your own tests use.
+- `characterizationTest` runs the tests under the agent, which blocks anything they reach that isn't stood in for. The
+  tests read the values the explorer was given, such as a login's password, from `testing/airgap-local-start.json`, so
+  the agent lets them read that file even before it is committed.
+- The tests start the whole application in their JVM, so `characterizationTest` takes the heap and JVM arguments of your
+  `test` task, such as `maxHeapSize = '2g'`, unless you give `characterizationTest` its own.
 - What the application writes to the console goes to `build/airgap/application-output.log` (`target/` with Maven),
   so each test's results hold only that test's output: an application that logs a stack trace for each request it
   rejects would otherwise fill every test class's results with it. The console names that file once, before the
   application starts. `-Dairgap.applicationOutput=console` leaves the output on the console, and so does running
   `<Application>ForTesting`'s `main` from an IDE.
-- `airgapTest` always has RestAssured, at a version your build's Groovy and Java can run.
-- To adopt the tests is to commit them and stop generating them: `airgapAdoptTests` copies them into
-  `src/airgap-tests/`, never over a file there, and from then on the source set reads them from there and local start
-  writes only their fixtures (see [Files you keep, once the tests are adopted](#files-you-keep-once-the-tests-are-adopted)).
+- `characterizationTest` always has RestAssured, at a version your build's Groovy and Java can run.
+- To adopt the tests is to commit them and stop generating them: `airgapAdoptCharacterizationTests` copies them into
+  `src/characterization-tests/`, never over a file there, and from then on the source set reads them from there and
+  local start writes only their fixtures (see
+  [Files you keep, once the tests are adopted](#files-you-keep-once-the-tests-are-adopted)).
 - With Maven, local start writes them into `src/test` instead, with `automatic: apply`, and adds what they need to
   `pom.xml`, each line marked `airgap: added by local start`. Without `automatic: apply`, they go in `for-testing/`
   in its folder, with `pom.xml.proposed`. It never writes over a file you have: a different one goes beside it, ending
@@ -665,8 +666,8 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 #### Files you keep, once the tests are adopted
 
 Once the tests are adopted, the files you keep for each system live with them, as fixtures under `airgap/<system id>/`
-in their resources: `src/airgap-tests/resources/` with Gradle, `src/test/resources/` with Maven. The tests read them
-from the class path, and local start reads them from there too. Before then, keep them under `testing/`.
+in their resources: `src/characterization-tests/resources/` with Gradle, `src/test/resources/` with Maven. The tests
+read them from the class path, and local start reads them from there too. Before then, keep them under `testing/`.
 
 | Before the tests are adopted | Once they are |
 |---|---|

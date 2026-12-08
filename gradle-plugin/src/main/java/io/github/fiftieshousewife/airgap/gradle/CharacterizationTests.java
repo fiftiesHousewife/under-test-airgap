@@ -19,25 +19,26 @@ import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.testing.Test;
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat;
 
-// Sets up the component written for testing as a source set of its own, airgapTests, run by airgapTest: the files local
-// start generates in build/generated/airgap/tests until they are adopted, and src/airgap-tests from then on.
-// It compiles against the application's classes and their dependencies, never the project's test dependencies, so
-// its own JUnit, RestAssured, airgap's stand-ins and H2 can't clash with a JUnit the project's tests use. airgapTest
-// runs it with the agent, which stands in through the redirects copied beside its report.
-// airgapAdoptTests copies the generated files into src/airgap-tests.
+// Sets up the component written for testing as a source set of its own, characterizationTests, run by
+// characterizationTest: the files local start generates in build/generated/airgap/characterization-tests until they are
+// adopted, and src/characterization-tests from then on. It compiles against the application's classes and their
+// dependencies, never the project's test dependencies, so its own JUnit, RestAssured, airgap's stand-ins and H2 can't
+// clash with a JUnit the project's tests use. characterizationTest runs it with the agent, which stands in through the
+// redirects copied beside its report. airgapAdoptCharacterizationTests copies the generated files into
+// src/characterization-tests.
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The project's own folders")
-final class AirgapTests {
+final class CharacterizationTests {
 
-    static final String SOURCE_SET = "airgapTests";
-    static final String TEST_TASK = "airgapTest";
-    static final String ADOPT_TASK = "airgapAdoptTests";
+    static final String SOURCE_SET = "characterizationTests";
+    static final String TEST_TASK = "characterizationTest";
+    static final String ADOPT_TASK = "airgapAdoptCharacterizationTests";
     static final String GENERATED = ForTesting.GENERATED;
     static final String ADOPTED = ForTesting.ADOPTED;
     static final String DEPENDENCIES = ForTesting.DEPENDENCIES;
     private static final String DEPENDENCIES_FILE = "/io/github/fiftieshousewife/airgap/localstart/fortesting/"
             + "airgap-test-dependencies.properties";
 
-    private AirgapTests() {
+    private CharacterizationTests() {
     }
 
     // A Java project's tests get the JUnit listener, and its component written for testing a source set of its own
@@ -88,8 +89,8 @@ final class AirgapTests {
         });
     }
 
-    // What the settings allow, and for airgapTest the loop's settings file too, which its tests read for the values
-    // the explorer was given, such as a login's password, kept out of the tests' sources
+    // What the settings allow, and for characterizationTest the loop's settings file too, which its tests read for the
+    // values the explorer was given, such as a login's password, kept out of the tests' sources
     static ListProperty<String> allowed(final Project project, final Task task, final ListProperty<String> allow) {
         final ListProperty<String> allowed = project.getObjects().listProperty(String.class);
         allowed.addAll(allow);
@@ -119,7 +120,7 @@ final class AirgapTests {
 
     static Properties versions() {
         final Properties read = new Properties();
-        try (InputStream in = AirgapTests.class.getResourceAsStream(DEPENDENCIES_FILE)) {
+        try (InputStream in = CharacterizationTests.class.getResourceAsStream(DEPENDENCIES_FILE)) {
             read.load(in);
         } catch (IOException e) {
             throw new UncheckedIOException("airgap: can't read the component's test dependencies", e);

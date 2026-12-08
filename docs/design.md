@@ -253,9 +253,9 @@ Before the first class, every table is checked against its rows as the explorer 
 test for each, so a test failing from the data shows apart from one failing from the application; each table is classed
 by what the explorer's run did to it, as reference, configuration, transactional or empty (see
 [Each table is classed by what the explorer's run did to it](decisions/0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md)). With Gradle it is generated into
-`build/generated/airgap/tests`, which the plugin runs as the source set `airgapTests` under the agent, with the
-application's console output in `build/airgap/application-output.log` so no test's results hold it, until a person
-adopts it into `src/airgap-tests`; with Maven it goes into `src/test` (see
+`build/generated/airgap/characterization-tests`, which the plugin runs as the source set `characterizationTests`
+under the agent, with the application's console output in `build/airgap/application-output.log` so no test's results
+hold it, until a person adopts it into `src/characterization-tests`; with Maven it goes into `src/test` (see
 [Generated tests send each behaviour with RestAssured](decisions/0071-generated-tests-send-each-behaviour-with-restassured-check-the-whole-approved-response-and-start-the-application-once-a-run.md)). A database on H2 in its dialect gets airgap's JDBC driver from `airgap-stand-ins`, so
 the component needs no agent (see
 [When local start finishes it writes an airgapped version of the component into src/test](decisions/0042-when-local-start-finishes-it-writes-an-airgapped-version-of-the-component-into-src-test-replacing-each-system-through-the-components-own-seams-first.md)).

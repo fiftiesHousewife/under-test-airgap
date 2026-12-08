@@ -51,7 +51,7 @@ class RedirectLinesTest {
 
     @Test
     void takesStubsOnTheClassPathAndADatabaseOfLettersDigitsAndDashes(@TempDir final Path root) {
-        final Path report = root.resolve("build/airgap/airgapTest/calls.jsonl");
+        final Path report = root.resolve("build/airgap/characterizationTest/calls.jsonl");
         assertAll(
                 () -> assertThat(RedirectLines.read("orders.airgap.invalid 5432 postgresql database=orders"
                         + " stubs=classpath:airgap/orders/stubs.txt", root.toFile(), report)).containsExactly(

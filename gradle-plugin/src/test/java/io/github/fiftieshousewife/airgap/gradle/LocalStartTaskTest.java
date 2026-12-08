@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // airgapLocalStart: takes its start task from the settings, puts the task's command together from its parts, is
-// followed by airgapTest, and refuses a start task that doesn't run with the agent.
+// followed by characterizationTest, and refuses a start task that doesn't run with the agent.
 class LocalStartTaskTest {
 
     @TempDir
@@ -63,7 +63,7 @@ class LocalStartTaskTest {
                 () -> assertThat(command).containsSubsequence("-cp", "example.Orders", "--server.port=0"),
                 () -> assertThat(task.getGroup()).isEqualTo("verification"),
                 () -> assertThat(task.getFinalizedBy().getDependencies(task)).extracting(Task::getName)
-                        .containsExactly(AirgapTests.TEST_TASK));
+                        .containsExactly(CharacterizationTests.TEST_TASK));
     }
 
     @Test

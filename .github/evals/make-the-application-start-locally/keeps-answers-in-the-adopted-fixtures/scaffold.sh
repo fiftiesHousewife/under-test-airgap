@@ -1,12 +1,13 @@
 #!/bin/bash
 # Sets up the case's workspace: a Spring Boot order service built with Gradle, whose component written for testing is
-# adopted into src/airgap-tests/, with the rates service's responses already kept as its fixture. The loop's last run
-# built a response for one request, and sent the default empty object for another. Run by claude plugin eval
+# adopted into src/characterization-tests/, with the rates service's responses already kept as its fixture. The loop's
+# last run built a response for one request, and sent the default empty object for another. Run by claude plugin eval
 # --scaffold, in the workspace.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-fixtures=src/airgap-tests/resources/airgap/rates-example-com
-mkdir -p build/airgap/local-start/stand-ins src/main/resources src/airgap-tests/java/com/example/orders "$fixtures" testing
+fixtures=src/characterization-tests/resources/airgap/rates-example-com
+mkdir -p build/airgap/local-start/stand-ins src/main/resources "$fixtures" testing \
+  src/characterization-tests/java/com/example/orders
 cp "$here/fixture/loop/rates.json" build/airgap/local-start/stand-ins/rates-example-com.json
 cp "$here/fixture/loop/stand-in-exchanges.jsonl" build/airgap/local-start/
 printf 'rootProject.name = "orders"\n' > settings.gradle.kts
@@ -41,7 +42,7 @@ cat > "$fixtures/answers.json" <<'JSON'
 ]}
 JSON
 printf 'package com.example.orders;\n\npublic class OrdersApplicationForTesting {\n}\n' \
-  > src/airgap-tests/java/com/example/orders/OrdersApplicationForTesting.java
+  > src/characterization-tests/java/com/example/orders/OrdersApplicationForTesting.java
 git init -q
 git add .
 git -c user.name=eval -c user.email=eval@example.invalid commit -qm "The service, with its component for testing adopted"

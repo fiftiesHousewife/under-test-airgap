@@ -8,10 +8,10 @@ import java.util.List;
 
 /**
  * Where the files a person keeps for each system are: in the adopted fixtures, {@code airgap/<system>/} in the
- * component written for testing's resources, once there are any; else in the project's old folders under
- * {@code testing/}, until the loop moves them. A component is adopted with Gradle once {@code src/airgap-tests} is
- * there, and with Maven once its {@code src/test/resources/airgap} is. The fixtures generated under {@code build/}
- * are never read here: they are copies, and a clean deletes them.
+ * component written for testing's resources, once there are any; else in the project's old folders under {@code
+ * testing/}, until the loop moves them. A component is adopted with Gradle once {@code src/characterization-tests} is
+ * there, and with Maven once its {@code src/test/resources/airgap} is. The fixtures generated under {@code build/} are
+ * never read here: they are copies, and a clean deletes them.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's and module's folders, and systems' ids"
         + " from the loop's settings, checked when read")
@@ -23,7 +23,7 @@ public final class Fixtures {
     public static final String KEPT_CHANGESET = "-- changeset airgap:schema-kept-by-a-person";
     public static final String KEPT_HEADER = "-- liquibase formatted sql\n-- The schema a person keeps for this"
             + " system: append a changeset to change it\n\n" + KEPT_CHANGESET + "\n";
-    private static final String GRADLE = "src/airgap-tests";
+    private static final String GRADLE = "src/characterization-tests";
     private static final String MAVEN = "src/test/resources/airgap";
 
     private final File root;

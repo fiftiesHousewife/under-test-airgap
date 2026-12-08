@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "superseded by [The generated tests are characterization tests, in the source set characterizationTests, generated into build/generated/airgap/characterization-tests and adopted into src/characterization-tests](0095-the-generated-tests-are-characterization-tests-in-the-source-set-characterizationtests-generated-into-build-generated-airgap-characterization-tests-and-adopted-into-src-characterization-tests.md)"
 decision-makers: Airgap maintainers
 group: How it works
 ---

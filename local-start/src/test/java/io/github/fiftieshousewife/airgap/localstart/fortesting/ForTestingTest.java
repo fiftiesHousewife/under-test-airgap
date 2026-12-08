@@ -15,10 +15,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// With Gradle the class and its properties are generated into build/generated/airgap/tests, and nothing is written
-// once they are adopted into src/airgap-tests. With Maven they go into src/test with automatic set to apply, with the
-// test dependencies added to the build file; otherwise into the loop's folder. A start with no main class writes
-// nothing.
+// With Gradle the class and its properties are generated into build/generated/airgap/characterization-tests, and
+// nothing is written once they are adopted into src/characterization-tests. With Maven they go into src/test with
+// automatic set to apply, with the test dependencies added to the build file; otherwise into the loop's folder. A start
+// with no main class writes nothing.
 class ForTestingTest {
 
     private static final String SETTINGS = "{\"systems\": [{\"id\": \"orders\", \"addresses\":"

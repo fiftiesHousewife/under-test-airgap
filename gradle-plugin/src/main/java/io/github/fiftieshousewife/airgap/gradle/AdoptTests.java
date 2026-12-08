@@ -12,9 +12,9 @@ import java.util.stream.Stream;
 import org.gradle.api.Action;
 import org.gradle.api.Task;
 
-// Adopts the component written for testing: copies each file local start generated into src/airgap-tests, to commit,
-// never over a file already there, with the paths its settings name moved to the adopted folder. From then on local
-// start no longer generates it, and airgapTests compiles the adopted copy.
+// Adopts the component written for testing: copies each file local start generated into src/characterization-tests, to
+// commit, never over a file already there, with the paths its settings name moved to the adopted folder. From then on
+// local start no longer generates it, and characterizationTests compiles the adopted copy.
 final class AdoptTests implements Action<Task> {
 
     private final File generated;
@@ -51,7 +51,7 @@ final class AdoptTests implements Action<Task> {
         }
         Files.createDirectories(Objects.requireNonNull(copy.getParent(), "the adopted file's folder"));
         final String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-        Files.write(copy, text.replace(AirgapTests.GENERATED + "/", AirgapTests.ADOPTED + "/")
+        Files.write(copy, text.replace(CharacterizationTests.GENERATED + "/", CharacterizationTests.ADOPTED + "/")
                 .getBytes(StandardCharsets.UTF_8));
     }
 }

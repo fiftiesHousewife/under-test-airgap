@@ -33,8 +33,8 @@ import lombok.Builder;
 @Builder
 public final class ForTesting {
 
-    public static final String GENERATED = "build/generated/airgap/tests";
-    public static final String ADOPTED = "src/airgap-tests";
+    public static final String GENERATED = "build/generated/airgap/characterization-tests";
+    public static final String ADOPTED = "src/characterization-tests";
     public static final String DEPENDENCIES = "dependencies.txt";
     private static final String HEADING = "Written by airgap's local start for the component written for testing:"
             + " each setting stands in for a system the application reached.";

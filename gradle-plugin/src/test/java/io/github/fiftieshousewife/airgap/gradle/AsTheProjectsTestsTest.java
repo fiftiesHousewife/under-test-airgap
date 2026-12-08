@@ -34,8 +34,8 @@ class AsTheProjectsTestsTest {
         final Project project = withThePlugin();
         project.getTasks().getByName("test").dependsOn(project.getTasks().register("resolve"));
         final Task compile = project.getTasks().getByName(project.getExtensions().getByType(SourceSetContainer.class)
-                .getByName(AirgapTests.SOURCE_SET).getCompileJavaTaskName());
-        final Task test = project.getTasks().getByName(AirgapTests.TEST_TASK);
+                .getByName(CharacterizationTests.SOURCE_SET).getCompileJavaTaskName());
+        final Task test = project.getTasks().getByName(CharacterizationTests.TEST_TASK);
         assertAll(
                 () -> assertThat(compile.getTaskDependencies().getDependencies(compile)).extracting(Task::getName)
                         .contains("resolve"),

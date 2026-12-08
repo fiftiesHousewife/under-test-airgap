@@ -83,8 +83,8 @@ stand-in servers were sent, in `stand-in-exchanges.jsonl`.
 ## 4. Review the stand-in answers
 
 First find where the project keeps what it keeps for each system. Once the component written for testing is adopted,
-it is that component's fixtures, `airgap/<id>/` in its resources: `src/airgap-tests/resources/` with Gradle, once
-`src/airgap-tests/` exists, or `src/test/resources/` with Maven, once `src/test/resources/airgap/` exists. Then keep
+it is that component's fixtures, `airgap/<id>/` in its resources: `src/characterization-tests/resources/` with Gradle, once
+`src/characterization-tests/` exists, or `src/test/resources/` with Maven, once `src/test/resources/airgap/` exists. Then keep
 everything below there, never under `testing/`:
 
 | What | Before the component is adopted | Once it is |

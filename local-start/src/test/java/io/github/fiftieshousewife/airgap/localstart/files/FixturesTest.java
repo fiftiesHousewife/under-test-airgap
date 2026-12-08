@@ -11,9 +11,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // Before the component is adopted, each kept file is read from testing/; once it is, from its fixtures, where there is
-// one, with Gradle's src/airgap-tests and Maven's src/test/resources/airgap each counting as adopted.
+// one, with Gradle's src/characterization-tests and Maven's src/test/resources/airgap each counting as adopted.
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test's own temporary folder")
 class FixturesTest {
+
+    private static final String ADOPTED = "app/src/characterization-tests/resources/airgap";
 
     @TempDir
     File root;
@@ -40,9 +42,9 @@ class FixturesTest {
     @Test
     void readsEachAdoptedFixtureWhereThereIsOne() throws IOException {
         final File module = new File(root, "app");
-        final File kept = write("app/src/airgap-tests/resources/airgap/orders/changelog.sql", Fixtures.KEPT_HEADER);
-        write("app/src/airgap-tests/resources/airgap/rates/changelog.sql", "-- changeset airgap:create-table-x\n");
-        final File procedures = new File(module, "src/airgap-tests/resources/airgap/orders/procedures");
+        final File kept = write(ADOPTED + "/orders/changelog.sql", Fixtures.KEPT_HEADER);
+        write(ADOPTED + "/rates/changelog.sql", "-- changeset airgap:create-table-x\n");
+        final File procedures = new File(root, ADOPTED + "/orders/procedures");
         Files.createDirectories(procedures.toPath());
         write("app/pom.xml", "<project/>");
         final File maven = new File(root, "maven");

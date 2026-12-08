@@ -10,8 +10,9 @@ import org.gradle.api.tasks.testing.Test;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.io.TempDir;
 
-// airgapTest takes the project's test task's heap and JVM arguments, but not where the build gave it its own, nor the
-// agent's argument; and the airgap settings file the loop read, so its tests may read the values the explorer had.
+// characterizationTest takes the project's test task's heap and JVM arguments, but not where the build gave it its own,
+// nor the agent's argument; and the airgap settings file the loop read, so its tests may read the values the explorer
+// had.
 class TheTestsMemoryTest {
 
     @TempDir
@@ -26,7 +27,7 @@ class TheTestsMemoryTest {
         own.setMaxHeapSize("2g");
         own.setMinHeapSize("256m");
         own.jvmArgs(Arrays.asList("-XX:MaxMetaspaceSize=1g", "-javaagent:other.jar"));
-        final Test airgap = (Test) project.getTasks().getByName(AirgapTests.TEST_TASK);
+        final Test airgap = (Test) project.getTasks().getByName(CharacterizationTests.TEST_TASK);
         airgap.setMinHeapSize("1g");
         AsTheProjectsTests.copyMemory(own, airgap);
         assertAll(
@@ -34,7 +35,8 @@ class TheTestsMemoryTest {
                 () -> assertThat(airgap.getMinHeapSize()).isEqualTo("1g"),
                 () -> assertThat(airgap.getJvmArgs()).contains("-XX:MaxMetaspaceSize=1g")
                         .doesNotContain("-javaagent:other.jar"),
-                () -> assertThat(AirgapTests.allowed(project, airgap, project.getObjects().listProperty(String.class))
+                () -> assertThat(CharacterizationTests.allowed(project, airgap,
+                        project.getObjects().listProperty(String.class))
                         .get()).containsExactly("file:airgap-local-start.json"));
     }
 }

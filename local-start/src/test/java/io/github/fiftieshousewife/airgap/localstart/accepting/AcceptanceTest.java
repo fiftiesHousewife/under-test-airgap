@@ -62,11 +62,12 @@ class AcceptanceTest {
     void acceptsAnswersIntoTheAdoptedFixturesAndLeavesTheInferredSchemaToItsChangelog(@TempDir final Path root)
             throws IOException, InterruptedException {
         writeWhatARunBuilt(root.resolve("loop"));
-        write(root.resolve("src/airgap-tests/resources/airgap/orders/changelog.sql"), "-- liquibase formatted sql\n");
+        write(root.resolve("src/characterization-tests/resources/airgap/orders/changelog.sql"),
+                "-- liquibase formatted sql\n");
         final List<String> rows = accepted(root);
         assertAll(
                 () -> assertThat(rows).noneMatch(row -> row.contains("schema")),
-                () -> assertThat(read(root.resolve("src/airgap-tests/resources/airgap/rates/answers.json")))
+                () -> assertThat(read(root.resolve("src/characterization-tests/resources/airgap/rates/answers.json")))
                         .endsWith("\"responses\": []}"));
     }
 

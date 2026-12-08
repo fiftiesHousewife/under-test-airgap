@@ -1,5 +1,10 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
+import static io.github.fiftieshousewife.airgap.gradle.CharacterizationTests.ADOPTED;
+import static io.github.fiftieshousewife.airgap.gradle.CharacterizationTests.ADOPT_TASK;
+import static io.github.fiftieshousewife.airgap.gradle.CharacterizationTests.GENERATED;
+import static io.github.fiftieshousewife.airgap.gradle.CharacterizationTests.SOURCE_SET;
+import static io.github.fiftieshousewife.airgap.gradle.CharacterizationTests.TEST_TASK;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -24,11 +29,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// The component written for testing is a source set of its own, airgapTests, read from the generated folder until it
-// is adopted into src/airgap-tests; airgapTest runs it with the database redirects copied beside its report;
-// airgapAdoptTests copies it, never over a file already there; and RestAssured is the one the build's Groovy and
-// Java run.
-class AirgapTestsTest {
+// The component written for testing is a source set of its own, characterizationTests, read from the generated folder
+// until it is adopted into src/characterization-tests; characterizationTest runs it with the database redirects copied
+// beside its report; airgapAdoptCharacterizationTests copies it, never over a file already there; and RestAssured is
+// the one the build's Groovy and Java run.
+class CharacterizationTestsTest {
 
     @TempDir
     Path folder;
@@ -54,45 +59,42 @@ class AirgapTestsTest {
 
     @Test
     void readsTheGeneratedFolderUntilTheTestsAreAdopted() throws IOException {
-        final Set<File> generated = sourceSet(AirgapTests.SOURCE_SET).getJava().getSrcDirs();
-        Files.createDirectories(folder.resolve(AirgapTests.ADOPTED));
-        final Set<File> adopted = sourceSet(AirgapTests.SOURCE_SET).getJava().getSrcDirs();
+        final Set<File> generated = sourceSet(SOURCE_SET).getJava().getSrcDirs();
+        Files.createDirectories(folder.resolve(ADOPTED));
+        final Set<File> adopted = sourceSet(SOURCE_SET).getJava().getSrcDirs();
         final Path real = folder.toRealPath();
         assertAll(
-                () -> assertThat(generated).contains(real.resolve(AirgapTests.GENERATED + "/java").toFile()),
-                () -> assertThat(adopted).contains(real.resolve(AirgapTests.ADOPTED + "/java").toFile())
-                        .doesNotContain(real.resolve(AirgapTests.GENERATED + "/java").toFile()),
-                () -> assertThat(project.getTasks().getByName(AirgapTests.TEST_TASK))
-                        .isInstanceOf(AbstractTestTask.class),
-                () -> assertThat(project.getTasks().getByName(AirgapTests.ADOPT_TASK).getGroup())
-                        .isEqualTo("verification"));
+                () -> assertThat(generated).contains(real.resolve(GENERATED + "/java").toFile()),
+                () -> assertThat(adopted).contains(real.resolve(ADOPTED + "/java").toFile())
+                        .doesNotContain(real.resolve(GENERATED + "/java").toFile()),
+                () -> assertThat(project.getTasks().getByName(TEST_TASK)).isInstanceOf(AbstractTestTask.class),
+                () -> assertThat(project.getTasks().getByName(ADOPT_TASK).getGroup()).isEqualTo("verification"));
     }
 
     @Test
-    void airgapTestPassesWithNoTestsBeforeTheExplorerWritesAny() {
-        final AbstractTestTask test = (AbstractTestTask) project.getTasks().getByName(AirgapTests.TEST_TASK);
+    void characterizationTestPassesWithNoTestsBeforeTheExplorerWritesAny() {
+        final AbstractTestTask test = (AbstractTestTask) project.getTasks().getByName(TEST_TASK);
         assertThat(test.getFailOnNoDiscoveredTests().get()).isFalse();
     }
 
     @Test
     void adoptsEachGeneratedFileWithItsPathsMovedAndNeverOverAFileThere() throws IOException {
-        write(AirgapTests.GENERATED + "/resources/airgap-for-testing.properties",
-                "url=jdbc:airgap:postgresql:db;stubs=" + AirgapTests.GENERATED + "/resources/stubs.txt\n");
-        write(AirgapTests.GENERATED + "/java/A.java", "class A {}\n");
-        write(AirgapTests.ADOPTED + "/java/A.java", "class A { int kept; }\n");
-        new AdoptTests(folder.resolve(AirgapTests.GENERATED).toFile(), folder.resolve(AirgapTests.ADOPTED).toFile())
-                .execute(project.getTasks().getByName(AirgapTests.ADOPT_TASK));
+        write(GENERATED + "/resources/airgap-for-testing.properties",
+                "url=jdbc:airgap:postgresql:db;stubs=" + GENERATED + "/resources/stubs.txt\n");
+        write(GENERATED + "/java/A.java", "class A {}\n");
+        write(ADOPTED + "/java/A.java", "class A { int kept; }\n");
+        new AdoptTests(folder.resolve(GENERATED).toFile(), folder.resolve(ADOPTED).toFile())
+                .execute(project.getTasks().getByName(ADOPT_TASK));
         assertAll(
-                () -> assertThat(folder.resolve(AirgapTests.ADOPTED + "/resources/airgap-for-testing.properties"))
-                        .content().contains("stubs=" + AirgapTests.ADOPTED + "/resources/stubs.txt"),
-                () -> assertThat(folder.resolve(AirgapTests.ADOPTED + "/java/A.java")).content().contains("kept"));
+                () -> assertThat(folder.resolve(ADOPTED + "/resources/airgap-for-testing.properties"))
+                        .content().contains("stubs=" + ADOPTED + "/resources/stubs.txt"),
+                () -> assertThat(folder.resolve(ADOPTED + "/java/A.java")).content().contains("kept"));
     }
 
     @Test
     void refusesToAdoptWhenNothingWasGenerated() {
-        final AdoptTests adopt = new AdoptTests(folder.resolve(AirgapTests.GENERATED).toFile(),
-                folder.resolve(AirgapTests.ADOPTED).toFile());
-        assertThatThrownBy(() -> adopt.execute(project.getTasks().getByName(AirgapTests.ADOPT_TASK)))
+        final AdoptTests adopt = new AdoptTests(folder.resolve(GENERATED).toFile(), folder.resolve(ADOPTED).toFile());
+        assertThatThrownBy(() -> adopt.execute(project.getTasks().getByName(ADOPT_TASK)))
                 .hasMessageContaining("run airgapLocalStart first");
     }
 
@@ -103,9 +105,9 @@ class AirgapTestsTest {
                 "db.airgap.invalid 5432 postgresql testing/db.sql stubs=testing/s.txt\n");
         write("testing/db.sql", "CREATE TABLE t (id INT);\n");
         write("testing/s.txt", "stub\n");
-        final Task test = project.getTasks().getByName(AirgapTests.TEST_TASK);
+        final Task test = project.getTasks().getByName(TEST_TASK);
         new CopyRedirects(folder.toFile(), resources.toFile()).execute(test);
-        final Path report = folder.toRealPath().resolve("build/airgap/" + AirgapTests.TEST_TASK);
+        final Path report = folder.toRealPath().resolve("build/airgap/" + TEST_TASK);
         assertThat(report.resolve("jdbc-redirects.txt")).content().isEqualTo("db.airgap.invalid 5432 postgresql "
                 + report.resolve("db.sql").toAbsolutePath() + " stubs=" + report.resolve("s.txt").toAbsolutePath()
                 + "\n");
@@ -115,9 +117,9 @@ class AirgapTestsTest {
     void keepsADatabasesNameAndStubsOnTheClassPathAsTheyAre() throws IOException {
         final String line = "db.airgap.invalid 5432 postgresql database=db stubs=classpath:airgap/db/stubs.txt\n";
         write("resources/" + CopyRedirects.FILE, line);
-        final Task test = project.getTasks().getByName(AirgapTests.TEST_TASK);
+        final Task test = project.getTasks().getByName(TEST_TASK);
         new CopyRedirects(folder.toFile(), folder.resolve("resources").toFile()).execute(test);
-        assertThat(folder.toRealPath().resolve("build/airgap/" + AirgapTests.TEST_TASK + "/jdbc-redirects.txt"))
+        assertThat(folder.toRealPath().resolve("build/airgap/" + TEST_TASK + "/jdbc-redirects.txt"))
                 .content().isEqualTo(line);
     }
 

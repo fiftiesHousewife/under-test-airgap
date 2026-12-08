@@ -19,7 +19,7 @@ The goal is a run with nothing left over:
 | Step | State |
 |---|---|
 | Start on H2 in Postgres's dialect, with nothing refused | Done. 2555 of 2556 statements compile in H2; the other is Liquibase asking for its lock table before making it, now no longer counted |
-| The component written for testing, compiled under `airgapTest` | Done. `airgapTest` passes with no tests before the explorer writes any |
+| The component written for testing, compiled under `characterizationTest` | Done. `characterizationTest` passes with no tests before the explorer writes any |
 | The shipped skills written into the project | Done |
 | The explorer reads an OpenAPI or Swagger document and calls each operation | Built, tested on a small API; the first Fineract run found nothing to call (see below) |
 | The console | A banner, a heading for each launch, a bar, a boxed ending. Not yet quiet enough, and nothing shows what is happening now |
@@ -134,8 +134,8 @@ What the behaviours must hold for this, which they don't yet:
 - the body as sent;
 - the response's body, kept beside the behaviours, and a rule for which of its values change each run.
 
-Then `airgapAdoptTests` moves the suite into `src/airgap-tests`, where IntelliJ shows it as a test folder and each class
-runs from the gutter.
+Then `airgapAdoptCharacterizationTests` moves the suite into `src/characterization-tests`, where IntelliJ shows it as a
+test folder and each class runs from the gutter.
 
 ### 6. Done
 

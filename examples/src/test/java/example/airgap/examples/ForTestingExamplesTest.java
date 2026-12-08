@@ -18,12 +18,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 // When local start finishes, it generates the application's ForTesting, its stand-ins and the tests of its behaviours
-// into build/generated/airgap/tests, which the airgap plugin compiles and runs as its own source set, airgapTests. They
-// pass through airgapTest, under the agent: the class launches the application on airgap's stand-in driver, in
-// Postgres's dialect for Petclinic, whose schema the loop inferred and accepted, and in Oracle's for the Oracle one,
-// whose schema it keeps; and the agent refuses nothing. Once adopted into src/airgap-tests they pass from there, and
-// local start no longer generates them; its next run moves what the project keeps under testing/ into their fixtures
-// and reads it from there, and they still pass.
+// into build/generated/airgap/characterization-tests, which the airgap plugin compiles and runs as its own source set,
+// characterizationTests. They pass through characterizationTest, under the agent: the class launches the application on
+// airgap's stand-in driver, in Postgres's dialect for Petclinic, whose schema the loop inferred and accepted, and in
+// Oracle's for the Oracle one, whose schema it keeps; and the agent refuses nothing. Once adopted into
+// src/characterization-tests they pass from there, and local start no longer generates them; its next run moves what
+// the project keeps under testing/ into their fixtures and reads it from there, and they still pass.
 class ForTestingExamplesTest {
 
     @TempDir(cleanup = CleanupMode.ON_SUCCESS)
@@ -41,7 +41,8 @@ class ForTestingExamplesTest {
         ExampleRuns.copy(example + "/for-testing", build);
         final List<String> runs = generatedAdoptedThenLoopedAgain(build, application);
         assertAll(
-                () -> assertThat(build.resolve("build/generated/airgap/tests/resources/airgap-for-testing.properties"))
+                () -> assertThat(build.resolve("build/generated/airgap/characterization-tests/resources")
+                        .resolve("airgap-for-testing.properties"))
                         .doesNotExist(),
                 () -> assertThat(adopted(build, "java/" + application.replace('.', '/') + "ForTesting.java")).exists(),
                 () -> assertThat(adopted(build, "resources/airgap-for-testing.properties")).content()
@@ -51,11 +52,11 @@ class ForTestingExamplesTest {
                 () -> assertThat(runs).hasSize(3).allSatisfy(ForTestingExamplesTest::passed),
                 () -> assertThat(build.resolve("testing"))
                         .isDirectoryNotContaining("glob:**/airgap-{schemas,procedures}"),
-                () -> assertThat(refusals(build.resolve("build/airgap/airgapTest/calls.jsonl"))).isEmpty());
+                () -> assertThat(refusals(build.resolve("build/airgap/characterizationTest/calls.jsonl"))).isEmpty());
     }
 
     private static Path adopted(final Path build, final String path) {
-        return build.resolve("src/airgap-tests/" + path);
+        return build.resolve("src/characterization-tests/" + path);
     }
 
     // The tests' results as generated, once adopted, and once the loop has run again on the adopted fixtures
@@ -63,13 +64,13 @@ class ForTestingExamplesTest {
             throws IOException {
         final List<String> runs = new ArrayList<>();
         LoopRuns.loop(build);
-        ExampleRuns.run(build, "airgapTest");
+        ExampleRuns.run(build, "characterizationTest");
         runs.add(results(build, application));
-        ExampleRuns.run(build, "airgapAdoptTests");
-        ExampleRuns.run(build, "clean", "airgapTest");
+        ExampleRuns.run(build, "airgapAdoptCharacterizationTests");
+        ExampleRuns.run(build, "clean", "characterizationTest");
         runs.add(results(build, application));
         LoopRuns.loop(build);
-        ExampleRuns.run(build, "clean", "airgapTest");
+        ExampleRuns.run(build, "clean", "characterizationTest");
         runs.add(results(build, application));
         return runs;
     }
@@ -86,7 +87,7 @@ class ForTestingExamplesTest {
     // Every behaviours class's results, one after another
     private static String results(final Path build, final String application) throws IOException {
         final String behaviours = "TEST-" + application.substring(0, application.lastIndexOf('.')) + ".behaviours.";
-        try (Stream<Path> files = Files.list(build.resolve("build/test-results/airgapTest"))) {
+        try (Stream<Path> files = Files.list(build.resolve("build/test-results/characterizationTest"))) {
             return files
                     .filter(file -> String.valueOf(file.getFileName()).startsWith(behaviours))
                     .map(ForTestingExamplesTest::read).collect(Collectors.joining("\n"));

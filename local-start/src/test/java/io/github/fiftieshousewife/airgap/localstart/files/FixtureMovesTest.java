@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test's own temporary folder")
 class FixtureMovesTest {
 
-    private static final String FIXTURES = "src/airgap-tests/resources/airgap/";
+    private static final String FIXTURES = "src/characterization-tests/resources/airgap/";
     private static final String SCHEMA = "CREATE TABLE orders (id INT);\n";
 
     @TempDir
@@ -36,7 +36,7 @@ class FixtureMovesTest {
         write("testing/airgap-schemas/orders.rows.sql", "INSERT INTO orders VALUES (1);\n");
         write("testing/airgap-procedures/orders/total.json", "{\"procedure\": \"total\"}\n");
         write("testing/airgap-stand-ins/rates.json", "{}\n");
-        Files.createDirectories(root.toPath().resolve("src/airgap-tests"));
+        Files.createDirectories(root.toPath().resolve("src/characterization-tests"));
         final List<String> rows = FixtureMoves.moved(root, Fixtures.of(root, null));
         assertAll(
                 () -> assertThat(rows).hasSize(4).allMatch(row -> row.startsWith("[~] moved ")),
