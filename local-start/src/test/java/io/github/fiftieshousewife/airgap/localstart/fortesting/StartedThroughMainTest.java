@@ -46,14 +46,9 @@ class StartedThroughMainTest {
 
     private static Object greetingFromTheStartedContext(final File classes, final List<File> jars)
             throws IOException, ReflectiveOperationException {
-        final List<URL> urls = new ArrayList<>();
-        urls.add(classes.toURI().toURL());
-        for (final File jar : jars) {
-            urls.add(jar.toURI().toURL());
-        }
         final Thread thread = Thread.currentThread();
         final ClassLoader before = thread.getContextClassLoader();
-        try (URLClassLoader loader = new URLClassLoader(urls.toArray(new URL[0]), null)) {
+        try (URLClassLoader loader = new URLClassLoader(classPath(classes, jars), null)) {
             thread.setContextClassLoader(loader);
             final Object context = loader.loadClass(MAIN + ForTestingSource.SUFFIX)
                     .getMethod("start", String[].class).invoke(null, (Object) new String[0]);
@@ -66,8 +61,17 @@ class StartedThroughMainTest {
         }
     }
 
+    static URL[] classPath(final File classes, final List<File> jars) throws IOException {
+        final List<URL> urls = new ArrayList<>();
+        urls.add(classes.toURI().toURL());
+        for (final File jar : jars) {
+            urls.add(jar.toURI().toURL());
+        }
+        return urls.toArray(new URL[0]);
+    }
+
     // The sample application and the generated class, compiled against Spring Boot's jars
-    private static File compiled(final Path folder, final List<File> jars) throws IOException {
+    static File compiled(final Path folder, final List<File> jars) throws IOException {
         final File sources = folder.resolve("src").toFile();
         final File classes = folder.resolve("classes").toFile();
         final List<String> arguments = new ArrayList<>(List.of("-d", classes.getPath(), "-classpath",
@@ -83,7 +87,7 @@ class StartedThroughMainTest {
         return classes;
     }
 
-    private static List<File> jars(final String springBoot) {
+    static List<File> jars(final String springBoot) {
         final String path = System.getProperty("airgap.springBoot" + springBoot);
         assumeTrue(path != null, "the build names Spring Boot " + springBoot + "'s jars");
         final List<File> jars = new ArrayList<>();

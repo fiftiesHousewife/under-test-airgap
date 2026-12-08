@@ -1,8 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.StringJoiner;
@@ -59,11 +58,8 @@ final class RecordedRequest {
         return form.toString();
     }
 
+    // A space as %20, as an address needs it, not +
     private static String encoded(final String text) {
-        try {
-            return URLEncoder.encode(text, "UTF-8").replace("+", "%20");
-        } catch (UnsupportedEncodingException never) {
-            throw new IllegalStateException(never);
-        }
+        return FormText.encoded(text).replace("+", "%20");
     }
 }

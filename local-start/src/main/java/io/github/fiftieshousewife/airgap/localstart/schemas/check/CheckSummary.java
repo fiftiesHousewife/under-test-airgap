@@ -28,16 +28,16 @@ public final class CheckSummary {
     /**
      * @param checked what the check said, or null if it didn't run or finish
      * @param recorded the statements it checked, for the code that sent each
-     * @param application the application's name, Fineract
+     * @param application the application's name, such as Ledger
      * @return the count, then each of the first rejected with its code and H2's reason, a line each
      */
     public static String of(final Checked checked, final Recorded recorded, final String application) {
         if (checked == null) {
-            return "; not checked in H2";
+            return "not checked in H2";
         }
         final List<String> rejected = checked.getRejected();
         final int skipped = checked.getSkipped().size();
-        final StringBuilder said = new StringBuilder("; " + (checked.getIds().size() - rejected.size() - skipped)
+        final StringBuilder said = new StringBuilder(String.valueOf(checked.getIds().size() - rejected.size() - skipped)
                 + " of " + checked.getIds().size() + " statements compile in H2" + (skipped == 0 ? ""
                 : ", " + skipped + " skipped by the stand-in's rules") + " (" + Verdicts.FILE + ")");
         mayBeTheDialect(checked, recorded, said);
@@ -63,7 +63,7 @@ public final class CheckSummary {
     }
 
     // A syntax error or a missing function, in SQL some database may accept: never one with a condition left empty,
-    // such as Fineract's "where and", which its query builder makes when a filter is left out
+    // such as "where and", which a query builder makes when a filter is left out
     private static boolean mayBeTheDialect(final Checked checked, final Recorded recorded, final String id) {
         final RecordedStatement statement = recorded.getStatements().get(id);
         return MAY_BE_THE_DIALECT.contains(checked.codeOf(id))

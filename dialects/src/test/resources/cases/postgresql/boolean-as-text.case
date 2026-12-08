@@ -1,5 +1,5 @@
 # Postgres reads 'true' as a boolean beside a boolean column; H2 refuses (90110), and the rule rewrites it then.
-# Found in a Liquibase precondition of Fineract's 0194_fix_missing_permission.
+# Found in a Liquibase precondition of a real application's migrations.
 -- given
 CREATE TABLE m_permission (code VARCHAR(100), can_maker_checker BOOLEAN)
 /

@@ -1,0 +1,8 @@
+# Postgres's statement_timestamp() and transaction_timestamp(), the time the statement or the transaction began; H2
+# has neither (90022), and its CURRENT_TIMESTAMP is the time the statement began. Found by the function census.
+-- run
+SELECT CASE WHEN statement_timestamp() IS NOT NULL AND transaction_timestamp() <= statement_timestamp() THEN 'now' END
+-- after error 90022 becomes
+SELECT CASE WHEN CURRENT_TIMESTAMP IS NOT NULL AND CURRENT_TIMESTAMP <= CURRENT_TIMESTAMP THEN 'now' END
+-- gives
+now

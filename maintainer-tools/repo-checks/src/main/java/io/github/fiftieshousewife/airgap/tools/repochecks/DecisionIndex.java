@@ -48,6 +48,20 @@ public final class DecisionIndex {
         }
     }
 
+    /**
+     * @param folder a folder of decision records
+     * @return a problem for each record whose number another record has too, as a link by number can't tell them apart
+     */
+    public List<Problem> repeatedNumbers(final Path folder) {
+        final Map<String, List<Path>> byNumber = new LinkedHashMap<>();
+        recordFiles(folder).forEach(file -> byNumber
+                .computeIfAbsent(String.valueOf(file.getFileName()).substring(0, 4), key -> new ArrayList<>())
+                .add(file));
+        return byNumber.values().stream().filter(files -> files.size() > 1).flatMap(List::stream)
+                .map(file -> new Problem(file, "another record has the same number; give one the next free number"))
+                .toList();
+    }
+
     private static String row(final DecisionRecord record) {
         return "| [" + record.title() + "](" + record.file().getFileName() + ") | "
                 + record.metadata().status() + " | " + record.metadata().decisionMakers() + " |\n";
@@ -62,10 +76,12 @@ public final class DecisionIndex {
     }
 
     private static List<DecisionRecord> records(final Path folder) {
+        return recordFiles(folder).stream().map(DecisionRecord::read).toList();
+    }
+
+    private static List<Path> recordFiles(final Path folder) {
         try (Stream<Path> files = Files.list(folder)) {
-            return files.filter(file -> RECORD.matcher(String.valueOf(file.getFileName())).matches())
-                    .sorted()
-                    .map(DecisionRecord::read)
+            return files.filter(file -> RECORD.matcher(String.valueOf(file.getFileName())).matches()).sorted()
                     .toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);

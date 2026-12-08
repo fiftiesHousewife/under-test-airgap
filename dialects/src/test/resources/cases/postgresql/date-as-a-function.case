@@ -1,5 +1,5 @@
 # Postgres casts in a function's form, date(x); H2 has no function DATE (90022), and the rule calls the pack's own,
-# which takes a timestamp as well as a date. Found in Fineract's LoanChargeReadPlatformServiceImpl.
+# which takes a timestamp as well as a date. Found in a real application's queries.
 -- given
 CREATE TABLE m_loan_disbursement_detail (disbursedon_date TIMESTAMP, expected_disburse_date DATE)
 /

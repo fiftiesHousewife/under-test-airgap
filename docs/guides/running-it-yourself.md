@@ -34,7 +34,7 @@ The Gradle script's options:
 | `-Dairgap.mode=report` | The mode, as the agent's `mode` setting; otherwise the project's `testing/airgap.yaml`, or `refuse` |
 | `-Dairgap.ignoreFailures=true` | Every test runs, and failing ones don't fail the build, so one run shows every call |
 | `-Dairgap.enableDisabled=true` | Tests marked `@Disabled` run too (JUnit 5 and later), so their calls are seen |
-| `-Dairgap.javaagents=<jars>` | Other agents to load at start, comma-separated: Mockito's, on a machine that refuses the socket it attaches through |
+| `-Dairgap.javaagents=<jars>` | Other agents to load at start, comma-separated: Mockito's, on a machine that blocks the socket it attaches through |
 | `-Dairgap.headless=true` | Runs the tests headless, for code that draws images, which can stall on macOS |
 
 ## Without the plugin
@@ -43,7 +43,7 @@ A Java agent can't be an ordinary dependency. On the class path it does nothing,
 when the agent's jar is named on its command line with `-javaagent:`, before any other code runs. The plugin does that
 for every task, and names the jar with `-Xbootclasspath/a:` too: without it, HotSpot 17 and later print a warning about
 class-data sharing in every JVM. For tests it also lets the JVM attach agents to itself, so Mockito's inline mock maker
-doesn't start a second `java` program, which the agent would refuse. Doing the same by hand, for the `test` task:
+doesn't start a second `java` program, which the agent would block. Doing the same by hand, for the `test` task:
 
 ```kotlin
 val airgapAgent = configurations.create("airgapAgent")
@@ -97,10 +97,11 @@ Settings follow `=` after the agent's jar on the command line, separated by `;`:
 | Setting | What it does |
 |---|---|
 | `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there, or else the nearest one in a folder above, up to `root`): its `mode`, `allow` list and other settings. Settings on the command line win over the file's, and `allow` adds to it |
-| `mode=refuse` | Refuse and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, never production. `off` does nothing |
+| `mode=refuse` | Block and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, never production. `off` does nothing |
 | `report=build/airgap/calls.jsonl` | Where the report is written (the default shown) |
 | `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name`, `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say) or `unix:path` (a Unix socket, by its file name or path: `unix:docker.sock`) or `file:path` (a file to read that isn't in source control, by its name or path). `localhost` is always allowed |
 | `run=test` | The kind of JVM, for the report: `test`, `application`, `build`, or `local-start` for the local-start loop's starts, for which the baseline doesn't count |
+| `passwords=any` | Spring Security takes any password for a user the application holds, so tests that change a password don't lock each other out. Only with `run=test` or `run=local-start` named: never in an application's own run |
 | `project=com.example.` | Package prefixes of your own code, so the report names the line of your code that made each call |
 | `root=/path/to/build` | The build's root folder, where writes go ahead unreported (the folder the JVM starts in, by default; the plugin sets it) |
 

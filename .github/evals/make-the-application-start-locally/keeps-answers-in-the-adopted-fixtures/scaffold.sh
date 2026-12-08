@@ -1,7 +1,7 @@
 #!/bin/bash
 # Sets up the case's workspace: a Spring Boot order service built with Gradle, whose component written for testing is
-# adopted into src/airgap-tests/, with the rates service's answers already kept as its fixture. The loop's last run
-# built an answer for one request and answered another with the default empty object. Run by claude plugin eval
+# adopted into src/airgap-tests/, with the rates service's responses already kept as its fixture. The loop's last run
+# built a response for one request, and sent the default empty object for another. Run by claude plugin eval
 # --scaffold, in the workspace.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"

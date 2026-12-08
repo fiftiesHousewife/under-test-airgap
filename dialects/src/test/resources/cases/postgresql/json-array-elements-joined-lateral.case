@@ -1,6 +1,6 @@
 # Postgres splits a row's JSON array with CROSS JOIN LATERAL json_array_elements, and reads a key with ->>; H2 has
 # neither. The joins go to the pack's AIRGAP_JSON_ELEMENTS, joined on the array each element came from, and each ->>
-# to AIRGAP_JSON_TEXT. Found in Fineract's JobExecutionRepository, which joins two.
+# to AIRGAP_JSON_TEXT. Found in a real application's job repository, which joins two.
 -- given
 CREATE TABLE jobs (id INT, parameters JSON)
 /
@@ -10,7 +10,7 @@ INSERT INTO jobs VALUES (2, '[{"parameterName":"loanId","parameterValue":"8"},{"
 /
 -- run
 SELECT J2 ->> 'parameterValue' FROM jobs p CROSS JOIN LATERAL json_array_elements(p.parameters) J CROSS JOIN LATERAL json_array_elements(p.parameters) J2 WHERE J ->> 'parameterName' = 'loanId' AND J ->> 'parameterValue' = '7' AND J2 ->> 'parameterName' = 'BusinessDate'
--- becomes
+-- after error 42102 becomes
 SELECT AIRGAP_JSON_TEXT(J2, 'parameterValue') FROM jobs p INNER JOIN AIRGAP_JSON_ELEMENTS('jobs', 'parameters') J(AIRGAP_SOURCE, J) ON J.AIRGAP_SOURCE = CAST(p.parameters AS VARCHAR) INNER JOIN AIRGAP_JSON_ELEMENTS('jobs', 'parameters') J2(AIRGAP_SOURCE, J2) ON J2.AIRGAP_SOURCE = CAST(p.parameters AS VARCHAR) WHERE AIRGAP_JSON_TEXT(J, 'parameterName') = 'loanId' AND AIRGAP_JSON_TEXT(J, 'parameterValue') = '7' AND AIRGAP_JSON_TEXT(J2, 'parameterName') = 'BusinessDate'
 -- gives
 2024-01-02

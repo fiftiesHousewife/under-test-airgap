@@ -11,26 +11,24 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * An application's API document, OpenAPI 3 or Swagger 2, in JSON, read for each operation it describes. Paths are
  * taken from the first server whose address is a path on this application, or Swagger 2's basePath; a server on another
  * host is never used. Each address holds its path's parameters in braces, escaped, as a URI can't hold them (see
- * Urls#shown). HEAD, OPTIONS and TRACE are left out. {@code SERVED_AT} holds the addresses an application commonly
- * serves its document at, below its root.
+ * Urls#shown). HEAD, OPTIONS and TRACE are left out, and PATCH, which the JDK's HTTP client can't send.
+ * {@code SERVED_AT} holds the addresses an application commonly serves its document at, below its root.
  */
 public final class ApiDocument {
 
     public static final List<String> SERVED_AT = Collections.unmodifiableList(Arrays.asList("/v3/api-docs",
             "/openapi.json", "/swagger.json", "/v2/api-docs", "/api-docs", "/swagger/v1/swagger.json"));
     private static final Map<String, String> METHODS = new LinkedHashMap<>();
-    private static final Pattern IS_ONE = Pattern.compile("\\A\\s*\\{[^{]{0,400}?\"(openapi|swagger)\"\\s*:");
     private static final List<String> SERVED_FROM = Arrays.asList("static/", "public/", "META-INF/resources/",
             "resources/");
 
     static {
-        Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE").forEach(method -> METHODS.put(
+        Arrays.asList("GET", "POST", "PUT", "DELETE").forEach(method -> METHODS.put(
                 method.toLowerCase(Locale.ROOT), method));
     }
 
@@ -61,7 +59,15 @@ public final class ApiDocument {
      * @return whether it is an OpenAPI or Swagger document in JSON
      */
     public static boolean isOne(final String text) {
-        return IS_ONE.matcher(text).find();
+        if (!text.trim().startsWith("{")) {
+            return false;
+        }
+        try {
+            final Map<?, ?> document = (Map<?, ?>) JsonText.parse(text);
+            return document.containsKey("openapi") || document.containsKey("swagger");
+        } catch (IllegalArgumentException notJson) {
+            return false;
+        }
     }
 
     /**

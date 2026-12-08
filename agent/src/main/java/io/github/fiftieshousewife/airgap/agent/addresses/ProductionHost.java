@@ -51,8 +51,16 @@ public final class ProductionHost {
         return named != null ? named : fromTheSystem();
     }
 
-    private static String firstOf(final String first, final String second) {
-        return first != null && !first.isEmpty() ? first : second;
+    // The first of the two that holds a name, or null if neither does, an empty one included
+    static String firstOf(final String first, final String second) {
+        if (isNamed(first)) {
+            return first;
+        }
+        return isNamed(second) ? second : null;
+    }
+
+    private static boolean isNamed(final String name) {
+        return name != null && !name.isEmpty();
     }
 
     private static String fromTheSystem() {

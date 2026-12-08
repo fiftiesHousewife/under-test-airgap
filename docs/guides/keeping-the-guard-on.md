@@ -1,7 +1,7 @@
 # Keeping the guard on
 
 For a team's lead or a company's security reviewer: how to see, in review and in every build, a change that weakens
-what the agent refuses.
+what the agent blocks.
 
 ## What weakens the guard
 
@@ -9,7 +9,7 @@ Each of these is a line someone can commit, or a setting someone can pass, and n
 
 | Change | Where | What it does |
 |---|---|---|
-| `mode: report`, `log` or `off` | `testing/airgap.yaml`, or `-Dairgap.mode=` in a CI job | Calls are reported and not refused; with `off` the agent does nothing |
+| `mode: report`, `log` or `off` | `testing/airgap.yaml`, or `-Dairgap.mode=` in a CI job | Calls are reported and not blocked; with `off` the agent does nothing |
 | A wide `allow` entry | `testing/airgap.yaml`, or `@AllowCalls` on a test | The calls it matches go ahead |
 | An empty `production_profiles` | `testing/airgap.yaml` | A Spring context starts with the production profile active |
 | A `production_hosts` that matches nothing | `testing/airgap.yaml` | The agent starts on a production machine |
@@ -31,7 +31,7 @@ airgap: test ran in mode refuse; settings file: /work/orders/testing/airgap.yaml
 - What a test allows for itself with `@AllowCalls` isn't listed: it is in the test's own source, and each call it
   lets through is in the report with `allowed_by`.
 
-## Make CI fail on any mode but refuse
+## Make CI fail on any mode but `refuse`
 
 Run this after the tests. It fails if a run was in another mode, and if no run was guarded:
 

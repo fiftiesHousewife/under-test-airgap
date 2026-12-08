@@ -7,7 +7,7 @@ import java.util.Locale;
 /**
  * The application's name, for the loop's lines about it, from its main class: the class's name without a word such as
  * Application, PetClinic from PetClinicApplication; or, when what is left is a word any application might use, as
- * ServerApplication leaves Server, its package's last part, Fineract from org.apache.fineract.
+ * ServerApplication leaves Server, its package's last part, Ledger from org.example.ledger.
  */
 public final class ApplicationName {
 

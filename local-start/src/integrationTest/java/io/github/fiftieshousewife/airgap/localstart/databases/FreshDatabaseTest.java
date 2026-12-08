@@ -37,7 +37,7 @@ class FreshDatabaseTest {
     private static DatabaseServers start(final Path folder, final String schema) throws IOException,
             InterruptedException {
         final Path keptFolder = Files.createDirectories(folder.resolve(SchemaFiles.KEPT));
-        Files.write(keptFolder.resolve("fineract-db.sql"), schema.getBytes(StandardCharsets.UTF_8));
+        Files.write(keptFolder.resolve("billing-db.sql"), schema.getBytes(StandardCharsets.UTF_8));
         return DatabaseServers.start(LocalStartSettings.parse(DatabaseServersTest.SETTINGS, folder.toFile()),
                 ServerLaunch.builder().java(System.getProperty("java.home") + File.separator + "bin" + File.separator
                         + "java").libraries(DatabaseServersTest.TEST_CLASS_PATH).folder(folder.toFile())
@@ -49,7 +49,7 @@ class FreshDatabaseTest {
             throws IOException, SQLException {
         final Map<String, StandIn> login = new StandIns(LocalStartSettings.parse(DatabaseServersTest.SETTINGS,
                 folder.toFile()), StandInServers.none(), servers).firstPass();
-        try (Connection connection = DriverManager.getConnection(servers.address("fineract-db"),
+        try (Connection connection = DriverManager.getConnection(servers.address("billing-db"),
                 login.get("spring.datasource.hikari.username").getValue(),
                 login.get("spring.datasource.hikari.password").getValue());
                 Statement statement = connection.createStatement()) {
@@ -91,7 +91,7 @@ class FreshDatabaseTest {
             throws IOException, InterruptedException, SQLException {
         try (DatabaseServers servers = start(folder, KEPT)) {
             servers.fresh();
-            Files.delete(folder.resolve(SchemaFiles.KEPT).resolve("fineract-db.sql"));
+            Files.delete(folder.resolve(SchemaFiles.KEPT).resolve("billing-db.sql"));
             servers.fresh();
             assertThat(asTheApplication(servers, folder,
                     "select count(*) from information_schema.tables where table_schema = 'public'"))

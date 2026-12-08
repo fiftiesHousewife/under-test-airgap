@@ -95,7 +95,8 @@ public final class Explorer implements Exerciser {
     }
 
     // Sends requests until the most allowed, a run finding nothing new (a route's first try isn't counted, so every
-    // route is tried), or a lost login (see LostLogin); logs each and a summary; returns each as a behaviour
+    // route is tried), or a lost login (see LostLogin); logs each and a summary; returns each as a behaviour, made
+    // before a lesson can change how its route is sent, so it holds the request as sent
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
         final Candidates candidates = new Candidates(settings.getValues(), browser::cookie);
@@ -105,14 +106,14 @@ public final class Explorer implements Exerciser {
         while (isWithinLimits(sent.size(), routes, out)) {
             final Route route = routes.next(candidates::isReady);
             final Map<String, String> values = candidates.forTry(route);
+            final Behaviour behaviour = Behaviour.sent(route, values, settings.getValues());
             final Page page = browser.answer(route, values);
             final List<String> gained = statements.gained();
-            out.failed(route, ServerError.of(page.getStatus(), Candidates.changedIn(route, values),
-                    statements.troubled()));
+            out.failed(route, ServerError.of(page, Candidates.changedIn(route, values), statements.troubled()));
             routes.counted(route, page, statements.fresh() + candidates.learnedFrom(route, page, values));
             learn(route, page, candidates).forEach(routes::add);
             out.sent(route, page, statements.fresh());
-            sent.add(subjects.about(Behaviour.sent(route, values, settings.getValues()), route).answered(page, gained));
+            sent.add(subjects.about(behaviour, route).answered(page, gained));
         }
         out.summary(routes.all(), statements.count());
         return sent;

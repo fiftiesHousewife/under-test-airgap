@@ -23,7 +23,8 @@ database too.
 Add `dialects/src/test/resources/cases/<dialect>/<what-it-does>.case`, failing: the smallest `-- given` tables,
 the statement in `-- run`, what the rule makes of it in `-- becomes` (or `-- after error <code> becomes` for a rule
 that applies only after H2 rejects), and the value the real database gives in `-- gives`. The first lines say what
-the database does, what H2 does with its code, and where it was found ("Found in Fineract's LoanChargeReadPlatformServiceImpl.").
+the database does, what H2 does with its code, and where it was found, without naming the application ("Found in a
+real application's queries."). Name it only in the commit message and the backlog's notes.
 See [the Postgres cases](../../../dialects/src/test/resources/cases/postgresql/).
 
 ## 3. Fix it in the dialect's rules
@@ -37,7 +38,10 @@ In `dialects/src/main/resources/io/github/fiftieshousewife/airgap/dialects/<dial
 | A statement with no effect on a local database | A line in `skips.txt`, with why |
 
 Each entry gets a comment above it in the same form as the case's first lines. Prefer `[on <code>]`: a rule that
-waits for H2's rejection can't change a statement H2 already takes.
+waits for H2's rejection can't change a statement H2 already takes. A rule with no gate fails `RuleReviewTest` until its line is
+added to `dialects/src/test/resources/reviewed-ungated-rules/<dialect>.txt`; say in its comment in `rewrites.txt`
+why it can't wait for H2's error. Every rule must also change a statement in one of the dialect's cases, or the same test
+fails.
 
 ## 4. Keep the census in step
 Run `./gradlew :dialects:test`. If the gap was on the census's approved list,

@@ -28,8 +28,8 @@ final class ForTestingSource {
     private ForTestingSource() {
     }
 
-    // Each source by its path under the Java folder: the component, AirgapRunning and AirgapStarted beside it, and
-    // AirgapChangelogs if it migrates
+    // Each source by its path under the Java folder: the component, the Airgap types beside it, and AirgapChangelogs
+    // only if it migrates
     static Map<String, String> files(final String mainClass, final List<String> arguments, final boolean migrates) {
         final String javaPackage = ClassName.bestGuess(mainClass).packageName();
         final String folder = javaPackage.isEmpty() ? "" : javaPackage.replace('.', '/') + "/";
@@ -37,6 +37,7 @@ final class ForTestingSource {
         files.put(mainClass.replace('.', '/') + SUFFIX + ".java", of(mainClass, arguments, migrates));
         files.put(folder + RunningType.NAME + ".java", RunningType.source(javaPackage));
         files.put(folder + StartedType.NAME + ".java", StartedType.source(javaPackage));
+        files.put(folder + ApplicationOutput.NAME + ".java", ApplicationOutput.source(javaPackage));
         if (migrates) {
             files.put(folder + ChangelogsSource.NAME + ".java", ChangelogsSource.of(javaPackage));
         }
@@ -95,8 +96,8 @@ final class ForTestingSource {
                 application.simpleName(), STAND_INS);
     }
 
-    // A start that failed is thrown again to every later class, not tried again: each failed start leaves threads and
-    // caches behind, and a run of them fills the heap
+    // A failed start is thrown again to every later class, never tried again: each leaves threads and caches behind,
+    // and a run of them fills the heap. The application's console output goes to a file first (see ApplicationOutput)
     private static List<MethodSpec> runningMethods(final ClassName running) {
         return Arrays.asList(MethodSpec.methodBuilder("running").addModifiers(Modifier.PUBLIC, Modifier.STATIC)
                 .returns(running)
@@ -106,15 +107,16 @@ final class ForTestingSource {
                 .beginControlFlow("if (context == null)")
                 .addStatement("context = startedOnce()").addStatement("$T.keep(context)", running)
                 .endControlFlow().addStatement("return new $T(context)", running).endControlFlow().build(),
-                startedOnce());
+                startedOnce(running.packageName()));
     }
 
-    private static MethodSpec startedOnce() {
+    private static MethodSpec startedOnce(final String javaPackage) {
         return MethodSpec.methodBuilder("startedOnce").addModifiers(Modifier.PRIVATE, Modifier.STATIC).returns(CONTEXT)
                 .beginControlFlow("if (failed != null)")
                 .addStatement("throw new $T($S$W+ $S, failed)", IllegalStateException.class,
                         "airgap: the application failed to start", " for an earlier test class")
                 .endControlFlow()
+                .addStatement("$T.consoleToFile()", ClassName.get(javaPackage, ApplicationOutput.NAME))
                 .beginControlFlow("try").addStatement("return start()")
                 .nextControlFlow("catch ($T startFailed)", IllegalStateException.class)
                 .addStatement("failed = startFailed").addStatement("throw startFailed")

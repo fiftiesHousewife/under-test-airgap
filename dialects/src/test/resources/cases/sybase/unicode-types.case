@@ -1,0 +1,13 @@
+# ASE's Unicode types univarchar, unichar and unitext as H2's NVARCHAR, NCHAR and NCLOB, once H2 says it has no such
+# type (50004); and count_big, a count as a 64-bit number, as COUNT once H2 says it has no such function (90022).
+# Found by the function census.
+-- run
+create table t (a univarchar(10), b unichar(2), c unitext)
+-- after error 50004 becomes
+create table t (a NVARCHAR(10), b NCHAR(2), c NCLOB)
+-- then
+insert into t values ('x', 'y', 'z')
+/
+select a + rtrim(b) + '|' + convert(varchar(4), (select count_big(*) from t)) from t
+-- gives
+xy|1

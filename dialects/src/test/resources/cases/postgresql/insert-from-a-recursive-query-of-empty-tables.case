@@ -1,5 +1,6 @@
 # An INSERT from a query of tables with no rows inserts nothing: H2 rejects this form (its WITH names lack columns),
-# and the stand-in then skips it, since every SELECT reads a table and every table is empty. Fineract's loan 1036.
+# and the stand-in then skips it, since every SELECT reads a table and every table is empty. Found in a real
+# application's migrations.
 -- given
 CREATE TABLE m_loan_transaction (id BIGINT, loan_id BIGINT)
 /

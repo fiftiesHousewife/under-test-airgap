@@ -34,15 +34,15 @@ note payments "really reached"
 note secrets "really read"
 
 view Under the agent
-caption Under the agent, every call that would leave the JVM is refused, as an unplugged machine would refuse it, and reported with the test that made it.
-stand-in refusedDb   "Refused"  "as a network that's down"  for database
-stand-in refusedPay  "Refused"  "as a host that won't resolve"  for payments
-stand-in refusedFile "Refused"  "as a missing file"  for secrets
+caption Under the agent, every call that would leave the JVM is blocked, and fails as it would on an unplugged machine, and reported with the test that made it.
+stand-in refusedDb   "Blocked"  "as a network that's down"  for database
+stand-in refusedPay  "Blocked"  "as a host that won't resolve"  for payments
+stand-in refusedFile "Blocked"  "as a missing file"  for secrets
 frame "The test's JVM, under the agent" test orders driver client
 
 view With stand-ins
 caption Give each system a stand-in, and allow it: the test runs on the machine itself, and only the stand-ins are reached.
 stand-in h2       "H2"        "an in-memory database"  for database
 stand-in wiremock "WireMock"  "answers as the service"  for payments
-stand-in nofile   "Refused"   "allow a test copy with file:"  for secrets
+stand-in nofile   "Blocked"   "allow a test copy with file:"  for secrets
 frame "The test's JVM, under the agent" test orders driver client

@@ -1,4 +1,4 @@
-# Postgres lets ALTER TABLE ... RENAME leave out COLUMN. Found in Fineract's 0109_spring_batch_5_upgrade.
+# Postgres lets ALTER TABLE ... RENAME leave out COLUMN. Found in a real application's Spring Batch 5 upgrade.
 -- given
 CREATE TABLE batch_params (type_cd VARCHAR(6))
 /

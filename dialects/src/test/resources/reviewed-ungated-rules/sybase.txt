@@ -1,0 +1,18 @@
+# The sybase rules applied to every statement, not only after H2 rejects one, each reviewed: why each is ungated is
+# in the comment above it in rewrites.txt. A new ungated rule fails RuleReviewTest until its line is added here.
+(?is)^(\s*CREATE\s+TABLE\b.*?),\s*(\)\s*)$ => $1$2
+(?i)\b(PRIMARY\s+KEY|UNIQUE|CREATE(?:\s+UNIQUE)?)\s+(?:NON)?CLUSTERED\b => $1
+(?i)\bDATEPART\s*\(\s*(year|quarter|month|day|hour|minute|second)\s*, => EXTRACT($1 FROM
+(?i)\bDATEPART\s*\(\s*yy\s*, => EXTRACT(YEAR FROM
+(?i)\bDATEPART\s*\(\s*qq\s*, => EXTRACT(QUARTER FROM
+(?i)\bDATEPART\s*\(\s*mm\s*, => EXTRACT(MONTH FROM
+(?i)\bDATEPART\s*\(\s*dd\s*, => EXTRACT(DAY FROM
+(?i)\bDATEPART\s*\(\s*(?:dayofyear|dy)\s*, => EXTRACT(DAY_OF_YEAR FROM
+(?i)\bDATEPART\s*\(\s*hh\s*, => EXTRACT(HOUR FROM
+(?i)\bDATEPART\s*\(\s*mi\s*, => EXTRACT(MINUTE FROM
+(?i)\bDATEPART\s*\(\s*ss\s*, => EXTRACT(SECOND FROM
+(?i)\bDATENAME\s*\(\s*(?:month|mm)\s*,\s* => MONTHNAME(
+(?i)\bDATENAME\s*\(\s*(?:weekday|dw)\s*,\s* => DAYNAME(
+(?i)\bCONVERT\s*\(\s*(N?VARCHAR|N?CHAR)\s*(?:\(\s*(\d+)\s*\))?\s*,\s*((?:[^,()]|\((?:[^()]|\([^()]*\))*\))+?)\s*,\s*(10[1-7]|11[0-2])\s*\) => AIRGAP_CONVERT_STYLE($3, $4, '$1', '$2')
+(?i)@@IDENTITY\b => SCOPE_IDENTITY()
+(?i)\s+AT\s+ISOLATION\s+(?:READ\s+UNCOMMITTED|READ\s+COMMITTED|REPEATABLE\s+READ|SERIALIZABLE|[0-3])\b(\s*) => $1

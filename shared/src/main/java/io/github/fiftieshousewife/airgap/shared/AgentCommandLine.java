@@ -50,6 +50,14 @@ public final class AgentCommandLine {
         return arguments;
     }
 
+    /**
+     * @param argument a JVM argument
+     * @return whether it names airgap's agent, as {@link #arguments()} writes it, not another agent such as JaCoCo's
+     */
+    public static boolean isAirgaps(final String argument) {
+        return argument.startsWith("-javaagent:") && argument.contains("=report=");
+    }
+
     /** @return the arguments as one line, as Surefire's argLine takes them: each in double quotes if it has a space */
     public String line() {
         return arguments().stream()

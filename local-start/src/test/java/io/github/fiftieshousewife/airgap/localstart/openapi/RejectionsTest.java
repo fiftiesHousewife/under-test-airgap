@@ -34,6 +34,9 @@ class RejectionsTest {
                         + " {\"field\": \"dateFormat\"}, {\"parameterName\": \"\"}, {\"parameterName\":"
                         + " \"officeId\"}, {\"parameterName\": \"fullname\"}], \"field\": 7}",
                         Collections.singleton("fullname"))).containsExactly("locale", "dateFormat"),
+                () -> assertThat(Rejections.toSend(operation, "{\"errors\": [{\"parameterName\":"
+                        + " \"createClient.request.legalFormId\"}]}", Collections.emptySet()))
+                        .containsExactly("legalFormId"),
                 () -> assertThat(Rejections.toSend(operation, "Bad Request", Collections.emptySet())).isEmpty());
     }
 

@@ -10,11 +10,11 @@ a credentials file only your machine has.
 
 ![A test calls your code, which calls a JDBC driver, an HTTP client and a file; each reaches the real system: a production database, a payments service on another machine, and a credentials file](diagrams/a-test-run-without-the-agent.svg)
 
-Under the agent, each of those calls is refused before it starts, with the exception a machine without a network, or
+Under the agent, each of those calls is blocked before it starts, with the exception a machine without a network, or
 without that file, would throw. The test fails the way it would offline, and the report names the test, the line of
 your code and the system it tried to reach.
 
-![The same test run, with each call to the database, the payments service and the credentials file refused: as a network that's down, a host that won't resolve and a missing file](diagrams/a-test-run-under-the-agent.svg)
+![The same test run, with each call to the database, the payments service and the credentials file blocked: as a network that's down, a host that won't resolve and a missing file](diagrams/a-test-run-under-the-agent.svg)
 
 You decide what each system is replaced with in tests, and allow that. The agent never chooses a stand-in itself:
 
@@ -56,23 +56,23 @@ ahead.
 
 ## What happens to one call
 
-![Your code calls Socket.connect, a JDK method rewritten at start. Its first lines are the hook, which asks the decider; the decider writes a line to calls.jsonl. Refused, the method throws, and the other machine is never reached](diagrams/one-call-refused.svg)
+![Your code calls Socket.connect, a JDK method rewritten at start. Its first lines are the hook, which asks the decider; the decider writes a line to calls.jsonl. Blocked, the method throws, and the other machine is never reached](diagrams/one-call-refused.svg)
 
 The decider looks, in order, at whether the call stays inside the JVM (always allowed, and reported only in `log`
 mode), whether it goes to another program on your machine (allowed, and reported), and whether the settings file, the
-running test's own allowance or the project's baseline allows it. Anything else is refused, in the default `refuse`
+running test's own allowance or the project's baseline allows it. Anything else is blocked, in the default `refuse`
 mode, except writes outside the project and native libraries, which are only reported unless the settings file says
-to refuse them; in `report` mode everything goes ahead and is only reported.
+to block them; in `report` mode everything goes ahead and is only reported.
 
 ![Allowed, the same method carries on as usual after the hook, and the call is still written to calls.jsonl](diagrams/one-call-allowed.svg)
 
-Every call the agent sees, refused or allowed, is a line in the report, with the test that was running, the line of
+Every call the agent sees, blocked or allowed, is a line in the report, with the test that was running, the line of
 your code that made it, and where its address came from, for Spring applications. [The README](../README.md#2-read-the-report)
 shows how to read one.
 
 ## What it doesn't do
 
-* **It doesn't put mocks, fakes or stubs in place.** A refused call fails; it never gets a made-up response (see
+* **It doesn't put mocks, fakes or stubs in place.** A blocked call fails; it never gets a made-up response (see
   [Refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md)).
   You choose stand-ins and allow them: an in-memory database, WireMock, a container on your machine. For a Spring
   application, `airgapLocalStart` (or the Maven plugin's `local-start` goal) writes stand-in settings for each system a

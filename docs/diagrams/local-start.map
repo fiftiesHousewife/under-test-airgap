@@ -17,9 +17,9 @@ arrow repo -> database
 arrow client -> rates
 
 view The first start
-caption The first start is refused at each system it reaches. The report names each call, and the setting that held its address.
-stand-in refusedDb    "Refused"  "named in the report"  for database
-stand-in refusedRates "Refused"  "named in the report"  for rates
+caption The first start is blocked at each system it reaches. The report names each call, and the setting that held its address.
+stand-in refusedDb    "Blocked"  "named in the report"  for database
+stand-in refusedRates "Blocked"  "named in the report"  for rates
 frame "Start 1, under the agent" app repo client
 
 view With stand-ins

@@ -47,7 +47,7 @@ class ForTestingTest {
         final String properties = TextFiles.read(new File(generated, "resources/airgap-for-testing.properties"));
         TextFiles.write(new File(root, ForTesting.ADOPTED + "/java/Kept.java"), "class Kept {}\n");
         assertAll(
-                () -> assertThat(rows).hasSize(6).allMatch(row -> row.startsWith("[+] ")),
+                () -> assertThat(rows).hasSize(7).allMatch(row -> row.startsWith("[+] ")),
                 () -> assertThat(TextFiles.read(new File(generated, ForTesting.DEPENDENCIES)))
                         .contains("airgap-stand-ins", "com.h2database:h2:"),
                 () -> assertThat(new File(generated, "java/org/example/ShopApplicationForTesting.java")).isFile(),
@@ -82,7 +82,7 @@ class ForTestingTest {
         TextFiles.write(new File(root, "pom.xml"), "<project>\n  <dependencies>\n  </dependencies>\n</project>\n");
         final List<String> rows = written(root, true);
         assertAll(
-                () -> assertThat(rows).hasSize(6),
+                () -> assertThat(rows).hasSize(7),
                 () -> assertThat(TextFiles.read(new File(root, "pom.xml"))).contains("airgap-stand-ins"),
                 () -> assertThat(new File(root, "src/test/java/org/example/ShopApplicationForTesting.java")).isFile(),
                 () -> assertThat(new File(root, "src/test/resources/airgap-for-testing.properties")).isFile());

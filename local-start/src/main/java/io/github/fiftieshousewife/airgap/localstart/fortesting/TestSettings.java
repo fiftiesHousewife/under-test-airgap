@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.fortesting;
 import io.github.fiftieshousewife.airgap.localstart.databases.ProcedureStubs;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.fortesting.applicationsettings.RedirectedSettings;
 import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import java.io.File;

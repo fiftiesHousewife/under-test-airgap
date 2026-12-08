@@ -12,9 +12,9 @@ import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.dynamic.ClassFileLocator;
 
-// Spring Security's password check, skipped when the agent is told passwords=any (see AnyPassword): in
+// Spring Security's password check, hooked only when the agent is told passwords=any, and then skipped: in
 // DaoAuthenticationProvider from Spring Security 3, and in its older package before that, and in each subclass that
-// checks the password its own way, as Fineract's TemporaryPasswordAwareAuthenticationProvider does.
+// checks the password its own way, such as one that also checks a temporary password has expired.
 final class LoginHooks {
 
     private LoginHooks() {

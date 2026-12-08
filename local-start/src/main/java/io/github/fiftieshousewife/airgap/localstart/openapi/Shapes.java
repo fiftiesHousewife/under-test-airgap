@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
+import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,7 +55,7 @@ final class Shapes {
     static String form(final List<Field> fields, final Map<String, String> values) {
         final List<String> pairs = new ArrayList<>();
         fields.stream().filter(field -> values.containsKey(field.getName())).forEach(field -> pairs.add(
-                Operation.encoded(field.getName()) + "=" + Operation.encoded(values.get(field.getName()))));
+                FormText.encoded(field.getName()) + "=" + FormText.encoded(values.get(field.getName()))));
         return String.join("&", pairs);
     }
 }

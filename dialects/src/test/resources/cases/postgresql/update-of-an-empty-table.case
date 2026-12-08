@@ -1,5 +1,5 @@
 # An UPDATE of a table with no rows changes nothing, so it is skipped whatever H2 makes of it: a backfill with
-# json_array_elements, which H2 can't run, in Fineract's 0103.
+# json_array_elements, which H2 can't run, in a real application's migrations.
 -- given
 CREATE TABLE batch_custom_job_parameters (id BIGINT, parameter_json VARCHAR(100))
 /

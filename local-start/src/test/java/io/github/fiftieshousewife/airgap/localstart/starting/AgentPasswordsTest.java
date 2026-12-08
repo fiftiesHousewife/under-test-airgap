@@ -11,12 +11,12 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// The agent in a start's command skips Spring Security's password check only when the explorer's settings say
-// passwords: any
+// Airgap's agent in a start's command, and no other agent there, skips Spring Security's password check only when the
+// explorer's settings say passwords: any
 class AgentPasswordsTest {
 
-    private static final List<String> START = Arrays.asList("java", "-javaagent:airgap.jar=run=local-start",
-            "-cp", "app.jar", "com.example.Main");
+    private static final List<String> START = Arrays.asList("java", "-javaagent:jacoco.jar=destfile=jacoco.exec",
+            "-javaagent:airgap.jar=report=calls.jsonl;run=local-start", "-cp", "app.jar", "com.example.Main");
 
     private static ExploreSettings explore(final String passwords) {
         final Map<String, Object> read = new HashMap<>();
@@ -31,7 +31,9 @@ class AgentPasswordsTest {
     void tellsTheAgentToAcceptAnyPasswordOnlyWhenTheSettingsSaySo() {
         assertAll(
                 () -> assertThat(AgentPasswords.in(explore("any").isAnyPassword(), START)).containsExactly("java",
-                        "-javaagent:airgap.jar=run=local-start;passwords=any", "-cp", "app.jar", "com.example.Main"),
+                        "-javaagent:jacoco.jar=destfile=jacoco.exec",
+                        "-javaagent:airgap.jar=report=calls.jsonl;run=local-start;passwords=any", "-cp", "app.jar",
+                        "com.example.Main"),
                 () -> assertThat(AgentPasswords.in(explore("checked").isAnyPassword(), START)).isEqualTo(START),
                 () -> assertThat(AgentPasswords.in(explore(null).isAnyPassword(), START)).isEqualTo(START),
                 () -> assertThatIllegalArgumentException().isThrownBy(() -> explore("none"))

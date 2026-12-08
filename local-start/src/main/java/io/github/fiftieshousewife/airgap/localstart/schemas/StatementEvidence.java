@@ -12,7 +12,7 @@ import java.util.List;
 // What one statement says of its columns: each column it names, and the type of each one a placeholder is compared
 // with or written to, from the setter its value was bound by (setNull's SQL type the strongest) or the literal's kind.
 // Text, and anything in a LIKE comparison, is weaker evidence, since the database converts it: an application may
-// bind text to a date or number column (Books-Management-System writes its dates as text).
+// bind text to a date or number column, as one that writes its dates as text does.
 final class StatementEvidence {
 
     private final Recorded recorded;

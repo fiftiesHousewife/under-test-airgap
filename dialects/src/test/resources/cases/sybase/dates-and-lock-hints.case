@@ -3,7 +3,7 @@
 # holdlock after the table is dropped, as it changes no answer. Found by the function census.
 -- run
 select convert(varchar(10), d, 101) + '|' + convert(varchar(10), d, 103) + '|' + convert(char(12), d, 111) + '|' + convert(varchar(8), d, 112) + '|' + convert(varchar(4), datepart(yy, d)) + '|' + convert(varchar(4), datepart(dy, d)) + '|' + datename(mm, d) + '|' + datename(dw, d) from (select convert(datetime, '2024-02-10 13:45:30') as d) t holdlock
--- becomes
+-- after error 42000 becomes
 select AIRGAP_CONVERT_STYLE(d, 101, 'varchar', '10') + '|' + AIRGAP_CONVERT_STYLE(d, 103, 'varchar', '10') + '|' + AIRGAP_CONVERT_STYLE(d, 111, 'char', '12') + '|' + AIRGAP_CONVERT_STYLE(d, 112, 'varchar', '8') + '|' + convert(varchar(4), EXTRACT(YEAR FROM d)) + '|' + convert(varchar(4), EXTRACT(DAY_OF_YEAR FROM d)) + '|' + MONTHNAME(d) + '|' + DAYNAME(d) from (select convert(datetime, '2024-02-10 13:45:30') as d) t
 -- gives
 02/10/2024|10/02/2024|2024/02/10  |20240210|2024|41|February|Saturday

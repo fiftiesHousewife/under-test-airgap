@@ -23,9 +23,9 @@ public final class ExternalSystem {
 
     static final String NOT_CHOSEN = "not-chosen";
     static final String KEEP_REFUSED = "keep-refused";
-    private static final Pattern PLAIN_ID = Pattern.compile("[A-Za-z0-9._-]+");
-    private static final List<String> KEYS = Arrays.asList("id", "addresses", "approach", "settings", "value",
+    static final List<String> KEYS = Arrays.asList("id", "addresses", "approach", "settings", "value",
             "kind", "also", "databases", "schema", "chosen_by");
+    private static final Pattern PLAIN_ID = Pattern.compile("[A-Za-z0-9._-]+");
     private static final String INFER = "infer";
 
     private final String id;

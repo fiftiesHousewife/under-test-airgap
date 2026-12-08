@@ -11,7 +11,7 @@ class SettingNamesTest {
     @Test
     void judgesByTheLastWholeWord() {
         assertAll(
-                () -> assertThat(SettingNames.isHost("fineract.tenant.host")).isTrue(),
+                () -> assertThat(SettingNames.isHost("billing.tenant.host")).isTrue(),
                 () -> assertThat(SettingNames.isHost("DB_HOSTNAME")).isTrue(),
                 () -> assertThat(SettingNames.isHost("tenantHost")).isTrue(),
                 () -> assertThat(SettingNames.isHost("db-host")).isTrue(),
@@ -19,7 +19,7 @@ class SettingNamesTest {
                 () -> assertThat(SettingNames.isHost("ghost")).isFalse(),
                 () -> assertThat(SettingNames.isHost("app.ghost")).isFalse(),
                 () -> assertThat(SettingNames.isHost("db.host.timeout")).isFalse(),
-                () -> assertThat(SettingNames.isPort("fineract.tenant.port")).isTrue(),
+                () -> assertThat(SettingNames.isPort("billing.tenant.port")).isTrue(),
                 () -> assertThat(SettingNames.isPort("DB_PORT")).isTrue(),
                 () -> assertThat(SettingNames.isPort("dbPort")).isTrue(),
                 () -> assertThat(SettingNames.isPort("passport")).isFalse(),

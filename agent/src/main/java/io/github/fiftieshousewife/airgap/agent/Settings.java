@@ -17,13 +17,12 @@ import lombok.Getter;
 
 /**
  * The agent's settings: {@code key=value} pairs after {@code =} on its command line, separated by {@code ;}, and the
- * project's settings file; an unknown key stops the JVM. {@code settings}: the file ({@link SettingsFile}), by default
- * the nearest {@code testing/airgap.yaml} at or above the starting folder; one named but missing, or wrong, stops the
- * JVM. {@code mode} ({@link Mode}): the file's unless given here; {@code refuse} by default. {@code report}:
- * {@code build/airgap/calls.jsonl} by default. {@code allow}: stand-ins ({@link Allowlist}), added to the file's.
- * {@code run}: {@code test} (the default), {@code application}, {@code build} or {@code local-start} (the loop's
- * starts, where the baseline doesn't count). {@code project}: package prefixes, added to the file's. {@code root}:
- * the build's root. {@code passwords=any}: no password check by Spring Security. {@code withoutHooks}: for tests.
+ * project's settings file. {@code settings}: the file ({@link SettingsFile}), by default the nearest
+ * {@code testing/airgap.yaml} at or above the starting folder. {@code mode} ({@link Mode}): the file's unless given
+ * here. {@code report}: the report's file. {@code allow}: stand-ins ({@link Allowlist}), added to the file's.
+ * {@code run}: see {@link #getRun()}; {@code local-start} for the loop's starts, where the baseline doesn't count.
+ * {@code project}: package prefixes, added to the file's. {@code root}: the build's root. {@code passwords}: see
+ * {@link #acceptsAnyPassword()}. {@code withoutHooks}: for tests.
  */
 public final class Settings {
 
@@ -38,8 +37,7 @@ public final class Settings {
     private List<String> fileAllow = Collections.emptyList();
     @Getter
     private Allowlist allowlist = new Allowlist(fileAllow);
-    @Getter
-    private String run = "test";
+    private String run;
     private List<String> project = Collections.emptyList();
     private Set<String> withoutHooks = Collections.emptySet();
     private String root = System.getProperty("user.dir", ".");
@@ -68,8 +66,6 @@ public final class Settings {
     }
 
     /**
-     * Reads the settings.
-     *
      * @param arguments the agent's arguments, or {@code null} for none
      * @return the settings
      * @throws IllegalArgumentException for an unknown key, a pair without {@code =}, an unknown mode, or a
@@ -86,8 +82,7 @@ public final class Settings {
         return settings;
     }
 
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
-            justification = "The engineer running the build names the project's own settings file")
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The engineer names the settings file")
     private void readFile(final String named, final String rootFolder) {
         final Path path = named == null ? NearestFile.of(DEFAULT_FILE,
                 System.getProperty("user.dir", "."), rootFolder) : Paths.get(named);
@@ -128,7 +123,7 @@ public final class Settings {
         return file.getProductionProfiles();
     }
 
-    /** @return whether to record the SQL the application sends: always in a local start, else if the file says */
+    /** @return whether to record the SQL the application sends: always in a local start, else if the file says so */
     public boolean recordsSql() {
         return LOCAL_START.equals(run) || file.isOn("sql");
     }
@@ -138,9 +133,14 @@ public final class Settings {
         return new Allowlist(file.getNever());
     }
 
-    /** @return whether Spring Security accepts any password for a user the application holds ({@code passwords=any}) */
+    /** @return the kind of run, as {@code run} names it: test, application, build or local-start; test if unnamed */
+    public String getRun() {
+        return run == null ? "test" : run;
+    }
+
+    /** @return whether Spring Security accepts any password ({@code passwords=any}), in a test or local-start run */
     public boolean acceptsAnyPassword() {
-        return anyPassword;
+        return anyPassword && ("test".equals(run) || LOCAL_START.equals(run));
     }
 
     /** @return the hooks to leave out, by name; empty except when testing the self-check */

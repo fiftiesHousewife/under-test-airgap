@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.agent.Gate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.junit.Assert;
 import org.junit.jupiter.api.Test;
 import org.junit.runner.JUnitCore;
 import org.junit.runner.Result;
@@ -21,7 +22,7 @@ class JUnit4NamingTest {
 
         @org.junit.Test
         public void looksSomethingUp() {
-            org.junit.Assert.assertTrue(SEEN.add(Gate.currentTest()));
+            Assert.assertTrue(SEEN.add(Gate.currentTest()));
         }
     }
 

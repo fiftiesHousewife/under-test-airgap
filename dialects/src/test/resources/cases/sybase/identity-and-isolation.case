@@ -1,0 +1,13 @@
+# ASE's @@identity, the last identity made, as H2's SCOPE_IDENTITY(); and a query's AT ISOLATION, which sets its
+# isolation level for that query only, left out, as it changes no answer on a database only the test uses.
+-- given
+create table t (id int identity primary key, n varchar(10))
+/
+insert into t (n) values ('a')
+/
+-- run
+select convert(varchar(10), @@identity) + '|' + n from t at isolation read uncommitted
+-- becomes
+select convert(varchar(10), SCOPE_IDENTITY()) + '|' + n from t
+-- gives
+1|a

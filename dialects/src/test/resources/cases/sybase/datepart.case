@@ -1,0 +1,8 @@
+# ASE's datepart with its part named in full or abbreviated (qq, mm, dd, hh, mi, ss) becomes H2's EXTRACT, which
+# gives the same number. Found by the function census.
+-- run
+select convert(varchar(4), datepart(quarter, d)) + '|' + convert(varchar(4), datepart(qq, d)) + '|' + convert(varchar(4), datepart(mm, d)) + '|' + convert(varchar(4), datepart(dd, d)) + '|' + convert(varchar(4), datepart(hh, d)) + '|' + convert(varchar(4), datepart(mi, d)) + '|' + convert(varchar(4), datepart(ss, d)) from (select convert(datetime, '2024-08-10 13:45:30') as d) t
+-- becomes
+select convert(varchar(4), EXTRACT(quarter FROM d)) + '|' + convert(varchar(4), EXTRACT(QUARTER FROM d)) + '|' + convert(varchar(4), EXTRACT(MONTH FROM d)) + '|' + convert(varchar(4), EXTRACT(DAY FROM d)) + '|' + convert(varchar(4), EXTRACT(HOUR FROM d)) + '|' + convert(varchar(4), EXTRACT(MINUTE FROM d)) + '|' + convert(varchar(4), EXTRACT(SECOND FROM d)) from (select convert(datetime, '2024-08-10 13:45:30') as d) t
+-- gives
+3|3|8|10|13|45|30

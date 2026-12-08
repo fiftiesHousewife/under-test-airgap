@@ -1,6 +1,6 @@
 # Liquibase lists a table's indexes by Postgres's catalog (pg_index, pg_class, pg_am, pg_namespace, unqualified);
 # pg_catalog is on the stand-in's search path, so the query runs. A known limit: H2's own pg_index lists no indexes,
-# so the answer is none, as it is for an index a migration hasn't made yet. Found in Fineract's 0114, Liquibase 4.33.
+# so the answer is none, as it is for an index a migration hasn't made yet. Found under Liquibase 4.33.
 -- given
 CREATE TABLE batch_step_execution (job_execution_id BIGINT, step_name VARCHAR(100))
 /

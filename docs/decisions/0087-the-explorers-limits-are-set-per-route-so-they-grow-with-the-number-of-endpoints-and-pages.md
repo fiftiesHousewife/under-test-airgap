@@ -56,5 +56,5 @@ with an error naming the new ones, so a number meant as a total isn't read as on
 
 ## More Information
 
-* Builds on: [The explorer finds routes from each framework's registry, with annotations as the fallback](0080-the-explorer-finds-routes-from-each-frameworks-registry-with-annotations-as-the-fallback-and-the-fields-each-route-reads-from-hooks-while-its-requests-run-not-from-static-analysis.md)
+* Builds on: [The explorer finds routes from each framework's registry, with annotations as the fallback](0090-the-explorer-finds-routes-from-each-frameworks-registry-with-annotations-as-the-fallback-and-the-fields-each-route-reads-from-hooks-while-its-requests-run-not-from-static-analysis.md)
 * Later decisions that build on this: none yet

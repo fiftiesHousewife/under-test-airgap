@@ -49,7 +49,7 @@ class ApiDocumentsTest {
                 () -> assertThat(served).hasSize(1),
                 () -> assertThat(asked).extracting(URL::getPath).containsExactly("/openapi.json", "/app/v3/api-docs",
                         "/app/openapi.json"),
-                () -> assertThat(ApiDocument.wants("static/fineract.json")).isTrue(),
+                () -> assertThat(ApiDocument.wants("static/billing.json")).isTrue(),
                 () -> assertThat(ApiDocument.wants("config/openapi.json")).isTrue(),
                 () -> assertThat(ApiDocument.wants("messages.json")).isFalse());
     }

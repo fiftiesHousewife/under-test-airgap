@@ -1,0 +1,14 @@
+# @@IDENTITY, the last identity made, as H2's SCOPE_IDENTITY(); SYSDATETIME() and SYSDATETIMEOFFSET(), the time now
+# to seven places, as LOCALTIMESTAMP(7) and CURRENT_TIMESTAMP(7); and COUNT_BIG, a count as a 64-bit number, as
+# COUNT once H2 says it has no such function. Found by the function census.
+-- given
+CREATE TABLE t (id INT IDENTITY PRIMARY KEY, n VARCHAR(10))
+/
+INSERT INTO t (n) VALUES ('a')
+/
+-- run
+SELECT CONCAT(@@IDENTITY, '|', CASE WHEN SYSDATETIME() IS NOT NULL AND SYSDATETIMEOFFSET() IS NOT NULL THEN 'now' END, '|', (SELECT COUNT_BIG(*) FROM t))
+-- after error 90022 becomes
+SELECT CONCAT(SCOPE_IDENTITY(), '|', CASE WHEN LOCALTIMESTAMP(7) IS NOT NULL AND CURRENT_TIMESTAMP(7) IS NOT NULL THEN 'now' END, '|', (SELECT COUNT(*) FROM t))
+-- gives
+1|now|1

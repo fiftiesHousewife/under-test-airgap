@@ -1,4 +1,4 @@
-# The uuid-ossp extension isn't needed: its function is in the pack. Found in Fineract's 0061.
+# The uuid-ossp extension isn't needed: its function is in the pack. Found in a real application's migrations.
 -- run
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp"
 -- becomes

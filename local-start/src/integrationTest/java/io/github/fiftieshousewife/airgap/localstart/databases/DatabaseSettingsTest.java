@@ -33,18 +33,18 @@ class DatabaseSettingsTest {
     @Test
     void writesTheUserAndPasswordBesideEachAddressSettingTheSystemsOwnWinning(@TempDir final Path folder)
             throws IOException {
-        final DatabaseServers servers = new DatabaseServers(Collections.singletonMap("fineract-db",
-                new ServerAccess("jdbc:postgresql://localhost:15432/fineract_tenants", "airgap", "pw")),
+        final DatabaseServers servers = new DatabaseServers(Collections.singletonMap("billing-db",
+                new ServerAccess("jdbc:postgresql://localhost:15432/billing_tenants", "airgap", "pw")),
                 Collections.<ExternalSystem, PostgresProcess>emptyMap(), null);
         final Map<String, StandIn> written = new StandIns(LocalStartSettings.parse(SETTINGS.replace(
-                "\"databases\"", "\"also\": {\"fineract.tenant.username\": \"app\"}, \"databases\""),
+                "\"databases\"", "\"also\": {\"billing.tenant.username\": \"app\"}, \"databases\""),
                 folder.toFile()), StandInServers.none(), servers).firstPass();
         assertAll(
                 () -> assertThat(written.get("spring.datasource.hikari.username").getValue()).isEqualTo("airgap"),
                 () -> assertThat(written.get("spring.datasource.hikari.password").getValue()).isEqualTo("pw"),
-                () -> assertThat(written.get("fineract.tenant.username").getValue()).isEqualTo("app"),
-                () -> assertThat(written.get("fineract.tenant.password").getValue()).isEqualTo("pw"),
-                () -> assertThat(written.get("fineract.tenant.port").getValue()).isEqualTo("15432"),
+                () -> assertThat(written.get("billing.tenant.username").getValue()).isEqualTo("app"),
+                () -> assertThat(written.get("billing.tenant.password").getValue()).isEqualTo("pw"),
+                () -> assertThat(written.get("billing.tenant.port").getValue()).isEqualTo("15432"),
                 () -> assertThat(written.get("spring.datasource.hikari.jdbcUrl").getValue()).doesNotContain("pw"),
                 () -> assertThat(servers.loginSettings("nobody", Collections.singletonList("a.url"))).isEmpty(),
                 () -> assertThat(new ServerAccess("jdbc:x", "u", "secret").toString()).doesNotContain("secret"));
@@ -53,16 +53,16 @@ class DatabaseSettingsTest {
     // A host setting moved to this machine with production's port could reach a tunnel to production
     @Test
     void needsAHostAndPortSettingAsAPair(@TempDir final Path folder) {
-        final String hostOnly = SETTINGS.replace(", \"fineract.tenant.port\"", "");
-        final String portOnly = SETTINGS.replace(", \"fineract.tenant.host\"", "");
+        final String hostOnly = SETTINGS.replace(", \"billing.tenant.port\"", "");
+        final String portOnly = SETTINGS.replace(", \"billing.tenant.host\"", "");
         assertAll(
                 () -> assertThatThrownBy(() -> start(folder, hostOnly)).isInstanceOf(IOException.class)
-                        .hasMessageContaining("system 'fineract-db' lists a host setting but no port setting"),
+                        .hasMessageContaining("system 'billing-db' lists a host setting but no port setting"),
                 () -> assertThatThrownBy(() -> start(folder, portOnly)).isInstanceOf(IOException.class)
                         .hasMessageContaining("lists a port setting but no host setting"),
                 () -> PostgresSystems.checkPairs(LocalStartSettings.parse(SETTINGS, folder.toFile()).getSystems()),
                 () -> PostgresSystems.checkPairs(LocalStartSettings.parse(SETTINGS.replace("local-postgres-server",
-                        "in-process-server").replace(", \"fineract.tenant.port\"", ""), folder.toFile())
+                        "in-process-server").replace(", \"billing.tenant.port\"", ""), folder.toFile())
                         .getSystems()));
     }
 

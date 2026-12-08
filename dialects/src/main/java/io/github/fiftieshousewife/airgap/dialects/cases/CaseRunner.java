@@ -95,7 +95,8 @@ public final class CaseRunner {
 
     private static String becomes(final Statements statements, final ContractCase contract) throws Exception {
         if (contract.getAfterError() != 0) {
-            return statements.afterError(contract.getAfterError(), contract.getRun());
+            // As the stand-in does: the rules for every statement, then those for the error H2 gave
+            return statements.afterError(contract.getAfterError(), statements.apply(contract.getRun()));
         }
         final String sql = statements.apply(contract.getRun());
         return sql == null ? ContractCase.SKIPPED : sql;

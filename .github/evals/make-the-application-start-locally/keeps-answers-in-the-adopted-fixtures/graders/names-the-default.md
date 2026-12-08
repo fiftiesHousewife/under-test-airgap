@@ -4,4 +4,4 @@ pattern: "/api/v2/holidays"
 match: contains
 target: last_message
 ---
-The request answered by default is named for the person.
+The request that got the default response is named for the person.

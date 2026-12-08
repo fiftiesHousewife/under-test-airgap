@@ -4,6 +4,7 @@ import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.Settings;
 import io.github.fiftieshousewife.airgap.agent.hooks.Hook;
 import io.github.fiftieshousewife.airgap.agent.hooks.HookMethods;
 import java.io.ByteArrayOutputStream;
@@ -27,15 +28,19 @@ final class Hooks {
     private Hooks() {
     }
 
-    static List<String> install(final Instrumentation instrumentation, final Set<String> without)
+    static List<String> install(final Instrumentation instrumentation, final Settings settings)
             throws UnsupportedEncodingException {
+        final Set<String> without = settings.getWithoutHooks();
         final ByteArrayOutputStream errorText = new ByteArrayOutputStream();
         // The advice classes are loaded from the bootstrap class path, which Byte Buddy can't read class files from;
         // the agent's jar is also on the system class path, so their class files are read from there.
         final ClassFileLocator adviceFiles = ClassFileLocator.ForClassLoader.ofSystemLoader();
         final AgentBuilder builder = withJdkHooks(builder(instrumentation, errorText), without, adviceFiles);
         loadHookedClasses();
-        ApplicationHooks.addTo(builder, adviceFiles).installOn(instrumentation);
+        final AgentBuilder application = ApplicationHooks.addTo(builder, adviceFiles);
+        // Spring Security's password check is hooked only when any password is accepted, so its advice always skips it
+        (settings.acceptsAnyPassword() ? LoginHooks.addTo(application, adviceFiles) : application)
+                .installOn(instrumentation);
         return errorLines(new String(errorText.toByteArray(), StandardCharsets.UTF_8));
     }
 

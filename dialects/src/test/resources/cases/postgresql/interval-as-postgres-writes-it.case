@@ -1,5 +1,5 @@
-# Postgres takes INTERVAL '1 day'; H2 wants INTERVAL '1' DAY. Found by the investigation in Fineract's
-# DatabaseSpecificSQLGenerator, sent while it runs.
+# Postgres takes INTERVAL '1 day'; H2 wants INTERVAL '1' DAY. Found in the SQL a real application's generator
+# sends while it runs.
 -- run
 SELECT CAST(DATE '2020-01-01' + INTERVAL '1 day' AS DATE)
 -- gives

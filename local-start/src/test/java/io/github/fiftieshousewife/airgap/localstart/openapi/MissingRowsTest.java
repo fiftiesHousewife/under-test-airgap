@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.openapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -27,5 +28,12 @@ class MissingRowsTest {
                 + " does not exist\"}]}";
         assertThat(MissingRows.named(response, sent)).containsExactly("groupId", "loanProductId", "clientTypeId",
                 "transactionProcessingStrategyCode");
+    }
+
+    // A response may give the id with no word for it before
+    @Test
+    void namesAFieldWhoseIdTheResponseGivesWithNoWordForIt() {
+        assertThat(MissingRows.named("{\"developerMessage\": \"PaymentType with 19 does not exist\"}",
+                Collections.singletonMap("paymentTypeId", "19"))).containsExactly("paymentTypeId");
     }
 }

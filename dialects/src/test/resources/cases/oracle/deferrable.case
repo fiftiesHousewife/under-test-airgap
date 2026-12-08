@@ -1,5 +1,5 @@
 # Oracle's DEFERRABLE and INITIALLY DEFERRED say a constraint is checked at commit; H2 can't defer a check, so the
-# rule leaves them out and H2 checks each statement. Found in Openfire's openfire_oracle.sql.
+# rule leaves them out and H2 checks each statement. Found in an application's Oracle schema.
 -- given
 CREATE TABLE ofRoster (rosterID NUMBER(38) NOT NULL, CONSTRAINT ofRoster_pk PRIMARY KEY (rosterID))
 /

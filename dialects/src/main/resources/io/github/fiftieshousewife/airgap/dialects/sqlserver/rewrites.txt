@@ -57,10 +57,10 @@
 (?i)\bLEN\s*\( => AIRGAP_LEN(
 # IIF(condition, a, b) is H2's CASEWHEN, which gives b for an unknown condition, as IIF does. H2 has no IIF (90022).
 # Found by the function census.
-(?i)\bIIF\s*\( => CASEWHEN(
+[on 90022] (?i)\bIIF\s*\( => CASEWHEN(
 # COUNT_BIG counts as COUNT does, as a bigint, which H2's COUNT already gives. H2 has no COUNT_BIG (90022). Found by
 # the function census.
-(?i)\bCOUNT_BIG\s*\( => COUNT(
+[on 90022] (?i)\bCOUNT_BIG\s*\( => COUNT(
 # @@IDENTITY is the last identity value the session made, which is SCOPE_IDENTITY() for a statement no trigger
 # inserts from. H2 reads @@ as a syntax error (42001). Found by the function census.
 (?i)@@IDENTITY\b => SCOPE_IDENTITY()

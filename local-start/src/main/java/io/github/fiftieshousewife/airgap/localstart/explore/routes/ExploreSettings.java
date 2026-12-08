@@ -29,9 +29,8 @@ import lombok.Getter;
         + " any and checked: no password is held")
 public final class ExploreSettings {
 
-    private static final List<String> KEYS = Arrays.asList("base", "start", "values", "avoid", "requests_per_route",
-            "patience_per_route",
-            "openapi", "headers", "passwords");
+    static final List<String> KEYS = Arrays.asList("base", "start", "values", "avoid", "requests_per_route",
+            "patience_per_route", "openapi", "headers", "passwords");
     private static final List<String> LOCAL = Arrays.asList("localhost", "127.0.0.1", "[::1]");
     private static final List<String> TOTALS = Arrays.asList("requests", "patience");
     private static final int DEFAULT_REQUESTS_PER_ROUTE = 10;
@@ -111,11 +110,14 @@ public final class ExploreSettings {
                 && avoid.stream().noneMatch(address::contains);
     }
 
-    // Whether the explorer may send a route: its address allowed, and the button it presses named by no word to avoid,
-    // such as a test that sends a message
+    // Whether the explorer may send a route: its address allowed, its method one the JDK's HTTP client sends, so not
+    // PATCH, and the button it presses named by no word to avoid, such as a test that sends a message
+    @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "A button is matched to the words to avoid in any"
+            + " case, so that more is avoided, never less")
     boolean allows(final Route route) {
         final String button = route.getButton().toLowerCase(Locale.ROOT);
-        return allows(route.getUrl()) && avoid.stream().noneMatch(button::contains);
+        return allows(route.getUrl()) && !"PATCH".equals(route.getMethod())
+                && avoid.stream().noneMatch(button::contains);
     }
 
     private static boolean isAny(final String passwords) {

@@ -17,7 +17,7 @@ arrow decider -> report
 arrow decider -> network
 
 view Refused
-caption The hook asks before the JDK does anything. Refused, the method throws what an unplugged machine would, and the call never starts.
+caption The hook asks before the JDK does anything. Blocked, the method throws what an unplugged machine would, and the call never starts.
 stand-in nothing "Never reached"  "no packet leaves"  for network
 frame "Inside the JVM" code jdk hook decider
 

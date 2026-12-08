@@ -9,8 +9,8 @@ import lombok.Builder;
 
 /**
  * A program the project gives the loop to run once a start is ready, such as a script calling the application's
- * pages, so the application sends what it sends only when used, as Books-Management-System sends all its SQL. Run in
- * the build's root, its output to a log; stopped at the time limit.
+ * pages, so an application that sends its SQL only when its pages are used sends it. Run in the build's root, its
+ * output to a log; stopped at the time limit.
  */
 @Builder
 public final class Exercise implements Exerciser {

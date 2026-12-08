@@ -31,13 +31,13 @@
 (?i)\bCONVERT\s*\(\s*(N?VARCHAR|N?CHAR)\s*(?:\(\s*(\d+)\s*\))?\s*,\s*((?:[^,()]|\((?:[^()]|\([^()]*\))*\))+?)\s*,\s*(10[1-7]|11[0-2])\s*\) => AIRGAP_CONVERT_STYLE($3, $4, '$1', '$2')
 # count_big counts as count does, as a bigint, which H2's COUNT already gives. H2 has no COUNT_BIG (90022). Found by
 # the function census.
-(?i)\bCOUNT_BIG\s*\( => COUNT(
+[on 90022] (?i)\bCOUNT_BIG\s*\( => COUNT(
 # @@identity is the last identity value the session made, which is H2's SCOPE_IDENTITY() for a statement no trigger
 # inserts from. H2 reads @@ as a syntax error (42001). Found by the function census.
 (?i)@@IDENTITY\b => SCOPE_IDENTITY()
 # holdlock, noholdlock and at isolation say how ASE locks the rows a query reads, which changes no answer for one
-# session. H2 takes none of them (42001). Found by the function census.
-(?i)\s+(?:NO)?HOLDLOCK\b(\s*) => $1
+# session. H2 takes none of them (42000). Found by the function census.
+[on 42000] (?i)\s+(?:NO)?HOLDLOCK\b(\s*) => $1
 (?i)\s+AT\s+ISOLATION\s+(?:READ\s+UNCOMMITTED|READ\s+COMMITTED|REPEATABLE\s+READ|SERIALIZABLE|[0-3])\b(\s*) => $1
 # univarchar, unichar and unitext hold Unicode text, as H2's NVARCHAR, NCHAR and NCLOB do; H2 knows none of the three
 # names (50004). Found by the function census.

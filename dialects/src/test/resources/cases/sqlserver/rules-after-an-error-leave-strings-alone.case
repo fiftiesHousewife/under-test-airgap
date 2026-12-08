@@ -1,0 +1,13 @@
+# A rule applied after H2's error leaves the statement's strings alone, as they may be data: here a report's SQL kept
+# as text, whose IIF stays as written while COUNT_BIG, outside the string, becomes COUNT.
+-- given
+CREATE TABLE reports (sql_text VARCHAR(100), n BIGINT)
+/
+-- run
+INSERT INTO reports VALUES ('select iif(a > 1, 1, 0) from t', (SELECT COUNT_BIG(*) FROM reports))
+-- after error 90022 becomes
+INSERT INTO reports VALUES ('select iif(a > 1, 1, 0) from t', (SELECT COUNT(*) FROM reports))
+-- then
+SELECT sql_text FROM reports
+-- gives
+select iif(a > 1, 1, 0) from t

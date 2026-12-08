@@ -1,10 +1,11 @@
-package io.github.fiftieshousewife.airgap.localstart.fortesting;
+package io.github.fiftieshousewife.airgap.localstart.fortesting.applicationsettings;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.fortesting.Systems;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;

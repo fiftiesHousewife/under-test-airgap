@@ -12,8 +12,8 @@ class JdbcUrlsTest {
     @Test
     void readsTheAddressAndTheDatabase() {
         assertAll(
-                () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:postgresql://DB.prd.example.invalid:5432/fineract_"
-                        + "default?ssl=true")).containsExactly("db.prd.example.invalid:5432", "fineract_default"),
+                () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:postgresql://DB.prd.example.invalid:5432/billing_"
+                        + "default?ssl=true")).containsExactly("db.prd.example.invalid:5432", "billing_default"),
                 () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:mysql://db.example.invalid:3306/orders;a=b"))
                         .containsExactly("db.example.invalid:3306", "orders"),
                 () -> assertThat(JdbcUrls.addressAndDatabase("jdbc:mysql:///bos?characterEncoding=utf-8"))

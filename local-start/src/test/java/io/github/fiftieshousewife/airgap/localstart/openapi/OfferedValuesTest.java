@@ -1,0 +1,49 @@
+package io.github.fiftieshousewife.airgap.localstart.openapi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+// A 400 offers a field the values an entry naming it holds, but its name and the value sent; those listed as one of
+// [ ... ]; and the least whole number above a bound. An entry that doesn't say which values the field takes offers
+// none, nor does one naming a field the request didn't hold, nor a response that isn't JSON
+class OfferedValuesTest {
+
+    private static final String UNSUPPORTED = "{\"errors\": [{\"parameterName\": \"command\", \"developerMessage\":"
+            + " \"The query parameter command has an unsupported value of: made-up\", \"args\": [{\"value\":"
+            + " \"command\"}, {\"value\": \"made-up\"}, {\"value\": [\"activate\", \"close\"]}]}]}";
+    private static final String LISTED = "{\"errors\": [{\"field\": \"accountType\", \"message\":"
+            + " \"The parameter accountType must be one of [ 1, 2 ] .\"}]}";
+    private static final String BOUND = "{\"errors\": [{\"field\": \"amount\", \"message\":"
+            + " \"The parameter amount must be greater than 0.\"}]}";
+    private static final String MANDATORY = "{\"errors\": [{\"field\": \"name\", \"message\": \"The parameter name"
+            + " is mandatory.\", \"args\": [{\"value\": \"name\"}, {\"value\": \"other\"}]}]}";
+
+    private static Map<String, String> sent(final String name, final String value) {
+        return Collections.singletonMap(name, value);
+    }
+
+    @Test
+    void offersTheValuesAnEntryHoldsListsOrABoundAllows() {
+        assertAll(
+                () -> assertThat(OfferedValues.of(UNSUPPORTED, sent("command", "made-up")))
+                        .containsEntry("command", new LinkedHashSet<>(Arrays.asList("activate", "close"))),
+                () -> assertThat(OfferedValues.of(LISTED, sent("accountType", "x")))
+                        .containsEntry("accountType", new LinkedHashSet<>(Arrays.asList("1", "2"))),
+                () -> assertThat(OfferedValues.of(BOUND, sent("amount", "0")))
+                        .containsEntry("amount", Collections.singleton("1")));
+    }
+
+    @Test
+    void offersNothingWhereTheEntryDoesntSayWhichValuesTheFieldTakesOrNamesAFieldNotSent() {
+        assertAll(
+                () -> assertThat(OfferedValues.of(MANDATORY, sent("name", ""))).isEmpty(),
+                () -> assertThat(OfferedValues.of(LISTED, sent("other", "x"))).isEmpty(),
+                () -> assertThat(OfferedValues.of("Bad Request", sent("amount", "0"))).isEmpty());
+    }
+}

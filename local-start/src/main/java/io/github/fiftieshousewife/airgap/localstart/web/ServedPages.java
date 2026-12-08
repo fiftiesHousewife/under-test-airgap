@@ -22,9 +22,9 @@ public final class ServedPages {
     private static final List<String> SERVED_FROM_ROOT = Arrays.asList("META-INF/resources/", "static/", "public/",
             "resources/");
     private static final List<String> NEVER_SERVED = Arrays.asList("WEB-INF/", "META-INF/", "templates/");
-    private static final Pattern LIBRARY_PAGE = Pattern.compile("(?:(?:com|org|net|io|javax|jakarta|edu|de|uk|fr|nl"
-            + "|ch|it|ru|cn|jp|lombok|freemarker|groovy|kotlin|scala|liquibase)/.*|(?:.*/)?(?:package|overview"
-            + "|package-summary|package-frame|allclasses-frame)\\.html)");
+    private static final Pattern LIBRARY_PAGE = Pattern.compile("(?:(?:com|org|net|io|javax|jakarta|edu|lombok"
+            + "|freemarker|groovy|kotlin|scala|liquibase)/.*|(?:.*/)?(?:package|overview|package-summary|package-frame"
+            + "|allclasses-frame)\\.html)");
     private static final List<String> READ = Arrays.asList(".jsp", ".html", ".htm", ".xhtml", DESCRIPTOR,
             FRAGMENT);
 

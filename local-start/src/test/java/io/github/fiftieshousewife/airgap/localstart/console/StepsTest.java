@@ -49,4 +49,10 @@ class StepsTest {
     void printsTheBannerOnceBeforeTheFirstStart() {
         assertThat(printed().subList(0, Banner.LINES.size())).isEqualTo(Banner.LINES);
     }
+
+    @Test
+    void breaksAWordLongerThanTheBoxInsideIt() {
+        final String path = "/private/var/folders/" + "x".repeat(150);
+        assertThat(Steps.wrapped("in " + path)).containsExactly("in", path.substring(0, 96), path.substring(96));
+    }
 }

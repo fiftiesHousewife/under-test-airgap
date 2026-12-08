@@ -10,12 +10,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
-// The values the explorer gives a field, best first: the settings', a token's (see Tokens), the page's own, one its
-// name suggests (a telephone's digits, an email address, a date), values the application gave under a name like it (an
-// id a list returned, a user's name a link gave), then edges: made-up text and number, empty, a date, zero, a negative,
-// a long text. Tries go in rounds, started again when the route gains a field: every field at its best, then each
-// changed alone, so a new statement can be put down to its field; an optional field is sent only in its own turn. A
-// form's button is sent pressed; a field confirming another (passwordConfirm) gets its value but in its own turn.
+// A field's values, best first: the settings', a token's (see Tokens), those a 400 offered it (see Lessons), the page's
+// own, one its name suggests (an email address, a date), values the application gave under a name like it, then edges:
+// made-up text and number, empty, a date, zero, a negative, a long text. Tries go in rounds, started again when the
+// route gains a field: every field at its best, then each changed alone, so a new statement can be put down to its
+// field; an optional field only in its own turn. A form's button is pressed; a confirming field copies its field.
 public final class Candidates {
 
     private final Map<String, String> known;
@@ -117,10 +116,7 @@ public final class Candidates {
     // A field's candidates: none empty in a path, a // HTTP clients send differently; none the settings give to delete,
     // lock, create or the like, so the explorer never deletes or locks out its own user, nor tries to make it again
     private List<String> candidatesFor(final Route route, final String name) {
-        final List<String> each = of(name, route.getFields().get(name));
-        if (each.size() > 1 && isInPath(route, name)) {
-            each.remove("");
-        }
+        final List<String> each = of(name, route.getFields().get(name), isInPath(route, name));
         if (Made.limits(route, name)) {
             return made.only(name, each);
         }
@@ -134,10 +130,11 @@ public final class Candidates {
         return route.getOperation() != null && route.getOperation().isInPath(name);
     }
 
-    private List<String> of(final String field, final String given) {
+    private List<String> of(final String field, final String given, final boolean inPath) {
         final Set<String> values = new LinkedHashSet<>();
         Optional.ofNullable(known.get(field)).ifPresent(values::add);
         tokens.latest(field).ifPresent(values::add);
+        values.addAll(lessons.offeredTo(field));
         values.addAll(FieldNames.patternOf(field));
         if (!given.isEmpty()) {
             values.add(given);
@@ -145,6 +142,9 @@ public final class Candidates {
         values.addAll(FieldNames.hinted(field));
         values.addAll(seen.under(FieldNames.alike(field)));
         values.addAll(FieldNames.EDGES);
+        if (inPath) {
+            values.remove("");
+        }
         return lessons.valid(field, values);
     }
 }

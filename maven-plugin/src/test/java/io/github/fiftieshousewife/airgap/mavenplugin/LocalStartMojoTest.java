@@ -34,6 +34,17 @@ class LocalStartMojoTest {
     }
 
     @Test
+    void failsTheBuildWhenTheLoopStopsAfterDrawingItsBox(@TempDir final Path root)
+            throws IOException, URISyntaxException {
+        final LocalStartMojo goal = LocalStarts.goal(root, UnreachableApplication.class);
+        final Path settings = root.resolve("testing/airgap-local-start.json");
+        Files.write(settings, new String(Files.readAllBytes(settings), StandardCharsets.UTF_8)
+                .replace("\"lines\"", "\"steps\"").getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(goal::execute).isInstanceOf(MojoFailureException.class).hasMessageStartingWith("airgap: ");
+    }
+
+    @Test
     void finishesWithAStandInServerAnsweringWhatTheApplicationNeedsToStart(@TempDir final Path root)
             throws IOException, URISyntaxException {
         final LocalStartMojo goal = LocalStarts.goal(root, ServiceCallingApplication.class, LocalStarts.RATES);

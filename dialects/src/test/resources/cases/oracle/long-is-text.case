@@ -1,5 +1,5 @@
 # Oracle's LONG is long text, and LONG RAW long binary; H2 reads LONG as a 64-bit number. The rules make them CLOB and
-# BLOB. Found in Openfire's openfire_oracle.sql, whose offline messages are kept in a LONG.
+# BLOB. Found in an application's Oracle schema, whose messages are kept in a LONG.
 -- given
 CREATE TABLE ofOffline (username VARCHAR2(64) NOT NULL, stanza LONG NOT NULL, picture LONG RAW)
 /

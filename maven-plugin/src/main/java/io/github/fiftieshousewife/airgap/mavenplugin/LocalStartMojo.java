@@ -70,16 +70,17 @@ public final class LocalStartMojo extends AbstractMojo {
     }
 
     // The loop's lines and how it ended, unless the console drew them as the loop went, ending in its box; a stop
-    // fails the build only when the console didn't draw it, as in CI, so a person reads the box, not Maven's failure
+    // fails the build either way, so a build or CI sees it
     private void report(final Outcome outcome) throws MojoFailureException {
-        if (drawn) {
-            return;
+        if (!drawn) {
+            outcome.lines().forEach(line -> getLog().info("airgap: " + line));
         }
-        outcome.lines().forEach(line -> getLog().info("airgap: " + line));
         if (!outcome.isFinished()) {
             throw new MojoFailureException("airgap: " + outcome.getMessage());
         }
-        getLog().info("airgap: " + outcome.getMessage());
+        if (!drawn) {
+            getLog().info("airgap: " + outcome.getMessage());
+        }
     }
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The module's own folders, from Maven's model")

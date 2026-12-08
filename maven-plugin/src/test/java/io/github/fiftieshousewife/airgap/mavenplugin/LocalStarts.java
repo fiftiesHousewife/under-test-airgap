@@ -21,7 +21,7 @@ import org.apache.maven.project.MavenProject;
 
 // The goal, set up to run for real: each start is a JVM with the real agent, running an application compiled with
 // these tests, with the libraries on the tests' class path as the project's. The loop prints plain lines, as in CI,
-// so a stop fails the goal rather than ending in the console's box.
+// so its failure message holds what each start found.
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
         justification = "The test classes' own folder, and the libraries on the tests' class path")
 final class LocalStarts {

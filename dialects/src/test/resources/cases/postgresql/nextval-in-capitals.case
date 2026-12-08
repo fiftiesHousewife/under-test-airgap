@@ -1,5 +1,5 @@
-# Spring Batch names its sequence in capitals in a string; the stand-in made it lower-case (90036). Found in
-# Fineract's scheduled jobs once it had started.
+# Spring Batch names its sequence in capitals in a string; the stand-in made it lower-case (90036). Found in a
+# real application's scheduled jobs once it had started.
 -- given
 CREATE SEQUENCE BATCH_JOB_SEQ
 /

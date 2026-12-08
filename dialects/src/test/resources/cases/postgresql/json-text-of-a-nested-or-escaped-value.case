@@ -1,0 +1,13 @@
+# Postgres's ->> gives the text of a key's value: a nested object or array whole, as JSON, a string with its escapes
+# decoded, and null for a JSON null. AIRGAP_JSON_TEXT reads the object with H2's own JSON parser, so none is cut short.
+-- given
+CREATE TABLE settings (id INT, body JSON)
+/
+INSERT INTO settings VALUES (1, '{"limits":{"low":1,"high":[2,3]},"note":"a \"quoted\" café","none":null}' FORMAT JSON)
+/
+-- run
+SELECT body ->> 'limits' FROM settings UNION ALL SELECT body ->> 'note' FROM settings UNION ALL SELECT COALESCE(body ->> 'none', 'is null') FROM settings
+-- gives
+{"low":1,"high":[2,3]}
+a "quoted" café
+is null

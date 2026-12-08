@@ -63,11 +63,11 @@ public final class Steps implements Progress {
         }
     }
 
-    // The text in lines no longer than the box allows, broken at spaces
+    // The text in lines no longer than the box allows, broken at spaces, and a word longer than the box inside it
     static List<String> wrapped(final String text) {
         final List<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
-        for (final String word : text.split(" ")) {
+        for (final String word : pieces(text)) {
             if (line.length() > 0 && line.length() + 1 + word.length() > BOX) {
                 lines.add(line.toString());
                 line = new StringBuilder();
@@ -76,6 +76,17 @@ public final class Steps implements Progress {
         }
         lines.add(line.toString());
         return lines;
+    }
+
+    // The text's words, each longer than the box cut into pieces that fit it
+    private static List<String> pieces(final String text) {
+        final List<String> pieces = new ArrayList<>();
+        for (final String word : text.split(" ")) {
+            for (int at = 0; at < word.length() || at == 0; at += BOX) {
+                pieces.add(word.substring(at, Math.min(word.length(), at + BOX)));
+            }
+        }
+        return pieces;
     }
 
     // Each line, after the banner on the first

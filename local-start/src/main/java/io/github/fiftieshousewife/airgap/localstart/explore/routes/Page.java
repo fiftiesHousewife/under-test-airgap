@@ -21,7 +21,7 @@ public class Page {
         return text.startsWith("{") || text.startsWith("[");
     }
 
-    // For a 4xx or 5xx, the start of the body on one line, which says why: Fineract's names the field it refused
+    // For a 4xx or 5xx, the start of the body on one line, which says why: an API's often names the field it refused
     public Optional<String> refusal() {
         if (status < CLIENT_ERROR || body == null) {
             return Optional.empty();

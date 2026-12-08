@@ -103,8 +103,8 @@ public final class SchemaRound implements Round {
             verdicts.add(system.getId(), schema.getChecked(), recorded);
         }
         return inferred.getTables().isEmpty() || text(file).equals(before) ? null
-                : system.getId() + ": " + SchemaDdl.summary(inferred) + CheckSummary.of(schema.getChecked(), recorded,
-                        application)
+                : system.getId() + ": " + SchemaDdl.summary(inferred) + "; "
+                        + CheckSummary.of(schema.getChecked(), recorded, application)
                         + ", in " + file;
     }
 

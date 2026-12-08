@@ -35,7 +35,7 @@ public final class LocalStartSettings {
     public static final String FILE = "testing/airgap-local-start.json";
     public static final String CHOSEN = "testing/airgap-chosen-systems.json";
 
-    private static final List<String> KEYS = Arrays.asList("$schema", "task", "arguments", "ready_log", "time_limit",
+    static final List<String> KEYS = Arrays.asList("$schema", "task", "arguments", "ready_log", "time_limit",
             "settle", "max_starts", "systems", "external_systems_list", "approach_values", "local_ports", "exercise",
             "explore", "console", "automatic");
     private static final int DEFAULT_TIME_LIMIT = 180;

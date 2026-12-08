@@ -1,0 +1,26 @@
+# The sqlserver rules applied to every statement, not only after H2 rejects one, each reviewed: why each is ungated is
+# in the comment above it in rewrites.txt. A new ungated rule fails RuleReviewTest until its line is added here.
+(?i)(^|[\s,(])\[?dbo\]?\. => $1
+(?i)\)\s*(?:TEXTIMAGE_ON|ON)\s+\[?PRIMARY\]?(?:\s+TEXTIMAGE_ON\s+\[?PRIMARY\]?)? => )
+(?i)([\]\w]\s+)\[(varchar|nvarchar|char|nchar|varbinary|binary|int|integer|bigint|smallint|tinyint|bit|datetime|datetime2|smalldatetime|date|time|decimal|numeric|float|real|money|smallmoney|text|ntext|image|uniqueidentifier)\] => $1$2
+(?is)^(\s*CREATE\s+TABLE\b.*?),\s*(\)\s*)$ => $1$2
+(?i)(\bALTER\s+TABLE\s+[\w.\[\]"]+\s+)WITH\s+(?:NO)?CHECK\s+(?=ADD\b) => $1
+(?i)\b(PRIMARY\s+KEY|UNIQUE|CREATE(?:\s+UNIQUE)?)\s+(?:NON)?CLUSTERED\b => $1
+(?i)\)\s*WITH\s*\((?![^)]*IGNORE_DUP_KEY\s*=\s*ON)[^)]*\) => )
+(?i)\bDATEPART\s*\(\s*(year|quarter|month|day|hour|minute|second)\s*, => EXTRACT($1 FROM
+(?i)\bDATEPART\s*\(\s*(?:yyyy|yy)\s*, => EXTRACT(YEAR FROM
+(?i)\bDATEPART\s*\(\s*(?:qq|q)\s*, => EXTRACT(QUARTER FROM
+(?i)\bDATEPART\s*\(\s*(?:mm|m)\s*, => EXTRACT(MONTH FROM
+(?i)\bDATEPART\s*\(\s*(?:dd|d)\s*, => EXTRACT(DAY FROM
+(?i)\bDATEPART\s*\(\s*hh\s*, => EXTRACT(HOUR FROM
+(?i)\bDATEPART\s*\(\s*(?:mi|n)\s*, => EXTRACT(MINUTE FROM
+(?i)\bDATEPART\s*\(\s*(?:ss|s)\s*, => EXTRACT(SECOND FROM
+(?i)\bDATEPART\s*\(\s*(?:dayofyear|dy|y)\s*, => EXTRACT(DAY_OF_YEAR FROM
+(?i)\bDATENAME\s*\(\s*(?:month|mm|m)\s*,\s* => MONTHNAME(
+(?i)\bDATENAME\s*\(\s*(?:weekday|dw)\s*,\s* => DAYNAME(
+(?i)\bSTUFF\s*\( => INSERT(
+(?i)\bCONVERT\s*\(\s*(N?VARCHAR|N?CHAR)\s*(?:\(\s*(\d+)\s*\))?\s*,\s*((?:[^,()]|\((?:[^()]|\([^()]*\))*\))+?)\s*,\s*(23|10[1-7]|11[0-2]|120)\s*\) => AIRGAP_CONVERT_STYLE($3, $4, '$1', '$2')
+(?i)\bLEN\s*\( => AIRGAP_LEN(
+(?i)@@IDENTITY\b => SCOPE_IDENTITY()
+(?i)\bSYSDATETIME\s*\(\s*\) => LOCALTIMESTAMP(7)
+(?i)\bSYSDATETIMEOFFSET\s*\(\s*\) => CURRENT_TIMESTAMP(7)

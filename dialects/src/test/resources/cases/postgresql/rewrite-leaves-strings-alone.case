@@ -1,4 +1,5 @@
-# A rule applied to every statement never changes what a quoted string holds: Fineract stores report SQL as text.
+# A rule applied to every statement never changes what a quoted string holds: an application may store report SQL
+# as text.
 -- given
 CREATE TABLE stretchy_report (report_sql VARCHAR(200))
 /

@@ -9,9 +9,11 @@ import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Entry point. {@code check <root>} fails on broken links, YAML files that don't match their schema, and out-of-date
- * decision indexes. {@code index <root>} rebuilds the decision indexes. {@code fix-links <root>} re-points links to
- * decision records at their current files, after renumbering or moving them.
+ * Entry point. {@code check <root>} fails on broken links, YAML files that don't match their schema, out-of-date
+ * decision indexes or repeated record numbers, the names of applications tried, classes named in full where an
+ * import would do, and words the word list rules out of the docs people read. {@code index <root>} rebuilds the
+ * decision indexes. {@code fix-links <root>} re-points links to decision records at their current files, after
+ * renumbering or moving them.
  */
 @Slf4j
 public final class RepoChecks {
@@ -42,7 +44,11 @@ public final class RepoChecks {
         final List<Problem> problems = new ArrayList<>(new LinkChecker().check(files));
         problems.addAll(new YamlSchemaChecker().check(files));
         problems.addAll(new GuideCoverage().check(root));
+        problems.addAll(new TrialNames().check(files));
+        problems.addAll(new FullClassNames().check(files));
+        problems.addAll(new RuledOutWords().check(files));
         for (final Path folder : decisionFolders(root)) {
+            problems.addAll(new DecisionIndex().repeatedNumbers(folder));
             if (!new DecisionIndex().isCurrent(folder)) {
                 problems.add(new Problem(folder.resolve("README.md"),
                         "index is out of date; run ./gradlew buildDecisionIndexes"));
@@ -61,7 +67,8 @@ public final class RepoChecks {
         if (!problems.isEmpty()) {
             throw new IllegalStateException(problems.size() + " problem(s) in the repository's own files");
         }
-        log.info("Repository files are in order: links, YAML schemas, decision indexes, and every decision guide"
-                + " linked from the README.");
+        log.info("Repository files are in order: links, YAML schemas, decision indexes, every decision guide linked"
+                + " from the README, no tried application named, no class named in full where an import would do,"
+                + " and no ruled-out word in the docs people read.");
     }
 }

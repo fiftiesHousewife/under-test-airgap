@@ -1,5 +1,5 @@
-# Postgres names an unnamed unique constraint <table>_<columns>_key, and its index the same; Fineract's 0242 looks for
-# the index m_tellers_name_key before it widens the constraint, so H2 must have that name too.
+# Postgres names an unnamed unique constraint <table>_<columns>_key, and its index the same; a real application's
+# migration looks for the index m_tellers_name_key before it widens the constraint, so H2 must have that name too.
 -- run
 CREATE TABLE m_tellers (id BIGINT PRIMARY KEY, office_id BIGINT, name VARCHAR(50) UNIQUE)
 -- becomes

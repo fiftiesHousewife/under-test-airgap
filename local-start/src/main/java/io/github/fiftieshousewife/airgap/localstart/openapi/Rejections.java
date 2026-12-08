@@ -12,8 +12,9 @@ import java.util.regex.Pattern;
 /**
  * The fields to send every time after an operation was responded to with 400: each field the response names, under a
  * key such as {@code parameterName} or {@code field}, that wasn't sent, since many APIs name a mandatory field that is
- * missing, even one no document gives. A named field that was sent had a value the application didn't accept, or
- * isn't one it takes: it keeps its own turns, with other values, and isn't added to every request.
+ * missing, even one no document gives; a path to it, as bean validation names one, by its last part. A named field
+ * that was sent had a value the application didn't accept, or isn't one it takes: it keeps its own turns, with other
+ * values, and isn't added to every request.
  */
 public final class Rejections {
 
@@ -36,10 +37,18 @@ public final class Rejections {
      * @return the fields to send every time from now: none in its path, which are always sent
      */
     public static Set<String> toSend(final Operation operation, final String response, final Set<String> sent) {
+        final Set<String> named = new LinkedHashSet<>();
+        named(parsed(response), named);
         final Set<String> names = new LinkedHashSet<>();
-        named(parsed(response), names);
+        named.forEach(name -> names.add(asAField(operation, name)));
         names.removeIf(name -> operation.isInPath(name) || sent.contains(name));
         return names;
+    }
+
+    // A name as the operation's field: a path such as bean validation gives, executeCommand.request.date, that names
+    // none of its fields is the last part of it, date
+    private static String asAField(final Operation operation, final String name) {
+        return operation.fields().containsKey(name) ? name : name.substring(name.lastIndexOf('.') + 1);
     }
 
     /**

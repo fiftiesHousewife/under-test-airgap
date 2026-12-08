@@ -11,15 +11,12 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 // A field in an operation's path is never sent empty, which would leave a // in the address, one HTTP clients send
-// differently, so a test couldn't send what the explorer did.
+// differently, so a test couldn't send what the explorer did; not even once every other value is struck off.
 class PathValuesTest {
 
     @Test
     void neverSendsAnEmptyValueInAPath() throws IOException {
-        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/clients/{clientId}/notes\": {\"get\":"
-                + " {\"parameters\": [{\"name\": \"clientId\", \"in\": \"path\"}]}}}}";
-        final Route route = Requests.of(ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0),
-                Collections.emptySet());
+        final Route route = clientNotes();
         final Candidates candidates = new Candidates(Collections.emptyMap());
         final List<String> sent = new ArrayList<>();
         for (int tries = 0; tries < 12; tries++) {
@@ -27,5 +24,28 @@ class PathValuesTest {
             route.tried(0, 400);
         }
         assertThat(sent).doesNotContain("").contains("airgap");
+    }
+
+    // Even once a 404 has struck off every value it sent, saying each names no row
+    @Test
+    void neverSendsAnEmptyValueInAPathOnceEveryOtherIsStruckOff() throws IOException {
+        final Route route = clientNotes();
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final List<String> sent = new ArrayList<>();
+        for (int tries = 0; tries < 30; tries++) {
+            final String value = candidates.forTry(route).get("clientId");
+            sent.add(value);
+            candidates.learnedFrom(route, new Page(route.getUrl(), 404, "{\"developerMessage\": \"Client with"
+                    + " identifier " + value + " does not exist\"}"), Collections.singletonMap("clientId", value));
+            route.tried(0, 404);
+        }
+        assertThat(sent).doesNotContain("");
+    }
+
+    private static Route clientNotes() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/clients/{clientId}/notes\": {\"get\":"
+                + " {\"parameters\": [{\"name\": \"clientId\", \"in\": \"path\"}]}}}}";
+        return Requests.of(ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0),
+                Collections.emptySet());
     }
 }

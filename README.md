@@ -19,19 +19,19 @@ and no administrator rights, and works on JDK 8 and every later version.
 
 | Part | What it does |
 |---|---|
-| **The agent** | Refuses every call to another machine, with the exception an offline machine would throw. Writes each call to a report that names the test and your line of code |
-| **Local start** | Launches the application again and again, standing in for each system it reaches, until it starts with nothing refused. It infers a database's schema from the SQL sent, explores the application's pages, and writes RestAssured tests from what it found |
+| **The agent** | Blocks every call to another machine, with the exception an offline machine would throw. Writes each call to a report that names the test and your line of code |
+| **Local start** | Launches the application again and again, standing in for each system it reaches, until it starts with nothing blocked. It infers a database's schema from the SQL sent, explores the application's pages, and writes RestAssured tests from what it found |
 | **The Gradle plugin, the Maven extension and plugin** | Put the agent on every test run, `bootRun` and `exec`, and run local start, without other changes to the build |
 
-![A test calls your code, which calls a JDBC driver, an HTTP client and a file; under the agent each call to the database, the payments service and the credentials file is refused: as a network that's down, a host that won't resolve and a missing file](docs/diagrams/a-test-run-under-the-agent.svg)
+![A test calls your code, which calls a JDBC driver, an HTTP client and a file; under the agent each call to the database, the payments service and the credentials file is blocked: as a network that's down, a host that won't resolve and a missing file](docs/diagrams/a-test-run-under-the-agent.svg)
 
-What the agent refuses and reports:
+What the agent blocks and reports:
 
 | Kind | What |
 |---|---|
 | Network | Host lookups, TCP (sockets, NIO and asynchronous channels), UDP, JNDI lookups of LDAP, RMI, DNS and CORBA on other machines |
-| Programs | Starting other programs; loading native libraries other than the JDK's and the build tool's (reported, refused if the settings say so) |
-| Files | Reading files a fresh checkout wouldn't have, such as credentials in the home folder; writing outside the project (reported, refused if the settings say so) |
+| Programs | Starting other programs; loading native libraries other than the JDK's and the build tool's (reported, blocked if the settings say so) |
+| Files | Reading files a fresh checkout wouldn't have, such as credentials in the home folder; writing outside the project (reported, blocked if the settings say so) |
 | The JVM | `System.exit` and `Runtime.halt` during a test, so the test fails instead of the run ending |
 
 [How it works](docs/how-it-works.md) explains, with diagrams, what a Java agent is and what happens to each call.
@@ -89,7 +89,8 @@ the scripts' options.
 
 ## What you get
 
-A test that made a refused call fails with an ordinary exception:
+A test that made a blocked call fails with an ordinary exception. The exception and the report use the agent's older
+word for a blocked call, `refused`:
 
 ```text
 OrderServiceTest > placesAnOrder() FAILED
@@ -121,7 +122,7 @@ mvn compile io.github.fiftieshousewife.airgap:airgap-maven-plugin:local-start   
 ```
 
 Local start reads `testing/airgap-local-start.json` and launches the application under the agent until it starts
-with nothing refused.
+with nothing blocked.
 
 | What local start does | How |
 |---|---|
@@ -141,7 +142,7 @@ driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 | Guide | For |
 |---|---|
 | [Allowing calls](docs/guides/allowing-calls.md) | `@AllowCalls`, `testing/airgap.yaml`, native libraries, file writes and reads, `log` mode |
-| [The baseline](docs/guides/baseline.md) | Refusing only new calls, in a project with calls it can't yet stand in for |
+| [The baseline](docs/guides/baseline.md) | Blocking only new calls, in a project with calls it can't yet stand in for |
 | [Making the application start on its own](docs/guides/local-start.md) | Local start: settings, stand-ins, schemas, exploring, the tests it writes |
 | [Running the agent yourself](docs/guides/running-it-yourself.md) | The try-it scripts, the agent without the plugins, and every setting |
 | [Keeping the guard on](docs/guides/keeping-the-guard-on.md) | What every run prints, a CI step that fails on any mode but `refuse`, and the files to protect in review |
@@ -152,7 +153,7 @@ driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 
 Four skills for Claude Code and GitHub Copilot come with the plugin: `adopt-airgap`, `triage-airgap-refusals`,
 `make-the-application-start-locally` and `add-a-dialect-rule`. Each keeps production hosts, credentials files and the
-end of the JVM refused.
+end of the JVM blocked.
 
 - Each airgap run with Gradle or Maven writes them into `.claude/skills/` and `.github/skills/` in the build's root,
   with a line for each it writes. Commit them.

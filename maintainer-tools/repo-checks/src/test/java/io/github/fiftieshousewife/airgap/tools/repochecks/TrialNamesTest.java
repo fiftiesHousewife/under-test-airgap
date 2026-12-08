@@ -1,0 +1,33 @@
+package io.github.fiftieshousewife.airgap.tools.repochecks;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class TrialNamesTest {
+
+    @TempDir
+    Path root;
+
+    private void write(final String path, final String text) throws IOException {
+        final Path file = root.resolve(path);
+        Files.createDirectories(Objects.requireNonNull(file.getParent(), "the file's folder"));
+        Files.writeString(file, text);
+    }
+
+    @Test
+    void namesEachSourceThatNamesATriedApplicationButNotTheBacklogOrTheList() throws IOException {
+        write(TrialNames.LIST, "# tried\nAcme-Ledger\n");
+        write("module/src/main/java/Found.java", "// as acme-ledger writes its dates\n");
+        write("module/src/main/java/Clean.java", "// as an application writes its dates\n");
+        write("plan/backlog.yaml", "notes: tried on Acme-Ledger\n");
+
+        assertThat(new TrialNames().check(new RepoFiles(root))).extracting(problem -> root.relativize(problem.file())
+                .toString()).containsExactly("module/src/main/java/Found.java");
+    }
+}

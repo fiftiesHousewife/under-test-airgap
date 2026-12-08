@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.FieldNames;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import java.util.Map;
 
 // Why a request was answered with a server error (5xx), so the loop can say what to do about it: a statement the
@@ -11,6 +12,11 @@ import java.util.Map;
 final class ServerError {
 
     private ServerError() {
+    }
+
+    // Why the page's status is a server error, or null if it isn't one
+    static String of(final Page page, final Map.Entry<String, String> changed, final boolean standIn) {
+        return of(page.getStatus(), changed, standIn);
     }
 
     // Why, or null if the status isn't a server error

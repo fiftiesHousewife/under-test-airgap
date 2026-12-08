@@ -26,8 +26,8 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class DialectStandInsTest {
 
-    private static final String FINERACT = "{\"systems\": [{\"id\": \"fineract-db\", \"addresses\": "
-            + "[\"db.PRD.example.invalid:5432\", \"jdbc:postgresql://db.prd.example.invalid:5432/fineract_tenants\"],"
+    private static final String BILLING = "{\"systems\": [{\"id\": \"billing-db\", \"addresses\": "
+            + "[\"db.PRD.example.invalid:5432\", \"jdbc:postgresql://db.prd.example.invalid:5432/billing_tenants\"],"
             + " \"approach\": \"h2-in-dialect\"}, {\"id\": \"rates\","
             + " \"addresses\": [\"https://rates.example.invalid\"], \"approach\": \"recorded-responses\"}]}";
 
@@ -42,18 +42,18 @@ class DialectStandInsTest {
     void namesEachHostAndPortWithItsDialectBesideTheReport() throws IOException {
         final File report = folder.resolve("bootRun/calls.jsonl").toFile();
         final SchemaFiles schemas = new SchemaFiles(folder.toFile(), report.getParentFile());
-        final boolean any = DialectStandIns.writeRedirects(LocalStartSettings.parse(FINERACT, folder.toFile()),
+        final boolean any = DialectStandIns.writeRedirects(LocalStartSettings.parse(BILLING, folder.toFile()),
                 report, schemas);
-        final List<String> fineract = Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"),
+        final List<String> billing = Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"),
                 StandardCharsets.UTF_8);
-        DialectStandIns.writeRedirects(LocalStartSettings.parse(FINERACT.replace("\"h2-in-dialect\"}",
+        DialectStandIns.writeRedirects(LocalStartSettings.parse(BILLING.replace("\"h2-in-dialect\"}",
                 "\"h2-in-dialect\", \"schema\": \"infer\"}"), folder.toFile()), report, schemas);
         assertAll(
                 () -> assertThat(any).isTrue(),
-                () -> assertThat(fineract).containsExactly("db.prd.example.invalid 5432 postgresql"),
+                () -> assertThat(billing).containsExactly("db.prd.example.invalid 5432 postgresql"),
                 () -> assertThat(Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"),
                         StandardCharsets.UTF_8)).containsExactly("db.prd.example.invalid 5432 postgresql "
-                        + folder.resolve("bootRun/schemas/fineract-db.sql").toFile().getAbsolutePath()),
+                        + folder.resolve("bootRun/schemas/billing-db.sql").toFile().getAbsolutePath()),
                 () -> assertThat(DialectStandIns.writeRedirects(LocalStartSettings.parse("{}", folder.toFile()),
                         report, schemas)).as("no system stands in so").isFalse());
     }

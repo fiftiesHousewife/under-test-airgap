@@ -14,8 +14,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Pattern;
 import lombok.Builder;
 
 /**
@@ -29,7 +27,6 @@ import lombok.Builder;
 public final class OwnSchemaChecks {
 
     static final String REJECTED = "rejected by H2 when the application sent it";
-    private static final Pattern FIRST_SEPARATOR = Pattern.compile("; ");
 
     private final String h2;
     private final Verdicts verdicts;
@@ -67,8 +64,8 @@ public final class OwnSchemaChecks {
         final Checked checked = new Checked(kept == null ? record : kept, lines);
         verdicts.add(system.getId(), checked, recorded);
         final String schema = kept == null ? "" : ", against " + kept.getName();
-        return Collections.singletonList(FIRST_SEPARATOR.matcher(String.format(Locale.ROOT, "%s%s%s", system.getId(),
-                schema, CheckSummary.of(checked, recorded, application))).replaceFirst(": "));
+        return Collections.singletonList(system.getId() + schema + ": "
+                + CheckSummary.of(checked, recorded, application));
     }
 
     // Compiled, unless H2 rejected it when sent, and it wasn't a migration tool asking for its own table, which the

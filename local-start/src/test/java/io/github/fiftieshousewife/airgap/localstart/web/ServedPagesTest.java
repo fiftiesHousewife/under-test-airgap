@@ -24,4 +24,14 @@ class ServedPagesTest {
                 () -> assertThat(at("net/fortuna/ical4j/util/package.html")).isEqualTo(Collections.emptyList()),
                 () -> assertThat(at("overview.html")).isEqualTo(Collections.emptyList()));
     }
+
+    // A library's page is never the application's, whatever folder it is in, so a country's folder needs no list; the
+    // application's own pages in such a folder are served
+    @Test
+    void servesNoPageFromALibrarysJarButTheApplicationsOwnInACountrysFolder() {
+        assertAll(
+                () -> assertThat(ServedPages.addressesOf(new Resource("uk/gov/tz/europe-london.html", "<html></html>",
+                        true))).isEqualTo(Collections.emptyList()),
+                () -> assertThat(at("de/index.html")).isEqualTo(Collections.singletonList("/de/index.html")));
+    }
 }

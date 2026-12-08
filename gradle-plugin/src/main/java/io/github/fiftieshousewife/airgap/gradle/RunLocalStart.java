@@ -63,15 +63,17 @@ final class RunLocalStart implements Action<Task> {
     }
 
     // The loop's lines and how it ended, unless the console drew them as the loop went, ending in its box; a stop
-    // fails the task only when the console didn't draw it, as in CI, so a person reads the box, not Gradle's failure
-    private void report(final Task task, final Outcome outcome) throws IOException {
-        if (LocalStartTask.settings(project).isShownAsItGoes()) {
-            return;
+    // fails the task either way, so a build or CI sees it
+    void report(final Task task, final Outcome outcome) throws IOException {
+        final boolean drawn = LocalStartTask.settings(project).isShownAsItGoes();
+        if (!drawn) {
+            outcome.lines().forEach(line -> task.getLogger().lifecycle("airgap: {}", line));
         }
-        outcome.lines().forEach(line -> task.getLogger().lifecycle("airgap: {}", line));
         if (!outcome.isFinished()) {
             throw new GradleException("airgap: " + outcome.getMessage());
         }
-        task.getLogger().lifecycle("airgap: {}", outcome.getMessage());
+        if (!drawn) {
+            task.getLogger().lifecycle("airgap: {}", outcome.getMessage());
+        }
     }
 }

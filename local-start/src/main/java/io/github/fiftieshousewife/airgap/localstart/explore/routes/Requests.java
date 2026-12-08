@@ -2,14 +2,11 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
+import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
 import java.net.URL;
-import java.net.URLEncoder;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -38,7 +35,7 @@ public final class Requests {
         if (route.getOperation() != null) {
             return route.getOperation().sent(values);
         }
-        final String form = encoded(values);
+        final String form = FormText.of(values);
         final Sent.SentBuilder sent = Sent.builder().method(route.getMethod())
                 .headers(Collections.<String, String>emptyMap()).body("").contentType("");
         if ("POST".equals(route.getMethod())) {
@@ -51,13 +48,5 @@ public final class Requests {
     public static Sent get(final URL url) {
         return Sent.builder().method("GET").url(url).headers(Collections.<String, String>emptyMap()).body("")
                 .contentType("").build();
-    }
-
-    private static String encoded(final Map<String, String> values) throws UnsupportedEncodingException {
-        final List<String> pairs = new ArrayList<>();
-        for (final Map.Entry<String, String> value : values.entrySet()) {
-            pairs.add(URLEncoder.encode(value.getKey(), "UTF-8") + "=" + URLEncoder.encode(value.getValue(), "UTF-8"));
-        }
-        return String.join("&", pairs);
     }
 }

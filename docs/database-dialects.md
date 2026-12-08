@@ -42,7 +42,9 @@ naming its file; a statement the check is given is written as refused, with why.
      `INSERT ... SELECT` whose result is surely empty is skipped once H2 has rejected it, as a migration's backfill of
      a new database changes nothing;
    - **rewrites** (`rewrites.txt`): a regular expression and its replacement; one marked `[on <H2 error code>]` is
-     tried only after H2 rejects the statement with that error, and the statement is run again as rewritten;
+     tried only after H2 rejects the statement with that error, and the statement is run again as rewritten; one
+     marked `[repeat]` is applied until the statement stops changing, at most ten times, for a form that can nest
+     or repeat in one statement;
    - H2 itself.
 6. **Afterwards,** for a dialect that names constraints, each constraint H2 named itself is renamed as the database
    would have named it.
@@ -66,11 +68,15 @@ checked against the schema in a new H2 made the same way, with the verdict in `h
 | names constraints | A constraint given no name is renamed `<table>_pkey`, `<table>_<columns>_key` or `<table>_<columns>_fkey`, cut to 63 characters as Postgres cuts them, so a migration that later drops it by that name finds it |
 
 **The pack:** `setval` (on a sequence, or on an identity column through its `<table>_<column>_seq` name);
-`uuid_generate_v4`; the views `pg_indexes` and `pg_settings`, empty of what H2 can't say.
+`uuid_generate_v4`; the views `pg_indexes` and `pg_settings`, empty of what H2 can't say; `initcap`, `strpos`,
+`reverse`, `split_part`, `md5`, `div`, `clock_timestamp`, `date_part` and `make_date`; the advisory locks
+`pg_advisory_lock`, `pg_try_advisory_lock` and `pg_advisory_unlock`, which always succeed, as one application holds
+the database; and `AIRGAP_DATE`, `AIRGAP_JSON_ELEMENTS` and `AIRGAP_JSON_TEXT`, which the rewrites below send
+`date(x)`, a `LATERAL` join over a JSON array and `->>` to.
 
 **Rewrites:**
 
-| Postgres writes | H2 is given | When |
+| Postgres writes | H2 is sent | When |
 |---|---|---|
 | `ALTER TABLE t RENAME a TO b` | `... RENAME COLUMN a TO b` | Always |
 | `CREATE INDEX CONCURRENTLY` | `CREATE INDEX` | Always: a new local database has no load to avoid |
@@ -79,6 +85,10 @@ checked against the schema in a new H2 made the same way, with the verdict in `h
 | `INTERVAL '1 day'` | `INTERVAL '1' day` | After error 22007 |
 | An index on `LOWER(col)` or `UPPER(col)` | An invisible generated column holding it, and the index on that | Always |
 | `SET [LOCAL] search_path TO s` | `SET SCHEMA s` | A single unquoted schema only |
+| `date(x)` | `AIRGAP_DATE(x)` | After error 90022 |
+| `CROSS JOIN LATERAL json_array_elements(t.c) e` | A join to `AIRGAP_JSON_ELEMENTS`, each element beside the array it came from | After error 42102, repeated for each such join |
+| `c ->> 'key'` | `AIRGAP_JSON_TEXT(c, 'key')` | Always; a name or column before it, a string or parameter after |
+| `statement_timestamp()`, `transaction_timestamp()` | `CURRENT_TIMESTAMP` | After error 90022 |
 
 **Skips:** `CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`, whose function is in the pack.
 
@@ -89,10 +99,31 @@ checked against the schema in a new H2 made the same way, with the verdict in `h
 | `MODE=MySQL` | MySQL's syntax and behaviour where H2 has them |
 | `DATABASE_TO_LOWER=TRUE` | Names fold to lower case, as MySQL's do on most systems |
 | product `MySQL` | Tools write MySQL's SQL |
-| results always scrollable | MySQL's driver reads each result whole, so applications move back through results they made forward-only; H2 would refuse |
+| results always scrollable | MySQL's driver reads each result whole, so applications move back through results they made forward-only; H2 would reject that |
 
-No pack, rewrites or skips yet: the first MySQL trial was an application with no schema in source control, whose
-statements were recorded and checked, not run as migrations.
+**The pack:** functions H2 lacks that the function census found in old applications' SQL: `UTC_TIMESTAMP`,
+`DATE_FORMAT`, `WEEKDAY`, `TO_DAYS`, `SEC_TO_TIME`, `TIME_TO_SEC`, `SUBSTRING_INDEX`, `REVERSE`, `FIND_IN_SET`,
+`FIELD`, `ELT`, `ORD`, `MD5`, `SHA1`, `SHA2` and `ISNULL`, and `AIRGAP_DATE_ADD`, which the date rewrites below send
+their date, amount and unit to.
+
+**Rewrites:**
+
+| MySQL writes | H2 is sent | When |
+|---|---|---|
+| `IF(condition, then, else)` | `CASEWHEN(...)`, which reads a null condition as false, as MySQL does | after H2 rejects `IF` (42001) |
+| `SYSDATE()` | `LOCALTIMESTAMP(0)` | always |
+| `DATE_ADD`, `DATE_SUB`, `ADDDATE`, `SUBDATE`, with an `INTERVAL` or, for `ADDDATE` and `SUBDATE`, a number of days | the pack's `AIRGAP_DATE_ADD` | always; only a date with no commas in it, or one call such as `NOW()` |
+| `INTERVAL 7 DAY` | the number as a string, as H2 wants it | always |
+| `DATEDIFF(later, earlier)` | H2's `DATEDIFF` with the unit first and the dates the other way round | always; only dates with no commas in them, or one call each |
+| `MID`, `POW` | `SUBSTRING`, `POWER` | after H2 says the function is unknown (90022) |
+| `RLIKE` | `REGEXP` | always |
+| `CONNECTION_ID()` | `SESSION_ID()` | always |
+| `CAST(x AS UNSIGNED)`, `CONVERT(x, UNSIGNED)`, `UNSIGNED INT` | `BIGINT` in its place | always |
+| `CONVERT(x USING utf8mb4)` | `(x)`: H2 holds all text alike | always |
+| `a <=> b` | `a IS NOT DISTINCT FROM b`; only a name, number, string, `NULL` or parameter on each side | always |
+| `SELECT STRAIGHT_JOIN`, `STRAIGHT_JOIN` | `SELECT`, `JOIN`: H2 finds the same rows whatever the order | always |
+
+No skips.
 
 ## Oracle (`oracle`)
 
@@ -166,8 +197,8 @@ Sybase schema runs with none; Quartz's with both.
   run, and a call to one fails. Stubbing them, with the rows each call returns given by a person, is planned in
   [stubbing stored procedures](stored-procedure-stubs-plan.md).
 * **Triggers, rules and row-level policies** aren't made, so what they would do on the real database doesn't happen.
-* **Syntax H2 lacks,** such as Postgres's `LATERAL` joins, fails until a rule is added for it, and the check names
-  each such statement.
+* **Syntax H2 lacks** fails until a rule is added for it, and the check names each such statement. Postgres's
+  `LATERAL` join has a rule only for `CROSS JOIN LATERAL json_array_elements(...)`.
 * **Differences that raise no error:** collation and case-sensitivity of comparisons, timestamp precision and time
   zones, integer division, the order of rows a query doesn't sort, and text compared with trailing spaces. These are
   what the behaviour replay on a real database is for (see the local-start guide).

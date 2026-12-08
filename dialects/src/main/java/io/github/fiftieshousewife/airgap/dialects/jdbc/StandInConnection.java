@@ -7,13 +7,14 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
 // A stand-in connection as the application sees it: named as the database it stands in for, its SQL through the
-// dialect's rules, a statement H2 rejects tried once more as the rules for that error rewrite it, and a call a stub
+// dialect's rules, a statement H2 rejects tried again as the rules for each error rewrite it, and a call a stub
 // answers made the stand-in's own. Nothing it hands out leads back to H2's own connection.
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "What H2 throws is thrown to the application as it is, as a driver would")
 final class StandInConnection {
 
     private static final Object[] SKIP = new Object[0];
+    private static final int MOST_RETRIES = 3;
 
     private final ClassLoader loader;
     private final Dialect dialect;
@@ -104,21 +105,31 @@ final class StandInConnection {
         return applied == null ? SKIP : Calls.with(arguments, applied);
     }
 
-    // The call, made scrollable where the dialect says, its SQL tried again as the rules for H2's error rewrite it
+    // The call, made scrollable where the dialect says, its SQL tried again for each error whose rules rewrite it, up
+    // to MOST_RETRIES times, as one statement may need two errors' rules; the last error if no rule changes it
     private Object retried(final Method method, final Object on, final Object[] arguments) throws Exception {
-        try {
-            return attempt(method, on, arguments);
-        } catch (Exception rejected) {
-            final String sql = ListenedCall.sqlOf(arguments);
-            if (isNoOpAfterAll(sql)) {
-                return noOp(method, sql, rejected);
+        Object[] tried = arguments;
+        for (int retry = 0;; retry++) {
+            try {
+                return attempt(method, on, tried);
+            } catch (Exception rejected) {
+                final String sql = ListenedCall.sqlOf(tried);
+                if (isNoOpAfterAll(sql)) {
+                    return noOp(method, sql, rejected);
+                }
+                tried = again(tried, rejected, retry);
             }
-            final Object[] again = again(arguments, sql, rejected);
-            if (again == null) {
-                throw rejected;
-            }
-            return attempt(method, on, again);
         }
+    }
+
+    private Object[] again(final Object[] arguments, final Exception rejected, final int retry) throws Exception {
+        final String sql = ListenedCall.sqlOf(arguments);
+        final String rewritten = sql == null || retry >= MOST_RETRIES ? null
+                : statements.afterError(Errors.codeOf(rejected), sql);
+        if (rewritten == null) {
+            throw rejected;
+        }
+        return Calls.with(arguments, rewritten);
     }
 
     private boolean isNoOpAfterAll(final String sql) {
@@ -130,17 +141,10 @@ final class StandInConnection {
                 : Calls.called(method, on, arguments);
     }
 
-    // What a statement that changes nothing as the database is answers: a statement deferred until it would change
-    // something, or nothing
+    // A statement that changes nothing as the database is: deferred until it would change something, or nothing
     private Object noOp(final Method method, final String sql, final Exception rejected) {
         return Calls.makesStatements(method)
                 ? new DeferredStatement(statements, sql, rejected).of(loader, method.getReturnType())
                 : Calls.nothing(method);
-    }
-
-    // The arguments with the SQL rewritten by the rules for the error H2 gave; null if none changes it
-    private Object[] again(final Object[] arguments, final String sql, final Exception rejected) {
-        final String rewritten = sql == null ? null : statements.afterError(Errors.codeOf(rejected), sql);
-        return rewritten == null ? null : Calls.with(arguments, rewritten);
     }
 }

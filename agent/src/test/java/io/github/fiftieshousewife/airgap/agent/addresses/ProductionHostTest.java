@@ -8,7 +8,7 @@ import io.github.fiftieshousewife.airgap.agent.settings.SettingsFile;
 import org.junit.jupiter.api.Test;
 
 // A production machine is one whose short host name matches production_hosts in full, ignoring case: by default a
-// name ending in p
+// name ending in p. The name is HOSTNAME's, else COMPUTERNAME's, an empty one counting as none, else the system's.
 class ProductionHostTest {
 
     @Test
@@ -22,6 +22,16 @@ class ProductionHostTest {
                 () -> assertThat(ProductionHost.isOne("build.example", "build")).isTrue(),
                 () -> assertThat(ProductionHost.isOne("laptop", "(?!laptop|desktop).*p")).isFalse(),
                 () -> assertThat(ProductionHost.isOne(null, byDefault)).isFalse());
+    }
+
+    @Test
+    void takesTheHostNameFromTheFirstVariableThatHoldsOneAndAsksTheSystemWhenNeitherDoes() {
+        assertAll(
+                () -> assertThat(ProductionHost.firstOf("ledger01p", "LEDGER")).isEqualTo("ledger01p"),
+                () -> assertThat(ProductionHost.firstOf("", "LEDGER01P")).isEqualTo("LEDGER01P"),
+                () -> assertThat(ProductionHost.firstOf(null, "LEDGER01P")).isEqualTo("LEDGER01P"),
+                () -> assertThat(ProductionHost.firstOf("", "")).isNull(),
+                () -> assertThat(ProductionHost.firstOf(null, null)).isNull());
     }
 
     @Test

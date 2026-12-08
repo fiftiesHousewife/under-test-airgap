@@ -21,8 +21,8 @@ arrow driver -> database
 arrow driver -> sql
 
 view Today
-caption The application can't start on your machine: its database is production's, on another machine, and the agent refuses the call.
-stand-in refused "Refused" "named in the report" for database
+caption The application can't start on your machine: its database is production's, on another machine, and the agent blocks the call.
+stand-in refused "Blocked" "named in the report" for database
 frame "A start, under the agent" app driver
 
 view Stand in for the database

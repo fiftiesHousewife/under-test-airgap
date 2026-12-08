@@ -14,7 +14,8 @@ configuration from Spring Cloud Config or Vault, are marked `spring_start_up`. A
 `testing/airgap.yaml` (`production_profiles: [prd]`).
 
 The agent never starts on a production machine. If this machine's short host name matches `production_hosts`, the
-JVM stops at start with why:
+JVM stops at start with why. The check runs in every mode, `off` included. The host name is `HOSTNAME`'s, else
+`COMPUTERNAME`'s, else the system's; an empty variable counts as unset.
 
 | Host name | With the default, `.*p` |
 |---|---|
@@ -27,7 +28,7 @@ Name your own pattern in `testing/airgap.yaml`, such as `production_hosts: "prd-
 ## What goes ahead, and allowing more
 
 Calls to `localhost` are always allowed. Those to the JVM's own servers aren't reported; those to any other program
-on your machine are, since it may pass them on, and a Docker or Podman socket is refused unless a `unix:` entry
+on your machine are, since it may pass them on, and a Docker or Podman socket is blocked unless a `unix:` entry
 (`unix:docker.sock`) allows it. To allow anything else, such as a stand-in under its own host name or a
 program a test starts on purpose:
 
@@ -69,7 +70,7 @@ name below that domain. Nothing allows a test to end the JVM.
 
 ## Never reaching production
 
-List what must never be reached in `never`, in the same forms. A call to one is refused in every mode, `report` and
+List what must never be reached in `never`, in the same forms. A call to one is blocked in every mode, `report` and
 `log` included, whatever `allow`, `@AllowCalls` or the baseline say, so production stays out of reach even in a run
 that lets everything else through:
 
@@ -79,11 +80,11 @@ never: ["*.prod.example.com", "ledger.example.com:5432", "process:kubectl"]
 
 ## Native libraries
 
-Native libraries are reported but load, since refusing one can stop a whole test suite, unless the file says
+Native libraries are reported but load, since blocking one can stop a whole test suite, unless the file says
 `native_libraries: refuse`. Then some libraries that unpack native code of their own to a temporary file, with a
 version or random id in its name, need an entry:
 
-| Library | Refused, the tests show | Entry |
+| Library | Blocked, the tests show | Entry |
 |---|---|---|
 | SQLite's JDBC driver | tests that use the database fail | `native:*sqlitejdbc` |
 | Conscrypt, used by WireMock's web server for TLS | `No Server ALPNProcessors` | `native:*conscrypt*` |
@@ -105,12 +106,12 @@ write_folders:
 ## Files that aren't in source control
 
 A run should behave as it would on a fresh checkout on a fresh machine, so reading a file that wouldn't be there is
-refused as a missing file and reported: a `.env` or `application-local.yml` git doesn't track, `~/.aws/credentials`,
+blocked as a missing file and reported: a `.env` or `application-local.yml` git doesn't track, `~/.aws/credentials`,
 `/etc/myapp/db.properties`. Files git tracks, what the build makes (`build/`, `target/`), the temporary folder, files
 the run made or wrote over itself, the JDK, your dependencies and the operating system's own files are read as usual.
 Under [local start](local-start.md), a file an earlier start of the loop wrote in your project is read as usual too.
 Copying, moving or linking a file counts as reading it, and so does opening it to read and write. A new file
-you haven't added to git yet is refused until you `git add` it. To allow a file anyway, add a `file:` entry:
+you haven't added to git yet is blocked until you `git add` it. To allow a file anyway, add a `file:` entry:
 
 | Entry | Allows |
 |---|---|
@@ -121,13 +122,13 @@ you haven't added to git yet is refused until you `git add` it. To allow a file 
 ## TIBCO Rendezvous
 
 Rendezvous sends through a daemon on your machine, so the agent can't see its traffic on the network. It hooks
-Rendezvous itself: making a transport is refused, as a machine with no daemon would refuse it, unless a `tibrv:`
-entry allows its service, and each message sent and each listener is reported with its subject.
+Rendezvous itself: the agent blocks making a transport, which fails as it would on a machine with no daemon,
+unless a `tibrv:` entry allows its service, and each message sent and each listener is reported with its subject.
 
 ## Seeing everything, `localhost` included
 
 When you run a service against stand-ins on your own machine, `mode=log` (in the plugin's `airgap { mode = "log" }`,
-`-Dairgap.mode=log` for Maven or the try-it init script) refuses nothing and reports every call, calls to the machine
+`-Dairgap.mode=log` for Maven or the try-it init script) blocks nothing and reports every call, calls to the machine
 itself included. Each line adds the time, the thread, the whole stack and, for a program, its whole command with its
 arguments, so treat the report as you would a log that may hold a password. Never use it against production: it lets
 everything through.

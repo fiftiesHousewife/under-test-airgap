@@ -35,10 +35,10 @@ class CheckSummaryTest {
                 "a\t90022\tFunction \"date\" not found", "b\t90022\tFunction \"date\" not found",
                 "c\t42001\tSyntax error", "d\t42122\tColumn \"airgap\" not found", "e\t0\t",
                 "f\t42001\tSyntax error"));
-        assertThat(CheckSummary.of(checked, recorded, "Fineract")).isEqualTo("; 1 of 6 statements compile in H2"
+        assertThat(CheckSummary.of(checked, recorded, "Billing")).isEqualTo("1 of 6 statements compile in H2"
                 + " (h2-compatibility.json)\n  airgap's to fix, a dialect rule may be missing: Charges.find:202"
-                + "\n  airgap's to fix, a dialect rule may be missing: Jobs.date:9\n  2 more are Fineract's: SQL no"
-                + " database accepts, or a table or column that isn't there, from a mistake in Fineract or a value the"
+                + "\n  airgap's to fix, a dialect rule may be missing: Jobs.date:9\n  2 more are Billing's: SQL no"
+                + " database accepts, or a table or column that isn't there, from a mistake in Billing or a value the"
                 + " explorer sent it");
     }
 }

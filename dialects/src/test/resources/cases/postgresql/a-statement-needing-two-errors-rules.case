@@ -1,0 +1,11 @@
+# A statement that needs the rules for two errors: H2 rejects date(x) first (90022), and once that is rewritten, the
+# LATERAL join (42102). The stand-in tries it again for each error whose rules change it.
+-- given
+CREATE TABLE jobs (id INT, parameters JSON)
+/
+INSERT INTO jobs VALUES (1, '[{"parameterName":"BusinessDate","parameterValue":"2024-01-02"}]' FORMAT JSON)
+/
+-- run
+SELECT date(J ->> 'parameterValue') FROM jobs p CROSS JOIN LATERAL json_array_elements(p.parameters) J WHERE J ->> 'parameterName' = 'BusinessDate'
+-- gives
+2024-01-02

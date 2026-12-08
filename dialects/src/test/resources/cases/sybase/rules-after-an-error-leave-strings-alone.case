@@ -1,0 +1,13 @@
+# A rule applied after H2's error leaves the statement's strings alone, as they may be data: the holdlock in the text
+# kept stays, while the one after the table is dropped.
+-- given
+create table notes (body varchar(40))
+/
+insert into notes values ('x')
+/
+-- run
+select 'use holdlock here' from notes n holdlock
+-- after error 42000 becomes
+select 'use holdlock here' from notes n
+-- gives
+use holdlock here

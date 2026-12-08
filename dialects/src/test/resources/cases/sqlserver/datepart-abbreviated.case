@@ -1,0 +1,7 @@
+# DATEPART with its part abbreviated (qq, m, dd, hh, mi, ss) becomes H2's EXTRACT, which gives the same number.
+-- run
+SELECT CONCAT(DATEPART(qq, d), '|', DATEPART(m, d), '|', DATEPART(dd, d), '|', DATEPART(hh, d), '|', DATEPART(mi, d), '|', DATEPART(ss, d)) FROM (SELECT CAST('2024-08-10 13:45:30' AS DATETIME) AS d) t
+-- becomes
+SELECT CONCAT(EXTRACT(QUARTER FROM d), '|', EXTRACT(MONTH FROM d), '|', EXTRACT(DAY FROM d), '|', EXTRACT(HOUR FROM d), '|', EXTRACT(MINUTE FROM d), '|', EXTRACT(SECOND FROM d)) FROM (SELECT CAST('2024-08-10 13:45:30' AS DATETIME) AS d) t
+-- gives
+3|8|10|13|45|30

@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.PropertiesText;
+import io.github.fiftieshousewife.airgap.localstart.fortesting.applicationsettings.SettingHolding;
 import io.github.fiftieshousewife.airgap.localstart.fortesting.buildfiles.BuildFile;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;

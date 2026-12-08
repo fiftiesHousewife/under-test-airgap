@@ -21,6 +21,7 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTable;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.MappedTables;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.Profiles;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.SchemaMaker;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.SchemaSources;
 import io.github.fiftieshousewife.airgap.localstart.servers.AnswerRound;
 import io.github.fiftieshousewife.airgap.localstart.servers.Exchanges;
@@ -42,7 +43,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import lombok.Builder;
 
 /** One run of local start, as both plugins make it. The libraries fetch what a database server runs on. */
@@ -90,7 +90,7 @@ public final class LoopRun implements Attempts.Attempt {
         final List<Resource> files = ClassPathResources.of(places, Attempts::isRead);
         final Profiles profiles = Profiles.of(command, environment, files);
         LocalProfile.checkActive(settings.getSystems(), profiles, files);
-        final Set<String> makers = SchemaSources.of(files, profiles);
+        final List<SchemaMaker> makers = SchemaSources.of(files, profiles);
         final LocalStartSettings used = makers.isEmpty() ? settings : settings.withNoSchemaForChosenSystems();
         final SchemaFiles schemas = new SchemaFiles(root, directory, folder);
         final List<String> start = AgentPasswords.in(settings.isAnyPassword(), DialectStandIns.writeRedirects(used,

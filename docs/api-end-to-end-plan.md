@@ -149,7 +149,7 @@ runs from the gutter.
 Fineract works only because it ships an OpenAPI document. An application without one, or whose document is out of
 date, needs another way. The research is in
 [Finding endpoints from the HTTP handling itself](exploring-an-application-research.md#finding-endpoints-from-the-http-handling-itself).
-The choice is recorded in [The explorer finds routes from each framework's registry, with annotations as the fallback, and the fields each route reads from hooks while its requests run](decisions/0080-the-explorer-finds-routes-from-each-frameworks-registry-with-annotations-as-the-fallback-and-the-fields-each-route-reads-from-hooks-while-its-requests-run-not-from-static-analysis.md),
+The choice is recorded in [The explorer finds routes from each framework's registry, with annotations as the fallback, and the fields each route reads from hooks while its requests run](decisions/0090-the-explorer-finds-routes-from-each-frameworks-registry-with-annotations-as-the-fallback-and-the-fields-each-route-reads-from-hooks-while-its-requests-run-not-from-static-analysis.md),
 accepted, and [The explorer finds the values a field accepts by sending a made-up value](decisions/0082-the-explorer-finds-the-values-a-field-accepts-by-sending-a-made-up-value-and-recording-what-the-application-compares-it-with.md),
 proposed. In short:
 

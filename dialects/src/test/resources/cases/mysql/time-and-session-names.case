@@ -1,0 +1,9 @@
+# MySQL's names for the time now and the session, which H2 has under other names: SYSDATE() as LOCALTIMESTAMP(0),
+# CONNECTION_ID() as SESSION_ID(); and SELECT STRAIGHT_JOIN, which asks MySQL to join in the order written, as a
+# plain SELECT. Found by the function census.
+-- run
+SELECT STRAIGHT_JOIN CONCAT_WS('|', CASE WHEN YEAR(SYSDATE()) > 2000 THEN 'now' END, CASE WHEN CONNECTION_ID() > 0 THEN 'session' END) FROM (SELECT 1 AS x) a
+-- becomes
+SELECT CONCAT_WS('|', CASE WHEN YEAR(LOCALTIMESTAMP(0)) > 2000 THEN 'now' END, CASE WHEN SESSION_ID() > 0 THEN 'session' END) FROM (SELECT 1 AS x) a
+-- gives
+now|session

@@ -1,0 +1,16 @@
+# The mysql rules applied to every statement, not only after H2 rejects one, each reviewed: why each is ungated is
+# in the comment above it in rewrites.txt. A new ungated rule fails RuleReviewTest until its line is added here.
+(?i)\bSYSDATE\s*\(\s*\) => LOCALTIMESTAMP(0)
+(?i)\b(?:DATE_ADD|ADDDATE)\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*INTERVAL\s+([^(),]+?)\s+(MICROSECOND|SECOND|MINUTE|HOUR|DAY|WEEK|MONTH|QUARTER|YEAR)\s*\) => AIRGAP_DATE_ADD($1, $2, '$3')
+(?i)\b(?:DATE_SUB|SUBDATE)\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*INTERVAL\s+([^(),]+?)\s+(MICROSECOND|SECOND|MINUTE|HOUR|DAY|WEEK|MONTH|QUARTER|YEAR)\s*\) => AIRGAP_DATE_ADD($1, -($2), '$3')
+(?i)\bADDDATE\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*(?!INTERVAL\b)([^(),]+?)\s*\) => AIRGAP_DATE_ADD($1, $2, 'DAY')
+(?i)\bSUBDATE\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*(?!INTERVAL\b)([^(),]+?)\s*\) => AIRGAP_DATE_ADD($1, -($2), 'DAY')
+(?i)\bINTERVAL\s+(-?\d+)\s+(MICROSECOND|SECOND|MINUTE|HOUR|DAY|WEEK|MONTH|QUARTER|YEAR)\b => INTERVAL '$1' $2
+(?i)\bDATEDIFF\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*((?:[^(),]|\([^()]*\))+?)\s*\) => DATEDIFF(DAY, $2, $1)
+(?i)\bRLIKE\b => REGEXP
+(?i)\bCONNECTION_ID\s*\(\s*\) => SESSION_ID()
+(?i)(\bAS\s+|,\s*)UNSIGNED(?:\s+INT(?:EGER)?)?(?=\s*\)) => $1BIGINT
+(?i)\bCONVERT\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s+USING\s+\w+\s*\) => ($1)
+(?i)([\w.`]+|\x00\d+\x00|\?)\s*<=>\s*([\w.`]+|\x00\d+\x00|\?) => $1 IS NOT DISTINCT FROM $2
+(?i)\bSELECT\s+STRAIGHT_JOIN\b => SELECT
+(?i)\bSTRAIGHT_JOIN\b => JOIN

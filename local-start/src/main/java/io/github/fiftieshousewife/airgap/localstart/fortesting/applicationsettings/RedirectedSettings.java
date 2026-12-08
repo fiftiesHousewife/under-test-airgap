@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.fortesting;
+package io.github.fiftieshousewife.airgap.localstart.fortesting.applicationsettings;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
@@ -11,16 +11,16 @@ import java.util.stream.Collectors;
 // The settings of a database whose address the application builds in code, from a host setting: each keeps its form,
 // its host the stand-in's own name, <system>.airgap.invalid, which never resolves; and the agent's redirect line for
 // each port, keyed by that name, so the agent sends each connection to H2 in the database's dialect.
-final class RedirectedSettings {
+public final class RedirectedSettings {
 
-    static final String FILE = "airgap-jdbc-redirects.txt";
+    public static final String FILE = "airgap-jdbc-redirects.txt";
     private static final String NAME = ".airgap.invalid";
 
     private RedirectedSettings() {
     }
 
     // Whether a setting holds only a host of the system, so the application builds the address in code
-    static boolean isNeeded(final ExternalSystem system, final Map<String, String> held) {
+    public static boolean isNeeded(final ExternalSystem system, final Map<String, String> held) {
         return held.values().stream().anyMatch(value -> isHostOf(system, value));
     }
 
@@ -30,7 +30,7 @@ final class RedirectedSettings {
                 .anyMatch(value::equalsIgnoreCase);
     }
 
-    static Map<String, String> settings(final ExternalSystem system, final Map<String, String> held) {
+    public static Map<String, String> settings(final ExternalSystem system, final Map<String, String> held) {
         final Map<String, String> each = new TreeMap<>();
         held.forEach((name, value) -> each.put(name, withStandInHost(system, value)));
         each.putAll(system.getAlso());
@@ -39,7 +39,7 @@ final class RedirectedSettings {
 
     // The loop's redirect lines, each with the stand-in's own host in place of the system's; then, with a changelog
     // fixture, the database Liquibase made from it, and the stubs of the system's procedures, if it has them
-    static List<String> lines(final ExternalSystem system, final boolean changelog, final String stubs)
+    public static List<String> lines(final ExternalSystem system, final boolean changelog, final String stubs)
             throws IOException {
         final StringBuilder options = new StringBuilder();
         if (changelog) {
@@ -53,7 +53,7 @@ final class RedirectedSettings {
                 .distinct().collect(Collectors.toList());
     }
 
-    static String hostOf(final ExternalSystem system) {
+    public static String hostOf(final ExternalSystem system) {
         return system.getId() + NAME;
     }
 

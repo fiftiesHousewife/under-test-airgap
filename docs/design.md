@@ -215,7 +215,20 @@ An API is described by its OpenAPI or Swagger document, which the explorer reads
 settings name, else one on the class path, else one served at a usual address. Each operation is a route, sent as
 the document says: its path's values filled from what earlier responses held, so an operation waits until it has one;
 its body as JSON or a form, built from the schema, a property sent every time if the schema requires it or gives an
-example. Headers the settings give, such as an API's login, go on every request and are never written down.
+example. Headers the settings give, such as an API's login, go on every request and are never written down. A
+rejection teaches the explorer what to send next: a 400 naming a missing field has it sent every time; one naming a
+value it can't read, or a 404 saying an id names no row, has that value never sent for that field again; one listing or
+bounding the values a field takes has those tried first; and a 415 to an operation the document gives no body has it
+sent an empty JSON object.
+
+The explorer may change a user's password, and a later request, or a generated test, would then be locked out. With
+`"passwords": "any"` in the explore settings, the loop starts the application with the agent told `passwords=any`, and
+only then does the agent hook Spring Security's `DaoAuthenticationProvider.additionalAuthenticationChecks`, the method
+that compares the password sent with the one the application keeps, so that check is skipped. The user must still
+exist, and their roles and whether their account is locked or disabled are still the application's to check. The
+agent accepts `passwords=any` only in a run named test or local-start (`run=test` or `run=local-start`), never in an
+application's own run nor one that names no run, and the loop adds
+it only to airgap's own `-javaagent:` argument.
 
 When the loop finishes on a Spring Boot application, it writes the
 component written for testing: `<Application>ForTesting`, which starts the application once a run with each
@@ -229,7 +242,8 @@ RestAssured tests of it, a class for each first two words of the path in a packa
 numbered classes where one would break this repo's own checks, which the generated code is held to. Each test first
 re-sends what the explorer sent before it, so it meets the rows the explorer met (see
 [Generated test classes are split by the path's first two words](decisions/0076-generated-test-classes-are-split-by-the-paths-first-two-words-and-each-test-re-sends-what-the-explorer-sent-before-it.md)). With Gradle it is generated into
-`build/generated/airgap/tests`, which the plugin runs as the source set `airgapTests` under the agent, until a person
+`build/generated/airgap/tests`, which the plugin runs as the source set `airgapTests` under the agent, with the
+application's console output in `build/airgap/application-output.log` so no test's results hold it, until a person
 adopts it into `src/airgap-tests`; with Maven it goes into `src/test` (see
 [Generated tests send each behaviour with RestAssured](decisions/0071-generated-tests-send-each-behaviour-with-restassured-check-the-whole-approved-response-and-start-the-application-once-a-run.md)). A database on H2 in its dialect gets airgap's JDBC driver from `airgap-stand-ins`, so
 the component needs no agent (see

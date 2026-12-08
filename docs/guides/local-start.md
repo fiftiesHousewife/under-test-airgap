@@ -2,13 +2,13 @@
 
 Get an old application running on your machine, with nothing it reaches being real.
 
-- Under the agent, a risky call is refused: it fails as it would on an unplugged machine. A risky call reaches
+- Under the agent, a risky call is blocked: it fails as it would on an unplugged machine. A risky call reaches
   another machine, or changes this one.
 - So a launch under the agent stops at the first call to another machine.
 - Local start launches it again and again, with a stand-in for each system it reached, until it is done.
 - It is done when the application launches with no call blocked.
 
-![Start 1: the application, started under the agent, reaches the orders database and the rates service; both are refused, and named in the report](../diagrams/local-start-the-first-start.svg)
+![Start 1: the application, started under the agent, reaches the orders database and the rates service; both are blocked, and named in the report](../diagrams/local-start-the-first-start.svg)
 
 ## Quick start
 
@@ -42,12 +42,12 @@ Put the settings in `testing/airgap-local-start.json` ([schema](../../schema/air
 
 ## How local start works
 
-![Local start. It reads the settings and launches the application under the agent. Each refused call gets its system's stand-in, and it launches again. An address the settings don't list stops local start, unless automatic lets it choose. A ready launch is explored, and local start builds schemas and responses. It is done when a launch builds nothing new.](../diagrams/local-start-loop.svg)
+![Local start. It reads the settings and launches the application under the agent. Each blocked call gets its system's stand-in, and it launches again. An address the settings don't list stops local start, unless automatic lets it choose. A ready launch is explored, and local start builds schemas and responses. It is done when a launch builds nothing new.](../diagrams/local-start-loop.svg)
 
 Local start repeats these steps until it is done:
 
 1. Launch the application under the agent, with the `local` profile active.
-2. A call refused? Write that system's stand-in into
+2. A call blocked? Write that system's stand-in into
    `build/airgap/local-start/application-local.properties` (`target/` with Maven). Go back to 1.
 3. Not ready, and no call blocked? Stop, and say why.
 4. Ready? Make it send its SQL: run your `exercise` program, or explore its pages.
@@ -88,7 +88,7 @@ for the SQL they send, and writes what it finds as schemas and tests you can kee
 
 | Row | Means |
 |---|---|
-| `[x] <address> -> ...` | A call was refused, and how it was stood in for |
+| `[x] <address> -> ...` | A call was blocked, and how it was stood in for |
 | `[?] <address> -> chose ...` | Local start chose a stand-in itself. See [Letting local start choose](#letting-local-start-choose) |
 | `[ok]` / `[!]` | The launch was ready / not ready |
 | `[+] built ...` | Local start built something for the next launch |
@@ -116,6 +116,21 @@ for the SQL they send, and writes what it finds as schemas and tests you can kee
 | `approach_values` | built in | The value each approach sets for each kind of system |
 | `console` | `steps` | `steps`: printed as it goes; `lines`: printed at the end |
 
+Each entry in `systems` holds these keys:
+
+| Key | Default | What it does |
+|---|---|---|
+| `id` | required | The system's name: letters, digits, `.`, `_` and `-` only, as it names files and an H2 database |
+| `addresses` | required | Where the application reaches it: a host, `host:port`, a URL or a JDBC URL |
+| `approach` | `not-chosen`: a call to it stops local start | How it is stood in for (see [Stand-ins](#stand-ins)) |
+| `kind` | from the address | What it is, such as `database` |
+| `settings` | the one the report names | The settings that hold its address, which the stand-in is written to |
+| `value` | the approach's own | The value that stands in for it, such as `jdbc:h2:mem:orders` |
+| `also` | none | Other settings its stand-in needs, such as `{"database": "h2"}` |
+| `schema` | none | `h2-in-dialect` only: `infer` to infer the schema from the SQL sent (see [A schema local start infers](#a-schema-local-start-infers)) |
+| `databases` | none | `local-postgres-server` only: other databases to make in the server |
+| `chosen_by` | none | Written by local start for a stand-in it chose itself, with why (see [Letting local start choose](#letting-local-start-choose)) |
+
 ## Stand-ins
 
 Each system has an `approach`: how local start stands in for it.
@@ -126,7 +141,7 @@ Each system has an `approach`: how local start stands in for it.
 | `h2-in-dialect` | A database whose URL your code builds, or whose SQL is its own | Sends each JDBC connection to H2 in the database's dialect. Writes no setting |
 | `local-postgres-server` | A Postgres database H2 can't stand in for | Starts a real Postgres on your machine |
 | `recorded-responses` | An HTTP service | Starts a server on your machine that sends the responses you recorded |
-| `keep-refused` | A call the application works without | Keeps it refused, and goes on |
+| `keep-refused` | A call the application works without | Keeps it blocked, and goes on |
 
 ### `in-process-server`
 
@@ -158,7 +173,7 @@ Each system has an `approach`: how local start stands in for it.
 - The connection says it is that database, so Liquibase and the like write that database's SQL.
 - The dialect's rules add the functions and views H2 lacks, and rewrite what H2 writes otherwise.
   [What H2 does in each database's dialect](../database-dialects.md) lists them.
-- H2 still refuses a statement? Add a rule in `testing/airgap-dialects/<dialect>/`, with a case that proves it.
+- H2 still rejects a statement? Add a rule in `testing/airgap-dialects/<dialect>/`, with a case that proves it.
   The add-a-dialect-rule skill shows how.
 - Local start puts H2 on your class path when the application has none.
 - To run without the agent, as a component written for testing does, name airgap's driver in a property, with
@@ -353,7 +368,7 @@ application reads it into:
 {"id": "ehcache-update-check", "addresses": ["www.terracotta.org"], "approach": "keep-refused"}
 ```
 
-- Its calls stay refused. Local start goes on, and names each when it ends.
+- Its calls stay blocked. Local start goes on, and names each when it ends.
 - A library's own switch is better, where it has one: `-Dnet.sf.ehcache.skipUpdateCheck=true`.
 
 ## Letting local start choose
@@ -408,7 +423,7 @@ Add your own rules in `testing/airgap-choosing-rules.json`
 | `host` | To a host like this; `*` stands for any characters |
 | `stack` | With a frame that begins with one of these, such as `org.postgresql.` |
 | `setting: true` | Whose address was in a setting |
-| `ready_without: true` | Refused in a launch that was ready anyway |
+| `ready_without: true` | Blocked in a launch that was ready anyway |
 
 ## Accepting what local start built
 
@@ -527,7 +542,7 @@ response, and those that responded with a server error (5xx), with why:
 
 | Why a page failed | What to do |
 |---|---|
-| A statement the stand-in refused, in the same request | Add a dialect rule, or fix the schema |
+| A statement the stand-in rejected, in the same request | Add a dialect rule, or fix the schema |
 | One field changed from its best value | The application's own bug, such as a page size of 0 |
 | Every field at its best value | A row is missing, or a field needs a value: give it in `values` |
 
@@ -559,6 +574,18 @@ How it calls each operation:
 | Your `headers` | On every request. Like your `values`, they are never written in a log or a behaviour |
 
 - A DELETE goes last, as other routes that delete do.
+
+What a rejection changes, from then on:
+
+| The application responds | Example | The explorer then |
+|---|---|---|
+| 400 naming a field the request left out, or a path to it as bean validation names one (`create.request.name`) | `The parameter name is mandatory` | Sends that field every time |
+| 400 naming a field it doesn't take, or not with the others | `The parameter fullname cannot also be provided` | Sends that field only in its own turn |
+| 400 naming a value it can't read | `repaymentEvery has value: true which is invalid` | Never sends that value for that field again |
+| 400 that lists or bounds the values a field takes | `must be one of [ 1, 2 ]`, `must be greater than 0`, or the accepted values among the error's arguments | Tries those values first: `1` and `2`, or `1` |
+| 404 saying an id names no row | `Group with identifier 1 does not exist` | Never sends that id for that field again |
+| 415 to an operation the document gives no body | `Unsupported Media Type` | Sends it an empty JSON object, `{}` |
+
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
   replay sends each as the document says.
 - PATCH isn't sent: the JDK's HTTP client the explorer uses can't send it, so the request gets status 0.
@@ -586,14 +613,14 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
 | `resources/airgap-for-testing.properties` | A setting for each database it stands in for |
 | `resources/airgap/<system id>/stubs.txt` | The database's procedure stubs, from `testing/airgap-procedures/<system id>/`, which airgap's driver reads from the class path |
 | `java/<package>/AirgapChangelogs.java` | Runs each database's changelog with Liquibase, before the application starts |
-| `resources/airgap/<system id>/changelog.sql` | The database's schema as a Liquibase changelog: the schema you keep, or the one local start inferred. A later run appends what it has found since as new changesets, and never changes one already written, since Liquibase refuses a changeset that changed once it has run. The rows local start made up for the explorer are its seed rows, a changeset for each table in the context `airgap-seed`, so each test meets the rows the explorer met. To seed your own way, run the tests with `-Dairgap.seed-rows=false` |
+| `resources/airgap/<system id>/changelog.sql` | The database's schema as a Liquibase changelog: the schema you keep, or the one local start inferred. A later run appends what it has found since as new changesets, and never changes one already written, since Liquibase rejects a changeset that changed once it has run. The rows local start made up for the explorer are its seed rows, a changeset for each table in the context `airgap-seed`, so each test meets the rows the explorer met. To seed your own way, run the tests with `-Dairgap.seed-rows=false` |
 | `java/<package>/behaviours/<group>/<Operation>Test.java` | The behaviours as RestAssured tests: a class for each operation, named for it, in a package for its group, the API document's tag or the path's first word, such as `behaviours/orders/PlaceAnOrderTest` or `behaviours/owners/GetOwnersTest`; a class that would pass 150 lines goes on in `PlaceAnOrderContinuedTest` |
 | `java/<package>/behaviours/Requests.java`, `Ended.java` | What the tests send with, and how a request ended, which each test checks |
 | `java/<package>/AirgapRunning.java`, `AirgapStarted.java` | The started application and its reset; and the initializer that keeps the context the application's own `main` starts |
 | `resources/META-INF/spring.factories` | Names `AirgapStarted`, so Spring Boot calls it as the application starts, on the thread that starts it, even when the application delivers its events on threads of its own |
 | `java/<package>/behaviours/Given.java` | Reads the explore settings when the tests run, for the headers sent with every request and the values you set. It makes each `{given.<name>}` and `{today+n}` in a request: a date on the day the test runs, and a value from the system property `airgap.value.<name>`, else the settings |
 | `java/<package>/behaviours/Explored.java` | Re-sends, unchecked, each request in `explored.json` that the explorer sent before the test's own, so the test meets the data the explorer met, alone or in any order. A request that changes nothing, such as a GET, isn't sent again, so a session or a form's token comes from the test's own requests |
-| `resources/<package>/behaviours/explored.json` | The explorer's requests that may have changed the data (any but a GET, HEAD or OPTIONS, unless it got a 400, 401, 404, 405, 406 or 415, refused before anything was done), in the order it sent them, each as it was sent, with its place in the run, which `Explored` reads |
+| `resources/<package>/behaviours/explored.json` | The explorer's requests that may have changed the data (any but a GET, HEAD or OPTIONS, unless it got a 400, 401, 404, 405, 406 or 415, rejected before anything was done), in the order it sent them, each as it was sent, with its place in the run, which `Explored` reads |
 | `dependencies.txt` | What the tests need beyond what the plugin adds, such as RestAssured |
 
 ```sh
@@ -608,6 +635,11 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
   agent lets them read that file even before it is committed.
 - The tests start the whole application in their JVM, so `airgapTest` takes the heap and JVM arguments of your
   `test` task, such as `maxHeapSize = '2g'`, unless you give `airgapTest` its own.
+- What the application writes to the console goes to `build/airgap/application-output.log` (`target/` with Maven),
+  so each test's results hold only that test's output: an application that logs a stack trace for each request it
+  rejects would otherwise fill every test class's results with it. The console names that file once, before the
+  application starts. `-Dairgap.applicationOutput=console` leaves the output on the console, and so does running
+  `<Application>ForTesting`'s `main` from an IDE.
 - `airgapTest` always has RestAssured, at a version your build's Groovy and Java can run.
 - To adopt the tests is to commit them and stop generating them: `airgapAdoptTests` copies them into
   `src/airgap-tests/`, never over a file there, and from then on the source set reads them from there and local start
@@ -622,8 +654,8 @@ airgap plugin compiles and runs as a source set of its own, `airgapTests`:
   host that never resolves, `<system>.airgap.invalid`, and the agent sends each connection to it to H2 in the
   database's dialect.
 - A database H2 stands in for inside the application keeps the H2 address local start gave it.
-- The console lists each system the class can't stand in for yet: one kept refused, one whose address no setting
-  holds, and other approaches. Unless each of those is kept refused, no tests are written, since the application
+- The console lists each system the class can't stand in for yet: one kept blocked, one whose address no setting
+  holds, and other approaches. Unless each of those is kept blocked, no tests are written, since the application
   under test would reach the system; the console says which systems it would reach.
 - Run without the agent, the class prints one line saying the run isn't guarded. From an IDE, add
   `-javaagent:path/to/airgap-agent.jar` to guard it.
@@ -644,7 +676,7 @@ from the class path, and local start reads them from there too. Before then, kee
 - On each run once the tests are adopted, local start moves each file still under `testing/` into its fixture, with a
   `[~]` row for each. It deletes a file the fixture already holds, and leaves one that differs from it, with a `[!]`
   row: it reads the fixture, so merge what you need into it and delete the old file.
-- A file it builds and you accept, such as a stand-in server's answers, goes into its fixture. An inferred schema is
+- A file it builds and you accept, such as a stand-in server's responses, goes into its fixture. An inferred schema is
   its changelog already, appended to as local start finds more, so it isn't accepted again.
 - `testing/` keeps the settings, the baseline, the behaviours and `testing/airgap-dialects/`, for a dialect's rules.
 
@@ -653,7 +685,7 @@ from the class path, and local start reads them from there too. Before then, kee
 Each test sends one behaviour's request again with RestAssured, exactly as the explorer sent it, and checks its
 status and where it ended. First, `upTo` re-sends what the explorer sent before it in the run that may have changed
 the data, such as a login or a create, so the test meets the rows the explorer met. It leaves out reads, and requests
-the application refused before doing anything, which would only slow the tests down.
+the application rejected before doing anything, which would only slow the tests down.
 
 ```java
 @Test
@@ -702,7 +734,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `calls-sql.jsonl` | Each SQL statement's shape, its line of code, and what was rejected ([schema](../../schema/airgap-sql.schema.json)) |
 | `start.log` | Each launch's whole output |
 | `stand-in-exchanges.jsonl` | Every request a stand-in server got, and its response ([schema](../../schema/airgap-stand-in-exchanges.schema.json)) |
-| `files-written.txt` | The files in your project that the loop's starts wrote, such as a cache's lock. The next start reads them as usual, and the loop says how many there are. Delete it and they are refused again |
+| `files-written.txt` | The files in your project that the loop's starts wrote, such as a cache's lock. The next start reads them as usual, and the loop says how many there are. Delete it and they are blocked again |
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
@@ -723,7 +755,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | It connected to a port on this machine | Close what is listening, or list the port in `local_ports` if the application needs it |
 | A program can't be stood in for | Turn off what starts it, such as Spring Boot's Docker Compose support |
 | The launch failed with no call blocked | Read Spring Boot's diagnosis in the message, and `start.log` |
-| Statements the stand-in refused | The application may carry on without them. Each is named with its line of code |
+| Statements the stand-in rejected | The application may carry on without them. Each is named with its line of code |
 
 ## Each launch begins the same
 
@@ -734,7 +766,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 
 ## Safe by default
 
-- Every call stays refused unless a stand-in takes its place.
+- Every call stays blocked unless a stand-in takes its place.
 - A port on your machine is allowed only if local start opened it, for a stand-in server or a database server. Any other
   port may be a tunnel to production.
 - A production Spring profile stops the launch before it reaches anything. List the profiles the agent treats as

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,7 +25,6 @@ public final class SchemaSources {
     private static final Pattern SQL_INIT = Pattern.compile("(?:sql\\.init\\.mode|initialization-mode)\\W{0,4}always");
     private static final Pattern CHANGELOG = Pattern.compile("<databaseChangeLog\\b|^databaseChangeLog:",
             Pattern.MULTILINE);
-    private static final Pattern TOOL = Pattern.compile("'s |, ");
     private static final String CHANGELOGS = "db/changelog/";
     private static final String MIGRATIONS = "db/migration/";
     private static final String LIQUIBASES_OWN = "liquibase/";
@@ -49,24 +49,25 @@ public final class SchemaSources {
      * @param profiles the start's Spring profiles, so a profile's settings count only when it is active
      * @return each way the application makes its schema, with the file that says so; empty if it makes none
      */
-    public static Set<String> of(final List<Resource> resources, final Profiles profiles) {
-        final Set<String> found = new LinkedHashSet<>();
+    public static List<SchemaMaker> of(final List<Resource> resources, final Profiles profiles) {
+        final Set<SchemaMaker> found = new LinkedHashSet<>();
         resources.stream().filter(resource -> profiles.counts(resource.getName()))
                 .forEach(resource -> found.addAll(inFile(resource)));
-        return found;
+        return new ArrayList<>(found);
     }
 
-    private static Set<String> inFile(final Resource resource) {
-        final Set<String> found = inFolders(resource.getName());
+    private static Set<SchemaMaker> inFile(final Resource resource) {
+        final Set<SchemaMaker> found = inFolders(resource.getName());
         final Matcher hibernate = HIBERNATE.matcher(resource.getText());
         if (hibernate.find()) {
-            found.add("Hibernate, which makes tables with " + hibernate.group(1) + " (" + resource.getName() + ")");
+            found.add(new SchemaMaker("Hibernate", "Hibernate, which makes tables with " + hibernate.group(1) + " ("
+                    + resource.getName() + ")"));
         }
         if (SQL_INIT.matcher(resource.getText()).find()) {
-            found.add("Spring's spring.sql.init.mode=always (" + resource.getName() + ")");
+            found.add(new SchemaMaker("Spring", "Spring's spring.sql.init.mode=always (" + resource.getName() + ")"));
         }
         if (isChangelogElsewhere(resource)) {
-            found.add("Liquibase's changelog " + resource.getName());
+            found.add(new SchemaMaker("Liquibase", "Liquibase's changelog " + resource.getName()));
         }
         return found;
     }
@@ -78,13 +79,13 @@ public final class SchemaSources {
     }
 
     // Liquibase's or Flyway's, by the folder the file is in
-    private static Set<String> inFolders(final String name) {
-        final Set<String> found = new LinkedHashSet<>();
+    private static Set<SchemaMaker> inFolders(final String name) {
+        final Set<SchemaMaker> found = new LinkedHashSet<>();
         if (name.contains(CHANGELOGS)) {
-            found.add("Liquibase's changelogs (" + CHANGELOGS + ")");
+            found.add(new SchemaMaker("Liquibase", "Liquibase's changelogs (" + CHANGELOGS + ")"));
         }
         if (name.contains(MIGRATIONS) && name.endsWith(".sql")) {
-            found.add("Flyway's migrations (" + MIGRATIONS + ")");
+            found.add(new SchemaMaker("Flyway", "Flyway's migrations (" + MIGRATIONS + ")"));
         }
         return found;
     }
@@ -92,10 +93,10 @@ public final class SchemaSources {
     /**
      * @param found each way the application makes its schema
      * @param mapped the tables its ORM mappings name
-     * @param application the application's name, Fineract
+     * @param application the application's name, such as Ledger
      * @return what the loop says of it before the first start, in a line: each tool, with how many of its files
      */
-    public static String verdict(final Set<String> found, final List<MappedTable> mapped,
+    public static String verdict(final List<SchemaMaker> found, final List<MappedTable> mapped,
             final String application) {
         final long tables = mapped.stream().map(MappedTable::getName).distinct().count();
         final String mappings = tables == 0 ? "" : "; its Hibernate and JPA mappings name " + tables + " tables";
@@ -107,9 +108,9 @@ public final class SchemaSources {
 
     // Each tool once, in the order found, with how many of its files or settings when more than one:
     // Liquibase (2 files)
-    private static String tools(final Set<String> found) {
+    private static String tools(final List<SchemaMaker> found) {
         final Map<String, Integer> counted = new LinkedHashMap<>();
-        found.forEach(each -> counted.merge(TOOL.split(each, 2)[0], 1, Integer::sum));
+        found.forEach(each -> counted.merge(each.getTool(), 1, Integer::sum));
         final StringJoiner joined = new StringJoiner(", ");
         counted.forEach((tool, times) -> joined.add(times > 1 ? tool + " (" + times + " files)" : tool));
         return joined.toString();

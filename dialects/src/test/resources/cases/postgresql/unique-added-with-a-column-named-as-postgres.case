@@ -1,5 +1,5 @@
-# A unique constraint added with its column is named as Postgres names it, and so is its index: Fineract's working
-# capital 0004 adds account_no so, and 0092 looks for m_wc_loan_account_no_key to drop it.
+# A unique constraint added with its column is named as Postgres names it, and so is its index: a real
+# application's migration adds account_no so, and a later one looks for m_wc_loan_account_no_key to drop it.
 -- given
 CREATE TABLE m_wc_loan (id BIGINT PRIMARY KEY)
 /

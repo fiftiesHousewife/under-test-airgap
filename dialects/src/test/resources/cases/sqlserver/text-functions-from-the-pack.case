@@ -3,7 +3,7 @@
 # UNICODE and NCHAR, LEN without trailing spaces, and IIF as H2's CASEWHEN. Found by the function census.
 -- run
 SELECT REPLICATE('ab', 3) + '|' + REVERSE('abc') + '|' + CAST(PATINDEX('%[0-9]%', 'ab1c') AS VARCHAR(10)) + '|' + CAST(PATINDEX('b%', 'abc') AS VARCHAR(10)) + '|' + STR(123.45, 6, 1) + '|' + STR(1223, 2) + '|' + QUOTENAME('a]b') + '|' + CAST(UNICODE(N'A') AS VARCHAR(10)) + NCHAR(66) + '|' + CAST(LEN('ab  ') AS VARCHAR(10)) + '|' + IIF(1 > 2, 'y', 'n')
--- becomes
+-- after error 90022 becomes
 SELECT REPLICATE('ab', 3) + '|' + REVERSE('abc') + '|' + CAST(PATINDEX('%[0-9]%', 'ab1c') AS VARCHAR(10)) + '|' + CAST(PATINDEX('b%', 'abc') AS VARCHAR(10)) + '|' + STR(123.45, 6, 1) + '|' + STR(1223, 2) + '|' + QUOTENAME('a]b') + '|' + CAST(UNICODE(N'A') AS VARCHAR(10)) + NCHAR(66) + '|' + CAST(AIRGAP_LEN('ab  ') AS VARCHAR(10)) + '|' + CASEWHEN(1 > 2, 'y', 'n')
 -- gives
 ababab|cba|3|0| 123.5|**|[a]]b]|65B|2|n

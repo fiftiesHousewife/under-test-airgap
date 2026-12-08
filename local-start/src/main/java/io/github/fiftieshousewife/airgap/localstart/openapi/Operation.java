@@ -1,13 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
+import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
-import java.io.UnsupportedEncodingException;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,12 +22,12 @@ import lombok.Getter;
  * values it takes, in its path, query, headers and body. {@link #sent} makes a request from values given each by its
  * name.
  */
-@Builder
+@Builder(toBuilder = true)
 @Getter
 public final class Operation {
 
     private static final String FORM = "application/x-www-form-urlencoded";
-    private static final List<String> MAY_HAVE_A_BODY = Arrays.asList("POST", "PUT", "PATCH");
+    private static final List<String> MAY_HAVE_A_BODY = Arrays.asList("POST", "PUT");
     private final String method;
     private final URL url;
     private final String tag;
@@ -70,6 +70,15 @@ public final class Operation {
                 && field.getPlace() == Field.Place.PATH);
     }
 
+    /**
+     * @return the same operation with an empty JSON object as its body, for one the document gives no body that the
+     *     application responded to with 415: sent no body, it goes as an empty form, which a JSON API rejects; itself
+     *     if the document gives it a body
+     */
+    public Operation withAnEmptyJsonBody() {
+        return body == null ? toBuilder().body(Collections.emptyMap()).form(false).build() : this;
+    }
+
     private List<Field> all() {
         final List<Field> all = new ArrayList<>(parameters);
         all.addAll(properties);
@@ -85,10 +94,11 @@ public final class Operation {
         String address = url.toString();
         for (final Field field : at(Field.Place.PATH, values)) {
             address = address.replace("%7B" + field.getName() + "%7D",
-                    encoded(values.get(field.getName())).replace("+", "%20"));
+                    FormText.encoded(values.get(field.getName())).replace("+", "%20"));
         }
         final List<String> query = at(Field.Place.QUERY, values).stream()
-                .map(field -> encoded(field.getName()) + "=" + encoded(values.get(field.getName())))
+                .map(field -> FormText.encoded(field.getName()) + "="
+                        + FormText.encoded(values.get(field.getName())))
                 .collect(Collectors.toList());
         final Map<String, String> headers = new LinkedHashMap<>();
         at(Field.Place.HEADER, values).forEach(field -> headers.put(field.getName(), values.get(field.getName())));
@@ -116,13 +126,5 @@ public final class Operation {
             return "";
         }
         return form ? Shapes.form(properties, values) : JsonWriting.of(Shapes.filled(body, values));
-    }
-
-    static String encoded(final String text) {
-        try {
-            return URLEncoder.encode(text, "UTF-8");
-        } catch (UnsupportedEncodingException never) {
-            throw new IllegalStateException("UTF-8 is always supported", never);
-        }
     }
 }

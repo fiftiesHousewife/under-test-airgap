@@ -99,18 +99,6 @@ java.time.OffsetDateTime clockTimestamp() {
 }
 $$
 /
-CREATE ALIAS IF NOT EXISTS STATEMENT_TIMESTAMP AS $$
-java.time.OffsetDateTime statementTimestamp() {
-    return java.time.OffsetDateTime.now();
-}
-$$
-/
-CREATE ALIAS IF NOT EXISTS TRANSACTION_TIMESTAMP AS $$
-java.time.OffsetDateTime transactionTimestamp() {
-    return java.time.OffsetDateTime.now();
-}
-$$
-/
 CREATE ALIAS IF NOT EXISTS DATE_PART AS $$
 Double datePart(String field, java.time.LocalDateTime time) {
     if (field == null || time == null) {
@@ -158,7 +146,7 @@ $$
 /
 # Postgres's json_array_elements, joined LATERAL to the row whose JSON it splits; H2 can't join a function to an
 # earlier table's row, so a rule joins this instead: every element of every array in the table's column, beside the
-# array it came from, joined on that array. Found in Fineract's JobExecutionRepository.
+# array it came from, joined on that array. Found in a real application's job repository.
 CREATE ALIAS IF NOT EXISTS AIRGAP_JSON_ELEMENTS AS $$
 java.sql.ResultSet elements(java.sql.Connection connection, String table, String column) throws java.sql.SQLException {
     org.h2.tools.SimpleResultSet rows = new org.h2.tools.SimpleResultSet();
@@ -216,48 +204,15 @@ String text(String json, String key) {
     if (json == null || key == null) {
         return null;
     }
-    String object = json.trim();
-    String wanted = "\"" + key.replace("\"", "\\\"") + "\"";
-    int depth = 0;
-    boolean quoted = false;
-    for (int at = 0; at < object.length(); at++) {
-        char c = object.charAt(at);
-        if (quoted) {
-            if (c == '\\') {
-                at++;
-            } else if (c == '"') {
-                quoted = false;
-            }
-        } else if (c == '{' || c == '[') {
-            depth++;
-        } else if (c == '}' || c == ']') {
-            depth--;
-        } else if (c == '"' && depth == 1 && object.startsWith(wanted, at)
-                && object.substring(at + wanted.length()).trim().startsWith(":")) {
-            return valueAt(object, object.indexOf(':', at + wanted.length()) + 1);
-        } else if (c == '"') {
-            quoted = true;
-        }
+    org.h2.util.json.JSONValue whole = org.h2.util.json.JSONStringSource.parse(json,
+            new org.h2.util.json.JSONValueTarget());
+    org.h2.util.json.JSONValue value = whole instanceof org.h2.util.json.JSONObject
+            ? ((org.h2.util.json.JSONObject) whole).getFirst(key) : null;
+    if (value == null || value == org.h2.util.json.JSONNull.NULL) {
+        return null;
     }
-    return null;
-}
-
-static String valueAt(String object, int from) {
-    String rest = object.substring(from).trim();
-    if (rest.startsWith("\"")) {
-        StringBuilder value = new StringBuilder();
-        for (int at = 1; at < rest.length() && rest.charAt(at) != '"'; at++) {
-            char c = rest.charAt(at);
-            value.append(c == '\\' ? rest.charAt(++at) : c);
-        }
-        return value.toString();
-    }
-    int end = 0;
-    while (end < rest.length() && ",}]".indexOf(rest.charAt(end)) < 0) {
-        end++;
-    }
-    String bare = rest.substring(0, end).trim();
-    return "null".equals(bare) ? null : bare;
+    return value instanceof org.h2.util.json.JSONString ? ((org.h2.util.json.JSONString) value).getString()
+            : value.toString();
 }
 $$
 /

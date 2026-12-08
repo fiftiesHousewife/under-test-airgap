@@ -17,10 +17,12 @@ and the newest version supported, and the stand-in accepts every supported versi
 - To add an older version as the oldest supported, add it beside the newest; to drop one, say why in the commit.
 
 ## 2. Record again
-- `./gradlew :dialect-contracts:test -PrecordRealSchemas` starts the real database and records each corpus's schema,
-  and the census from its catalog: `pg_proc` for Postgres, `V$SQLFN_METADATA` for Oracle, and for SQL Server and
-  Sybase each documented function called on the database.
-- It needs shared memory (Postgres) or a container runtime: in a sandbox that refuses either, a person runs it.
+- `./gradlew :dialect-contracts:test -PrecordRealSchemas` starts the real database and records each corpus's schema
+  into `dialect-contracts/approved/`.
+- It needs shared memory (Postgres) or a container runtime: in a sandbox that blocks either, a person runs it.
+- The census files in `dialects/src/test/resources/census/` are kept by hand: list the version's functions from its
+  catalog (`pg_proc` for Postgres, `V$SQLFN_METADATA` for Oracle) or its documentation (SQL Server, Sybase), and say
+  in the commit where the list came from.
 
 ## 3. Read what changed
 - `git diff dialect-contracts/approved/ dialects/src/test/resources/census/`: functions the version added, removed

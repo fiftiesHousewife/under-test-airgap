@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 /**
  * The fields a response says name a row that isn't there, such as {@code "Group with identifier 1 does not exist"}
+ * or {@code "PaymentType with 19 does not exist"}
  * to a client's create that sent {@code groupId=1}: each field sent with that id, or code, whose name holds the row's
  * kind. The kind is the word before "with", as {@code groupId} holds group, or the name the row is under, as
  * {@code clientTypeId} holds ClientType in {@code "Code value with identifier 1 does not exist for a code with name
@@ -18,7 +19,7 @@ import java.util.regex.Pattern;
 public final class MissingRows {
 
     private static final Pattern MISSING = Pattern.compile(
-            "(\\w+) with (?:external )?(?:identifier|id|code) (\\S+?)(?: does not exist| not found)"
+            "(\\w+) with (?:external )?(?:(?:identifier|id|code) )?(\\S+?)(?: does not exist| not found)"
                     + "(?: for an? \\w+ with name (\\w+))?",
             Pattern.CASE_INSENSITIVE);
 

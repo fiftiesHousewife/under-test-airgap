@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
 import java.util.Collections;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -36,5 +39,14 @@ class ExploreSettingsTest {
                         .hasMessageContaining("an http address"),
                 () -> assertThatThrownBy(() -> of("{\"base\": \"http://localhost\", \"depth\": 3}"))
                         .hasMessageContaining("depth"));
+    }
+
+    @Test
+    void sendsEveryMethodTheJdksClientCanButPatch() throws MalformedURLException {
+        final ExploreSettings local = of("{\"base\": \"http://localhost:8080\"}");
+        final URL owners = URI.create("http://localhost:8080/owners/1").toURL();
+        assertAll(
+                () -> assertThat(local.allows(Route.mapped("PUT", owners))).isTrue(),
+                () -> assertThat(local.allows(Route.mapped("PATCH", owners))).isFalse());
     }
 }

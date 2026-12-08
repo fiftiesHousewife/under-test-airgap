@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.fortesting;
+package io.github.fiftieshousewife.airgap.localstart.fortesting.applicationsettings;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 // settings files, application.properties and application-<profile>.yml and the like, whose value, as the start saw it,
 // holds one of its addresses or is the host of one: spring.datasource.url=${POSTGRES_URL:jdbc:postgresql://...}, with
 // POSTGRES_URL set in the start's environment or not, or tenant.host=${DB_HOST} with DB_HOST the host.
-final class SettingHolding {
+public final class SettingHolding {
 
     private static final Pattern LINES = Pattern.compile("\\R");
     private static final List<String> EXTENSIONS = Arrays.asList(".properties", ".yml", ".yaml");
@@ -28,7 +28,7 @@ final class SettingHolding {
 
     // Whether the file at this path is Spring's settings: application.properties, or application-<profile>.yml and
     // the like
-    static boolean isSpringSettings(final String path) {
+    public static boolean isSpringSettings(final String path) {
         final String name = path.substring(path.lastIndexOf('/') + 1);
         final String stem = EXTENSIONS.stream().filter(name::endsWith).findFirst()
                 .map(extension -> name.substring(0, name.length() - extension.length())).orElse("");
@@ -37,7 +37,7 @@ final class SettingHolding {
 
     // Each setting that holds part of one of the system's addresses, with its value as the start saw it, placeholders
     // filled from the start's environment: the settings the system names, or else those found in the files
-    static Map<String, String> of(final ExternalSystem system, final List<Resource> files,
+    public static Map<String, String> of(final ExternalSystem system, final List<Resource> files,
             final Map<String, String> environment) {
         final Map<String, String> found = new LinkedHashMap<>();
         if (!system.getSettings().isEmpty()) {

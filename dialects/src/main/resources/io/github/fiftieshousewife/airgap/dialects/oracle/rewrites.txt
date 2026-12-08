@@ -4,14 +4,14 @@
 # Spring Batch's schema-oracle.sql.
 (?i)\)\s*SEGMENT\s+CREATION\s+(?:IMMEDIATE|DEFERRED)\b => )
 # DEFERRABLE and INITIALLY DEFERRED or IMMEDIATE say when Oracle checks a constraint: at commit, or at each statement.
-# H2 can't defer a check, so it checks each statement. Found in Openfire's openfire_oracle.sql.
+# H2 can't defer a check, so it checks each statement. Found in an application's Oracle schema.
 (?i)(\S)(?:\s+(?:INITIALLY\s+(?:DEFERRED|IMMEDIATE)|(?:NOT\s+)?DEFERRABLE)\b)+ => $1
 # INTEGER, INT and SMALLINT are NUMBER(38) on Oracle, which holds a time in milliseconds; H2 makes them 32 bits, so
-# a larger value is refused. Found in Openfire's openfire_oracle.sql, whose audit log keeps its times so.
+# a larger value is refused. Found in an application's Oracle schema, whose audit log keeps its times so.
 (?i)\b(?:INTEGER|INT|SMALLINT)\b(?!\s*\() => NUMBER(38)
 # LONG and LONG RAW are Oracle's old long text and long binary types; H2 reads LONG as a 64-bit number, so text is
-# refused. Only as a column's type: followed by its constraints, a comma or the end of the list. Found in Openfire's
-# openfire_oracle.sql, whose offline messages and profile cards are LONG.
+# refused. Only as a column's type: followed by its constraints, a comma or the end of the list. Found in an
+# application's Oracle schema, whose messages and profiles are LONG.
 (?i)\bLONG\s+RAW\b(?=\s*(?:NOT\b|NULL\b|DEFAULT\b|CONSTRAINT\b|,|\)|$)) => BLOB
 (?i)\bLONG\b(?=\s*(?:NOT\b|NULL\b|DEFAULT\b|CONSTRAINT\b|,|\)|$)) => CLOB
 # TRUNC(date, 'MM') cuts a date to the unit its format names; H2's TRUNC takes no format for a date (7001), so the

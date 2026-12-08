@@ -24,8 +24,8 @@
 (?i)\bDATEDIFF\s*\(\s*((?:[^(),]|\([^()]*\))+?)\s*,\s*((?:[^(),]|\([^()]*\))+?)\s*\) => DATEDIFF(DAY, $2, $1)
 # MID is MySQL's other name for SUBSTRING, and POW for POWER; H2 has neither name (90022). Found by the function
 # census.
-(?i)\bMID\s*\( => SUBSTRING(
-(?i)\bPOW\s*\( => POWER(
+[on 90022] (?i)\bMID\s*\( => SUBSTRING(
+[on 90022] (?i)\bPOW\s*\( => POWER(
 # RLIKE is MySQL's other name for REGEXP; H2 has only REGEXP (42000). Found by the function census.
 (?i)\bRLIKE\b => REGEXP
 # CONNECTION_ID() is the session's number; H2 has SESSION_ID() (90022). Found by the function census.

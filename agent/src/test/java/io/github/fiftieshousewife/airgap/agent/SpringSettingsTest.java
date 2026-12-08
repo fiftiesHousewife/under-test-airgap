@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 // Which setting holds a call's address. Environment variables the shell sets about the running program aren't
 // settings: _ holds the java binary's own path, which a JVM starting java, as Mockito's attach does, would otherwise
 // seem to have read from it. A value naming the call's host with another port doesn't hold it: in
-// spring-petclinic-microservices, Eureka's call to localhost:8761 was put down to the config server's localhost:8888.
+// a microservices sample, Eureka's call to localhost:8761 was put down to the config server's localhost:8888.
 class SpringSettingsTest {
 
     private static boolean holds(final String value, final String host, final int port) {

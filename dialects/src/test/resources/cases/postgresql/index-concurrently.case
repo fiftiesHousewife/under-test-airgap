@@ -1,4 +1,4 @@
-# CONCURRENTLY only avoids locking a busy table. Found in Fineract's 0114_create_cob_indices.
+# CONCURRENTLY only avoids locking a busy table. Found in a real application's migrations.
 -- given
 CREATE TABLE batch_step_execution (job_execution_id BIGINT, step_name VARCHAR(100))
 /

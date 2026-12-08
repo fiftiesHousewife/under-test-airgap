@@ -1,4 +1,5 @@
-# Postgres named the unique constraint <table>_<column>_key; H2 named it otherwise. Found in Fineract's 0016.
+# Postgres named the unique constraint <table>_<column>_key; H2 named it otherwise. Found in a real application's
+# migrations.
 -- given
 CREATE TABLE m_savings_account_transaction (ref_no VARCHAR(20) UNIQUE)
 /

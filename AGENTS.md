@@ -62,6 +62,9 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [adopt-airgap](.github/skills/adopt-airgap/SKILL.md) (shipped) | Add the agent to a project's Gradle or Maven build, with its `testing/airgap.yaml` |
 | [triage-airgap-refusals](.github/skills/triage-airgap-refusals/SKILL.md) (shipped) | Decide what to do about each call in a run's reports: stand in, allow, keep refused, or fix the test |
 | [make-the-application-start-locally](.github/skills/make-the-application-start-locally/SKILL.md) (shipped) | Write the local-start loop's settings from a start's report, run it, and act on why it stopped |
+| [add-a-dialect-rule](.github/skills/add-a-dialect-rule/SKILL.md) (shipped) | Turn a statement H2 rejected during a local start into a dialect rule kept in the project's own testing folder |
+| [fix-a-dialect-gap](.github/skills/fix-a-dialect-gap/SKILL.md) | Make H2 take a statement the real database takes, with a rule or a pack function, a case, and the census kept in step |
+| [update-a-database-version](.github/skills/update-a-database-version/SKILL.md) | Raise the version of a real database the dialect rules are checked against, record it again, and act on what changed |
 | grilling (installed by APM) | Interview a person about a decision. In Claude Code, ask one question at a time with the AskUserQuestion tool |
 | grill-with-docs, domain-modeling (installed by APM) | Grill a plan and record what it settles: each decision as a record in `docs/decisions/`, in MADR form from [the template](docs/decisions/template.md) (not `docs/adr/`), and each term in [GLOSSARY.md](GLOSSARY.md) |
 | architecture-decision-records (installed by APM) | The mechanics of writing a MADR record |
@@ -206,6 +209,11 @@ AI assistants writing code here break these rules more than any others. Check ea
 | Javadoc only on a public type and its public members | `/** ... */` above a package-private class | A `//` comment, or none |
 | Cyclomatic complexity 5 or less | Three `&&`, a `?:` and an `if` in one method | Move one condition or the parsing into its own method |
 | The repo is Java only: another language is built with a DSL, never as strings | `"    @Test\n    void " + name + "() {"`, a `.java.template`, HTML or SQL joined from text | JavaPoet's `MethodSpec.methodBuilder(name).addAnnotation(Test.class)`; jOOQ's DSL for SQL |
+| A rule or hook that changes another tool's settings changes only airgap's own | `;passwords=any` added to every `-javaagent:` argument, JaCoCo's too | Match airgap's argument, and test with another agent beside it |
+| A setting that loosens a check works only in the runs it is for | `passwords=any` honoured in an application's own run | Accept it only in test and local-start runs, with a test for the others |
+| A stop is a failure, however it is shown | A loop that stops returns quietly once it has drawn its console box | Fail the task or the goal on any stop, and log the lines only when no box was drawn |
+| A text the code makes is kept as parts, not joined and split again | Splitting `"Liquibase's changelog x"` on `'s ` to find the tool | A small value class holding the tool and the text |
+| An application tried is named only in the commit and the backlog's notes | `// as Acme Ledger writes its dates`, Acme Ledger being an application tried | `// as an application that writes its dates as text does`; add the name to `maintainer-tools/repo-checks/trial-applications.txt` |
 
 For a finding in a minute, run Checkstyle and PMD on the module you changed before the full build:
 `./gradlew :<module>:checkstyleMain :<module>:pmdMain` (and `checkstyleTest pmdTest` for tests).
@@ -241,6 +249,11 @@ passphrase, and a Gradle Plugin Portal API key. To check a release without publi
 `./gradlew :gradle-plugin:publishPlugins --validate-only`.
 
 ## Before you finish
+Before a push of a large batch, run three independent reviews, each on its area (the code, the docs and the
+generated output), and fix what they find in the batch before it is pushed, not after. Fix what a trial on a real
+application finds in the generic code, with the application named only in the commit message and the backlog item's
+notes.
+
 In an AI assistant's sandbox, add `-Psandbox`: it leaves out the test classes tagged `no-sandbox`, which serve on this
 machine's own addresses and can't pass there. CI and a bare `./gradlew` outside the sandbox run them.
 

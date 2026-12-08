@@ -28,8 +28,8 @@ class SchemaSourcesTest {
                 new Resource("config/liquibase/master.xml", "<?xml version=\"1.0\"?>\n<databaseChangeLog"
                         + " xmlns=\"x\">"),
                 new Resource("liquibase/examples/yaml/example-changelog.yaml", "databaseChangeLog:\n")),
-                NONE), Collections.emptyList(), "Fineract");
-        assertThat(makes).isEqualTo("[=] database tables: Fineract creates its own when it starts, with"
+                NONE), Collections.emptyList(), "Billing");
+        assertThat(makes).isEqualTo("[=] database tables: Billing creates its own when it starts, with"
                 + " Liquibase (2 files), Flyway, Hibernate (2 files), Spring");
     }
 

@@ -1,4 +1,4 @@
-# Liquibase preconditions ask Postgres's pg_indexes whether an index exists; the pack has the view. Fineract's 0177.
+# Liquibase preconditions ask Postgres's pg_indexes whether an index exists; the pack has the view.
 -- given
 CREATE TABLE acc_gl_journal_entry (transaction_id VARCHAR(50))
 /

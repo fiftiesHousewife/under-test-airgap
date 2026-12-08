@@ -14,7 +14,7 @@ class ApplicationNameTest {
         assertAll(
                 () -> assertThat(ApplicationName.of("org.springframework.samples.petclinic.PetClinicApplication"))
                         .isEqualTo("PetClinic"),
-                () -> assertThat(ApplicationName.of("org.apache.fineract.ServerApplication")).isEqualTo("Fineract"),
+                () -> assertThat(ApplicationName.of("org.example.billing.ServerApplication")).isEqualTo("Billing"),
                 () -> assertThat(ApplicationName.of("com.example.ledger.Main")).isEqualTo("Ledger"),
                 () -> assertThat(ApplicationName.of("Batch")).isEqualTo("Batch"),
                 () -> assertThat(ApplicationName.of(null)).isEqualTo("the application"));

@@ -17,19 +17,31 @@ class ForTestingSourceTest {
                 Arrays.asList("--server.port=0", "--name=\"a\\b\""), false);
         assertAll(
                 () -> assertThat(files).containsOnlyKeys("org/example/shop/ShopApplicationForTesting.java",
-                        "org/example/shop/AirgapRunning.java", "org/example/shop/AirgapStarted.java"),
+                        "org/example/shop/AirgapRunning.java", "org/example/shop/AirgapStarted.java",
+                        "org/example/shop/AirgapOutput.java"),
                 () -> assertThat(files.get("org/example/shop/ShopApplicationForTesting.java"))
                         .contains("package org.example.shop;", "public final class ShopApplicationForTesting {",
                                 "{\"--server.port=0\", \"--name=\\\"a\\\\b\\\"\"}",
                                 "mainCalled(withStandIns(args.length == 0 ? ARGUMENTS : args));",
                                 "ShopApplication.main(arguments);", "return AirgapStarted.started();",
-                                "failed = startFailed;", "\"/airgap-for-testing.properties\"",
+                                "failed = startFailed;", "AirgapOutput.consoleToFile();",
+                                "\"/airgap-for-testing.properties\"",
                                 "io.github.fiftieshousewife.airgap.agent.Gate", "this run isn't guarded")
                         .doesNotContain("AirgapChangelogs", "SpringApplication.run("),
                 () -> assertThat(files.get("org/example/shop/AirgapRunning.java")).contains("copies(\"restoreEach\")",
-                        "io.github.fiftieshousewife.airgap.dialects.jdbc.StartedCopies"),
+                        "io.github.fiftieshousewife.airgap.dialects.jdbc.StartedCopies"));
+    }
+
+    @Test
+    void keepsTheContextAndSendsTheConsoleToAFileBesideIt() {
+        final Map<String, String> files = ForTestingSource.files("org.example.shop.ShopApplication",
+                Arrays.asList("--server.port=0"), false);
+        assertAll(
                 () -> assertThat(files.get("org/example/shop/AirgapStarted.java"))
-                        .contains("implements ApplicationContextInitializer<ConfigurableApplicationContext>"));
+                        .contains("implements ApplicationContextInitializer<ConfigurableApplicationContext>"),
+                () -> assertThat(files.get("org/example/shop/AirgapOutput.java"))
+                        .contains("System.getProperty(OUTPUT_PROPERTY)", "\"airgap/application-output.log\"",
+                                "System.setOut(output);"));
     }
 
     @Test

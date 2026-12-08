@@ -56,6 +56,16 @@ class DecisionIndexTest {
     }
 
     @Test
+    void namesEachRecordThatSharesItsNumber() throws IOException {
+        writeFolder();
+        Files.writeString(folder.resolve("0002-another-second.md"), record("Another second", "Safety"));
+
+        assertThat(new DecisionIndex().repeatedNumbers(folder))
+                .extracting(problem -> String.valueOf(problem.file().getFileName()))
+                .containsExactly("0002-another-second.md", "0002-second.md");
+    }
+
+    @Test
     void refusesAReadmeWithoutTheMarker() throws IOException {
         Files.writeString(folder.resolve("README.md"), "# No marker\n");
 
