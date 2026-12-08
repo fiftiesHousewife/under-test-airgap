@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.Markers;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.ArrayList;
@@ -47,33 +47,15 @@ class CandidatesTest {
                 () -> assertThat(tries.get(1)).containsOnlyKeys("name").doesNotContainEntry("name", "given"),
                 () -> assertThat(tries.get(2)).containsEntry("name", "given").containsKey("staff.id"),
                 () -> assertThat(changed.get(0)).isNull(),
-                () -> assertThat(Markers.isMarker(changed.get(2).getValue())).isTrue());
-    }
-
-    @Test
-    void givesAFieldTheValueItsNameSuggestsFirst() throws MalformedURLException {
-        final Route form = route("POST", "/owners/new");
-        form.addField("telephone", "");
-        form.addField("email", "");
-        form.addField("hotelName", "");
-        assertThat(new Candidates(Collections.emptyMap()).forTry(form)).containsEntry("telephone", "0123456789")
-                .containsEntry("email", "airgap@example.invalid")
-                .hasEntrySatisfying("hotelName", value -> assertThat(Markers.isMarker(value)).isTrue());
-    }
-
-    @Test
-    void sendsADatesFormatAsThePatternOfItsOwnDatesOverTheOneTheDocumentGives() throws MalformedURLException {
-        final Route form = route("POST", "/api/loans");
-        form.addField("dateFormat", "dd MMMM yyyy");
-        assertThat(new Candidates(Collections.emptyMap()).forTry(form)).containsEntry("dateFormat", "yyyy-MM-dd");
+                () -> assertThat(UniqueValueMarkers.isMarker(changed.get(2).getValue())).isTrue());
     }
 
     @Test
     void confirmsAFieldAndPressesTheButton() throws MalformedURLException {
         final Route form = route("POST", "/account/password")
                 .pressing("save", Collections.singletonMap("save", "Save"));
-        form.addField("password", "");
-        form.addField("passwordConfirm", "");
+        form.addInput("password", "", "password");
+        form.addInput("passwordConfirm", "", "password");
         final Candidates candidates = new Candidates(Collections.singletonMap("password", "known"));
         final Map<String, String> best = candidates.forTry(form);
         form.tried(0, 200);

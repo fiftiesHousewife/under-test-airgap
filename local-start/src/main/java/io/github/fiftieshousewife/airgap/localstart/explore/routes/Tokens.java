@@ -58,7 +58,7 @@ final class Tokens {
     private static Map<String, Set<String>> hiddenIn(final List<Route> named) {
         final Map<String, Set<String>> hidden = new HashMap<>();
         named.forEach(route -> route.getFields().forEach((name, given) -> {
-            if (route.isHidden(name) && !given.isEmpty()) {
+            if ("hidden".equals(route.inputOf(name)) && !given.isEmpty()) {
                 hidden.computeIfAbsent(name, each -> new LinkedHashSet<>()).add(given);
             }
         }));

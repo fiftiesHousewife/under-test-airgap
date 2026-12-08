@@ -1,31 +1,25 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// A field's name, word by word, suggests a value a form takes (a telephone's in telephone or mobilePhone, not in
-// hotelName; a date's in birthDate, not in update), the names an answer may give its value under (id for one whose
-// last word is id, not for paid), and the field it confirms: another's with a word such as confirm added, or a 2 for
-// a secret or an email address, not for an address's second line; two fields confirming one name are left alone.
+// The values a field is sent that come from no response: fillers of its type, one value for a form's password inputs,
+// its unique value marker, which follows the type of its input, never its name, and is sent in the try that changes
+// the field alone (a marker probe); and, until the registry replaces them, the names a response may give its value
+// under
 class FieldNamesTest {
 
-    @Test
-    void suggestsAValueByWholeWordsOfTheName() {
-        assertAll(
-                () -> assertThat(FieldNames.hinted("mobilePhone")).containsExactly("0123456789"),
-                () -> assertThat(FieldNames.hinted("birth_date")).containsExactly("2000-01-01"),
-                () -> assertThat(FieldNames.hinted("hotelName")).isEmpty(),
-                () -> assertThat(FieldNames.hinted("dateFormat")).containsExactly("yyyy-MM-dd"),
-                () -> assertThat(FieldNames.hinted("format")).isEmpty(),
-                () -> assertThat(FieldNames.hinted("lastUpdate")).isEmpty(),
-                () -> assertThat(FieldNames.hinted("postTitle")).isEmpty(),
-                () -> assertThat(FieldNames.isEdge("airgap")).isTrue(),
-                () -> assertThat(FieldNames.isEdge("A-17")).isFalse());
+    private static Route route(final String method, final String path) throws MalformedURLException {
+        return new Route(method, URI.create("http://localhost:8080" + path).toURL());
     }
 
     @Test
@@ -36,45 +30,20 @@ class FieldNamesTest {
     }
 
     @Test
-    void copiesTheValueOfTheFieldAFieldConfirms() {
+    void sendsAFormsPasswordInputsOneValueButTheOneThisTryChanges() throws MalformedURLException {
+        final Route form = route("POST", "/register");
+        form.addInput("code", "", "password");
+        form.addInput("codeAgain", "", "password");
+        form.addInput("pin", "", "password");
+        form.addInput("name", "", "text");
         final Map<String, String> values = new LinkedHashMap<>();
-        values.put("secret", "s3cret");
-        values.put("secretConfirm", "x");
-        values.put("confirm_email", "y");
-        values.put("email", "a@example.invalid");
-        values.put("mail", "b@example.invalid");
-        values.put("mail2", "q");
-        values.put("pin2", "z");
-        values.put("pin", "1234");
-        FieldNames.copyConfirmed(values, "pin2");
-        assertThat(values).containsEntry("secretConfirm", "s3cret").containsEntry("confirm_email", "a@example.invalid")
-                .containsEntry("mail2", "b@example.invalid").containsEntry("pin2", "z");
-    }
-
-    @Test
-    void leavesAFieldThatConfirmsNoneOrOneOfTwo() {
-        final Map<String, String> values = new LinkedHashMap<>();
-        values.put("address", "1 Main Street");
-        values.put("address2", "Flat 2");
-        values.put("repeatInterval", "5");
-        values.put("userCode", "u");
-        values.put("user.code", "v");
-        values.put("userCodeAgain", "w");
-        FieldNames.copyConfirmed(values, null);
-        assertThat(values).containsEntry("address2", "Flat 2").containsEntry("repeatInterval", "5")
-                .containsEntry("userCodeAgain", "w");
-    }
-
-    @Test
-    void makesEachNameAndExternalIdOfACreateUniqueButNoneTheSettingsGive() {
-        final Map<String, String> values = new LinkedHashMap<>();
-        values.put("name", "Head Office");
-        values.put("externalId", "ext");
-        values.put("username", "mifos");
-        values.put("currencyCode", "USD");
-        FieldNames.madeUnique(values, Collections.singletonMap("username", "mifos"), 11);
-        assertThat(values).containsEntry("name", "Head Officeb").containsEntry("externalId", "extb")
-                .containsEntry("username", "mifos").containsEntry("currencyCode", "USD");
+        values.put("code", "first");
+        values.put("codeAgain", "x");
+        values.put("pin", "y");
+        values.put("name", "z");
+        FieldNames.paired(values, form, "pin");
+        assertThat(values).containsExactly(entry("code", "first"), entry("codeAgain", "first"),
+                entry("pin", "y"), entry("name", "z"));
     }
 
     @Test
@@ -82,6 +51,32 @@ class FieldNamesTest {
         assertAll(
                 () -> assertThat(FieldNames.fillersFor("integer")).containsExactly("1"),
                 () -> assertThat(FieldNames.fillersFor("boolean")).containsExactly("true", "false"),
-                () -> assertThat(FieldNames.fillersFor("string")).contains("airgap"));
+                () -> assertThat(FieldNames.fillersFor("string")).contains("airgap"),
+                () -> assertThat(FieldNames.isEdge("airgap")).isTrue(),
+                () -> assertThat(FieldNames.isEdge("A-17")).isFalse());
+    }
+
+    @Test
+    void givesAFieldWithNothingBetterTheUniqueValueMarkerItsInputTakesWhateverItsName() throws MalformedURLException {
+        final Route form = route("POST", "/owners/new");
+        form.addInput("telephone", "", "tel");
+        form.addInput("contact", "", "email");
+        form.addInput("hotelName", "", "text");
+        assertThat(new Candidates(Collections.emptyMap()).forTry(form))
+                .hasEntrySatisfying("telephone", value -> assertThat(value).matches("\\d+"))
+                .hasEntrySatisfying("contact", value -> assertThat(value).endsWith("@example.invalid"))
+                .hasEntrySatisfying("hotelName", value -> assertThat(UniqueValueMarkers.isMarker(value)).isTrue());
+    }
+
+    @Test
+    void sendsAFieldsExampleFirstAndItsUniqueValueMarkerWhenItIsChangedAlone() throws MalformedURLException {
+        final Route form = route("POST", "/api/loans");
+        form.addField("dateFormat", "dd MMMM yyyy");
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Map<String, String> best = candidates.forTry(form);
+        form.tried(0, 200);
+        assertAll(
+                () -> assertThat(best).containsEntry("dateFormat", "dd MMMM yyyy"),
+                () -> assertThat(UniqueValueMarkers.isMarker(candidates.forTry(form).get("dateFormat"))).isTrue());
     }
 }

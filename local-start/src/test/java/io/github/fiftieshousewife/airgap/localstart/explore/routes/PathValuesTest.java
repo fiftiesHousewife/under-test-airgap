@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class PathValuesTest {
 
     @Test
-    void waitsForAnIdTheApplicationGaveAndSendsOnlyIdsGiven() throws IOException {
+    void waitsForAnIdTheApplicationGaveAndSendsIdsGivenThenItsUniqueValueMarker() throws IOException {
         final Route route = clientNotes();
         final Candidates candidates = new Candidates(Collections.emptyMap());
         final boolean readyBefore = candidates.isReady(route);
@@ -31,7 +31,7 @@ class PathValuesTest {
         assertAll(
                 () -> assertThat(readyBefore).isFalse(),
                 () -> assertThat(candidates.isReady(route)).isTrue(),
-                () -> assertThat(sent).containsExactly("7"));
+                () -> assertThat(sent).containsExactly("1000003", "7"));
     }
 
     @Test

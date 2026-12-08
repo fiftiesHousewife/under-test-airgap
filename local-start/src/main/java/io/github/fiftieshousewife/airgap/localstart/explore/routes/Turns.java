@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +37,18 @@ public final class Turns {
     }
 
     // Its best, or in its own turn each candidate from the first given, a round at a time; its best if there is none
-    // from there
+    // from there. An optional field's own turn sends its unique value marker first, so its first try is a marker probe
     static String pick(final List<String> each, final int first, final int round) {
-        return first < 0 || first >= each.size() ? each.get(0) : each.get(first + round % (each.size() - first));
+        final List<String> order = first == 0 ? markerFirst(each) : each;
+        return first < 0 || first >= order.size() ? order.get(0) : order.get(first + round % (order.size() - first));
+    }
+
+    private static List<String> markerFirst(final List<String> each) {
+        final List<String> order = new ArrayList<>(each);
+        order.stream().filter(UniqueValueMarkers::isMarker).findFirst().ifPresent(marker -> {
+            order.remove(marker);
+            order.add(0, marker);
+        });
+        return order;
     }
 }

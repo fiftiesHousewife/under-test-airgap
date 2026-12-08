@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,6 +22,12 @@ final class SentDates {
     private static final int ISO_LENGTH = 10;
 
     private SentDates() {
+    }
+
+    // The format of the first kind a text is written in, if it is a date
+    static Optional<DateTimeFormatter> formatOf(final String example) {
+        final String text = example == null ? "" : example.trim();
+        return FORMATS.stream().filter(format -> !text.isEmpty() && parsed(text, format) != null).findFirst();
     }
 
     static Set<String> of(final String sent) {

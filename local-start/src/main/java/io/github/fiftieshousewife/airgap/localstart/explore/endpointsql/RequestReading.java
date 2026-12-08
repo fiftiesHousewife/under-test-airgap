@@ -53,7 +53,8 @@ final class RequestReading {
         final Map<String, Rule> fields = explaining(value);
         if (fields.size() == 1) {
             final Map.Entry<String, Rule> field = fields.entrySet().iterator().next();
-            into.linked(new ParameterColumn(field.getKey(), column, field.getValue().named()));
+            into.linked(new ParameterColumn(field.getKey(), column, field.getValue().named()),
+                    UniqueValueMarkers.isMarker(sent.get(field.getKey())));
             fieldsGiven.get(key).add(field.getKey());
         } else if (fields.isEmpty()) {
             traced(key, column, run.origins().of(value));
@@ -67,7 +68,8 @@ final class RequestReading {
             into.tracedTo(column, origin);
             return;
         }
-        into.linked(new ParameterColumn(origin.getField(), column, "looked up in " + origin.getColumn()));
+        into.linked(new ParameterColumn(origin.getField(), column, "looked up in " + origin.getColumn()),
+                UniqueValueMarkers.isMarker(sent.get(origin.getField())));
         fieldsGiven.get(key).add(origin.getField());
     }
 

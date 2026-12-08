@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import java.net.URL;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,11 +12,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 
 // A request to the application: its method, its address without a query, and its fields, each with the value a page
-// gave it. A field is hidden if a form hides it, and optional (sent only in its own turn) if a script names it, only
-// one of two links to a GET gives it, an API document doesn't require it, or a 400 said it can't go with the others.
-// A route known only from a descriptor, a page's file or an API document is no link; an API document's is sent as its
-// operation says (see Requests). A form with named buttons is a route for each, sent pressed. It counts its tries, its
-// 2xx responses, the new statements found, its bounces to a start page, and its tries since it gained a field.
+// gave it, and the type of input a page shows it as (hidden, password, email, date). A field is optional (sent only in
+// its own turn) if a script names it, only one of two links to a GET gives it, an API document doesn't require it, or a
+// 400 said it can't go with the others. A route known only from a descriptor, a page's file or an API document is no
+// link; an API document's is sent as its operation says (see Requests). A form with named buttons is a route for each,
+// sent pressed. It counts its tries, 2xx responses, new statements, bounces to a start page, tries since a new field.
 @Getter
 public final class Route {
 
@@ -23,7 +24,7 @@ public final class Route {
     private final URL url;
     private final Map<String, String> fields = new LinkedHashMap<>();
     @Getter(AccessLevel.NONE) private final Set<String> optional = new HashSet<>();
-    @Getter(AccessLevel.NONE) private final Set<String> hidden = new HashSet<>();
+    @Getter(AccessLevel.NONE) private final Map<String, String> inputs = new HashMap<>();
     @Getter(AccessLevel.NONE) private final Set<String> partly = new HashSet<>();
     private boolean linked = true;
     private final String button;
@@ -85,14 +86,13 @@ public final class Route {
         addField(name, "");
     }
 
-    // A form's hidden field, such as a token the application checks, which may change each time a page is shown
-    void addHidden(final String name, final String given) {
+    void addInput(final String name, final String given, final String input) {
         addField(name, given);
-        hidden.add(name);
+        inputs.put(name, input);
     }
 
-    boolean isHidden(final String name) {
-        return hidden.contains(name);
+    String inputOf(final String name) {
+        return inputs.getOrDefault(name, "");
     }
 
     boolean isOptional(final String name) {
@@ -125,7 +125,7 @@ public final class Route {
                 addField(name, given);
             }
         });
-        hidden.addAll(other.hidden);
+        inputs.putAll(other.inputs);
     }
 
     void tried(final int newStatements, final int status) {

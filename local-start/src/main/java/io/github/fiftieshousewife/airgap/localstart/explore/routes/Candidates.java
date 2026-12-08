@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.Markers;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -11,11 +11,11 @@ import java.util.Set;
 import java.util.function.Function;
 
 // A field's values, best first: the settings', a token's (see Tokens), those a 400 offered it (see Corrections), the
-// page's own, one its name suggests, the application's under a name like it, then its marker (see Markers) and
-// fillers for its type; none only an error would take. A path part takes only a value the settings or the application
-// gave, so its operation waits until something gives one (see isReady). Tries go in rounds, started again when the
+// page's own or else the first the application gave under a name like it; then its markers (see UniqueValueMarkers), so
+// the try that changes it alone is a marker probe; then the application's other values and fillers for its type. A path
+// part waits for a value the settings or the application gave (see isReady). Tries go in rounds, started again when the
 // route gains a field: every field at its best, then each changed alone, so a new statement can be put down to its
-// field. A form's button is pressed; a confirming field copies its field; a POST's names are made unique.
+// field. A form's button is pressed; its password inputs are sent one value.
 public final class Candidates {
 
     private final Map<String, String> known;
@@ -23,8 +23,7 @@ public final class Candidates {
     private final Corrections corrections;
     private final Tokens tokens;
     private final Made made = new Made();
-    private final Markers markers = new Markers();
-    private int creates;
+    private final UniqueValueMarkers markers = new UniqueValueMarkers();
 
     Candidates(final Map<String, String> known) {
         this(known, name -> Optional.empty());
@@ -72,11 +71,12 @@ public final class Candidates {
         if (Made.limits(route, name)) {
             return made.has(name, each.get(0));
         }
-        return !each.isEmpty() && (known.containsKey(name) || !seen.under(FieldNames.alike(name)).isEmpty());
+        return each.stream().anyMatch(value -> !UniqueValueMarkers.isMarker(value))
+                && (known.containsKey(name) || !seen.under(FieldNames.alike(name)).isEmpty());
     }
 
     private boolean hasValue(final String name, final String given) {
-        return !given.isEmpty() || !FieldNames.hinted(name).isEmpty() || !seen.under(FieldNames.alike(name)).isEmpty();
+        return !given.isEmpty() || !seen.under(FieldNames.alike(name)).isEmpty();
     }
 
     public Map<String, String> forTry(final Route route) {
@@ -90,10 +90,7 @@ public final class Candidates {
                 values.put(name, Turns.pick(candidatesFor(route, name), Turns.turn(route, name, changed), round));
             }
         }
-        FieldNames.copyConfirmed(values, changed);
-        if ("POST".equals(route.getMethod())) {
-            FieldNames.madeUnique(values, known, ++creates);
-        }
+        FieldNames.paired(values, route, changed);
         values.putAll(route.getPressed());
         return values;
     }
@@ -108,12 +105,13 @@ public final class Candidates {
         if (Words.notForSettings(route)) {
             each.removeAll(known.values());
         }
-        return each.isEmpty() && !isInPath(route, name)
-                ? FieldNames.fillersFor(typeOf(route, name), markers, route.key() + " " + name) : each;
+        return each.isEmpty() && !isInPath(route, name) ? fillers(route, name) : each;
     }
 
-    private static String typeOf(final Route route, final String name) {
-        return route.getOperation() == null ? "" : route.getOperation().typeOf(name);
+    private List<String> fillers(final Route route, final String name) {
+        final List<String> fillers = new ArrayList<>(FieldNames.markersOf(route, name, markers));
+        fillers.addAll(FieldNames.fillersFor(FieldNames.typeOf(route, name)));
+        return fillers;
     }
 
     private static boolean isInPath(final Route route, final String name) {
@@ -127,15 +125,17 @@ public final class Candidates {
         tokens.latest(field).ifPresent(values::add);
         values.addAll(corrections.offeredTo(route, field));
         if (isInPath(route, field)) {
-            return corrections.valid(route, field, inPath(values, field, given));
+            final Set<String> path = inPath(values, field, given);
+            FieldNames.markersOf(route, field, markers).stream().filter(FieldNames::isWhole).findFirst()
+                    .ifPresent(path::add);
+            return corrections.valid(route, field, path);
         }
-        values.addAll(FieldNames.patternOf(field));
-        if (!given.isEmpty()) {
-            values.add(given);
-        }
-        values.addAll(FieldNames.hinted(field));
-        values.addAll(seen.under(FieldNames.alike(field)));
-        values.addAll(FieldNames.fillersFor(typeOf(route, field), markers, route.key() + " " + field));
+        final List<String> alike = new ArrayList<>(seen.under(FieldNames.alike(field)));
+        values.add(!given.isEmpty() || alike.isEmpty() ? given : alike.get(0));
+        values.remove("");
+        values.addAll(FieldNames.markersOf(route, field, markers));
+        values.addAll(alike);
+        values.addAll(FieldNames.fillersFor(FieldNames.typeOf(route, field)));
         return corrections.valid(route, field, values);
     }
 

@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 // What the requests of one endpoint, an API operation or a page's form or link, made the application do in SQL: each
 // field linked to the columns its value reached; the columns a value reached that more than one parameter explains;
@@ -16,6 +17,7 @@ import java.util.TreeSet;
 final class Endpoint {
 
     private final Set<ParameterColumn> links = new LinkedHashSet<>();
+    private final Set<ParameterColumn> byMarker = new LinkedHashSet<>();
     private final Map<String, Set<String>> ambiguous = new TreeMap<>();
     private final Map<String, Set<String>> traced = new TreeMap<>();
     private final Set<String> writes = new TreeSet<>();
@@ -26,8 +28,13 @@ final class Endpoint {
         requests++;
     }
 
-    void linked(final ParameterColumn link) {
+    // A mapping found by a unique value marker; once a parameter has one, those found by ordinary values are dropped,
+    // since an ordinary value such as 1 may also be the logged-in user's id
+    void linked(final ParameterColumn link, final boolean marker) {
         links.add(link);
+        if (marker) {
+            byMarker.add(link);
+        }
     }
 
     void explainedByMany(final Column column, final Collection<String> fields) {
@@ -61,15 +68,24 @@ final class Endpoint {
 
     private Map<String, List<Map<String, String>>> parameters() {
         final Map<String, List<Map<String, String>>> fields = new TreeMap<>();
-        for (final ParameterColumn each : links) {
-            final Map<String, String> link = new LinkedHashMap<>();
-            link.put("column", each.getColumn().getName());
-            link.put("how", each.getColumn().getHow());
-            link.put("statement", each.getColumn().getKind());
-            link.put("rule", each.getRule());
-            fields.computeIfAbsent(each.getField(), field -> new ArrayList<>()).add(link);
-        }
+        kept().forEach(each -> fields.computeIfAbsent(each.getField(), field -> new ArrayList<>()).add(link(each)));
         return fields;
+    }
+
+    // Each mapping, but those an ordinary value found for a parameter a unique value marker mapped
+    private List<ParameterColumn> kept() {
+        final Set<String> probed = byMarker.stream().map(ParameterColumn::getField).collect(Collectors.toSet());
+        return links.stream().filter(each -> byMarker.contains(each) || !probed.contains(each.getField()))
+                .collect(Collectors.toList());
+    }
+
+    private static Map<String, String> link(final ParameterColumn each) {
+        final Map<String, String> link = new LinkedHashMap<>();
+        link.put("column", each.getColumn().getName());
+        link.put("how", each.getColumn().getHow());
+        link.put("statement", each.getColumn().getKind());
+        link.put("rule", each.getRule());
+        return link;
     }
 
     private static Map<String, List<String>> listed(final Map<String, Set<String>> sets) {

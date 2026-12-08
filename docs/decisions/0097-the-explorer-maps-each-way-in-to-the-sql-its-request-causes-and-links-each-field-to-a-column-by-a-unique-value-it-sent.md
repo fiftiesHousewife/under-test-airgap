@@ -21,7 +21,7 @@ The [research on the explorer's data from SQL](../explorer-data-from-sql-researc
 
 * EvoMaster watches the SQL each request causes, and links resources by the tables they share. It doesn't link a field
   to a column.
-* Its markers, special strings in inputs, fail "when strings are modified", and fit only text fields.
+* Its unique value markers, special strings in inputs, fail "when strings are modified", and fit only text fields.
 * Full taint tracking (Phosphor, retired; Galette, 2025) needs an instrumented JDK.
 * Hibernate runs inserts at commit in its own order; open-in-view runs queries while a page renders; caches skip
   lookups.
@@ -57,7 +57,7 @@ Proposed: **a unique value of each field's type, matched by named rules.**
 * Good: each link keeps its rule, so a trial counts which changes of value occur.
 * Bad: one request at a time, with a gap, makes the explorer slower.
 * Bad: values encrypted, or swapped for a code through a lookup the driver doesn't see, stay unlinked.
-* Bad: a marker may fail a validation a value from the application's own rows would pass.
+* Bad: a unique value marker may fail a validation a value from the application's own rows would pass.
 
 ## More Information
 

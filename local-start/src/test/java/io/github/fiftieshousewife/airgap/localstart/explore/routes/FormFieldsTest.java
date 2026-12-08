@@ -43,7 +43,7 @@ class FormFieldsTest {
                 () -> assertThat(routes.get("GET /search.jsp [go]").getPressed()).containsOnlyKeys("go.x", "go.y"),
                 () -> assertThat(routes.get("POST /order-create.jsp [another]").getFields())
                         .containsOnlyKeys("name", "_csrf").containsEntry("_csrf", "t0k3n"),
-                () -> assertThat(routes.get("POST /order-create.jsp [create]").isHidden("_csrf")).isTrue(),
+                () -> assertThat(routes.get("POST /order-create.jsp [create]").inputOf("_csrf")).isEqualTo("hidden"),
                 () -> assertThat(routes.get("GET /search.jsp").getButton()).isEmpty());
     }
 

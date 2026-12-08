@@ -91,4 +91,15 @@ class EndpointSqlMappingTest {
         mapping.sent(GET, Collections.emptyMap(), "");
         assertThat(mapping.json()).contains("\"requests\":1,\"parameters\":{}");
     }
+
+    @Test
+    void keepsOnlyTheMappingAUniqueValueMarkerFoundOnceOneHas() {
+        final String marker = new UniqueValueMarkers().forField("clientId", "integer", "").get(0);
+        final EndpointSqlMapping mapping = EndpointSqlMapping.after(new RecordLines()
+                .statement("r", "select role_id from roles where role_id = ?").statement("a", CLIENT_BY_ID).text());
+        mapping.sent(GET, fields("clientId", "1"), new RecordLines().values("r", "1").text());
+        mapping.sent(GET, fields("clientId", marker), new RecordLines().values("a", marker).text());
+        assertThat(mapping.json()).contains("\"parameters\":{\"clientId\":[{\"column\":\"clients.id\"")
+                .doesNotContain("roles.role_id\",\"how");
+    }
 }

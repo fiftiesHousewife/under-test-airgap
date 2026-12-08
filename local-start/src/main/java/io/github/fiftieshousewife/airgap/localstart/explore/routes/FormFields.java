@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,16 +37,11 @@ final class FormFields {
             if (isPressed(name, type)) {
                 buttons.put(name, sent(name, type, PageReader.attribute(attributes, "value")));
             } else if (!name.isEmpty() && !SEND_NO_VALUE.contains(type)) {
-                added(route, "hidden".equals(type)).accept(name,
-                        Templates.value(PageReader.attribute(attributes, "value")));
+                route.addInput(name, Templates.value(PageReader.attribute(attributes, "value")), type);
             }
         }
         PageReader.named(form).forEach(name -> route.addField(name, ""));
         return buttons;
-    }
-
-    private static BiConsumer<String, String> added(final Route route, final boolean hidden) {
-        return hidden ? route::addHidden : route::addField;
     }
 
     // In lower case; a button element with no type is a submit button

@@ -24,7 +24,7 @@ class TokensTest {
     private static Route hidden(final String path, final String name, final String value)
             throws MalformedURLException {
         final Route route = new Route("POST", URI.create("http://localhost:8080" + path).toURL());
-        route.addHidden(name, value);
+        route.addInput(name, value, "hidden");
         return route;
     }
 

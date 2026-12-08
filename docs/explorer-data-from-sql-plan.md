@@ -7,18 +7,20 @@ in [the research on the explorer's data from SQL](explorer-data-from-sql-researc
 
 ## How it works, in short
 
-1. **The explorer finds the application's endpoints.** It reads the application's API document, if it has one. It takes the routes
-   the agent reads from the web framework's registry once the application has started: Spring MVC's handler
-   mappings, Struts' actions and the like. It follows the forms and links on each page it gets back.
+1. **The explorer finds the application's endpoints.** It reads the application's API document, if it has one. It
+   takes the routes the agent reads from the web framework's registry once the application has started: Spring MVC's
+   handler mappings, Struts' actions and the like. It follows the forms and links on each page it gets back.
 2. **It sends a request to each endpoint, one at a time.** Meanwhile airgap's driver records every SQL statement the
-   application runs on its H2 stand-in database, with the values bound to each and what each found. Values are
-   recorded only while airgap runs the application on the developer's machine to explore it: never in a project's
-   ordinary test runs, and never for a password or a secret.
-3. **It matches what it sent to what reached SQL.** After each request it reads the lines the record gained and
-   matches each parameter's value to the values bound, through rules that allow for changes such as a date written
-   another way.
-4. **That builds the endpoint-to-SQL mapping.** For each endpoint: the columns each parameter's value reaches, the tables it writes, and the lookups that
-   found no row, which show why a request failed. It is written as `endpoint-sql-mapping.json`.
+   application runs on its H2 stand-in database, with the values bound to each and what each found. Values are recorded
+   only while airgap runs the application on the developer's machine to explore it: never in a project's ordinary test
+   runs, and never for a password or a secret.
+3. **It matches what it sent to what reached SQL.** Each parameter is sent its best value first, then, in the request
+   that changes it alone, its unique value marker: a marker probe. After each request the explorer reads the lines the
+   record gained and matches each parameter's value to the values bound, through rules that allow for changes such as a
+   date written another way. A unique value marker can only have come from one parameter.
+4. **That builds the endpoint-to-SQL mapping.** For each endpoint: the columns each parameter's value reaches, the
+   tables it writes, and the lookups that found no row, which show why a request failed. It is written as
+   `endpoint-sql-mapping.json`.
 5. **The baseline fills the outermost tables.** The reference tables that other tables point to get rows at the
    start, and a registry keeps their ids by table.
 6. **The rows further in are made through the endpoints that insert them,** in the order the foreign keys set.
@@ -77,7 +79,7 @@ off in local-start runs. A lookup that ran no SQL is unknown, never "the field i
 Matching whatever values happened to be sent links wrong: two fields that both send `1` look alike. So each field is
 sent a value unique in the run that its type accepts:
 
-| Type | Marker |
+| Type | Unique value marker |
 |---|---|
 | Whole number | A large prime, unique in the run |
 | Date | A rare day and month in a year far from now |
@@ -153,9 +155,9 @@ puts the choice: outermost alone, or outermost widened by the tables the run onl
 
 Tables further in are made in foreign-key order, parents first. For each, the mapping names the endpoint whose request
 inserts into it; when several do, the one whose insert filled most columns with no constraint failure. The explorer
-sends it with each parameter the mapping maps to a foreign key filled from the registry, and each parameter mapped to a unique
-column given a fresh marker. The new row's key is the generated key the driver recorded, so no response has to be
-read, and a form that redirects works too.
+sends it with each parameter the mapping maps to a foreign key filled from the registry, and each parameter mapped to a
+unique column given a fresh unique value marker. The new row's key is the generated key the driver recorded, so no
+response has to be read, and a form that redirects works too.
 
 A creation is checked: the insert ran, no SQLState of class 23 (a constraint) followed, and a later read finds the
 row.
@@ -219,15 +221,16 @@ the examples are:
 | The same endpoints and tables across two runs | Leaks of state |
 | Time | Speed |
 
-The mapping, the registry and the ordering are tested in seconds from a recorded SQL log and a schema, with no application.
+The mapping, the registry and the ordering are tested in seconds from a recorded SQL log and a schema, with no
+application.
 
 ## What changes in the code
 
 | Now | After |
 |---|---|
 | Path values from earlier responses, then the given value, then a filler | From the registry, by the column the field reaches |
-| The API document's example ids | Sent once as markers, then from the registry |
-| A unique suffix for fields whose name ends in name or external id | A fresh marker for fields linked to a unique column |
+| The API document's example ids | Sent once as unique value markers, then from the registry |
+| A unique suffix for fields whose name ends in name or external id | A fresh unique value marker for fields linked to a unique column |
 | A correction strikes off a value after a 404 | The empty lookup names the table; the row is made |
 | H2's trace, switched on by hand | The driver's record, in local-start runs |
 
@@ -235,8 +238,8 @@ The mapping, the registry and the ordering are tested in seconds from a recorded
 
 1. Record typed bound values, generated keys, row counts and result values in the driver, in local-start runs only,
    with tests for each run kind.
-2. The endpoint-to-SQL mapping from a recorded log: links by marker and rule, value flow, sources of other bound values. Tested on logs
-   alone.
+2. The endpoint-to-SQL mapping from a recorded log: links by unique value marker and rule, value flow, sources of
+   other bound values. Tested on logs alone. Built, with marker probes and the name rules removed.
 3. References and the ordering: from the schema and the log, with cycles found. Tested on schemas alone.
 4. The baseline and the registry.
 5. Making inner rows through the mapping, with direct inserts as the fallback.
@@ -251,5 +254,5 @@ The mapping, the registry and the ordering are tested in seconds from a recorded
   in each mode?
 - Can the agent carry a request's id through an application's own thread pools on JDK 8 to 25 safely?
 - How many tables a run only reads are reference data, and how many are tables it never reached?
-- Will every validation accept a marker, or will some fields need values from a template row?
+- Will every validation accept a unique value marker, or will some fields need values from a template row?
 - Stored procedures show only their IN parameters: how are their tables known?

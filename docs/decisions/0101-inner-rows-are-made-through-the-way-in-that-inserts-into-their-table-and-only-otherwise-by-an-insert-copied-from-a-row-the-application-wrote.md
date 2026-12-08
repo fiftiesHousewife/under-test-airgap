@@ -38,7 +38,7 @@ Proposed: **through the application first, and a copied direct insert otherwise.
 * Tables are made in foreign-key order, parents first.
 * For each, the endpoint the endpoint-to-SQL mapping names as inserting into it; when several do, the one whose insert filled most columns
   with no constraint failure.
-* Each field linked to a foreign key is filled from the registry; each linked to a unique column gets a fresh marker.
+* Each field linked to a foreign key is filled from the registry; each linked to a unique column gets a fresh unique value marker.
 * The new key is the generated key the driver recorded, so no response is read and a form that redirects works.
 * A creation is checked: the insert ran, no SQLState of class 23 followed, and a later read finds the row.
 * Where no endpoint inserts, the row is copied from one of that table the application wrote in an earlier run, with the
