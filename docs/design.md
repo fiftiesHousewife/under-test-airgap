@@ -216,10 +216,16 @@ settings name, else one on the class path, else one served at a usual address. E
 the document says: its path's values filled from what earlier responses held, so an operation waits until it has one;
 its body as JSON or a form, built from the schema, a property sent every time if the schema requires it or gives an
 example. Headers the settings give, such as an API's login, go on every request and are never written down. A
-rejection teaches the explorer what to send next: a 400 naming a missing field has it sent every time; one naming a
+rejection is a correction to what the explorer sends next: a 400 naming a missing field has it sent every time; one naming a
 value it can't read, or a 404 saying an id names no row, has that value never sent for that field again; one listing or
 bounding the values a field takes has those tried first; and a 415 to an operation the document gives no body has it
-sent an empty JSON object.
+sent an empty JSON object. A correction holds only for the operation whose response made it; on a try that changed one
+field on purpose, only that field is blamed; and a value the explore settings give is never struck off.
+
+The explorer is moving from guessing values to taking them from the SQL its requests cause: see [the plan for the
+explorer's data from SQL](explorer-data-from-sql-plan.md) and the decisions it proposes, from
+[The explorer maps each way in to the SQL its request causes](decisions/0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md)
+to [The explorer's harness counts what it reached](decisions/0104-the-explorers-harness-counts-what-it-reached-from-one-baseline-snapshot-and-approves-the-counts-per-application.md).
 
 The explorer may change a user's password, and a later request, or a generated test, would then be locked out. With
 `"passwords": "any"` in the explore settings, the loop starts the application with the agent told `passwords=any`, and
@@ -252,7 +258,11 @@ ids. After the class, the tables that changed are put back to the reference data
 Before the first class, every table is checked against its rows as the explorer started, and `StartingDataTest` has a
 test for each, so a test failing from the data shows apart from one failing from the application; each table is classed
 by what the explorer's run did to it, as reference, configuration, transactional or empty (see
-[Each table is classed by what the explorer's run did to it](decisions/0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md)). With Gradle it is generated into
+[Each table is classed by what the explorer's run did to it](decisions/0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md)).
+After the explorer, the application starts once more, alone, and the check leaves out each column that differs between
+the two starts. A test also loads the tables a foreign key ties to one its request wrote, keeps a table written in a
+transaction as other connections saw it, and replays the changes to the schema its request met (see
+[A generated test loads every table its request made the database check](decisions/0096-a-generated-test-loads-every-table-its-request-made-the-database-check-replays-the-schema-changes-it-met-and-its-start-check-leaves-out-what-a-second-start-sets-afresh.md)). With Gradle it is generated into
 `build/generated/airgap/characterization-tests`, which the plugin runs as the source set `characterizationTests`
 under the agent, with the application's console output in `build/airgap/application-output.log` so no test's results
 hold it, until a person adopts it into `src/characterization-tests`; with Maven it goes into `src/test` (see
@@ -483,12 +493,21 @@ each statement. Only the outermost on a thread is recorded, so one sent through 
 stand-in's rewritten statement in H2 beneath it, is recorded once, as the application sent it. Each is recorded as its
 **shape**: every string, number and typed literal a `?`, comments dropped, lists of values made one long, by a lexer
 for its dialect. A statement it can't read to its end, one over 64 KiB, and one that may hold a credential without
-quotes marking it (`IDENTIFIED BY`) are dropped, and only why is kept. Values bound to statements are never read. Each
+quotes marking it (`IDENTIFIED BY`) are dropped, and only why is kept. Outside a local start, values bound to
+statements are never read. Each
 shape is written once, with the library it went through and the project's code that sent it; a statement the
 database rejected adds a line with the error. Each prepared statement and result set is noted against the shape of
 the statement it came from, so each column the application reads from results by its name (`getString("author")`) is
 recorded against that statement, with the getter, which says something of its type; the value is never read. An
-application that reads with `SELECT *` names few columns in its statements, and nearly all in its getters. After 20,000 shapes, recording stops and a line says so. A statement
+application that reads with `SELECT *` names few columns in its statements, and nearly all in its getters. After 20,000 shapes, recording stops and a line says so.
+
+In a local start only, the stand-in's driver also tells the record each run of a statement, with the values bound to
+it by position and type and the rows it changed, and each result read, with the rows the application moved to,
+whether it read to the end, and the first 200 values it read, each by its table and column. A lookup read to its end
+with no row is a lookup that found nothing, and a result from `getGeneratedKeys` holds the keys the database made. A
+statement whose text names a password or a secret has its values withheld, and a column so named its value. No other
+run records a value (see
+[The stand-in's driver records bound values, generated keys and row counts only in local-start runs](decisions/0098-the-stand-ins-driver-records-bound-values-generated-keys-and-row-counts-only-in-local-start-runs-and-no-value-is-ever-committed.md)). A statement
 seen before is known from its text at once, with no lexing and no stack, so recording costs little once an
 application has sent its statements once.
 

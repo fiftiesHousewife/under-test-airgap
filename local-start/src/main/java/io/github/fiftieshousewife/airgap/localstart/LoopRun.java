@@ -37,7 +37,6 @@ import io.github.fiftieshousewife.airgap.localstart.starting.Round;
 import io.github.fiftieshousewife.airgap.localstart.starting.SettingsFiles;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.Collections;
@@ -60,6 +59,7 @@ public final class LoopRun implements Attempts.Attempt {
     private final ServerLibraries libraries = ServerLibraries.none();
     @Builder.Default
     private final Progress progress = Progress.NONE;
+    private final boolean startOnly;
 
     /**
      * @return how the loop ended, after any attempts again with stand-ins it chose itself
@@ -71,8 +71,8 @@ public final class LoopRun implements Attempts.Attempt {
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
                 .build());
         progress.ended(ended.isFinished() ? "finished" : "stopped", Afterwards.builder().settings(settings).root(root)
-                .folder(folder).relaunch(this::attempt).command(command).project(directory).environment(environment)
-                .build().rows(ended));
+                .folder(folder).relaunch(this::attempt).startOnly(() -> toBuilder().startOnly(true).build().attempt())
+                .command(command).project(directory).environment(environment).build().rows(ended));
         return ended;
     }
 
@@ -95,7 +95,7 @@ public final class LoopRun implements Attempts.Attempt {
         final SchemaFiles schemas = new SchemaFiles(root, directory, folder);
         final List<String> start = AgentPasswords.in(settings.isAnyPassword(), DialectStandIns.writeRedirects(used,
                 report, schemas) ? DialectStandIns.withH2(command, libraries) : command);
-        clearEarlierFiles();
+        BuiltFiles.clearIn(folder, SchemaRound.recordOf(report));
         final List<MappedTable> mapped = MappedTables.of(files, places);
         final String verdict = shown(Collections.singletonList(SchemaSources.verdict(makers, mapped,
                 ApplicationName.of(Places.mainClass(command))))).get(0);
@@ -103,11 +103,6 @@ public final class LoopRun implements Attempts.Attempt {
         final Outcome outcome = loop(start, checks.schemaRound(used.getSystems(), mapped), starter(start, files));
         return outcome.withFirstStarts(verdict, shown(checks.ownSchemas(used.getSystems())),
                 shown(StubDrafts.write(used, folder, SchemaRound.recordOf(report))));
-    }
-
-    private void clearEarlierFiles() throws IOException {
-        Files.deleteIfExists(SchemaRound.recordOf(report).toPath());
-        BuiltFiles.clearIn(folder);
     }
 
     // Lines the console shows as the loop goes, as well as the build tool when it ends
@@ -145,6 +140,6 @@ public final class LoopRun implements Attempts.Attempt {
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
                 .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
                 .exercise(Exercisers.builder().settings(settings).root(root).folder(folder).report(report).files(files)
-                        .progress(progress).build().inTurn()).build();
+                        .progress(progress).startOnly(startOnly).build().inTurn()).build();
     }
 }

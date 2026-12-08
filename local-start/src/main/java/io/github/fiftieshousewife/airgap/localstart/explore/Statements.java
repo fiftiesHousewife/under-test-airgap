@@ -1,8 +1,11 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.EndpointSqlMapping;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -28,9 +31,11 @@ final class Statements {
     private final File file;
     private final GrowingFile record;
     private TableStates states;
+    private EndpointSqlMapping map;
     private final Set<String> seen = new HashSet<>();
     private final Map<String, String> texts = new HashMap<>();
     private final Set<String> ranIds = new LinkedHashSet<>();
+    private String lines = "";
     private int unseen;
     private boolean trouble;
 
@@ -43,6 +48,29 @@ final class Statements {
     Statements meetingData() throws IOException {
         states = TableStates.fromNow(file);
         return this;
+    }
+
+    // The same, mapping from now each endpoint to the SQL its requests caused (see EndpointSqlMapping)
+    Statements mapping() throws IOException {
+        map = EndpointSqlMapping.after(file);
+        return this;
+    }
+
+    // As gained(), the lines read also mapped to the endpoint a request was sent to, with its parameters' values
+    List<String> gained(final String endpoint, final Map<String, String> fields) throws IOException {
+        final List<String> sql = gained();
+        if (map != null) {
+            map.sent(endpoint, fields, lines);
+        }
+        return sql;
+    }
+
+    // Writes the mapping, if there is one, into the folder
+    void writeMapping(final File folder) throws IOException {
+        if (map != null) {
+            Files.write(new File(folder, EndpointSqlMapping.FILE).toPath(),
+                    map.json().getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     // Statements that know those the record holds already, so the next read gives only what it gains from now
@@ -62,7 +90,8 @@ final class Statements {
         if (states != null) {
             states.gained();
         }
-        for (final String line : record.gained().split("\n")) {
+        lines = record.gained();
+        for (final String line : lines.split("\n")) {
             trouble |= TROUBLE.matcher(line).find();
             ranIn(line);
             final Matcher statement = STATEMENT.matcher(line);

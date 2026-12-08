@@ -18,11 +18,12 @@ import java.util.TreeSet;
 // The data the kept tests load, as resources/airgap/data/<database>/<table>.csv: every version of a table's rows the
 // explorer's run kept, joined from the files it wrote them in, calls-data/<database>/<table>/<first number>.csv beside
 // its behaviours, in the order of their numbers, under the first file's header. A test names the versions it loads; one
-// that met a table empty names none, and needs no file.
+// that met a table empty names none, and needs no file. Each change to a database's schema the run kept is copied as it
+// is, <database>/~schema/<number>.sql, for a test that met it to replay.
 final class DataFiles {
 
     static final String FOLDER = BehaviourTests.RESOURCES + "airgap/data/";
-    private static final String START_LOG = "-data-start.jsonl";
+    private static final String SCHEMA = "~schema";
 
     private DataFiles() {
     }
@@ -33,21 +34,31 @@ final class DataFiles {
         final Set<String> tables = new TreeSet<>();
         final List<String> data = new ArrayList<>(start);
         kept.forEach(each -> each.forEach(behaviour -> data.addAll(Values.texts(behaviour, "data"))));
-        data.stream().filter(state -> !state.endsWith("@"))
+        data.stream().filter(state -> !state.endsWith("@") && !state.contains("@;"))
                 .forEach(state -> tables.add(state.substring(0, state.indexOf('@'))));
         final File[] written = folder.listFiles(file -> file.isDirectory() && file.getName().endsWith("-data"));
         final Map<String, String> files = new TreeMap<>();
         for (final String table : tables) {
-            files.put(FOLDER + table + ".csv", joined(versionsOf(written, table)));
+            if (table.endsWith("/" + SCHEMA)) {
+                files.putAll(changesIn(written, table));
+            } else {
+                files.put(FOLDER + table + ".csv", joined(versionsOf(written, table)));
+            }
         }
         return files;
     }
 
-    // The log of each table's state at the explorer's start, <report>-data-start.jsonl beside the behaviours; null if
-    // there is none
-    static File startLogIn(final File folder) {
-        final File[] logs = folder.listFiles(file -> file.getName().endsWith(START_LOG));
-        return logs == null || logs.length == 0 ? null : logs[0];
+    // Each change to a database's schema the explorer's run kept, <database>/~schema/<number>.sql, as it is
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own folder, and a database's name the"
+            + " explorer wrote")
+    private static Map<String, String> changesIn(final File[] folders, final String schema) throws IOException {
+        final Map<String, String> changes = new TreeMap<>();
+        for (final File folder : folders == null ? new File[0] : folders) {
+            for (final File each : filesIn(new File(folder, schema), ".sql")) {
+                changes.put(FOLDER + schema + "/" + each.getName(), TextFiles.read(each));
+            }
+        }
+        return changes;
     }
 
     private static String joined(final File[] versions) throws IOException {
@@ -63,7 +74,7 @@ final class DataFiles {
             + " explorer wrote")
     private static File[] versionsOf(final File[] folders, final String table) throws IOException {
         for (final File folder : folders == null ? new File[0] : folders) {
-            final File[] versions = csvIn(new File(folder, table));
+            final File[] versions = filesIn(new File(folder, table), ".csv");
             if (versions.length > 0) {
                 Arrays.sort(versions, Comparator.comparingLong(file -> Long.parseLong(file.getName()
                         .replace(".csv", ""))));
@@ -73,8 +84,8 @@ final class DataFiles {
         throw new IOException("airgap: no rows of " + table + " the explorer kept, beside its behaviours");
     }
 
-    private static File[] csvIn(final File folder) {
-        final File[] files = folder.listFiles(file -> file.getName().endsWith(".csv"));
+    private static File[] filesIn(final File folder, final String ending) {
+        final File[] files = folder.listFiles(file -> file.getName().endsWith(ending));
         return files == null ? new File[0] : files;
     }
 }

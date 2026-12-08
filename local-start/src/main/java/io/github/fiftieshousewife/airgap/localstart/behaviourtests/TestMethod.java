@@ -4,65 +4,66 @@ import com.squareup.javapoet.AnnotationSpec;
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.CodeBlock;
 import com.squareup.javapoet.MethodSpec;
-import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Statuses;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.JsonCode;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.Sending;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.Tokens;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-// One behaviour as a test method: its exact request and status as the display name, its place in the class as its
-// order, the data it met loaded first, and a check of its status and where it ended. One that failed with a server
-// error is written disabled, with why, so the gap is counted while the run passes.
+// One behaviour as a test method, in RestAssured's given, when and then: the request as the explorer sent it (see
+// RecordedRequest), with the class's session, its operation's headers, and its body, JSON written field by field;
+// then its status, and where it ended if that wasn't where it was sent. The data it met the base class loads first.
+// One that failed with a server error is written disabled, with why, so the gap is counted while the run passes.
 final class TestMethod {
 
-    static final String JUPITER = "org.junit.jupiter.api";
-    static final ClassName ASSERTIONS = ClassName.get(JUPITER, "Assertions");
+    static final ClassName REST_ASSURED = RedirectsType.REST_ASSURED;
+    private static final String CONTENT_TYPE = "content_type";
 
     private TestMethod() {
     }
 
-    static MethodSpec of(final int order, final String name, final Map<?, ?> behaviour) {
-        final String address = Values.text(behaviour, "address", "/");
-        final String sent = RecordedRequest.methodOf(behaviour) + " " + RecordedRequest.of(behaviour).get("address");
-        final int status = Values.number(behaviour, "status", 0);
-        final MethodSpec.Builder test = MethodSpec.methodBuilder(name)
-                .addAnnotation(ClassName.get(JUPITER, "Test"))
-                .addAnnotation(AnnotationSpec.builder(ClassName.get(JUPITER, "Order")).addMember("value", "$L", order)
-                        .build())
-                .addAnnotation(AnnotationSpec.builder(ClassName.get(JUPITER, "DisplayName"))
-                        .addMember("value", Literals.of(sent + ": " + Statuses.shown(status)))
-                        .build());
-        if (Statuses.isServerError(status)) {
-            test.addAnnotation(disabled(status));
-        }
-        return test.addCode(body(behaviour, address)).build();
+    // json: the generated Json class, which writes a JSON body
+    static MethodSpec of(final String name, final Map<?, ?> behaviour, final ClassName json) {
+        return MethodSpec.methodBuilder(name)
+                .addAnnotation(ClassName.get(BaseClassType.JUPITER, "Test"))
+                .addAnnotation(displayName(Values.text(behaviour, BehaviourTests.DISPLAY_NAME, name)))
+                .addCode(given(behaviour, json)).addCode(whenThen(behaviour)).build();
     }
 
-    // One statement, so the copy-paste check finds no run of tests alike: the data the explorer's request met in each
-    // table it read, then the request as the explorer sent it (see RecordedRequest), then its approved checks, each
-    // call on a line of its own
-    private static CodeBlock body(final Map<?, ?> behaviour, final String address) {
-        final CodeBlock.Builder call = CodeBlock.builder().add("assertAll(requests");
-        final List<String> data = Values.texts(behaviour, "data");
-        if (!data.isEmpty()) {
-            call.add("\n.meeting($L)", CodeBlock.join(data.stream().map(each -> CodeBlock.of("$S", each))
-                    .collect(Collectors.toList()), ",$W"));
-        }
+    private static CodeBlock given(final Map<?, ?> behaviour, final ClassName json) {
         final Map<String, Object> request = RecordedRequest.of(behaviour);
-        ((Map<?, ?>) request.get("headers")).forEach((name, value) -> call.add("\n.header($S, $S)", name, value));
-        call.add("\n.send($L", Literals.of(RecordedRequest.methodOf(behaviour) + " " + request.get("address")));
-        if (!String.valueOf(request.get("content_type")).isEmpty()) {
-            call.add(",$W$S,$W$L", request.get("content_type"),
-                    Literals.of(String.valueOf(request.get("body"))));
+        final CodeBlock.Builder given = CodeBlock.builder().add("$T.given()$>\n.spec(application())", REST_ASSURED);
+        ((Map<?, ?>) request.get("headers")).forEach((name, value) -> given.add("\n.header($S, $S)", name, value));
+        final String contentType = String.valueOf(request.get(CONTENT_TYPE));
+        if (!contentType.isEmpty()) {
+            given.add("\n.contentType($S)\n.body($L)", contentType,
+                    body(contentType, String.valueOf(request.get("body")), json));
         }
-        return CodeBlock.builder().addStatement("$L)\n.respondedWith($L,$W$L))", call.build(),
-                Values.number(behaviour, "status", 0), Literals.of(Values.text(behaviour, "ended_at", address)))
-                .build();
+        return given.add("$<\n").build();
     }
 
-    // Why, in one literal: the request is the display name
-    private static AnnotationSpec disabled(final int status) {
-        return AnnotationSpec.builder(ClassName.get(JUPITER, "Disabled")).addMember("value", "$S", status
-                + " on H2 when explored: see local start's H2 compatibility verdicts").build();
+    // JSON field by field, if that writes it as sent; a form with each value encoded; anything else as it is
+    private static CodeBlock body(final String contentType, final String body, final ClassName json) {
+        if (contentType.contains("json")) {
+            return JsonCode.of(body, json).orElseGet(() -> Tokens.of(body, ""));
+        }
+        return Tokens.of(body, contentType.contains("form") ? "encoded" : "");
+    }
+
+    private static CodeBlock whenThen(final Map<?, ?> behaviour) {
+        final String address = String.valueOf(RecordedRequest.of(behaviour).get("address"));
+        final CodeBlock.Builder then = CodeBlock.builder()
+                .add(".when()$>\n.$L$<\n", Sending.of(RecordedRequest.methodOf(behaviour), address))
+                .add(".then()$>\n.statusCode($L)", Values.number(behaviour, "status", 0));
+        Sending.endedElsewhere(address, Values.text(behaviour, "ended_at", address))
+                .ifPresent(endedAt -> then.add("\n.header(ENDED_AT, $S)", endedAt));
+        return then.add(";\n$<").build();
+    }
+
+    static AnnotationSpec displayName(final String text) {
+        return AnnotationSpec.builder(ClassName.get(BaseClassType.JUPITER, "DisplayName")).addMember("value", "$S",
+                text).build();
     }
 }

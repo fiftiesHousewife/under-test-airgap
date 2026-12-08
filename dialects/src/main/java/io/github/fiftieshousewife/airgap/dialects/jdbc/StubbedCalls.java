@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.dialects.calls.Stub;
 import io.github.fiftieshousewife.airgap.dialects.calls.StubbedCall;
 import io.github.fiftieshousewife.airgap.dialects.calls.StubbedDatabase;
 import io.github.fiftieshousewife.airgap.dialects.calls.Stubs;
+import io.github.fiftieshousewife.airgap.dialects.recorded.Reading;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
@@ -47,7 +48,7 @@ final class StubbedCalls {
         final StubbedCall stubbed = new StubbedCall(stub, call, new Database(h2, ListenedCall.sqlOf(arguments)));
         return Proxy.newProxyInstance(loader, new Class<?>[] {method.getReturnType()},
                 backs.asking(maker, (proxy, called, given) -> backs.results(called,
-                        stubbed.answer(called.getName(), called.getReturnType(), given), proxy)));
+                        Reading.unread(stubbed.answer(called.getName(), called.getReturnType(), given)), proxy)));
     }
 
     // The call prepareCall or prepareStatement was given; null for any other method or SQL

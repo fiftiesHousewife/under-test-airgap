@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,5 +39,27 @@ class TableStatesTest {
                 () -> assertThat(states.metBy(Arrays.asList("orders", "clients")))
                         .containsExactly("shop/clients/c", "shop/orders/b"),
                 () -> assertThat(folder.resolve("calls-data")).isEmptyDirectory());
+    }
+
+    @Test
+    void meetsATableWrittenOutInARequestThatNamedNoStatementOfIt(@TempDir final Path folder) throws IOException {
+        final TableStates states = TableStates.fromNow(folder.resolve("calls-sql.jsonl").toFile());
+        logged(folder.resolve("calls-data.jsonl"), "messages", "m");
+        states.gained();
+        assertThat(states.metBy(Arrays.asList("groups"))).containsExactly("shop/messages/m");
+    }
+
+    @Test
+    void meetsTheSchemasChangesSoFarInEachRequestAfter(@TempDir final Path folder) throws IOException {
+        final TableStates states = TableStates.fromNow(folder.resolve("calls-sql.jsonl").toFile());
+        final Path log = folder.resolve("calls-data.jsonl");
+        Files.write(log, ("{\"table\":\"~schema\",\"data\":\"shop/~schema@0\"}\n"
+                + "{\"table\":\"~schema\",\"data\":\"shop/~schema@1\"}\n").getBytes(StandardCharsets.UTF_8));
+        states.gained();
+        final Set<String> making = states.metBy(Collections.<String>emptyList());
+        states.gained();
+        assertAll(
+                () -> assertThat(making).containsExactly("shop/~schema@0"),
+                () -> assertThat(states.metBy(Collections.<String>emptyList())).containsExactly("shop/~schema@1"));
     }
 }

@@ -1,7 +1,11 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
 import java.io.File;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Callable;
+import java.util.stream.Collectors;
 
 /**
  * Whether one table of a stand-in database holds the rows of a state the explorer met, such as its state as the
@@ -25,7 +29,8 @@ public final class TableCheck {
 
     /**
      * @param rows the file of every version of the table's rows, read only if they aren't kept yet
-     * @param state the numbers of the versions it should hold, as ranges, 1-40,42; none for a table met empty
+     * @param state the numbers of the versions it should hold, as ranges, 1-40,42, none for a table met empty; and
+     *     after a semicolon, the columns set afresh at each start, which aren't compared, as {@code 1-40;created_at}
      * @return how its rows differ from the state's, such as {@code 2 rows the explorer didn't meet, 1 row it met
      *     missing}; nothing if they don't, or the database has no such table
      * @throws Exception what H2 throws, or the file's copying
@@ -36,14 +41,16 @@ public final class TableCheck {
             return "";
         }
         final String copy = TableCsv.KEPT_IN + ".\"" + table.name().replace("\"", "\"\"") + " as met\"";
+        final String[] rangesAndColumns = state.split(";", -1);
         try {
             madeAs(table, copy);
-            if (!state.isEmpty()) {
+            if (!rangesAndColumns[0].isEmpty()) {
                 table.keptFrom(rows);
                 database.run("INSERT INTO " + copy + " SELECT " + table.each(true) + " FROM " + table.kept()
-                        + " WHERE " + Ranges.condition(TableCsv.ROW, state));
+                        + " WHERE " + Ranges.condition(TableCsv.ROW, rangesAndColumns[0]));
             }
-            return described(count(table, table.qualified(), copy), count(table, copy, table.qualified()));
+            final String compared = namesBut(table.names(), rangesAndColumns.length > 1 ? rangesAndColumns[1] : "");
+            return described(count(compared, table.qualified(), copy), count(compared, copy, table.qualified()));
         } finally {
             database.run("DROP TABLE IF EXISTS " + copy);
         }
@@ -57,10 +64,17 @@ public final class TableCheck {
                 + " WITH NO DATA");
     }
 
+    // The table's quoted names, but for the columns named, joined by commas, in any case
+    private static String namesBut(final String names, final String left) {
+        final List<String> out = Arrays.asList(left.toLowerCase(Locale.ROOT).split(","));
+        return Arrays.stream(names.split(", ")).filter(quoted -> !out.contains(quoted.substring(1, quoted.length() - 1)
+                .replace("\"\"", "\"").toLowerCase(Locale.ROOT))).collect(Collectors.joining(", "));
+    }
+
     // How many rows of one table the other doesn't hold
-    private long count(final TableCsv table, final String from, final String less) throws Exception {
-        return Long.parseLong(database.rows("SELECT COUNT(*) FROM (SELECT " + table.names() + " FROM " + from
-                + " EXCEPT SELECT " + table.names() + " FROM " + less + ")", 1).get(0)[0]);
+    private long count(final String names, final String from, final String less) throws Exception {
+        return Long.parseLong(database.rows("SELECT COUNT(*) FROM (SELECT " + names + " FROM " + from
+                + " EXCEPT SELECT " + names + " FROM " + less + ")", 1).get(0)[0]);
     }
 
     private static String described(final long more, final long missing) {

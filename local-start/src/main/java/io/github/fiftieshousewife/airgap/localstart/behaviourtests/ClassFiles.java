@@ -1,13 +1,15 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// The test classes for one subject's behaviours, PlaceAnOrderTest, then PlaceAnOrderContinuedTest,
-// PlaceAnOrderContinuedAgainTest and so on: each takes the next behaviours in the order sent while its file stays
-// within the lines this repo's checks allow, and always at least one
+// The test classes for one subject's behaviours, each with the fixture of the data its tests met: PlaceAnOrderTest,
+// then PlaceAnOrderContinuedTest, PlaceAnOrderContinuedAgainTest and so on: each takes the next behaviours in the
+// order sent while its file stays within the lines this repo's checks allow, and always at least one
 final class ClassFiles {
 
     static final int MOST_LINES = 150;
@@ -20,16 +22,24 @@ final class ClassFiles {
     }
 
     // words: the subject's package and class, orders.PlaceAnOrder
-    Map<String, String> of(final String words, final List<Map<?, ?>> behaviours) {
-        final Map<String, String> files = new LinkedHashMap<>();
+    Map<String, List<Map<?, ?>>> of(final String words, final List<Map<?, ?>> behaviours) {
+        final Map<String, List<Map<?, ?>>> files = new LinkedHashMap<>();
         int from = 0;
         while (from < behaviours.size()) {
             final String name = words + continued(files.size()) + "Test";
             final int to = fitting(name, behaviours, from);
-            files.put(name, source(name, behaviours.subList(from, to)));
+            files.put(name, behaviours.subList(from, to));
             from = to;
         }
         return files;
+    }
+
+    // The fixture beside a class: the data each of its tests met, by the test's name; none if none met any
+    static String fixtureOf(final List<Map<?, ?>> behaviours) {
+        final Map<String, List<String>> data = new LinkedHashMap<>();
+        behaviours.stream().filter(behaviour -> !Values.texts(behaviour, "data").isEmpty()).forEach(behaviour ->
+                data.put(Values.text(behaviour, BehaviourTests.TEST_NAME, "test"), Values.texts(behaviour, "data")));
+        return data.isEmpty() ? "" : JsonWriting.of(data) + "\n";
     }
 
     private static String continued(final int before) {

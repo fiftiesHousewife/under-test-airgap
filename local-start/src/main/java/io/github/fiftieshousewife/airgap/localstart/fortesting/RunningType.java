@@ -15,7 +15,7 @@ final class RunningType {
 
     static final String NAME = "AirgapRunning";
     private static final String STARTED_COPIES = "io.github.fiftieshousewife.airgap.dialects.jdbc.StartedCopies";
-    private static final String TABLE_DATA = "io.github.fiftieshousewife.airgap.dialects.jdbc.TableData";
+    private static final String TABLE_DATA = "io.github.fiftieshousewife.airgap.dialects.jdbc.TestData";
 
     private RunningType() {
     }

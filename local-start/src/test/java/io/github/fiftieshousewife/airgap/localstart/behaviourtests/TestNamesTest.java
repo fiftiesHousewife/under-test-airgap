@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
@@ -44,7 +45,7 @@ class TestNamesTest {
         final Map<String, String> tests = new TreeMap<>();
         BehaviourTests.launching(new File("../examples/" + example + "/testing/airgap-behaviours.json"), main,
                 "settings.json").forEach((path, text) -> {
-                    if (path.endsWith("Test.java")) {
+                    if (path.endsWith("Test.java") && path.indexOf('/', base.length()) >= 0) {
                         tests.put(path.substring(base.length()), text);
                     }
                 });
@@ -75,5 +76,14 @@ class TestNamesTest {
             }
         }
         return wrong;
+    }
+
+    @Test
+    void speaksATestsNameAsWords() {
+        assertAll(
+                () -> assertThat(Spoken.words("retrievesTheAccountingClosure"))
+                        .isEqualTo("retrieves the accounting closure"),
+                () -> assertThat(Spoken.words("isRejectedForItsURLAndId2"))
+                        .isEqualTo("is rejected for its url and id2"));
     }
 }

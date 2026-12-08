@@ -1,10 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
@@ -32,8 +35,22 @@ final class Setups {
         final List<Integer> first = of(behaviour, at);
         used.addAll(first);
         behaviour.put(BehaviourTests.SET_UP, first);
-        behaviour.put(BehaviourTests.SET_UP_SHOWN, first.stream().map(place -> RecordedRequest.methodOf(at(place))
-                + " " + RecordedRequest.of(at(place)).get("address")).collect(Collectors.toList()));
+        behaviour.put(BehaviourTests.SET_UP_NAMES, first.stream().map(this::nameOf).collect(Collectors.toList()));
+    }
+
+    // The constant naming each request a test sends first, by its place: its operation's words, else SIGN_IN
+    Map<Integer, String> names() {
+        final Map<Integer, String> names = new TreeMap<>();
+        used.forEach(place -> names.put(place, nameOf(place)));
+        return names;
+    }
+
+    private String nameOf(final int place) {
+        final String words = Arrays.stream(Values.text(at(place), "operation", "").split("[^A-Za-z0-9]+"))
+                .filter(word -> !word.isEmpty()).map(word -> word.toUpperCase(Locale.ROOT))
+                .collect(Collectors.joining("_"));
+        final String name = words.isEmpty() || Character.isDigit(words.charAt(0)) ? "SIGN_IN" : words;
+        return place == signIn ? name : name + "_" + place;
     }
 
     // The places of every request a test sends first, earliest first, for the fixture

@@ -1,18 +1,18 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.code;
 
 import com.squareup.javapoet.CodeBlock;
 
 // A string literal in generated code: whole if it is short, else cut after a form's &, a path's / or a space into
 // pieces, each on a line of its own after a +, so the line stays within the length this repo's checks allow; each
 // piece indented to the argument it continues
-final class Literals {
+public final class Literals {
 
     private static final int PIECE = 70;
 
     private Literals() {
     }
 
-    static CodeBlock of(final String text) {
+    public static CodeBlock of(final String text) {
         final CodeBlock.Builder pieces = CodeBlock.builder().add("$>$>");
         int from = 0;
         do {

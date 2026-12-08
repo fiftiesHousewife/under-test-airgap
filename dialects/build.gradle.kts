@@ -31,6 +31,15 @@ dependencies {
     testCompileOnly(libs.spotbugs.annotations)
 }
 
+// The classes that keep, load and revert the stand-in's data for local start and the generated tests are left out of
+// PIT: they decide nothing that reaches H2, and their tests are the stand-ins module's, through airgap's driver, which
+// PIT here doesn't run. Line coverage, from both modules' tests, still holds them.
+tasks.named<JavaExec>("pitest") {
+    val excludedClasses = listOf("data.*", "jdbc.TableData*", "jdbc.TestData*", "jdbc.OwnWork*", "jdbc.StartedCopies*")
+        .joinToString(",") { "io.github.fiftieshousewife.airgap.dialects.$it" }
+    argumentProviders.add(CommandLineArgumentProvider { listOf("--excludedClasses", excludedClasses) })
+}
+
 tasks.register("mutationTests") {
     group = "verification"
     description = "Runs PIT on the dialects' code, held to min-mutation-score."

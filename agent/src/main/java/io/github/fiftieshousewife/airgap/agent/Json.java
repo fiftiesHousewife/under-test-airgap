@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.agent;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * Builds one JSON object, field by field. The agent can't depend on a JSON library, since it would share the JVM
@@ -75,6 +76,20 @@ public final class Json {
     public Json array(final String name, final List<String> values) {
         if (values != null && !values.isEmpty()) {
             appendArray(name(name), values);
+        }
+        return this;
+    }
+
+    /**
+     * Adds an array of objects; an empty list, or {@code null}, leaves the field out.
+     *
+     * @param name the field's name
+     * @param values the objects, in order
+     * @return this object
+     */
+    public Json objects(final String name, final List<Json> values) {
+        if (values != null && !values.isEmpty()) {
+            name(name).append(values.stream().map(Json::toString).collect(Collectors.joining(",", "[", "]")));
         }
         return this;
     }

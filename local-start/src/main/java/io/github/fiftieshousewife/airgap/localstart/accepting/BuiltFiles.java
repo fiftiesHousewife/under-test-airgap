@@ -14,10 +14,14 @@ public final class BuiltFiles {
     }
 
     /**
+     * Removes what the earlier attempt built, and its SQL record.
+     *
      * @param folder local start's folder
+     * @param record the SQL record, {@code <report>-sql.jsonl}
      * @throws IOException if a file can't be removed
      */
-    public static void clearIn(final File folder) throws IOException {
+    public static void clearIn(final File folder, final File record) throws IOException {
+        Files.deleteIfExists(record.toPath());
         for (final String built : new String[] {"schemas", "stand-ins"}) {
             final Path made = new File(folder, built).toPath();
             if (Files.isDirectory(made)) {

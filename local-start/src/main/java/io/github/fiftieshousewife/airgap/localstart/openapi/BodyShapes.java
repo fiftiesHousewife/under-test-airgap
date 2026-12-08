@@ -11,9 +11,11 @@ import java.util.Set;
 // Turns a body's schema into its shape: an object's properties, an array's one item, and each value a field named for
 // its property, with its type and the value the schema gives. A $ref is followed into the document, by its path from
 // the root, so OpenAPI 3's components and Swagger 2's definitions are both read; allOf's parts are merged. A schema
-// already being followed, which refers to itself, or an object deeper than MOST_DEPTH, is left out. Two properties
-// of the same name are one field, given the same value. A property is sent every time if its object requires it or
-// the document gives it a value, as an example of a body that works; any other only in its own turn.
+// already being followed, which refers to itself, or an object deeper than MOST_DEPTH, is left out. A field is named
+// by its path from the body, a nested one by its object's name and its own, allowAttributeOverrides.amortizationType,
+// so a nested property never takes a value meant for one of the same name elsewhere. A property is sent every time if
+// its object requires it or the document gives it a value, as an example of a body that works; any other only in its
+// own turn.
 final class BodyShapes {
 
     private static final int MOST_DEPTH = 4;
@@ -22,6 +24,7 @@ final class BodyShapes {
     private final Map<String, Field> fields = new LinkedHashMap<>();
     private final Set<String> following = new HashSet<>();
     private int depth;
+    private String prefix = "";
 
     BodyShapes(final Map<?, ?> document) {
         this.document = document;
@@ -101,8 +104,13 @@ final class BodyShapes {
     private Map<Object, Object> properties(final Map<?, ?> object) {
         final Map<Object, Object> shape = new LinkedHashMap<>();
         final List<?> required = Nodes.list(object, "required");
-        Nodes.map(object, "properties").forEach((name, schema) -> shape.put(name, property(String.valueOf(name),
-                schema instanceof Map ? (Map<?, ?>) schema : Collections.emptyMap(), required.contains(name))));
+        final String outer = prefix;
+        Nodes.map(object, "properties").forEach((name, schema) -> {
+            prefix = outer.isEmpty() ? String.valueOf(name) : outer + "." + name;
+            shape.put(name, property(prefix, schema instanceof Map ? (Map<?, ?>) schema : Collections.emptyMap(),
+                    required.contains(name)));
+        });
+        prefix = outer;
         return shape;
     }
 

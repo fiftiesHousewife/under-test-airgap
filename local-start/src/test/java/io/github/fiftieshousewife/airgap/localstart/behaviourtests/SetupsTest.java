@@ -45,21 +45,28 @@ class SetupsTest {
         return behaviour.substring(0, behaviour.length() - 1) + ",\"data\":[\"shop/orders@2-3\", \"" + data + "\"]}";
     }
 
-    @Test
-    void signsInBeforeTheClassAndLoadsTheDataEachTestMet(@TempDir final Path folder) throws IOException {
+    private static Map<String, String> signedInAndOrdering(final Path folder) throws IOException {
         writtenInTwoFiles(folder);
-        final Map<String, String> sources = BehaviourTestsTest.written(folder,
+        return BehaviourTestsTest.written(folder,
                 sent("POST /login", 302, "\"address\":\"/login\",\"content_type\":"
                         + "\"application/x-www-form-urlencoded\",\"body\":\"password={given.password}\""),
                 sent("POST /api/v1/orders", 201, "\"address\":\"/api/v1/orders\",\"content_type\":"
                         + "\"application/json\",\"body\":\"{}\""),
                 meeting(sent("GET /api/v1/orders/7", 200, "\"address\":\"/api/v1/orders/7\""), "shop/clients@"));
+    }
+
+    @Test
+    void signsInBeforeTheClassAndKeepsTheDataEachTestMetBesideIt(@TempDir final Path folder) throws IOException {
+        final Map<String, String> sources = signedInAndOrdering(folder);
         assertAll(
                 () -> assertThat(sources.get(JAVA + "orders/GetOrdersTest.java")).contains(
-                        "@BeforeAll\n    static void setUp() {\n        // Sends POST /login\n",
-                        "requests = Setup.setUp(0);",
-                        "@AfterAll\n    static void tearDown() {\n        Setup.tearDown();",
-                        ".meeting(\"shop/orders@2-3\", \"shop/clients@\")"),
+                        "import static org.example.behaviours.SetupRequests.SIGN_IN;",
+                        "class GetOrdersTest extends CharacterizationTest {",
+                        "@BeforeAll\n    static void setUp() {\n        sendFirst(SIGN_IN);\n"),
+                () -> assertThat(sources.get(JAVA + "SetupRequests.java"))
+                        .contains("public static final int SIGN_IN = 0;"),
+                () -> assertThat(sources.get("resources/org/example/behaviours/orders/GetOrdersTest.json"))
+                        .isEqualTo("{\"gettingOrdersSucceeds\":[\"shop/orders@2-3\",\"shop/clients@\"]}\n"),
                 () -> assertThat(sources.get("resources/org/example/behaviours/setup.json"))
                         .contains("\"at\":0,").doesNotContain("\"at\":1,"),
                 () -> assertThat(sources.get("resources/airgap/data/shop/orders.csv"))

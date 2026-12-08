@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.CodeBlock;
 import com.squareup.javapoet.FieldSpec;
@@ -33,10 +34,10 @@ final class GivenType {
     // settings: the loop's settings file, from the folder the tests run in
     static TypeSpec of(final String settings) {
         return TypeSpec.classBuilder(NAME).addModifiers(Modifier.FINAL)
-                .addField(RequestsType.constant(String.class, "SETTINGS", CodeBlock.of("$S", settings)))
-                .addField(RequestsType.constant(Clock.class, "CLOCK", CodeBlock.of("$T.systemDefaultZone()",
+                .addField(RedirectsType.constant(String.class, "SETTINGS", CodeBlock.of("$S", settings)))
+                .addField(RedirectsType.constant(Clock.class, "CLOCK", CodeBlock.of("$T.systemDefaultZone()",
                         Clock.class)))
-                .addField(RequestsType.constant(Pattern.class, "TOKEN", CodeBlock.of("$T.compile($S)", Pattern.class,
+                .addField(RedirectsType.constant(Pattern.class, "TOKEN", CodeBlock.of("$T.compile($S)", Pattern.class,
                         TOKEN.pattern())))
                 .addField(FieldSpec.builder(JSON_PATH, "read", Modifier.PRIVATE, Modifier.STATIC).build())
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())

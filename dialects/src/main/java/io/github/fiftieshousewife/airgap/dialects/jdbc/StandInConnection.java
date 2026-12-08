@@ -3,12 +3,12 @@ package io.github.fiftieshousewife.airgap.dialects.jdbc;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import io.github.fiftieshousewife.airgap.dialects.StatementListener;
+import io.github.fiftieshousewife.airgap.dialects.calls.Errors;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
 // A stand-in connection as the application sees it: named as the database it stands in for, its SQL through the
-// dialect's rules, a statement H2 rejects tried again as the rules for each error rewrite it, and a call a stub
-// answers made the stand-in's own. Nothing it hands out leads back to H2's own connection.
+// dialect's rules and again as each error's rules rewrite it, stubs' calls its own, nothing it gives leading to H2's.
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "What H2 throws is thrown to the application as it is, as a driver would")
 final class StandInConnection {
@@ -78,8 +78,8 @@ final class StandInConnection {
 
     private Object statement(final Object statement, final Class<?> type, final ListenedCall own) {
         return Proxy.newProxyInstance(loader, new Class<?>[] {type},
-                backs.asking(self, (proxy, method, arguments) -> backs.results(method, own.call(method,
-                        arguments, () -> run(statement, method, arguments)), proxy)));
+                backs.asking(self, (proxy, method, arguments) -> backs.results(method, own.reading(method.getName(),
+                        own.call(method, arguments, () -> run(statement, method, arguments))), proxy)));
     }
 
     // A statement's call, its SQL through the rules; once H2 has run SQL, the rules are told it ran

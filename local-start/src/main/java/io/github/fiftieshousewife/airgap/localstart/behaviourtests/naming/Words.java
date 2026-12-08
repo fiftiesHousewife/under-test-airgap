@@ -13,9 +13,11 @@ import java.util.stream.Collectors;
 final class Words {
 
     private static final Pattern BEFORE_CAPITAL = Pattern.compile("(?=[A-Z])");
+    private static final Pattern CAMEL_CASE_BREAK = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])");
     private static final Pattern WORD = Pattern.compile("[A-Za-z0-9]++");
     private static final Pattern NUMBER = Pattern.compile("\\d++");
     private static final Pattern QUERY = Pattern.compile("\\?");
+    private static final Pattern NOT_WORD = Pattern.compile("[^A-Za-z0-9]++");
     private static final int LEADING_PARTS = 2;
     private static final List<String> PAGE_TYPES = Arrays.asList(".html", ".htm", ".jsp", ".jspx", ".xhtml", ".do",
             ".action", ".php");
@@ -53,6 +55,12 @@ final class Words {
     static String ofPackage(final String address) {
         final String first = BEFORE_CAPITAL.split(ofLeadingParts(address), 2)[0].toLowerCase(Locale.ROOT);
         return SourceVersion.isKeyword(first) || Character.isDigit(first.charAt(0)) ? "the" + first : first;
+    }
+
+    // A name as lower-case words: glClosureId as "gl closure id", createGLClosure as "create gl closure"
+    static String spoken(final String name) {
+        return NOT_WORD.matcher(String.join(" ", CAMEL_CASE_BREAK.split(name.trim()))).replaceAll(" ").trim()
+                .toLowerCase(Locale.ROOT);
     }
 
     static String of(final String text) {

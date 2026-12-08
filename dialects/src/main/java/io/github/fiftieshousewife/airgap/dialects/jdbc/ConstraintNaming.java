@@ -6,6 +6,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.Builder;
+import lombok.Value;
 
 // For a dialect whose database names a constraint itself (Postgres), each constraint H2 named itself (CONSTRAINT_1A)
 // on a table a statement made or changed is renamed as that database names it, once the statement has run: a primary
@@ -111,5 +113,18 @@ final class ConstraintNaming {
 
     private static String quoted(final String name) {
         return "\"" + name.replace("\"", "\"\"") + "\"";
+    }
+
+    // A primary key, unique constraint or foreign key on a table, as H2's information_schema lists it: its index is
+    // null for a constraint with none, and its columns are joined by _
+    @Value
+    @Builder
+    static final class MadeConstraint {
+        String schema;
+        String table;
+        String name;
+        String type;
+        String index;
+        String columns;
     }
 }

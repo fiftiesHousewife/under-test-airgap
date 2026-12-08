@@ -22,7 +22,7 @@ final class GivenFilling {
     }
 
     static List<MethodSpec> methods() {
-        return Arrays.asList(inAddress(), inBody(), filled(), valueFor(), encoded(), escaped());
+        return Arrays.asList(inAddress(), inBody(), filled(), valueFor(), today(), encoded(), escaped());
     }
 
     private static MethodSpec inAddress() {
@@ -60,12 +60,17 @@ final class GivenFilling {
                 .beginControlFlow("if (token.startsWith($S))", "given.")
                 .addStatement("return value(token.substring($S.length()))", "given.").endControlFlow()
                 .addStatement("final String days = token.substring($S.length()).replace($S, $S)", "today", "+", "")
-                .addStatement("return $T.now(CLOCK).plusDays(days.isEmpty() ? 0 : $T.parseInt(days)).toString()",
-                        LocalDate.class, Integer.class).build();
+                .addStatement("return today(days.isEmpty() ? 0 : $T.parseInt(days))", Integer.class).build();
+    }
+
+    private static MethodSpec today() {
+        return MethodSpec.methodBuilder("today").addModifiers(Modifier.STATIC).returns(String.class)
+                .addParameter(int.class, "days", Modifier.FINAL)
+                .addStatement("return $T.now(CLOCK).plusDays(days).toString()", LocalDate.class).build();
     }
 
     private static MethodSpec encoded() {
-        return MethodSpec.methodBuilder("encoded").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
+        return MethodSpec.methodBuilder("encoded").addModifiers(Modifier.STATIC)
                 .returns(String.class).addParameter(String.class, "value", Modifier.FINAL)
                 .beginControlFlow("try")
                 .addStatement("return $T.encode(value, $S).replace($S, $S)", URLEncoder.class, "UTF-8", "+", "%20")

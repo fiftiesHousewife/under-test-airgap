@@ -1,45 +1,46 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
-import java.util.ArrayList;
+import java.net.URI;
 import java.util.Collections;
-import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
-// A field in an operation's path is never sent empty, which would leave a // in the address, one HTTP clients send
-// differently, so a test couldn't send what the explorer did; not even once every other value is struck off.
+// A field in an operation's path takes only a value the application gave, such as the id a list or a create responded
+// with: the operation waits until one is given, and then sends only ids given, never a guess or an empty value
 class PathValuesTest {
 
     @Test
-    void neverSendsAnEmptyValueInAPath() throws IOException {
+    void waitsForAnIdTheApplicationGaveAndSendsOnlyIdsGiven() throws IOException {
         final Route route = clientNotes();
         final Candidates candidates = new Candidates(Collections.emptyMap());
-        final List<String> sent = new ArrayList<>();
+        final boolean readyBefore = candidates.isReady(route);
+        candidates.harvest(route, new Page(URI.create("http://localhost:8080/clients").toURL(), 200, "{\"id\": 7}"),
+                Collections.emptyList());
+        final Set<String> sent = new TreeSet<>();
         for (int tries = 0; tries < 12; tries++) {
             sent.add(candidates.forTry(route).get("clientId"));
-            route.tried(0, 400);
+            route.tried(0, 200);
         }
-        assertThat(sent).doesNotContain("").contains("airgap");
+        assertAll(
+                () -> assertThat(readyBefore).isFalse(),
+                () -> assertThat(candidates.isReady(route)).isTrue(),
+                () -> assertThat(sent).containsExactly("7"));
     }
 
-    // Even once a 404 has struck off every value it sent, saying each names no row
     @Test
-    void neverSendsAnEmptyValueInAPathOnceEveryOtherIsStruckOff() throws IOException {
-        final Route route = clientNotes();
-        final Candidates candidates = new Candidates(Collections.emptyMap());
-        final List<String> sent = new ArrayList<>();
-        for (int tries = 0; tries < 30; tries++) {
-            final String value = candidates.forTry(route).get("clientId");
-            sent.add(value);
-            candidates.learnedFrom(route, new Page(route.getUrl(), 404, "{\"developerMessage\": \"Client with"
-                    + " identifier " + value + " does not exist\"}"), Collections.singletonMap("clientId", value));
-            route.tried(0, 404);
-        }
-        assertThat(sent).doesNotContain("");
+    void waitsWhenTheOnlyValueForAPathIsTheSettingsOwnOnARouteThatRegisters() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/clients/{clientId}/register\": {\"post\":"
+                + " {\"parameters\": [{\"name\": \"clientId\", \"in\": \"path\"}]}}}}";
+        final Route route = Requests.of(ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0),
+                Collections.emptySet());
+        assertThat(new Candidates(Collections.singletonMap("clientId", "7")).isReady(route)).isFalse();
     }
 
     private static Route clientNotes() throws IOException {

@@ -1,0 +1,54 @@
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+
+import com.squareup.javapoet.ClassName;
+import com.squareup.javapoet.FieldSpec;
+import com.squareup.javapoet.MethodSpec;
+import com.squareup.javapoet.TypeSpec;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.lang.model.element.Modifier;
+
+// The classes the tests share, by name, in the application's behaviours package (see TestClass#packageOf): the base
+// class every test class extends, the session's Setup, its Redirects filter and the Given values; Json, which writes
+// a JSON body; and SetupRequests, a constant for each request a class sends first, by its place in the explorer's run
+final class SupportFiles {
+
+    static final String SETUP_REQUESTS = "SetupRequests";
+    private static final String WRITTEN_BY = "Written by airgap's local start. ";
+
+    private SupportFiles() {
+    }
+
+    // settings: the loop's settings file, from the folder the tests run in
+    static Map<String, String> of(final String main, final String settings, final Setups setups) {
+        final String tests = TestClass.packageOf(main);
+        final ClassName setup = ClassName.get(tests, SetupType.NAME);
+        final Map<String, String> files = new LinkedHashMap<>();
+        files.put(BaseClassType.NAME, written(main, BaseClassType.of(setup), "What every test class shares."));
+        files.put(SetupType.NAME, written(main, SetupType.of(setup, TestClass.forTesting(main)),
+                "Each test class's session, and the data each test met."));
+        files.put(RedirectsType.NAME, written(main, RedirectsType.of(), "Follows each redirect by hand."));
+        files.put(GivenType.NAME, written(main, GivenType.of(settings), "What the explore settings hold, read when"
+                + " the tests run, and the\nrequests' values made from them and from the day."));
+        files.put(JsonType.NAME, written(main, JsonType.of(ClassName.get(tests, JsonType.NAME)),
+                "Writes a JSON body field by field."));
+        files.put(SETUP_REQUESTS, written(main, setupRequests(setups.names()), "The requests a test class sends"
+                + " first, by their place in the\nexplorer's run."));
+        return files;
+    }
+
+    private static String written(final String main, final TypeSpec type, final String what) {
+        return TestClass.file(main, type, WRITTEN_BY + what).build().toString();
+    }
+
+    private static TypeSpec setupRequests(final Map<Integer, String> names) {
+        final TypeSpec.Builder type = TypeSpec.classBuilder(SETUP_REQUESTS).addModifiers(Modifier.PUBLIC,
+                Modifier.FINAL).addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build());
+        names.forEach((place, name) -> type.addField(FieldSpec.builder(int.class, name, Modifier.PUBLIC,
+                Modifier.STATIC, Modifier.FINAL).initializer("$L", place).build()));
+        return type.build();
+    }
+}

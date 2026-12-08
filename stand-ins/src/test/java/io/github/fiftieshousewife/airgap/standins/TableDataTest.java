@@ -32,12 +32,26 @@ class TableDataTest {
         TableData.captureInto(null);
     }
 
-    private static List<String> logged(final Path folder) throws IOException {
-        final File log = folder.resolve("calls-data.jsonl").toFile();
+    static List<String> logged(final Path folderOrLog) throws IOException {
+        final File log = Files.isDirectory(folderOrLog) ? folderOrLog.resolve("calls-data.jsonl").toFile()
+                : folderOrLog.toFile();
         return log.isFile() ? Files.readAllLines(log.toPath(), StandardCharsets.UTF_8) : Collections.emptyList();
     }
 
-    private static void capturingInto(final Path folder) throws IOException {
+    // The start's log once it holds a state, written by the first statement or by the stand-in's own thread
+    private static List<String> started(final Path folder, final String state) throws IOException {
+        final Path start = folder.resolve("calls-data-start.jsonl");
+        try {
+            for (int waited = 0; waited < 100 && !String.join("", logged(start)).contains(state); waited++) {
+                Thread.sleep(50);
+            }
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+        }
+        return logged(start);
+    }
+
+    static void capturingInto(final Path folder) throws IOException {
         TableData.captureInto(folder.resolve("calls-data.jsonl").toFile());
         Files.createDirectories(folder.resolve("calls-data"));
     }
@@ -57,14 +71,15 @@ class TableDataTest {
             statement.execute("insert into clients (name) values ('Cy')");
             readTwice(statement);
             assertAll(
-                    () -> assertThat(logged(folder)).map(line -> line.split("\"data\":\"clients_written/clients@")[1]
+                    () -> assertThat(logged(folder)).filteredOn(line -> line.contains("\"table\":\"clients\""))
+                            .map(line -> line.split("\"data\":\"clients_written/clients@")[1]
                             .split("\"")[0]).containsExactly("", "1", "1", "2", "2", "2-3"),
                     () -> assertThat(lowered(folder.resolve("calls-data/clients_written/clients/2.csv")))
                             .containsExactly("\"airgap_row\",\"id\",\"name\"", "\"2\",\"1\",\"bo\""));
         }
     }
 
-    private static void readTwice(final Statement statement) throws SQLException {
+    static void readTwice(final Statement statement) throws SQLException {
         statement.executeQuery("select name from clients").close();
         statement.executeQuery("select name from clients").close();
     }
@@ -83,7 +98,7 @@ class TableDataTest {
             statement.execute("insert into offices values (1), (2)");
             capturingInto(folder);
             statement.executeQuery("select 1").close();
-            assertThat(Files.readAllLines(folder.resolve("calls-data-start.jsonl")))
+            assertThat(started(folder, "offices@1-2"))
                     .containsExactly("{\"table\":\"clients\",\"data\":\"clients_at_start/clients@\"}",
                             "{\"table\":\"offices\",\"data\":\"clients_at_start/offices@1-2\"}");
         }
@@ -100,6 +115,20 @@ class TableDataTest {
             statement.execute("insert into clients values (1)");
             statement.executeQuery("select id from clients").close();
             assertThat(logged(folder)).isEmpty();
+        }
+    }
+
+    @Test
+    void keepsEveryTableOnceTheFolderIsMadeThoughNoStatementRunsThen(@TempDir final Path folder)
+            throws SQLException, IOException {
+        TableData.captureInto(folder.resolve("calls-data.jsonl").toFile());
+        try (Connection connection = DriverManager.getConnection("jdbc:airgap:postgresql:clients_watched");
+                Statement statement = connection.createStatement()) {
+            statement.execute("create table clients (id integer primary key)");
+            statement.execute("insert into clients values (1)");
+            Files.createDirectories(folder.resolve("calls-data"));
+            assertThat(started(folder, "clients@1"))
+                    .contains("{\"table\":\"clients\",\"data\":\"clients_watched/clients@1\"}");
         }
     }
 }

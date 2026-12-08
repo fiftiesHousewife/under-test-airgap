@@ -748,7 +748,18 @@ void bankMCurrencyStartsAsTheExplorerMetIt() {
 - The first class to set up checks every table against them, before any test runs, and `startedAs` says how a table
   differed: `2 rows the explorer didn't meet, 1 row it met missing`.
 - A behaviour's test that fails while a starting-data test fails may be failing from the data, not the application.
-  A table the application fills at start from the clock or at random differs on every run.
+- After the explorer, local start starts the application once more, alone, and compares each table with the
+  explorer's start. A column that differs, such as the time a job last ran, is set afresh at each start: the check
+  leaves it out. A table holding another number of rows isn't checked. Both are in `calls-tables.json`, and the second
+  start's files in `second-start/`.
+
+What else a test loads, beyond the tables its statements named:
+
+| The database checked | So the test also |
+|---|---|
+| A row referring to one a request deleted or changed, through a foreign key | Loads the tables a foreign key ties to each table its request wrote |
+| Rows another connection hadn't committed yet | Keeps a table written in a transaction as other connections saw it, until it commits or rolls back |
+| A table the application made while the explorer ran | Replays the changes to the schema its request met, `calls-data/<database>/~schema/<number>.sql`, before its rows |
 
 Local start also classes each table by what the explorer's run did to it, in `calls-tables.json`:
 
@@ -805,12 +816,15 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `calls-data/`, `calls-data.jsonl` | Each version of each table's rows the explorer's requests met, as CSV, and a line for each state of a table they met, naming its versions, while the explorer ran. They hold the stand-in's rows: seed rows and what the explorer made |
 | `calls-data-start.jsonl` | Each table's state as the explorer started, its versions in `calls-data/` |
-| `calls-tables.json` | Each table's class, the rows it held at the start, and how many of the explorer's requests read and wrote it ([schema](../../schema/airgap-tables.schema.json)) |
+| `calls-tables.json` | Each table's class, the rows it held at the start, how many of the explorer's requests read and wrote it, and the columns a second start set afresh ([schema](../../schema/airgap-tables.schema.json)) |
+| `second-start/` | The second start's report, start log and tables, kept to compare with the explorer's start |
 | `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |
 | `for-testing/` | With Maven, the component written for testing, unless `automatic: apply` wrote it into the project |
 
-`calls-sql.jsonl` holds no value from your data. Your tests can write it too, with `sql: record` in
-`testing/airgap.yaml`.
+`calls-sql.jsonl` holds, from a local start only, the values the application bound to its statements and read from
+their results on the stand-in, so the explorer can tell which field reached which column. It holds none of a
+statement or column that names a password or a secret. Your tests can write it too, with `sql: record` in
+`testing/airgap.yaml`: a test run's holds no value from your data.
 
 ## When it stops
 

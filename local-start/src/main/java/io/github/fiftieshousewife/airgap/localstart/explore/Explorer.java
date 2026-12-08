@@ -98,11 +98,11 @@ public final class Explorer implements Exerciser {
 
     // Sends requests until the most allowed, a run finding nothing new (a route's first try isn't counted, so every
     // route is tried), or a lost login (see LostLogin); logs each and a summary; returns each as a behaviour, made
-    // before a lesson can change how its route is sent, so it holds the request as sent
+    // before a correction can change how its route is sent, so it holds the request as sent
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
         final Candidates candidates = new Candidates(settings.getValues(), browser::cookie);
-        final Statements statements = Statements.fromNow(record).meetingData();
+        final Statements statements = Statements.fromNow(record).meetingData().mapping();
         final List<Behaviour> sent = new ArrayList<>();
         final Subjects subjects = Subjects.of(this.routes, Urls.root(settings.getBase()));
         while (isWithinLimits(sent.size(), routes, out)) {
@@ -110,15 +110,21 @@ public final class Explorer implements Exerciser {
             final Map<String, String> values = candidates.forTry(route);
             final Behaviour behaviour = Behaviour.sent(route, values, ValueTokens.given(settings.getValues()));
             final Page page = browser.answer(route, values);
-            final List<String> gained = statements.gained();
+            final List<String> gained = statements.gained(route.key(), values);
             out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()));
-            routes.counted(route, page, statements.fresh() + candidates.learnedFrom(route, page, values));
-            learn(route, page, candidates).forEach(routes::add);
+            routes.counted(route, page, statements.fresh() + candidates.correctionsIn(route, page, values));
+            harvested(route, page, candidates).forEach(routes::add);
             out.sent(route, page, statements.fresh());
             sent.add(subjects.about(behaviour, route).answered(page, gained, statements.used()));
         }
-        out.summary(routes.all(), statements.count());
+        ended(out, routes, statements);
         return sent;
+    }
+
+    // Sums up the run in the log, and writes the map of each way in to its SQL beside it
+    private void ended(final ExploreLog out, final RouteTable routes, final Statements statements) throws IOException {
+        out.summary(routes.all(), statements.count());
+        statements.writeMapping(log.getAbsoluteFile().getParentFile());
     }
 
     // Whether another request may be sent: not once the login is lost; else the limits are worked out again from the
@@ -132,7 +138,7 @@ public final class Explorer implements Exerciser {
 
     // Keeps the values a response holds, and returns the routes it names; a list gets the fields of its paging, unless
     // an API document describes its route, and so its fields
-    private static List<Route> learn(final Route route, final Page page, final Candidates candidates) {
+    private static List<Route> harvested(final Route route, final Page page, final Candidates candidates) {
         if (route.getOperation() == null) {
             PageReader.offerPaging(route, page);
         }

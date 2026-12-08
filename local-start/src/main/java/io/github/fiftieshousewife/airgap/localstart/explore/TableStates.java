@@ -19,6 +19,7 @@ import java.util.TreeSet;
 // data it met; one written out by no request since the application started holds its reference data, and needs none.
 final class TableStates {
 
+    private static final String SCHEMA = "~schema";
     private static final String RECORD_ENDING = "-sql.jsonl";
 
     private final GrowingFile log;
@@ -33,7 +34,7 @@ final class TableStates {
     // writing out the data from now
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record, in the loop's own folder")
     static TableStates fromNow(final File record) throws IOException {
-        final String stem = record.getPath().substring(0, record.getPath().length() - RECORD_ENDING.length());
+        final String stem = stemOf(record);
         final File log = new File(stem + "-data.jsonl");
         final Path folder = new File(stem + "-data").toPath();
         Folders.removed(folder);
@@ -42,25 +43,36 @@ final class TableStates {
         return new TableStates(log);
     }
 
+    // The record's path without its ending, the report's own: <report>-sql.jsonl gives <report>
+    static String stemOf(final File record) {
+        return record.getPath().substring(0, record.getPath().length() - RECORD_ENDING.length());
+    }
+
     // Reads what the log gained in the last request: the first file for each table is the data it met
     void gained() throws IOException {
         metNow = new HashMap<>();
         for (final String line : log.gained().split("\n")) {
             if (!line.isEmpty()) {
                 final Map<?, ?> json = (Map<?, ?>) JsonText.parse(line);
-                final String table = String.valueOf(json.get("table"));
                 final String data = String.valueOf(json.get("data"));
+                final String table = SCHEMA.equals(json.get("table")) ? data.substring(0, data.indexOf('@'))
+                        : String.valueOf(json.get("table"));
                 metNow.putIfAbsent(table, data);
                 current.put(table, data);
             }
         }
     }
 
-    // The data each table the last request read met, as <database>/<table>/<hash>; none for one at its reference data
+    // The data the last request met: the schema's changes so far, in each database that had any (see StartChecks for
+    // the tests that need them); each table written out as it ran, those its statements named and those a foreign key
+    // tied to one it wrote, which the database checked with no statement naming them; and each other table it read, as
+    // last written out. None for a table at its reference data.
     Set<String> metBy(final Collection<String> tables) {
-        final Set<String> met = new TreeSet<>();
+        final Set<String> met = new TreeSet<>(metNow.values());
+        current.entrySet().stream().filter(each -> each.getKey().endsWith("/" + SCHEMA)
+                && !metNow.containsKey(each.getKey())).forEach(each -> met.add(each.getValue()));
         for (final String table : tables) {
-            final String data = metNow.getOrDefault(table, current.getOrDefault(table, ""));
+            final String data = metNow.containsKey(table) ? "" : current.getOrDefault(table, "");
             if (!data.isEmpty()) {
                 met.add(data);
             }

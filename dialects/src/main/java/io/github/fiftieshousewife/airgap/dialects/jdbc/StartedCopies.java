@@ -3,11 +3,14 @@ package io.github.fiftieshousewife.airgap.dialects.jdbc;
 import io.github.fiftieshousewife.airgap.dialects.data.Baseline;
 import java.io.File;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Each H2 database standing in, as the application left it once started: kept, and reverted if a statement since may
@@ -23,6 +26,7 @@ public final class StartedCopies {
     private static final Map<String, Opened> HOW_OPENED = new LinkedHashMap<>();
     private static final Map<String, File> KEPT = new LinkedHashMap<>();
     private static final Map<String, Baseline> BASELINES = new LinkedHashMap<>();
+    private static final Map<String, Integer> CHANGES_REPLAYED = new ConcurrentHashMap<>();
     private static final Pattern READS = Pattern.compile(
             "^\\s*(?:select|with|values|show|explain|describe|set|commit|rollback|savepoint|release)\\b",
             Pattern.CASE_INSENSITIVE);
@@ -90,6 +94,7 @@ public final class StartedCopies {
                     opened.run(each.getKey(), CLEAR,
                             String.format(Locale.ROOT, RESTORE, each.getValue().getAbsolutePath()));
                     BASELINES.put(each.getKey(), opened.on(each.getKey(), Baseline::keep));
+                    CHANGES_REPLAYED.remove(Opened.nameOf(each.getKey()));
                 }
             }
             changed = false;
@@ -98,6 +103,22 @@ public final class StartedCopies {
     }
 
     // Does the work on each database standing in, given its name, as its H2 URL names it: jdbc:h2:mem:<name>;...
+    // How many of a database's changes to its schema a test has replayed since its whole copy was last put back
+    static int replayed(final String name) {
+        return CHANGES_REPLAYED.getOrDefault(name, 0);
+    }
+
+    static void replayedUpTo(final String name, final int number) {
+        CHANGES_REPLAYED.put(name, number);
+    }
+
+    // The name of each database opened
+    static List<String> names() {
+        synchronized (LOCK) {
+            return HOW_OPENED.keySet().stream().map(Opened::nameOf).collect(Collectors.toList());
+        }
+    }
+
     static void onEach(final Function<String, Opened.Work<?>> work) throws Exception {
         final Map<String, Opened> each;
         synchronized (LOCK) {

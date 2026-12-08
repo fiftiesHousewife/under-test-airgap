@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -62,5 +63,25 @@ class FieldNamesTest {
         FieldNames.copyConfirmed(values, null);
         assertThat(values).containsEntry("address2", "Flat 2").containsEntry("repeatInterval", "5")
                 .containsEntry("userCodeAgain", "w");
+    }
+
+    @Test
+    void makesEachNameAndExternalIdOfACreateUniqueButNoneTheSettingsGive() {
+        final Map<String, String> values = new LinkedHashMap<>();
+        values.put("name", "Head Office");
+        values.put("externalId", "ext");
+        values.put("username", "mifos");
+        values.put("currencyCode", "USD");
+        FieldNames.madeUnique(values, Collections.singletonMap("username", "mifos"), 11);
+        assertThat(values).containsEntry("name", "Head Officeb").containsEntry("externalId", "extb")
+                .containsEntry("username", "mifos").containsEntry("currencyCode", "USD");
+    }
+
+    @Test
+    void fillsANumberOrABooleanOnlyWithValuesOfItsType() {
+        assertAll(
+                () -> assertThat(FieldNames.fillersFor("integer")).containsExactly("1"),
+                () -> assertThat(FieldNames.fillersFor("boolean")).containsExactly("true", "false"),
+                () -> assertThat(FieldNames.fillersFor("string")).contains("airgap"));
     }
 }

@@ -1,11 +1,11 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.GroupingPaths;
-import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.MethodNames;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Outcomes;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Subject;
 import io.github.fiftieshousewife.airgap.localstart.files.JsonLines;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.secondstart.StartChecks;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
@@ -22,10 +22,10 @@ import java.util.stream.Collectors;
 /**
  * The explorer's behaviours as RestAssured tests of the application started through {@code <Application>ForTesting},
  * in the sub-package {@code behaviours} of the application's own: a class for each operation, named for it, in a
- * package for its group, {@code orders.PlaceAnOrderTest} (see Subject); in it a test for each outcome, the first
- * behaviour that had it, in the order the explorer sent them, each named for the outcome (see MethodNames); and the
- * class {@code Requests} they send with. A source's path starts {@link #JAVA}, a
- * fixture's {@link #RESOURCES}, before the folders of the tests' package; the data the tests load, as the explorer met
+ * package for its group, {@code orders.PlaceAnOrderTest} (see Subject); in it a test for each distinct success, the
+ * first behaviour that had it, in the order the explorer sent them, each named for what it did (see TestNames); and
+ * the shared classes they extend and send with (see SupportFiles). A source's path starts {@link #JAVA}, a fixture's
+ * {@link #RESOURCES}, before the folders of the tests' package; the data the tests load, as the explorer met
  * it, is under {@code resources/airgap/data}.
  */
 public final class BehaviourTests {
@@ -33,8 +33,10 @@ public final class BehaviourTests {
     public static final String JAVA = "java/";
     public static final String RESOURCES = "resources/";
     static final String SET_UP = "set_up";
-    static final String SET_UP_SHOWN = "set_up_shown";
+    static final String SET_UP_NAMES = "set_up_names";
     static final String TEST_NAME = "test_name";
+    static final String DISPLAY_NAME = "display_name";
+    static final String GROUPED_PATH = "grouped_path";
 
     private BehaviourTests() {
     }
@@ -53,22 +55,47 @@ public final class BehaviourTests {
             throws IOException {
         final List<?> explored = behavioursIn(behaviours);
         final Setups setups = new Setups(explored);
-        final Map<String, List<Map<?, ?>>> grouped = grouped(explored, setups);
+        final File kept = behaviours.getAbsoluteFile().getParentFile();
+        final Map<String, List<Map<?, ?>>> grouped = grouped(explored, setups, SchemaStates.of(kept, explored));
         final Map<String, String> sources = new LinkedHashMap<>();
         if (grouped.isEmpty()) {
             return sources;
         }
-        final String folder = TestClass.packageOf(main).replace('.', '/');
-        final String prefix = JAVA + (folder.isEmpty() ? "" : folder + "/");
-        supportFiles(main, settings).forEach((name, source) -> sources.put(prefix + name + ".java", source));
-        final File kept = behaviours.getAbsoluteFile().getParentFile();
-        final List<String> start = JsonLines.texts(DataFiles.startLogIn(kept), "data");
+        final String prefix = JAVA + folderOf(main);
+        SupportFiles.of(main, settings, setups).forEach((name, source) -> sources.put(prefix + name + ".java", source));
+        final List<String> start = startStatesIn(kept);
         sources.putAll(startingData(main, setups, start));
-        final ClassFiles files = new ClassFiles(main);
-        grouped.forEach((words, each) -> files.of(words, each)
-                .forEach((name, source) -> sources.put(prefix + name.replace('.', '/') + ".java", source)));
+        sources.putAll(testClasses(main, grouped));
         sources.putAll(DataFiles.of(kept, grouped.values(), start));
         return sources;
+    }
+
+    // Each test class, and the fixture beside it of the data its tests met
+    private static Map<String, String> testClasses(final String main, final Map<String, List<Map<?, ?>>> grouped) {
+        final Map<String, String> sources = new LinkedHashMap<>();
+        final ClassFiles files = new ClassFiles(main);
+        grouped.forEach((words, each) -> files.of(words, each).forEach((name, tests) -> {
+            final String path = folderOf(main) + name.replace('.', '/');
+            sources.put(JAVA + path + ".java", TestClass.of(main, name, tests).toString());
+            final String fixture = ClassFiles.fixtureOf(tests);
+            if (!fixture.isEmpty()) {
+                sources.put(RESOURCES + path + ".json", fixture);
+            }
+        }));
+        return sources;
+    }
+
+    // The application's package as a folder, with a slash after it; none for the default package
+    private static String folderOf(final String main) {
+        final String folder = TestClass.packageOf(main).replace('.', '/');
+        return folder.isEmpty() ? "" : folder + "/";
+    }
+
+    // Each table's state at the explorer's start that the tests check (see StartChecks); none if it kept none
+    private static List<String> startStatesIn(final File kept) throws IOException {
+        final File startLog = StartChecks.startLogIn(kept);
+        return startLog == null ? Collections.<String>emptyList()
+                : StartChecks.checked(startLog, JsonLines.texts(startLog, "data"));
     }
 
     // The setup's fixture, with each table's state at the explorer's start, and a test for each table's start
@@ -83,12 +110,12 @@ public final class BehaviourTests {
         return files;
     }
 
-    // Each behaviour under what it tests (see Subject), in the order sent, with the requests it sends first (see
-    // Setups) and its test's name, unique in the class; only the first of each outcome (see Outcomes#key) is kept, and
-    // none that sent a page template's text (see Unrendered)
-    private static Map<String, List<Map<?, ?>>> grouped(final List<?> each, final Setups setups) {
+    // Each successful behaviour under what it tests (see Subject), in the order sent, with the requests it sends first
+    // (see Setups) and its test's name, unique in the class; only the first of each outcome (see Outcomes#key) is kept,
+    // and none that sent a page template's text (see Unrendered)
+    private static Map<String, List<Map<?, ?>>> grouped(final List<?> each, final Setups setups,
+            final SchemaStates schema) {
         final Map<String, List<Map<?, ?>>> bySubject = new LinkedHashMap<>();
-        final Map<String, MethodNames> names = new LinkedHashMap<>();
         final Set<String> outcomes = new HashSet<>();
         final GroupingPaths paths = GroupingPaths.of(each.stream().map(one -> Values.text((Map<?, ?>) one, "address",
                 "/")).collect(Collectors.toList()));
@@ -96,23 +123,16 @@ public final class BehaviourTests {
             final Map<Object, Object> one = new LinkedHashMap<>((Map<?, ?>) each.get(at));
             final String path = paths.of(Values.text(one, "address", "/"));
             final String subject = Subject.of(one, path);
-            if (!Unrendered.holdsTemplateText(one) && outcomes.add(subject + " " + Outcomes.key(one))) {
+            if (Outcomes.isSuccess(one) && !Unrendered.holdsTemplateText(one)
+                    && outcomes.add(subject + " " + Outcomes.key(one))) {
                 setups.addTo(one, at);
-                one.put(TEST_NAME, names.computeIfAbsent(subject, named -> new MethodNames()).of(one, path));
+                schema.keptWhereMet(one);
+                one.put(GROUPED_PATH, path);
                 bySubject.computeIfAbsent(subject, named -> new ArrayList<>()).add(one);
             }
         }
+        bySubject.values().forEach(TestNames::addTo);
         return bySubject;
-    }
-
-    // The classes the tests send with, by name
-    private static Map<String, String> supportFiles(final String main, final String settings) {
-        final Map<String, String> files = new LinkedHashMap<>();
-        files.put(RequestsType.NAME, TestClass.requests(main).toString());
-        files.put(EndedType.NAME, TestClass.ended(main).toString());
-        files.put(SetupType.NAME, TestClass.setup(main).toString());
-        files.put(GivenType.NAME, TestClass.given(main, settings).toString());
-        return files;
     }
 
     // Every behaviour kept, in the order sent, so a token's place in that order finds its request
@@ -123,5 +143,4 @@ public final class BehaviourTests {
         return Values.list(Values.object(JsonText.parse(TextFiles.read(behaviours)), behaviours.getName()),
                 "behaviours");
     }
-
 }

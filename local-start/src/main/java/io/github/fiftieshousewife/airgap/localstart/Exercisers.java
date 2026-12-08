@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
+import io.github.fiftieshousewife.airgap.localstart.explore.StartSnapshot;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -31,10 +32,13 @@ final class Exercisers {
     private final List<Resource> files;
     @Builder.Default
     private final Progress progress = Progress.NONE;
+    private final boolean startOnly;
 
-    // Both in turn; null if neither is set
+    // Both in turn; null if neither is set. In a start only, to keep each table as the application starts, neither:
+    // just the data's snapshot
     Exerciser inTurn() {
-        return InTurn.of(Arrays.asList(exercise(), explorer()));
+        return startOnly ? new StartSnapshot(SchemaRound.recordOf(report))
+                : InTurn.of(Arrays.asList(exercise(), explorer()));
     }
 
     private Exerciser exercise() {

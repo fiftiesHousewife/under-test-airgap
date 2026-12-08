@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.recorded.Reading;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -45,12 +46,16 @@ final class BackReferences {
         };
     }
 
-    // What H2 answered, its result set wrapped so that it names the stand-in's statement as the one that made it
-    Object results(final Method method, final Object answer, final Object statement) throws ClassNotFoundException {
+    // What H2 answered, its result set wrapped so that it names the stand-in's statement as the one that made it, and
+    // each call on it read (see Reading)
+    Object results(final Method method, final Reading reading, final Object statement) throws ClassNotFoundException {
+        final Object answer = reading.getResults();
         if (answer == null || !RESULT_SET.equals(method.getReturnType().getName())) {
             return answer;
         }
-        return wrapped(RESULT_SET, answer, statement);
+        return Proxy.newProxyInstance(loader, new Class<?>[] {Class.forName(RESULT_SET, false, loader)},
+                asking(statement, (proxy, called, arguments) -> reading.after(called.getName(), arguments,
+                        Calls.called(called, answer, arguments))));
     }
 
     // H2's metadata, named or not, wrapped so that it names the stand-in's connection as its own

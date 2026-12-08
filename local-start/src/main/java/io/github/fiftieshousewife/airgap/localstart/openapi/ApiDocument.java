@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * An application's API document, OpenAPI 3 or Swagger 2, in JSON, read for each operation it describes. Paths are
@@ -73,7 +74,8 @@ public final class ApiDocument {
     /**
      * @param text the document
      * @param base the application's address, which the document's paths are resolved against
-     * @return each operation, in the document's order
+     * @return each operation but an upload, in the document's order; in an API that takes JSON, a POST or PUT
+     *     given no body sends an empty JSON object
      * @throws MalformedURLException if a path makes an address no URL can hold
      */
     public static List<Operation> operations(final String text, final URL base) throws MalformedURLException {
@@ -85,9 +87,11 @@ public final class ApiDocument {
             final URL url = Urls.onHost(base, prefix + path.getKey());
             METHODS.keySet().stream().filter(method -> path.getValue() instanceof Map
                     && ((Map<?, ?>) path.getValue()).containsKey(method))
+                    .filter(method -> !reader.isAnUpload(method, path.getValue()))
                     .forEach(method -> operations.add(reader.of(method, url, path.getValue())));
         }
-        return operations;
+        return operations.stream().anyMatch(Operation::takesJson)
+                ? operations.stream().map(Operation::inAJsonApi).collect(Collectors.toList()) : operations;
     }
 
     // The first server given as a path, /shop/api, without its last slash; else Swagger 2's basePath

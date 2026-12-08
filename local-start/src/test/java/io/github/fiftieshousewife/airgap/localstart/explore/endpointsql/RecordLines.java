@@ -1,0 +1,62 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
+
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+// Lines of the SQL record, as the agent writes them, for the mapping's tests; every one on the thread a request ran on
+final class RecordLines {
+
+    private static final String THREAD = "http-1";
+
+    private final StringBuilder lines = new StringBuilder();
+
+    RecordLines statement(final String id, final String sql) {
+        return line(line("statement", id).with("sql", sql));
+    }
+
+    // Values bound to the statement, by position from 1
+    RecordLines values(final String id, final String... bound) {
+        final List<Object> values = new ArrayList<>();
+        for (int position = 1; position <= bound.length; position++) {
+            values.add(new Line().with("position", position).with("type", "String")
+                    .with("value", bound[position - 1]).fields);
+        }
+        return line(line("values", id).with("how", "executeQuery").with("thread", THREAD).with("values", values));
+    }
+
+    // A result the statement gave: each read given as table.column then its value
+    RecordLines rows(final String id, final String made, final String... read) {
+        final List<Object> values = new ArrayList<>();
+        for (int at = 0; at < read.length; at += 2) {
+            values.add(new Line().with("column", read[at]).with("type", "String").with("value", read[at + 1]).fields);
+        }
+        return line(line("rows", id).with("made", made).with("thread", THREAD).with("rows", values.size())
+                .with("whole", true).with("read", values));
+    }
+
+    String text() {
+        return lines.toString();
+    }
+
+    private static Line line(final String kind, final String id) {
+        return new Line().with("line", kind).with("id", id);
+    }
+
+    private RecordLines line(final Line line) {
+        lines.append(JsonWriting.of(line.fields)).append('\n');
+        return this;
+    }
+
+    private static final class Line {
+
+        private final Map<String, Object> fields = new LinkedHashMap<>();
+
+        Line with(final String name, final Object value) {
+            fields.put(name, value);
+            return this;
+        }
+    }
+}

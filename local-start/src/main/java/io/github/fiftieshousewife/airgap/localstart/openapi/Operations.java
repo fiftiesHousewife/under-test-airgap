@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 // Reads one operation of a document: its parameters, the path's and its own, in its path, query and headers, and its
 // body: OpenAPI 3's requestBody, as JSON or a form, or Swagger 2's body parameter, or its formData parameters as a
-// form. A body sent only as multipart, a file's upload, is left out, and so is a cookie's parameter.
+// form. A cookie's parameter is left out.
 final class Operations {
 
     private static final Map<String, Field.Place> PLACES = new HashMap<>();
@@ -53,6 +53,15 @@ final class Operations {
                 .properties(formData.isEmpty() ? shapes.found() : formData)
                 .form(!formData.isEmpty() || sentAs.map(type -> type.contains("x-www-form-urlencoded")).orElse(false))
                 .build();
+    }
+
+    // Whether the operation takes only an upload: a multipart body, or a file among its form's fields
+    boolean isAnUpload(final String method, final Object path) {
+        final Map<?, ?> operation = Nodes.map(path, method);
+        final boolean multipartOnly = !Nodes.map(resolved(Nodes.map(operation, "requestBody")), "content").isEmpty()
+                && !sentAs(Nodes.map(operation, "requestBody")).isPresent();
+        return multipartOnly || Nodes.list(operation, "parameters").stream()
+                .anyMatch(each -> "file".equals(Nodes.text(resolved(each), "type")));
     }
 
     // A path, query or header parameter; not a header OpenAPI says to ignore, nor one the HTTP client sets itself

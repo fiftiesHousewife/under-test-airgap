@@ -17,8 +17,8 @@ class ServerErrorTest {
                 () -> assertThat(ServerError.of(200, null, true)).isNull(),
                 () -> assertThat(ServerError.of(404, null, false)).isNull(),
                 () -> assertThat(ServerError.of(500, null, true)).startsWith("a statement the stand-in refused"),
-                () -> assertThat(ServerError.of(500, new SimpleImmutableEntry<>("range", "0"), false))
-                        .startsWith("only in the tries varying range=\"0\""),
+                () -> assertThat(ServerError.of(500, new SimpleImmutableEntry<>("range", "1"), false))
+                        .startsWith("only in the tries varying range=\"1\""),
                 () -> assertThat(ServerError.of(503, new SimpleImmutableEntry<>("token", "t0k3n"), false))
                         .startsWith("only in the tries varying token:").doesNotContain("t0k3n"),
                 () -> assertThat(ServerError.of(500, null, false)).startsWith("with every field at its best value"));

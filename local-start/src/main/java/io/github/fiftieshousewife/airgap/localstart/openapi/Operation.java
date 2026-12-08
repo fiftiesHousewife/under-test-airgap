@@ -79,6 +79,21 @@ public final class Operation {
         return body == null ? toBuilder().body(Collections.emptyMap()).form(false).build() : this;
     }
 
+    // The type the document gives a field, such as integer; empty for a field it doesn't describe
+    public String typeOf(final String name) {
+        return all().stream().filter(field -> field.getName().equals(name)).map(Field::getType).findFirst().orElse("");
+    }
+
+    // In an API that takes JSON, a POST or PUT the document gives no body is sent an empty JSON object, as one whose
+    // body the document left out takes; an empty form would be read as no body at all
+    Operation inAJsonApi() {
+        return body == null && MAY_HAVE_A_BODY.contains(method) ? withAnEmptyJsonBody() : this;
+    }
+
+    boolean takesJson() {
+        return body != null && !form;
+    }
+
     private List<Field> all() {
         final List<Field> all = new ArrayList<>(parameters);
         all.addAll(properties);

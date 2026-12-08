@@ -3,9 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.Markers;
 import java.net.MalformedURLException;
 import java.net.URI;
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -45,9 +45,9 @@ class CandidatesTest {
         assertAll(
                 () -> assertThat(tries.get(0)).containsOnlyKeys("name").containsEntry("name", "given"),
                 () -> assertThat(tries.get(1)).containsOnlyKeys("name").doesNotContainEntry("name", "given"),
-                () -> assertThat(tries.get(2)).containsEntry("name", "given").containsEntry("staff.id", "airgap"),
+                () -> assertThat(tries.get(2)).containsEntry("name", "given").containsKey("staff.id"),
                 () -> assertThat(changed.get(0)).isNull(),
-                () -> assertThat(changed.get(2)).isEqualTo(new AbstractMap.SimpleEntry<>("staff.id", "airgap")));
+                () -> assertThat(Markers.isMarker(changed.get(2).getValue())).isTrue());
     }
 
     @Test
@@ -57,7 +57,8 @@ class CandidatesTest {
         form.addField("email", "");
         form.addField("hotelName", "");
         assertThat(new Candidates(Collections.emptyMap()).forTry(form)).containsEntry("telephone", "0123456789")
-                .containsEntry("email", "airgap@example.invalid").containsEntry("hotelName", "airgap");
+                .containsEntry("email", "airgap@example.invalid")
+                .hasEntrySatisfying("hotelName", value -> assertThat(Markers.isMarker(value)).isTrue());
     }
 
     @Test
@@ -139,11 +140,11 @@ class CandidatesTest {
     void picksEachCandidateInTurnFromTheFirstGivenAndItsBestWhenNoneIsLeft() {
         final List<String> each = Arrays.asList("best", "second", "third");
         assertAll(
-                () -> assertThat(Candidates.pick(each, -1, 4)).isEqualTo("best"),
-                () -> assertThat(Candidates.pick(each, 1, 0)).isEqualTo("second"),
-                () -> assertThat(Candidates.pick(each, 1, 1)).isEqualTo("third"),
-                () -> assertThat(Candidates.pick(each, 1, 2)).isEqualTo("second"),
-                () -> assertThat(Candidates.pick(each, 0, 2)).isEqualTo("third"),
-                () -> assertThat(Candidates.pick(Collections.singletonList("only"), 1, 3)).isEqualTo("only"));
+                () -> assertThat(Turns.pick(each, -1, 4)).isEqualTo("best"),
+                () -> assertThat(Turns.pick(each, 1, 0)).isEqualTo("second"),
+                () -> assertThat(Turns.pick(each, 1, 1)).isEqualTo("third"),
+                () -> assertThat(Turns.pick(each, 1, 2)).isEqualTo("second"),
+                () -> assertThat(Turns.pick(each, 0, 2)).isEqualTo("third"),
+                () -> assertThat(Turns.pick(Collections.singletonList("only"), 1, 3)).isEqualTo("only"));
     }
 }

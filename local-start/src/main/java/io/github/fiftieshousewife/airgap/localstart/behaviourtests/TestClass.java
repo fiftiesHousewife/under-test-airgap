@@ -1,30 +1,31 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
-import com.squareup.javapoet.AnnotationSpec;
 import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.JavaFile;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import javax.lang.model.element.Modifier;
 
-// A test class's file: its setup, before its tests, the sign-in and the creates of the rows they name (see Setups),
-// each named in a comment; a test for each of its behaviours, in the order sent, sharing those rows; and its teardown,
-// which puts the databases back to the application's reference data, if a statement may have changed them; and the
-// files of Requests, which they send with.
-// Requests is in the sub-package behaviours of the application's own, and each test class in a package for its group
-// below it, behaviours.orders, so no package holds more classes than this repo's checks allow.
+// A test class's file, its name's words as its display name, extending the shared CharacterizationTest: the requests
+// its tests need sent first, such as the sign-in (see Setups), each a constant of SetupRequests; and a test for each of
+// its behaviours. RestAssured's given, SetupRequests' constants and Json's methods are imported statically.
+// The shared classes are in the sub-package behaviours of the application's own, and each test class in a package for
+// its group below it, behaviours.orders, so no package holds more classes than this repo's checks allow.
 final class TestClass {
 
     private static final String SUB_PACKAGE = "behaviours";
     private static final String INDENT = "    ";
-    private static final int MOST_SHOWN = 90;
+    private static final List<String> JSON_METHODS = Arrays.asList("json", "object", "array", "field", "number",
+            "unquoted");
 
     private TestClass() {
     }
@@ -38,89 +39,58 @@ final class TestClass {
     static JavaFile of(final String main, final String name, final List<Map<?, ?>> behaviours) {
         final int dot = name.indexOf('.');
         final String parent = packageOf(main);
-        return JavaFile.builder(parent.isEmpty() ? name.substring(0, dot) : parent + "." + name.substring(0, dot),
-                type(main, name.substring(dot + 1), behaviours)).indent(INDENT).skipJavaLangImports(true)
-                .addFileComment("Written by airgap's local start from the explorer's behaviours, in the order sent.")
-                .addStaticImport(TestMethod.ASSERTIONS, "assertAll").build();
+        final ClassName json = ClassName.get(parent, JsonType.NAME);
+        final Set<String> firsts = firstsOf(behaviours);
+        final TypeSpec type = type(name.substring(dot + 1), behaviours, parent);
+        final JavaFile.Builder file = JavaFile.builder(parent + "." + name.substring(0, dot), type).indent(INDENT)
+                .skipJavaLangImports(true).addStaticImport(TestMethod.REST_ASSURED, "given")
+                .addFileComment("Written by airgap's local start from the explorer's behaviours.");
+        if (!firsts.isEmpty()) {
+            file.addStaticImport(ClassName.get(parent, SupportFiles.SETUP_REQUESTS), firsts.toArray(new String[0]));
+        }
+        final String code = type.toString();
+        final String[] used = JSON_METHODS.stream().filter(method -> code.contains(json.canonicalName() + "."
+                + method + "(")).toArray(String[]::new);
+        return (used.length == 0 ? file : file.addStaticImport(json, used)).build();
     }
 
-    private static TypeSpec type(final String main, final String name, final List<Map<?, ?>> behaviours) {
-        final ClassName requests = ClassName.get(packageOf(main), RequestsType.NAME);
-        final TypeSpec.Builder type = TypeSpec.classBuilder(name)
-                .addAnnotation(AnnotationSpec.builder(ClassName.get(TestMethod.JUPITER, "TestMethodOrder"))
-                        .addMember("value", "$T.OrderAnnotation.class", ClassName.get(TestMethod.JUPITER,
-                                "MethodOrderer")).build())
-                .addAnnotation(oneApplication())
-                .addField(FieldSpec.builder(requests, "requests", Modifier.PRIVATE, Modifier.STATIC).build())
-                .addMethod(setUp(ClassName.get(packageOf(main), SetupType.NAME), behaviours))
-                .addMethod(tearDown(ClassName.get(packageOf(main), SetupType.NAME)));
-        for (int at = 0; at < behaviours.size(); at++) {
-            final Map<?, ?> behaviour = behaviours.get(at);
-            type.addMethod(TestMethod.of(at + 1, Values.text(behaviour, BehaviourTests.TEST_NAME, "test"), behaviour));
+    // parent: the package of the shared classes
+    private static TypeSpec type(final String name, final List<Map<?, ?>> behaviours, final String parent) {
+        final ClassName json = ClassName.get(parent, JsonType.NAME);
+        final TypeSpec.Builder type = TypeSpec.classBuilder(name).superclass(ClassName.get(parent, BaseClassType.NAME))
+                .addAnnotation(TestMethod.displayName(sentence(name)));
+        final Set<String> firsts = firstsOf(behaviours);
+        if (!firsts.isEmpty()) {
+            type.addMethod(MethodSpec.methodBuilder("setUp").addModifiers(Modifier.STATIC)
+                    .addAnnotation(ClassName.get(BaseClassType.JUPITER, "BeforeAll"))
+                    .addStatement("sendFirst($L)", String.join(", ", firsts)).build());
         }
+        behaviours.forEach(behaviour -> type.addMethod(TestMethod.of(Values.text(behaviour, BehaviourTests.TEST_NAME,
+                "test"), behaviour, json)));
         return type.build();
     }
 
-    static JavaFile setup(final String main) {
-        return file(main, SetupType.of(ClassName.get(packageOf(main), RequestsType.NAME), forTesting(main)),
-                "Written by airgap's local start. The requests a test class sends before its tests, the sign-in,"
-                        + " as the\nexplorer sent it.").build();
+    // RetrieveAnAccountingClosureTest gives "Retrieve an accounting closure"
+    private static String sentence(final String name) {
+        final String bare = name.endsWith("Test") ? name.substring(0, name.length() - "Test".length()) : name;
+        final String words = Spoken.words(bare);
+        return words.isEmpty() ? name : Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 
-    // settings: the loop's settings file, from the folder the tests run in
-    static JavaFile given(final String main, final String settings) {
-        return file(main, GivenType.of(settings), "Written by airgap's local start. What the explore settings hold,"
-                + " read when the tests run, and the\nrequests' values made from them and from the day.").build();
-    }
-
-    static JavaFile ended(final String main) {
-        return file(main, EndedType.of(), "Written by airgap's local start. How a request a test sent ended, and the"
-                + " test's checks of it.").build();
-    }
-
-    static JavaFile requests(final String main) {
-        return file(main, RequestsType.of(packageOf(main), forTesting(main)), "Written by airgap's local start."
-                + " Sends a behaviour's request to the started application as the explorer\nsent it, with the explore"
-                + " settings' headers, the class's cookies kept, and each redirect followed.").build();
-    }
-
-    // A file of the application's airgap package, said in a comment above it to be generated, since its types are
-    // package-private and so carry no Javadoc
+    // A file of the tests' shared package, its comment saying it is generated
     static JavaFile.Builder file(final String main, final TypeSpec type, final String comment) {
         return JavaFile.builder(packageOf(main), type).indent(INDENT).skipJavaLangImports(true)
                 .addFileComment(comment);
     }
 
-    // Starts the application once for the run and sends the setup every test of the class needs
-    private static MethodSpec setUp(final ClassName setup, final List<Map<?, ?>> behaviours) {
-        final Map<Integer, String> setUp = new TreeMap<>();
-        behaviours.forEach(behaviour -> {
-            final List<Integer> places = Values.numbers(behaviour, BehaviourTests.SET_UP);
-            final List<String> shown = Values.texts(behaviour, BehaviourTests.SET_UP_SHOWN);
-            IntStream.range(0, places.size()).forEach(at -> setUp.put(places.get(at), shown.get(at)));
-        });
-        final MethodSpec.Builder method = MethodSpec.methodBuilder("setUp").addModifiers(Modifier.STATIC)
-                .addAnnotation(ClassName.get(TestMethod.JUPITER, "BeforeAll"));
-        setUp.values().forEach(shown -> method.addComment("Sends $L",
-                shown.length() > MOST_SHOWN ? shown.substring(0, MOST_SHOWN) + "..." : shown));
-        return method.addStatement("requests = $T.setUp($L)", setup, setUp.keySet().stream()
-                .map(String::valueOf).collect(Collectors.joining(", "))).build();
-    }
-
-    private static MethodSpec tearDown(final ClassName setup) {
-        return MethodSpec.methodBuilder("tearDown").addModifiers(Modifier.STATIC)
-                .addAnnotation(ClassName.get(TestMethod.JUPITER, "AfterAll"))
-                .addStatement("$T.tearDown()", setup).build();
-    }
-
-    // Every class holds one lock, so a run in parallel can't reset the rows another class is using
-    static AnnotationSpec oneApplication() {
-        return AnnotationSpec.builder(ClassName.get(TestMethod.JUPITER + ".parallel", "ResourceLock"))
-                .addMember("value", "$S", "airgap-application").build();
-    }
-
     static ClassName forTesting(final String main) {
         final int dot = main.lastIndexOf('.');
         return ClassName.get(dot < 0 ? "" : main.substring(0, dot), main.substring(dot + 1) + "ForTesting");
+    }
+
+    // The constants naming the requests the class's tests need sent first
+    private static Set<String> firstsOf(final List<Map<?, ?>> behaviours) {
+        return behaviours.stream().flatMap(behaviour -> Values.texts(behaviour, BehaviourTests.SET_UP_NAMES).stream())
+                .collect(Collectors.toCollection(TreeSet::new));
     }
 }

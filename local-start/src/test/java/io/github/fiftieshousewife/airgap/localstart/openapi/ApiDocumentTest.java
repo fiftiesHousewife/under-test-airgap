@@ -56,8 +56,7 @@ class ApiDocumentTest {
         final Operation get = operations.get("GET /shop/api/orders/{orderId}");
         assertAll(
                 () -> assertThat(operations.keySet()).containsExactly("GET /shop/api/orders/{orderId}",
-                        "PUT /shop/api/orders/{orderId}", "POST /shop/api/orders/{orderId}/note",
-                        "POST /shop/api/orders/{orderId}/scan"),
+                        "PUT /shop/api/orders/{orderId}", "POST /shop/api/orders/{orderId}/note"),
                 () -> assertThat(get.getTag()).isEqualTo("Orders"),
                 () -> assertThat(get.getSummary()).isEqualTo("Retrieve an order"),
                 () -> assertThat(get.fields()).containsExactly(entry("orderId", ""), entry("fields", "all"),
@@ -80,7 +79,6 @@ class ApiDocumentTest {
         final Sent get = operations.get("GET /shop/api/orders/{orderId}").sent(values);
         final Sent put = operations.get("PUT /shop/api/orders/{orderId}").sent(values);
         final Sent note = operations.get("POST /shop/api/orders/{orderId}/note").sent(values);
-        final Sent scan = operations.get("POST /shop/api/orders/{orderId}/scan").sent(values);
         assertAll(
                 () -> assertThat(get.getUrl()).hasToString("http://localhost:8080/shop/api/orders/7%20a"),
                 () -> assertThat(get.getHeaders()).containsOnlyKeys("X-Trace"),
@@ -90,8 +88,6 @@ class ApiDocumentTest {
                 () -> assertThat(put.getContentType()).isEqualTo("application/json"),
                 () -> assertThat(note.getBody()).isEqualTo("text=late"),
                 () -> assertThat(note.getContentType()).isEqualTo("application/x-www-form-urlencoded"),
-                () -> assertThat(scan.getBody()).isEmpty(),
-                () -> assertThat(scan.getContentType()).isEqualTo("application/x-www-form-urlencoded"),
                 () -> assertThat(get.getContentType()).isEmpty());
     }
 
@@ -102,7 +98,7 @@ class ApiDocumentTest {
         values.put("customer", "Ada");
         values.put("paid", "true");
         values.put("total", "12.5");
-        values.put("quantity", "two");
+        values.put("lines.quantity", "two");
         values.put("text", "late");
         return values;
     }

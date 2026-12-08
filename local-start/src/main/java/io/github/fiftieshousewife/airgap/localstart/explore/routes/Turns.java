@@ -25,4 +25,19 @@ public final class Turns {
         final int at = route.roundTries() % (names.size() + 1) - 1;
         return at < 0 ? null : names.get(at);
     }
+
+    // Where a field's candidates start this try: -1, for its best; in its own turn, the one after its best, or for an
+    // optional field, which its own turn is the first to send, its best
+    static int turn(final Route route, final String name, final String changed) {
+        if (!name.equals(changed)) {
+            return -1;
+        }
+        return route.isOptional(name) ? 0 : 1;
+    }
+
+    // Its best, or in its own turn each candidate from the first given, a round at a time; its best if there is none
+    // from there
+    static String pick(final List<String> each, final int first, final int round) {
+        return first < 0 || first >= each.size() ? each.get(0) : each.get(first + round % (each.size() - first));
+    }
 }

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-endpoint-sql-mapping.schema.json",
+  "title": "The explorer's mapping of each endpoint to the SQL its requests caused",
+  "description": "endpoint-sql-mapping.json, in the local-start loop's folder: for each endpoint of the application the explorer sent requests to, an API operation or a page's form or link, named as its log names it, what the application did in SQL, read from the values the agent recorded in the SQL record. No value a parameter sent is written, only the parameters' names.",
+  "type": "object",
+  "additionalProperties": {
+    "$ref": "#/$defs/endpoint"
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "required": [
+        "requests",
+        "parameters",
+        "ambiguous",
+        "other_values",
+        "writes",
+        "found_no_row"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "requests": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many requests the explorer sent to it."
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Each parameter, by name, with each column its value reached.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/parameterColumn"
+            }
+          }
+        },
+        "ambiguous": {
+          "type": "object",
+          "description": "Each column, as table.column, a value reached that more than one parameter sent, with those parameters: no parameter is mapped to it.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "other_values": {
+          "type": "object",
+          "description": "Each column, as table.column, a value no parameter sent reached, with where each such value came from: a generated key or a value read, with its column, or unexplained, as the logged-in user, the tenant and the clock are.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "writes": {
+          "type": "array",
+          "description": "The tables its requests inserted into, updated, deleted from or merged into.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "found_no_row": {
+          "type": "array",
+          "description": "Each query its requests sent that found no row.",
+          "items": {
+            "$ref": "#/$defs/emptyLookup"
+          }
+        }
+      }
+    },
+    "parameterColumn": {
+      "type": "object",
+      "required": [
+        "column",
+        "how",
+        "statement",
+        "rule"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "type": "string",
+          "description": "The column, as table.column in lower case; the table is empty when a statement naming several tables doesn't say which holds it."
+        },
+        "how": {
+          "type": "string",
+          "description": "How the value reached it: an operator, like, in, between, or value for one written."
+        },
+        "statement": {
+          "type": "string",
+          "description": "The statement's kind: select, insert, update, delete, merge and the like."
+        },
+        "rule": {
+          "type": "string",
+          "description": "The rule that matched the value sent to the value bound: exact, numeric, case and trimming, date, wrapped for like, spread into a list, true or false, or hash; or looked up in table.column, when a query the parameter's value drove read the value bound."
+        }
+      }
+    },
+    "emptyLookup": {
+      "type": "object",
+      "required": [
+        "table",
+        "columns",
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "type": "string",
+          "description": "The table it looked in."
+        },
+        "columns": {
+          "type": "array",
+          "description": "The columns it compared values with, as table.column.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "description": "The parameters whose values it was given; none when no parameter's value reached it, as for a check the application makes on every request.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

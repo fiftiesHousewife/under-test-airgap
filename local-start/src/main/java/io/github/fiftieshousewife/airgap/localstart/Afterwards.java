@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.fortesting.ForTesting;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.secondstart.SecondStart;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ final class Afterwards {
     private final File root;
     private final File folder;
     private final Relaunch relaunch;
+    private final Relaunch startOnly;
     private final List<String> command;
     private final File project;
     private final Map<String, String> environment;
@@ -36,10 +38,10 @@ final class Afterwards {
             return rows;
         }
         final boolean apply = "apply".equals(settings.getAutomatic());
-        final List<String> made = new ArrayList<>();
-        if (apply) {
-            made.addAll(Acceptance.builder().root(root).project(project).folder(folder).relaunch(relaunch).build()
-                    .accept());
+        final List<String> made = new ArrayList<>(apply ? Acceptance.builder().root(root).project(project)
+                .folder(folder).relaunch(relaunch).build().accept() : Collections.<String>emptyList());
+        if (settings.getExplore() != null && startOnly != null) {
+            rows.addAll(SecondStart.after(folder, startOnly));
         }
         made.addAll(ForTesting.builder().settings(withTheChosen()).root(root).project(project).folder(folder)
                 .command(command).apply(apply).environment(startsEnvironment()).inProcess(this::inProcess)

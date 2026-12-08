@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.standins;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.dialects.jdbc.TableData;
+import io.github.fiftieshousewife.airgap.dialects.jdbc.TestData;
 import java.io.IOException;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -57,7 +57,7 @@ class TableLoadingTest {
             statement.execute("create table clients (id integer primary key, name varchar(9), born date,"
                     + " paid numeric(9, 2))");
             statement.execute("insert into clients values (7, 'Bea', date '2020-01-02', 1.5), (8, null, null, null)");
-            assertThat(withResources(started(folder), () -> TableData.differing("clients_checked/clients@2-3")))
+            assertThat(withResources(started(folder), () -> TestData.differing("clients_checked/clients@2-3")))
                     .isEmpty();
         }
     }
@@ -73,10 +73,24 @@ class TableLoadingTest {
             statement.execute("insert into offices values (1)");
             Files.move(started(folder).resolve("airgap/data/clients_checked"),
                     folder.resolve("airgap/data/clients_differing"));
-            assertThat(withResources(folder, () -> TableData.differing("clients_differing/clients@2-3",
+            assertThat(withResources(folder, () -> TestData.differing("clients_differing/clients@2-3",
                     "clients_differing/offices@"))).containsExactly(
                             "clients_differing/clients: 1 row the explorer didn't meet, 1 row it met missing",
                             "clients_differing/offices: 1 row the explorer didn't meet, 0 rows it met missing");
+        }
+    }
+
+    @Test
+    void leavesOutTheColumnsSetAtEachStart(@TempDir final Path folder) throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:airgap:postgresql:clients_restarted");
+                Statement statement = connection.createStatement()) {
+            statement.execute("create table clients (id integer primary key, name varchar(9), born date,"
+                    + " paid numeric(9, 2))");
+            statement.execute("insert into clients values (7, 'Bea', date '2026-12-08', 1.5), (8, null, null, null)");
+            Files.move(started(folder).resolve("airgap/data/clients_checked"),
+                    folder.resolve("airgap/data/clients_restarted"));
+            assertThat(withResources(folder, () -> TestData.differing("clients_restarted/clients@2-3;BORN,other")))
+                    .isEmpty();
         }
     }
 
@@ -91,7 +105,7 @@ class TableLoadingTest {
 
     private static void loadWith(final Path folder, final String data) throws Exception {
         withResources(folder, () -> {
-            TableData.load(data);
+            TestData.load(data);
             return null;
         });
     }
