@@ -256,6 +256,12 @@ version; the version of the comparison rules; and the run's id. The banner is re
 
 ### What is committed, while the licence question is open
 
+The question is settled:
+[results measured on Oracle's and SQL Server's free editions are committed and shown in CI](decisions/0107-results-measured-on-oracles-and-sql-servers-free-editions-are-committed-and-shown-in-ci-with-no-licence-notice.md),
+with no notice of either vendor's licence. An approval commits `compared.txt` and `differences.txt` for each target,
+the real database's side included, and the CI job may log counts and a failing case's values. What follows is what
+held before, and is to be changed as the comparison is built.
+
 The XE licence forbids disclosing "results of any program benchmark tests without our prior consent", and SQL
 Server's terms on publishing results haven't been read in full. A committed line saying that on XE 21 aspect Y agrees
 is exactly such a result, and on a public repository **a workflow run's artifacts and logs are public too**: any
@@ -760,8 +766,8 @@ the-local-start-loop-redirects-jdbc-urls-built-in-code (the database report line
 `;` split).
 * [The package split](#package-layout) first, with `CheckCommand.CHECK` (done); `RuleFiles` as a map from file name
   to reader (`LinkedHashMap<String, BiConsumer<RuleFiles, String>>`).
-* `:dialects:mutationTests` and its CI step, as
-  [mutation testing runs in a task and a CI step of its own](decisions/0037-mutation-testing-runs-in-a-task-and-a-ci-step-of-its-own-not-in-check.md)
+* `:dialects:mutationTests`, run weekly and before a release, as
+  [mutation testing runs weekly and before a release](decisions/0106-mutation-testing-runs-weekly-and-before-a-release-not-in-the-full-check-or-on-each-push.md)
   has it: the skip, the deferred statement and the back-references are deciding code.
 * [The three bug fixes](#three-existing-bugs-fixed-first), with their JUnit tests, and
   [the skipped verdict](#the-skipped-verdict-end-to-end) for every kind of skip, through `StatementCheck`'s line,

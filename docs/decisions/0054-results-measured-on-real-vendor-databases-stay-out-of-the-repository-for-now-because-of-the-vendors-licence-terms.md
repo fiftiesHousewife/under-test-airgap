@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "superseded by [Results measured on Oracle's and SQL Server's free editions are committed and shown in CI, with no licence notice](0107-results-measured-on-oracles-and-sql-servers-free-editions-are-committed-and-shown-in-ci-with-no-licence-notice.md)"
 decision-makers: Airgap maintainers
 group: How it works
 ---
