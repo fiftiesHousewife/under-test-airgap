@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.mockito.Mockito;
@@ -65,7 +66,9 @@ class OtherAgentsTest {
                 () -> assertThat(methods).as("JaCoCo rewrote this class to count its lines").contains("$jacocoInit"));
     }
 
+    // Mockito's inline mock maker attaches to the running JVM, which an AI assistant's sandbox blocks
     @Test
+    @Tag("no-sandbox")
     void mockitosInlineMockMakerMocksFinalClassesAndJdkClassesAndTheHooksStillRefuse() throws IOException {
         final Prices prices = Mockito.mock(Prices.class);
         Mockito.when(prices.priceOf("tea")).thenReturn(250);

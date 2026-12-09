@@ -24,18 +24,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // A system whose approach is local-postgres-server gets a real Postgres on this machine, from Zonky's embedded
-// Postgres, with its databases made, for the loop's length: one database named in a JDBC URL, and a tenant's found by a
-// host and port setting. The application gets a user of its own, with a password, which isn't a superuser, and the
-// superuser can't connect at all. The servers run on the jars of the test's own class path the loop was built with,
-// which are Zonky and the binaries for this machine, as a build would fetch them. The tests that start a real Postgres
-// need shared memory, which some sandboxes refuse.
+// Postgres, with its databases made, for the loop's length: one named in a JDBC URL, and a tenant's found by a host and
+// port setting. The application gets its own user, with a password and no superuser rights, and the superuser can't
+// connect. A real Postgres needs shared memory, which an AI assistant's sandbox blocks.
 @SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "DMI_CONSTANT_DB_PASSWORD", "SQL_INJECTION_JDBC"},
         justification = "Trying the superuser as Postgres makes it, with no password, and a wrong password; the SQL is"
                 + " the test's own")
+@Tag("no-sandbox")
 class DatabaseServersTest {
 
     static final String SETTINGS = "{\"systems\": [{\"id\": \"billing-db\", \"addresses\": "

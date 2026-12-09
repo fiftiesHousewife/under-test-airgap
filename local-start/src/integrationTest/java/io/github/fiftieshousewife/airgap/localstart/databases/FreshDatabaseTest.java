@@ -22,13 +22,16 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Collections;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // Before each start, a real Postgres's database is made fresh: what the last start wrote is gone, and the schema the
 // project keeps is made again, its rows with it, so every start begins on the same data, as H2 in memory does. A schema
 // Postgres refuses stops the loop with Postgres's reason.
+// Each test starts a real Postgres, which needs shared memory an AI assistant's sandbox blocks.
 @SuppressFBWarnings(value = "SQL_INJECTION_JDBC", justification = "The SQL is the test's own")
+@Tag("no-sandbox")
 class FreshDatabaseTest {
 
     private static final String KEPT = "create table owners (id integer primary key, name varchar(80));\n"
