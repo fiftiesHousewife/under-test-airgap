@@ -1,0 +1,8 @@
+# TO_NUMBER, from the pack, of text written as its format model says: group separators and a currency sign left out,
+# and a trailing minus sign or angle brackets making it negative.
+-- run
+SELECT TO_NUMBER('1,234.50', '9,999.99') + TO_NUMBER('$12.00-', '$99.99MI') + TO_NUMBER('<3>', '9PR') FROM DUAL
+-- becomes
+SELECT TO_NUMBER('1,234.50', '9,999.99') + TO_NUMBER('$12.00-', '$99.99MI') + TO_NUMBER('<3>', '9PR') FROM DUAL
+-- gives
+1219.50

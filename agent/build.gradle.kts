@@ -19,7 +19,7 @@ underTest {
     // The hooks reach package-private parts of the agent, so they share one package.
     maxClassesPerPackage = 40
     minMutationScore = libs.versions.min.mutation.score.map { it.toInt() }
-    // PIT runs in mutationTests, not check, since its output drowns the rest; CI runs it as a step of its own.
+    // PIT runs in mutationTests, which the full check runs (see the root build) and CI runs as a step of its own.
     mutationTestingInCheck = false
     // The JDK route check's ASM visitors override ASM's own methods, whose signatures take more than three
     // parameters; that one file is kept out of the code-quality checks.
@@ -58,12 +58,14 @@ val summarySchema = rootProject.layout.projectDirectory.file("schema/airgap-summ
 val settingsSchema = rootProject.layout.projectDirectory.file("schema/airgap-settings.schema.json")
 val sqlSchema = rootProject.layout.projectDirectory.file("schema/airgap-sql.schema.json")
 val routesSchema = rootProject.layout.projectDirectory.file("schema/airgap-routes.schema.json")
+val agentJarFile = tasks.shadowJar.flatMap { it.archiveFile }
 tasks.test {
     systemProperty("airgap.schema", reportSchema.asFile.absolutePath)
     systemProperty("airgap.summarySchema", summarySchema.asFile.absolutePath)
     systemProperty("airgap.settingsSchema", settingsSchema.asFile.absolutePath)
     systemProperty("airgap.sqlSchema", sqlSchema.asFile.absolutePath)
     systemProperty("airgap.routesSchema", routesSchema.asFile.absolutePath)
+    jvmArgumentProviders.add(io.github.fiftieshousewife.airgap.build.FileProperty("airgap.agentJar", agentJarFile))
     filter {
         excludeTestsMatching("*AgentTestReportsMatchSchemaTest")
         excludeTestsMatching("*OsTraceMatchesReportsTest")
@@ -413,7 +415,7 @@ val attachedOnly = listOf(
     "**/agent/network/NetworkGate*", "**/agent/files/SecureStreamGate*", "**/agent/probes/**",
     "**/agent/SpringGate*", "**/agent/SpringEnvironments*", "**/agent/SpringSettings*", "**/agent/spring/**",
     "**/agent/tibco/RendezvousGate*", "**/agent/jdbc/JdbcRedirects*", "**/agent/jdbc/SqlRecord*",
-    "**/agent/jdbc/SqlResults*",
+    "**/agent/jdbc/SqlResults*", "**/agent/jdbc/StandInListener*",
 )
 listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { task ->
     task.configure {
@@ -429,13 +431,14 @@ tasks.named<JavaExec>("pitest") {
         "system.NativeGate*", "network.SctpGate*", "HandOver*", "files.FileGate*", "SpringGate*",
         "SpringEnvironments*", "SpringSettings*", "spring.*", "network.NetworkGate*", "files.SecureStreamGate*",
         "probes.*", "tibco.RendezvousGate*", "jdbc.JdbcRedirects*", "jdbc.SqlRecord*", "jdbc.SqlResults*",
+        "jdbc.StandInListener*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
     val schemas = listOf(reportSchema, summarySchema, settingsSchema, sqlSchema, routesSchema)
         .map { it.asFile.absolutePath }
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(
             "--excludedClasses", excludedClasses,
-            "--excludedTestClasses", "*AgentTestReportsMatchSchemaTest,*OsTraceMatchesReportsTest",
+            "--excludedTestClasses", "*AgentTestReportsMatchSchemaTest,*OsTraceMatchesReportsTest,*AgentJarTest",
             "--jvmArgs", "-Dairgap.schema=${schemas[0]},-Dairgap.summarySchema=${schemas[1]}," +
                 "-Dairgap.settingsSchema=${schemas[2]},-Dairgap.sqlSchema=${schemas[3]}," +
                 "-Dairgap.routesSchema=${schemas[4]}",

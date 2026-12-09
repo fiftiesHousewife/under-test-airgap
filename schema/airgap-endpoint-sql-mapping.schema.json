@@ -12,6 +12,7 @@
       "type": "object",
       "required": [
         "requests",
+        "responses",
         "parameters",
         "ambiguous",
         "other_values",
@@ -24,6 +25,14 @@
           "type": "integer",
           "minimum": 1,
           "description": "How many requests the explorer sent to it."
+        },
+        "responses": {
+          "type": "object",
+          "description": "How many of those requests responded with each status, by the status, so a mapping from requests that all failed reads as such.",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
         },
         "parameters": {
           "type": "object",

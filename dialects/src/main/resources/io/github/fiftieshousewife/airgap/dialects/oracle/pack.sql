@@ -203,3 +203,11 @@ String toClob(String text) {
 }
 $$
 /
+# TO_NCHAR: the text as it is, in the national character set, which H2 doesn't keep apart. A number or a date is
+# written as text by H2's conversion. Found by the function census.
+CREATE ALIAS IF NOT EXISTS TO_NCHAR AS $$
+String toNchar(String text) {
+    return text;
+}
+$$
+/

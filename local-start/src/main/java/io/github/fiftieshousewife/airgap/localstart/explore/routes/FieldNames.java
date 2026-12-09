@@ -21,6 +21,7 @@ public final class FieldNames {
 
     static final List<String> FILLERS = Arrays.asList("airgap", "1", "2000-01-01");
     private static final Pattern WHOLE = Pattern.compile("\\d++");
+    private static final List<String> CONFIRMED = Arrays.asList("password", "email");
 
     private FieldNames() {
     }
@@ -60,12 +61,18 @@ public final class FieldNames {
         return FILLERS.contains(value) || UniqueValueMarkers.isMarker(value);
     }
 
-    // Gives each password input after the first the first's value, but the one this try changes
+    // A form's last password input, and its last email input, take the value of the one before it of that type, as a
+    // confirming input does, unless this try changes it: a change of password's current, new and confirming inputs
+    // then send the current password and one new one
     static void paired(final Map<String, String> values, final Route route, final String changed) {
-        final List<String> passwords = values.keySet().stream().filter(name -> "password".equals(route.inputOf(name)))
-                .collect(Collectors.toList());
-        passwords.stream().skip(1).filter(name -> !name.equals(changed))
-                .forEach(name -> values.put(name, values.get(passwords.get(0))));
+        for (final String type : CONFIRMED) {
+            final List<String> inputs = values.keySet().stream().filter(name -> type.equals(route.inputOf(name)))
+                    .collect(Collectors.toList());
+            final String last = inputs.isEmpty() ? null : inputs.get(inputs.size() - 1);
+            if (inputs.size() > 1 && !last.equals(changed)) {
+                values.put(last, values.get(inputs.get(inputs.size() - 2)));
+            }
+        }
     }
 
     @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Names are matched in any case, so that more"

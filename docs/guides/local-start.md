@@ -572,6 +572,7 @@ How it calls each operation:
 | Query and headers | Those the document requires, each time; any other in its own turn |
 | Body | JSON, or a form, built from the schema: each property the schema requires or gives an example for, each time; any other in its own turn. A file's upload is sent with no body |
 | Your `headers` | On every request. Like your `values`, they are never written in a log or a behaviour |
+| Unique value markers | Each parameter's second value is its unique value marker, made for its type: a large prime, a day of its own, an email address or a short distinct text. The try that changes that parameter alone is a marker probe, so the SQL shows which column it reaches. An optional parameter's own turn sends its unique value marker first |
 
 - A DELETE goes last, as other routes that delete do.
 
@@ -620,7 +621,7 @@ the airgap plugin compiles and runs as a source set of its own, `characterizatio
 | `resources/META-INF/spring.factories` | Names `AirgapStarted`, so Spring Boot calls it as the application starts, on the thread that starts it, even when the application delivers its events on threads of its own |
 | `java/<package>/behaviours/Given.java` | Reads the explore settings when the tests run, for the headers sent with every request and the values you set. It makes each `{given.<name>}` and `{today+n}` in a request: a value from the system property `airgap.value.<name>`, else the settings; and a date on the day the test runs |
 | `java/<package>/behaviours/Setup.java` | Starts the application, checks each table against the explorer's start before the first class, sends a class's sign-in from `setup.json` and checks the application took it; and puts the databases back after the class |
-| `java/<package>/behaviours/StartingDataTest.java` | A test for each table: that it started with the rows it held as the explorer started |
+| `java/<package>/behaviours/StartingDataTest.java` | One test run for each table: that it started with the rows it held as the explorer started |
 | `resources/<package>/behaviours/setup.json` | The sign-in, as the explorer sent it, with its place in the order the explorer sent its requests; and each table's state at the explorer's start. `Setup` reads both |
 | `resources/airgap/data/<database>/<table>.csv` | Every version of a table's rows the explorer met, each once, numbered in the column `AIRGAP_ROW`. A test loads the versions a request the explorer sent met before it sends that request |
 | `dependencies.txt` | What the tests need beyond what the plugin adds, such as RestAssured |
@@ -733,15 +734,18 @@ void retrievesAClient() {
 #### Whether the tests start from the explorer's data
 
 A test that met a table no request wrote loads nothing for it: it relies on the application making the same rows
-when it starts under test as it did when the explorer ran. `StartingDataTest` checks that, a test for each table:
+when it starts under test as it did when the explorer ran. `StartingDataTest` checks that, one test run for each
+table `setup.json` holds:
 
 ```java
-@Test
-@DisplayName("bank/m_currency starts as the explorer met it")
-void bankMCurrencyStartsAsTheExplorerMetIt() {
-    assertEquals("", Setup.startedAs("bank/m_currency"));
+@ParameterizedTest(name = "{0} starts as the explorer met it")
+@MethodSource("tables")
+void startsAsTheExplorerMetIt(final String table) {
+    assertEquals("", Setup.startedAs(table));
 }
 ```
+
+A run of it shows as `bank/m_currency starts as the explorer met it`.
 
 - The stand-in keeps every table's rows as the explorer starts, in `calls-data-start.jsonl`, and `setup.json` holds
   them.
@@ -814,6 +818,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
+| `endpoint-sql-mapping.json` | For each endpoint, the columns each parameter's value reached, the tables its requests wrote, and the lookups that found no row ([schema](../../schema/airgap-endpoint-sql-mapping.schema.json)) |
 | `calls-data/`, `calls-data.jsonl` | Each version of each table's rows the explorer's requests met, as CSV, and a line for each state of a table they met, naming its versions, while the explorer ran. They hold the stand-in's rows: seed rows and what the explorer made |
 | `calls-data-start.jsonl` | Each table's state as the explorer started, its versions in `calls-data/` |
 | `calls-tables.json` | Each table's class, the rows it held at the start, how many of the explorer's requests read and wrote it, and the columns a second start set afresh ([schema](../../schema/airgap-tables.schema.json)) |
@@ -822,8 +827,11 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `for-testing/` | With Maven, the component written for testing, unless `automatic: apply` wrote it into the project |
 
 `calls-sql.jsonl` holds, from a local start only, the values the application bound to its statements and read from
-their results on the stand-in, so the explorer can tell which field reached which column. It holds none of a
-statement or column that names a password or a secret. Your tests can write it too, with `sql: record` in
+their results on the stand-in, so the explorer can find which parameter reached which column. It holds none of a
+statement or column that names a password or a secret.
+
+> **Warning:** in a local start, the SQL record holds the values bound and read. On a copy of real data, it holds real
+> data. Only the values of secret columns, and of statements that name a password or a secret, are withheld. Your tests can write it too, with `sql: record` in
 `testing/airgap.yaml`: a test run's holds no value from your data.
 
 ## When it stops

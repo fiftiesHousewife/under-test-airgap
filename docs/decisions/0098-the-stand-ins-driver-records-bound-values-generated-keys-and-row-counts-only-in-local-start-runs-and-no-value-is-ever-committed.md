@@ -36,15 +36,16 @@ data: in an application's own run, or a test run on a copy of real data, they ma
 Chosen: **record bound values in local-start runs only.** The maintainers chose this in conversation.
 
 * The driver records, per statement: each bound value as its typed Java value, the keys the database generated, the
-  row count of each result read, the update count, the values read from results during the request, the SQLState and
-  constraint of a failure, and the thread.
+  row count of each result read, the update count, the values read from results during the request, and the thread.
+  Recording the SQLState and constraint of a failure, and the request, is planned.
 * Only in a run named local-start. Never in a test run, an application's own run, or a run that names none.
 * A password column's value is never recorded.
-* Nothing committed holds a value: the map holds links, rules and the shape of each value.
+* Nothing committed holds a value: the endpoint-to-SQL mapping holds parameter-to-column mappings, rules and the
+  shape of each value.
 
 ### Consequences
 
-* Good: the explorer sees which lookup found nothing, which key was made, and which field reached which column.
+* Good: the explorer sees which lookup found nothing, which key was made, and which parameter reached which column.
 * Good: test runs and an application's own run keep no data.
 * Bad: the record grows; values read from results are many on a page that lists rows.
 * Bad: a run on a copy of real data under local start would record it; the guide says so.
@@ -52,6 +53,6 @@ Chosen: **record bound values in local-start runs only.** The maintainers chose 
 ## More Information
 
 * Builds on: [Each table is classed by what the explorer's run did to it](0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md).
-* Later decisions that build on this: [The explorer maps each way in to the SQL its request causes](0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md).
+* Later decisions that build on this: [The explorer maps each endpoint to the SQL its request causes](0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md).
 * Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
   [the research](../explorer-data-from-sql-research.md); [the security plan](../security-plan.md).

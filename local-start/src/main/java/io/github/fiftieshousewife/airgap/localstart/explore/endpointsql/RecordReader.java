@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,9 +13,13 @@ import java.util.stream.Collectors;
 
 // Reads the lines of the SQL record (calls-sql.jsonl) for the mapping: each statement's SQL, kept across reads since
 // the record holds it once a run; each run with its bound values; and each result read. Other lines are left out.
+// A statement's SQL is its shape, each literal a ? too, so a value bound at a position is moved to the ? the
+// application bound it to; a shape that holds fewer of those than were bound, as when an IN list is made one ?, maps
+// none of its values.
 final class RecordReader {
 
     private final Map<String, String> sql = new HashMap<>();
+    private final Map<String, List<Integer>> bindable = new HashMap<>();
 
     // The runs and results among the lines, in order
     List<Recorded> read(final String lines) {
@@ -32,13 +37,34 @@ final class RecordReader {
         final String id = Values.text(line, "id", "");
         if ("statement".equals(kind)) {
             sql.put(id, Values.text(line, "sql", ""));
+            bindable.put(id, boundAt(Values.list(line, "placeholders")));
         }
         if ("values".equals(kind)) {
             return Optional.of(Ran.builder().sql(sql.getOrDefault(id, "")).thread(Values.text(line, "thread", ""))
-                    .bound(each(line, "values", value -> new BoundValue(Values.number(value, "position", 0),
-                            Values.text(value, "value", null)))).build());
+                    .bound(inShape(id, each(line, "values", value -> new BoundValue(Values.number(value,
+                            "position", 0), Values.text(value, "value", null))))).build());
         }
         return "rows".equals(kind) ? Optional.of(got(line, sql.getOrDefault(id, ""))) : Optional.empty();
+    }
+
+    // The position in the shape of each ? the application bound, from 1
+    private static List<Integer> boundAt(final List<?> kinds) {
+        final List<Integer> positions = new ArrayList<>();
+        for (int at = 0; at < kinds.size(); at++) {
+            if ("param".equals(kinds.get(at))) {
+                positions.add(at + 1);
+            }
+        }
+        return positions;
+    }
+
+    private List<BoundValue> inShape(final String id, final List<BoundValue> bound) {
+        final List<Integer> positions = bindable.get(id);
+        if (positions == null || bound.stream().anyMatch(each -> each.getPosition() > positions.size())) {
+            return Collections.emptyList();
+        }
+        return bound.stream().map(each -> new BoundValue(positions.get(each.getPosition() - 1), each.getText()))
+                .collect(Collectors.toList());
     }
 
     private static Got got(final Map<?, ?> line, final String sql) {

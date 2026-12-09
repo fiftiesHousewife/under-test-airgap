@@ -4,7 +4,7 @@ decision-makers: Airgap maintainers
 group: How it works
 ---
 
-# Inner rows are made through the way in that inserts into their table, and only otherwise by an insert copied from a row the application wrote
+# Inner rows are made through the endpoint that inserts into their table, and only otherwise by an insert copied from a row the application wrote
 
 ## Context and Problem Statement
 
@@ -25,7 +25,7 @@ The research found:
 ## Considered Options
 
 * **Direct inserts first, as EvoMaster**  
-  Fast and needs no map. Rows may be ones the application never makes, and crash it.
+  Fast and needs no endpoint-to-SQL mapping. Rows may be ones the application never makes, and crash it.
 * **Through the application only**  
   Rows as the application makes them. A table no endpoint inserts into, such as one a scheduled job fills, stays empty.
 * **Through the application first, a direct insert copied from a row the application wrote otherwise**  
@@ -36,9 +36,10 @@ The research found:
 Proposed: **through the application first, and a copied direct insert otherwise.**
 
 * Tables are made in foreign-key order, parents first.
-* For each, the endpoint the endpoint-to-SQL mapping names as inserting into it; when several do, the one whose insert filled most columns
-  with no constraint failure.
-* Each field linked to a foreign key is filled from the registry; each linked to a unique column gets a fresh unique value marker.
+* For each, the endpoint the endpoint-to-SQL mapping names as inserting into it; when several do, the one whose
+  insert filled most columns with no constraint failure.
+* Each parameter mapped to a foreign key is filled from the registry; each mapped to a unique column gets a fresh
+  unique value marker.
 * The new key is the generated key the driver recorded, so no response is read and a form that redirects works.
 * A creation is checked: the insert ran, no SQLState of class 23 followed, and a later read finds the row.
 * Where no endpoint inserts, the row is copied from one of that table the application wrote in an earlier run, with the
@@ -55,7 +56,7 @@ Proposed: **through the application first, and a copied direct insert otherwise.
 
 ## More Information
 
-* Builds on: [The explorer maps each way in to the SQL its request causes](0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md);
+* Builds on: [The explorer maps each endpoint to the SQL its request causes](0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md);
   [The outermost tables are filled in the baseline](0100-the-outermost-tables-are-filled-in-the-baseline-and-their-keys-kept-in-a-registry-by-table.md).
 * Later decisions that build on this: [Ids are the keys the stand-in generated](0102-ids-are-the-keys-the-stand-in-generated-and-a-cycle-is-broken-by-null-then-update-or-the-loop-stops-and-asks.md).
 * Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);

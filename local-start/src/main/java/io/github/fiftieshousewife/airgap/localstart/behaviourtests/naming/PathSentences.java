@@ -21,7 +21,7 @@ final class PathSentences {
     private static final Set<String> DELETING = new HashSet<>(Arrays.asList("delete", "remove"));
     private static final Set<String> ACTS = Stream.of(MAKING, CHANGING, DELETING).flatMap(Set::stream)
             .collect(Collectors.toSet());
-    private static final Pattern NOT_A_WORD = Pattern.compile("\\d+|\\{.*}|");
+    private static final Pattern NOT_A_WORD = Pattern.compile("\\d+(?:\\.\\d+)*|\\{.*}|");
 
     private PathSentences() {
     }

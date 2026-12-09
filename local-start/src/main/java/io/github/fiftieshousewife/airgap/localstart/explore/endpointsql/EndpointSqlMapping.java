@@ -52,8 +52,20 @@ public final class EndpointSqlMapping {
      * @param lines the lines the SQL record gained while the request was answered
      */
     public void sent(final String endpoint, final Map<String, String> fields, final String lines) {
-        final Endpoint into = endpoints.computeIfAbsent(endpoint, name -> new Endpoint());
-        new RequestReading(fields, into, this).read(reader.read(lines));
+        new RequestReading(fields, named(endpoint), this).read(reader.read(lines));
+    }
+
+    /**
+     * @param endpoint the endpoint a request was last sent to, as sent() named it
+     * @param status the status it responded with
+     */
+    public void responded(final String endpoint, final int status) {
+        named(endpoint).responded(status);
+    }
+
+    // An endpoint by its name as the explorer's log names it, its path's parameters in braces
+    private Endpoint named(final String endpoint) {
+        return endpoints.computeIfAbsent(endpoint.replace("%7B", "{").replace("%7D", "}"), name -> new Endpoint());
     }
 
     /** @return the mapping, as JSON */

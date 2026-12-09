@@ -13,7 +13,7 @@ group = "io.github.fiftieshousewife.airgap"
 
 underTest {
     logging = false
-    // PIT runs in mutationTests, not check, as the agent's does; CI runs it as a step of its own. The skips, the
+    // PIT runs in mutationTests, which the full check runs, as the agent's does; CI runs it as a step of its own. The skips, the
     // deferred statements and the back-references decide what reaches H2, so are held as the agent's deciding code is.
     minMutationScore = libs.versions.min.mutation.score.map { it.toInt() }
     mutationTestingInCheck = false

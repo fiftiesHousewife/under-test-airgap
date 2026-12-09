@@ -15,8 +15,9 @@ import java.util.Map;
 import javax.lang.model.element.Modifier;
 
 // The generated Setup's sending: the session, every request sent at the application's address with the explore
-// settings' headers, the class's cookies, and each redirect followed by hand, the request and the response logged if
-// a check fails; a setup request, sent as the explorer sent it and taken; and a test's data, loaded by its name
+// settings' headers, the class's cookies, and each redirect followed by hand, the request and the response logged if a
+// check fails, but never the login's headers or cookies; a setup request, sent as the explorer sent it and taken; and a
+// test's data, loaded by its name
 final class SetupSending {
 
     private static final String RESTASSURED = "io.restassured";
@@ -40,14 +41,15 @@ final class SetupSending {
                 .addStatement("final String address = $T.running().address()", forTesting)
                 .addStatement("final $T base = $T.create(address.endsWith($S) ? address : address + $S)", URI.class,
                         URI.class, "/", "/")
-                .addStatement("final $T plain = new $T()$W.setBaseUri(base.getScheme() + $S + base.getRawAuthority())"
-                        + "$W.setBasePath(base.getRawPath().substring(0, base.getRawPath().length() - 1))"
-                        + "$W.setUrlEncodingEnabled(false)$W.addHeaders($T.headers())$W.addFilter(new $T())"
-                        + "$W.setConfig($T.config().redirect($T.redirectConfig().followRedirects(false))"
-                        + "$W.logConfig($T.logConfig().enableLoggingOfRequestAndResponseIfValidationFails()))"
-                        + "$W.build()", RedirectsType.SPECIFICATION, SPEC_BUILDER, "://", given, COOKIES, CONFIG,
+                .addStatement("final $T plain = new $T()$Z.setBaseUri(base.getScheme() + $S + base.getRawAuthority())"
+                        + "$Z.setBasePath(base.getRawPath().substring(0, base.getRawPath().length() - 1))"
+                        + "$Z.setUrlEncodingEnabled(false)$Z.addHeaders($T.headers())$Z.addFilter(new $T())"
+                        + "$Z.setConfig($T.config().redirect($T.redirectConfig().followRedirects(false))"
+                        + "$Z.logConfig($T.logConfig().enableLoggingOfRequestAndResponseIfValidationFails()"
+                        + "$Z.blacklistHeader(\"Authorization\", \"Cookie\", \"Set-Cookie\")))"
+                        + "$Z.build()", RedirectsType.SPECIFICATION, SPEC_BUILDER, "://", given, COOKIES, CONFIG,
                         REDIRECT_CONFIG, LOG_CONFIG)
-                .addStatement("return new $T().addRequestSpecification(plain)$W.addFilter(new $T(plain, base))"
+                .addStatement("return new $T().addRequestSpecification(plain)$Z.addFilter(new $T(plain, base))"
                         + ".build()", SPEC_BUILDER, ClassName.get(given.packageName(), RedirectsType.NAME))
                 .build();
     }
@@ -66,7 +68,7 @@ final class SetupSending {
                 .addParameter(SetupType.REQUEST, "request", Modifier.FINAL)
                 .addStatement("final $T sending = $T.given().spec(application)", RedirectsType.SPECIFICATION,
                         RedirectsType.REST_ASSURED)
-                .addStatement("(($T<?, ?>) request.getOrDefault($S, $T.emptyMap()))$W.forEach((name, value) ->"
+                .addStatement("(($T<?, ?>) request.getOrDefault($S, $T.emptyMap()))$Z.forEach((name, value) ->"
                         + " sending.header(String.valueOf(name), value))", Map.class, "headers", Collections.class)
                 .addStatement("final String contentType = String.valueOf(request.getOrDefault($S, $S))",
                         "content_type", "")
@@ -92,7 +94,7 @@ final class SetupSending {
         return MethodSpec.methodBuilder("requestAt").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
                 .returns(SetupType.REQUEST).addParameter(int.class, "at", Modifier.FINAL)
                 .addStatement("return REQUESTS.stream().filter(request -> (($T) request.get($S)).intValue() == at)"
-                        + "$W.findFirst()$W.orElseThrow(() -> new $T($S + at + $S + FIXTURE))", Number.class, "at",
+                        + "$Z.findFirst()$Z.orElseThrow(() -> new $T($S + at + $S + FIXTURE))", Number.class, "at",
                         IllegalStateException.class, "airgap: no request ", " in ").build();
     }
 

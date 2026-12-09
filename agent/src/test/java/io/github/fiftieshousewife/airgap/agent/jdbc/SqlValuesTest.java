@@ -68,4 +68,14 @@ class SqlValuesTest {
                 .contains("\"line\":\"rows\"", "\"rows\":1", "\"whole\":true", "\"value\":\"Ada\"")
                 .doesNotContain("hidden");
     }
+
+    @Test
+    void withholdsAResultsValuesWhenItsStatementNamesASecretUnderAnotherLabel(@TempDir final Path folder)
+            throws IOException {
+        final ResultRead read = ResultRead.builder().sql("SELECT password AS credential_text FROM users WHERE id = ?")
+                .made("executeQuery").rows(1).whole(true)
+                .values(Arrays.asList(new ReadValue("users.word", "String", "hidden"))).build();
+        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.read(sql, id, read)))
+                .contains("\"withheld\":true").doesNotContain("hidden");
+    }
 }

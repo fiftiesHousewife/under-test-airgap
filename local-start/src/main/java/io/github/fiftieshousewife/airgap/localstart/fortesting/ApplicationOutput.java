@@ -29,7 +29,6 @@ final class ApplicationOutput {
     static String source(final String javaPackage) {
         return ForTestingSource.written(javaPackage, TypeSpec.classBuilder(NAME)
                 .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .addJavadoc("Where what the application writes to the console goes while the tests run.\n")
                 .addField(FieldSpec.builder(String.class, "OUTPUT_PROPERTY", Modifier.PRIVATE, Modifier.STATIC,
                         Modifier.FINAL).initializer("$S", PROPERTY).build())
                 .addField(FieldSpec.builder(Object.class, "LOCK", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
@@ -42,11 +41,6 @@ final class ApplicationOutput {
     private static MethodSpec consoleToFile() {
         return MethodSpec.methodBuilder(CONSOLE_TO_FILE)
                 .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                .addJavadoc("Unless the system property $L is {@code console}, sends what this JVM\nwrites to the"
-                        + " console, the tests' own output included, to a file in the build's folder, as the\ntests do"
-                        + " before they start the application, so each test's results hold only its own output.\nOnly"
-                        + " the first call does it. The file is added to, never cleared, as test JVMs running side"
-                        + "\nby side share it.\n", PROPERTY)
                 .beginControlFlow("synchronized (LOCK)")
                 .beginControlFlow("if (!redirected && !$S.equals($T.getProperty(OUTPUT_PROPERTY)))", "console",
                         System.class)
@@ -66,8 +60,9 @@ final class ApplicationOutput {
                 .addParameter(File.class, "file", Modifier.FINAL)
                 .beginControlFlow("try")
                 .addStatement("$T.createDirectories(file.getAbsoluteFile().getParentFile().toPath())", Files.class)
-                .addComment("Left open for the rest of the run: the application writes to it until the JVM ends")
-                .addStatement("final $T output = new $T(new $T(file, true), true,$W$T.UTF_8.name())",
+                .addComment("Begun again each run, and left open for the rest of it: the application writes to it until"
+                        + " the JVM ends")
+                .addStatement("final $T output = new $T(new $T(file, false), true,$W$T.UTF_8.name())",
                         PrintStream.class, PrintStream.class, FileOutputStream.class, StandardCharsets.class)
                 .addStatement("$T.setOut(output)", System.class).addStatement("$T.setErr(output)", System.class)
                 .nextControlFlow("catch ($T unwritable)", IOException.class)

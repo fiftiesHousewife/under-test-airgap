@@ -69,7 +69,7 @@ public final class JsonCode {
         if (Tokens.TOKEN.matcher(sent).matches()) {
             return CodeBlock.of("$T.unquoted($L)", json, Tokens.valueOf(sent.substring(1, sent.length() - 1)));
         }
-        return LITERAL.matcher(sent).matches() ? CodeBlock.of(sent) : CodeBlock.of("$T.number($S)", json, sent);
+        return LITERAL.matcher(sent).matches() ? CodeBlock.of(sent) : CodeBlock.of("$T.unquoted($S)", json, sent);
     }
 
     // The text the generated Json writes for a value

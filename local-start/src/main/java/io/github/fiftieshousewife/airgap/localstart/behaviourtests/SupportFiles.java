@@ -7,8 +7,12 @@ import com.squareup.javapoet.TypeSpec;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.lang.model.element.Modifier;
 
 // The classes the tests share, by name, in the application's behaviours package (see TestClass#packageOf): the base
@@ -38,6 +42,14 @@ final class SupportFiles {
         files.put(SETUP_REQUESTS, written(main, setupRequests(setups.names()), "The requests a test class sends"
                 + " first, by their place in the\nexplorer's run."));
         return files;
+    }
+
+    // Json and SetupRequests, where no source names them: a run that sent no JSON body, or no class that sends a
+    // request first
+    static List<String> unused(final Collection<String> sources) {
+        return Stream.of(JsonType.NAME, SETUP_REQUESTS).filter(name -> sources.stream()
+                .noneMatch(source -> source.contains(name + ".") && !source.contains("class " + name + " ")))
+                .collect(Collectors.toList());
     }
 
     private static String written(final String main, final TypeSpec type, final String what) {

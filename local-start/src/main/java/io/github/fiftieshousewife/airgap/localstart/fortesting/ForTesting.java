@@ -110,6 +110,8 @@ public final class ForTesting {
                 ? Collections.<String, String>emptyMap() : behaviourTests.sourcesFor(main);
         rows.addAll(IntoProject.summed(IntoProject.written(base, tests, layout::place), "tests", base));
         rows.addAll(IntoProject.written(base, standing.files(), UnaryOperator.identity()));
+        rows.addAll(IntoProject.written(base, DatabaseNames.fileFor(folder, settings.getSystems(), layout),
+                UnaryOperator.identity()));
         rows.addAll(ChangelogFixtures.written(new SchemaFiles(root, project, folder), settings.getSystems(),
                 new File(base, layout.resources())));
         rows.addAll(standing.rows());

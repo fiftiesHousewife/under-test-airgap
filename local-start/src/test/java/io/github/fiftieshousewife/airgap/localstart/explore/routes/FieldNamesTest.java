@@ -30,20 +30,22 @@ class FieldNamesTest {
     }
 
     @Test
-    void sendsAFormsPasswordInputsOneValueButTheOneThisTryChanges() throws MalformedURLException {
-        final Route form = route("POST", "/register");
-        form.addInput("code", "", "password");
-        form.addInput("codeAgain", "", "password");
-        form.addInput("pin", "", "password");
-        form.addInput("name", "", "text");
+    void confirmsAFormsLastPasswordAndEmailInputsWithTheOnesBefore() throws MalformedURLException {
+        final Route form = route("POST", "/account");
+        form.addInput("current", "", "password");
+        form.addInput("chosen", "", "password");
+        form.addInput("again", "", "password");
+        form.addInput("address", "", "email");
+        form.addInput("addressAgain", "", "email");
         final Map<String, String> values = new LinkedHashMap<>();
-        values.put("code", "first");
-        values.put("codeAgain", "x");
-        values.put("pin", "y");
-        values.put("name", "z");
-        FieldNames.paired(values, form, "pin");
-        assertThat(values).containsExactly(entry("code", "first"), entry("codeAgain", "first"),
-                entry("pin", "y"), entry("name", "z"));
+        values.put("current", "a");
+        values.put("chosen", "b");
+        values.put("again", "x");
+        values.put("address", "c");
+        values.put("addressAgain", "y");
+        FieldNames.paired(values, form, "addressAgain");
+        assertThat(values).containsExactly(entry("current", "a"), entry("chosen", "b"), entry("again", "b"),
+                entry("address", "c"), entry("addressAgain", "y"));
     }
 
     @Test

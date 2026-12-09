@@ -1,8 +1,8 @@
 # Plan: the explorer's data comes from the SQL its requests cause
 
 The draft plan for making every request the explorer sends name data that exists. It works the same for any endpoint
-of an application: an API operation, a form's submit, a link. The explorer never guesses from a field's name. It learns
-from the SQL each request causes, recorded by airgap's own JDBC driver. The research behind it, with every source, is
+of an application: an API operation, a form's submit, a link. The explorer never guesses from a field's name. It reads
+the SQL each request causes, recorded by airgap's own JDBC driver. The research behind it, with every source, is
 in [the research on the explorer's data from SQL](explorer-data-from-sql-research.md).
 
 ## How it works, in short
@@ -27,7 +27,8 @@ in [the research on the explorer's data from SQL](explorer-data-from-sql-researc
 7. **Each request is sent with ids from the registry,** not guesses. So most succeed, and each success becomes a
    generated test.
 
-Steps 1 to 4 are built. Steps 5 to 7 are [the steps](#the-steps) still to come.
+Steps 1 to 4 of this list are built. Steps 5 to 7 are [the steps](#the-steps) still to come. In the sections below,
+what exists is said in the present tense, and what is still to come is marked as planned.
 
 ## Why
 
@@ -49,13 +50,14 @@ such as offices and code values, had rows.
 
 | Step | What | Settled by |
 |---|---|---|
-| 1. Record | The stand-in's driver records, per request, each statement with its typed bound values, the keys the database generated, row and update counts, the values read from results, and the SQLState of a failure. Only in local-start runs | [0098](decisions/0098-the-stand-ins-driver-records-bound-values-generated-keys-and-row-counts-only-in-local-start-runs-and-no-value-is-ever-committed.md) |
-| 2. Probe | The explorer sends each data field a value of its type that is unique in the run, so the value can be found in the SQL. Framework state, such as a flow's key or a form's token, is copied from the last page | [0097](decisions/0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md), [0103](decisions/0103-a-value-on-a-page-that-reaches-no-sql-is-the-frameworks-state-and-is-copied-and-a-flow-whose-inserts-come-at-its-end-is-one-producer.md) |
-| 3. Map | For each endpoint: the tables it inserts into, updates, deletes from and reads; for each parameter, the column its value reached and the rule that matched it; for each other bound value, where it came from | [0097](decisions/0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md) |
+| 1. Record | The stand-in's driver records each statement with its typed bound values, the keys the database generated, row and update counts, the values read from results, and the thread. Only in local-start runs. The SQLState and constraint of a failure, and the request, are planned | [0098](decisions/0098-the-stand-ins-driver-records-bound-values-generated-keys-and-row-counts-only-in-local-start-runs-and-no-value-is-ever-committed.md) |
+| 2. Send unique value markers | The explorer sends each data parameter a unique value marker of its type, so the value can be found in the SQL. Copying framework state, such as a flow's key or a form's token, from the last page is planned | [0097](decisions/0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md), [0103](decisions/0103-a-value-on-a-page-that-reaches-no-sql-is-the-frameworks-state-and-is-copied-and-a-flow-whose-inserts-come-at-its-end-is-one-producer.md) |
+| 3. Map | The endpoint-to-SQL mapping, for each endpoint: the tables it inserts into, updates, deletes from and reads; for each parameter, the column its value reached and the rule that matched it; for each other bound value, where it came from | [0097](decisions/0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md) |
 | 4. Find references | Declared foreign keys, then the ORM's mapping, then joins in the recorded SQL, then a value read by one statement and bound by a later one, then a person's declaration. Never the likeness of two names | [0099](decisions/0099-no-link-is-guessed-from-names-references-come-from-declared-keys-the-orms-mapping-and-the-recorded-sql-in-that-order.md) |
-| 5. Baseline | The outermost tables, those with no foreign keys of their own that other tables point at, widened by the tables the run only reads and narrowed by those a request writes, are filled in the baseline, and their keys kept in a registry by table | [0100](decisions/0100-the-outermost-tables-are-filled-in-the-baseline-and-their-keys-kept-in-a-registry-by-table.md)
-settles it: the outermost tables, widened by the tables the run only reads whose parents are filled, and narrowed by
-those a request writes.
+| 5. Baseline | The outermost tables, those with no foreign keys of their own that other tables point at, widened by the tables the run only reads whose parents are filled and narrowed by those a request writes, are filled in the baseline, and their keys kept in a registry by table | [0100](decisions/0100-the-outermost-tables-are-filled-in-the-baseline-and-their-keys-kept-in-a-registry-by-table.md) |
+
+In this table, steps 1 to 3 are built, except what is marked planned. Steps 4 and 5, and the sections from 4 on,
+are planned.
 
 ### 1. Record
 
@@ -65,29 +67,38 @@ The H2 trace showed the idea works, but it can't be the record:
 - It writes values as SQL text, so types are lost.
 - It has no generated keys, no values read from results, and no request.
 
-The stand-in's own driver has all of these. It records them in `calls-sql.jsonl` beside each statement, in
-local-start runs only. A password column's value is never recorded. Nothing committed holds a value: the mapping holds
-links, rules and the shape of each value.
+The stand-in's own driver records typed values, every row count, generated keys and the values read from results. It
+writes them to `calls-sql.jsonl` beside each statement, with the thread, in local-start runs only. A password column's
+value is never recorded. Nothing committed holds a value: the endpoint-to-SQL mapping holds parameter-to-column
+mappings, rules and the shape of each value. Recording the request, and the SQLState and constraint of a failure, is
+planned.
 
 The window of a request runs from its first byte to its last, view rendering and commit included. Hibernate flushes
 inserts at commit, in its own order, and Spring's open-in-view runs queries while the page renders. The explorer sends
-one request at a time, with a short quiet gap. The driver records the thread. The second-level and query caches are
-off in local-start runs. A lookup that ran no SQL is unknown, never "the field is unused".
+one request at a time, and the driver records the thread. A short quiet gap between requests, and turning the
+second-level and query caches off in local-start runs, are planned. A lookup that ran no SQL is unknown, never "the
+parameter is unused".
 
-### 2. Probe and 3. Map
+### 2. Send unique value markers and 3. Map
 
-Matching whatever values happened to be sent links wrong: two fields that both send `1` look alike. So each field is
-sent a value unique in the run that its type accepts:
+Matching whatever values happened to be sent maps parameters wrong: two parameters that both send `1` look alike. So
+each parameter is sent a unique value marker that its type accepts. The type comes from the API document or the page's
+input, never the parameter's name:
 
 | Type | Unique value marker |
 |---|---|
-| Whole number | A large prime, unique in the run |
-| Date | A rare day and month in a year far from now |
-| Text | A short distinct pattern within the field's length |
-| One of a list | Each allowed value in turn, taken from the document, the page's options, or the SQL's literals |
+| Whole number | A large prime, unique in the run, from 1,000,003 up |
+| Date | A day of its own, counting up from 13 February 2021, written as the parameter's example is if that is a date, else as ISO |
+| Email address | A short distinct pattern at `example.invalid`, such as `ag1000@example.invalid` |
+| Text | A short distinct pattern, such as `ag1000` |
+| Unknown | Each of the above in turn, a date first if the example is one |
+| True or false, a choice, a hidden input | None: these keep their best value |
+
+Sending each allowed value of a choice in turn, taken from the document, the page's options or the SQL's literals, is
+planned.
 
 A value the application changes before SQL is matched by a ladder of named rules, the cheapest first, and the rule is
-kept with the link:
+kept with the parameter-to-column mapping:
 
 | Rule | Example |
 |---|---|
@@ -97,16 +108,17 @@ kept with the link:
 | Date across formats and zones | `04 March 2009` bound as `2009-03-04` |
 | Wrapped for LIKE | `"ab"` bound as `"%ab%"` |
 | Spread into an IN list | `"1,2"` bound as `1` and `2` |
-| Booleans and enums | `true` bound as `'Y'` or `1`; a name bound as its ordinal |
+| True or false | `true` bound as `'Y'` or `1` |
 | A common hash | MD5, SHA-1, SHA-256, in hex or Base64 |
 
-A value encrypted with a key, or swapped for a code through another table, isn't matched. A code lookup is followed
-instead: the field matches a SELECT's parameter, and a value that SELECT returned is bound later. That links the
-field to the later column, and shows a reference the code makes in Java with no join.
+An enum's name bound as its ordinal is planned as a rule of its own. A value encrypted with a key, or swapped for a
+code through another table, isn't matched. A code lookup is followed instead: the parameter matches a SELECT's
+parameter, and a value that SELECT returned is bound later. That maps the parameter to the later column, and shows a
+reference the code makes in Java with no join.
 
-A bound value that no field explains is marked by where it came from: a key generated earlier, a value read from a
-result, a sequence, or unexplained. The logged-in user, the tenant and the clock are unexplained values: they make no
-link.
+A bound value that no parameter explains is marked by where it came from: a key generated earlier, a value read from a
+result, or unexplained. Telling a value a sequence made apart is planned. The logged-in user, the tenant and the clock
+are unexplained values: they map to no parameter.
 
 ### 4. References
 
@@ -121,7 +133,7 @@ each edge keeping its source:
 
 A join has no direction: the side that is a primary key or unique is the parent. A polymorphic reference, a type
 column beside an id that matches different tables under different types, is found by that shape. Columns whose values
-are all contained in another table's key are candidates only, never links: the research found too many false ones.
+are all contained in another table's key are candidates only, never references: the research found too many false ones.
 
 ### 5. The baseline and the registry
 
@@ -196,8 +208,8 @@ date. Those stay with the corrections.
 A page carries references as a select's options, radio buttons, hidden fields and ids in its links. The plan treats
 them the same as an API's fields:
 
-- A select's option values that equal the values a column returned to the same page's SELECT link that field to the
-  table. The submit's insert, binding the chosen value into a foreign key, confirms it. No published tool does this;
+- A select's option values that equal the values a column returned to the same page's SELECT map that parameter to
+  the table. The submit's insert, binding the chosen value into a foreign key, confirms it. No published tool does this;
   options cached from an earlier request, or filled by script, defeat it.
 - A hidden value that reaches no SQL is the framework's state, such as Spring Web Flow's `execution` and `_eventId`,
   JSF's view state, or a CSRF token. It is copied from the last page, never made.
@@ -214,7 +226,7 @@ the examples are:
 | Share of requests that succeed | Whether values are valid |
 | Inner tables inserted into, of all inner tables | The making of inner rows |
 | Foreign-key fields filled from the registry, and inserts that failed on a constraint | The registry |
-| Fields linked to a column, by rule | The probe's reach |
+| Parameters mapped to a column, by rule | The unique value markers' reach |
 | Rows made by direct insert | Gaps in the mapping |
 | Distinct statements, and tables read or written | Database coverage with no JaCoCo run |
 | Distinct 500s by stack trace | Faults |
@@ -230,7 +242,7 @@ application.
 |---|---|
 | Path values from earlier responses, then the given value, then a filler | From the registry, by the column the field reaches |
 | The API document's example ids | Sent once as unique value markers, then from the registry |
-| A unique suffix for fields whose name ends in name or external id | A fresh unique value marker for fields linked to a unique column |
+| Values a response returned under a similar name fill path parameters | A fresh unique value marker for parameters mapped to a unique column, and keys from the registry |
 | A correction strikes off a value after a 404 | The empty lookup names the table; the row is made |
 | H2's trace, switched on by hand | The driver's record, in local-start runs |
 
@@ -238,8 +250,11 @@ application.
 
 1. Record typed bound values, generated keys, row counts and result values in the driver, in local-start runs only,
    with tests for each run kind.
-2. The endpoint-to-SQL mapping from a recorded log: links by unique value marker and rule, value flow, sources of
-   other bound values. Tested on logs alone. Built, with marker probes and the name rules removed.
+   Built, with the thread; the request, and the SQLState and constraint of a failure, are planned.
+2. The endpoint-to-SQL mapping from a recorded log: parameter-to-column mappings by unique value marker and rule, value
+   flow, sources of other bound values. Tested on logs alone. Built, with marker probes. The name rules for fillers and
+   the unique suffix are removed; one remains, values a response returned under a similar name filling path
+   parameters, until the registry replaces it.
 3. References and the ordering: from the schema and the log, with cycles found. Tested on schemas alone.
 4. The baseline and the registry.
 5. Making inner rows through the mapping, with direct inserts as the fallback.

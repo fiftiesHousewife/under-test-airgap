@@ -103,7 +103,7 @@ class ValuesRecordedTest {
         assertThat(recording.executions.size() + recording.reads.size()).isZero();
     }
 
-    private static Connection connected(final StatementListener listener, final String name) throws Exception {
+    static Connection connected(final StatementListener listener, final String name) throws Exception {
         final Connection standIn = (Connection) new H2StandIns(ValuesRecordedTest.class.getClassLoader(),
                 Dialect.named("postgresql", null)).listeningTo(listener).connect(name, new Properties());
         try (Statement create = standIn.createStatement()) {

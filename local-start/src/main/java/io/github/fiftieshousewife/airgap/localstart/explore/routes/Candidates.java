@@ -65,14 +65,14 @@ public final class Candidates {
                 .allMatch(field -> hasPathValue(route, field.getKey()));
     }
 
-    // A value the explorer made, for one that destroys; else one the settings or the application gave, and may send
+    // A value the explorer made, for one that destroys; else one the settings, the document, a page or a response gave
     private boolean hasPathValue(final Route route, final String name) {
         final List<String> each = candidatesFor(route, name);
         if (Made.limits(route, name)) {
             return made.has(name, each.get(0));
         }
         return each.stream().anyMatch(value -> !UniqueValueMarkers.isMarker(value))
-                && (known.containsKey(name) || !seen.under(FieldNames.alike(name)).isEmpty());
+                && (known.containsKey(name) || hasValue(name, route.getFields().getOrDefault(name, "")));
     }
 
     private boolean hasValue(final String name, final String given) {

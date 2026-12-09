@@ -62,10 +62,11 @@ public final class BehaviourTests {
             return sources;
         }
         final String prefix = JAVA + folderOf(main);
-        SupportFiles.of(main, settings, setups).forEach((name, source) -> sources.put(prefix + name + ".java", source));
         final List<String> start = startStatesIn(kept);
         sources.putAll(startingData(main, setups, start));
         sources.putAll(testClasses(main, grouped));
+        SupportFiles.of(main, settings, setups).forEach((name, source) -> sources.put(prefix + name + ".java", source));
+        SupportFiles.unused(sources.values()).forEach(name -> sources.remove(prefix + name + ".java"));
         sources.putAll(DataFiles.of(kept, grouped.values(), start));
         return sources;
     }
@@ -105,7 +106,7 @@ public final class BehaviourTests {
         final Map<String, String> files = new LinkedHashMap<>();
         files.put(RESOURCES + prefix + SetupType.FIXTURE, SetupType.fixtureOf(setups, start));
         if (!start.isEmpty()) {
-            files.put(JAVA + prefix + StartingDataType.NAME + ".java", StartingDataType.of(main, start).toString());
+            files.put(JAVA + prefix + StartingDataType.NAME + ".java", StartingDataType.of(main).toString());
         }
         return files;
     }

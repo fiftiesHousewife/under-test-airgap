@@ -139,7 +139,8 @@ a real Oracle there.
 Unquoted names are upper-cased, as Oracle folds them, which is H2's own default. Oracle names a constraint it is given
 no name for `SYS_C<number>`, which no migration can know, so constraints aren't renamed.
 
-**The pack:** `TO_NUMBER` of text written as a plain number, and `MONTHS_BETWEEN` as Oracle counts it (whole months on
+**The pack:** `TO_NUMBER` of text written as a plain number, or with a format's group separators, currency sign and
+`MI` or `PR` sign, `TO_NCHAR` as the text it is given, and `MONTHS_BETWEEN` as Oracle counts it (whole months on
 the same day or both last days, otherwise the rest as a fraction of 31 days), each a method of a class naming only
 `java.base` types, since H2 makes functions of the bootstrap class path's classes only so.
 
@@ -149,7 +150,8 @@ can't defer a check to commit, so it checks each statement, and an application t
 refers to, in one transaction, is refused where Oracle would accept it. `INTEGER`, `INT` and `SMALLINT` become
 `NUMBER(38)`, as Oracle reads them: H2 makes them 32 bits, which refuses a time in milliseconds that Oracle keeps.
 `LONG` and `LONG RAW`, as a column's type, become `CLOB` and `BLOB`: they are Oracle's old long text and binary, and
-H2 reads `LONG` as a 64-bit number.
+H2 reads `LONG` as a 64-bit number. A string in Oracle's alternative quoting, `q'[it's]'` with any delimiter, becomes an
+ordinary one, `'it''s'`, before any rule runs, since H2 reads only the ordinary form.
 
 **Measured on H2's Oracle mode, before any rule** (the probes): `LIMIT`, `(+)` joins and `CONNECT BY` are refused,
 and `LONG` is read as `BIGINT`, not as text. `LONG` has its rule; the others still need one, or a parser.

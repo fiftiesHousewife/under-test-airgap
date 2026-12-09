@@ -1,0 +1,7 @@
+# TO_NCHAR, from the pack: the text as it is, H2 keeping no national character set apart.
+-- run
+SELECT TO_NCHAR('a') || TO_NCHAR(1) FROM DUAL
+-- becomes
+SELECT TO_NCHAR('a') || TO_NCHAR(1) FROM DUAL
+-- gives
+a1

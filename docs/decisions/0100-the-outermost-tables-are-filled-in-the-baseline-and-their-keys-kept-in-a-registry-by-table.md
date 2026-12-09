@@ -69,6 +69,6 @@ tables in conversation, then chose to follow the research and widen and narrow t
 
 * Builds on: [Each table is classed by what the explorer's run did to it](0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md);
   [No link is guessed from names](0099-no-link-is-guessed-from-names-references-come-from-declared-keys-the-orms-mapping-and-the-recorded-sql-in-that-order.md).
-* Later decisions that build on this: [Inner rows are made through the way in that inserts into their table](0101-inner-rows-are-made-through-the-way-in-that-inserts-into-their-table-and-only-otherwise-by-an-insert-copied-from-a-row-the-application-wrote.md).
+* Later decisions that build on this: [Inner rows are made through the endpoint that inserts into their table](0101-inner-rows-are-made-through-the-endpoint-that-inserts-into-their-table-and-only-otherwise-by-an-insert-copied-from-a-row-the-application-wrote.md).
 * Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
   [the research](../explorer-data-from-sql-research.md); [the research on the data a generated test needs](../test-data-state-research.md).

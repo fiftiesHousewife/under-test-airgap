@@ -16,7 +16,7 @@ Old schemas often declare no foreign keys. The research found every subsetting t
 the schema lacks: Tonic's virtual keys, Jailer's own associations, Greenmask's virtual references, each declared by a
 person. RESTler matches names, and the largest comparison of REST tools names that guessing as a main reason tools
 miss code. Finding references from joins in an application's SQL goes back to the 1990s. Finding them from data
-(SPIDER, BINDER) gives many false candidates.
+(SPIDER, BINDER) yields many false candidates.
 
 ## Considered Options
 
@@ -48,10 +48,11 @@ The maintainers chose in conversation that nothing is inferred from names. The r
 * Good: a reference comes from what was declared or seen, so it can be checked.
 * Good: works for pages, which have no API document to name links.
 * Bad: a reference used by no recorded statement, and not declared, is missed until a person declares it.
-* Bad: the explorer's existing name rules go: the fillers chosen by a field's name, and the unique suffix.
+* Bad: the explorer's name rules go: the fillers chosen by a field's name and the unique suffix are gone, and the
+  last, values a response returned under a similar name filling path parameters, goes once the registry replaces it.
 
 ## More Information
 
-* Builds on: [The explorer maps each way in to the SQL its request causes](0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md).
+* Builds on: [The explorer maps each endpoint to the SQL its request causes](0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md).
 * Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
   [the research](../explorer-data-from-sql-research.md); [discovering an application's database](../discovering-an-applications-database.md).

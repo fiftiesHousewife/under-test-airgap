@@ -68,7 +68,7 @@
     },
     "how": {
       "type": "string",
-      "description": "The JDBC method it was sent by: prepareStatement, prepareCall, nativeSQL, execute, executeQuery, executeUpdate, executeLargeUpdate or addBatch."
+      "description": "The JDBC method it was sent by: prepareStatement, prepareCall, nativeSQL, execute, executeQuery, executeUpdate, executeLargeUpdate or addBatch; on values, also executeBatch or executeLargeBatch."
     },
     "placeholders": {
       "type": "array",
@@ -131,11 +131,11 @@
     },
     "updated": {
       "type": "integer",
-      "description": "On values: the rows the run changed, where the method that ran it gave a count; left out otherwise."
+      "description": "On values: the rows the run changed, where the method that ran it returned a count; left out otherwise."
     },
     "withheld": {
       "type": "boolean",
-      "description": "On values: true where the statement's text names a password or a secret, so no value of it is written."
+      "description": "On values and rows: true where the statement's text names a secret, such as a password, a token or a key, so no value bound or read is written."
     },
     "values": {
       "type": "array",
@@ -153,7 +153,7 @@
     },
     "made": {
       "type": "string",
-      "description": "On rows: the method that gave the result: executeQuery, getResultSet or getGeneratedKeys, whose result holds the keys the database generated."
+      "description": "On rows: the method that returned the result: executeQuery, getResultSet or getGeneratedKeys, whose result holds the keys the database generated."
     },
     "rows": {
       "type": "integer",

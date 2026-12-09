@@ -82,7 +82,7 @@ final class GivenFilling {
         return MethodSpec.methodBuilder("escaped").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
                 .returns(String.class).addParameter(String.class, "value", Modifier.FINAL)
                 .addStatement("return value.replace($S, $S).replace($S, $S).replace($S, $S).replace($S, $S)"
-                        + "$W.replace($S, $S)", "\\", "\\\\", "\"", "\\\"", "\n", "\\n", "\r", "\\r", "\t", "\\t")
+                        + "$Z.replace($S, $S)", "\\", "\\\\", "\"", "\\\"", "\n", "\\n", "\r", "\\r", "\t", "\\t")
                 .build();
     }
 }

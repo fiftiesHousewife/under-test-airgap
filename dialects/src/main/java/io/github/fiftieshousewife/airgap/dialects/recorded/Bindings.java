@@ -14,12 +14,21 @@ final class Bindings {
     private final List<List<BoundValue>> batched = new ArrayList<>();
 
     void noted(final String method, final Object[] arguments) {
-        if ("clearParameters".equals(method)) {
-            current.clear();
+        if (method.startsWith("clear")) {
+            cleared(method);
         } else if ("addBatch".equals(method)) {
             added(arguments);
         } else if (isSetByPosition(method, arguments)) {
             set((Integer) arguments[0], "setNull".equals(method) ? null : arguments[1]);
+        }
+    }
+
+    // clearParameters forgets the values set; clearBatch, the sets added to the batch
+    private void cleared(final String method) {
+        if ("clearParameters".equals(method)) {
+            current.clear();
+        } else if ("clearBatch".equals(method)) {
+            batched.clear();
         }
     }
 
@@ -43,7 +52,8 @@ final class Bindings {
                 && arguments[0] instanceof Integer;
     }
 
-    // The values of each run an execute made: the set bound now, or, for a batch, each set added since the last
+    // The values of each run an execute makes: the set bound now, or, for a batch, each set added since the last,
+    // which the batch then holds no more, whether it runs or fails
     List<List<BoundValue>> ran(final String method) {
         if (!method.startsWith("executeBatch") && !method.startsWith("executeLargeBatch")) {
             return Collections.singletonList(new ArrayList<>(current.values()));

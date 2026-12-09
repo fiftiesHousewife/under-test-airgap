@@ -15,7 +15,7 @@ final class Words {
     private static final Pattern BEFORE_CAPITAL = Pattern.compile("(?=[A-Z])");
     private static final Pattern CAMEL_CASE_BREAK = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])");
     private static final Pattern WORD = Pattern.compile("[A-Za-z0-9]++");
-    private static final Pattern NUMBER = Pattern.compile("\\d++");
+    private static final Pattern NUMBER = Pattern.compile("\\d++(?:\\.\\d++)*+");
     private static final Pattern QUERY = Pattern.compile("\\?");
     private static final Pattern NOT_WORD = Pattern.compile("[^A-Za-z0-9]++");
     private static final int LEADING_PARTS = 2;
@@ -34,7 +34,8 @@ final class Words {
         return words.toString();
     }
 
-    // /owners/1/edit as OwnersEdit, and / as TheRoot: the numbers in a path differ from one request to the next
+    // /owners/1/edit as OwnersEdit, and / as TheRoot: the numbers in a path, ids and versions such as 5.3.2, differ
+    // from one request or one release to the next
     static String ofPathWithoutNumbers(final String address) {
         final String words = ofPath(Arrays.stream(QUERY.split(address, 2)[0].split("/"))
                 .filter(part -> !NUMBER.matcher(part).matches()).collect(Collectors.joining("/")));

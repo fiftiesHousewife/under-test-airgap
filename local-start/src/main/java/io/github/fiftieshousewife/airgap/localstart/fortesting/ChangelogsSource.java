@@ -59,7 +59,7 @@ final class ChangelogsSource {
                 .beginControlFlow("try ($T connection = $T.getConnection(url))", Connection.class, DriverManager.class)
                 .addStatement("final $T database = new $T()", H2, H2)
                 .addStatement("database.setConnection(new $T(connection))", JDBC)
-                .addStatement("new $T(file, new $T(), database)$W.update($S.equals($T.getProperty($S)) ? $S : $S)",
+                .addStatement("new $T(file, new $T(), database)$Z.update($S.equals($T.getProperty($S)) ? $S : $S)",
                         LIQUIBASE, RESOURCES, "false", System.class, SEED_PROPERTY, "!" + SeedRows.CONTEXT, "")
                 .nextControlFlow("catch ($T | $T failed)", SQLException.class, FAILED)
                 .addStatement("throw new $T($S + file + $S + url, failed)", IllegalStateException.class,

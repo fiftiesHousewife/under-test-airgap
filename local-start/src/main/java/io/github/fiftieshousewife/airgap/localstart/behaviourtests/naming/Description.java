@@ -7,10 +7,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-// A behaviour's test in words: what it does, its operation with its verb as the -ing form (creating an accounting
-// closure), else its method and path as a sentence (see PathSentences); what it sent that tells it apart (see
-// Differences); and how it went: "creating an accounting closure with closing date 2000-01-01 succeeds", or
-// "redirects". Its method's name is the same in camel case, without the values.
+// A behaviour's test in words: what it does, its operation of two words or more with its verb as the -ing form
+// (creating an accounting closure), since one word such as login may not be a verb; else its method and path as a
+// sentence (see PathSentences); what it sent that tells it apart (see Differences); and how it went: "creating an
+// accounting closure with closing date 2000-01-01 succeeds", or "redirects". Its method's name is the same in camel
+// case, without the values.
 public final class Description {
 
     private static final int REDIRECT = 300;
@@ -36,7 +37,7 @@ public final class Description {
 
     private static String action(final Map<?, ?> behaviour, final String path) {
         final String operation = Values.text(behaviour, "operation", "");
-        if (Subject.isAName(Words.of(operation))) {
+        if (Subject.isAName(Words.of(operation)) && Words.spoken(operation).indexOf(' ') > 0) {
             return asDoing(Words.spoken(operation), false);
         }
         return asDoing(Words.spoken(PathSentences.of(Values.text(behaviour, "method", "GET"), path)), true);

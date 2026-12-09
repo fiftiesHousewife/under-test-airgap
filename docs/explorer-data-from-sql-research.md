@@ -3,18 +3,18 @@
 Research behind [the plan for the explorer's data from SQL](explorer-data-from-sql-plan.md): the prior art, step by step against the plan as first proposed, the failure modes, the measures for a fast harness, the decisions and the open questions. Every source the four lines of research consulted is in the numbered list at the end, with how it was read.
 
 
-The plan is sound at its core, and the core is new. Recording the SQL each request causes, through airgap's own JDBC driver, and taking each table's producer from the endpoint whose request inserts into it, replaces the weakest step in today's API test generators: guessing which request makes which resource from field names. The largest comparison of REST test tools names that guessing as one of three main reasons tools miss code ([Kim et al. 2022](https://ar5iv.labs.arxiv.org/html/2204.08348)). No tool found does it from bound values, and no UI explorer looks at the database at all. Three parts of the plan do not hold as written, though. First, "outermost tables are the reference tables" confuses an ordering property (no outgoing foreign keys) with a kind of data; code tables often have foreign keys, and log and audit tables often have none. Second, linking a field to a column by its bound value breaks wherever the application changes the value, wherever Hibernate delays, batches or skips the SQL, and wherever a bound value came from the session, a sequence or another table rather than the request. Third, "no inference from names" still needs some name-free source for references the schema never declared, or the plan stalls on old schemas. Each has a concrete fix: unique per-type marker values matched by explicit rules, a request window that includes commit and view rendering, reference tables chosen by what the run reads but never writes, ids taken from the driver's generated keys, and undeclared references taken from the joins and read-then-bound value flows in the SQL record. The evidence base is thin in places: the key EvoMaster SQL paper was not read in full, and no study measures how often each failure mode occurs.
+The plan is sound at its core, and the core is new. Recording the SQL each request causes, through airgap's own JDBC driver, and taking each table's producer from the endpoint whose request inserts into it, replaces the weakest step in today's API test generators: guessing which request makes which resource from field names. The largest comparison of REST test tools names that guessing as one of three main reasons tools miss code ([Kim et al. 2022](https://ar5iv.labs.arxiv.org/html/2204.08348)). No tool found does it from bound values, and no UI explorer looks at the database at all. Three parts of the plan do not hold as written, though. First, "outermost tables are the reference tables" confuses an ordering property (no outgoing foreign keys) with a kind of data; code tables often have foreign keys, and log and audit tables often have none. Second, linking a field to a column by its bound value breaks wherever the application changes the value, wherever Hibernate delays, batches or skips the SQL, and wherever a bound value came from the session, a sequence or another table rather than the request. Third, "no inference from names" still needs some name-free source for references the schema never declared, or the plan stalls on old schemas. Each has a concrete fix: unique value markers of each type, matched by explicit rules, a request window that includes commit and view rendering, reference tables chosen by what the run reads but never writes, ids taken from the driver's generated keys, and undeclared references taken from the joins and read-then-bound value flows in the SQL record. The evidence base is thin in places: the key EvoMaster SQL paper was not read in full, and no study measures how often each failure mode occurs.
 
 ## How the four steps fare against the evidence
 
 | Step | What the evidence supports | What it challenges | The main improvement |
 |---|---|---|---|
-| 1. Map each endpoint to its SQL, and each field to a column by bound values | EvoMaster watches every SQL command a request causes and links resources by the tables they share | Changed values, Hibernate timing and caches, values from the session or a sequence, background threads | Per-type marker values, typed recording at bind time, a rule ladder for changes, and a window from request start to commit |
+| 1. Map each endpoint to its SQL, and each field to a column by bound values | EvoMaster watches every SQL command a request causes and links resources by the tables they share | Changed values, Hibernate timing and caches, values from the session or a sequence, background threads | Unique value markers of each type, typed recording at bind time, a rule ladder for changes, and a window from request start to commit |
 | 2. Outermost tables are reference tables, filled in the baseline, ids in a registry | Parents-first ordering is universal; a registry of ids matches DOMINO's "lead-up INSERTs" | "No outgoing foreign keys" is not a definition of reference data; migrations leave code tables empty | Classify by write behaviour in the run and by in-degree; take values from literals in the SQL |
 | 3. Inner tables made through the endpoint that inserts into them, keys from the registry, direct inserts as fallback | Creating rows through the application avoids the validation that direct inserts skip; NULL-then-UPDATE breaks cycles | Cycles with no nullable key, composite and polymorphic keys, soft deletes, tenants, sequences, business rules | Ids from generated keys; direct inserts copied from rows the application wrote; deferred constraints; constant predicates copied into inserts |
 | 4. No inference from names | Name matching is a named weakness of black-box tools | Every subsetting tool needs a way to declare references the schema lacks | Define "names" precisely; rank name-free sources of references; let a person declare the rest |
 
-## Step 1: the SQL record links fields to columns, but only with markers and rules
+## Step 1: the SQL record maps parameters to columns, but only with unique value markers and rules
 
 ### What the evidence supports
 
@@ -32,7 +32,7 @@ Airgap's own driver can record each value as the typed Java value given to `setX
 
 ### What the evidence challenges
 
-**Changed values break matching.** EvoMaster's own paper says its marker approach "does not work in all cases (e.g., when strings are modified)" ([Arcuri, Zhang and Galeotti 2023](https://ar5iv.labs.arxiv.org/html/2309.08360)). The changes fall into three groups:
+**Changed values break matching.** EvoMaster's own paper says its taint-value approach "does not work in all cases (e.g., when strings are modified)" ([Arcuri, Zhang and Galeotti 2023](https://ar5iv.labs.arxiv.org/html/2309.08360)). The changes fall into three groups:
 
 | Group | Examples | Can a rule match it? |
 |---|---|---|
@@ -42,7 +42,7 @@ Airgap's own driver can record each value as the typed Java value given to `setX
 
 The rules in the first two rows are inferences from practice; no source measured how often each occurs.
 
-**Plain value matching makes false links.** Two fields that share a value (ids 1 and 2, booleans, status codes) or a value equal to a constant in the SQL produce links that are wrong. Markers are value matching with the collisions designed out. But a string marker like EvoMaster's `_EM_<n>_XYZ_` only works for free text. A number, date, enum or checked format is blocked at binding or validation, before any SQL runs.
+**Plain value matching makes false links.** Two fields that share a value (ids 1 and 2, booleans, status codes) or a value equal to a constant in the SQL produce links that are wrong. Unique value markers are value matching with the collisions designed out. But a string taint value like EvoMaster's `_EM_<n>_XYZ_` only works for free text. A number, date, enum or checked format is blocked at binding or validation, before any SQL runs.
 
 **Full taint tracking is too heavy as the default.** Phosphor tracks taint on every JVM variable, with overhead reported "as low as 3% and 53% on average" on DaCapo ([Bell and Kaiser 2014](https://par.nsf.gov/servlets/purl/10112170)). It must instrument the JDK itself, breaks signed Oracle crypto jars, and is retired ([Phosphor README](https://github.com/gmu-swe/phosphor)). Its successor Galette reports perfect tag propagation on 3,451 synthetic programs across the four active LTS Javas ([Hough and Bell 2025](https://conf.researchr.org/details/fse-2025/fse-2025-research-papers/13/Dynamic-Taint-Tracking-for-Modern-Java-Virtual-Machines)). An instrumented JDK conflicts with an agent that must run on JDK 8 to 25 at low risk.
 
@@ -62,7 +62,7 @@ The rules in the first two rows are inferences from practice; no source measured
 
 ### Concrete improvements
 
-1. **Send unique, per-type marker values.** Distinct, unusual but valid values per field: large primes for numbers, dates with rare day and month pairs, strings with a distinct pattern within any length limit. EvoMaster's TAOS variant uses its markers on about 90% of sampled tests, not only mutated ones, which suggests markers can be the default ([Arcuri, Zhang and Galeotti 2023](https://ar5iv.labs.arxiv.org/html/2309.08360)).
+1. **Send unique value markers of each type.** Distinct, unusual but valid values per field: large primes for numbers, dates with rare day and month pairs, strings with a distinct pattern within any length limit. EvoMaster's TAOS variant uses its taint values on about 90% of sampled tests, not only mutated ones, which suggests unique value markers can be the default ([Arcuri, Zhang and Galeotti 2023](https://ar5iv.labs.arxiv.org/html/2309.08360)).
 2. **Record typed values at bind time**, plus generated keys, row counts per result set, update counts, and the values in result sets read during the request. Parse literals out of plain `Statement` SQL.
 3. **Match by a ladder of named rules**, cheapest first, and store the rule with each link: exact, case-folded, trimmed, numeric across types, date across formats and zones, LIKE-wrapped, IN-list, boolean and enum codes, common hashes.
 4. **Follow read-then-bound chains.** A field matches a SELECT's parameter; a value from that SELECT's result is bound later. That links the field to the later column through the lookup, and also exposes a reference done in Java with no join.
@@ -141,7 +141,7 @@ Breaking cycles at nullable keys is the consensus. Neosync inserts with the circ
 5. **Copy constant predicates into direct inserts.** If every query on a table carries `deleted = 0` or `tenant_id = ?`, the inserted row gets that value.
 6. **Let the stand-in generate ids**, and reset every sequence after any load with explicit ids.
 7. **Break cycles with NULL then UPDATE.** With no nullable key, use deferred constraints in one transaction if H2 supports them in the dialect, and otherwise stop and ask a person.
-8. **Draw unique values from the marker space**, so they can't collide with the application's own values and are still traceable in the SQL.
+8. **Draw unique values from the unique value markers' space**, so they can't collide with the application's own values and are still traceable in the SQL.
 
 ## Step 4: "no names" needs a precise definition and a ranked list of other sources
 
@@ -155,7 +155,7 @@ Name-free discovery of references has a long history. Premerlani and Blaha (1993
 
 **Every tool needs a source of references the schema lacks.** Tonic: "Without foreign keys, Tonic Structural does not know how to navigate the relationships in your data" ([Tonic docs](https://docs.tonic.ai/app/generation/subsetting/subsetting-foreign-keys)). Jailer lets users define associations not in the database ([Jailer FAQ](https://wisser.github.io/Jailer/faq.html)). Greenmask uses virtual references.
 
-**Data-based discovery gives many false candidates.** Inclusion dependencies "usually contain many false positives due to spurious set inclusions" ([Rostin et al. 2009](https://hpi.de/oldsite/fileadmin/user_upload/fachgebiete/naumann/publications/2009/WebDB09_crc.pdf), search snippet), and a value-overlap patent warns of "many false foreign keys" from shared numeric values ([US 8,082,243](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8082243)). "There is no formal way to show that all and only the true undeclared foreign keys were found" ([Hainaut et al. 2002](https://staff.info.unamur.be/dbm/Documents/Publications-LIBD/Ouvrages-Web/Database-Reverse-Engineering/DBRE-2002.pdf), search snippet).
+**Data-based discovery yields many false candidates.** Inclusion dependencies "usually contain many false positives due to spurious set inclusions" ([Rostin et al. 2009](https://hpi.de/oldsite/fileadmin/user_upload/fachgebiete/naumann/publications/2009/WebDB09_crc.pdf), search snippet), and a value-overlap patent warns of "many false foreign keys" from shared numeric values ([US 8,082,243](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8082243)). "There is no formal way to show that all and only the true undeclared foreign keys were found" ([Hainaut et al. 2002](https://staff.info.unamur.be/dbm/Documents/Publications-LIBD/Ouvrages-Web/Database-Reverse-Engineering/DBRE-2002.pdf), search snippet).
 
 **A join has no direction.** It says two columns match, not which is the parent.
 
@@ -173,7 +173,7 @@ Name-free discovery of references has a long history. Premerlani and Blaha (1993
 
 | Failure mode | How it shows in the SQL record | What to do |
 |---|---|---|
-| Transformed values | A bound value close to, but not equal to, a marker | Rule ladder; hash rules; read-then-bound chains; leave the rest unlinked |
+| Transformed values | A bound value close to, but not equal to, a unique value marker | Rule ladder; hash rules; read-then-bound chains; leave the rest unlinked |
 | Hibernate flush order and batching | INSERTs at commit, out of call order; one statement, many parameter sets | Window to commit; read each parameter set of a batch |
 | Caches | Expected SELECT missing | Caches off in local start; "no SQL" means unknown |
 | Sequences | A bound id no field matches, after a sequence call | Mark as generated; take ids from generated keys; reset after loads |
@@ -204,7 +204,7 @@ A harness for this explorer should run each application in a small fixed set fro
 | Inner tables inserted into, out of all inner tables, and in foreign-key order | Shows step 3 working |
 | Foreign-key fields filled from the registry, and inserts with a constraint error | Shows the registry working |
 | Fields linked to a column, and by which rule | Shows step 1's reach and where changes defeat it |
-| Rows made by direct insert, out of all rows made | Each one is a gap in the endpoint map |
+| Rows made by direct insert, out of all rows made | Each one is a gap in the endpoint-to-SQL mapping |
 | Distinct normalised statements, and tables read or written | Database coverage with no JaCoCo run |
 | Unique 500 errors by stack trace | The literature's fault measure |
 | The same endpoints and tables across two or three runs | Exposes state leaks and flaky ordering |
@@ -214,12 +214,12 @@ A harness for this explorer should run each application in a small fixed set fro
 ## Revised plan
 
 1. **Record.** In local-start runs only, airgap's driver records per request: each statement, its typed bound values, generated keys, update counts, row counts per result set, result-set values read, SQLState and constraint name on failure, and the thread. The window runs from request start to response end, including view rendering and commit. Requests go one at a time with a quiet gap. Second-level and query caches are off.
-2. **Probe.** The explorer sends unique, per-type marker values in every data field, and copies framework state (flow keys, view state, `_eventId*`, CSRF tokens) from the last page.
+2. **Send unique value markers.** The explorer sends a unique value marker of its type in every data field, and copies framework state (flow keys, view state, `_eventId*`, CSRF tokens) from the last page.
 3. **Map.** For each endpoint (API operation, form submit, link, or a whole flow whose INSERTs come at its end): tables inserted, updated, deleted and read; for each field, the column it reached and the rule that matched; for each other bound value, where it came from (generated key, result-set value, sequence, or unexplained).
 4. **Find references.** Declared keys, then ORM mappings, then joins in the SQL record, then read-then-bound value flows, then a person's declarations. Each edge records its source. Polymorphic pairs are found by shape. Direction comes from keys and UNIQUE columns.
 5. **Classify.** Condense cycles and ignore self-loops. Reference tables are those the explored behaviours read but never write, with in-degree as a second signal. A person can override in the project's settings.
 6. **Build the baseline.** Fill reference tables with the rows the application writes at start, plus one row per literal its SQL compares against, plus at least one row each. Keep their keys in the registry, by table and full key. Snapshot the baseline with its sequences.
-7. **Create inner rows.** In foreign-key order, call the endpoint the map names as producer, keys filled from the registry, unique values from the marker space. Take the new key from the generated keys. Check: the INSERT ran, no class 23 error, a later read finds the row.
+7. **Create inner rows.** In foreign-key order, call the endpoint the endpoint-to-SQL mapping names as producer, keys filled from the registry, unique values from the unique value markers' space. Take the new key from the generated keys. Check: the INSERT ran, no class 23 error, a later read finds the row.
 8. **Fall back.** Where no endpoint inserts, insert directly from a template row the application wrote, with constant predicates (soft-delete flags, tenant) copied in, and flag the row. Let the stand-in generate ids; reset sequences after any explicit id.
 9. **Break cycles.** NULL then UPDATE; deferred constraints where H2 in the dialect supports them; otherwise stop and ask.
 10. **Attribute failures.** An empty lookup or update count of 0 before an error is a candidate cause; confirm it by inserting a matching row and rerunning.
@@ -230,7 +230,7 @@ A harness for this explorer should run each application in a small fixed set fro
 
 | Decision | Options considered | Recommendation |
 |---|---|---|
-| How fields are linked to columns | Full taint tracking (Galette); plain value matching; per-type marker values with a rule ladder | Markers with a rule ladder; Galette only as a spike for one hard case |
+| How parameters are mapped to columns | Full taint tracking (Galette); plain value matching; unique value markers of each type with a rule ladder | Unique value markers with a rule ladder; Galette only as a spike for one hard case |
 | Where the SQL is recorded, and what | P6Spy or datasource-proxy; H2's trace; airgap's own driver | Own driver: typed values, generated keys, row and update counts, result values, SQLState |
 | The request window | A time window; the request thread; a request id carried through executors | Thread plus request id, one request at a time with a quiet gap, through commit and view rendering |
 | Caches during exploration | Leave on; turn off; record cache hits | Off in local-start runs; "no SQL" means unknown |
@@ -258,7 +258,7 @@ A harness for this explorer should run each application in a small fixed set fro
 6. How well does matching `<select>` options against a page's SELECT results work on real server-rendered applications, given cached lists and script-filled options?
 7. How many undeclared references do joins and value flow recover in practice? No measurement was found.
 8. What share of 4xx and 5xx failures in explored runs comes from missing parent rows or reference data, against bad values? No study splits them.
-9. Is a marker value acceptable to every validation the application runs, or will some fields need values from a template row?
+9. Is a unique value marker acceptable to every validation the application runs, or will some fields need values from a template row?
 10. How should the plan handle stored procedures, where only IN parameters are visible?
 
 ## Conclusion

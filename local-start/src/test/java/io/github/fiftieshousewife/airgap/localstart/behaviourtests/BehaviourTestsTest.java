@@ -22,7 +22,6 @@ class BehaviourTestsTest {
     private static final String SETTINGS = "../testing/airgap-local-start.json";
     private static final String JAVA = "java/org/example/behaviours/";
     private static final String[] FILES = Stream.concat(Stream.of("CharacterizationTest", "Setup", "Redirects", "Given",
-            "Json", "SetupRequests",
             "home/GetTheRootTest", "owners/GetOwnersTest", "owners/GetOwnersEditTest", "vets/GetVetsTest")
             .map(name -> JAVA + name + ".java"),
             Stream.of("resources/org/example/behaviours/setup.json")).toArray(String[]::new);

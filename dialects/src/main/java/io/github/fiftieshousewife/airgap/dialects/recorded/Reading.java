@@ -11,8 +11,8 @@ import java.util.function.Consumer;
 /**
  * One result set an application reads from a stand-in, counted as it is read: each row it moves to, and the first
  * {@value #MOST_VALUES} values it reads, each by its table and column. Told once, as a {@link ResultRead}, when a move
- * finds no more rows, or the result set is closed, whichever comes first. Its calls are made by reflection, since this
- * code can't name JDBC's types.
+ * finds no more rows, or the result set or its statement is closed, whichever comes first. Its calls are made by
+ * reflection, since this code can't name JDBC's types.
  */
 public final class Reading {
 
@@ -68,6 +68,13 @@ public final class Reading {
             values.add(new ReadValue(columnOf(arguments[0]), Texts.typeOf(answer), Texts.of(answer)));
         }
         return answer;
+    }
+
+    /** Ends the reading, if it was still open, as a result set closed with its statement. */
+    public void closed() {
+        if (told != null) {
+            end(false);
+        }
     }
 
     private void moved(final boolean found) {

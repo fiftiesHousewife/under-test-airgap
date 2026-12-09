@@ -26,8 +26,8 @@ final class RedirectsWhere {
         return MethodSpec.methodBuilder("endedAt").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
                 .returns(RedirectsType.RESPONSE).addParameter(RedirectsType.RESPONSE, "response", Modifier.FINAL)
                 .addParameter(String.class, "at", Modifier.FINAL)
-                .addStatement("return new $T().clone(response).setHeader(ENDED_AT, plain(at)).build()",
-                        ClassName.get("io.restassured.builder", "ResponseBuilder")).build();
+                .addStatement("return new $T().clone(response).setHeader($L.ENDED_AT, plain(at)).build()",
+                        ClassName.get("io.restassured.builder", "ResponseBuilder"), BaseClassType.NAME).build();
     }
 
     private static MethodSpec isOnTheApplication() {
@@ -57,7 +57,7 @@ final class RedirectsWhere {
     private static MethodSpec relative() {
         return MethodSpec.methodBuilder("relative").addModifiers(Modifier.PRIVATE).returns(String.class)
                 .addParameter(URI.class, "at", Modifier.FINAL)
-                .addStatement("final String path = SESSION_ID.matcher(at.getRawPath().substring($W"
+                .addStatement("final String path = SESSION_ID.matcher(at.getRawPath().substring($Z"
                         + "Math.min(at.getRawPath().length(), base.getRawPath().length() - 1))).replaceFirst($S)", "")
                 .addStatement("return at.getRawQuery() == null ? path : path + $S + at.getRawQuery()", "?").build();
     }

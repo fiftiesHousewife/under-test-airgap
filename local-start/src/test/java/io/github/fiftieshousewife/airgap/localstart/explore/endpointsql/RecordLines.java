@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,8 +14,16 @@ final class RecordLines {
 
     private final StringBuilder lines = new StringBuilder();
 
+    // A statement whose every ? the application bound
     RecordLines statement(final String id, final String sql) {
-        return line(line("statement", id).with("sql", sql));
+        final List<Object> kinds = new ArrayList<>();
+        sql.chars().filter(each -> each == '?').forEach(each -> kinds.add("param"));
+        return line(line("statement", id).with("sql", sql).with("placeholders", kinds));
+    }
+
+    // A statement as the record shapes it, with the kind of each ?
+    RecordLines shaped(final String id, final String sql, final String... kinds) {
+        return line(line("statement", id).with("sql", sql).with("placeholders", Arrays.asList((Object[]) kinds)));
     }
 
     // Values bound to the statement, by position from 1

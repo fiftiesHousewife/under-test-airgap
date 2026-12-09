@@ -13,25 +13,35 @@ class UniqueValueMarkersTest {
     void givesEachTypeItsKindOfMarker() {
         final UniqueValueMarkers markers = new UniqueValueMarkers();
         assertAll(
-                () -> assertThat(markers.forField("a", "integer", "")).containsExactly("1000003"),
-                () -> assertThat(markers.forField("b", "date", "")).containsExactly("2021-02-13"),
-                () -> assertThat(markers.forField("c", "email", "")).containsExactly("ag1000@example.invalid"),
+                () -> assertThat(markers.forField("a", "integer", "").get(0)).matches("\\d{7}"),
+                () -> assertThat(markers.forField("b", "date", "").get(0)).matches("20[23]\\d-\\d\\d-\\d\\d"),
+                () -> assertThat(markers.forField("c", "email", "").get(0)).matches("ag[0-9a-z]{4}@example\\.invalid"),
                 () -> assertThat(markers.forField("d", "boolean", "")).isEmpty(),
                 () -> assertThat(markers.forField("e", "hidden", "")).isEmpty());
     }
 
     @Test
     void writesADateAsTheParametersExampleIsAndTriesItFirst() {
-        assertThat(new UniqueValueMarkers().forField("submittedOn", "string", "28 June 2022"))
-                .startsWith("13 February 2021");
+        assertThat(new UniqueValueMarkers().forField("submittedOn", "string", "28 June 2022").get(0))
+                .matches("\\d{1,2} [A-Z][a-z]+ 20[23]\\d");
     }
 
     @Test
     void givesAParameterOfNoKnownTypeEachKind() {
         final List<String> markers = new UniqueValueMarkers().forField("name", "", "");
         assertAll(
-                () -> assertThat(markers).containsExactly("ag1000", "1000003", "2021-02-13", "ag1001@example.invalid"),
+                () -> assertThat(markers).hasSize(4).doesNotHaveDuplicates(),
+                () -> assertThat(markers.get(0)).matches("ag[0-9a-z]{4}"),
                 () -> assertThat(markers).allMatch(UniqueValueMarkers::isMarker));
+    }
+
+    @Test
+    void sendsAParameterTheSameMarkersInEveryRunWhateverOrderParametersComeIn() {
+        final UniqueValueMarkers first = new UniqueValueMarkers();
+        first.forField("GET /offices officeId", "integer", "");
+        final UniqueValueMarkers second = new UniqueValueMarkers();
+        assertThat(second.forField("POST /clients officeId", "integer", ""))
+                .isEqualTo(first.forField("POST /clients officeId", "integer", ""));
     }
 
     @Test

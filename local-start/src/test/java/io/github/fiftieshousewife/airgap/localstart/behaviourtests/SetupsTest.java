@@ -83,12 +83,12 @@ class SetupsTest {
                 sent("GET /api/v1/orders", 200, "\"address\":\"/api/v1/orders\""));
         assertAll(
                 () -> assertThat(sources.get(JAVA + "StartingDataTest.java")).contains(
-                        "@DisplayName(\"shop/orders starts as the explorer met it\")\n"
-                                + "    void shopOrdersStartsAsTheExplorerMetIt() {\n"
-                                + "        assertEquals(\"\", Setup.startedAs(\"shop/orders\"));",
-                        "void shopClientsStartsAsTheExplorerMetIt()"),
-                () -> assertThat(sources.get(JAVA + "Setup.java"))
-                        .contains("ShopApplicationForTesting.running().differing(started)"),
+                        "name = \"{0} starts as the explorer met it\"",
+                        "void startsAsTheExplorerMetIt(final String table) {\n"
+                                + "        assertEquals(\"\", Setup.startedAs(table));"),
+                () -> assertThat(sources.get(JAVA + "Setup.java")).contains(
+                        "ShopApplicationForTesting.running().differing(started)",
+                        "return START.stream().map(each -> each.substring(0, each.indexOf('@')))"),
                 () -> assertThat(sources.get("resources/org/example/behaviours/setup.json"))
                         .endsWith("\"start\": [\"shop/orders@1\",\"shop/clients@\"]}\n"),
                 () -> assertThat(sources.get("resources/airgap/data/shop/orders.csv"))

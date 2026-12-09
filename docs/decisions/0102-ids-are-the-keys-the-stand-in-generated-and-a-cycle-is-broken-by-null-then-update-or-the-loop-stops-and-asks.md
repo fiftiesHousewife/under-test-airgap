@@ -49,6 +49,6 @@ Proposed:
 
 ## More Information
 
-* Builds on: [Inner rows are made through the way in that inserts into their table](0101-inner-rows-are-made-through-the-way-in-that-inserts-into-their-table-and-only-otherwise-by-an-insert-copied-from-a-row-the-application-wrote.md).
+* Builds on: [Inner rows are made through the endpoint that inserts into their table](0101-inner-rows-are-made-through-the-endpoint-that-inserts-into-their-table-and-only-otherwise-by-an-insert-copied-from-a-row-the-application-wrote.md).
 * Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
   [the research](../explorer-data-from-sql-research.md).

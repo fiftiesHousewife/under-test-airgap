@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import io.github.fiftieshousewife.airgap.dialects.StatementListener;
 import io.github.fiftieshousewife.airgap.dialects.data.DataFolder;
+import io.github.fiftieshousewife.airgap.dialects.data.DatabaseNames;
 import io.github.fiftieshousewife.airgap.dialects.data.FolderWatch;
 import io.github.fiftieshousewife.airgap.dialects.data.ForeignKeys;
 import io.github.fiftieshousewife.airgap.dialects.data.SchemaChanges;
@@ -62,10 +63,18 @@ public final class TableData {
                 .forEach(name -> writeOut(folder, name + "/" + EVERY_TABLE, StatementListener.NONE));
     }
 
-    // Work on the database a state names, given the state's parts: database, table and ranges
+    // Work on the database a state names, given the state's parts: database, table and ranges. Fails if no stand-in
+    // database the application started has the state's name, or the name DatabaseNames maps it to, rather than load
+    // nothing
     static void onTableIn(final String state, final Function<String[], Opened.Work<?>> work) throws Exception {
         final String[] parts = state.split("[/@]", -1);
-        StartedCopies.onEach(database -> database.equals(parts[0]) ? work.apply(parts) : lookups -> null);
+        final List<String> started = StartedCopies.names();
+        final String database = DatabaseNames.startedAs(parts[0], started);
+        if (!started.contains(database)) {
+            throw new IllegalStateException("airgap: the data " + state + " names the database " + parts[0]
+                    + ", but the stand-in databases the application started are " + started);
+        }
+        StartedCopies.onEach(each -> each.equals(database) ? work.apply(parts) : lookups -> null);
     }
 
 

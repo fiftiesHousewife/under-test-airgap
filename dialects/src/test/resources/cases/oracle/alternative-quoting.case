@@ -1,0 +1,7 @@
+# Oracle's alternative quoting, q'[...]' with any delimiter, becomes an ordinary string, a quote inside it doubled.
+-- run
+SELECT q'[it's]' || Q'{a}' || nq'!b!' FROM DUAL
+-- becomes
+SELECT 'it''s' || 'a' || n'b' FROM DUAL
+-- gives
+it'sab

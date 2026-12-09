@@ -32,7 +32,7 @@ set starts from the same baseline snapshot, and these are counted:
 * the share of requests that succeed;
 * inner tables inserted into, of all inner tables;
 * foreign-key fields filled from the registry, and inserts that failed on a constraint;
-* fields linked to a column, by rule;
+* parameters mapped to a column, by rule;
 * rows made by direct insert;
 * distinct statements, and tables read or written;
 * distinct 500s by stack trace;
@@ -50,6 +50,6 @@ log and a schema, with no application.
 
 ## More Information
 
-* Builds on: [The explorer maps each way in to the SQL its request causes](0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md).
+* Builds on: [The explorer maps each endpoint to the SQL its request causes](0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md).
 * Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
   [the research](../explorer-data-from-sql-research.md).

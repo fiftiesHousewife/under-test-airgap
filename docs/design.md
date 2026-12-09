@@ -224,7 +224,7 @@ field on purpose, only that field is blamed; and a value the explore settings gi
 
 The explorer is moving from guessing values to taking them from the SQL its requests cause: see [the plan for the
 explorer's data from SQL](explorer-data-from-sql-plan.md) and the decisions it proposes, from
-[The explorer maps each way in to the SQL its request causes](decisions/0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md)
+[The explorer maps each endpoint to the SQL its request causes](decisions/0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md)
 to [The explorer's harness counts what it reached](decisions/0104-the-explorers-harness-counts-what-it-reached-from-one-baseline-snapshot-and-approves-the-counts-per-application.md).
 
 The explorer may change a user's password, and a later request, or a generated test, would then be locked out. With
@@ -255,7 +255,7 @@ a row once, as CSV, while the explorer ran, and a state as the versions a table 
 named it after a write. It then sends the explorer's own
 ids. After the class, the tables that changed are put back to the reference data (see
 [Each generated test class loads the data its tests read, as the explorer met it](decisions/0092-each-generated-test-class-loads-the-data-its-tests-read-as-the-explorer-met-it-and-reverts-to-the-reference-data-after.md)).
-Before the first class, every table is checked against its rows as the explorer started, and `StartingDataTest` has a
+Before the first class, every table is checked against its rows as the explorer started, and `StartingDataTest` runs a
 test for each, so a test failing from the data shows apart from one failing from the application; each table is classed
 by what the explorer's run did to it, as reference, configuration, transactional or empty (see
 [Each table is classed by what the explorer's run did to it](decisions/0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md)).
@@ -501,8 +501,8 @@ the statement it came from, so each column the application reads from results by
 recorded against that statement, with the getter, which says something of its type; the value is never read. An
 application that reads with `SELECT *` names few columns in its statements, and nearly all in its getters. After 20,000 shapes, recording stops and a line says so.
 
-In a local start only, the stand-in's driver also tells the record each run of a statement, with the values bound to
-it by position and type and the rows it changed, and each result read, with the rows the application moved to,
+In a local start only, the stand-in's driver also writes to the record each run of a statement, with the values
+bound to it by position and type and the rows it changed, and each result read, with the rows the application moved to,
 whether it read to the end, and the first 200 values it read, each by its table and column. A lookup read to its end
 with no row is a lookup that found nothing, and a result from `getGeneratedKeys` holds the keys the database made. A
 statement whose text names a password or a secret has its values withheld, and a column so named its value. No other

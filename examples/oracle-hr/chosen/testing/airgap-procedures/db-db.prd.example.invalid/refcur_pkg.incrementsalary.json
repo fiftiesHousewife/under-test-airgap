@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-procedure-stub.schema.json",
+  "procedure": "refcur_pkg.incrementsalary",
+  "parameters": [{"name": "percent", "type": "integer", "direction": "in"}],
+  "cases": [
+    {
+      "when": {"percent": 10},
+      "answers": [{"rows": {
+        "columns": [["employee_id", "integer"], ["salary", "numeric(8, 2)"]],
+        "into": "return",
+        "values": [[100, 26400], [103, 9900], [104, 6600], [150, 11000]]
+      }}]
+    },
+    {
+      "answers": [{"error": {"code": 20001, "message": "ORA-20001: a raise is between 1 and 10 percent"}}]
+    }
+  ]
+}

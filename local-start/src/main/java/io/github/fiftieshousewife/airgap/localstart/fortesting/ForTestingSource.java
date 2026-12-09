@@ -51,7 +51,6 @@ final class ForTestingSource {
         final ClassName self = self(application);
         final ClassName running = ClassName.get(javaPackage, RunningType.NAME);
         final TypeSpec type = TypeSpec.classBuilder(self).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .addJavadoc(javadoc(application))
                 .addFields(fields(arguments))
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
                 .addMethods(runningMethods(running)).addMethod(main()).addMethod(start(application, migrates))
@@ -86,23 +85,11 @@ final class ForTestingSource {
                         .collect(Collectors.toList()), ",$W")).build();
     }
 
-    private static CodeBlock javadoc(final ClassName application) {
-        return CodeBlock.of("$L with each system it reaches stood in for, as airgap's local start found them. The"
-                + " stand-ins are\nthe settings in $L, given to Spring as command-line arguments, so they win over"
-                + " every\nsettings file and profile. Run by the build, the airgap agent guards it; run from an IDE,"
-                + " add\n-javaagent:path/to/airgap-agent.jar to its run configuration to guard it too.\n\n<p>Tests call"
-                + " {@code running().reset()} before each class: the application starts once for the run,\nand each"
-                + " database standing in is put back to the rows it had once the application had started.\n",
-                application.simpleName(), STAND_INS);
-    }
-
     // A failed start is thrown again to every later class, never tried again: each leaves threads and caches behind,
     // and a run of them fills the heap. The application's console output goes to a file first (see ApplicationOutput)
     private static List<MethodSpec> runningMethods(final ClassName running) {
         return Arrays.asList(MethodSpec.methodBuilder("running").addModifiers(Modifier.PUBLIC, Modifier.STATIC)
                 .returns(running)
-                .addJavadoc("Starts the application once for the run.\n\n"
-                        + "@return the application, started on the first call and kept for the rest of the run\n")
                 .beginControlFlow("synchronized (LOCK)")
                 .beginControlFlow("if (context == null)")
                 .addStatement("context = startedOnce()").addStatement("$T.keep(context)", running)
@@ -125,16 +112,11 @@ final class ForTestingSource {
 
     private static MethodSpec main() {
         return MethodSpec.methodBuilder("main").addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                .addJavadoc("Starts the application as {@link #start} does, from a run configuration or a command"
-                        + " line.\n\n@param args the application's arguments; with none, those local start used\n")
                 .addParameter(STRINGS, "args", Modifier.FINAL).addStatement("start(args)").build();
     }
 
     private static MethodSpec start(final ClassName application, final boolean migrates) {
         return MethodSpec.methodBuilder("start").addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(CONTEXT)
-                .addJavadoc("Starts the application through its own main method, with a stand-in for each system.\n\n"
-                        + "@param args the application's arguments; with none, those local start used\n"
-                        + "@return the application's context, started\n")
                 .addParameter(STRINGS, "args", Modifier.FINAL).varargs()
                 .beginControlFlow("if (!isGuarded())")
                 .addStatement("$T.getLog($T.class).warn($S$W+ $S$W+ $S)",

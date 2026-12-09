@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.dialects.recorded;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -9,9 +12,13 @@ import java.util.function.Consumer;
  */
 public final class StatementValues {
 
+    private static final List<String> RESULTS = Arrays.asList("executeQuery", "getResultSet", "getGeneratedKeys");
+
     private final Bindings bindings = new Bindings();
     private final Consumer<Execution> told;
     private String ran;
+    private List<List<BoundValue>> running = Collections.emptyList();
+    private Reading open;
 
     /** @param told what is told each run, or null to note nothing */
     public StatementValues(final Consumer<Execution> told) {
@@ -24,11 +31,15 @@ public final class StatementValues {
      * @param sql the SQL the statement runs, if the call runs it: its own, or the one it was prepared with
      */
     public void called(final String method, final Object[] arguments, final String sql) {
-        if (isExecute(method)) {
-            ran = sql;
+        if (endsAResult(method)) {
+            endOpen();
         }
         if (told != null) {
             bindings.noted(method, arguments);
+        }
+        if (isExecute(method)) {
+            ran = sql;
+            running = told == null ? Collections.emptyList() : bindings.ran(method);
         }
     }
 
@@ -40,9 +51,11 @@ public final class StatementValues {
         if (told == null || !isExecute(method)) {
             return;
         }
-        final long updated = answer instanceof Number ? ((Number) answer).longValue() : -1;
-        bindings.ran(method).forEach(values -> told.accept(Execution.builder().sql(ran).how(method).values(values)
-                .updated(updated).build()));
+        for (int set = 0; set < running.size(); set++) {
+            told.accept(Execution.builder().sql(ran).how(method).values(running.get(set))
+                    .updated(updatedBy(answer, set)).build());
+        }
+        running = Collections.emptyList();
     }
 
     /**
@@ -52,7 +65,37 @@ public final class StatementValues {
      * @return the result read, as from the SQL the statement last ran
      */
     public Reading reading(final String made, final Object answer, final Consumer<ResultRead> told) {
-        return new Reading(answer, ResultRead.builder().sql(ran).made(made).build(), told);
+        if (!RESULTS.contains(made)) {
+            return Reading.unread(answer);
+        }
+        if (open == null || open.getResults() != answer) {
+            endOpen();
+            open = new Reading(answer, ResultRead.builder().sql(ran).made(made).build(), told);
+        }
+        return open;
+    }
+
+    // A result the application left open ends when its statement closes, runs again or moves to its next result
+    private void endOpen() {
+        if (open != null) {
+            open.closed();
+            open = null;
+        }
+    }
+
+    // The rows a run changed: the count an execute returned, or a batch's count for the set; -1 where it returned none
+    private static long updatedBy(final Object answer, final int set) {
+        if (answer instanceof int[]) {
+            return ((int[]) answer)[set];
+        }
+        if (answer instanceof long[]) {
+            return ((long[]) answer)[set];
+        }
+        return answer instanceof Number ? ((Number) answer).longValue() : -1;
+    }
+
+    private static boolean endsAResult(final String method) {
+        return isExecute(method) || "close".equals(method) || method.startsWith("getMoreResults");
     }
 
     private static boolean isExecute(final String method) {

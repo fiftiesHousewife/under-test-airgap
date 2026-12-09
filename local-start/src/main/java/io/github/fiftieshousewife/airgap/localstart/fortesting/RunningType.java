@@ -26,7 +26,6 @@ final class RunningType {
 
     private static TypeSpec of(final ClassName running) {
         return TypeSpec.classBuilder(NAME).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-                .addJavadoc("The started application, and each of its stand-in databases as it was once started.\n")
                 .addField(ForTestingSource.CONTEXT, "context", Modifier.PRIVATE, Modifier.FINAL)
                 .addField(FieldSpec.builder(String.class, "STARTED_COPIES", Modifier.PRIVATE, Modifier.STATIC,
                         Modifier.FINAL).initializer("$S", STARTED_COPIES).build())
@@ -47,9 +46,6 @@ final class RunningType {
 
     private static MethodSpec address() {
         return MethodSpec.methodBuilder("address").addModifiers(Modifier.PUBLIC).returns(String.class)
-                .addJavadoc("Where the application's server is: each request a test sends names its whole path, its\n"
-                        + "context path too, as the explorer sent it.\n\n"
-                        + "@return the server's address, such as http://localhost:51234\n")
                 .addStatement("final $T settings = context.getEnvironment()",
                         ClassName.get("org.springframework.core.env", "Environment"))
                 .addStatement("final String scheme = $S.equals(settings.getProperty($S)) ? $S : $S", "true",
@@ -60,28 +56,18 @@ final class RunningType {
 
     private static MethodSpec reset(final ClassName running) {
         return MethodSpec.methodBuilder("reset").addModifiers(Modifier.PUBLIC).returns(running)
-                .addJavadoc("Puts each stand-in database back as it was once the application had started.\n\n"
-                        + "@return this application, its databases reset\n")
                 .addStatement("standIn(STARTED_COPIES, $S)", "restoreEach").addStatement("return this").build();
     }
 
     private static MethodSpec load(final ClassName running) {
         return MethodSpec.methodBuilder("load").addModifiers(Modifier.PUBLIC).returns(running).varargs()
                 .addParameter(String[].class, "data", Modifier.FINAL)
-                .addJavadoc("Loads each table's data in place of its rows, from the files under {@code airgap/data}"
-                        + " on the\nclass path.\n\n"
-                        + "@param data each as {@code <database>/<table>@<ranges>}, the numbers of the versions of its"
-                        + " rows\n"
-                        + "@return this application, the data loaded\n")
                 .addStatement("standIn(TABLE_DATA, $S, (Object) data)", "load").addStatement("return this").build();
     }
 
     private static MethodSpec differing() {
         return MethodSpec.methodBuilder("differing").addModifiers(Modifier.PUBLIC).returns(String[].class).varargs()
                 .addParameter(String[].class, "data", Modifier.FINAL)
-                .addJavadoc("Checks each table's rows against a state the explorer met.\n\n"
-                        + "@param data each as {@link #load} takes it\n"
-                        + "@return for each table whose rows differ, {@code <database>/<table>: } and how\n")
                 .addStatement("final Object differing = standIn(TABLE_DATA, $S, (Object) data)", "differing")
                 .addStatement("return differing == null ? new String[0] : (String[]) differing").build();
     }

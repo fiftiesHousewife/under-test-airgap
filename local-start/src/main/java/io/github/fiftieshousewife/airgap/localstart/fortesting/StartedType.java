@@ -35,9 +35,6 @@ final class StartedType {
     private static TypeSpec of() {
         return TypeSpec.classBuilder(NAME).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
                 .addSuperinterface(ParameterizedTypeName.get(INITIALIZER, ForTestingSource.CONTEXT))
-                .addJavadoc("Keeps the context of the last application started: the one the main method starts.\n"
-                        + "Spring Boot makes an instance for each application, so the context is kept in a static\n"
-                        + "field, for the tests to read once main has returned.\n")
                 .addField(FieldSpec.builder(ForTestingSource.CONTEXT, "context", Modifier.PRIVATE, Modifier.STATIC,
                         Modifier.VOLATILE).build())
                 .addMethod(MethodSpec.methodBuilder("initialize").addAnnotation(Override.class)

@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -21,7 +22,8 @@ import java.util.List;
 public final class SecondStart {
 
     public static final String FOLDER = "second-start";
-    private static final String START_LOG = "start.log";
+    private static final List<String> BUILT = Arrays.asList("start.log", "schemas", "stand-ins",
+            "h2-compatibility.json");
 
     private SecondStart() {
     }
@@ -55,11 +57,12 @@ public final class SecondStart {
         return StartChecks.write(first, new File(kept, first.getName()));
     }
 
-    // The report's files, <stem>.jsonl and <stem>-*, and the start's log, moved from one folder into the other
+    // The report's files, <stem>.jsonl and <stem>-*, the start's log and what the loop built from them, moved from one
+    // folder into the other: a launch clears what the loop built, and the tests are written from the first run's
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own folder and files")
     private static void moved(final File from, final String stem, final File into) throws IOException {
         Files.createDirectories(into.toPath());
-        final File[] files = from.listFiles((folder, name) -> name.equals(START_LOG) || name.startsWith(stem + "-")
+        final File[] files = from.listFiles((folder, name) -> BUILT.contains(name) || name.startsWith(stem + "-")
                 || name.startsWith(stem + "."));
         for (final File each : files == null ? new File[0] : files) {
             Files.move(each.toPath(), new File(into, each.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);

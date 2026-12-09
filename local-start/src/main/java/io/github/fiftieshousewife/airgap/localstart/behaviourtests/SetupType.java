@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import javax.lang.model.element.Modifier;
 
 // The generated class Setup: the session each test class sends with, its cookies its own and each redirect followed
@@ -37,23 +38,25 @@ final class SetupType {
     static TypeSpec of(final ClassName self, final ClassName forTesting) {
         return TypeSpec.classBuilder(NAME).addModifiers(Modifier.FINAL)
                 .addField(RedirectsType.constant(String.class, "FIXTURE", CodeBlock.of("$S", FIXTURE)))
-                .addField(fromFixture(ParameterizedTypeName.get(ClassName.get(List.class), REQUEST), "REQUESTS",
-                        self))
-                .addField(fromFixture(ParameterizedTypeName.get(List.class, String.class), "START", self))
+                .addField(FieldSpec.builder(JSON_PATH, "SETUP", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
+                        .initializer("$T.from($T.requireNonNull($Z$T.class.getResource(FIXTURE),$WFIXTURE))",
+                                JSON_PATH, Objects.class, self).build())
+                .addField(fromFixture(ParameterizedTypeName.get(ClassName.get(List.class), REQUEST), "REQUESTS"))
+                .addField(fromFixture(ParameterizedTypeName.get(List.class, String.class), "START"))
                 .addField(FieldSpec.builder(Object.class, "CHECKING", Modifier.PRIVATE, Modifier.STATIC,
                         Modifier.FINAL).initializer("new Object()").build())
                 .addField(ParameterizedTypeName.get(Map.class, String.class, String.class), "differences",
                         Modifier.PRIVATE, Modifier.STATIC)
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
-                .addMethod(newSession(forTesting)).addMethod(startedAs()).addMethod(tearDown(forTesting))
+                .addMethod(newSession(forTesting)).addMethod(startedAs()).addMethod(tables())
+                .addMethod(tearDown(forTesting))
                 .addMethods(SetupSending.methods(self.peerClass(GivenType.NAME), forTesting)).build();
     }
 
-    // A list the fixture holds, named in lower case, read once
-    private static FieldSpec fromFixture(final TypeName type, final String name, final ClassName self) {
-        return FieldSpec.builder(type, name, Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL).initializer(
-                "$T.from($T.requireNonNull($W$T.class.getResource(FIXTURE),$WFIXTURE))$W.getList($S)", JSON_PATH,
-                Objects.class, self, name.toLowerCase(Locale.ROOT)).build();
+    // A list the fixture holds, named in lower case
+    private static FieldSpec fromFixture(final TypeName type, final String name) {
+        return FieldSpec.builder(type, name, Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
+                .initializer("SETUP.getList($S)", name.toLowerCase(Locale.ROOT)).build();
     }
 
     // The first class's session checks each table against its state at the explorer's start
@@ -74,15 +77,21 @@ final class SetupType {
     private static MethodSpec startedAs() {
         return MethodSpec.methodBuilder("startedAs").addModifiers(Modifier.STATIC)
                 .returns(String.class).addParameter(String.class, "table", Modifier.FINAL)
-                
                 .beginControlFlow("synchronized (CHECKING)")
                 .addStatement("return differences == null ? $S : differences.getOrDefault(table, $S)", "", "")
                 .endControlFlow().build();
     }
 
+    // Each table the fixture holds a start for, <database>/<table>
+    private static MethodSpec tables() {
+        return MethodSpec.methodBuilder("tables").addModifiers(Modifier.STATIC)
+                .returns(ParameterizedTypeName.get(List.class, String.class))
+                .addStatement("return START.stream().map(each -> each.substring(0, each.indexOf('@')))"
+                        + "$Z.collect($T.toList())", Collectors.class).build();
+    }
+
     private static MethodSpec tearDown(final ClassName forTesting) {
         return MethodSpec.methodBuilder("tearDown").addModifiers(Modifier.STATIC)
-                
                 .addStatement("$T.running().reset()", forTesting).build();
     }
 

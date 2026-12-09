@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.net.URI;
 import java.util.Collections;
 import java.util.Set;
@@ -31,7 +32,7 @@ class PathValuesTest {
         assertAll(
                 () -> assertThat(readyBefore).isFalse(),
                 () -> assertThat(candidates.isReady(route)).isTrue(),
-                () -> assertThat(sent).containsExactly("1000003", "7"));
+                () -> assertThat(sent).hasSize(2).contains("7").anyMatch(UniqueValueMarkers::isMarker));
     }
 
     @Test

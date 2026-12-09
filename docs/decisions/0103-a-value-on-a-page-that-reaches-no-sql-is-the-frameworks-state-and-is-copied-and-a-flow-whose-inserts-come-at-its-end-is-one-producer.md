@@ -31,8 +31,8 @@ and models no backend state.
 Proposed: **class a value by whether it reaches SQL.**
 
 * A hidden value that reaches no SQL is copied from the last page, never made.
-* A select's option values that equal the values a column returned to the same page's SELECT link that field to the
-  table; the submit's insert confirms it.
+* A select's option values that equal the values a column returned to the same page's SELECT map that parameter to
+  the table; the submit's insert confirms it.
 * A flow that inserts only at its last step is one producer: the whole flow, from its first page.
 
 ### Consequences
@@ -40,10 +40,10 @@ Proposed: **class a value by whether it reaches SQL.**
 * Good: works for any framework, with no list of names.
 * Good: a page's own options become valid values for its fields.
 * Bad: a hidden value that reaches SQL only on a later page is first taken for state.
-* Bad: options cached from an earlier request, or filled by script, aren't linked.
+* Bad: options cached from an earlier request, or filled by script, aren't mapped.
 
 ## More Information
 
-* Builds on: [The explorer maps each way in to the SQL its request causes](0097-the-explorer-maps-each-way-in-to-the-sql-its-request-causes-and-links-each-field-to-a-column-by-a-unique-value-it-sent.md).
+* Builds on: [The explorer maps each endpoint to the SQL its request causes](0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md).
 * Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
   [the research](../explorer-data-from-sql-research.md); [the research on exploring an application](../exploring-an-application-research.md).

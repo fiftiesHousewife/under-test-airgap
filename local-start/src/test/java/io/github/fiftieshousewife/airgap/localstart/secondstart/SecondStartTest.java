@@ -53,6 +53,18 @@ class SecondStartTest {
     }
 
     @Test
+    void keepsTheSchemasTheFirstRunInferredWhateverTheSecondStartInfers(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        started(folder, JOBS, "1-2");
+        TestFiles.write(folder.resolve("schemas/bank.sql"), "CREATE TABLE jobs (id integer, started time);");
+        SecondStart.after(folder.toFile(), () -> {
+            started(folder, JOBS, "1-2");
+            TestFiles.write(folder.resolve("schemas/bank.sql"), "CREATE TABLE jobs (id integer);");
+        });
+        assertThat(folder.resolve("schemas/bank.sql")).content().contains("started time");
+    }
+
+    @Test
     void comparesEveryColumnWhenTheSecondStartKeptNoTables(@TempDir final Path folder)
             throws IOException, InterruptedException {
         started(folder, JOBS, "1-2");

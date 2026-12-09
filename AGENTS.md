@@ -40,7 +40,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/paper/chipping-away.md`](docs/paper/chipping-away.md) | A draft paper: the start-fail-fix loop developers go through to get an old component running, why it takes months by hand, the options for standing in for a database and why Docker and installs are hard in a company, and the tested doubles delivered through Maven |
 | [`docs/end-to-end-automation-plan.md`](docs/end-to-end-automation-plan.md) | The draft plan for the local start with no questions: choosing stand-ins, the login, pages that act, procedure drafts, accepting what the loop built, finding every way in, wrong answers, Playwright tests from the explorer's behaviours, the console as the loop goes; what it means for the code and how a team extends it. Its research, gap by gap, is in [`docs/end-to-end-automation-research.md`](docs/end-to-end-automation-research.md) |
 | [`docs/api-end-to-end-plan.md`](docs/api-end-to-end-plan.md) | The draft plan for an API application, tried on Fineract, from a cold start to a reviewed suite of tests: what the first explored run showed, the console, Postgres in the tests, values the explorer can't guess, tests written for an API's behaviours, finding endpoints without a document, and the code to bring in from the other repos |
-| [`docs/explorer-data-from-sql-plan.md`](docs/explorer-data-from-sql-plan.md) | The draft plan for the explorer's data: each way in, API or page, mapped to the SQL its request causes, fields linked to columns by unique values, the outermost tables filled in the baseline with a registry of their keys, rows further in made through the way in that inserts them, and the harness that counts what was reached. Its research, with every source, is in [`docs/explorer-data-from-sql-research.md`](docs/explorer-data-from-sql-research.md) |
+| [`docs/explorer-data-from-sql-plan.md`](docs/explorer-data-from-sql-plan.md) | The draft plan for the explorer's data: each endpoint, API or page, mapped to the SQL its request causes, each parameter mapped to a column by its unique value marker, the outermost tables filled in the baseline with a registry of their keys, rows further in made through the endpoint that inserts them, and the harness that counts what was reached. Its research, with every source, is in [`docs/explorer-data-from-sql-research.md`](docs/explorer-data-from-sql-research.md) |
 | [`docs/review-findings-plan.md`](docs/review-findings-plan.md) | What the review of the API work found, in the order it is fixed, and the checks that stop each kind of finding coming back |
 | [`docs/security-plan.md`](docs/security-plan.md) | What the security reviews found, for the maintainers and a company's security reviewer, and what is being done about each |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
@@ -181,7 +181,7 @@ Enforced by `./gradlew check`. The general rules come from the shared
 
 | Standard | Enforced by |
 |---|---|
-| Line coverage at least 80% per project; and in the agent and the dialects, PIT must catch at least 90% of the bugs it plants in the code that decides, refuses and reports calls, and decides what reaches a database's stand-in (`min-mutation-score` in the version catalog), in `./gradlew :agent:mutationTests :dialects:mutationTests` and their own CI step, not `check`: run it before pushing a change to that code | JaCoCo; PIT |
+| Line coverage at least 80% per project; and in the agent and the dialects, PIT must catch at least 90% of the bugs it plants in the code that decides, refuses and reports calls, and decides what reaches a database's stand-in (`min-mutation-score` in the version catalog), in `./gradlew :agent:mutationTests :dialects:mutationTests`, which the full `check` runs and CI runs as a step of its own (`-Pquick` leaves it out) | JaCoCo; PIT |
 | No more than **three parameters** for any method or constructor. Use a Lombok `@Builder` instead | Checkstyle, PMD |
 | No record with more than three components | Checkstyle |
 | Exactly one assertion statement per test: several go in one `assertAll(...)` | PMD |
@@ -216,6 +216,7 @@ AI assistants writing code here break these rules more than any others. Check ea
 | A setting that loosens a check works only in the runs it is for | `passwords=any` honoured in an application's own run | Accept it only in test and local-start runs, with a test for the others |
 | A stop is a failure, however it is shown | A loop that stops returns quietly once it has drawn its console box | Fail the task or the goal on any stop, and log the lines only when no box was drawn |
 | A text the code makes is kept as parts, not joined and split again | Splitting `"Liquibase's changelog x"` on `'s ` to find the tool | A small value class holding the tool and the text |
+| A build file is short, with no comments; logic goes in a plugin in `build-logic/`, its why in the plugin's Javadoc | A `subprojects {}` block of conditions and a class, explained in `//` comments in `build.gradle.kts` | A plugin in `build-logic/`, applied by id, listed in `build-logic/README.md` |
 | An application tried is named only in the commit and the backlog's notes | `// as Acme Ledger writes its dates`, Acme Ledger being an application tried | `// as an application that writes its dates as text does`; add the name to `maintainer-tools/repo-checks/trial-applications.txt` |
 
 For a finding in a minute, run Checkstyle and PMD on the module you changed before the full build:
@@ -261,7 +262,9 @@ In an AI assistant's sandbox, add `-Psandbox`: it leaves out the test classes ta
 machine's own addresses and can't pass there. CI and a bare `./gradlew` outside the sandbox run them.
 
 While working, run `./gradlew check -Pquick`: everything but the examples, the dialect contracts, the integration
-tests and the test classes tagged `slow` (one that starts a whole application or build), with the agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`. It must pass. After the push, start the next piece of work by acting
+tests, the test classes tagged `slow` (one that starts a whole application or build) and mutation testing, with the
+agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`, which runs PIT as CI does. It must
+pass. After the push, start the next piece of work by acting
 on the advice that check reported, which never fails the build: `pmdAdvice` (a for-each loop that would read better
 as a stream, and the like) and, from java-conventions 0.8.0, `packagePrivacyAdvice` (public code nothing outside its
 own package uses, which should be package-private). Fix what the push changed, and what lies near it; the fixes go

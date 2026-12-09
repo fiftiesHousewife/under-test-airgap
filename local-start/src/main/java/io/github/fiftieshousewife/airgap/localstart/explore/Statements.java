@@ -56,11 +56,13 @@ final class Statements {
         return this;
     }
 
-    // As gained(), the lines read also mapped to the endpoint a request was sent to, with its parameters' values
-    List<String> gained(final String endpoint, final Map<String, String> fields) throws IOException {
+    // As gained(), the lines read also mapped to the endpoint a request was sent to, with its parameters' values and
+    // the status it responded with
+    List<String> gained(final String endpoint, final Map<String, String> fields, final int status) throws IOException {
         final List<String> sql = gained();
         if (map != null) {
             map.sent(endpoint, fields, lines);
+            map.responded(endpoint, status);
         }
         return sql;
     }

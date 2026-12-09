@@ -4,7 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 // The value flow: each value the application read or had generated, kept across the run with where it came from, so
-// a value bound later is traced to it. A value that came from two places explains nothing.
+// a value bound later is traced to it. A value read again from the same column by a lookup a parameter drove is kept
+// as that parameter's; a value that came from two places explains nothing.
 final class ValueOrigins {
 
     private final Map<String, Origin> origins = new HashMap<>();
@@ -22,7 +23,14 @@ final class ValueOrigins {
     }
 
     private void noted(final String value, final Origin origin) {
-        origins.merge(value, origin, (was, now) -> was.equals(now) ? was : Origin.UNEXPLAINED);
+        origins.merge(value, origin, ValueOrigins::merged);
+    }
+
+    private static Origin merged(final Origin was, final Origin now) {
+        if (!was.getKind().equals(now.getKind()) || !was.getColumn().equals(now.getColumn())) {
+            return Origin.UNEXPLAINED;
+        }
+        return was.getField() == null ? now : was;
     }
 
     Origin of(final String value) {

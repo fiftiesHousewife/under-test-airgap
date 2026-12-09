@@ -8,10 +8,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 
-// Reads the record lines one request caused into its endpoint's mapping. A value bound to a placeholder is mapped to
-// the parameter whose sent value explains it by the best rule, if just one parameter does; else traced to where it came
-// from, a read that a parameter's value drove mapping that parameter to the column too. A query that found no row is
-// kept with the parameters whose values it was given. Runs and results are matched by thread and SQL.
+// Reads the record lines one request caused into its endpoint's mapping. Only a unique value marker the explorer sent
+// maps a parameter: an ordinary value such as 1 may as well be the logged-in user's id or role. A value bound to a
+// placeholder is mapped to the parameter whose marker explains it by the best rule, if just one does; else traced to
+// where it came from, a read that a parameter's marker drove mapping that parameter to the column too. A query that
+// found no row is kept with the parameters whose values it was given. Runs and results are matched by thread and SQL.
 final class RequestReading {
 
     private final Map<String, String> sent;
@@ -53,8 +54,7 @@ final class RequestReading {
         final Map<String, Rule> fields = explaining(value);
         if (fields.size() == 1) {
             final Map.Entry<String, Rule> field = fields.entrySet().iterator().next();
-            into.linked(new ParameterColumn(field.getKey(), column, field.getValue().named()),
-                    UniqueValueMarkers.isMarker(sent.get(field.getKey())));
+            into.linked(new ParameterColumn(field.getKey(), column, field.getValue().named()));
             fieldsGiven.get(key).add(field.getKey());
         } else if (fields.isEmpty()) {
             traced(key, column, run.origins().of(value));
@@ -64,19 +64,19 @@ final class RequestReading {
     }
 
     private void traced(final String key, final Column column, final Origin origin) {
-        if (origin.getField() == null) {
+        if (origin.getField() == null || !UniqueValueMarkers.isMarker(sent.get(origin.getField()))) {
             into.tracedTo(column, origin);
             return;
         }
-        into.linked(new ParameterColumn(origin.getField(), column, "looked up in " + origin.getColumn()),
-                UniqueValueMarkers.isMarker(sent.get(origin.getField())));
+        into.linked(new ParameterColumn(origin.getField(), column, "looked up in " + origin.getColumn()));
         fieldsGiven.get(key).add(origin.getField());
     }
 
-    // The parameters whose sent value explains the bound one by the best rule any of them matches
+    // The parameters whose unique value marker explains the bound value by the best rule any of them matches
     private Map<String, Rule> explaining(final String value) {
         final Map<String, Rule> matched = new TreeMap<>();
-        sent.forEach((field, text) -> Rule.explaining(text, value).ifPresent(rule -> matched.put(field, rule)));
+        sent.entrySet().stream().filter(field -> UniqueValueMarkers.isMarker(field.getValue())).forEach(field -> Rule
+                .explaining(field.getValue(), value).ifPresent(rule -> matched.put(field.getKey(), rule)));
         final Optional<Rule> best = matched.values().stream().min(Comparator.naturalOrder());
         matched.values().removeIf(rule -> !rule.equals(best.orElse(rule)));
         return matched;

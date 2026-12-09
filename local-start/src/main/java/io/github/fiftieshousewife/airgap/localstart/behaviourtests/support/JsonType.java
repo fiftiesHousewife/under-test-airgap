@@ -39,7 +39,6 @@ public final class JsonType {
                 .addMethod(joined("{}", ArrayTypeName.of(field), value))
                 .addMethod(joined("[]", ArrayTypeName.of(ClassName.OBJECT), value))
                 .addMethod(field(field))
-                .addMethod(asSent("number", value))
                 .addMethod(asSent("unquoted", value))
                 .addMethods(Arrays.asList(text(), quoted(), escaped()))
                 .addType(HeldText.of(value))

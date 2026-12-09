@@ -32,7 +32,7 @@ are in the backlog as `the-agent-runs-on-ibms-jdks-and-in-open-liberty-with-a-st
 | 12 | Class loading in WebLogic and in EARs | WebLogic's filtering class loader and `prefer-application-packages`, EAR library folders and shared libraries deployed apart from the application change which jar a class comes from | Medium | The loop reads the EAR's class path and the server's shared libraries; the agent's own classes stay on the boot class path, which every loader reaches |
 | 13 | Routes in each server | `ServletRoutes` reads the servlet registrations at the first `GenericServlet.init`. Liberty defers servlet start by default, so that hook may not fire at start. Routes don't carry a context root, and an EAR has several. JAX-RS (CXF, RESTEasy, Wink, Jersey), JSF, EJB web services and JAX-RPC aren't read | Medium to high | `deferServletLoad="false"` in the run's `server.xml`; the context root in each route; readers for Jersey's and CXF's resource models, from what the servers start |
 | 14 | Login managed by the container | Form login through `j_security_check`, realms, LTPA tokens and user registries (LDAP) are in the server's configuration. airgap's `passwords=any` only covers Spring Security | Medium | Replace the registry with a local one (Liberty `basicRegistry`, WebLogic's embedded authenticator), with a user per role from the binding files; teach the explorer the `j_security_check` form |
-| 15 | Other systems the server brings | IBM MQ through its resource adapter, WebLogic JMS, remote EJBs over IIOP or T3, LDAP. Each connects over TCP and is blocked, which stops the start | Medium to high | JMS to Liberty's embedded messaging or the in-JVM broker item; remote EJBs to recorded answers; T3 and IIOP reported by name in the discovery item |
+| 15 | Other systems the server brings | IBM MQ through its resource adapter, WebLogic JMS, remote EJBs over IIOP or T3, LDAP. Each connects over TCP and is blocked, which stops the start | Medium to high | JMS to Liberty's embedded messaging or the in-JVM broker item; remote EJBs to recorded responses; T3 and IIOP reported by name in the discovery item |
 | 16 | The deployment form | EARs with several WARs and EJB jars, `application.xml`, `ibm-web-bnd.xml`, `ibm-application-bnd.xml`, `weblogic.xml`, `weblogic-application.xml`; often built with Ant | Medium | A reader for each, already planned in the discovery item; IBM's binary scanner can make a Liberty `server.xml` from WebSphere's configuration |
 | 17 | Start time and readiness | WebSphere traditional takes minutes to start, and "ready" is when each application has started, not when a port opens | Low to medium | Readiness from the server's own message (Liberty's `CWWKZ0001I`, WebLogic's `RUNNING` state) and a longer time-out |
 
@@ -121,7 +121,7 @@ an XA data source (section 5), and WebSphere traditional always uses one of the 
 driver connects, the network hooks block it, and the start fails with no stand-in. Two ways out:
 
 - **Hook both and wrap H2's.** H2 has its own XA connection (`org.h2.jdbcx.JdbcXAConnection`); the stand-in would wrap
-  the connection that `XAConnection.getConnection()` gives. Higher risk: the server also calls the vendor's helpers on
+  the connection that `XAConnection.getConnection()` returns. Higher risk: the server also calls the vendor's helpers on
   it (section 7).
 - **Rewrite the configuration to name airgap's driver.** Clean on Liberty and WebLogic, which take a plain driver. For
   WebSphere traditional, airgap's stand-ins module needs a `ConnectionPoolDataSource`. This is the better route.
@@ -132,7 +132,7 @@ Liberty's `OracleHelper` looks up and calls Oracle-only methods by reflection: `
 `setSessionTimeZone`, `isProxySession`, `clearDefines`, `setLobPrefetchSize`, `setEndToEndMetrics` and more
 ([OracleHelper.java](https://github.com/OpenLiberty/open-liberty/blob/integration/dev/com.ibm.ws.jdbc/src/com/ibm/ws/rsadapter/impl/OracleHelper.java)).
 A stand-in proxy that implements only `java.sql.Connection` fails these. WebSphere traditional does the same through
-its `DataStoreHelper`s, with a `GenericDataStoreHelper` for drivers it doesn't know
+its `DataStoreHelper`s, with a `GenericDataStoreHelper` for drivers it has no helper for
 ([IBM: data access portability](https://setgetweb.com/p/WAS70/Data_access_portability_features676.html)). WebLogic's
 wrappers support "all extension methods exposed as a public interface in the vendor's JDBC driver", so application code
 can cast a pooled connection to `oracle.jdbc.OracleConnection`, or reach the physical one through `getVendorConnection`
@@ -223,8 +223,8 @@ Form login posts to `j_security_check` with `j_username` and `j_password`; the u
 configuration (Liberty's `basicRegistry` or `ldapRegistry`, WebLogic's security realm with its embedded LDAP
 authenticator, WebSphere's federated repositories), and roles map to groups in `ibm-application-bnd.xml` or
 `weblogic.xml`. airgap's `passwords=any` hooks only Spring Security (`LoginHooks`). In a local-start run the loop would
-replace the registry with a local one holding a user per role, with a password it knows, and teach the explorer the
-`j_security_check` form. An LDAP registry left in place is blocked by the JNDI hooks, which stops the start; that is
+replace the registry with a local one holding a user per role, with a password set in its settings, and teach the
+explorer the `j_security_check` form. An LDAP registry left in place is blocked by the JNDI hooks, which stops the start; that is
 correct, but the console should say which setting to change.
 
 ### 15. Other systems the server brings
@@ -233,7 +233,7 @@ IBM MQ is reached through its resource adapter over TCP; WebLogic JMS runs insid
 no stand-in for it unless the application uses a foreign JMS server. Remote EJBs to other servers use IIOP or T3. The
 agent blocks each as TCP; it doesn't yet name T3 or IIOP, which the discovery item plans. JMS stand-ins depend on
 `the-local-start-loop-stands-in-for-message-brokers-inside-the-jvm`; on Liberty, its embedded messaging engine
-(`wasJmsServer`) could take MQ's place by a change to `server.xml`. Remote EJBs need recorded answers, like the
+(`wasJmsServer`) could take MQ's place by a change to `server.xml`. Remote EJBs need recorded responses, like the
 stored-procedure stubs.
 
 ### 16. The deployment form
