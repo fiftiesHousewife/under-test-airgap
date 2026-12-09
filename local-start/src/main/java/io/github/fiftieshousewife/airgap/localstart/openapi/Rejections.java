@@ -18,7 +18,10 @@ public final class Rejections {
 
     private static final Pattern NOT_TAKEN = Pattern.compile("(?<!value )(?:is )?not supported(?! value)"
             + "|unsupported(?! value)|unrecogni[sz]ed|not allowed"
-            + "|cannot (also )?be provided|must not be (provided|present|sent)", Pattern.CASE_INSENSITIVE);
+            + "|cannot (also )?be provided|must not be (provided|present|sent)"
+            + "|(?:supported|allowed|permitted) only (?:for|when|with)"
+            + "|only (?:supported|allowed|permitted) (?:for|when|with)",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern NOT_VALID = Pattern.compile("invalid|not a valid|unsupported value|cannot be parsed"
             + "|well-formed|must match|must be an? (?:\\w+ )?(?:number|integer|decimal|boolean|date)",
             Pattern.CASE_INSENSITIVE);

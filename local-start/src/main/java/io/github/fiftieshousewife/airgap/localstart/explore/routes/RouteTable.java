@@ -51,8 +51,7 @@ public final class RouteTable {
     // A route registered for any method is sent as a GET only where no page names its path; a page's route for the path
     // found later takes the place of that GET while it is untried, since sending both can undo the page's, as a login's
     private void addRegistered(final RegisteredRoute registered) {
-        final Route route = Route.mapped(registered.getMethod(), registered.getUrl());
-        registered.getFields().forEach(route::addField);
+        final Route route = Requests.of(registered, settings.getValues().keySet());
         if (registered.isAnyMethod() && routes.values().stream().anyMatch(each -> isOnPathOf(each, route))) {
             return;
         }
@@ -72,6 +71,7 @@ public final class RouteTable {
             starts.add(url.getPath());
             add(new Route("GET", url));
         }
+        Requests.login(settings).ifPresent(this::add);
         final URL root = Urls.root(settings.getBase());
         for (final Resource page : pages) {
             PageRoutes.of(page, root).forEach(this::add);

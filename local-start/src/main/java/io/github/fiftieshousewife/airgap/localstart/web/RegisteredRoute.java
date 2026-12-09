@@ -22,8 +22,9 @@ import lombok.Getter;
  * A route the agent kept as the application's framework registered it, in {@code <report>-routes.jsonl}, as a request
  * the explorer can send: each path variable given 1, a route for any method sent as a GET (see {@link #isAnyMethod}),
  * each field given no value,
- * and a parameter that chooses it ({@code action=cancel}) given its value; and its handler, as the agent names it
- * ({@code org.example.OwnerController.showOwner}), or empty. A path with a wildcard can't be sent, so is left out.
+ * and a parameter that chooses it ({@code action=cancel}) given its value; its handler, as the agent names it
+ * ({@code org.example.OwnerController.showOwner}), or empty; and whether the handler reads a JSON body, with that
+ * body's properties. A path with a wildcard can't be sent, so is left out.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The report's folder, which the loop made")
 @Getter
@@ -36,7 +37,9 @@ public final class RegisteredRoute {
     private final URL url;
     private final boolean anyMethod;
     private final Map<String, String> fields = new LinkedHashMap<>();
+    private final List<String> bodyFields = new ArrayList<>();
     private String handler = "";
+    private boolean jsonBody;
 
     private RegisteredRoute(final String method, final URL url) {
         this.anyMethod = ANY.equals(method);
@@ -93,6 +96,8 @@ public final class RegisteredRoute {
         final RegisteredRoute route = new RegisteredRoute(method,
                 Urls.under(root, VARIABLE.matcher(path).replaceAll("1")));
         route.handler = Values.text(line, "handler", "");
+        route.jsonBody = Boolean.TRUE.equals(line.get("json_body"));
+        list(line.get("body_fields")).forEach(field -> route.bodyFields.add(String.valueOf(field)));
         for (final Object field : list(line.get("fields"))) {
             route.fields.put(String.valueOf(field), "");
         }

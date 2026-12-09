@@ -11,6 +11,8 @@ import java.util.regex.Pattern;
 // line; and the object it was read from
 final class ErrorEntry {
 
+    private static final Pattern KEY_DOTS = Pattern.compile("(?<=\\p{Alpha})\\.(?=\\p{Alpha})");
+
     private final String name;
     private final String texts;
     private final Map<?, ?> fields;
@@ -33,8 +35,9 @@ final class ErrorEntry {
         return fields;
     }
 
+    // Whether its texts say what the pattern matches, a message key's words (supported.only.for) read as words too
     boolean says(final Pattern saying) {
-        return saying.matcher(texts).find();
+        return saying.matcher(texts).find() || saying.matcher(KEY_DOTS.matcher(texts).replaceAll(" ")).find();
     }
 
     // The field among those given that the name stands for: the name itself; or, for a path such as bean validation

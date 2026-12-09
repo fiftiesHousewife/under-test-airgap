@@ -5,12 +5,14 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 
 // A controller of the kinds of routes an old application maps: a search by a named field, a form posted to an object
-// with setters, a page by an id in its path, and two handlers on one path chosen by a parameter.
+// with setters, a page by an id in its path, two handlers on one path chosen by a parameter, and a JSON body.
 @SuppressFBWarnings(value = "SPRING_ENDPOINT", justification = "A test controller no request ever reaches")
 @Controller
 class ShopController {
@@ -27,6 +29,12 @@ class ShopController {
 
     @GetMapping("/orders/{id}")
     String show(@PathVariable("id") final long id) {
+        return "order";
+    }
+
+    @PutMapping("/orders/{id}/note")
+    String note(@PathVariable("id") final long id, @RequestParam("notify") final boolean notify,
+            @RequestBody final OrderNote note) {
         return "order";
     }
 

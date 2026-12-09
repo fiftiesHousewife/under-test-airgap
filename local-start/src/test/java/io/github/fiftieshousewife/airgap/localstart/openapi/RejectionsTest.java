@@ -69,6 +69,23 @@ class RejectionsTest {
                 .containsExactly("fullname", "legacyFee");
     }
 
+    // A field allowed only beside another value, as a message key says it (supported.only.for) and as RFC 7807's
+    // invalid-params give a reason (https://www.rfc-editor.org/rfc/rfc7807#section-3)
+    @Test
+    void sendsAloneAFieldTheResponseSaysIsTakenOnlyWithAnotherValue() {
+        final String messageKey = "{\"errors\": [{\"parameterName\": \"firstDayOfMonth\","
+                + " \"userMessageGlobalisationCode\":"
+                + " \"validation.msg.product.firstDayOfMonth.supported.only.for.semi.monthly.frequency\"}]}";
+        final String problem = "{\"type\": \"https://example.com/validation\", \"title\": \"Bad Request\","
+                + " \"invalid-params\": [{\"name\": \"discountCode\", \"reason\": \"only allowed when customerType is"
+                + " BUSINESS\"}]}";
+        assertAll(
+                () -> assertThat(Rejections.toSendAlone(messageKey, sent("firstDayOfMonth", "name")))
+                        .containsExactly("firstDayOfMonth"),
+                () -> assertThat(Rejections.toSendAlone(problem, sent("discountCode", "name")))
+                        .containsExactly("discountCode"));
+    }
+
     @Test
     void namesEachSentFieldWhoseValueTheResponseSaysIsntValid() {
         final String response = "{\"developerMessage\": \"The request was invalid.\", \"errors\":"

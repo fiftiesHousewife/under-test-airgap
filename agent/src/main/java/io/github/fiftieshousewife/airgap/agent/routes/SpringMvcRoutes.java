@@ -37,6 +37,7 @@ final class SpringMvcRoutes {
                         .selectors(texts(Members.call(Members.call(info, "getParamsCondition"), "getExpressions")));
                 if (method instanceof Method) {
                     route.fields(HandlerFields.of((Method) method)).handler(nameOf((Method) method));
+                    RequestBodies.of((Method) method).ifPresent(body -> route.jsonBody(true).bodyFields(body));
                 }
                 routes.add(route.build());
             }

@@ -1,13 +1,17 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import io.github.fiftieshousewife.airgap.localstart.openapi.RegisteredOperations;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import io.github.fiftieshousewife.airgap.localstart.web.FormText;
+import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 // The request a route's try sends: an operation's, as its API document describes it, with its values in its path,
@@ -19,6 +23,27 @@ public final class Requests {
 
     // The route for an operation an API document describes, with its fields and the document's example for each; one
     // it needn't send, optional, unless the person gives it a value, which is then sent every time
+    // The route for one the application registered: sent a JSON object if its handler reads one, else its fields as
+    // the form or query of its method
+    static Route of(final RegisteredRoute registered, final Set<String> valued) {
+        if (registered.isJsonBody()) {
+            return of(RegisteredOperations.withAJsonBody(registered), valued);
+        }
+        final Route route = Route.mapped(registered.getMethod(), registered.getUrl());
+        registered.getFields().forEach(route::addField);
+        return route;
+    }
+
+    // The login the settings hold, where no page holds its form: a form of its fields posted to its path
+    static Optional<Route> login(final ExploreSettings settings) throws MalformedURLException {
+        if (settings.getLoginPath().isEmpty()) {
+            return Optional.empty();
+        }
+        final Route login = new Route("POST", Urls.resolve(settings.getBase(), settings.getLoginPath()));
+        settings.getLoginFields().forEach(name -> login.addField(name, ""));
+        return Optional.of(login);
+    }
+
     public static Route of(final Operation operation, final Set<String> valued) {
         final Route route = Route.mapped(operation.getMethod(), operation.getUrl()).serving(operation);
         operation.fields().forEach((name, given) -> {

@@ -107,6 +107,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [The schema fixture is a Liquibase changelog for every project, Flyway's included, not a format per migration tool](0108-the-schema-fixture-is-a-liquibase-changelog-for-every-project-flyways-included-not-a-format-per-migration-tool.md) | accepted | Airgap maintainers |
 | [The explorer spends its requests on routes making progress and routes with no 2xx first, and each route has its own patience](0109-the-explorer-spends-its-requests-on-routes-making-progress-and-routes-with-no-2xx-first-and-each-route-has-its-own-patience.md) | proposed | Airgap maintainers |
 | [The explorer learns from the SQL a request caused before a response's wording, and each wording rule is tested on two response formats](0110-the-explorer-learns-from-the-sql-a-request-caused-before-a-responses-wording-and-each-wording-rule-is-tested-on-two-response-formats.md) | proposed | Airgap maintainers |
+| [A field an API document marks optional that the application requires gets a generated test expected to fail](0111-a-field-an-api-document-marks-optional-that-the-application-requires-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 

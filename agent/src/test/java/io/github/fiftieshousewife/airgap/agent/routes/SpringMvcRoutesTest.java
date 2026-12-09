@@ -20,7 +20,8 @@ import org.springframework.web.servlet.mvc.ParameterizableViewController;
 
 // A DispatcherServlet's routes, once its onRefresh has ended: each annotated handler's paths and HTTP methods, the
 // fields it reads (a request parameter by its name, a form object by its setters, never a path variable), the
-// parameters that choose it among handlers on one path, and the method that handles it. An empty list is left out.
+// parameters that choose it among handlers on one path, the method that handles it, and a JSON body's properties. An
+// empty list is left out.
 class SpringMvcRoutesTest {
 
     @Configuration
@@ -63,7 +64,10 @@ class SpringMvcRoutesTest {
                 "{\"framework\":\"spring-mvc\",\"method\":\"POST\",\"path\":\"/orders/admin\","
                         + "\"fields\":[\"id\"],\"selectors\":[\"action=cancel\"]," + handler + "cancel\"}",
                 "{\"framework\":\"spring-mvc\",\"method\":\"POST\",\"path\":\"/orders/admin\","
-                        + "\"fields\":[\"id\"],\"selectors\":[\"action=refund\"]," + handler + "refund\"}");
+                        + "\"fields\":[\"id\"],\"selectors\":[\"action=refund\"]," + handler + "refund\"}",
+                "{\"framework\":\"spring-mvc\",\"method\":\"PUT\",\"path\":\"/orders/{id}/note\","
+                        + "\"fields\":[\"notify\"]," + handler + "note\",\"json_body\":true,"
+                        + "\"body_fields\":[\"priority\",\"text\"]}");
     }
 
     @Test

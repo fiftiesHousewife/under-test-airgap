@@ -489,6 +489,18 @@ The values it tries, in order:
 3. The page's own, and values from the application's responses and links.
 4. Edge cases: empty, zero, negative, long.
 
+An application whose pages are built in the browser may have no page holding its login form. Give the path the form
+is posted to and its fields in `login`, with the fields' values in `values`. The explorer posts the login before any
+other request:
+
+```json
+"explore": {"base": "http://localhost:8080", "login": {"path": "/api/authentication",
+  "fields": ["username", "password"]}, "values": {"username": "admin", "password": "admin"}}
+```
+
+The explorer sends a cookie named `XSRF-TOKEN` back in the `X-XSRF-TOKEN` header too, as Spring Security, Angular and
+Axios expect, so the application's check against forged requests passes.
+
 A create whose body the explorer can't build from the responses, such as one whose rules fire on a combination of
 fields and name none, takes its body from `bodies`, by its method and the end of its path as the API document lists
 it. The explorer sends the body as given, and fills only the address's values:

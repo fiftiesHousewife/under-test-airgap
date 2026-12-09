@@ -14,19 +14,16 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 // Sends the explorer's requests, keeping the application's cookies, as a browser keeps its session, and following its
 // redirects. It sends none the settings don't allow, to another host or port than the application's or to an address
 // to avoid, even when redirected there, nor one whose path holds a part in braces, {id}: such a request gets status 0.
-@SuppressFBWarnings(value = {"URLCONNECTION_SSRF_FD", "IMPROPER_UNICODE"}, justification = "Only the application's"
-        + " own address, on this machine, checked by ExploreSettings before each request; header names are ASCII,"
-        + " matched in any case as HTTP says")
+@SuppressFBWarnings(value = "URLCONNECTION_SSRF_FD", justification = "Only the application's own address, on this"
+        + " machine, checked by ExploreSettings before each request")
 final class Browser {
 
     private static final int MOST_BYTES = 1 << 20;
@@ -36,7 +33,7 @@ final class Browser {
 
     private final ExploreSettings settings;
     private final Map<String, String> headers = new LinkedHashMap<>();
-    private final Map<String, String> cookies = new LinkedHashMap<>();
+    private final Cookies cookies = new Cookies();
 
     // headers: sent with every request before the settings' own, which replace one of the same name: a login's token
     Browser(final ExploreSettings settings, final Map<String, String> headers) {
@@ -47,7 +44,7 @@ final class Browser {
 
     // The cookie of this name the application last set, if any
     Optional<String> cookie(final String name) {
-        return Optional.ofNullable(cookies.get(name));
+        return cookies.named(name);
     }
 
     // Waits until the application answers at the address, as a server may listen a little after it says it started
@@ -84,7 +81,7 @@ final class Browser {
         }
         final HttpURLConnection connection = open(sent);
         final int status = connection.getResponseCode();
-        keepCookies(connection);
+        cookies.keepFrom(connection);
         final String location = connection.getHeaderField("Location");
         if (status / 100 == 3 && location != null && redirects < REDIRECTS) {
             return follow(Requests.get(Urls.resolve(sent.getUrl(), location)), redirects + 1);
@@ -104,9 +101,7 @@ final class Browser {
         connection.setConnectTimeout(TIMEOUT_MILLIS);
         connection.setReadTimeout(TIMEOUT_MILLIS);
         connection.setRequestMethod(sent.getMethod());
-        final List<String> kept = new ArrayList<>();
-        cookies.forEach((name, value) -> kept.add(name + "=" + value));
-        connection.setRequestProperty("Cookie", String.join("; ", kept));
+        cookies.headers().forEach(connection::setRequestProperty);
         headers.forEach(connection::setRequestProperty);
         sent.getHeaders().forEach(connection::setRequestProperty);
         if (!sent.getContentType().isEmpty()) {
@@ -119,22 +114,6 @@ final class Browser {
         return connection;
     }
 
-    // Keeps each cookie the answer sets, by its header named in any case, as header names are
-    private void keepCookies(final HttpURLConnection connection) {
-        connection.getHeaderFields().forEach((name, values) -> {
-            if ("set-cookie".equalsIgnoreCase(name)) {
-                values.forEach(this::keep);
-            }
-        });
-    }
-
-    private void keep(final String cookie) {
-        final String pair = cookie.split(";", 2)[0];
-        final int equals = pair.indexOf('=');
-        if (equals > 0) {
-            cookies.put(pair.substring(0, equals).trim(), pair.substring(equals + 1).trim());
-        }
-    }
 
     private static String body(final HttpURLConnection connection, final int status) throws IOException {
         final ByteArrayOutputStream bytes = new ByteArrayOutputStream();

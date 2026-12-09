@@ -35,6 +35,15 @@
       "type": "string",
       "minLength": 1,
       "description": "The Java method that handles it, as class.method, or the handler's class or bean name where the mapping names no method; for a servlet, its class, or its name for a JSP mapped as one."
+    },
+    "json_body": {
+      "const": true,
+      "description": "Present when its handler reads a JSON body, as a Spring handler with a parameter marked @RequestBody does. The explorer sends such a route a JSON object."
+    },
+    "body_fields": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "The properties of the JSON body its handler reads: each field the application's class declares and each property it has a setter for. Left out when there are none, as for a body read as a String or a Map."
     }
   }
 }
