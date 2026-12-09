@@ -28,6 +28,15 @@ final class Seen {
         return values;
     }
 
+    // A path part's values: those given so far, else those shown under a name like it, else its page's own
+    Set<String> inPath(final Set<String> values, final String field, final String given) {
+        values.addAll(under(FieldNames.alike(field)));
+        if (values.isEmpty()) {
+            values.add(given.isEmpty() ? FieldNames.FILLERS.get(1) : given);
+        }
+        return values;
+    }
+
     private static String key(final String name) {
         return name.toLowerCase(Locale.ROOT);
     }

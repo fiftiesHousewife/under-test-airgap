@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Places;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
@@ -98,8 +97,7 @@ public final class ForTesting {
 
     // The application's Spring settings files, or none if the start names no main class
     private List<Resource> springSettings(final String main) throws IOException {
-        return main == null ? Collections.<Resource>emptyList()
-                : ClassPathResources.of(Places.of(command, root), SettingHolding::isSpringSettings);
+        return main == null ? Collections.<Resource>emptyList() : RedirectedArguments.springSettings(command, root);
     }
 
     private List<String> written(final Layout layout, final String main, final TestSettings standing)

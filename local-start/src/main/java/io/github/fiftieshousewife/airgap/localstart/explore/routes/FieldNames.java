@@ -34,6 +34,18 @@ public final class FieldNames {
         return "boolean".equals(type) ? Arrays.asList("true", "false") : FILLERS;
     }
 
+    // Its markers, then the fillers for its type
+    static List<String> markersThenFillers(final Route route, final String name, final UniqueValueMarkers markers) {
+        final List<String> fillers = new ArrayList<>(markersOf(route, name, markers));
+        fillers.addAll(fillersFor(typeOf(route, name)));
+        return fillers;
+    }
+
+    // Whether the field is a part of the path of an operation an API document describes
+    static boolean isInPath(final Route route, final String name) {
+        return route.getOperation() != null && route.getOperation().isInPath(name);
+    }
+
     // The field's type: the API document's, else the page's input's, else empty
     static String typeOf(final Route route, final String name) {
         return route.getOperation() == null ? route.inputOf(name) : route.getOperation().typeOf(name);

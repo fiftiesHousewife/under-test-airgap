@@ -8,7 +8,13 @@ import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
@@ -33,6 +39,34 @@ class PathValuesTest {
                 () -> assertThat(readyBefore).isFalse(),
                 () -> assertThat(candidates.isReady(route)).isTrue(),
                 () -> assertThat(sent).hasSize(2).contains("7").anyMatch(UniqueValueMarkers::isMarker));
+    }
+
+    @Test
+    void sendsTheValuesGivenWhileNoRowHoldsOneInTheColumnItWasLookedUpByThenTheNewestRowsFirst() throws IOException {
+        final Route route = clientNotes();
+        final Map<String, List<String>> rows = new HashMap<>();
+        rows.put(route.key() + " clientId", new ArrayList<>());
+        final Candidates candidates = new Candidates(Collections.emptyMap(), name -> Optional.empty(),
+                (endpoint, field) -> Optional.ofNullable(rows.get(endpoint + " " + field)));
+        candidates.harvest(route, new Page(URI.create("http://localhost:8080/clients").toURL(), 200, "{\"id\": 7}"),
+                Collections.emptyList());
+        final String withNoRow = candidates.forTry(route).get("clientId");
+        rows.get(route.key() + " clientId").addAll(Arrays.asList("12", "4"));
+        assertAll(
+                () -> assertThat(withNoRow).isEqualTo("7"),
+                () -> assertThat(candidates.isReady(route)).isTrue(),
+                () -> assertThat(candidates.forTry(route)).containsEntry("clientId", "12"));
+    }
+
+    @Test
+    void sendsAPathPartsMarkerFirstInItsOwnTurn() throws IOException {
+        final Route route = clientNotes();
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        candidates.harvest(route, new Page(URI.create("http://localhost:8080/clients").toURL(), 200, "{\"id\": 7}"),
+                Collections.emptyList());
+        candidates.forTry(route);
+        route.tried(0, 200);
+        assertThat(candidates.forTry(route).get("clientId")).matches(UniqueValueMarkers::isMarker);
     }
 
     @Test

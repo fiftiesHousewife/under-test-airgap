@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 public final class RedirectedSettings {
 
     public static final String FILE = "airgap-jdbc-redirects.txt";
-    private static final String NAME = ".airgap.invalid";
 
     private RedirectedSettings() {
     }
@@ -54,7 +53,7 @@ public final class RedirectedSettings {
     }
 
     public static String hostOf(final ExternalSystem system) {
-        return system.getId() + NAME;
+        return DialectStandIns.standInHost(system);
     }
 
     // The value with each host of the system, in any case, made the stand-in's own

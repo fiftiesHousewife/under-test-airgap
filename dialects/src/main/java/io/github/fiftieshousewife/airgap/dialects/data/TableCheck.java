@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
@@ -13,6 +14,8 @@ import java.util.stream.Collectors;
  * AIRGAP_DATA, compared both ways, and the copy dropped. Rows are compared as sets, each column by its value, nulls
  * alike. With H2's own commands, beneath the dialect.
  */
+@SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
+        justification = "Database throws what H2 throws, as it is")
 public final class TableCheck {
 
     private final Database database;
@@ -32,7 +35,8 @@ public final class TableCheck {
      * @param state the numbers of the versions it should hold, as ranges, 1-40,42, none for a table met empty; and
      *     after a semicolon, the columns set afresh at each start, which aren't compared, as {@code 1-40;created_at}
      * @return how its rows differ from the state's, such as {@code 2 rows the explorer didn't meet, 1 row it met
-     *     missing}; nothing if they don't, or the database has no such table
+     *     missing}, and the column that alone makes them differ if one does, as {@code , differing in "updated"};
+     *     nothing if they don't, or the database has no such table
      * @throws Exception what H2 throws, or the file's copying
      */
     public String difference(final Callable<File> rows, final String state) throws Exception {
@@ -50,7 +54,7 @@ public final class TableCheck {
                         + " WHERE " + Ranges.condition(TableCsv.ROW, rangesAndColumns[0]));
             }
             final String compared = namesBut(table.names(), rangesAndColumns.length > 1 ? rangesAndColumns[1] : "");
-            return described(count(compared, table.qualified(), copy), count(compared, copy, table.qualified()));
+            return comparedWith(compared, table.qualified(), copy);
         } finally {
             database.run("DROP TABLE IF EXISTS " + copy);
         }
@@ -69,6 +73,26 @@ public final class TableCheck {
         final List<String> out = Arrays.asList(left.toLowerCase(Locale.ROOT).split(","));
         return Arrays.stream(names.split(", ")).filter(quoted -> !out.contains(quoted.substring(1, quoted.length() - 1)
                 .replace("\"\"", "\"").toLowerCase(Locale.ROOT))).collect(Collectors.joining(", "));
+    }
+
+    private String comparedWith(final String compared, final String table, final String copy) throws Exception {
+        final long more = count(compared, table, copy);
+        final long missing = count(compared, copy, table);
+        return more == missing && more > 0 ? described(more, missing) + differingIn(compared, table, copy)
+                : described(more, missing);
+    }
+
+    // The one column whose values alone make the rows differ, as ", differing in <column>"; nothing if no one does.
+    // Asked only when as many rows differ each way, so a whole extra row, which leaving a column out can merge with
+    // another, is never put down to a column
+    private String differingIn(final String compared, final String table, final String copy) throws Exception {
+        for (final String column : compared.split(", ")) {
+            final String rest = namesBut(compared, column.substring(1, column.length() - 1).replace("\"\"", "\""));
+            if (!rest.isEmpty() && count(rest, table, copy) == 0 && count(rest, copy, table) == 0) {
+                return ", differing in " + column;
+            }
+        }
+        return "";
     }
 
     // How many rows of one table the other doesn't hold

@@ -5,9 +5,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * The mapping of each endpoint of an application, an API operation or a page's form or link, to the SQL its requests
@@ -24,6 +28,7 @@ public final class EndpointSqlMapping {
     private final RecordReader reader = new RecordReader();
     private final PlaceholderColumns placeholders = new PlaceholderColumns();
     private final ValueOrigins valueFlow = new ValueOrigins();
+    private final RowValues rowValues = new RowValues();
     private final Map<String, Endpoint> endpoints = new TreeMap<>();
 
     /**
@@ -33,7 +38,10 @@ public final class EndpointSqlMapping {
     public static EndpointSqlMapping after(final String lines) {
         final EndpointSqlMapping map = new EndpointSqlMapping();
         map.reader.read(lines).stream().filter(Got.class::isInstance)
-                .forEach(got -> map.valueFlow.noted((Got) got, "", null));
+                .forEach(got -> {
+                    map.valueFlow.noted((Got) got, "", null);
+                    map.rowValues.noted((Got) got, "");
+                });
         return map;
     }
 
@@ -63,9 +71,26 @@ public final class EndpointSqlMapping {
         named(endpoint).responded(status);
     }
 
-    // An endpoint by its name as the explorer's log names it, its path's parameters in braces
+    /**
+     * @param endpoint the endpoint, as sent() named it
+     * @param field one of its parameters
+     * @return the values rows hold in the columns the parameter's value was looked up by, newest first; none while
+     *     its unique value marker has reached no lookup
+     */
+    public Optional<List<String>> inRows(final String endpoint, final String field) {
+        final Endpoint way = endpoints.get(nameOf(endpoint));
+        final List<String> columns = way == null ? Collections.emptyList() : way.lookedUpBy(field);
+        return columns.isEmpty() ? Optional.empty() : Optional.of(columns.stream()
+                .flatMap(column -> rowValues.of(column).stream()).distinct().collect(Collectors.toList()));
+    }
+
     private Endpoint named(final String endpoint) {
-        return endpoints.computeIfAbsent(endpoint.replace("%7B", "{").replace("%7D", "}"), name -> new Endpoint());
+        return endpoints.computeIfAbsent(nameOf(endpoint), name -> new Endpoint());
+    }
+
+    // An endpoint by its name as the explorer's log names it, its path's parameters in braces
+    private static String nameOf(final String endpoint) {
+        return endpoint.replace("%7B", "{").replace("%7D", "}");
     }
 
     /** @return the mapping, as JSON */
@@ -77,6 +102,10 @@ public final class EndpointSqlMapping {
 
     PlaceholderColumns columns() {
         return placeholders;
+    }
+
+    RowValues rows() {
+        return rowValues;
     }
 
     ValueOrigins origins() {

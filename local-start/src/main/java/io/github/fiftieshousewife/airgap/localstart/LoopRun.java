@@ -42,6 +42,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Builder;
 
 /** One run of local start, as both plugins make it. The libraries fetch what a database server runs on. */
@@ -71,7 +73,9 @@ public final class LoopRun implements Attempts.Attempt {
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
                 .build());
         progress.ended(ended.isFinished() ? "finished" : "stopped", Afterwards.builder().settings(settings).root(root)
-                .folder(folder).relaunch(this::attempt).startOnly(() -> toBuilder().startOnly(true).build().attempt())
+                .folder(folder).relaunch(this::attempt).startOnly(arguments -> toBuilder().startOnly(true)
+                        .command(Stream.concat(command.stream(), arguments.stream()).collect(Collectors.toList()))
+                        .build().attempt())
                 .command(command).project(directory).environment(environment).build().rows(ended));
         return ended;
     }

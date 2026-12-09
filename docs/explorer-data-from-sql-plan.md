@@ -27,8 +27,9 @@ in [the research on the explorer's data from SQL](explorer-data-from-sql-researc
 7. **Each request is sent with ids from the registry,** not guesses. So most succeed, and each success becomes a
    generated test.
 
-Steps 1 to 4 of this list are built. Steps 5 to 7 are [the steps](#the-steps) still to come. In the sections below,
-what exists is said in the present tense, and what is still to come is marked as planned.
+Steps 1 to 4 of this list are built, and the explorer keeps the values in rows, by column, which step 7 reads. The
+rest of steps 5 to 7 are [the steps](#the-steps) still to come. In the sections below, what exists is said in the
+present tense, and what is still to come is marked as planned.
 
 ## Why
 
@@ -256,7 +257,11 @@ application.
    the unique suffix are removed; one remains, values a response returned under a similar name filling path
    parameters, until the registry replaces it.
 3. References and the ordering: from the schema and the log, with cycles found. Tested on schemas alone.
-4. The baseline and the registry.
+4. The baseline and the registry. The values in rows, by column, are built: the last 16 values each column of a named
+   table held, from every value the record shows read and every key the stand-in generated. A parameter whose marker
+   probe reached a lookup (`=` or `in`) is sent them after any value in the settings, newest first; a path part looked
+   up by a column, and not in the settings, waits until a row holds a value. The baseline and its registry of keys by
+   table are planned.
 5. Making inner rows through the mapping, with direct inserts as the fallback.
 6. Pages: select options, framework state, flows.
 7. The harness, on the examples and an API application tried.

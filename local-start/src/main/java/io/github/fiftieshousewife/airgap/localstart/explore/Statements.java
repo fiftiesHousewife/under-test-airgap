@@ -12,16 +12,15 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// The statements the agent has recorded the application sending (calls-sql.jsonl), so the explorer knows which a
-// request made it send, and whether it sent one no start had sent before: what it is rewarded for. Each time it reads
-// only what the record gained since, up to its last whole line, since the application may be writing the next; and
-// whether a statement was refused or failed on the stand-in in that time, which may be why a request failed; and each
-// statement that ran in that time, from the line the agent writes each time one runs; and, once told to, the data of
-// each table they read as they met it (see TableStates).
+// The statements the application sent (calls-sql.jsonl): which a request made it send, and whether one no start sent
+// before, what the explorer is rewarded for; whether one was refused or failed on the stand-in, which may be why a
+// request failed; each that ran; and, once told to, the data of each table they read as they met it (see TableStates).
+// Each time it reads only what the record gained since, up to its last whole line, as the application may be writing.
 final class Statements {
 
     private static final Pattern STATEMENT = Pattern.compile("\"line\":\"statement\",\"id\":\"([^\"]+)\"");
@@ -56,8 +55,7 @@ final class Statements {
         return this;
     }
 
-    // As gained(), the lines read also mapped to the endpoint a request was sent to, with its parameters' values and
-    // the status it responded with
+    // As gained(), the lines also mapped to the endpoint sent to, with its parameters' values and the status
     List<String> gained(final String endpoint, final Map<String, String> fields, final int status) throws IOException {
         final List<String> sql = gained();
         if (map != null) {
@@ -65,6 +63,11 @@ final class Statements {
             map.responded(endpoint, status);
         }
         return sql;
+    }
+
+    // The values rows hold in the columns the parameter was looked up by (see EndpointSqlMapping)
+    Optional<List<String>> inRows(final String endpoint, final String field) {
+        return map == null ? Optional.empty() : map.inRows(endpoint, field);
     }
 
     // Writes the mapping, if there is one, into the folder
@@ -82,8 +85,7 @@ final class Statements {
         return statements;
     }
 
-    // The SQL of each statement line the record gained since last asked: as the agent writes a statement once a run,
-    // those the application sent for the first time since it started
+    // The SQL of each statement line gained since last asked: those the application first sent since it started
     List<String> gained() throws IOException {
         final List<String> sql = new ArrayList<>();
         unseen = 0;

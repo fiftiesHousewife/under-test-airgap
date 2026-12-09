@@ -65,7 +65,7 @@ public final class UniqueValueMarkers {
 
     /** @param value a value sent @return whether a run's markers made it, so it is safe to show */
     public static boolean isMarker(final String value) {
-        return ISSUED.contains(value);
+        return value != null && ISSUED.contains(value);
     }
 
     private List<String> made(final String parameter, final String type, final String example) {

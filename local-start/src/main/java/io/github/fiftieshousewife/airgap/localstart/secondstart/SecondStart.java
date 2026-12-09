@@ -13,8 +13,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Once the explorer is done, the application started once more, alone, so each table's rows at that start can be
- * compared with those the explorer started from: a column that differs between the starts is set afresh at each, and
+ * Once the explorer is done, the application started once more, alone, given the settings the generated tests give
+ * it, so each table's rows at that start can be compared with those the explorer started from: a column that differs
+ * between the starts is set afresh at each, and
  * the generated tests' check of the starting data leaves it out; a table holding another number of rows isn't
  * checked. The explorer's files are moved aside while it starts, and put back; the second start's are kept in
  * {@code second-start/} in the loop's folder.

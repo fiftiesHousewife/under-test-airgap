@@ -32,7 +32,8 @@ class UniqueValueMarkersTest {
         assertAll(
                 () -> assertThat(markers).hasSize(4).doesNotHaveDuplicates(),
                 () -> assertThat(markers.get(0)).matches("ag[0-9a-z]{4}"),
-                () -> assertThat(markers).allMatch(UniqueValueMarkers::isMarker));
+                () -> assertThat(markers).allMatch(UniqueValueMarkers::isMarker),
+                () -> assertThat(UniqueValueMarkers.isMarker(null)).as("a value bound as null").isFalse());
     }
 
     @Test

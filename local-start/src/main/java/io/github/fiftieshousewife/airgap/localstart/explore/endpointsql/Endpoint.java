@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 // What the requests of one endpoint, an API operation or a page's form or link, made the application do in SQL: each
 // parameter mapped to the columns its unique value marker reached; the columns a value reached that more than one
@@ -33,6 +34,12 @@ final class Endpoint {
 
     void linked(final ParameterColumn link) {
         links.add(link);
+    }
+
+    // The columns the parameter's value was looked up by
+    List<String> lookedUpBy(final String field) {
+        return links.stream().filter(link -> link.getField().equals(field) && link.getColumn().isLookup())
+                .map(link -> link.getColumn().getName()).distinct().collect(Collectors.toList());
     }
 
     void explainedByMany(final Column column, final Collection<String> fields) {

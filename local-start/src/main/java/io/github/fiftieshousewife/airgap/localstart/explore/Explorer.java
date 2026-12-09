@@ -101,8 +101,8 @@ public final class Explorer implements Exerciser {
     // before a correction can change how its route is sent, so it holds the request as sent
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
-        final Candidates candidates = new Candidates(settings.getValues(), browser::cookie);
         final Statements statements = Statements.fromNow(record).meetingData().mapping();
+        final Candidates candidates = new Candidates(settings.getValues(), browser::cookie, statements::inRows);
         final List<Behaviour> sent = new ArrayList<>();
         final Subjects subjects = Subjects.of(this.routes, Urls.root(settings.getBase()));
         while (isWithinLimits(sent.size(), routes, out)) {

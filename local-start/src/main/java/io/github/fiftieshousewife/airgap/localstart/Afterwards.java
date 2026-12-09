@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.accepting.Relaunch;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.fortesting.ForTesting;
+import io.github.fiftieshousewife.airgap.localstart.fortesting.RedirectedArguments;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.secondstart.SecondStart;
@@ -27,10 +28,15 @@ final class Afterwards {
     private final File root;
     private final File folder;
     private final Relaunch relaunch;
-    private final Relaunch startOnly;
+    private final StartOnly startOnly;
     private final List<String> command;
     private final File project;
     private final Map<String, String> environment;
+
+    // The application started alone, with arguments after the start's own, keeping each table as it starts
+    interface StartOnly {
+        void run(List<String> arguments) throws IOException, InterruptedException;
+    }
 
     List<String> rows(final Outcome ended) throws IOException, InterruptedException {
         final List<String> rows = new ArrayList<>(ended.endingRows());
@@ -40,9 +46,7 @@ final class Afterwards {
         final boolean apply = "apply".equals(settings.getAutomatic());
         final List<String> made = new ArrayList<>(apply ? Acceptance.builder().root(root).project(project)
                 .folder(folder).relaunch(relaunch).build().accept() : Collections.<String>emptyList());
-        if (settings.getExplore() != null && startOnly != null) {
-            rows.addAll(SecondStart.after(folder, startOnly));
-        }
+        rows.addAll(secondStart());
         made.addAll(ForTesting.builder().settings(withTheChosen()).root(root).project(project).folder(folder)
                 .command(command).apply(apply).environment(startsEnvironment()).inProcess(this::inProcess)
                 .behaviourTests(this::launchingTests).build()
@@ -51,6 +55,16 @@ final class Afterwards {
         rows.add("The local loop made, in " + root + ":");
         made.forEach(row -> rows.add(row.replace(root.getAbsolutePath() + File.separator, "")));
         return rows;
+    }
+
+    // With the explorer, the application started once more, alone, given the settings its tests give it
+    private List<String> secondStart() throws IOException, InterruptedException {
+        if (settings.getExplore() == null || startOnly == null) {
+            return Collections.emptyList();
+        }
+        final List<String> arguments = RedirectedArguments.of(withTheChosen(),
+                RedirectedArguments.springSettings(command, root), startsEnvironment());
+        return SecondStart.after(folder, () -> startOnly.run(arguments));
     }
 
     // The settings with the systems the loop chose as it went, kept in the chosen systems' file, so they stand in for

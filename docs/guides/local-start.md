@@ -568,11 +568,12 @@ How it calls each operation:
 | Part | What it sends |
 |---|---|
 | Address | The document's first server that is a path (`/shop/api`), or its `basePath`. A server on another host is never used |
-| Path's values (`{clientId}`) | Values the application responded with earlier, by name: `clientId`, or `id`. The operation waits until it has one, so a client is fetched once one is created |
+| Path's values (`{clientId}`) | Once its marker probe shows the column it is looked up by, the values that column holds (see values in rows). After those, and until then, values the application responded with earlier, by name: `clientId`, or `id`. The operation waits until it has one, so a client is fetched once one is created |
 | Query and headers | Those the document requires, each time; any other in its own turn |
 | Body | JSON, or a form, built from the schema: each property the schema requires or gives an example for, each time; any other in its own turn. A file's upload is sent with no body |
 | Your `headers` | On every request. Like your `values`, they are never written in a log or a behaviour |
-| Unique value markers | Each parameter's second value is its unique value marker, made for its type: a large prime, a day of its own, an email address or a short distinct text. The try that changes that parameter alone is a marker probe, so the SQL shows which column it reaches. An optional parameter's own turn sends its unique value marker first |
+| Unique value markers | Each parameter's second value is its unique value marker, made for its type: a large prime, a day of its own, an email address or a short distinct text. The try that changes that parameter alone is a marker probe, so the SQL shows which column it reaches. An optional parameter's own turn, and a path part's, sends its unique value marker first |
+| Values in rows | The explorer keeps the last 16 values each column of a named table held: each value the application read and each key the stand-in generated. A parameter whose marker probe reached a lookup (`=` or `in`) is sent, after any value in your settings, the values that column holds, newest first, so it names a row that exists. A path part looked up by a column, and not in your settings, waits until a row holds a value |
 
 - A DELETE goes last, as other routes that delete do.
 
@@ -750,11 +751,13 @@ A run of it shows as `bank/m_currency starts as the explorer met it`.
 - The stand-in keeps every table's rows as the explorer starts, in `calls-data-start.jsonl`, and `setup.json` holds
   them.
 - The first class to set up checks every table against them, before any test runs, and `startedAs` says how a table
-  differed: `2 rows the explorer didn't meet, 1 row it met missing`.
+  differed: `2 rows the explorer didn't meet, 1 row it met missing`, and the one column that makes them differ, if
+  one does: `, differing in "updated"`.
 - A behaviour's test that fails while a starting-data test fails may be failing from the data, not the application.
-- After the explorer, local start starts the application once more, alone, and compares each table with the
-  explorer's start. A column that differs, such as the time a job last ran, is set afresh at each start: the check
-  leaves it out. A table holding another number of rows isn't checked. Both are in `calls-tables.json`, and the second
+- After the explorer, local start starts the application once more, alone, with the database settings its tests use, as Spring Boot arguments, and
+  compares each table with the explorer's start. A column that differs, such as the time a job last ran, or a database
+  host the application stores and the tests point at the stand-in, is set afresh at each start: the check leaves it
+  out. A table holding another number of rows isn't checked. Both are in `calls-tables.json`, and the second
   start's files in `second-start/`.
 
 What else a test loads, beyond the tables its statements named:

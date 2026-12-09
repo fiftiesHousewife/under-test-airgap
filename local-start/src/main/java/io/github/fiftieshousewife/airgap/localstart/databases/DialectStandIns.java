@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 public final class DialectStandIns {
 
     public static final String APPROACH = "h2-in-dialect";
+    private static final String STAND_IN_HOSTS = ".airgap.invalid";
 
     private DialectStandIns() {
     }
@@ -42,7 +43,7 @@ public final class DialectStandIns {
         for (final ExternalSystem system : settings.getSystems()) {
             if (APPROACH.equals(system.getApproach())) {
                 final File stubs = ProcedureStubs.write(schemas.fixtures(), report.getParentFile(), system);
-                lines.addAll(withStubs(redirects(system, schemas.of(system)), stubs));
+                lines.addAll(withStubs(withTheStandInsHost(system, redirects(system, schemas.of(system))), stubs));
             }
         }
         final File file = new File(report.getParentFile(), "jdbc-redirects.txt");
@@ -76,6 +77,23 @@ public final class DialectStandIns {
     public static List<String> hostsAndPorts(final ExternalSystem system) {
         return system.getAddresses().stream().map(JdbcAddresses::hostAndPort).filter(Objects::nonNull).distinct()
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * @param system a database
+     * @return the stand-in's own host name, {@code <system>.airgap.invalid}, which never resolves
+     */
+    public static String standInHost(final ExternalSystem system) {
+        return system.getId() + STAND_IN_HOSTS;
+    }
+
+    // Each line, and each again with the stand-in's own host, which the settings of a component written for testing
+    // name, so a start given those settings reaches the same databases
+    private static List<String> withTheStandInsHost(final ExternalSystem system, final List<String> lines) {
+        final List<String> all = new ArrayList<>(lines);
+        lines.stream().map(line -> standInHost(system) + line.substring(line.indexOf(' ')))
+                .filter(line -> !all.contains(line)).forEach(all::add);
+        return all;
     }
 
     // The lines, each naming the system's procedures' stubs at its end, if it has any

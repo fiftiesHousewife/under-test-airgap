@@ -13,8 +13,14 @@ import java.util.stream.Collectors;
  * schema AIRGAP_DATA, numbered in the column AIRGAP_ROW, and written out as CSV, a file for the versions each save
  * added, named for the first number in it. A state of the table is the numbers of the versions it held, as ranges, so a
  * table that only grows, such as a log, costs a few bytes for each state. With H2's own commands, beneath the dialect.
+ * One table is saved at a time: two saves at once, a request's and a background job's, would each keep the same new
+ * rows as versions of their own, and a state naming both would load a key twice.
  */
+@SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
+        justification = "Database throws what H2 throws, as it is")
 public final class TableRows {
+
+    private static final Object SAVING = new Object();
 
     private final Database database;
     private final String named;
@@ -57,9 +63,15 @@ public final class TableRows {
      * @return the state, {@code <database>/<table>@<ranges>}; null if the database has no such table
      * @throws Exception what H2 throws, or the file system
      */
+    public String write(final File folder, final String name) throws Exception {
+        synchronized (SAVING) {
+            return saved(folder, name);
+        }
+    }
+
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The data folder the agent names, from its"
             + " settings, and a table's name from H2's own catalog")
-    public String write(final File folder, final String name) throws Exception {
+    private String saved(final File folder, final String name) throws Exception {
         final TableCsv table = new TableCsv(database, named);
         if (table.isMissing()) {
             return null;

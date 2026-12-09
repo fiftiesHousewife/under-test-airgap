@@ -15,6 +15,11 @@ class Column {
         return "value".equals(how) || !"select".equals(kind);
     }
 
+    // Whether a row is looked up by it: compared by = or in, in a table the statement names
+    boolean isLookup() {
+        return ("=".equals(how) || "in".equals(how)) && name.indexOf('.') > 0;
+    }
+
     String table() {
         return name.substring(0, name.lastIndexOf('.'));
     }

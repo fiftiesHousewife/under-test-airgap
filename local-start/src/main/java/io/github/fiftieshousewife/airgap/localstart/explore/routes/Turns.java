@@ -27,17 +27,18 @@ public final class Turns {
         return at < 0 ? null : names.get(at);
     }
 
-    // Where a field's candidates start this try: -1, for its best; in its own turn, the one after its best, or for an
-    // optional field, which its own turn is the first to send, its best
+    // Where a field's candidates start this try: -1, for its best; in its own turn, the one after its best, or, for an
+    // optional field, which its own turn is the first to send, or a part of a path, which its marker probe maps to the
+    // column it is looked up by, its best
     static int turn(final Route route, final String name, final String changed) {
         if (!name.equals(changed)) {
             return -1;
         }
-        return route.isOptional(name) ? 0 : 1;
+        return route.isOptional(name) || FieldNames.isInPath(route, name) ? 0 : 1;
     }
 
     // Its best, or in its own turn each candidate from the first given, a round at a time; its best if there is none
-    // from there. An optional field's own turn sends its unique value marker first, so its first try is a marker probe
+    // from there. An own turn that starts at its best sends its unique value marker first, so it is a marker probe
     static String pick(final List<String> each, final int first, final int round) {
         final List<String> order = first == 0 ? markerFirst(each) : each;
         return first < 0 || first >= order.size() ? order.get(0) : order.get(first + round % (order.size() - first));

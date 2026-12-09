@@ -94,6 +94,20 @@ class TableLoadingTest {
         }
     }
 
+    @Test
+    void namesTheOneColumnThatMakesTheRowsDiffer(@TempDir final Path folder) throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:airgap:postgresql:clients_redated");
+                Statement statement = connection.createStatement()) {
+            statement.execute("create table clients (id integer primary key, name varchar(9), born date)");
+            statement.execute("insert into clients values (7, 'Bea', date '2026-12-08'), (8, null, null)");
+            Files.move(started(folder).resolve("airgap/data/clients_checked"),
+                    folder.resolve("airgap/data/clients_redated"));
+            assertThat(withResources(folder, () -> TestData.differing("clients_redated/clients@2-3"))).containsExactly(
+                    "clients_redated/clients: 1 row the explorer didn't meet, 1 row it met missing,"
+                            + " differing in \"born\"");
+        }
+    }
+
     // Versions of the clients' rows: Old, then Bea paid 1.50, then one of nulls
     private static Path started(final Path folder) throws IOException {
         final Path tables = Files.createDirectories(folder.resolve("airgap/data/clients_checked"));

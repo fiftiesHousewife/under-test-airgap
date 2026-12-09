@@ -38,22 +38,26 @@ class DialectStandInsTest {
         return ExternalSystem.builder().id("db").addresses(Arrays.asList(addresses)).build();
     }
 
+    private List<String> redirects() throws IOException {
+        return Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"), StandardCharsets.UTF_8);
+    }
+
     @Test
     void namesEachHostAndPortWithItsDialectBesideTheReport() throws IOException {
         final File report = folder.resolve("bootRun/calls.jsonl").toFile();
         final SchemaFiles schemas = new SchemaFiles(folder.toFile(), report.getParentFile());
         final boolean any = DialectStandIns.writeRedirects(LocalStartSettings.parse(BILLING, folder.toFile()),
                 report, schemas);
-        final List<String> billing = Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"),
-                StandardCharsets.UTF_8);
+        final List<String> billing = redirects();
         DialectStandIns.writeRedirects(LocalStartSettings.parse(BILLING.replace("\"h2-in-dialect\"}",
                 "\"h2-in-dialect\", \"schema\": \"infer\"}"), folder.toFile()), report, schemas);
+        final String schema = folder.resolve("bootRun/schemas/billing-db.sql").toFile().getAbsolutePath();
         assertAll(
                 () -> assertThat(any).isTrue(),
-                () -> assertThat(billing).containsExactly("db.prd.example.invalid 5432 postgresql"),
-                () -> assertThat(Files.readAllLines(folder.resolve("bootRun/jdbc-redirects.txt"),
-                        StandardCharsets.UTF_8)).containsExactly("db.prd.example.invalid 5432 postgresql "
-                        + folder.resolve("bootRun/schemas/billing-db.sql").toFile().getAbsolutePath()),
+                () -> assertThat(billing).containsExactly("db.prd.example.invalid 5432 postgresql",
+                        "billing-db.airgap.invalid 5432 postgresql"),
+                () -> assertThat(redirects()).containsExactly("db.prd.example.invalid 5432 postgresql " + schema,
+                        "billing-db.airgap.invalid 5432 postgresql " + schema),
                 () -> assertThat(DialectStandIns.writeRedirects(LocalStartSettings.parse("{}", folder.toFile()),
                         report, schemas)).as("no system stands in so").isFalse());
     }

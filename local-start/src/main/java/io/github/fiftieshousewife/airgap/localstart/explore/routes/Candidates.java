@@ -8,14 +8,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
-// A field's values, best first: the settings', a token's (see Tokens), those a 400 offered it (see Corrections), the
-// page's own or else the first the application gave under a name like it; then its markers (see UniqueValueMarkers), so
-// the try that changes it alone is a marker probe; then the application's other values and fillers for its type. A path
-// part waits for a value the settings or the application gave (see isReady). Tries go in rounds, started again when the
-// route gains a field: every field at its best, then each changed alone, so a new statement can be put down to its
-// field. A form's button is pressed; its password inputs are sent one value.
+// A field's values, best first: the settings'; those rows hold in the columns it was looked up by (see
+// EndpointSqlMapping); a token's (see Tokens); those a 400 offered it (see Corrections); the page's own or else the
+// first the application gave under a name like it; then its markers (see UniqueValueMarkers), so the try that changes
+// it alone is a marker probe; then the application's other values and fillers for its type. A path part waits for a
+// value (see isReady). Tries go in rounds, started again when the route gains a field: every field at its best, then
+// each changed alone, so a new statement can be put down to its field. A form's button is pressed; its password
+// inputs are sent one value.
 public final class Candidates {
 
     private final Map<String, String> known;
@@ -24,13 +26,16 @@ public final class Candidates {
     private final Tokens tokens;
     private final Made made = new Made();
     private final UniqueValueMarkers markers = new UniqueValueMarkers();
+    private final BiFunction<String, String, Optional<List<String>>> rows;
 
     Candidates(final Map<String, String> known) {
-        this(known, name -> Optional.empty());
+        this(known, name -> Optional.empty(), (endpoint, field) -> Optional.empty());
     }
 
-    public Candidates(final Map<String, String> known, final Function<String, Optional<String>> cookies) {
+    public Candidates(final Map<String, String> known, final Function<String, Optional<String>> cookies,
+            final BiFunction<String, String, Optional<List<String>>> rows) {
         this.known = new LinkedHashMap<>(known);
+        this.rows = rows;
         this.corrections = new Corrections(this.known);
         this.tokens = new Tokens(cookies);
     }
@@ -49,10 +54,9 @@ public final class Candidates {
         return corrections.newIn(route, page, sent);
     }
 
-    // Whether a GET's fields each have a value the application gave (a page's, a link's, an answer's), or its name
-    // suggests: one that has none yet waits, so a page that needs a row's name, which a list page shows, gets it. A
-    // form, whose empty fields are a person's to fill in, and a route the settings give values for, such as a login,
-    // never wait. An operation an API document describes, of any method, waits for a value for each part of its path
+    // Whether a GET's fields each have a value the application gave, or its name suggests, so a page that needs a row's
+    // name, which a list page shows, gets it. A form, and a route the settings give values for, such as a login, never
+    // wait. An operation an API document describes, of any method, waits for a value for each part of its path
     public boolean isReady(final Route route) {
         return route.getOperation() != null ? hasEachPathValue(route) : !"GET".equals(route.getMethod())
                 || route.getFields().keySet().stream().anyMatch(known::containsKey)
@@ -65,12 +69,18 @@ public final class Candidates {
                 .allMatch(field -> hasPathValue(route, field.getKey()));
     }
 
-    // A value the explorer made, for one that destroys; else one the settings, the document, a page or a response gave
+    // A value the explorer made, for one that destroys; else a value a row holds in the column it was looked up by;
+    // else one the settings, the document, a page or a response gave
     private boolean hasPathValue(final Route route, final String name) {
         final List<String> each = candidatesFor(route, name);
         if (Made.limits(route, name)) {
             return made.has(name, each.get(0));
         }
+        return rows.apply(route.key(), name).filter(held -> !held.isEmpty()).isPresent()
+                || hasGivenValue(route, name, each);
+    }
+
+    private boolean hasGivenValue(final Route route, final String name, final List<String> each) {
         return each.stream().anyMatch(value -> !UniqueValueMarkers.isMarker(value))
                 && (known.containsKey(name) || hasValue(name, route.getFields().getOrDefault(name, "")));
     }
@@ -105,27 +115,15 @@ public final class Candidates {
         if (Words.notForSettings(route)) {
             each.removeAll(known.values());
         }
-        return each.isEmpty() && !isInPath(route, name) ? fillers(route, name) : each;
-    }
-
-    private List<String> fillers(final Route route, final String name) {
-        final List<String> fillers = new ArrayList<>(FieldNames.markersOf(route, name, markers));
-        fillers.addAll(FieldNames.fillersFor(FieldNames.typeOf(route, name)));
-        return fillers;
-    }
-
-    private static boolean isInPath(final Route route, final String name) {
-        return route.getOperation() != null && route.getOperation().isInPath(name);
+        return each.isEmpty() && !FieldNames.isInPath(route, name) ? FieldNames.markersThenFillers(route, name, markers)
+                : each;
     }
 
     private List<String> of(final Route route, final String field) {
         final String given = route.getFields().get(field);
-        final Set<String> values = new LinkedHashSet<>();
-        FieldNames.setFor(known, field).ifPresent(values::add);
-        tokens.latest(field).ifPresent(values::add);
-        values.addAll(corrections.offeredTo(route, field));
-        if (isInPath(route, field)) {
-            final Set<String> path = inPath(values, field, given);
+        final Set<String> values = firstFor(route, field);
+        if (FieldNames.isInPath(route, field)) {
+            final Set<String> path = seen.inPath(values, field, given);
             FieldNames.markersOf(route, field, markers).stream().filter(FieldNames::isWhole).findFirst()
                     .ifPresent(path::add);
             return corrections.valid(route, field, path);
@@ -139,12 +137,13 @@ public final class Candidates {
         return corrections.valid(route, field, values);
     }
 
-    // A path part's values: those given so far, else the application's under a name like it, else its page's own
-    private Set<String> inPath(final Set<String> values, final String field, final String given) {
-        values.addAll(seen.under(FieldNames.alike(field)));
-        if (values.isEmpty()) {
-            values.add(given.isEmpty() ? FieldNames.FILLERS.get(1) : given);
-        }
+    // The settings' value, those in rows, a token's, and those a 400 offered
+    private Set<String> firstFor(final Route route, final String field) {
+        final Set<String> values = new LinkedHashSet<>();
+        FieldNames.setFor(known, field).ifPresent(values::add);
+        rows.apply(route.key(), field).ifPresent(values::addAll);
+        tokens.latest(field).ifPresent(values::add);
+        values.addAll(corrections.offeredTo(route, field));
         return values;
     }
 }

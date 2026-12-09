@@ -45,6 +45,7 @@ final class RequestReading {
         for (final BoundValue each : ran.getBound()) {
             final Optional<Column> column = run.columns().of(ran.getSql(), each.getPosition());
             if (column.isPresent() && each.getText() != null) {
+                run.rows().inserted(column.get(), each.getText());
                 bound(key(ran), column.get(), each.getText());
             }
         }
@@ -85,8 +86,9 @@ final class RequestReading {
     private void got(final Got got) {
         final String key = key(got);
         final List<String> given = fieldsGiven.getOrDefault(key, new ArrayList<>());
-        run.origins().noted(got, run.columns().written(got.getSql()).orElse(""),
-                given.size() == 1 ? given.get(0) : null);
+        final String written = run.columns().written(got.getSql()).orElse("");
+        run.origins().noted(got, written, given.size() == 1 ? given.get(0) : null);
+        run.rows().noted(got, written);
         final Ran ran = lastRan.get(key);
         if (got.isEmpty() && ran != null && !got.isGeneratedKeys()) {
             into.foundNoRow(run.columns().lookup(ran, given));
