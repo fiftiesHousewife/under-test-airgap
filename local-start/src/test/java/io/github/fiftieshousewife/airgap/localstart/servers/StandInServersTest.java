@@ -40,7 +40,7 @@ public class StandInServersTest {
             + " \"settings\": [\"spring.datasource.url\"]}]}";
 
     private static final String KEY_SET = "{\"systems\": [{\"id\": \"login\", \"addresses\":"
-            + " [\"http://login.example.invalid:9090/.well-known/jwks.json\"], \"approach\": \"signing-keys\","
+            + " [\"http://login.example.invalid:9090/auth/.well-known/jwks.json\"], \"approach\": \"signing-keys\","
             + " \"settings\": [\"spring.security.oauth2.resourceserver.jwt.jwk-set-uri\"]}]}";
 
     public static void record(final Path root, final String system, final String responses) throws IOException {
