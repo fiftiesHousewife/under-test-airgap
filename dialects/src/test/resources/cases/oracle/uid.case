@@ -1,0 +1,15 @@
+# UID is the number Oracle knows the session's user by. H2 has no such column (42122); the rule gives the stand-in's
+# one user a fixed number, leaving a table's column of that name alone. Found by the function census.
+-- given
+CREATE TABLE logins (uid NUMBER(9), name VARCHAR2(20))
+/
+INSERT INTO logins VALUES (7, 'ann')
+/
+-- run
+SELECT UID FROM DUAL
+-- after error 42122 becomes
+SELECT 100 FROM DUAL
+-- then
+SELECT l.uid FROM logins l
+-- gives
+7

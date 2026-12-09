@@ -1,0 +1,20 @@
+# The same outer join with the marked column first, and the first table's row the one that may be missing, as
+# Oracle also takes it. H2 reads s.manager_id (+) as a call in schema S (90079); the rule makes it a RIGHT JOIN.
+# Found by the function census.
+-- given
+CREATE TABLE staff (id NUMBER(9), manager_id NUMBER(9), name VARCHAR2(20), born NUMBER(4))
+/
+INSERT INTO staff VALUES (1, NULL, 'ann', 1970)
+/
+INSERT INTO staff VALUES (2, 1, 'bob', 1980)
+/
+INSERT INTO staff VALUES (3, 1, 'cy', 1980)
+/
+INSERT INTO staff VALUES (4, 9, 'di', 1990)
+/
+-- run
+SELECT COUNT(*) FROM staff s, staff m WHERE s.manager_id (+) = m.id
+-- after error 90079 becomes
+SELECT COUNT(*) FROM staff s RIGHT JOIN staff m ON s.manager_id = m.id WHERE 1 = 1
+-- gives
+5

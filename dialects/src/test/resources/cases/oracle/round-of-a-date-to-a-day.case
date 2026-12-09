@@ -1,0 +1,8 @@
+# ROUND of a date with no format rounds it to the nearest day, from noon. H2's ROUND takes no date (90008); the rule
+# calls the pack's AIRGAP_ROUND_DATE. Found by the function census.
+-- run
+SELECT TO_CHAR(ROUND(TIMESTAMP '2024-05-17 13:30:00'), 'YYYY-MM-DD') FROM DUAL
+-- after error 90008 becomes
+SELECT TO_CHAR(AIRGAP_ROUND_DATE(TIMESTAMP '2024-05-17 13:30:00', 'DD'), 'YYYY-MM-DD') FROM DUAL
+-- gives
+2024-05-18

@@ -6,6 +6,10 @@ CREATE ALIAS IF NOT EXISTS MONTHS_BETWEEN FOR 'io.github.fiftieshousewife.airgap
 /
 CREATE ALIAS IF NOT EXISTS SYS_CONTEXT FOR 'io.github.fiftieshousewife.airgap.dialects.functions.OracleFunctions.sysContext'
 /
+# AIRGAP_ROUND_DATE: Oracle's ROUND of a date, to a day or the unit its format names, which the rewrites send here
+# because H2's ROUND takes no date. Found by the function census.
+CREATE ALIAS IF NOT EXISTS AIRGAP_ROUND_DATE FOR 'io.github.fiftieshousewife.airgap.dialects.functions.OracleDates.roundDate'
+/
 # DATABASE_PROPERTIES, which Hibernate's Oracle dialect reads at start: the database's character sets and its
 # strings' greatest size, as a 19c database is made by default.
 CREATE VIEW IF NOT EXISTS DATABASE_PROPERTIES(PROPERTY_NAME, PROPERTY_VALUE, DESCRIPTION) AS

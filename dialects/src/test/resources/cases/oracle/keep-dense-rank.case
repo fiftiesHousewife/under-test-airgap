@@ -1,0 +1,20 @@
+# MAX or MIN of a value KEEP (DENSE_RANK FIRST or LAST ORDER BY a key): the greatest or least value among the rows
+# with the first or the last key, nulls last in the key's order. H2 has no KEEP (42000); the rule takes the first of
+# the values in that order. Found by the function census.
+-- given
+CREATE TABLE staff (id NUMBER(9), manager_id NUMBER(9), name VARCHAR2(20), born NUMBER(4))
+/
+INSERT INTO staff VALUES (1, NULL, 'ann', 1970)
+/
+INSERT INTO staff VALUES (2, 1, 'bob', 1980)
+/
+INSERT INTO staff VALUES (3, 1, 'cy', 1980)
+/
+INSERT INTO staff VALUES (4, 9, 'di', 1990)
+/
+-- run
+SELECT MAX(name) KEEP (DENSE_RANK FIRST ORDER BY born) || '|' || MIN(name) KEEP (DENSE_RANK FIRST ORDER BY born) || '|' || MAX(name) KEEP (DENSE_RANK LAST ORDER BY manager_id) || '|' || MIN(name) KEEP (DENSE_RANK LAST ORDER BY born) FROM staff
+-- after error 42000 becomes
+SELECT (ARRAY_AGG(name ORDER BY born, name DESC NULLS LAST))[1] || '|' || (ARRAY_AGG(name ORDER BY born, name NULLS LAST))[1] || '|' || (ARRAY_AGG(name ORDER BY manager_id DESC, name DESC NULLS LAST))[1] || '|' || (ARRAY_AGG(name ORDER BY born DESC, name NULLS LAST))[1] FROM staff
+-- gives
+ann|ann|ann|di

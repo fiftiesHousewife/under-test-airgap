@@ -1,0 +1,17 @@
+# The same hierarchical query with PRIOR on the right, CONNECT BY the child's reference = PRIOR the parent's key, as
+# Oracle also takes it, on a table with no alias. H2 has no CONNECT BY (42000). Found by the function census.
+-- given
+CREATE TABLE parts (id NUMBER(9), part_of NUMBER(9))
+/
+INSERT INTO parts VALUES (1, NULL)
+/
+INSERT INTO parts VALUES (2, 1)
+/
+INSERT INTO parts VALUES (3, 2)
+/
+-- run
+SELECT MAX(LEVEL) FROM parts START WITH part_of IS NULL CONNECT BY part_of = PRIOR id
+-- after error 42000 becomes
+WITH RECURSIVE AIRGAP_TREE(AIRGAP_KEY, LEVEL) AS (SELECT id, 1 FROM parts  WHERE part_of IS NULL UNION ALL SELECT AIRGAP_CHILD.id, AIRGAP_TREE.LEVEL + 1 FROM parts AIRGAP_CHILD JOIN AIRGAP_TREE ON AIRGAP_CHILD.part_of = AIRGAP_TREE.AIRGAP_KEY WHERE AIRGAP_TREE.LEVEL < 1000) SELECT MAX(LEVEL) FROM parts  JOIN AIRGAP_TREE ON AIRGAP_TREE.AIRGAP_KEY = id
+-- gives
+3

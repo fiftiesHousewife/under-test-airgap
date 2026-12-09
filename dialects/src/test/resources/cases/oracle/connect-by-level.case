@@ -1,0 +1,8 @@
+# CONNECT BY LEVEL from DUAL makes as many rows as the limit says, numbered by LEVEL, as Oracle counts. H2 has no
+# CONNECT BY (42000); the rule takes the rows from H2's SYSTEM_RANGE. Found by the function census.
+-- run
+SELECT SUM(LEVEL) FROM DUAL CONNECT BY LEVEL <= 4
+-- after error 42000 becomes
+SELECT SUM(LEVEL) FROM (SELECT X AS LEVEL FROM SYSTEM_RANGE(1, 4))
+-- gives
+10

@@ -151,10 +151,20 @@ refers to, in one transaction, is refused where Oracle would accept it. `INTEGER
 `NUMBER(38)`, as Oracle reads them: H2 makes them 32 bits, which refuses a time in milliseconds that Oracle keeps.
 `LONG` and `LONG RAW`, as a column's type, become `CLOB` and `BLOB`: they are Oracle's old long text and binary, and
 H2 reads `LONG` as a 64-bit number. A string in Oracle's alternative quoting, `q'[it's]'` with any delimiter, becomes an
-ordinary one, `'it''s'`, before any rule runs, since H2 reads only the ordinary form.
+ordinary one, `'it''s'`, before any rule runs, since H2 reads only the ordinary form. After H2 rejects a statement: `ROUND` of a
+date, to a day or the unit its format names, goes to the pack's `AIRGAP_ROUND_DATE`, as H2's `ROUND` takes no date;
+`UID` becomes a fixed number, the stand-in's one user's; and `ROWID` becomes H2's own row address, `_ROWID_`.
+`CONNECT BY LEVEL <= n`, or `ROWNUM < n`, from `DUAL` takes its rows from H2's `SYSTEM_RANGE`. A hierarchical
+query over one table, `START WITH` its roots and `CONNECT BY PRIOR` the parent's key equal to the child's reference,
+becomes a recursive `WITH` that numbers each row's `LEVEL`: only the whole statement, with no `WHERE`, and the rows
+come in no hierarchical order, so `ORDER SIBLINGS BY` and `SYS_CONNECT_BY_PATH` still fail.
+An outer join written Oracle's old way, `(+)` after a column, becomes a `LEFT JOIN`, or a `RIGHT JOIN` when the first
+table is marked: two tables in `FROM`, each with an alias, and one condition marked. `MAX` or `MIN` `KEEP (DENSE_RANK
+FIRST` or `LAST ORDER BY` one key`)` becomes the first of H2's `ARRAY_AGG` of the values in that order.
 
 **Measured on H2's Oracle mode, before any rule** (the probes): `LIMIT`, `(+)` joins and `CONNECT BY` are refused,
-and `LONG` is read as `BIGINT`, not as text. `LONG` has its rule; the others still need one, or a parser.
+and `LONG` is read as `BIGINT`, not as text. `LONG`, `(+)` joins and the common forms of `CONNECT BY` have their
+rules; `LIMIT` still needs one.
 
 ## SQL Server (`sqlserver`)
 

@@ -1,0 +1,19 @@
+# An outer join with the marked column written first: m.id (+) = s.manager_id is s's LEFT JOIN to m, as
+# Oracle takes it. H2 reads m.id (+) as a call in schema M (90079). Found by the function census.
+-- given
+CREATE TABLE staff (id NUMBER(9), manager_id NUMBER(9), name VARCHAR2(20), born NUMBER(4))
+/
+INSERT INTO staff VALUES (1, NULL, 'ann', 1970)
+/
+INSERT INTO staff VALUES (2, 1, 'bob', 1980)
+/
+INSERT INTO staff VALUES (3, 1, 'cy', 1980)
+/
+INSERT INTO staff VALUES (4, 9, 'di', 1990)
+/
+-- run
+SELECT COUNT(m.name) FROM staff s, staff m WHERE m.id (+) = s.manager_id
+-- after error 90079 becomes
+SELECT COUNT(m.name) FROM staff s LEFT JOIN staff m ON m.id = s.manager_id WHERE 1 = 1
+-- gives
+2

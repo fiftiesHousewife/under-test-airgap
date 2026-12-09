@@ -1,0 +1,9 @@
+# ROUND of a date to the unit its format names: a month from its 16th day, a year from the first of July, an hour
+# from its 30th minute. H2's ROUND tries to read the format as a number (22018); the rule calls the pack's
+# AIRGAP_ROUND_DATE. ROUND of a number is left alone. Found by the function census.
+-- run
+SELECT TO_CHAR(ROUND(DATE '2024-05-17', 'MM'), 'YYYY-MM-DD') || '|' || TO_CHAR(ROUND(DATE '2024-05-17', 'YYYY'), 'YYYY-MM-DD') || '|' || TO_CHAR(ROUND(TIMESTAMP '2024-05-17 10:30:00', 'HH24'), 'HH24:MI') || '|' || ROUND(1.55, 1) FROM DUAL
+-- after error 22018 becomes
+SELECT TO_CHAR(AIRGAP_ROUND_DATE(DATE '2024-05-17', 'MM'), 'YYYY-MM-DD') || '|' || TO_CHAR(AIRGAP_ROUND_DATE(DATE '2024-05-17', 'YYYY'), 'YYYY-MM-DD') || '|' || TO_CHAR(AIRGAP_ROUND_DATE(TIMESTAMP '2024-05-17 10:30:00', 'HH24'), 'HH24:MI') || '|' || ROUND(1.55, 1) FROM DUAL
+-- gives
+2024-06-01|2024-01-01|11:00|1.6

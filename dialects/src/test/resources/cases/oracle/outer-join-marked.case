@@ -1,0 +1,23 @@
+# An outer join written Oracle's old way, (+) after the column of the table whose row may be missing: every
+# member of staff, with a manager's name where there is one. H2 reads m.id (+) as a call in schema M (90079); the
+# rule makes it a LEFT JOIN. Found by the function census.
+-- given
+CREATE TABLE staff (id NUMBER(9), manager_id NUMBER(9), name VARCHAR2(20), born NUMBER(4))
+/
+INSERT INTO staff VALUES (1, NULL, 'ann', 1970)
+/
+INSERT INTO staff VALUES (2, 1, 'bob', 1980)
+/
+INSERT INTO staff VALUES (3, 1, 'cy', 1980)
+/
+INSERT INTO staff VALUES (4, 9, 'di', 1990)
+/
+-- run
+SELECT s.name || '>' || NVL(m.name, '-') FROM staff s, staff m WHERE s.born > 1900 AND s.manager_id = m.id (+) ORDER BY s.id
+-- after error 90079 becomes
+SELECT s.name || '>' || NVL(m.name, '-') FROM staff s LEFT JOIN staff m ON s.manager_id = m.id WHERE s.born > 1900 AND 1 = 1 ORDER BY s.id
+-- gives
+ann>-
+bob>ann
+cy>ann
+di>-

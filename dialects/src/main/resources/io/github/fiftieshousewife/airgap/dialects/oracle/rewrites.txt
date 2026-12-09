@@ -32,3 +32,46 @@
 (?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*GETLENGTH\s*\( => LENGTH(
 (?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*SUBSTR\s*\(\s*([^(),]+?)\s*,\s*([^(),]+?)\s*,\s*([^(),]+?)\s*\) => SUBSTR($1, $3, $2)
 (?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*SUBSTR\s*\(\s*([^(),]+?)\s*,\s*([^(),]+?)\s*\) => SUBSTR($1, 1, $2)
+# ROUND of a date rounds it to a day, or to the unit its format names; H2's ROUND takes no date, so the call goes to
+# the pack's AIRGAP_ROUND_DATE. With a format written as a string, which H2 tries to read as a number (22018), any
+# date; with none (90008), only a date Oracle names itself, or a date or timestamp written out, since ROUND of a number
+# takes no format either. Found by the function census.
+[on 22018] (?i)\bROUND\s*\(((?:[^(),']|'[^']*'|\((?:[^()']|'[^']*')*\))+?)\s*,\s*('\w+')\s*\) => AIRGAP_ROUND_DATE($1, $2)
+[on 90008] (?i)\bROUND\s*\(\s*((?:SYSDATE|SYSTIMESTAMP|CURRENT_DATE|CURRENT_TIMESTAMP|LOCALTIMESTAMP)\b|(?:DATE|TIMESTAMP)\s*'[^']*')\s*\) => AIRGAP_ROUND_DATE($1, 'DD')
+# UID is the number Oracle knows the session's user by; H2 has no such column (42122). The stand-in has one user, so
+# a fixed number. Not a column of a table named before it, nor a function. Found by the function census.
+[on 42122] (?i)(?<![.\w"])UID\b(?!\s*\() => 100
+# ROWID is the address of a row, which a statement may select and then find the row by; H2 has none by that name
+# (42122) but keeps its own, _ROWID_, which does the same in one database. Found by the function census.
+[on 42122] (?i)(?<![\w"])ROWID\b => _ROWID_
+# CONNECT BY LEVEL <= n from DUAL makes n rows, numbered by LEVEL, as Oracle's way to count; H2 has no CONNECT BY
+# (42000), so the rows come from H2's SYSTEM_RANGE, each numbered LEVEL. Only a number or a placeholder as the limit.
+# Found by the function census.
+[on 42000] (?i)\bFROM\s+DUAL\s+CONNECT\s+BY\s+(?:LEVEL|ROWNUM)\s*<=\s*(\d+|\?) => FROM (SELECT X AS LEVEL FROM SYSTEM_RANGE(1, $1))
+[on 42000] (?i)\bFROM\s+DUAL\s+CONNECT\s+BY\s+(?:LEVEL|ROWNUM)\s*<\s*(\d+|\?) => FROM (SELECT X AS LEVEL FROM SYSTEM_RANGE(1, $1 - 1))
+# A hierarchical query over one table, START WITH its roots and CONNECT BY PRIOR the parent's key = the child's
+# reference, either way round, becomes a recursive WITH over the keys, AIRGAP_TREE(AIRGAP_KEY, LEVEL): the roots' keys
+# at LEVEL 1, then the key of each row whose reference names a key already found, a level further; the table is then
+# joined to it by its key, written with no table so it names the table's column, as H2 wants a recursive WITH's
+# columns named and a rule can't know the table's. H2 has no CONNECT BY (42000). Only the whole statement: a SELECT
+# from one table, with an alias or none, no WHERE, and an ORDER BY or none, since H2 returns the rows in no
+# hierarchical order, as ORDER SIBLINGS BY would ask. A loop in the data, which Oracle refuses, stops at the
+# thousandth level. Found by the function census.
+[on 42000] (?i)^\s*SELECT\s+(?<cols>.+?)\s+FROM\s+(?<table>[\w$#]+(?:\.[\w$#]+)?)(?:\s+(?<alias>(?!START\b)\w+))?\s+START\s+WITH\s+(?<start>.+?)\s+CONNECT\s+BY\s+(?:NOCYCLE\s+)?PRIOR\s+(?:\w+\.)?(?<parent>\w+)\s*=\s*(?:\w+\.)?(?<child>\w+)(?<order>\s+ORDER\s+BY\s+.+?)?\s*$ => WITH RECURSIVE AIRGAP_TREE(AIRGAP_KEY, LEVEL) AS (SELECT ${parent}, 1 FROM ${table} ${alias} WHERE ${start} UNION ALL SELECT AIRGAP_CHILD.${parent}, AIRGAP_TREE.LEVEL + 1 FROM ${table} AIRGAP_CHILD JOIN AIRGAP_TREE ON AIRGAP_CHILD.${child} = AIRGAP_TREE.AIRGAP_KEY WHERE AIRGAP_TREE.LEVEL < 1000) SELECT ${cols} FROM ${table} ${alias} JOIN AIRGAP_TREE ON AIRGAP_TREE.AIRGAP_KEY = ${parent}${order}
+[on 42000] (?i)^\s*SELECT\s+(?<cols>.+?)\s+FROM\s+(?<table>[\w$#]+(?:\.[\w$#]+)?)(?:\s+(?<alias>(?!START\b)\w+))?\s+START\s+WITH\s+(?<start>.+?)\s+CONNECT\s+BY\s+(?:NOCYCLE\s+)?(?:\w+\.)?(?<child>\w+)\s*=\s*PRIOR\s+(?:\w+\.)?(?<parent>\w+)(?<order>\s+ORDER\s+BY\s+.+?)?\s*$ => WITH RECURSIVE AIRGAP_TREE(AIRGAP_KEY, LEVEL) AS (SELECT ${parent}, 1 FROM ${table} ${alias} WHERE ${start} UNION ALL SELECT AIRGAP_CHILD.${parent}, AIRGAP_TREE.LEVEL + 1 FROM ${table} AIRGAP_CHILD JOIN AIRGAP_TREE ON AIRGAP_CHILD.${child} = AIRGAP_TREE.AIRGAP_KEY WHERE AIRGAP_TREE.LEVEL < 1000) SELECT ${cols} FROM ${table} ${alias} JOIN AIRGAP_TREE ON AIRGAP_TREE.AIRGAP_KEY = ${parent}${order}
+# An outer join written Oracle's old way, (+) after the column of the table whose row may be missing; H2 reads b.id (+)
+# as a call in schema b (90079). Two tables in FROM, each with an alias, and one condition marked, the first in the
+# WHERE or after the conditions before it joined by AND: it becomes a LEFT JOIN, or a RIGHT JOIN when the first table
+# is marked, its condition the join's, and the WHERE keeps the rest. Found by the function census.
+[on 90079] (?i)\bFROM\s+(?<t1>[\w$#.]+)\s+(?<a1>\w+)\s*,\s*(?<t2>[\w$#.]+)\s+(?<a2>\w+)\s+WHERE\s+(?<before>[^()]*?\bAND\s+)?(?<on>\w+\.\w+\s*=\s*\k<a2>\.\w+)\s*\(\+\) => FROM ${t1} ${a1} LEFT JOIN ${t2} ${a2} ON ${on} WHERE ${before}1 = 1
+[on 90079] (?i)\bFROM\s+(?<t1>[\w$#.]+)\s+(?<a1>\w+)\s*,\s*(?<t2>[\w$#.]+)\s+(?<a2>\w+)\s+WHERE\s+(?<before>[^()]*?\bAND\s+)?(?<marked>\k<a2>\.\w+)\s*\(\+\)\s*=\s*(?<other>\w+\.\w+) => FROM ${t1} ${a1} LEFT JOIN ${t2} ${a2} ON ${marked} = ${other} WHERE ${before}1 = 1
+[on 90079] (?i)\bFROM\s+(?<t1>[\w$#.]+)\s+(?<a1>\w+)\s*,\s*(?<t2>[\w$#.]+)\s+(?<a2>\w+)\s+WHERE\s+(?<before>[^()]*?\bAND\s+)?(?<on>\w+\.\w+\s*=\s*\k<a1>\.\w+)\s*\(\+\) => FROM ${t1} ${a1} RIGHT JOIN ${t2} ${a2} ON ${on} WHERE ${before}1 = 1
+[on 90079] (?i)\bFROM\s+(?<t1>[\w$#.]+)\s+(?<a1>\w+)\s*,\s*(?<t2>[\w$#.]+)\s+(?<a2>\w+)\s+WHERE\s+(?<before>[^()]*?\bAND\s+)?(?<marked>\k<a1>\.\w+)\s*\(\+\)\s*=\s*(?<other>\w+\.\w+) => FROM ${t1} ${a1} RIGHT JOIN ${t2} ${a2} ON ${marked} = ${other} WHERE ${before}1 = 1
+# MAX or MIN of a value KEEP (DENSE_RANK FIRST or LAST ORDER BY a key) is the greatest or least value among the rows
+# with the first or last key; H2 has no KEEP (42000). The values in the key's order, ties broken by the value as MAX
+# or MIN would and nulls last, as an array, whose first is the answer. Only one key, in its own order. Found by the
+# function census.
+[on 42000] (?i)\bMAX\s*\(\s*([^()]+?)\s*\)\s*KEEP\s*\(\s*DENSE_RANK\s+FIRST\s+ORDER\s+BY\s+([\w.]+)\s*\) => (ARRAY_AGG($1 ORDER BY $2, $1 DESC NULLS LAST))[1]
+[on 42000] (?i)\bMIN\s*\(\s*([^()]+?)\s*\)\s*KEEP\s*\(\s*DENSE_RANK\s+FIRST\s+ORDER\s+BY\s+([\w.]+)\s*\) => (ARRAY_AGG($1 ORDER BY $2, $1 NULLS LAST))[1]
+[on 42000] (?i)\bMAX\s*\(\s*([^()]+?)\s*\)\s*KEEP\s*\(\s*DENSE_RANK\s+LAST\s+ORDER\s+BY\s+([\w.]+)\s*\) => (ARRAY_AGG($1 ORDER BY $2 DESC, $1 DESC NULLS LAST))[1]
+[on 42000] (?i)\bMIN\s*\(\s*([^()]+?)\s*\)\s*KEEP\s*\(\s*DENSE_RANK\s+LAST\s+ORDER\s+BY\s+([\w.]+)\s*\) => (ARRAY_AGG($1 ORDER BY $2 DESC, $1 NULLS LAST))[1]

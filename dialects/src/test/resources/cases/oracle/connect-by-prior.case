@@ -1,0 +1,23 @@
+# A hierarchical query, START WITH the roots and CONNECT BY PRIOR the parent's key = the child's reference, gives each
+# row of the tree with its LEVEL, 1 for a root. H2 has no CONNECT BY (42000); the rule makes it a recursive WITH over the keys, joined back to the table.
+# Found by the function census.
+-- given
+CREATE TABLE staff (id NUMBER(9), manager_id NUMBER(9), name VARCHAR2(20))
+/
+INSERT INTO staff VALUES (1, NULL, 'ann')
+/
+INSERT INTO staff VALUES (2, 1, 'bob')
+/
+INSERT INTO staff VALUES (3, 2, 'cy')
+/
+INSERT INTO staff VALUES (4, 1, 'di')
+/
+-- run
+SELECT s.name || ':' || LEVEL FROM staff s START WITH s.manager_id IS NULL CONNECT BY PRIOR s.id = s.manager_id ORDER BY LEVEL, s.name
+-- after error 42000 becomes
+WITH RECURSIVE AIRGAP_TREE(AIRGAP_KEY, LEVEL) AS (SELECT id, 1 FROM staff s WHERE s.manager_id IS NULL UNION ALL SELECT AIRGAP_CHILD.id, AIRGAP_TREE.LEVEL + 1 FROM staff AIRGAP_CHILD JOIN AIRGAP_TREE ON AIRGAP_CHILD.manager_id = AIRGAP_TREE.AIRGAP_KEY WHERE AIRGAP_TREE.LEVEL < 1000) SELECT s.name || ':' || LEVEL FROM staff s JOIN AIRGAP_TREE ON AIRGAP_TREE.AIRGAP_KEY = id ORDER BY LEVEL, s.name
+-- gives
+ann:1
+bob:2
+di:2
+cy:3

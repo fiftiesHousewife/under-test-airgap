@@ -1,0 +1,8 @@
+# CONNECT BY ROWNUM < n from DUAL makes one row fewer than the limit, as Oracle counts. H2 has no CONNECT BY (42000);
+# the rule takes the rows from H2's SYSTEM_RANGE. Found by the function census.
+-- run
+SELECT COUNT(*) FROM DUAL CONNECT BY ROWNUM < 4
+-- after error 42000 becomes
+SELECT COUNT(*) FROM (SELECT X AS LEVEL FROM SYSTEM_RANGE(1, 4 - 1))
+-- gives
+3

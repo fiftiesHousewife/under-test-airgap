@@ -1,0 +1,13 @@
+# ROWID is the address of a row, which an application selects and then finds the row by again. H2 has no ROWID
+# (42122) but keeps its own, _ROWID_, which the rule names instead. Found by the function census.
+-- given
+CREATE TABLE people (id NUMBER(9), name VARCHAR2(20))
+/
+INSERT INTO people VALUES (1, 'ann')
+/
+-- run
+SELECT p.name FROM people p WHERE p.ROWID = (SELECT MIN(ROWID) FROM people)
+-- after error 42122 becomes
+SELECT p.name FROM people p WHERE p._ROWID_ = (SELECT MIN(_ROWID_) FROM people)
+-- gives
+ann
