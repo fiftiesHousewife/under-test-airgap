@@ -63,6 +63,7 @@ public final class Explorer implements Exerciser {
     public void run() throws IOException, InterruptedException {
         final Browser browser = new Browser(settings, headers);
         browser.awaitAnswer(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
+        browser.logIn(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
         final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);
         final RelativeDates dates = new RelativeDates(clock);
         final List<Operation> operations = operations(browser);

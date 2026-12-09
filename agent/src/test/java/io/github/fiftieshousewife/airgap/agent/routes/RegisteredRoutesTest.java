@@ -21,9 +21,12 @@ class RegisteredRoutesTest {
             .handler("example.Orders").build();
 
     @Test
-    void writesEachRouteOnceBesideALocalStartsReport(@TempDir final Path folder) throws IOException {
+    void writesEachRouteOnceBesideALocalStartsReportInPlaceOfAnEarlierStarts(@TempDir final Path folder)
+            throws IOException {
         RegisteredRoutes.open(folder.resolve("calls.jsonl"), "local-start");
         final File routes = folder.resolve("calls-routes.jsonl").toFile();
+        Files.write(routes.toPath(), Arrays.asList("{\"method\":\"GET\",\"path\":\"/from-an-earlier-start\"}"),
+                StandardCharsets.UTF_8);
         RegisteredRoutes.write(routes, Arrays.asList(SEARCH, ORDERS));
         RegisteredRoutes.write(routes, Arrays.asList(SEARCH));
         assertThat(Files.readAllLines(routes.toPath(), StandardCharsets.UTF_8))

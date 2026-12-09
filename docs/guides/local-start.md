@@ -208,9 +208,12 @@ H2 can't run your database's procedures. Keep a stub for each one your applicati
 | JDBC's escape form | `{call billing.invoice_lines(?, 'open')}` |
 | A function | `{? = call billing.balance(?)}` |
 | An Oracle block of one call | `BEGIN billing.post(?); END;` |
+| An Oracle block of several calls and nothing else, such as one setting an audit context on each connection | `BEGIN ctx.set_module(?); ctx.set_user(?, ?); END;` |
 | Transact-SQL's `EXEC`, for SQL Server and Sybase | `EXEC billing.post @customer_id = ?, @invoice_id = ? OUTPUT` |
 
-A call in any of these forms is answered whether your code prepares it with `prepareCall` or `prepareStatement`.
+A call in any of these forms is answered whether your code prepares it with `prepareCall` or `prepareStatement`. A block
+of several calls runs each call's stub in turn, each given the values set at its own placeholders. It returns no rows,
+and it fails if any of its calls has no stub.
 
 - The first case whose `when` matches the call's values decides what the call returns. Values match by position, by name, or as
   written in the call.

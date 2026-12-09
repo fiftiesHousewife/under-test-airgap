@@ -49,12 +49,17 @@ class SqlFileTest {
         final SqlFile sql = new SqlFile(file, "test", Collections.<String>emptyList());
         sql.sent("oracle", "{? = call billing.balance(?, 'open')}", "prepareCall");
         sql.sent("sqlserver", "EXEC dbo.post_invoice 7, @note = ?", "prepareStatement");
+        sql.sent("oracle", "BEGIN ctx.set_context('MODULE', ?); ctx.set_client(?, ?); END;", "prepareStatement");
         final List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
         assertAll(
                 () -> assertThat(lines.get(0)).contains("\"placeholders\":[\"param\",\"param\",\"string\"]",
                         "\"procedure\":\"billing.balance\",\"function\":true,\"argument_names\":[\"\",\"\"]"),
                 () -> assertThat(lines.get(1)).contains("\"procedure\":\"dbo.post_invoice\","
-                        + "\"argument_names\":[\"\",\"@note\"]").doesNotContain("function"));
+                        + "\"argument_names\":[\"\",\"@note\"]").doesNotContain("function"),
+                () -> assertThat(lines.get(2))
+                        .contains("\"calls\":[{\"procedure\":\"ctx.set_context\",\"arguments\":2},"
+                                + "{\"procedure\":\"ctx.set_client\",\"arguments\":2}]")
+                        .doesNotContain("argument_names"));
     }
 
     @Test

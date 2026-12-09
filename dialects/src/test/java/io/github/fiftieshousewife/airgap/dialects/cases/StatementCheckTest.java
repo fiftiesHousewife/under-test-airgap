@@ -50,11 +50,12 @@ class StatementCheckTest {
     }
 
     @Test
-    void writesACallAStubAnswersAsStubbedAndNamesOneWithNoStub(@TempDir final Path folder) throws Exception {
+    void writesACallOrBlockStubsAnswerAsStubbedAndNamesOneWithNoStub(@TempDir final Path folder) throws Exception {
         final Path stubs = Files.write(folder.resolve("stubs.txt"), Arrays.asList("procedure\tbilling.post",
                 "parameter\tid\tin", "case"), StandardCharsets.UTF_8);
         final Path statements = Files.write(folder.resolve("statements.tsv"), Arrays.asList(
-                "a\t{call billing.post(?)}", "b\tEXEC billing.post ?", "c\t{call billing.other(?)}"),
+                "a\t{call billing.post(?)}", "b\tEXEC billing.post ?", "c\t{call billing.other(?)}",
+                "d\tBEGIN billing.post(?); billing.post(?); END;", "e\tBEGIN billing.post(?); billing.other(?); END;"),
                 StandardCharsets.UTF_8);
         final Path checked = folder.resolve("checked.tsv");
         StatementCheck.main("sqlserver", "-", "-", statements.toString(), checked.toString(), stubs.toString());
@@ -63,6 +64,8 @@ class StatementCheckTest {
                 () -> assertThat(lines.subList(1, 3)).containsExactly("a\tstubbed\tbilling.post",
                         "b\tstubbed\tbilling.post"),
                 () -> assertThat(lines.get(3)).isEqualTo("c\t90022\tno stub for billing.other in"
-                        + " testing/airgap-procedures/"));
+                        + " testing/airgap-procedures/"),
+                () -> assertThat(lines.subList(4, 6)).containsExactly("d\tstubbed\tbilling.post",
+                        "e\t90022\tno stub for billing.other in testing/airgap-procedures/"));
     }
 }

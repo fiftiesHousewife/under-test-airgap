@@ -47,6 +47,16 @@ final class Browser {
         return cookies.named(name);
     }
 
+    // Posts the login the settings hold, if any, after a request to the start page for the cookies a login needs, such
+    // as a CSRF token, so what only a logged-in user may read, such as an API document, can be read
+    void logIn(final URL start) throws IOException {
+        final Optional<Route> login = Requests.login(settings);
+        if (login.isPresent()) {
+            text(start);
+            answer(login.get(), settings.getValues());
+        }
+    }
+
     // Waits until the application answers at the address, as a server may listen a little after it says it started
     void awaitAnswer(final URL url) throws InterruptedException {
         for (int waited = 0; waited < AWAIT_SECONDS; waited++) {

@@ -27,10 +27,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * fter a start, a draft stub for each stored procedure the application called that its system, stood in for with H2 in
- * a database's dialect, has no stub for: {@code stubs/<system>/<procedure>.json} in the loop's folder, from the calls
- * the SQL record names, each parameter as DraftParameters reads it. The one case answers any call with nothing, for a
- * person to fill in and keep in {@value ProcedureStubs#FOLDER}. A draft already written is left as it is.
+ * After a start, a draft stub for each stored procedure the application called that its system, stood in for with H2
+ * in a database's dialect, has no stub for: {@code stubs/<system>/<procedure>.json} in the loop's folder, from the
+ * calls the SQL record names, each call of an Oracle block of several among them (see BlockCalls), each parameter as
+ * DraftParameters reads it. The one case answers any call with nothing, for a person to fill in and keep in
+ * {@value ProcedureStubs#FOLDER}. A draft already written is left as it is.
  */
 @SuppressFBWarnings(value = {"PATH_TRAVERSAL_IN", "IMPROPER_UNICODE"}, justification = "The loop's folder, a"
         + " system's id from its settings, and a procedure's name as the agent's call text reads it, which holds no"
@@ -81,6 +82,8 @@ public final class StubDrafts {
                     key -> new LinkedHashSet<>()).add(Values.text(line, "set_as", ""));
         } else if (line.get("procedure") != null) {
             calls.add(line);
+        } else {
+            calls.addAll(BlockCalls.of(line));
         }
     }
 
@@ -123,8 +126,8 @@ public final class StubDrafts {
         final Map<String, Object> draft = new LinkedHashMap<>();
         draft.put("$schema", SCHEMA);
         draft.put("procedure", call.get("procedure"));
-        draft.put("parameters", DraftParameters.of(call, bound.getOrDefault(Values.text(call, "id", ""),
-                Collections.emptyMap())));
+        draft.put("parameters", DraftParameters.of(call, BlockCalls.ownSetters(
+                bound.getOrDefault(Values.text(call, "id", ""), Collections.emptyMap()), call)));
         draft.put("cases", Collections.singletonList(Collections.singletonMap("answers", Collections.emptyList())));
         return draft;
     }

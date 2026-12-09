@@ -20,7 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 // left out, a set placeholder an in parameter typed by its setter, one also registered inout, a literal one typed by
 // its kind, one never set an out parameter, unless none was set, when each is an untyped in parameter and the report
 // says so; each named as EXEC names it or by position; one case answering anything with nothing, which the loop takes
-// as a stub as it is. A stubbed procedure, a call in another dialect, and a draft already there get none.
+// as a stub as it is; each call of an Oracle block of several, from its own placeholders. A stubbed procedure, a call
+// in another dialect, and a draft already there get none.
 class StubDraftsTest {
 
     private static final String SETTINGS = "{\"systems\": [{\"id\": \"billing\", \"addresses\":"
@@ -69,6 +70,19 @@ class StubDraftsTest {
                         + "\"cases\":[{\"answers\":[]}]}"),
                 () -> assertThat(draft(root, "billing.post_invoice")).contains("{\"name\":\"@note\",\"direction\":"
                         + "\"inout\",\"type\":\"varchar\"},{\"name\":\"p2\",\"direction\":\"out\"}]"));
+    }
+
+    @Test
+    void draftsAStubForEachCallOfABlockFromItsOwnPlaceholders(@TempDir final Path root) throws IOException {
+        drafted(root, "{\"line\":\"statement\",\"id\":\"g\",\"dialect\":\"oracle\",\"placeholders\":[\"string\","
+                + "\"param\",\"param\",\"param\"],\"calls\":[{\"procedure\":\"ctx.set_context\",\"arguments\":2},"
+                + "{\"procedure\":\"ctx.set_client\",\"arguments\":2}]}",
+                "{\"line\":\"bound\",\"id\":\"g\",\"position\":3,\"set_as\":\"setInt\"}");
+        assertAll(
+                () -> assertThat(draft(root, "ctx.set_context")).contains("\"parameters\":[{\"name\":\"p1\","
+                        + "\"direction\":\"in\",\"type\":\"varchar\"},{\"name\":\"p2\",\"direction\":\"out\"}]"),
+                () -> assertThat(draft(root, "ctx.set_client")).contains("\"parameters\":[{\"name\":\"p1\","
+                        + "\"direction\":\"out\"},{\"name\":\"p2\",\"direction\":\"in\",\"type\":\"integer\"}]"));
     }
 
     @Test

@@ -94,7 +94,7 @@ public final class RegisteredRoutes {
 
     static void write(final File into, final List<Route> routes) throws IOException {
         synchronized (WRITTEN) {
-            try (OutputStream out = new FileOutputStream(into, true)) {
+            try (OutputStream out = new FileOutputStream(into, !WRITTEN.isEmpty())) {
                 for (final Route route : routes) {
                     if (WRITTEN.add(route.line())) {
                         out.write((route.line() + "\n").getBytes(StandardCharsets.UTF_8));

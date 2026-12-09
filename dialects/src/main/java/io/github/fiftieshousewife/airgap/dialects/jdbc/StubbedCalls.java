@@ -1,20 +1,25 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
+import io.github.fiftieshousewife.airgap.dialects.calls.CallBlock;
 import io.github.fiftieshousewife.airgap.dialects.calls.CallText;
 import io.github.fiftieshousewife.airgap.dialects.calls.Stub;
+import io.github.fiftieshousewife.airgap.dialects.calls.StubbedBlock;
 import io.github.fiftieshousewife.airgap.dialects.calls.StubbedCall;
 import io.github.fiftieshousewife.airgap.dialects.calls.StubbedDatabase;
 import io.github.fiftieshousewife.airgap.dialects.calls.Stubs;
 import io.github.fiftieshousewife.airgap.dialects.recorded.Reading;
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 // The calls the dialect's stubs answer: prepareCall or prepareStatement with a call to a procedure with a stub, in any
-// form CallText reads, is made as the stand-in's own callable statement (see StubbedCall), never prepared on H2, which
-// has no such procedure; its rows are made on H2's connection, and its result sets, like its statement, lead back only
-// to the stand-in's own (see BackReferences). Any other call goes to H2.
+// form CallText reads, or an Oracle block of several (see CallBlock), is made as the stand-in's own callable statement
+// (see StubbedCall, StubbedBlock), never prepared on H2, which has no such procedure; its rows are made on H2's
+// connection, and its result sets, like its statement, lead back only to the stand-in's own (see BackReferences). Any
+// other call goes to H2.
 final class StubbedCalls {
 
     private static final List<String> PREPARING = Arrays.asList("prepareCall", "prepareStatement");
@@ -41,14 +46,40 @@ final class StubbedCalls {
     Object prepared(final Method method, final Object[] arguments, final OnH2 h2) throws ClassNotFoundException {
         final CallText call = callOf(method, arguments);
         if (call == null) {
+            return block(method, arguments, h2);
+        }
+        final StubbedCall stubbed = new StubbedCall(stubOf(call), call, databaseFor(h2, arguments));
+        return statement(method, (proxy, called, given) -> backs.results(called,
+                Reading.unread(stubbed.answer(called.getName(), called.getReturnType(), given)), proxy));
+    }
+
+    // The stand-in's own statement for an Oracle block of several calls, each answered by its stub; null for any
+    // other SQL
+    private Object block(final Method method, final Object[] arguments, final OnH2 h2) {
+        final CallBlock block = PREPARING.contains(method.getName()) && arguments != null
+                ? CallBlock.of(String.valueOf(arguments[0])) : null;
+        if (block == null) {
             return null;
         }
-        final Stub stub = stubs.of(call.getProcedure()) == null ? Stub.none(call.getProcedure())
-                : stubs.of(call.getProcedure());
-        final StubbedCall stubbed = new StubbedCall(stub, call, new Database(h2, ListenedCall.sqlOf(arguments)));
-        return Proxy.newProxyInstance(loader, new Class<?>[] {method.getReturnType()},
-                backs.asking(maker, (proxy, called, given) -> backs.results(called,
-                        Reading.unread(stubbed.answer(called.getName(), called.getReturnType(), given)), proxy)));
+        final StubbedBlock stubbed = new StubbedBlock(block, block.getCalls().stream().map(this::stubOf)
+                .collect(Collectors.toList()), databaseFor(h2, arguments));
+        return statement(method, (proxy, called, given) -> stubbed.answer(called.getName(), given));
+    }
+
+    // The stand-in's own statement of the type the preparing method returns, answered by the handler
+    private Object statement(final Method preparing, final InvocationHandler answering) {
+        return Proxy.newProxyInstance(loader, new Class<?>[] {preparing.getReturnType()},
+                backs.asking(maker, answering));
+    }
+
+    private StubbedDatabase databaseFor(final OnH2 h2, final Object[] arguments) {
+        return new Database(h2, ListenedCall.sqlOf(arguments));
+    }
+
+    // The call's stub; one with no cases where the stand-in has none, so the call fails naming it
+    private Stub stubOf(final CallText call) {
+        final Stub kept = stubs.of(call.getProcedure());
+        return kept == null ? Stub.none(call.getProcedure()) : kept;
     }
 
     // The call prepareCall or prepareStatement was given; null for any other method or SQL

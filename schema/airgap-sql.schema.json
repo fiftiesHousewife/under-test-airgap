@@ -100,6 +100,19 @@
       "items": {"type": "string"},
       "description": "On a call: the name of the parameter each argument is given for, as EXEC's @name = names it, or an empty string for one given by position."
     },
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["procedure", "arguments"],
+        "additionalProperties": false,
+        "properties": {
+          "procedure": {"type": "string", "minLength": 1, "description": "The procedure the call is to, its package or schema included."},
+          "arguments": {"type": "integer", "minimum": 0, "description": "How many arguments the call takes, placeholders and literals; its own are the next this many of the statement's placeholders."}
+        }
+      },
+      "description": "On an Oracle anonymous block of several calls and nothing else: each call, in order."
+    },
     "column": {
       "type": "string",
       "description": "A column the application read by its name from the results of the statement whose shape id it carries, as the application wrote the name."

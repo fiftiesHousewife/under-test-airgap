@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.dialects.cases;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.Dialect;
 import io.github.fiftieshousewife.airgap.dialects.Refusals;
+import io.github.fiftieshousewife.airgap.dialects.calls.CallBlock;
 import io.github.fiftieshousewife.airgap.dialects.calls.CallText;
 import io.github.fiftieshousewife.airgap.dialects.calls.Stubs;
 import io.github.fiftieshousewife.airgap.dialects.jdbc.H2StandIns;
@@ -15,6 +16,7 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -86,12 +88,24 @@ public final class StatementCheck {
         if (refused != null) {
             return "-1\trefused by the stand-in: " + refused;
         }
-        final CallText call = CallText.of(sql);
-        if (call == null) {
+        final List<CallText> calls = callsIn(sql);
+        if (calls.isEmpty()) {
             return judged(standIn, sql);
         }
-        return stubs.of(call.getProcedure()) == null ? NO_SUCH_FUNCTION + "\tno stub for " + call.getProcedure()
-                + " in testing/airgap-procedures/" : "stubbed\t" + call.getProcedure();
+        return calls.stream().filter(each -> stubs.of(each.getProcedure()) == null).findFirst()
+                .map(each -> NO_SUCH_FUNCTION + "\tno stub for " + each.getProcedure()
+                        + " in testing/airgap-procedures/")
+                .orElse("stubbed\t" + calls.get(0).getProcedure());
+    }
+
+    // The calls to procedures the SQL makes: one call, or each of an Oracle block of several; none for other SQL
+    private static List<CallText> callsIn(final String sql) {
+        final CallText call = CallText.of(sql);
+        if (call != null) {
+            return Collections.singletonList(call);
+        }
+        final CallBlock block = CallBlock.of(sql);
+        return block == null ? Collections.emptyList() : block.getCalls();
     }
 
     private static String judged(final Connection standIn, final String sql) {

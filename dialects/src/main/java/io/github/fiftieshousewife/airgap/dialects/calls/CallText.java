@@ -50,7 +50,7 @@ public final class CallText {
         return new CallText(call.group(2), argumentsIn(call.group(3)), call.group(1) != null);
     }
 
-    private static List<String[]> argumentsIn(final String written) {
+    static List<String[]> argumentsIn(final String written) {
         final List<String[]> arguments = new ArrayList<>();
         final String given = written == null ? "" : written.trim();
         final Matcher argument = ARGUMENT.matcher(given);

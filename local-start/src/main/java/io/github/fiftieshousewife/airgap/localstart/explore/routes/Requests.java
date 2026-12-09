@@ -9,7 +9,9 @@ import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -18,15 +20,17 @@ import java.util.Set;
 // query, headers and body; else a page's form, as a browser sends it, posted, or as a GET's query
 public final class Requests {
 
+    private static final Set<String> SENDING_A_BODY = new HashSet<>(Arrays.asList("POST", "PUT", "PATCH"));
+
     private Requests() {
     }
 
     // The route for an operation an API document describes, with its fields and the document's example for each; one
     // it needn't send, optional, unless the person gives it a value, which is then sent every time
-    // The route for one the application registered: sent a JSON object if its handler reads one, else its fields as
-    // the form or query of its method
+    // The route for one the application registered: sent a JSON object if its handler reads one and its method sends
+    // a body, else its fields as the form or query of its method
     static Route of(final RegisteredRoute registered, final Set<String> valued) {
-        if (registered.isJsonBody()) {
+        if (registered.isJsonBody() && SENDING_A_BODY.contains(registered.getMethod())) {
             return of(RegisteredOperations.withAJsonBody(registered), valued);
         }
         final Route route = Route.mapped(registered.getMethod(), registered.getUrl());
@@ -35,7 +39,7 @@ public final class Requests {
     }
 
     // The login the settings hold, where no page holds its form: a form of its fields posted to its path
-    static Optional<Route> login(final ExploreSettings settings) throws MalformedURLException {
+    public static Optional<Route> login(final ExploreSettings settings) throws MalformedURLException {
         if (settings.getLoginPath().isEmpty()) {
             return Optional.empty();
         }
