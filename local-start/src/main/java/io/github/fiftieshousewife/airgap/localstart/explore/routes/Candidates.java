@@ -1,14 +1,15 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 
 // A field's values, best first: the settings'; those rows hold in the columns it was looked up by (see
@@ -26,25 +27,25 @@ public final class Candidates {
     private final Tokens tokens;
     private final Made made = new Made();
     private final UniqueValueMarkers markers = new UniqueValueMarkers();
-    private final BiFunction<String, String, Optional<List<String>>> rows;
+    private final SqlFacts rows;
+    private final Map<String, Integer> ownTurns = new HashMap<>();
 
     Candidates(final Map<String, String> known) {
         this(known, name -> Optional.empty(), (endpoint, field) -> Optional.empty());
     }
 
     public Candidates(final Map<String, String> known, final Function<String, Optional<String>> cookies,
-            final BiFunction<String, String, Optional<List<String>>> rows) {
+            final SqlFacts rows) {
         this.known = new LinkedHashMap<>(known);
         this.rows = rows;
-        this.corrections = new Corrections(this.known);
+        this.corrections = new Corrections(this.known, rows);
         this.tokens = new Tokens(cookies);
     }
 
-    // Keeps a few values each name has in a JSON answer or the fields of the routes a page names, and its tokens; and
-    // what the route sent made, if it made something (see Made)
+    // Keeps a few values each name has in a JSON response or a page's routes, its tokens, and what it made (see Made)
     public void harvest(final Route sent, final Page page, final List<Route> named) {
-        made.record(sent, page);
-        AnsweredValues.of(page).forEach(value -> seen.offer(value.getKey(), value.getValue()));
+        made.record(sent, page, rows.lastGenerated());
+        AnsweredValues.of(page, rows.lastGenerated()).forEach(value -> seen.offer(value.getKey(), value.getValue()));
         named.forEach(route -> route.getFields().forEach(seen::offer));
         tokens.shown(page.getUrl().toString(), named);
     }
@@ -74,7 +75,7 @@ public final class Candidates {
     private boolean hasPathValue(final Route route, final String name) {
         final List<String> each = candidatesFor(route, name);
         if (Made.limits(route, name)) {
-            return made.has(name, each.get(0));
+            return made.has(route, name, each.get(0));
         }
         return rows.apply(route.key(), name).filter(held -> !held.isEmpty()).isPresent()
                 || hasGivenValue(route, name, each);
@@ -92,12 +93,11 @@ public final class Candidates {
     public Map<String, String> forTry(final Route route) {
         final Map<String, String> values = new LinkedHashMap<>();
         final List<String> names = new ArrayList<>(route.getFields().keySet());
-        // A round's first try has every field at its best, so one failed for a passing reason is tried again
-        final int round = route.roundTries() / (names.size() + 1);
         final String changed = Turns.changed(route);
+        final int turns = changed == null ? 0 : ownTurns.merge(route.key() + " " + changed, 1, Integer::sum) - 1;
         for (final String name : names) {
-            if (name.equals(changed) || !route.isOptional(name)) {
-                values.put(name, Turns.pick(candidatesFor(route, name), Turns.turn(route, name, changed), round));
+            if (corrections.sends(route, name, changed)) {
+                values.put(name, Turns.pick(candidatesFor(route, name), Turns.turn(route, name, changed), turns));
             }
         }
         FieldNames.paired(values, route, changed);
@@ -110,7 +110,7 @@ public final class Candidates {
     private List<String> candidatesFor(final Route route, final String name) {
         final List<String> each = of(route, name);
         if (Made.limits(route, name)) {
-            return made.only(name, each);
+            return made.only(route, name, each);
         }
         if (Words.notForSettings(route)) {
             each.removeAll(known.values());
@@ -137,10 +137,11 @@ public final class Candidates {
         return corrections.valid(route, field, values);
     }
 
-    // The settings' value, those in rows, a token's, and those a 400 offered
+    // The settings' value, the ids made in a path part's collection, those in rows, a token's, and those a 400 offered
     private Set<String> firstFor(final Route route, final String field) {
         final Set<String> values = new LinkedHashSet<>();
         FieldNames.setFor(known, field).ifPresent(values::add);
+        values.addAll(made.inCollection(route, field));
         rows.apply(route.key(), field).ifPresent(values::addAll);
         tokens.latest(field).ifPresent(values::add);
         values.addAll(corrections.offeredTo(route, field));

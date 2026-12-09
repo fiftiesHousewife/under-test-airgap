@@ -79,6 +79,12 @@ public final class RecordedResponses {
         }
     }
 
+    // One JSON answer to GET path, as a stand-in server that serves one document has
+    static RecordedResponses only(final String path, final String json) {
+        return new RecordedResponses(Collections.singletonMap(key("GET", path), new Answer(OK, "application/json",
+                json)));
+    }
+
     // text: the answers, as JSON
     static RecordedResponses parse(final String text) {
         final Map<?, ?> read = Values.object(JsonText.parse(text), "the responses");

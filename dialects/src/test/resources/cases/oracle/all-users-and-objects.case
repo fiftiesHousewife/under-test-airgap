@@ -1,0 +1,10 @@
+# ALL_USERS and ALL_OBJECTS, from the pack, which Flyway reads at start: its schema exists, and is empty until a table
+# is made in it, the pack's own views left out.
+-- run
+CREATE TABLE AIRGAP_CASE_T(ID NUMBER(38))
+-- becomes
+CREATE TABLE AIRGAP_CASE_T(ID NUMBER(38))
+-- then
+SELECT (SELECT COUNT(*) FROM ALL_USERS WHERE USERNAME = 'PUBLIC') || '|' || (SELECT LISTAGG(OBJECT_NAME || ':' || OBJECT_TYPE, ',') FROM ALL_OBJECTS WHERE OWNER = 'PUBLIC') FROM DUAL
+-- gives
+1|AIRGAP_CASE_T:TABLE

@@ -97,11 +97,12 @@ Settings follow `=` after the agent's jar on the command line, separated by `;`:
 | Setting | What it does |
 |---|---|
 | `settings=testing/airgap.yaml` | The project's settings file (the default shown, read if it's there, or else the nearest one in a folder above, up to `root`): its `mode`, `allow` list and other settings. Settings on the command line win over the file's, and `allow` adds to it |
-| `mode=refuse` | Block and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, never production. `off` does nothing |
+| `mode=refuse` | Block and report every risky call that isn't allowed (the default). `report` lets calls go ahead and reports them. `log` lets calls go ahead and reports every one in detail, calls to `localhost` included: only for runs against stand-ins on your own machine, not production. `off` does nothing |
 | `report=build/airgap/calls.jsonl` | Where the report is written (the default shown) |
 | `allow=wiremock.test:8089,process:git` | What to allow for the whole run: `host`, `host:port`, `process:name`, `native:name`, `tibrv:service` (a TIBCO Rendezvous service, `tibrv:7500` say) or `unix:path` (a Unix socket, by its file name or path: `unix:docker.sock`) or `file:path` (a file to read that isn't in source control, by its name or path). `localhost` is always allowed |
 | `run=test` | The kind of JVM, for the report: `test`, `application`, `build`, or `local-start` for the local-start loop's starts, for which the baseline doesn't count |
-| `passwords=any` | Spring Security takes any password for a user the application holds, so tests that change a password don't lock each other out. Only with `run=test` or `run=local-start` named: never in an application's own run |
+| `never=mail.example.com,localhost:3025` | What to block in every mode, even on this machine, in the forms `allow` takes. It adds to the settings file's `never` list. Local start adds to it the addresses of each system its settings keep blocked (`keep-refused`) |
+| `passwords=any` | Spring Security takes any password for a user the application holds, so tests that change a password don't lock each other out. Only with `run=test` or `run=local-start` named, and not in an application's own run |
 | `project=com.example.` | Package prefixes of your own code, so the report names the line of your code that made each call |
 | `root=/path/to/build` | The build's root folder, where writes go ahead unreported (the folder the JVM starts in, by default; the plugin sets it) |
 

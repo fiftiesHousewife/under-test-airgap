@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.RecordReader.Recorded;
 import java.util.List;
 import lombok.Builder;
 import lombok.Value;

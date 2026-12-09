@@ -12,8 +12,9 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-// A request that deletes, or sets a password, names only an id the explorer made for its resource, never a row that
-// was there, such as its own user, nor one a response named in passing.
+// A request that deletes, or sets a password, names only an id the explorer made for its resource, not a row that was
+// there, such as its own user, nor one a response named in passing; and each route under a collection is offered the
+// ids made there first, newest first.
 class MadeTest {
 
     private static final String DOCUMENT = "{\"openapi\": \"3.0.3\", \"paths\": {\"/users\": {\"post\": {}},"
@@ -32,10 +33,10 @@ class MadeTest {
         candidates.harvest(route("GET"), answered("/users", "{\"id\": 1}"), Collections.emptyList());
         final boolean readyBefore = candidates.isReady(delete);
         final String before = candidates.forTry(delete).get("userId");
-        candidates.harvest(create, answered("/clients", "{\"resourceId\": 7, \"userId\": 1}"),
-                Collections.emptyList());
+        candidates.harvest(new Route("POST", URI.create("http://localhost:8080/clients").toURL()),
+                answered("/clients", "{\"id\": 7, \"userId\": 1}"), Collections.emptyList());
         final String inPassing = candidates.forTry(delete).get("userId");
-        candidates.harvest(create, answered("/users", "{\"resourceId\": 4}"), Collections.emptyList());
+        candidates.harvest(create, answered("/users", "{\"id\": 4}"), Collections.emptyList());
         assertAll(
                 () -> assertThat(readyBefore).isFalse(),
                 () -> assertThat(before).isEqualTo("airgap"),
@@ -63,5 +64,24 @@ class MadeTest {
         assertAll(
                 () -> assertThat(candidates.isReady(user)).isFalse(),
                 () -> assertThat(candidates.isReady(office)).isTrue());
+    }
+
+    @Test
+    void offersEachRouteUnderACollectionTheIdsMadeThereFirstNewestFirst() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/codes\": {\"post\": {}},"
+                + " \"/codes/{codeId}\": {\"delete\": {\"parameters\": [{\"name\": \"codeId\", \"in\": \"path\"}]},"
+                + " \"get\": {\"parameters\": [{\"name\": \"codeId\", \"in\": \"path\"}]}}}}";
+        final List<Operation> operations = ApiDocument.operations(document, Urls.of("http://localhost:8080/"));
+        final Route create = Requests.of(operations.get(0), Collections.emptySet());
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        candidates.harvest(route("GET"), answered("/codes", "[{\"id\": 1}, {\"id\": 2}, {\"id\": 3},"
+                + " {\"id\": 4}, {\"id\": 5}, {\"id\": 6}]"), Collections.emptyList());
+        candidates.harvest(create, answered("/codes", "{\"id\": 28}"), Collections.emptyList());
+        candidates.harvest(create, answered("/codes", "{\"id\": 29}"), Collections.emptyList());
+        assertAll(
+                () -> assertThat(candidates.forTry(Requests.of(operations.get(1), Collections.emptySet())))
+                        .containsEntry("codeId", "29"),
+                () -> assertThat(candidates.forTry(Requests.of(operations.get(2), Collections.emptySet())))
+                        .containsEntry("codeId", "29"));
     }
 }

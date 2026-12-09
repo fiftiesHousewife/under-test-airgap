@@ -1,0 +1,10 @@
+# LOCK TABLE in a mode, which Flyway sends before it migrates, and which H2 lacks (42000): a query of the table that reads
+# no rows, which still fails for a table that isn't there.
+-- run
+LOCK TABLE DUAL IN EXCLUSIVE MODE
+-- after error 42000 becomes
+SELECT 1 FROM DUAL WHERE 1 = 0
+-- then
+SELECT 'locked' FROM DUAL
+-- gives
+locked

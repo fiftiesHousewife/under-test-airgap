@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,8 +49,7 @@ final class Operations {
         final Object body = formData.isEmpty() ? bodyOf(declared, operation, shapes) : Collections.emptyMap();
         return Operation.builder().method(ApiDocument.method(method)).url(url).tag(Nodes.list(operation, "tags")
                 .stream().findFirst().map(String::valueOf).orElse("")).summary(Nodes.text(operation, "summary"))
-                .parameters(declared.stream().filter(Operations::isParameter)
-                        .map(each -> field(each, prose)).collect(Collectors.toList())).body(body)
+                .parameters(parameters(declared, url, prose)).body(body)
                 .properties(formData.isEmpty() ? shapes.found() : formData)
                 .form(!formData.isEmpty() || sentAs.map(type -> type.contains("x-www-form-urlencoded")).orElse(false))
                 .build();
@@ -62,6 +62,17 @@ final class Operations {
                 && !sentAs(Nodes.map(operation, "requestBody")).isPresent();
         return multipartOnly || Nodes.list(operation, "parameters").stream()
                 .anyMatch(each -> "file".equals(Nodes.text(resolved(each), "type")));
+    }
+
+    // Each path, query and header parameter declared; and each part of the path in braces that no path parameter
+    // declares, as a document may leave one out, so it is given a value of its own all the same
+    private static List<Field> parameters(final List<Map<?, ?>> declared, final URL url, final String prose) {
+        final List<Field> fields = declared.stream().filter(Operations::isParameter).map(each -> field(each, prose))
+                .collect(Collectors.toCollection(ArrayList::new));
+        Urls.unfilled(url.getPath()).stream().filter(name -> fields.stream().noneMatch(field -> field.getName()
+                .equals(name) && field.getPlace() == Field.Place.PATH)).forEach(name -> fields.add(Field.builder()
+                .name(name).place(Field.Place.PATH).type("").required(true).given("").build()));
+        return fields;
     }
 
     // A path, query or header parameter; not a header OpenAPI says to ignore, nor one the HTTP client sets itself

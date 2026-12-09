@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 // Which field a route's try changes: a round's first try has every field at its best, then each try changes one
-// field alone, in the order the route lists them (see Candidates).
+// field alone, in the order the route lists them (see Candidates); and which fields a try sends.
 public final class Turns {
 
     private Turns() {
@@ -27,21 +27,29 @@ public final class Turns {
         return at < 0 ? null : names.get(at);
     }
 
-    // Where a field's candidates start this try: -1, for its best; in its own turn, the one after its best, or, for an
-    // optional field, which its own turn is the first to send, or a part of a path, which its marker probe maps to the
-    // column it is looked up by, its best
-    static int turn(final Route route, final String name, final String changed) {
-        if (!name.equals(changed)) {
-            return -1;
-        }
-        return route.isOptional(name) || FieldNames.isInPath(route, name) ? 0 : 1;
+    // Whether the try sends the field: the one it changes, each the route requires, and, in every other round, each the
+    // document gives an example for, since an API can ask for fields it doesn't name, as a client's name, which the
+    // examples hold, while examples sent together can break a rule between them
+    static boolean sends(final Route route, final String name, final String changed) {
+        final int round = route.roundTries() / (route.getFields().size() + 1);
+        return name.equals(changed) || !route.isOptional(name) || round % 2 == 0 && hasExample(route, name);
     }
 
-    // Its best, or in its own turn each candidate from the first given, a round at a time; its best if there is none
-    // from there. An own turn that starts at its best sends its unique value marker first, so it is a marker probe
-    static String pick(final List<String> each, final int first, final int round) {
+    private static boolean hasExample(final Route route, final String name) {
+        return route.getOperation() != null && !route.getOperation().fields().getOrDefault(name, "").isEmpty();
+    }
+
+    // Where a field's candidates start this try: -1, for its best; in its own turn, its best, so its first own turn is
+    // a marker probe, which maps it to the column it is looked up by, a required field's as well
+    static int turn(final Route route, final String name, final String changed) {
+        return name.equals(changed) ? 0 : -1;
+    }
+
+    // Its best, or in its own turns each candidate from the first given, one a turn; its best if there is none from
+    // there. Own turns that start at its best send its unique value marker first, so the first is a marker probe
+    static String pick(final List<String> each, final int first, final int turns) {
         final List<String> order = first == 0 ? markerFirst(each) : each;
-        return first < 0 || first >= order.size() ? order.get(0) : order.get(first + round % (order.size() - first));
+        return first < 0 || first >= order.size() ? order.get(0) : order.get(first + turns % (order.size() - first));
     }
 
     private static List<String> markerFirst(final List<String> each) {

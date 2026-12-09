@@ -23,7 +23,7 @@ import java.util.Optional;
 
 // Sends the explorer's requests, keeping the application's cookies, as a browser keeps its session, and following its
 // redirects. It sends none the settings don't allow, to another host or port than the application's or to an address
-// to avoid, even when redirected there: such a request gets status 0.
+// to avoid, even when redirected there, nor one whose path holds a part in braces, {id}: such a request gets status 0.
 @SuppressFBWarnings(value = {"URLCONNECTION_SSRF_FD", "IMPROPER_UNICODE"}, justification = "Only the application's"
         + " own address, on this machine, checked by ExploreSettings before each request; header names are ASCII,"
         + " matched in any case as HTTP says")
@@ -35,10 +35,14 @@ final class Browser {
     private static final int AWAIT_SECONDS = 120;
 
     private final ExploreSettings settings;
+    private final Map<String, String> headers = new LinkedHashMap<>();
     private final Map<String, String> cookies = new LinkedHashMap<>();
 
-    Browser(final ExploreSettings settings) {
+    // headers: sent with every request before the settings' own, which replace one of the same name: a login's token
+    Browser(final ExploreSettings settings, final Map<String, String> headers) {
         this.settings = settings;
+        this.headers.putAll(headers);
+        this.headers.putAll(settings.getHeaders());
     }
 
     // The cookie of this name the application last set, if any
@@ -67,19 +71,15 @@ final class Browser {
     // The route's answer, or status 0 and no body if it wasn't answered, so one failed request doesn't end the rest
     Page answer(final Route route, final Map<String, String> values) {
         try {
-            return send(route, values);
+            return follow(Requests.of(route, values), 0);
         } catch (IOException unanswered) {
             return new Page(route.getUrl(), 0, "");
         }
     }
 
-    private Page send(final Route route, final Map<String, String> values) throws IOException {
-        return follow(Requests.of(route, values), 0);
-    }
-
     // Sends the request, and follows where it is redirected, as a GET
     private Page follow(final Sent sent, final int redirects) throws IOException {
-        if (!settings.allows(sent.getUrl())) {
+        if (!isSendable(sent.getUrl())) {
             return new Page(sent.getUrl(), 0, "");
         }
         final HttpURLConnection connection = open(sent);
@@ -90,6 +90,10 @@ final class Browser {
             return follow(Requests.get(Urls.resolve(sent.getUrl(), location)), redirects + 1);
         }
         return new Page(sent.getUrl(), status, body(connection, status));
+    }
+
+    private boolean isSendable(final URL url) {
+        return settings.allows(url) && Urls.unfilled(url.getPath()).isEmpty();
     }
 
     // A connection sending the request, with the cookies kept and the settings' headers, which a request's own
@@ -103,7 +107,7 @@ final class Browser {
         final List<String> kept = new ArrayList<>();
         cookies.forEach((name, value) -> kept.add(name + "=" + value));
         connection.setRequestProperty("Cookie", String.join("; ", kept));
-        settings.getHeaders().forEach(connection::setRequestProperty);
+        headers.forEach(connection::setRequestProperty);
         sent.getHeaders().forEach(connection::setRequestProperty);
         if (!sent.getContentType().isEmpty()) {
             connection.setDoOutput(true);

@@ -50,6 +50,11 @@ public final class Exchanges {
         return new Exchanges(null, Clock.systemUTC());
     }
 
+    // The folder the log is written in, or null for a log that writes nothing
+    File folder() {
+        return file == null ? null : file.getAbsoluteFile().getParentFile();
+    }
+
     // Notes one exchange; one the file can't take is left out, since the start matters more than its log
     void note(final Exchange exchange) {
         if (file == null) {

@@ -12,7 +12,8 @@ import java.util.Locale;
  * Fails on the name of an application tried with airgap, from {@value #LIST}, where users and code read it: each
  * module's main and test sources, the skills and their evals, the guides, the README and the schemas. Other source
  * sets are left out: the agent's own tests write files there that aren't in source control, which the agent blocks
- * reading. A repo without the list has nothing to check.
+ * reading. A line of the list may end with {@code except} and the folders where the name may appear, such as a
+ * corpus taken from the application with its licence. A repo without the list has nothing to check.
  */
 public final class TrialNames {
 
@@ -25,12 +26,12 @@ public final class TrialNames {
      * @return a problem for each file that names a tried application
      */
     public List<Problem> check(final RepoFiles files) {
-        final List<String> names = names(files.root().resolve(LIST));
+        final List<Name> names = names(files.root().resolve(LIST));
         final List<Problem> problems = new ArrayList<>();
         files.withExtension(".java", ".kts", ".md", ".txt", ".case", ".lex", ".sql", ".json", ".yaml", ".yml",
                 ".properties", ".sh", ".xml", ".html", ".gradle", ".groovy").stream()
                 .filter(file -> isRead(files.root().relativize(file)))
-                .forEach(file -> named(file, names).forEach(name -> problems.add(
+                .forEach(file -> named(file, files.root().relativize(file), names).forEach(name -> problems.add(
                         new Problem(file, "names " + name + ", a tried application; name it only in the commit"
                                 + " and the backlog's notes"))));
         return problems;
@@ -42,17 +43,28 @@ public final class TrialNames {
                 || ALSO_READ.stream().anyMatch(place -> path.startsWith(place) && !path.equals(LIST));
     }
 
-    private static List<String> named(final Path file, final List<String> names) {
+    private static List<String> named(final Path file, final Path relative, final List<Name> names) {
         final String text = read(file).toLowerCase(Locale.ROOT);
-        return names.stream().filter(name -> text.contains(name.toLowerCase(Locale.ROOT))).toList();
+        final String path = relative.toString().replace('\\', '/');
+        return names.stream().filter(name -> name.except().stream().noneMatch(path::startsWith))
+                .map(Name::name).filter(name -> text.contains(name.toLowerCase(Locale.ROOT))).toList();
     }
 
-    private static List<String> names(final Path list) {
+    private static List<Name> names(final Path list) {
         if (!Files.isRegularFile(list)) {
             return List.of();
         }
         return read(list).lines().map(String::trim).filter(line -> !line.isEmpty() && !line.startsWith("#"))
-                .toList();
+                .map(Name::of).toList();
+    }
+
+    // An application's name, and the folders where it may appear
+    private record Name(String name, List<String> except) {
+
+        static Name of(final String line) {
+            final String[] parts = line.split("\\s+except\\s+", 2);
+            return new Name(parts[0].trim(), parts.length == 1 ? List.of() : List.of(parts[1].trim().split("\\s+")));
+        }
     }
 
     private static String read(final Path file) {

@@ -8,10 +8,12 @@ import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 // A correction holds only for the operation whose response made it; a try that changed one field from its best blames
-// only that field; and a value the explore settings give a field is never struck off it
+// that field, and another it names only once tries changing two different fields have named it; and a value the
+// explore settings give a field isn't struck off it
 class CorrectionScopeTest {
 
     @Test
@@ -20,7 +22,8 @@ class CorrectionScopeTest {
         transfers.addField("transferDate", "");
         transfers.addField("dateFormat", "");
         final Route other = route("/loans");
-        final Corrections corrections = new Corrections(Collections.singletonMap("transferDate", "01 January 2024"));
+        final Corrections corrections = new Corrections(Collections.singletonMap("transferDate", "01 January 2024"),
+                (endpoint, field) -> Optional.empty());
         corrections.newIn(transfers, invalidDate(transfers), Collections.singletonMap("transferDate", "2000-01-01"));
         corrections.newIn(transfers, invalidDate(transfers), Collections.singletonMap("transferDate",
                 "01 January 2024"));
@@ -32,6 +35,30 @@ class CorrectionScopeTest {
                         "01 January 2024", "airgap"))).containsExactly("01 January 2024", "airgap"),
                 () -> assertThat(corrections.valid(other, "transferDate", Collections.singletonList("2000-01-01")))
                         .containsExactly("2000-01-01"));
+    }
+
+    @Test
+    void blamesAFieldNamedAfterTriesThatChangedTwoDifferentFields() throws IOException {
+        final Route products = route("/savingsproducts");
+        products.addField("taxGroupId", "");
+        products.addField("name", "");
+        products.addField("currencyCode", "");
+        final Corrections corrections = new Corrections(Collections.emptyMap(), (endpoint, field) -> Optional.empty());
+        products.tried(0, 400);
+        products.tried(0, 400);
+        corrections.newIn(products, noTaxGroup(products), Collections.singletonMap("taxGroupId", "1"));
+        final boolean afterOne = corrections.valid(products, "taxGroupId", Arrays.asList("1", "2")).contains("1");
+        products.tried(0, 400);
+        corrections.newIn(products, noTaxGroup(products), Collections.singletonMap("taxGroupId", "1"));
+        assertAll(
+                () -> assertThat(afterOne).isTrue(),
+                () -> assertThat(corrections.valid(products, "taxGroupId", Arrays.asList("1", "2")))
+                        .containsExactly("2"));
+    }
+
+    private static Page noTaxGroup(final Route route) {
+        return new Page(route.getUrl(), 400, "{\"errors\": [{\"parameterName\": \"taxGroupId\","
+                + " \"developerMessage\": \"The parameter taxGroupId has value: 1 which is invalid\"}]}");
     }
 
     private static Page invalidDate(final Route route) {

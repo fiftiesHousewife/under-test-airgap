@@ -16,7 +16,7 @@ your code and the system it tried to reach.
 
 ![The same test run, with each call to the database, the payments service and the credentials file blocked: as a network that's down, a host that won't resolve and a missing file](diagrams/a-test-run-under-the-agent.svg)
 
-You decide what each system is replaced with in tests, and allow that. The agent never chooses a stand-in itself:
+You decide what each system is replaced with in tests, and allow that. The agent doesn't choose a stand-in itself:
 
 ![The same test run with an in-memory H2 database and WireMock standing in for the database and the payments service, inside the frame of what the test runs](diagrams/a-test-run-with-stand-ins.svg)
 
@@ -56,7 +56,7 @@ ahead.
 
 ## What happens to one call
 
-![Your code calls Socket.connect, a JDK method rewritten at start. Its first lines are the hook, which asks the decider; the decider writes a line to calls.jsonl. Blocked, the method throws, and the other machine is never reached](diagrams/one-call-refused.svg)
+![Your code calls Socket.connect, a JDK method rewritten at start. Its first lines are the hook, which asks the decider; the decider writes a line to calls.jsonl. Blocked, the method throws, and the call doesn't connect to the other machine](diagrams/one-call-refused.svg)
 
 The decider looks, in order, at whether the call stays inside the JVM (always allowed, and reported only in `log`
 mode), whether it goes to another program on your machine (allowed, and reported), and whether the settings file, the
@@ -72,7 +72,7 @@ shows how to read one.
 
 ## What it doesn't do
 
-* **It doesn't put mocks, fakes or stubs in place.** A blocked call fails; it never gets a made-up response (see
+* **It doesn't put mocks, fakes or stubs in place.** A blocked call fails; it doesn't get a made-up response (see
   [Refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md)).
   You choose stand-ins and allow them: an in-memory database, WireMock, a container on your machine. For a Spring
   application, `airgapLocalStart` (or the Maven plugin's `local-start` goal) writes stand-in settings for each system a

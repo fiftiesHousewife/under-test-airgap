@@ -12,10 +12,10 @@ import java.util.Set;
 // its property, with its type and the value the schema gives. A $ref is followed into the document, by its path from
 // the root, so OpenAPI 3's components and Swagger 2's definitions are both read; allOf's parts are merged. A schema
 // already being followed, which refers to itself, or an object deeper than MOST_DEPTH, is left out. A field is named
-// by its path from the body, a nested one by its object's name and its own, allowAttributeOverrides.amortizationType,
-// so a nested property never takes a value meant for one of the same name elsewhere. A property is sent every time if
-// its object requires it or the document gives it a value, as an example of a body that works; any other only in its
-// own turn.
+// by its path from the body, a nested one by its object's name and its own, shipping.address,
+// so a nested property doesn't take a value meant for one of the same name elsewhere. A property is sent every time if
+// its object requires it, or a response asks for it; any other in its own turn, first with the value the document gives
+// as its example, and with the other examples in every other round (see Turns).
 final class BodyShapes {
 
     private static final int MOST_DEPTH = 4;
@@ -25,6 +25,7 @@ final class BodyShapes {
     private final Set<String> following = new HashSet<>();
     private int depth;
     private String prefix = "";
+    private boolean withinOptional;
 
     BodyShapes(final Map<?, ?> document) {
         this.document = document;
@@ -114,10 +115,13 @@ final class BodyShapes {
         return shape;
     }
 
-    // A property's shape; a field its object requires is sent every time
+    // A property's shape; a field its object requires is sent every time, unless an object or array holding it isn't
     private Object property(final String name, final Map<?, ?> schema, final boolean required) {
+        final boolean outer = withinOptional;
+        withinOptional = outer || !required;
         final Object part = deeper(schema, name);
-        if (!required || !(part instanceof Field)) {
+        withinOptional = outer;
+        if (!required || outer || !(part instanceof Field)) {
             return part;
         }
         final Field sent = ((Field) part).toBuilder().required(true).build();
@@ -128,6 +132,6 @@ final class BodyShapes {
     private Field field(final Map<?, ?> schema, final String type, final String name) {
         final String given = Nodes.given(schema);
         return fields.computeIfAbsent(name, each -> Field.builder().name(name).place(Field.Place.BODY)
-                .type(type.isEmpty() ? "string" : type).required(!given.isEmpty()).given(given).build());
+                .type(type.isEmpty() ? "string" : type).required(false).given(given).build());
     }
 }

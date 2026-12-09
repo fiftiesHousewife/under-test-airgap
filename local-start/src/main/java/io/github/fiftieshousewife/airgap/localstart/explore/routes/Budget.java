@@ -1,0 +1,93 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.routes;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+
+// How the explorer spends its requests. A route with no 2xx yet whose last try made progress (a new statement or a new
+// correction) goes first, so a create being corrected gets its 2xx before the routes that need what it makes; then
+// each route not yet tried; then routes with no 2xx yet; last, routes with a 2xx, for more SQL. A route is spent once
+// it makes no progress for a round of its fields and the settings' patience. A spent route with no 2xx is woken, a few
+// times at most, when another route gets its first 2xx or writes a table in which its queries found no row, since
+// that request may have made the row or the id it lacked. A route sent back to a start page again and again, or tried
+// 200 times, is spent for good, as is one with no fields once tried, every try of which is the same. The exploring
+// ends when every route is spent.
+final class Budget {
+
+    static final int SPENT = Integer.MIN_VALUE / 2;
+    private static final int STEP = 1_000_000;
+    private static final int MOST_BOUNCES = 3;
+    private static final int MOST_TRIES = 200;
+    private static final int MOST_WAKES = 3;
+    private final int patience;
+    private final Collection<Route> all;
+    private final Map<String, Integer> from = new HashMap<>();
+    private final Map<String, Integer> wakes = new HashMap<>();
+    private final Set<String> progressing = new HashSet<>();
+
+    Budget(final int patience, final Collection<Route> all) {
+        this.patience = patience;
+        this.all = all;
+    }
+
+    // Notes a try: progress if it found something; a route's first 2xx wakes the spent routes
+    void counted(final Route route, final int found, final boolean firstAnswer) {
+        if (found > 0) {
+            progressing.add(route.key());
+            from.put(route.key(), route.getTries());
+        } else {
+            progressing.remove(route.key());
+        }
+        if (firstAnswer) {
+            all.stream().filter(each -> each.getAnswered() == 0 && isSpent(each)).forEach(this::wake);
+        }
+    }
+
+    // Wakes each spent route with no 2xx whose queries found no row in one of the tables a try has just written
+    void wrote(final Set<String> tables, final Function<String, Set<String>> foundEmpty) {
+        if (!tables.isEmpty()) {
+            all.stream().filter(each -> each.getAnswered() == 0 && isSpent(each)
+                    && !Collections.disjoint(tables, foundEmpty.apply(each.key()))).forEach(this::wake);
+        }
+    }
+
+    private void wake(final Route route) {
+        if (wakes.merge(route.key(), 1, Integer::sum) <= MOST_WAKES) {
+            from.put(route.key(), route.getTries());
+        }
+    }
+
+    // Higher first; SPENT for a route not to try again
+    int priority(final Route route) {
+        if (isSpent(route)) {
+            return SPENT;
+        }
+        return tier(route) + route.getFound() * 3 - route.getTries() - route.getBounces();
+    }
+
+    private int tier(final Route route) {
+        if (route.getAnswered() > 0) {
+            return 0;
+        }
+        if (route.isUntried()) {
+            return 2 * STEP;
+        }
+        return progressing.contains(route.key()) ? 3 * STEP : STEP;
+    }
+
+    boolean isAllSpent() {
+        return all.stream().allMatch(this::isSpent);
+    }
+
+    boolean isSpent(final Route route) {
+        if (route.getBounces() >= MOST_BOUNCES || route.getTries() >= MOST_TRIES) {
+            return true;
+        }
+        final int allowed = route.getFields().isEmpty() ? 1 : patience + route.getFields().size() + 1;
+        return route.getTries() - from.getOrDefault(route.key(), 0) >= allowed;
+    }
+}

@@ -17,9 +17,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The stand-in servers the loop starts on this machine before the first start, and stops when it ends: one for each
- * system whose stand-in approach is {@link #RECORDED_RESPONSES}, answering from its {@link RecordedResponses}. The
- * application reaches them as another program on the machine, which the agent allows and reports.
+ * The stand-in servers the loop runs on this machine for its length: one for each system whose approach is {@link
+ * #RECORDED_RESPONSES}, answering from its {@link RecordedResponses}, or {@link SigningKeys#APPROACH}, serving the
+ * loop's {@link SigningKeys} as a key set. The application reaches them as another program, which the agent allows.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own files")
 public final class StandInServers implements Closeable {
@@ -59,9 +59,9 @@ public final class StandInServers implements Closeable {
         final Map<String, ResponseServer> started = new LinkedHashMap<>();
         try {
             for (final ExternalSystem system : settings.getSystems()) {
-                if (RECORDED_RESPONSES.equals(system.getApproach())) {
-                    started.put(system.getId(), ResponseServer.start(RecordedResponses.read(fixtures, system.getId()),
-                            log.named(system.getId())));
+                final RecordedResponses served = served(system, fixtures, log.folder());
+                if (served != null) {
+                    started.put(system.getId(), ResponseServer.start(served, log.named(system.getId())));
                 }
             }
         } catch (IOException failed) {
@@ -69,6 +69,13 @@ public final class StandInServers implements Closeable {
             throw failed;
         }
         return new StandInServers(started);
+    }
+
+    // Its recorded answers, or its key set, or null for a system with no server
+    private static RecordedResponses served(final ExternalSystem system, final Fixtures fixtures, final File folder)
+            throws IOException {
+        return RECORDED_RESPONSES.equals(system.getApproach()) ? RecordedResponses.read(fixtures, system.getId())
+                : SigningKeys.servedFor(system, folder);
     }
 
     // Returns where the system's server listens, as http://host:port, or null if it has none

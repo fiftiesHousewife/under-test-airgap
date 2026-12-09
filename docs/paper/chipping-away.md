@@ -1,23 +1,28 @@
-# Chipping away: getting an old component to start, by hand and by a loop
+# Chipping away: getting an old component to start, by hand and by an automated, deterministic loop
 
-*Draft. Claims marked **[evidence]** still need a source or a measurement.*
+*Draft.*
+
+
 
 ## Abstract
 
-Before an old component can be tested, it has to start somewhere other than production. Developers get it there by
-a loop they rarely write down. They start it, watch it fail, and read the error. They replace whatever it reached
-with a stand-in, something local that behaves enough like the real system for the component to carry on. Then they
-start it again, chipping away at the calls that stop it until it comes up. They know each step by instinct: a mock
-here, a fake service there, just enough of the database's schema and reference data to let it start. Done by trial
-and error, the loop takes one to two months per component **[evidence]**. The prize is large. A component that
-starts on a developer's machine can start in CI, and once it starts in CI, tests can hold its behaviour still while
-the team changes it.
+Before an old component can be tested, it has to start somewhere other than production. Developers get it there by a
+loop they rarely write down. They start it, watch it fail, and read the error. They replace the system it failed to
+connect to with a [stand-in](../../GLOSSARY.md#stand-in), something local that behaves enough like the real system for
+the component to carry on. Then they start it again, chipping away at the calls that stop it until it comes up. They
+know each step by instinct: a mock (an object in the code that returns set values) here, a fake service there, just
+enough of the database's schema and reference data to let it start. Done by trial and error, the loop can take weeks for
+one component. The prize is large. A component that starts on a developer's machine can start in continuous integration
+(CI), the server that builds and tests each commit. Once it starts in CI, [characterization
+tests](../../GLOSSARY.md#characterization-test) can record what the component does today, and fail when a change alters
+that behaviour. Feathers calls such tests a [software vise](../../GLOSSARY.md#software-vise): they clamp the component's
+behaviour, so the team can change its code safely.
 
-This paper describes the loop as developers live it and the method they use without naming it. It argues that almost
-every step is mechanical, and describes a tool that runs the loop. The tool is a Java agent that blocks and reports
-every call to another machine, and a loop that chooses a stand-in for each system the component reached. The loop
-infers the database schema the component needs from the SQL it sends, and starts it again, until it starts with every
-real system replaced.
+This paper describes the loop as developers live it, and the [binary chop](#4-knowing-how-but-not-saying-how) behind
+much of it. It argues that almost every step is mechanical, and describes a tool that runs the loop. The tool is a [Java
+agent](../../GLOSSARY.md#java-agent) that [blocks](../../GLOSSARY.md#block) and reports every attempted call to another
+machine, and a loop that chooses a stand-in for each system the component connects to. The loop infers the database
+schema the component needs from the SQL it sends, and starts it again, until it starts with every real system replaced.
 
 ## 1. Getting a component under test
 
@@ -26,15 +31,89 @@ environment, or has no tests at all. To change it safely, a team first needs it 
 in a build, with every system it talks to replaced by something the team controls. Then the team can write tests
 that pin down what it does today.
 
-This paper calls each replacement a **stand-in**: anything the component uses in place of a real system it would
-reach in production. An in-memory database in place of the company's Oracle server is a stand-in. So is a small local
-server that responds to the two web requests the component sends to a pricing service, or a mock object in place of
-a client library. Most of the work below is replacing systems with stand-ins.
+This paper calls each replacement a **stand-in**: anything the component uses in place of a real system it would connect
+to in production. An in-memory database in place of the company's Oracle server is a stand-in. So is a small local
+server that responds to the two web requests the component sends to a pricing service, or a mock object in place of a
+client library. Most of the work below is replacing systems with stand-ins.
 
-The obstacles are the systems the component reaches as it starts. They include a database whose schema exists only
-in production, a directory service, a message queue, a licence server, a configuration service, files on a shared
-drive, and a host name that resolves only inside the company's network. Each is a reason the component won't start,
-and they are rarely listed in one place.
+Few components run in isolation. Unplug the network cable from a production server, and most of what runs on it stops
+working. A component makes many connections as it starts and as it works: to databases, to other services' APIs, to
+message queues, to file systems and shared drives, to directory services, and to licence and configuration servers. Many
+of their host names resolve only inside the company's network. The full list is rarely written down in one place.
+
+The component makes most of these connections as it starts. One it can't make stops the start altogether: the component
+doesn't come up with a few features missing, it exits. A Spring application shows why. As it starts, Spring builds its
+application context: it creates each of the objects Spring manages, called beans, and the beans they depend on, in
+order. Many beans connect to another system as they are created:
+
+* a connection pool, such as HikariCP, which keeps database connections open for reuse, opens its first ones;
+* Hibernate, which maps Java classes to tables, reads the database's metadata, and may check every mapped table against
+  the schema;
+* Liquibase or Flyway runs the database's migrations, the scripts that build and change its schema in order;
+* a message listener connects to its queue's broker;
+* a cache loads its reference data with a query;
+* a configuration client fetches the application's settings from a configuration server, before most other beans exist.
+
+If any bean fails, Spring stops building the context, closes what it has made, and the application exits with a stack
+trace. One missing system stops the whole start. An application on a Java EE (Enterprise Edition) application server,
+such as WebSphere or WebLogic, fails the same way, at the data source lookup or the message queue's connection factory.
+So starting the component needs every system it connects to at start, and a developer's machine has none of them.
+
+Often the team doesn't know the full list. Some connections come from libraries the component bundles, which phone home:
+they connect to their vendor's servers to check for a newer version or to send usage figures, though the team's own code
+makes no such call. Ehcache 2 and the Quartz scheduler check for updates as they start. Liquibase sends usage analytics
+each time it runs a changelog, its file of schema changes. In production these calls may be blocked by a firewall and go
+unnoticed for years, or they may succeed. Either way, the team learns of them only when something reports every
+attempted connection. The tool's agent does that, so the list it reports is often longer than the one the team expected.
+
+The connections differ in how hard they are to replace:
+
+* **Small, well-defined interfaces.** A pricing service with two web requests, an email server, a file the component
+  reads at start. Each has a narrow interface and a known contract, so a mock, a fake or a stub server that responds to
+  those requests replaces it in an afternoon.
+* **Databases.** The component and its database work through hundreds of separate statements, each written against the
+  schema: joins across tables, generated keys, transactions, locks, and SQL in the database's own
+  [dialect](../../GLOSSARY.md#dialect). Frameworks such as Hibernate write many of those statements at run time, so the
+  source holds only part of the list. The interface is the whole schema, at the finest grain, and the component is
+  tightly coupled to it.
+
+Databases are harder for a second reason: they carry much of the business logic. Stored procedures, triggers,
+constraints, defaults, views and reference data all decide what the application does. A team that mocks the
+database has to write that logic again in the mock, and a mock that gets it wrong lets the component start and then
+behave differently.
+
+There is a worse outcome than a failed start: a start that succeeds against a real system. A developer's machine, or
+a test server, often has a network route to production systems, and an old component's settings often name them.
+When the component runs there, its connections go through:
+
+* **Messages to real customers.** A component that sends email or text messages sends them to the addresses in the data
+  it reads. In June 2021, HBO Max sent an empty email titled "Integration Test Email #1" to a portion of its
+  subscribers, from a test run against its real mailing list (NextTV, 2021).
+* **Changes to production data.** A test that writes to the database it connects to writes to production if that is the
+  database its settings name. In January 2017, a GitLab engineer rebuilding a replica ran a deletion on the primary
+  production database by mistake, and the service lost about six hours of data (GitLab, 2017).
+* **Real transactions.** Payments sent, orders placed, stock reserved, accounts locked after failed logins, licences and
+  rate limits used up.
+* **Production data on a developer's machine.** Records read from production land in logs and local files, outside the
+  controls that protect them.
+
+So developers bringing up an old component work carefully, and care is slow. The tool's agent removes the risk at its
+source: it blocks every attempted call to another machine before any connection is made, so a run on a machine with a
+network route to production connects only to the stand-ins.
+
+### 1.1 A software vise
+
+A woodworker clamps a piece in a vise so it can't move while they cut it. Michael Feathers applies the idea to code: a
+set of tests clamps a component's current behaviour, so any change that alters that behaviour fails a test, and the
+team can rework the code inside the clamp (Feathers, 2004). He calls the tests that do this characterization tests.
+Each records what the component does today, right or wrong, and fails when that behaviour changes. They differ from
+tests of what the component should do: they check that it still does what it did.
+
+![A bench vise: two jaws, labelled characterization tests, clamp a block labelled the component's behaviour today; the screw that tightens it is labelled run on every build](software-vise.svg)
+
+*A software vise. The term and the idea are Michael Feathers's, from* Working Effectively with Legacy Code *(2004).*
+
+A characterization test needs the component running, so a component that can't start has no vise.
 
 ## 2. What a local start makes possible
 
@@ -47,22 +126,34 @@ a long cycle of manual regression testing. The cycle often runs like this:
 4. The tested release goes to production, and UAT moves on to testing the new features.
 5. The first deployment of the next release to UAT shows that the home page no longer renders.
 
-CI built every one of those commits, and ran their unit tests, and every build passed. CI never started the
-application, so no build could show the broken home page. The team finds out weeks after the commit that broke it,
-with the cause buried among many other teams' changes.
+CI built every one of those commits, ran their unit tests, and passed each build. The CI server doesn't start the
+application. The application connects to its databases and services as it starts, as [Getting a component under
+test](#1-getting-a-component-under-test) describes, and teams keep CI away from those shared systems for two reasons:
+
+1. **Predictable state.** A test passes or fails predictably only if the data it starts from is the same each time. A
+   shared test database changes under everyone using it. Developers who have worked on old systems will know one whose
+   tests relied on a table someone created by hand, holding values they chose, until a clean-up removed it and the tests
+   failed for reasons unrelated to any code change. Tests against a shared system fail now and then, and a team learns
+   to rerun them and ignore the failures. A stand-in starts from the same data on every run, so a failing test points at
+   a code change.
+2. **Speed.** A real database on a shared server, and the services behind it, respond in tens or hundreds of
+   milliseconds, and a test suite makes thousands of calls. An in-memory stand-in responds in microseconds. Tests that
+   take minutes run on every build, and tests that take hours run overnight or not at all.
+
+So no build could show the broken home page. The team finds out weeks after the commit that broke it, with the cause
+buried among many other teams' changes.
 
 A component that starts locally changes this. A build can then start it, under the same stand-ins, on every commit,
 and run tests against it as a whole:
 
-* **A software vise.** Feathers describes tests that hold a component's current behaviour still, like a vise holds
-  a workpiece, so a change can't alter it unnoticed (Feathers, 2004). He calls them characterization tests. They
-  record what the component does today, right or wrong.
-* **Characterization tests written by the tool.** The tool's explorer sends each request the component accepts and
-  keeps each successful one as a behaviour. The tool then writes a characterization test for each behaviour. In the
-  trial on Apache Fineract (section 8), it wrote 676 tests, and all of them pass. Any later change that alters one
-  of those responses fails the build on the commit that made it.
-* **A start in every build.** The simplest test of all, "it starts, and its home page renders", runs on every
-  commit, weeks before UAT would show the same failure.
+* **A software vise.** Characterization tests run on every build, so a change that alters the component's
+  behaviour fails the build on the commit that made it.
+* **Characterization tests written by the tool.** The tool's explorer sends each request the component accepts and keeps
+  each successful one as a behaviour. The tool then writes a characterization test for each behaviour. In the trial on
+  Apache Fineract ([What the trials show so far](#10-what-the-trials-show-so-far)), it wrote 676 tests, and all of them
+  pass. Any later change that alters one of those responses fails the build on the commit that made it.
+* **A start in every build.** The simplest test of all, "it starts, and its home page renders", runs on every commit,
+  weeks before UAT would show the same failure.
 
 UAT keeps its place, for what only people and the real systems can check. The regression testing that machines can
 do moves to the build, onto each commit, where a failure has one author and one cause.
@@ -71,10 +162,10 @@ do moves to the build, onto each commit, where a failure has one author and one 
 
 Developers who have got an old component running locally describe nearly the same loop:
 
-1. **Start it.** From the IDE, with whatever settings a colleague passed on.
+1. **Start it.** From the IDE (integrated development environment), with the settings a colleague passed on.
 2. **Watch it fail.** A stack trace, an hour of reading logs, or a start that hangs on a connection timeout.
-3. **Read the error and find the call.** Which system did it try to reach, from which line, through which setting?
-   The message names a symptom, such as `Connection refused`, `UnknownHostException` or `Table "ORDERS" not found`.
+3. **Read the error and find the call.** Which system did it try to connect to, from which line, through which setting?
+   The message describes a symptom, such as `Connection refused`, `UnknownHostException` or `Table "ORDERS" not found`.
    The developer works back to the cause.
 4. **Replace that one system with a stand-in.** Point a setting at an in-memory database. Write a mock or a fake for
    a client. Start a stub HTTP server that responds to the two requests the component sends. Comment out a scheduled
@@ -91,9 +182,9 @@ name, and the reference data it reads before it is ready. Each missing table cos
 
 ## 4. Knowing how, but not saying how
 
-Developers are good at this loop, and most would struggle to explain how they do it. Ask how they got a component
-running, and the usual reply is "trial and error", or "I commented things out until it started" **[evidence:
-interviews, section 10]**. There is a method behind the reply, known so well that it needs no name.
+Developers are good at this loop, and many find it hard to explain how they do it. A developer asked how they got
+a component running may say "trial and error", or "I commented things out until it started". Behind that reply there
+is often a method, binary chop, explained below, which the developer has used often enough to do by instinct.
 
 Polanyi called this tacit knowledge: "we can know more than we can tell" (Polanyi, 1966). Dreyfus and Dreyfus found
 the same in their study of skill. A novice follows rules they can state. An expert acts on what they see, and often
@@ -102,53 +193,39 @@ knowing-in-action: competent practitioners do more than they can describe, and w
 what they do (Schön, 1983). Studies of debugging find the same gap. Developers report one way of finding faults, and
 observers see them use another, mostly print statements and repeated runs (Beller et al., 2018).
 
-The method under "trial and error" is usually **binary chop**, also called binary search or bisection. Brute force
-would try each suspect in turn. Binary chop finds one cause among many by halving:
+The method under "trial and error" is often **[binary
+chop](https://en.wikipedia.org/wiki/Bisection_(software_engineering))**, also called binary search or bisection: switch
+off half the suspects, try again, keep the half that holds the cause, and halve it again until one suspect is
+left.[^chop]
 
-1. List the suspects: the configuration classes, the beans, the lines of a properties file, or the commits since the
-   component last worked.
-2. Switch off half of them, and try again.
-3. If the failure goes, the cause is in the half switched off. If it stays, the cause is in the half still on.
-4. Keep the half that holds the cause, and halve it again, until one suspect is left.
+In the start loop, developers chop when the error message doesn't mention a system, such as a start that hangs or an
+exception from deep inside a framework. They switch off half the Spring configuration, or half the profiles, and start
+again, then a quarter, then an eighth. They chop again at the end, on their own changes: of the twenty edits that got
+the component started, which few were needed? Each try is a full start, so eight tries take an afternoon. The reasoning
+is rarely written down, because to the developer it feels like routine, not method.
 
-Each try halves what is left, so the number of tries grows with the number of halvings. 200 suspects need at most 8
-tries, since 2 to the power 8 is 256. Brute force could take 200. The idea is old. In debugging it was named the
-"wolf fence" algorithm: to find the one wolf in Alaska, build a fence down the middle, wait for it to howl, and fence
-the half it is in (Gauss, 1982). Kernighan and Pike teach it for narrowing a failing input (Kernighan and Pike, 1999).
-Agans makes "divide and conquer" one of his nine rules (Agans, 2002). Git's `bisect` command runs it over a project's
-history. Zeller and Hildebrandt extended it to delta debugging, which also finds a cause made of several suspects
-together (Zeller and Hildebrandt, 2002; Zeller, 2009).
+This is why the loop is hard to hand over. Knowledge that is hard to put into words often stays unwritten, and unwritten
+work is hard to estimate, share or hand to a program. The first aim of this paper is to write the loop down as steps. A
+list of steps can be checked, and a program can do most of them. The tool described below also removes most of the
+chopping. It blocks each attempted call to another machine and reports the setting and the line of code that made it, so
+the developer reads the cause instead of searching for it.
 
-In the start loop, developers chop when the error names no system, such as a start that hangs or an exception from
-deep inside a framework. They switch off half the Spring configuration, or half the profiles, and start again, then a
-quarter, then an eighth. They chop again at the end, on their own changes: of the twenty edits that got the component
-started, which few were needed? Each try is a full start, so eight tries take an afternoon. The developer writes none
-of this down, because to them it doesn't feel like reasoning.
-
-This is why the loop is hard to hand over. Knowledge that a developer can't put into words stays unwritten, and
-unwritten work can't be estimated, shared or handed to a program. The first aim of this paper is to write the loop
-down as steps. A list of steps can be checked, and a program can do most of them. The tool described below also
-removes most of the chopping. It blocks each call to another machine and reports the setting and the line of code
-that made it, so the developer reads the cause instead of searching for it.
-
-## 5. Why it takes one to two months
+## 5. Why it takes so long
 
 Each step is easy. The loop is slow because of its shape:
 
 * **One blocker per start.** A start fails at the first call to a missing system, so each run shows one problem. A
-  component that reaches thirty systems and two hundred tables needs, at worst, hundreds of starts.
-* **Starts are slow, and failures are late.** An old application server can take minutes to start, and a failure
-  from a connection timeout comes only after the timeout.
-* **The error is far from the cause.** The exception names a symptom several layers away from the setting or line
-  of code that made the call. Building a URL in code, or reading a host from a database table, hides the cause
-  further.
-* **The calls that matter come later.** A component sends much of its SQL only when a person uses it: a screen
-  opened, a job run. A component that starts is still some way from one that can be tested.
-* **It is risky.** On a machine that can reach production, a missed call reaches production. Developers learn to be
-  careful, and care is slow.
+  component that connects to thirty systems and two hundred tables needs, at worst, hundreds of starts.
+* **Starts are slow, and failures are late.** An old application server can take minutes to start, and a failure from a
+  connection timeout comes only after the timeout.
+* **The error is far from the cause.** The exception describes a symptom several layers away from the setting or line of
+  code that made the call. Building a URL in code, or reading a host from a database table, hides the cause further.
+* **The calls that matter come later.** A component sends much of its SQL only when a person uses it: a screen opened, a
+  job run. A component that starts is still some way from one that can be tested.
+* **It is risky.** On a machine with a network route to production, a missed call connects to production. Developers
+  learn to be careful, and care is slow.
 
-**[evidence]** The estimate of one to two months per component comes from practitioners' experience. Section 10
-proposes how to measure it.
+How long the loop takes by hand hasn't been measured. [Measuring it](#12-measuring-it) proposes how to measure it.
 
 ## 6. The loop is mechanical, so a tool can run it
 
@@ -156,42 +233,130 @@ Almost every step is mechanical:
 
 | Step | By hand | By the tool |
 |---|---|---|
-| Find what it reached | Read the stack trace, work back to the cause | A Java agent blocks every call to another machine before it is made, and reports it with its setting and the line of code that made it |
+| Find what it connects to | Read the stack trace, work back to the cause | A Java agent blocks every attempted call to another machine before it is made, and reports it with its setting and the line of code that made it |
 | Choose a stand-in | Judgement, case by case | A short list of kinds of stand-in for each kind of system. The person chooses once, in a settings file |
-| Replace a database with a stand-in | Point a setting at H2, build tables by hand | H2 in the database's own dialect, reached however the code builds its URL. The tool infers the schema from the SQL the component sends |
-| Reach the SQL sent only on use | Click through screens | An explorer sends every request the application accepts, and keeps each successful one as a behaviour to replay |
+| Replace a database with a stand-in | Point a setting at H2, an in-memory database written in Java, and build tables by hand | H2 in the database's own dialect, connected to however the code builds its URL. The tool infers the schema from the SQL the component sends |
+| Find the SQL sent only on use | Click through screens | An explorer sends every request the application accepts, and keeps each successful one as a behaviour to replay |
 | Start again | By hand | The loop starts it again until it is ready, with every call allowed |
 | Keep what was learned | A local settings file | The settings, the inferred schema, the stand-ins' recorded responses, the approved behaviours and the tests written from them, committed with the component |
 
 The person keeps the judgement: which stand-in for which system, whether an inferred column type is right, and which
 behaviours are correct. The tool records each choice in a settings file, so the person makes it once.
 
-### 6.1 Blocking and reporting every call
+### 6.1 Blocking and reporting every attempted call
 
-The tool rests on a Java agent. It runs inside the component's JVM and blocks every call that could reach another
-machine or change the machine it runs on: network connections, host lookups, files outside the project, other
-programs and directory lookups. The agent reports each blocked call with its target, the setting it came from and the
-component's line of code. It blocks the call before any connection is made, so a run on a machine that can reach
-production reaches no other machine. **[evidence: the agent's self-checks and OS-trace cross-check]**
+The tool rests on a Java agent. It runs inside the component's Java virtual machine (JVM) and blocks every attempted
+call that could connect to another machine or change the machine it runs on: network connections, host lookups, files
+outside the project, other programs and directory lookups. The agent reports each blocked call with its target, the
+setting it came from and the component's line of code. It blocks the call before any connection is made, so a run on a
+machine with a network route to production makes no connection to another machine. The agent checks at start that each
+of its hooks is in place, and in the tool's CI the operating system's own trace of the agent's tests, recorded with
+strace, shows no connection the agent didn't report ([the design](../design.md)).
 
 ### 6.2 The start loop
 
-The loop starts the component under the agent and reads what it reached. For each system, it writes the setting that
-replaces the system with a stand-in, then starts the component again. When the settings choose no stand-in for a
-system, the loop stops and asks the person, naming the call and the line that made it. It finishes when a start
+The loop starts the component under the agent and reads what it tried to connect to. For each system, it writes the
+setting that replaces the system with a stand-in, then starts the component again. When the settings choose no stand-in
+for a system, the loop stops and asks the person, naming the call and the line that made it. It finishes when a start
 becomes ready and stays ready with every call allowed.
 
 ### 6.3 Just enough database
 
-For a database, the loop starts with the cheapest stand-in that works: H2 in memory, in the dialect of the database
-the component expects, so frameworks write that database's SQL. The schema comes from the component itself. The
-agent records the SQL it sends at start and during exploration, and the loop infers the tables and columns the SQL
-names. It writes them as DDL and as a Liquibase changelog for the team to correct and keep. When a statement the
-component sends won't run in H2, the loop moves up the ladder of stand-ins in section 7.6.
+For a database, the loop starts with the cheapest stand-in that works: H2 in memory, in the dialect of the database the
+component expects, so frameworks write that database's SQL. The schema comes from the component itself. The agent
+records the SQL it sends at start and during exploration, and the loop infers the tables and columns the SQL mentions.
+It writes them as DDL (the `CREATE TABLE` statements that define them) and as a Liquibase changelog for the team to
+correct and keep. When a statement the component sends won't run in H2, the loop moves up the ladder of stand-ins in
+[Tested stand-ins, delivered through Maven](#96-tested-stand-ins-delivered-through-maven).
 
-## 7. Stand-ins for a database: the options
+### 6.4 The parts of the tool
 
-### 7.1 Testcontainers, and why it is the default advice
+Starting the component is the first step. The rest of the tool turns a component that starts into one a team can
+test on every build:
+
+| Part | What it does |
+|---|---|
+| The agent | Blocks and reports every attempted call to another machine, and records the SQL each database connection sends |
+| The start loop | Starts the component, replaces each system it connects to with a stand-in, and starts it again until it is ready |
+| Stand-in databases | H2 in memory, in each database's dialect, connected to through the tool's own JDBC driver (JDBC is Java's standard interface to a database). The schema comes from the component's own migrations, or the loop infers it from the SQL the component sends |
+| [Stand-in servers](../../GLOSSARY.md#stand-in-server) | Local servers in place of the HTTP services the component calls, each responding with recorded responses |
+| The explorer | Finds every [endpoint](../../GLOSSARY.md#endpoint) the component serves, from each web framework's own list of routes or from an OpenAPI description, sends requests to each, and keeps each successful request and its response as a behaviour |
+| The [endpoint-to-SQL mapping](../../GLOSSARY.md#endpoint-to-sql-mapping) | For each endpoint, the tables its requests read and write, and the column each request parameter's value went to, so the explorer sends values the database holds |
+| The [component written for testing](../../GLOSSARY.md#component-written-for-testing) | `<Application>ForTesting`, a class in the project's tests that starts the component on its own with every stand-in, with no agent attached |
+| Characterization tests | One test for each behaviour the explorer kept. Each sends the request again to the component written for testing and compares the response with the approved one |
+| [Fixtures](../../GLOSSARY.md#fixture) | The files each stand-in needs, such as a database's schema as a Liquibase changelog and its starting rows, kept with the tests |
+
+The team reviews what the tool wrote and [adopts](../../GLOSSARY.md#adopt) it: the component written for testing, its
+fixtures and its characterization tests move into the project's own source, and run in its build from then on.
+
+## 7. What AI changes
+
+An AI coding assistant can run the start loop the way a developer does. It can read a stack trace, find the setting
+behind it, write a mock, create a table, and start the component again. Its results vary from run to run and from
+component to component, and each run costs time and money: a long session of reading logs and editing settings, with a
+person checking what it did. On a machine with a network route to production, an assistant that guesses wrong is as
+risky as a developer who does. An assistant that runs the loop does what a developer does, faster and less predictably.
+
+AI is better used on a different job: building the tool that runs the loop. A general loop has to work across every
+combination in [The dimensions a general loop must cover](#8-the-dimensions-a-general-loop-must-cover), and each
+combination needs its own small piece of knowledge: how one framework registers its routes, how one database rounds a
+date, which class of the JDK (the Java Development Kit) a network call passes through. Written by hand, that matrix of
+features is too large for a small team to reason about, let alone build. With an AI assistant directed by maintainers,
+each piece is a short, well-defined task: a dialect rule and the case that proves it, a hook and its test on every JDK,
+a reader for one framework's routes. Automated checks test each piece. Each rule has a case, each hook has a test on
+every supported JDK, real migrations and real applications run end to end in the build, and the build fails when any of
+them changes. The maintainers built this tool that way.
+
+The result is a loop with no AI in it. It runs the same steps the same way on every start, costs nothing per run
+beyond the machine, and records every choice in files a team reviews and commits. The AI's work is done once, in the
+tool, and checked by the tool's tests. Each team then runs the loop as often as it likes.
+
+## 8. The dimensions a general loop must cover
+
+An old Java application can be built in many ways, and a general loop has to find and start each one. Each dimension
+below multiplies the others:
+
+| Dimension | What varies |
+|---|---|
+| Java version | JDK 8, 11, 17, 21 and 25, each with its own classes for network calls and files |
+| Build tool | Gradle and its versions, Maven and its versions, Ant, a script |
+| Packaging | A jar, Spring Boot's executable jar or war, a deployable war, an ear, a folder of classes |
+| How it starts | A main class, Spring Boot, a servlet container, an application server, a batch job |
+| Web framework | Spring MVC, JAX-RS (Jersey, RESTEasy), Struts 1 and 2, plain servlets, JSF, none |
+| Endpoints | An API described by OpenAPI, an API with no description, server-rendered pages and forms, SOAP |
+| Login | Spring Security, the container's security, a custom filter, OAuth2, none |
+| Database | Postgres, Oracle, SQL Server, Sybase, MySQL, DB2, and their versions |
+| Data access | JDBC, JdbcTemplate, JPA and Hibernate, MyBatis and iBatis, jOOQ, JDBI, stored procedures |
+| Schema | Liquibase, Flyway, Hibernate's generated schema, a `schema.sql`, a dump, none kept |
+| Other systems | HTTP and SOAP services, message queues (JMS, Kafka, TIBCO), mail, LDAP, file shares, caches |
+| Configuration | Properties, YAML, profiles, environment variables, JNDI, a configuration server |
+| The machine | A developer's laptop, a CI runner, a locked-down company machine with no Docker |
+
+Counting only the options in this table, the dimensions combine into more than three billion cells. A Spring Boot 2
+war built with Maven on JDK 8, calling Oracle through MyBatis and a SOAP service through Axis, is one cell. Fineract,
+a Spring Boot war built with Gradle on JDK 21, calling Postgres through JPA and JdbcTemplate, is another. Most cells
+hold no real application, and a team can't know in advance which cells its application needs.
+
+The loop stays manageable because each dimension has a seam, a place where one new option is added without changing
+the rest:
+
+* **Databases:** a dialect is a folder of rules and their cases.
+* **Web frameworks:** each framework's routes have one reader, which reads the framework's own registry once it has
+  started.
+* **Other systems:** each kind of stand-in is one kind of local server or library.
+* **JDKs:** each [hook](../../GLOSSARY.md#hook) lists the JDK classes and methods it applies to, for each range of
+  versions.
+
+A new cell is added at its seam, with a test, and the trials on real applications show which cells are still
+missing. The full list, with where the tool meets each dimension, is in
+[what airgap has to cover](../what-airgap-has-to-cover.md).
+
+## 9. Stand-ins for a database: the options
+
+### 9.1 Testcontainers, and why it is the default advice
+
+Testcontainers is a Java library that starts a real database, or another server, in a Docker container for the length of
+a test run.
 
 Testcontainers changed how Java teams test against databases. A test creates `new OracleContainer(...)` or
 `new MSSQLServerContainer(...)`, and gets the real database, at a pinned version, started fresh in a container and
@@ -201,15 +366,15 @@ advises teams to stop testing against H2 and use a real database in a container
 ([Testcontainers](https://testcontainers.com/guides/replace-h2-with-real-database-for-testing)). The advice is well
 founded, because an emulation is always less faithful than the real engine.
 
-### 7.2 When you can't run Docker
+### 9.2 When you can't run Docker
 
-Testcontainers needs a container runtime the tests can reach, and many corporate machines lack one:
+Testcontainers needs a container runtime the tests can connect to, and many corporate machines lack one:
 
 * **The licence.** Docker Desktop needs a paid subscription in larger organisations
   ([Docker's terms](https://www.docker.com/pricing/faq/)), so it waits for a purchase before anyone installs it.
 * **Administrator rights and virtualisation.** A container runtime on a laptop needs a virtual machine underneath,
   and so local administrator rights, and virtualisation the machine allows. A developer on a virtual desktop often
-  has neither, because nested virtualisation is usually off. **[evidence]**
+  may have neither, where nested virtualisation is off.
 * **The build agents.** A CI agent may have no Docker socket. Giving a build Docker gives it, in effect, root on the
   agent, which a platform team may rightly turn down.
 * **The images.** Images come from a registry the company's proxy may block, and Docker Hub limits pulls. Some
@@ -220,7 +385,7 @@ Where it does run, it brings its own machinery: a daemon, a socket the tests fin
 clean-up container (Ryuk) that needs privileges of its own, registry credentials, image digests to pin, and memory to
 spare. Each piece is a place a build fails for reasons unrelated to the code under test.
 
-### 7.3 A new way of getting software in
+### 9.3 A new way of getting software in
 
 The bigger obstacle is approval. A Java team in a large company already has an approved way of getting software,
 which is Maven. Dependencies come through the company's artifact repository (Nexus or Artifactory), which already
@@ -228,19 +393,18 @@ scans for vulnerabilities and licences, proxies, and audits. Testcontainers itse
 binaries, as images, through a different channel, with different scanning, a different registry and a different
 approval. Installing a database's free edition on a developer's machine needs more again: a software request, a
 security review, a package built for the company's desktop management, and administrator rights to install it.
-**[evidence: examples of typical lead times]**
 
 So the most faithful option also needs the most permission, and teams that can't get it fall back to the least
 faithful ones.
 
-### 7.4 The full range
+### 9.4 The full range
 
 | Option | What the stand-in is | Works when a framework manages the SQL? | Fidelity | Delivered as | Needs |
 |---|---|---|---|---|---|
-| Mock the data-access class | Mockito returns a set value from each method | No. With JPA, Spring Data or MyBatis, the SQL has no single method to mock, and it never runs | None. The SQL never runs | Maven | No extra software |
+| Mock the data-access class | Mockito returns a set value from each method | No. With JPA, Spring Data or MyBatis, the SQL has no single method to mock, and it doesn't run | None. The SQL doesn't run | Maven | No extra software |
 | Mock JDBC | A fake connection returns a set result for each statement (jOOQ's `MockConnection`, Mockrunner) | Partly. Every statement the framework writes needs a set result | Low. Each result is made up | Maven | No extra software |
 | Recorded results | Service virtualisation replays the real database's results | Partly. It replays reads, and breaks once the application writes | Medium for reads | Commercial tool | The real database, to record |
-| An in-memory Java database | H2, HSQLDB or Derby, some in a compatibility mode | Yes | Varies. Right for common SQL, wrong in each database's details (section 7.5) | Maven | No extra software |
+| An in-memory Java database | H2, HSQLDB or Derby, some in a compatibility mode | Yes | Varies. Right for common SQL, wrong in each database's details ([How different the databases are](#95-how-different-the-databases-are)) | Maven | No extra software |
 | A real engine shipped through Maven | Zonky's embedded Postgres, MariaDB4j: native binaries packed in Maven artifacts | Yes | High | Maven, but native code | An open-source database. Oracle, SQL Server and Sybase have no such build |
 | A real database in a container | Testcontainers | Yes | Highest | Container images | A container runtime, a registry, approval for both |
 | A local install of a free edition | Oracle Database Free, SQL Server Developer or Express | Yes | Highest | An installer | Administrator rights, a security review, packaging |
@@ -249,7 +413,7 @@ faithful ones.
 The gap is in the middle. The Java databases come through Maven but run a different dialect of SQL. The real engines
 run each statement as production does but arrive some other way.
 
-### 7.5 How different the databases are
+### 9.5 How different the databases are
 
 The databases old applications run on differ in ways that decide whether an application works at all:
 
@@ -270,12 +434,13 @@ The databases old applications run on differ in ways that decide whether an appl
 | Old outer joins | `(+)` | `*=` (removed in 2005) | `*=` | Only `JOIN` | Only `JOIN` |
 | Several statements in one call | One per call, or a PL/SQL block | Batches, split by `GO` in scripts | Batches, split by `go` | Allowed | Only when switched on |
 
-**[evidence: link each cell to the vendor's manual. The conformance research has most]**
+The sources for each cell are in [the research on Oracle, SQL Server and
+Sybase](../oracle-sql-server-and-sybase-research.md).
 
 An emulator that gets the common SQL right and these details wrong lets the application start and then returns
 wrong results, which is worse than a failed start.
 
-### 7.6 Tested doubles, delivered through Maven
+### 9.6 Tested stand-ins, delivered through Maven
 
 A team behind a corporate firewall wants a stand-in for each database that comes through Maven like any other
 library, needs no container or install, and is *proved* to behave like the real database for the SQL the
@@ -293,44 +458,40 @@ application sends. This tool builds that stand-in in five parts:
    outcome fails the build.
 4. **Compared with the real database.** The project's CI runs each dialect's cases on the real database in a
    container, and keeps each difference from the stand-in, approved, in the repository. Oracle's cases run on
-   Oracle Database Free. The containers run in the project's CI, so the teams who use the stand-in never need
-   Docker.
+   Oracle Database Free. The containers run in the project's CI, so the teams who use the stand-in don't need Docker.
 5. **A ladder of stand-ins.** Where H2 can't run what the application sends, the loop reports each statement and
    moves up: first to a real Postgres shipped through Maven, and only then to a container or a real server.
 
-The double is only as good as its proof, so its limits are published beside what it does. A stub returns each
+The stand-in is only as good as its proof, so its limits are published beside what it does. A stub returns each
 stored procedure's results, filled in by a person. The model of each database's transaction rules is incomplete.
 The stand-in reports each statement it can't run.
 
-## 8. What the trials show so far
+## 10. What the trials show so far
 
 *To be filled in from the trial notes, with each project's version and JDK.*
 
-* **Spring Petclinic, kept with no schema:** the loop starts it, explores it, infers its schema as DDL and a
-  changelog, and replays its approved behaviours on H2 and on a real Postgres made from that changelog.
+* **Spring Petclinic, kept with no schema:** the loop starts it, explores it, infers its schema as DDL and a changelog,
+  and [replays](../../GLOSSARY.md#replay) its approved behaviours on H2 and on a real Postgres made from that changelog.
   **[numbers: starts, requests, tables, time]**
-* **Apache Fineract:** it builds its tenants' database URL in code from a host and port, so the agent redirects
-  each JDBC connection however its URL is built. The explorer sent requests to its 968 API routes, and 351 of them
-  returned a successful response. The tool wrote 676 characterization tests from those behaviours, and all of them
-  pass. **[numbers: starts, time]**
+* **Apache Fineract:** it builds its tenants' database URL in code from a host and port, so the agent redirects each
+  JDBC connection however its URL is built. The explorer sent requests to its 968 API routes, and 351 of them returned a
+  successful response. The tool wrote 676 characterization tests from those behaviours, and all of them pass.
+  **[numbers: starts, time]**
 * **A small Oracle application:** starts on H2 in Oracle mode and replays its approved behaviours.
-* **Openfire:** an XMPP chat server written by others, with hand-written JDBC SQL for Oracle, SQL Server and
-  Sybase, which builds its own schema on first start. It starts on all three stand-ins. The explorer covered its
-  admin console (about 280 requests over 147 pages), and an XMPP client ran against it: accounts, logins, contact
-  lists, offline messages, profile cards, a chat room and a feed. On Oracle the trial found four differences, each
-  fixed by one rule:
-  * a `DEFERRABLE` constraint that stopped its schema script;
-  * `INTEGER`, which Oracle reads as `NUMBER(38)` and H2 made 32 bits, so the security audit log's times in
-    milliseconds were rejected;
-  * `LONG`, Oracle's old long text type, which H2 read as a number, so every offline message and profile card failed
-    to store.
+* **Openfire:** an XMPP chat server written by others, with hand-written JDBC SQL for Oracle, SQL Server and Sybase,
+  which builds its own schema on first start. It starts on all three stand-ins. The explorer covered its admin console
+  (about 280 requests over 147 pages), and an XMPP client ran against it: accounts, logins, contact lists, offline
+  messages, profile cards, a chat room and a feed. On Oracle the trial found four differences, each fixed by one rule: *
+  a `DEFERRABLE` constraint that stopped its schema script; * `INTEGER`, which Oracle reads as `NUMBER(38)` and H2 made
+  32 bits, so the security audit log's times in milliseconds were rejected; * `LONG`, Oracle's old long text type, which
+  H2 read as a number, so every offline message and profile card failed to store.
 
   SQL Server worked first time. Sybase needed the stand-in to read a script with no statement endings. **The two
   type differences failed quietly.** The application logged an error, sent its client an ordinary response, and
   started cleanly. A client found them by using the features and checking the responses. That is the case for
   exercising an application as well as starting it, and for the stand-in reporting every statement it can't run.
 
-## 9. Related work
+## 11. Related work
 
 * **Service virtualisation** (Broadcom DevTest, Parasoft Virtualize, SmartBear ReadyAPI) replaces a database with
   recorded results, and needs the real database to record them.
@@ -339,10 +500,10 @@ The stand-in reports each statement it can't run.
   work out which systems need a stand-in, and to build each one.
 * **Characterization tests** (Feathers, 2004) and **approval testing** describe what to do once the component runs.
 
-Each covers one part of the loop. The prior-art research found no tool that runs the whole loop, or builds a
-missing schema from the SQL a component sends. **[evidence: cite the prior-art research]**
+Each covers one part of the loop. [The prior-art research](../prior-art-research.md) found no tool that runs the whole
+loop, or builds a missing schema from the SQL a component sends.
 
-## 10. Measuring it
+## 12. Measuring it
 
 A fair comparison takes the same component, brought up by hand by a developer who knows the codebase, and by the
 loop, and records for each:
@@ -353,12 +514,12 @@ loop, and records for each:
 * the tables and columns in the schema, and how many the person corrected;
 * whether the component, once up, sends the SQL its screens send.
 
-## 11. Limits and open questions
+## 13. Limits and open questions
 
 * A component that needs a system's *behaviour*, beyond its responses, needs more than a stand-in.
 * Inferred schemas are guesses where the SQL is silent about types, keys and constraints.
 * Stored procedures and each database's transaction rules are only partly covered.
-* The explorer reaches what its pages link to and what the API describes. Entry points other than web requests,
+* The explorer finds what its pages link to and what the API describes. Entry points other than web requests,
   such as queues and schedules, need their own triggers.
 
 ## References
@@ -367,13 +528,130 @@ loop, and records for each:
   Problems*. AMACOM.
 * Beller, M., Spruit, N., Spinellis, D. and Zaidman, A. (2018). On the dichotomy of debugging behavior among
   programmers. *Proceedings of the 40th International Conference on Software Engineering (ICSE)*, 572–583.
-* Dreyfus, H. L. and Dreyfus, S. E. (1986). *Mind over Machine: The Power of Human Intuition and Expertise in the Era
-  of the Computer*. Free Press.
+* Dreyfus, H. L. and Dreyfus, S. E. (1986). *Mind over Machine: The Power of Human Intuition and Expertise in the Era of
+  the Computer*. Free Press.
 * Feathers, M. C. (2004). *Working Effectively with Legacy Code*. Prentice Hall.
 * Gauss, E. J. (1982). The "Wolf Fence" algorithm for debugging. *Communications of the ACM*, 25(11), 780.
+* GitLab (2017). [Postmortem of database outage of January
+  31](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/). GitLab blog.
+* NextTV (2021). [HBO Max Sends Test Email to Some Subs, Blames
+  Intern](https://www.nexttv.com/news/hbo-max-sends-test-email-to-some-subs-blames-intern).
 * Kernighan, B. W. and Pike, R. (1999). *The Practice of Programming*. Addison-Wesley. Chapter 5, Debugging.
 * Polanyi, M. (1966). *The Tacit Dimension*. University of Chicago Press.
 * Schön, D. A. (1983). *The Reflective Practitioner: How Professionals Think in Action*. Basic Books.
 * Zeller, A. (2009). *Why Programs Fail: A Guide to Systematic Debugging* (2nd ed.). Morgan Kaufmann.
 * Zeller, A. and Hildebrandt, R. (2002). Simplifying and isolating failure-inducing input. *IEEE Transactions on
   Software Engineering*, 28(2), 183–200.
+
+## Further reading
+
+### Getting legacy code under test
+
+* [ApprovalTests.Java](https://github.com/approvals/ApprovalTests.Java). Approval testing for Java: a test compares
+  its output with an approved file, with scrubbers for values that change between runs.
+* [Diffy](https://github.com/opendiffy/diffy). Sends the same requests to two copies of the old version and to the
+  new one, and reports only the differences beyond the noise between the two old copies. The idea suits comparing a
+  stand-in with the real database.
+* [Replace H2 with a real database for testing](https://testcontainers.com/guides/replace-h2-with-real-database-for-testing).
+  Testcontainers. The usual advice for database tests, which assumes Docker on the machine.
+
+### Blocking calls from tests
+
+* [Hermetic servers](https://testing.googleblog.com/2012/10/hermetic-servers.html). Google Testing Blog. A whole
+  server run in one box with no network, for testing.
+* [Sandboxing](https://bazel.build/docs/sandboxing). Bazel. Build and test actions run with only the loopback
+  network, so other calls are blocked.
+* [BlockHound](https://github.com/reactor/BlockHound). A Java agent that rewrites JDK methods to detect blocking
+  calls. The nearest in technique to the agent in this paper.
+* [junit-airgap](https://github.com/garry-jeromson/junit-airgap). Blocks network calls in JUnit tests from a native
+  JVMTI agent, on some platforms only.
+
+### Stand-ins for services
+
+* [Parasoft Virtualize: JDBC](https://docs.parasoft.com/x/3VZdB). Parasoft. A JDBC driver that records the real
+  database's results and replays them, switchable per connection.
+* [Record and playback](https://wiremock.org/docs/record-playback/). WireMock. Records an HTTP service's responses
+  and serves them again as stubs.
+* [How Keploy works](https://keploy.io/docs/keploy-explained/how-keploy-works/). Keploy. Records an application's
+  traffic, then replays it with every dependency replaced by a recorded stand-in.
+* [Dev Services for databases](https://quarkus.io/guides/databases-dev-services). Quarkus. Starts a database in a
+  container when the application has a database driver and no address for it.
+
+### Database stand-ins and dialect emulation
+
+* [h2-database group thread on compatibility modes](https://groups.google.com/g/h2-database/c/W0Gr8n3Toj0). An H2
+  maintainer describes H2's modes as very limited, and not an emulator of other databases.
+* [Compatibility with other databases](https://hsqldb.org/doc/guide/compatibility-chapt.html). HSQLDB. HSQLDB's
+  syntax modes for other databases' SQL.
+* [Parsing connection](https://www.jooq.org/doc/dev/manual/sql-execution/parsing-connection). jOOQ. A JDBC
+  connection that parses SQL in one dialect and runs it in another.
+* [pglite4j](https://github.com/roastedroot/pglite4j). PostgreSQL compiled to WebAssembly and run inside the JVM,
+  with no native code and no Docker. Experimental.
+* [Babelfish for PostgreSQL](https://github.com/babelfish-for-postgresql/babelfish-for-postgresql/wiki/). PostgreSQL
+  that accepts SQL Server's SQL and protocol. Its Compass tool reports how much of an application's SQL it supports.
+* [SQLancer](https://github.com/sqlancer/sqlancer). Finds wrong results in database engines without a second
+  database to compare with.
+* [Procedural Extensions of SQL: Understanding their usage in the wild](https://www.vldb.org/pvldb/vol14/p1378-ramachandra.pdf).
+  Gupta and Ramachandra, Proceedings of the VLDB Endowment. A study of thousands of stored procedures, functions and
+  triggers from real workloads.
+
+### Inferring schemas from SQL
+
+* [Automatically Inferring Database Schemas](https://ijcai.org/proceedings/1985/126). IJCAI, 1985. Builds a schema
+  one query at a time, merging each into a partial schema.
+* [Dynamic analysis of SQL statements in data-intensive programs](https://researchportal.unamur.be/en/publications/dynamic-analysis-of-sql-statements-in-data-intensive-programs/).
+  Cleve and Hainaut, WCRE, 2008. Captures the SQL a program sends as it runs, to reverse engineer its database.
+* [Program Analysis for Database Reverse Engineering](https://api.crossref.org/works/10.1007%2F978-3-642-35992-7_8).
+  Cleve, Noughi and others. Heuristics that recover keys and references the schema leaves out from SQL execution
+  traces. The nearest prior art to inferring a schema from SQL.
+* [Meurice, Bermúdez Ruiz and Weber](https://loupmeurice.github.io/publications/ICSME2014.pdf). ICSME, 2014. Finds
+  that no single trace technique recovers every implicit reference between tables.
+* [SQLInspect](https://csnagy.github.io/research/pdfs/2018/Nagy-ICSE2018.pdf). Nagy and Cleve, ICSE, 2018. Static
+  analysis that links JDBC, Hibernate and JPA code to the tables and columns it uses.
+
+### Exploring an application and generating tests
+
+* [EvoMaster](https://github.com/WebFuzzing/EvoMaster). Generates JUnit tests for web APIs by search, watches the
+  SQL each request causes, and adds its own rows.
+* [Advanced White-Box Heuristics for Search-Based Fuzzing of REST APIs](https://arxiv.org/abs/2309.08360). Arcuri,
+  Zhang and Galeotti, 2023. How EvoMaster uses the SQL a request causes to guide its search.
+* [Automated Test Generation for REST APIs: No Time to Rest Yet](https://ar5iv.labs.arxiv.org/html/2204.08348).
+  Kim, Xin, Sinha and Orso, ISSTA, 2022. Compares ten REST test tools and the reasons they miss code.
+* [Stateful testing](https://schemathesis.readthedocs.io/en/stable/guides/stateful-testing/). Schemathesis. Chains
+  requests, such as create then read then delete, from an OpenAPI description.
+* [OWASP ZAP](https://www.zaproxy.org/). Crawls links and forms to find the pages of a server-rendered application
+  that has no API description.
+* [Enemy of the State](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/doupe).
+  USENIX Security, 2012. A crawler that works out the server's states from the same request getting different
+  responses.
+
+### Test data
+
+* [Efficient Regression Tests for Database Applications](https://www.cidrdb.org/cidr2005/papers/P08.pdf). Haftmann,
+  Kossmann and Kreutz, CIDR, 2005. Recorded sessions replayed against a database application, with each response
+  compared with the recorded one.
+* [Handling SQL Databases in Automated System Test Generation](https://doi.org/10.1145/3391533). Arcuri and
+  Galeotti, ACM TOSEM, 2020. How EvoMaster reads and writes the database to reach more of an application.
+* [DOMINO: Fast and Effective Test Data Generation for Relational Database Schemas](https://aalshrif90.github.io/publications/files/domino.pdf).
+  Alsharif, Kapfhammer and McMinn, ICST, 2018. Builds rows for parent tables first, copying key values across.
+* [Search-Based Test Data Generation for SQL Queries](https://repository.tudelft.nl/record/uuid:90a6431f-f78f-4ac3-bf87-c052cd9cd5d4).
+  Castelein, Aniche, Soltani, Panichella and van Deursen, ICSE, 2018. EvoSQL: generates rows from the queries
+  themselves.
+* [Jailer](https://github.com/Wisser/Jailer). Ralf Wisser. Extracts a consistent subset of a database by following
+  its foreign keys.
+
+[^chop]: Brute force would try each suspect in turn. Binary chop finds one cause among many by halving:
+
+    1. List the suspects: the configuration classes, the beans, the lines of a properties file, or the commits since
+       the component last worked.
+    2. Switch off half of them, and try again.
+    3. If the failure goes, the cause is in the half switched off. If it stays, the cause is in the half still on.
+    4. Keep the half that holds the cause, and halve it again, until one suspect is left.
+
+    Each try halves what is left, so the number of tries grows with the number of halvings. 200 suspects need at most
+    8 tries, since 2 to the power 8 is 256. Brute force could take 200. The idea is old. In debugging it was named the
+    "wolf fence" algorithm: to find the one wolf in Alaska, build a fence down the middle, wait for it to howl, and
+    fence the half it is in (Gauss, 1982). Kernighan and Pike teach it for narrowing a failing input (Kernighan and
+    Pike, 1999). Agans makes "divide and conquer" one of his nine rules (Agans, 2002). Git's `bisect` command runs it
+    over a project's history. Zeller and Hildebrandt extended it to delta debugging, which also finds a cause made of
+    several suspects together (Zeller and Hildebrandt, 2002; Zeller, 2009).

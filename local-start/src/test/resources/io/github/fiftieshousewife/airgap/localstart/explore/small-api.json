@@ -13,9 +13,19 @@
       "parameters": [{"in": "path", "name": "clientId", "required": true, "schema": {"type": "integer"}}],
       "get": {"tags": ["Clients"], "summary": "Retrieve a client"},
       "delete": {"tags": ["Clients"], "summary": "Delete a client"}
+    },
+    "/clients/{clientId}/notes/{noteId}": {
+      "get": {
+        "tags": ["Clients"],
+        "summary": "Retrieve a client's note",
+        "parameters": [{"$ref": "#/components/parameters/ClientId"}]
+      }
     }
   },
   "components": {
+    "parameters": {
+      "ClientId": {"in": "path", "name": "clientId", "required": true, "schema": {"type": "integer"}}
+    },
     "schemas": {
       "Client": {
         "type": "object",

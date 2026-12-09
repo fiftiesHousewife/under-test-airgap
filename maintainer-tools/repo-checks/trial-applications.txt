@@ -1,7 +1,8 @@
 # The real applications tried with airgap, by the name each is known by. They are named only in commit messages and
 # the backlog's notes: TrialNames fails on one in any module's sources, the skills, the guides, the README or the
-# schemas. Add each application when it is first tried. Spring Petclinic, an example kept in examples/, and the
-# Fineract corpus in dialect-contracts/, taken with its licence, are the repo's own and not listed.
+# schemas. Add each application when it is first tried. Spring Petclinic, an example kept in examples/, is the repo's
+# own and not listed. A line may end with "except" and the folders where the name may appear: Fineract's corpus in
+# dialect-contracts/ is taken with its licence.
 Openfire
 JHipster
 Books-Management-System
@@ -10,3 +11,5 @@ RayXBuilds
 prison-api
 Openbravo
 BarathArivazhagan
+Fineract except dialect-contracts/
+Mifos except dialect-contracts/

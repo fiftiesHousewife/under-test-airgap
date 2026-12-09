@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -18,6 +19,8 @@ import java.util.stream.Stream;
 final class LoopRuns {
 
     private static final Pattern BLANK_LINES = Pattern.compile("(?m)^\\s*\\n");
+    private static final Pattern SENT_PATH = Pattern.compile("\"ended_at\":\"([^\"?]*)");
+    private static final Pattern UNFILLED = Pattern.compile("[{}]|%7[BbDd]");
 
     private static final String CHANGELOG_ENDING = ".changelog.sql";
 
@@ -49,6 +52,16 @@ final class LoopRuns {
         final List<String> log = Files.readAllLines(build.resolve("build/airgap/local-start/explore.jsonl"),
                 StandardCharsets.UTF_8);
         return log.get(log.size() - 1);
+    }
+
+    // Each address the explorer sent with a route's parameter still unfilled, such as /owners/{ownerId}: the log's path
+    // holds the route's template, and ended_at the address sent
+    static List<String> unfilledPaths(final Path build) throws IOException {
+        try (Stream<String> log = Files.lines(build.resolve("build/airgap/local-start/explore.jsonl"),
+                StandardCharsets.UTF_8)) {
+            return log.map(SENT_PATH::matcher).filter(Matcher::find).map(found -> found.group(1))
+                    .filter(path -> UNFILLED.matcher(path).find()).collect(Collectors.toList());
+        }
     }
 
     // The routes the agent kept as the application registered them, in the loop's starts

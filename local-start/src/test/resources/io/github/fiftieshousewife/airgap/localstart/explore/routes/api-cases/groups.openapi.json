@@ -1,0 +1,105 @@
+{
+ "info": {
+  "title": "groups",
+  "version": "1"
+ },
+ "openapi": "3.0.1",
+ "paths": {
+  "/groups": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "accountNo": {
+          "maxLength": 20,
+          "minLength": 0,
+          "type": "string"
+         },
+         "activationDate": {
+          "type": "string"
+         },
+         "active": {
+          "type": "boolean"
+         },
+         "centerId": {
+          "format": "int64",
+          "type": "integer"
+         },
+         "clientMembers": {
+          "items": {
+           "format": "int64",
+           "type": "integer"
+          },
+          "type": "array",
+          "uniqueItems": true
+         },
+         "datatables": {
+          "items": {
+           "properties": {
+            "data": {
+             "additionalProperties": {
+              "type": "object"
+             },
+             "type": "object"
+            },
+            "registeredTableName": {
+             "minLength": 1,
+             "type": "string"
+            }
+           },
+           "required": [
+            "registeredTableName"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "dateFormat": {
+          "type": "string"
+         },
+         "externalId": {
+          "maxLength": 100,
+          "minLength": 0,
+          "type": "string"
+         },
+         "locale": {
+          "type": "string"
+         },
+         "name": {
+          "maxLength": 100,
+          "minLength": 0,
+          "type": "string"
+         },
+         "officeId": {
+          "exclusiveMinimum": true,
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+         },
+         "staffId": {
+          "exclusiveMinimum": true,
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+         },
+         "submittedOnDate": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "active",
+         "name",
+         "officeId"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  }
+ }
+}

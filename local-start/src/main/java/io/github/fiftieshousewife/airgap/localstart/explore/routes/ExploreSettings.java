@@ -17,12 +17,14 @@ import lombok.Getter;
  * How the loop explores an application once each start is ready (the settings' {@code explore}): its address, on this
  * machine only; the pages to start from; values to give fields by their name, such as a login's; words of addresses
  * never to request, always logging out and a login's picture check (a CAPTCHA), which the explorer never fetches, and
- * the project's own; how many requests to send at most, and how many in a row may find nothing new before it stops,
- * each a number for each route the explorer knows, so the limits grow with the application (see #mostRequests);
+ * the project's own; how many requests to send at most, a number for each route the explorer knows, so the limit grows
+ * with the application (see #mostRequests); how many requests a route may get, beyond a round of its fields, that make
+ * no progress (see Budget);
  * the application's API document, if the explorer is to call each operation it describes and it can't find it itself;
  * whether Spring Security is to accept any password for a user the application holds, so a password the explorer
  * changes can't lock it out (see AgentPasswords);
- * and headers to send with every request, such as an API's login or its tenant's name, never written in a log.
+ * headers to send with every request, such as an API's login or its tenant's name, never written in a log; and the
+ * claims of the token the explorer sends where a login server's signing keys are stood in for.
  */
 @Getter
 @SuppressFBWarnings(value = "HARD_CODE_PASSWORD", justification = "The passwords setting's name and its two values,"
@@ -30,7 +32,7 @@ import lombok.Getter;
 public final class ExploreSettings {
 
     static final List<String> KEYS = Arrays.asList("base", "start", "values", "avoid", "requests_per_route",
-            "patience_per_route", "openapi", "headers", "passwords");
+            "patience_per_route", "openapi", "headers", "passwords", "token_claims");
     private static final List<String> LOCAL = Arrays.asList("localhost", "127.0.0.1", "[::1]");
     private static final List<String> TOTALS = Arrays.asList("requests", "patience");
     private static final int DEFAULT_REQUESTS_PER_ROUTE = 10;
@@ -47,6 +49,7 @@ public final class ExploreSettings {
     private final String openapi;
     private final Map<String, String> headers;
     private final boolean anyPassword;
+    private final Map<?, ?> tokenClaims;
 
     private ExploreSettings(final Map<?, ?> read) throws MalformedURLException {
         this.base = Urls.of(Values.text(read, "base", ""));
@@ -60,6 +63,7 @@ public final class ExploreSettings {
         this.openapi = Values.text(read, "openapi", "");
         this.headers = Collections.unmodifiableMap(Values.textMap(read, "headers"));
         this.anyPassword = isAny(Values.text(read, "passwords", "checked"));
+        this.tokenClaims = Collections.unmodifiableMap(Values.map(read, "token_claims"));
     }
 
     /**
@@ -83,11 +87,6 @@ public final class ExploreSettings {
     // The most requests the explorer may send while it knows that many routes
     public int mostRequests(final int routes) {
         return requestsPerRoute * routes;
-    }
-
-    // How many requests in a row may find nothing new while the explorer knows that many routes
-    public int mostFindingNothing(final int routes) {
-        return patiencePerRoute * routes;
     }
 
     // A total, as the settings once gave, would be read as a number for each route if it were taken under a new name

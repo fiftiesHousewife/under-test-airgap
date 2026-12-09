@@ -1,0 +1,42 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Path shapes", "version": "1"},
+  "paths": {
+    "/clients/{clientId}": {
+      "parameters": [{"name": "clientId", "in": "path", "required": true, "schema": {"type": "integer", "example": 1}}],
+      "get": {},
+      "put": {"requestBody": {"content": {"application/json": {"schema": {"type": "object",
+        "properties": {"clientId": {"type": "integer", "example": 1}, "officeId": {"type": "integer", "example": 1},
+          "firstname": {"type": "string", "example": "Ada"}}}}}}}
+    },
+    "/clients/{clientId}/accounts/{accountId}": {
+      "delete": {"parameters": [
+        {"name": "clientId", "in": "path", "required": true, "schema": {"type": "integer"}},
+        {"name": "accountId", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}]}
+    },
+    "/loans/external-id/{externalId}": {
+      "get": {"parameters": [{"name": "externalId", "in": "path", "required": true, "schema": {"type": "string"}},
+        {"name": "associations", "in": "query", "schema": {"type": "string", "example": "all"}}]}
+    },
+    "/codes/{codeId}/codevalues/{codeValueId}": {
+      "post": {"parameters": [
+          {"name": "codeId", "in": "path", "required": true, "schema": {"type": "integer", "example": 1}},
+          {"name": "codeValueId", "in": "path", "required": true, "schema": {"type": "integer", "example": 1}}],
+        "requestBody": {"content": {"application/json": {"schema": {"type": "object", "required": ["name"],
+          "properties": {"name": {"type": "string"}, "position": {"type": "integer", "example": 1}}}}}}}
+    },
+    "/reports/{reportName}": {
+      "get": {"parameters": [{"name": "reportName", "in": "path", "required": true,
+        "schema": {"type": "string", "enum": ["Client Listing", "Loan Listing"]}}]}
+    },
+    "/jobs/{jobId}": {
+      "post": {"parameters": [{"name": "jobId", "in": "path", "required": true, "schema": {"type": "integer"}},
+        {"name": "command", "in": "query", "required": true, "schema": {"type": "string", "example": "executeJob"}}]}
+    },
+    "/items/{id}": {
+      "patch": {"parameters": [{"name": "id", "in": "path", "required": true}],
+        "requestBody": {"content": {"application/x-www-form-urlencoded": {"schema": {"type": "object",
+          "properties": {"id": {"type": "string", "example": "1"}, "label": {"type": "string"}}}}}}}
+    }
+  }
+}

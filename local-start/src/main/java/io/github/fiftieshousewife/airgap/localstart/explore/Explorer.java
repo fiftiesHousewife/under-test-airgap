@@ -27,14 +27,13 @@ import lombok.Builder;
 
 /**
  * Explores a running application from outside, as a person clicking everything would, to make it send the SQL it sends
- * only when used. It starts from the start pages, the application's own pages (read from its war, class path or a web
- * app kept in the project, each also requested at its own address) and each address its descriptors map, so it reaches
- * pages no menu shows; it reads every form, button, link and address in a script, and tries each route with values
- * chosen to differ (see Candidates), in an order that keeps what other pages need (see RouteTable). It stops after the
- * most requests allowed, or after a run of tries that found nothing new. It sends nothing off the application's host
- * and port, nor to an address or a button holding a word to avoid. Each request is logged in {@code explore.jsonl} and
- * kept as a behaviour in {@code behaviours.json} (see {@link Behaviour}, RelativeDates); once approved (see
- * {@link #approvedIn}), each start replays them instead of exploring afresh.
+ * only when used. It starts from the start pages, the application's own pages (from its war, class path or a web app in
+ * the project, each also requested at its own address) and each address its descriptors map; reads every form, button,
+ * link and address in a script; and tries each route with values chosen to differ (see Candidates), in the order its
+ * budget spends its requests (see Budget). It sends only to the application's host and port, and to no address or
+ * button holding a word to avoid. Each request is logged in {@code explore.jsonl} and kept as a behaviour in
+ * {@code behaviours.json} (see {@link Behaviour}, RelativeDates); once approved (see {@link #approvedIn}), each start
+ * replays them instead of exploring afresh.
  */
 @Builder
 public final class Explorer implements Exerciser {
@@ -47,28 +46,21 @@ public final class Explorer implements Exerciser {
     private final File routes;
     private final File log;
     private final File approved;
-    @Builder.Default
-    private final Clock clock = Clock.systemDefaultZone();
-    @Builder.Default
-    private final List<Resource> pages = Collections.emptyList();
-    @Builder.Default
-    private final List<Resource> documents = Collections.emptyList();
+    @Builder.Default private final Clock clock = Clock.systemDefaultZone();
+    @Builder.Default private final List<Resource> pages = Collections.emptyList();
+    @Builder.Default private final List<Resource> documents = Collections.emptyList();
     private final File project;
-    @Builder.Default
-    private final Progress progress = Progress.NONE;
+    @Builder.Default private final Progress progress = Progress.NONE;
+    @Builder.Default private final Map<String, String> headers = Collections.emptyMap();
     private final AtomicBoolean logged = new AtomicBoolean();
 
-    /**
-     * @param project the project's folder
-     * @return where its approved behaviours are kept
-     */
     public static File approvedIn(final File project) {
         return new File(project, Behaviours.APPROVED);
     }
 
     @Override
     public void run() throws IOException, InterruptedException {
-        final Browser browser = new Browser(settings);
+        final Browser browser = new Browser(settings, headers);
         browser.awaitAnswer(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
         final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);
         final RelativeDates dates = new RelativeDates(clock);
@@ -96,17 +88,16 @@ public final class Explorer implements Exerciser {
         return operations;
     }
 
-    // Sends requests until the most allowed, a run finding nothing new (a route's first try isn't counted, so every
-    // route is tried), or a lost login (see LostLogin); logs each and a summary; returns each as a behaviour, made
-    // before a correction can change how its route is sent, so it holds the request as sent
+    // Sends requests within the limits (see isWithinLimits); logs each and a summary; returns each as a behaviour,
+    // made before a correction can change how its route is sent, so it holds the request as sent
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
         final Statements statements = Statements.fromNow(record).meetingData().mapping();
-        final Candidates candidates = new Candidates(settings.getValues(), browser::cookie, statements::inRows);
+        final Candidates candidates = new Candidates(settings.getValues(), browser::cookie, statements.facts());
         final List<Behaviour> sent = new ArrayList<>();
         final Subjects subjects = Subjects.of(this.routes, Urls.root(settings.getBase()));
         while (isWithinLimits(sent.size(), routes, out)) {
-            final Route route = routes.next(candidates::isReady);
+            final Route route = new Unfilled(routes, progress).next(candidates::isReady);
             final Map<String, String> values = candidates.forTry(route);
             final Behaviour behaviour = Behaviour.sent(route, values, ValueTokens.given(settings.getValues()));
             final Page page = browser.answer(route, values);
@@ -115,25 +106,31 @@ public final class Explorer implements Exerciser {
             routes.counted(route, page, statements.fresh() + candidates.correctionsIn(route, page, values));
             harvested(route, page, candidates).forEach(routes::add);
             out.sent(route, page, statements.fresh());
-            sent.add(subjects.about(behaviour, route).answered(page, gained, statements.used()));
+            sent.add(subjects.about(behaviour, route).answered(page, gained, wrote(routes, statements)));
         }
         ended(out, routes, statements);
         return sent;
     }
 
-    // Sums up the run in the log, and writes the map of each way in to its SQL beside it
+    private static TableUse wrote(final RouteTable routes, final Statements statements) {
+        final TableUse used = statements.used();
+        routes.wrote(used.getWrites(), statements::foundEmpty);
+        return used;
+    }
+
+    // Sums up the run in the log, and writes the endpoint-to-SQL mapping beside it
     private void ended(final ExploreLog out, final RouteTable routes, final Statements statements) throws IOException {
         out.summary(routes.all(), statements.count());
         statements.writeMapping(log.getAbsoluteFile().getParentFile());
     }
 
-    // Whether another request may be sent: not once the login is lost; else the limits are worked out again from the
-    // routes known now, which grow as responses name more, and the console's bar is measured against them
+    // Whether another request may be sent: not once the login is lost or every route is spent (see Budget); else the
+    // most requests is worked out again from the routes known now, which grow as responses name more, and the
+    // console's bar is measured against it
     private boolean isWithinLimits(final int sentSoFar, final RouteTable routes, final ExploreLog out) {
-        final int known = routes.all().size();
-        out.limitedTo(settings.mostRequests(known));
-        return !routes.getLogin().stops(progress) && sentSoFar < settings.mostRequests(known)
-                && routes.triesInARowFindingNothing() < settings.mostFindingNothing(known);
+        final int most = settings.mostRequests(routes.all().size());
+        out.limitedTo(most);
+        return !routes.getLogin().stops(progress) && sentSoFar < most && !routes.isSpent();
     }
 
     // Keeps the values a response holds, and returns the routes it names; a list gets the fields of its paging, unless

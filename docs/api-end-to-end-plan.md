@@ -36,7 +36,80 @@ The run passed, but the explorer reached nothing useful: 446 routes, 445 never a
 | No routes for Fineract's API at all | Its API is JAX-RS (Jersey). The agent reads Spring MVC, servlets and Struts registries, not Jersey's. The servlet mapping shows only `/api/*` | The OpenAPI document covers it for Fineract. The general fix is in [Finding endpoints](#finding-endpoints-without-a-document) |
 | 2,172 lines of `Running Changeset` | Fineract's own `querydslCodegen` task, before ours runs | Not ours. It runs only when its inputs change |
 | 477 lines of `[+] wrote ...Test.java` | One row per generated file | One row for all of them, with how many were already as written. Done, with a test |
-| Compiler warnings and task headers | Gradle's own output | See [The console](#the-console) |
+| Compiler warnings and task headers | Gradle's own output | See [The console](#1-the-console) |
+
+### What the explored run's server errors showed
+
+A later run sent 9,680 requests to 968 routes: 2,895 returned 2xx, 6,216 returned 4xx and 569 returned 5xx. 371 routes
+returned a 2xx, and 679 characterization tests were written, all passing. The explore log's `path` holds each route's
+template, such as `/loanProduct/{loanProductId}`, and `ended_at` the address sent, with every path part filled.
+
+Every 5xx response has the same generic body, so the causes come from the root exception in the application's log.
+
+| Cause | Logged errors | Whose | Fix |
+|---|---|---|---|
+| A system kept blocked (`keep-refused`) on this machine, such as a mail server at `localhost:3025`, was allowed as a call to this machine, and the loop stopped at its port | Every request that sends mail | Airgap's | Local start gives the agent each kept-blocked address in its `never` setting. Done, with tests |
+| Statements that sort by a value the explorer sent (`order by ag5aw4`) or lack a `WHERE`, shown as "airgap's to fix, a dialect rule may be missing" | 47 statements | Airgap's summary | They count as the application's. Done, with a test |
+| A request body missing or of the wrong shape (`requestMap is null`, `Expected BEGIN_OBJECT but was STRING`) | About 110 | The explorer's values; the application responds 500 where 400 fits | [Values the explorer can't guess](#4-values-the-explorer-cant-guess) |
+| An id with no row (`Incorrect result size`, `No value present`) | About 95 | The explorer's data; the application responds 500 where 404 fits | The baseline and the registry, in [the explorer's data plan](explorer-data-from-sql-plan.md) |
+| A value that fails the application's own checks: a date pattern, an enum code, a threshold | About 100 | The explorer's values | [Values the explorer can't guess](#4-values-the-explorer-cant-guess) |
+| A unique key sent twice (`external_id`, `report_name`) | 28 | The explorer's values | Unique columns get fresh values, in [the explorer's data plan](explorer-data-from-sql-plan.md) |
+| SQL a real database rejects too: `where and`, a column that isn't in the table, a table the application's changelogs don't make, a sort column pasted in from a request | About 50 | The application's | None. The application builds SQL from request values, and its changelogs don't make a table its code reads |
+| Broken pipes and connection resets | About 75 | The explorer gave up on slow requests | Logged by the application, not counted as 5xx |
+
+Of the server errors, none came from a gap in the dialect rules.
+
+### What the explored run's client errors showed
+
+| Cause | Responses | Whose | Fix |
+|---|---|---|---|
+| An id in the path or the body with no row, `error.msg.resource.not.found` and the like | About 3,550 | The explorer's data | The baseline and the registry, in [the explorer's data plan](explorer-data-from-sql-plan.md) |
+| A body that fails the application's checks, `validation.msg.validation.errors.exist` | 1,604 | The explorer's values | The explore log kept 400 characters of each response, which cut off the field that failed. It keeps 4,000 of a response that isn't 2xx, so the field shows |
+| A 404 with no JSON body: an address the application doesn't serve | 440 | Mixed | The 39 for `/journalentries_create` come from a link split over lines in a served page (`href="` then a new line), which a browser follows too |
+| A rule the application holds outside the database, such as a business date or a core report that can't change | About 200 | The application's rules | The corrections, as [When a request still fails](explorer-data-from-sql-plan.md#when-a-request-still-fails) says |
+| A name or external id sent twice: charges, delinquency buckets, tellers, codes, holidays, staff | About 160 | The explorer's values | Unique columns get fresh values, in [the explorer's data plan](explorer-data-from-sql-plan.md) |
+| A body that isn't the JSON the operation reads, or a number in the wrong format | About 70 | The explorer's values | [Values the explorer can't guess](#4-values-the-explorer-cant-guess) |
+
+The run also showed three gaps the explorer closes: a `{x}` in a path the document doesn't declare is filled as a path
+parameter, a route with a path part nothing can fill is skipped and shown, and a link with a fragment, `/a/b#c`, is
+requested as `/a/b`.
+
+### What each route with no 2xx showed
+
+Of the run's 968 routes, 597 got no 2xx. Each was given the cause that blocks it first, from its responses, the
+endpoint-to-SQL mapping's empty lookups and the start log's exceptions.
+
+| Cause | Routes | What fixes it |
+|---|---|---|
+| An id names a row in a table nothing was added to: the loan, savings, working-capital, client and accounting chains | 308 | The creates at the chain's root getting a 2xx, then those that need them |
+| A delete or a password route waiting for an id the explorer made, whose create got no 2xx | 75 | The same |
+| A row was made, but its id didn't reach the route | 16 | Made ids offered to each route under the collection they were made in |
+| A path part names one of a fixed set: `{type}`, `{entityType}`, `{datatable}` | 41 | The values of the column it is looked up by, and the document's literal sibling paths |
+| A module or feature is switched off | 37 | A person, through the explore's summary |
+| A `command` value the explorer didn't know | 29 | The document's prose, then the comparisons the agent records |
+| A field's value is rejected: a range, a numbered choice, dates out of order | 23 | The rule read from the 400's wording |
+| A business rule or a state, such as a loan that must be approved first | 14 | Mostly the chains above |
+| A body declared as a bare string | 12 | An empty JSON object, grown from the 400s |
+| A 500 on an optional field left out | 10 | One try with every optional field after a 500 |
+| Fineract's own bugs: missing columns and tables, a connection that isn't transactional | 9 | None |
+| Not an API route: the root, a WADL, the login and error pages | 9 | Left out of the count |
+| Examples sent together break a rule between them | 7 | Examples sent one at a time |
+| An upload needed first | 5 | Multipart uploads |
+| A `NOT NULL` column left empty | 2 | The column mapped to its parameter |
+
+Three explorer bugs started most chains:
+1. A body field with an example in the document was sent every time, as if required. `POST /clients` sent
+   `clientTypeId=1`, a code value with no row, in all 16 tries.
+2. A response that named a field other than the one the try changed blamed nothing, so `POST /savingsproducts` kept
+   sending the same `taxGroupId`.
+3. An id a create made reached a delete route only under the parameter's own name, among 5 values kept a name, so
+   `DELETE /codes/{codeId}` sent a made-up id after `POST /codes` made code 29.
+
+Each is fixed with a test: an example is a field's first value in its own turn, a field named after tries that changed
+two different fields is blamed, and ids are kept by the collection they were made in.
+
+About 95% of the routes could get a 2xx without a person, and about 99% with one turning on the switched-off modules.
+The rest are Fineract's own bugs and routes that need a real credit bureau or OpenID provider.
 
 ## The steps
 

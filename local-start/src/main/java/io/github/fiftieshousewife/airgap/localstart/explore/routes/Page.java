@@ -9,7 +9,7 @@ import lombok.Value;
 @Value
 public class Page {
     private static final int CLIENT_ERROR = 400;
-    private static final int KEPT = 400;
+    private static final int KEPT = 4_000;
     private static final Pattern SPACES = Pattern.compile("\\s+");
 
     URL url;
@@ -21,7 +21,8 @@ public class Page {
         return text.startsWith("{") || text.startsWith("[");
     }
 
-    // For a 4xx or 5xx, the start of the body on one line, which says why: an API's often names the field it refused
+    // For a 4xx or 5xx, the start of the body on one line, up to 4,000 characters, which says why: an API's often names
+    // each field it refused, after a message for all of them
     public Optional<String> refusal() {
         if (status < CLIENT_ERROR || body == null) {
             return Optional.empty();

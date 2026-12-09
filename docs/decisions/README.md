@@ -105,6 +105,8 @@ records by `./gradlew buildDecisionIndexes`.
 | [The endpoint-to-SQL mapping combines what unique value markers showed with the application's mapping configuration, and call graph analysis waits for a measured gap](0105-the-endpoint-to-sql-mapping-combines-what-unique-value-markers-showed-with-the-applications-mapping-configuration-and-call-graph-analysis-waits-for-a-measured-gap.md) | accepted | Airgap maintainers |
 | [Results measured on Oracle's and SQL Server's free editions are committed and shown in CI, with no licence notice](0107-results-measured-on-oracles-and-sql-servers-free-editions-are-committed-and-shown-in-ci-with-no-licence-notice.md) | accepted | Airgap maintainers |
 | [The schema fixture is a Liquibase changelog for every project, Flyway's included, not a format per migration tool](0108-the-schema-fixture-is-a-liquibase-changelog-for-every-project-flyways-included-not-a-format-per-migration-tool.md) | accepted | Airgap maintainers |
+| [The explorer spends its requests on routes making progress and routes with no 2xx first, and each route has its own patience](0109-the-explorer-spends-its-requests-on-routes-making-progress-and-routes-with-no-2xx-first-and-each-route-has-its-own-patience.md) | proposed | Airgap maintainers |
+| [The explorer learns from the SQL a request caused before a response's wording, and each wording rule is tested on two response formats](0110-the-explorer-learns-from-the-sql-a-request-caused-before-a-responses-wording-and-each-wording-rule-is-tested-on-two-response-formats.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

@@ -16,7 +16,7 @@
         "status": {"type": "integer", "description": "The HTTP status, after any redirects; 0 if it wasn't answered, or the address was off the application's host and port."},
         "ended_at": {"type": "string", "description": "The path it ended at, after any redirects."},
         "new_statements": {"type": "integer", "minimum": 0, "description": "How many statements the application sent for the first time, by the agent's record of its SQL."},
-        "response": {"type": "string", "description": "For a 4xx or 5xx status, the start of the response's body on one line, which says why the application rejected or failed the request."}
+        "response": {"type": "string", "description": "For a 4xx or 5xx status, the start of the response's body on one line, up to 4,000 characters, which says why the application rejected or failed the request."}
       }
     },
     {

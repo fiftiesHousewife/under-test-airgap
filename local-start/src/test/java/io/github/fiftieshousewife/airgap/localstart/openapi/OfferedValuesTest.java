@@ -9,9 +9,10 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// A 400 offers a field the values an entry naming it holds, but its name and the value sent; those listed as one of
-// [ ... ]; and the least whole number above a bound. An entry that doesn't say which values the field takes offers
-// none, nor does one naming a field the request didn't hold, nor a response that isn't JSON
+// A 400 offers a field the values an entry naming it holds, but its name and the value sent; those listed as one of [
+// ... ]; the least whole number above a bound; and a range's bounds, whole numbers as whole numbers. An entry that
+// doesn't say which values the field takes offers none, nor does one naming a field the request didn't hold, nor a
+// response that isn't JSON
 class OfferedValuesTest {
 
     private static final String UNSUPPORTED = "{\"errors\": [{\"parameterName\": \"command\", \"developerMessage\":"
@@ -21,6 +22,9 @@ class OfferedValuesTest {
             + " \"The parameter accountType must be one of [ 1, 2 ] .\"}]}";
     private static final String BOUND = "{\"errors\": [{\"field\": \"amount\", \"message\":"
             + " \"The parameter amount must be greater than 0.\"}]}";
+    private static final String RANGE = "{\"errors\": [{\"developerMessage\": \"The parameter `type` must be between 1"
+            + " and 5.\", \"parameterName\": \"type\", \"args\": [{\"value\": 6118027}, {\"value\": 1},"
+            + " {\"value\": 5}]}]}";
     private static final String MANDATORY = "{\"errors\": [{\"field\": \"name\", \"message\": \"The parameter name"
             + " is mandatory.\", \"args\": [{\"value\": \"name\"}, {\"value\": \"other\"}]}]}";
 
@@ -36,7 +40,9 @@ class OfferedValuesTest {
                 () -> assertThat(OfferedValues.of(LISTED, sent("accountType", "x")))
                         .containsEntry("accountType", new LinkedHashSet<>(Arrays.asList("1", "2"))),
                 () -> assertThat(OfferedValues.of(BOUND, sent("amount", "0")))
-                        .containsEntry("amount", Collections.singleton("1")));
+                        .containsEntry("amount", Collections.singleton("1")),
+                () -> assertThat(OfferedValues.of(RANGE, sent("type", "6118027")))
+                        .containsEntry("type", new LinkedHashSet<>(Arrays.asList("1", "5"))));
     }
 
     @Test

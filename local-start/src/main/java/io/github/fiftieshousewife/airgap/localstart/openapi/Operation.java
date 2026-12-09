@@ -55,7 +55,7 @@ public final class Operation {
 
     /**
      * @param name a value's name
-     * @return whether it is sent only in its own turn: a query's or a header's parameter the document doesn't require
+     * @return whether it is sent only in its own turn: a parameter or a body's property the document doesn't require
      */
     public boolean isOptional(final String name) {
         return all().stream().noneMatch(field -> field.getName().equals(name) && field.isRequired());

@@ -1,0 +1,50 @@
+{
+ "info": {
+  "title": "offices",
+  "version": "1"
+ },
+ "openapi": "3.0.1",
+ "paths": {
+  "/offices": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "dateFormat": {
+          "example": "dd MMMM yyyy",
+          "type": "string"
+         },
+         "externalId": {
+          "example": "SYS54-88",
+          "type": "string"
+         },
+         "locale": {
+          "example": "en",
+          "type": "string"
+         },
+         "name": {
+          "example": "Good Friday",
+          "type": "string"
+         },
+         "openingDate": {
+          "format": "date",
+          "type": "string"
+         },
+         "parentId": {
+          "example": 2,
+          "format": "int64",
+          "type": "integer"
+         }
+        },
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  }
+ }
+}

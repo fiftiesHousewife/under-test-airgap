@@ -16,6 +16,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,6 +38,10 @@ public class StandInServersTest {
     private static final String IN_PROCESS_ONLY = "{\"systems\": [{\"id\": \"orders\", \"addresses\":"
             + " [\"jdbc:postgresql://db.example.invalid:5432/o\"], \"approach\": \"in-process-server\","
             + " \"settings\": [\"spring.datasource.url\"]}]}";
+
+    private static final String KEY_SET = "{\"systems\": [{\"id\": \"login\", \"addresses\":"
+            + " [\"http://login.example.invalid:9090/.well-known/jwks.json\"], \"approach\": \"signing-keys\","
+            + " \"settings\": [\"spring.security.oauth2.resourceserver.jwt.jwk-set-uri\"]}]}";
 
     public static void record(final Path root, final String system, final String responses) throws IOException {
         final Path folder = Files.createDirectories(root.resolve(RecordedResponses.FOLDER));
@@ -91,6 +96,18 @@ public class StandInServersTest {
                     () -> assertThat(servers.address("orders")).isNull(),
                     () -> assertThat(servers.unanswered()).isEmpty(),
                     () -> assertThat(StandInServers.none().unanswered()).isEmpty());
+        }
+    }
+
+    @Test
+    void servesTheLoopsKeySetAtThePathOfTheSystemsAddress(@TempDir final Path root) throws IOException {
+        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(KEY_SET, root.toFile()),
+                Fixtures.of(root.toFile(), null), Exchanges.into(root.resolve(Exchanges.FILE).toFile(),
+                        Clock.systemUTC()))) {
+            assertAll(
+                    () -> assertThat(answer(servers.address("login") + "/auth/.well-known/jwks.json", "GET"))
+                            .startsWith("200 application/json {\"keys\":[{\"kty\":\"RSA\""),
+                    () -> assertThat(root.resolve(SigningKeys.FILE)).isRegularFile());
         }
     }
 }

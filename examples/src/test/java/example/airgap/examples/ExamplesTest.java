@@ -20,7 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 // application starts on H2 in Oracle mode, both when its settings name its database and when the loop must choose that
 // stand-in itself and infer its schema; on an inferred schema, with made-up rows, its behaviours replay but needn't
 // answer as approved. The ledger, which builds its database's address in code, is reached through the agent's
-// redirect, and answers its approved behaviours.
+// redirect, and answers its approved behaviours. In every run the explorer sends only paths with each route's
+// parameters filled.
 class ExamplesTest {
 
     @TempDir
@@ -53,6 +54,7 @@ class ExamplesTest {
         final String routes = LoopRuns.routes(build);
         LoopRuns.approveBehaviours(build, "petclinic");
         assertAll(
+                () -> assertThat(LoopRuns.unfilledPaths(build)).isEmpty(),
                 () -> assertThat(made).isEqualTo(ExampleRuns.approvedIn("petclinic", "petclinic-db.sql", made)),
                 () -> assertThat(routes).contains("{\"framework\":\"spring-mvc\",\"method\":\"GET\","
                         + "\"path\":\"/owners/find\","),
@@ -84,7 +86,9 @@ class ExamplesTest {
         LoopRuns.loop(build);
         final String replayed = LoopRuns.replayed(build);
         LoopRuns.approveBehaviours(build, "oracle-hr");
-        assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]");
+        assertAll(
+                () -> assertThat(LoopRuns.unfilledPaths(build)).isEmpty(),
+                () -> assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]"));
     }
 
     @Test
@@ -94,7 +98,9 @@ class ExamplesTest {
         LoopRuns.loop(build);
         final String replayed = LoopRuns.replayed(build);
         LoopRuns.approveBehaviours(build, "ledger");
-        assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]");
+        assertAll(
+                () -> assertThat(LoopRuns.unfilledPaths(build)).isEmpty(),
+                () -> assertThat(replayed).startsWith("{\"replay\":").contains("\"differed\":[]"));
     }
 
     @Test

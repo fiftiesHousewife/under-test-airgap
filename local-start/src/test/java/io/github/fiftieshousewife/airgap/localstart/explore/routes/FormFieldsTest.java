@@ -15,8 +15,9 @@ import org.junit.jupiter.api.Test;
 // form with named buttons is a route for each, sent as a browser sends the button pressed (an image's as the point
 // clicked), but not one whose words say it only leaves the form: a cancel is left out, a sendFeedback isn't. A word to
 // avoid keeps the explorer from pressing a button it names.
+// An address a template writes is made plain, or passed over when only the rendered page knows it: Thymeleaf's links
+// unwrapped, a JSP's context path dropped, an expression in a query left as an empty value.
 class FormFieldsTest {
-
     private static final String PAGE = "<form action=\"order-create.jsp\" method=\"post\"><input name=\"name\">"
             + "<input type=\"hidden\" name=\"_csrf\" value=\"t0k3n\"><input type=\"submit\" name=\"create\""
             + " value=\"Create\"><button name=\"another\">Create another</button><input type=\"submit\""
@@ -61,5 +62,19 @@ class FormFieldsTest {
         assertAll(
                 () -> assertThat(settings.allows(routes.get("POST /order-create.jsp [another]"))).isFalse(),
                 () -> assertThat(settings.allows(routes.get("POST /order-create.jsp [create]"))).isTrue());
+    }
+
+    @Test
+    void makesATemplatesAddressPlainOrPassesItOver() {
+        assertAll(
+                () -> assertThat(Templates.plain("@{/owners/new}")).isEqualTo("/owners/new"),
+                () -> assertThat(Templates.plain("@{/owners(lastName=${name})}")).isEqualTo("/owners"),
+                () -> assertThat(Templates.plain("${pageContext.request.contextPath}/item.action?id=${row.id}"))
+                        .isEqualTo("/item.action?id="),
+                () -> assertThat(Templates.plain("list.action")).isEqualTo("list.action"),
+                () -> assertThat(Templates.plain("/vets.html?page=__${i}__")).isEqualTo("/vets.html?page="),
+                () -> assertThat(Templates.plain("@{__${owner.id}__/edit}")).isNull(),
+                () -> assertThat(Templates.plain("/owners/{ownerId}/pets/new")).isNull(),
+                () -> assertThat(Templates.plain("@{")).isNull());
     }
 }

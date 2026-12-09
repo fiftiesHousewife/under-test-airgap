@@ -20,7 +20,9 @@ public final class CheckSummary {
     private static final int REJECTED_SHOWN = 5;
     private static final Set<Integer> MAY_BE_THE_DIALECT = new HashSet<>(Arrays.asList(42_000, 42_001, 90_022));
     private static final Pattern NO_DATABASE_ACCEPTS = Pattern.compile("(?i)\\b(?:where|and|or)\\s+(?:and|or)\\b"
-            + "|,\\s*from\\b|\\bwhere\\s+(?:order|group|limit)\\b|\\bwhere\\s*$");
+            + "|,\\s*from\\b|\\bwhere\\s+(?:order|group|limit)\\b|\\bwhere\\s*$"
+            + "|\\bfrom\\s+\\w+(?:\\s+\\w+)?\\s+and\\b"
+            + "|\\border\\s+by\\s+(?:\\?|ag[0-9a-z]{4}\\b|airgap\\b)");
 
     private CheckSummary() {
     }
@@ -62,8 +64,9 @@ public final class CheckSummary {
         }
     }
 
-    // A syntax error or a missing function, in SQL some database may accept: never one with a condition left empty,
-    // such as "where and", which a query builder makes when a filter is left out
+    // A syntax error or a missing function, in SQL some database may accept: not one with a condition left empty,
+    // such as "where and", which a query builder makes when a filter is left out, nor one that sorts by a value the
+    // explorer sent, such as "order by ag5aw4", which an application makes when it builds its SQL from a request
     private static boolean mayBeTheDialect(final Checked checked, final Recorded recorded, final String id) {
         final RecordedStatement statement = recorded.getStatements().get(id);
         return MAY_BE_THE_DIALECT.contains(checked.codeOf(id))

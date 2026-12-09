@@ -113,7 +113,7 @@ public final class BehaviourTests {
 
     // Each successful behaviour under what it tests (see Subject), in the order sent, with the requests it sends first
     // (see Setups) and its test's name, unique in the class; only the first of each outcome (see Outcomes#key) is kept,
-    // and none that sent a page template's text (see Unrendered)
+    // and none that sent a page template's text or left a part of its path in braces (see Unrendered)
     private static Map<String, List<Map<?, ?>>> grouped(final List<?> each, final Setups setups,
             final SchemaStates schema) {
         final Map<String, List<Map<?, ?>>> bySubject = new LinkedHashMap<>();
@@ -124,7 +124,7 @@ public final class BehaviourTests {
             final Map<Object, Object> one = new LinkedHashMap<>((Map<?, ?>) each.get(at));
             final String path = paths.of(Values.text(one, "address", "/"));
             final String subject = Subject.of(one, path);
-            if (Outcomes.isSuccess(one) && !Unrendered.holdsTemplateText(one)
+            if (Outcomes.isSuccess(one) && Unrendered.isFilledIn(one)
                     && outcomes.add(subject + " " + Outcomes.key(one))) {
                 setups.addTo(one, at);
                 schema.keptWhereMet(one);

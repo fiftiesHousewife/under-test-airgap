@@ -1,0 +1,201 @@
+{
+ "info": {
+  "title": "clients",
+  "version": "1"
+ },
+ "openapi": "3.0.1",
+ "paths": {
+  "/clients": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "activationDate": {
+          "example": "04 March 2009",
+          "type": "string"
+         },
+         "active": {
+          "example": true,
+          "type": "boolean"
+         },
+         "address": {
+          "items": {
+           "properties": {
+            "addressId": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "addressLine1": {
+             "type": "string"
+            },
+            "addressLine2": {
+             "type": "string"
+            },
+            "addressLine3": {
+             "type": "string"
+            },
+            "addressTypeId": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "city": {
+             "type": "string"
+            },
+            "countryId": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "countyDistrict": {
+             "type": "string"
+            },
+            "createdBy": {
+             "type": "string"
+            },
+            "createdOn": {
+             "type": "string"
+            },
+            "isActive": {
+             "type": "boolean"
+            },
+            "latitude": {
+             "type": "number"
+            },
+            "longitude": {
+             "type": "number"
+            },
+            "postalCode": {
+             "type": "string"
+            },
+            "stateProvinceId": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "street": {
+             "type": "string"
+            },
+            "townVillage": {
+             "type": "string"
+            },
+            "updatedBy": {
+             "type": "string"
+            },
+            "updatedOn": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "clientNonPersonDetails": {
+          "properties": {
+           "constitutionId": {
+            "example": 17,
+            "format": "int64",
+            "type": "integer"
+           }
+          },
+          "type": "object"
+         },
+         "clientTypeId": {
+          "example": 1,
+          "format": "int64",
+          "type": "integer"
+         },
+         "datatables": {
+          "items": {
+           "properties": {
+            "data": {
+             "additionalProperties": {
+              "example": "data",
+              "type": "object"
+             },
+             "example": "data",
+             "type": "object"
+            },
+            "registeredTableName": {
+             "example": "Client Beneficiary information",
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "dateFormat": {
+          "example": "dd MMMM yyyy",
+          "type": "string"
+         },
+         "dateOfBirth": {
+          "format": "date",
+          "type": "string"
+         },
+         "emailAddress": {
+          "example": "ann@example.com",
+          "type": "string"
+         },
+         "externalId": {
+          "example": "123",
+          "type": "string"
+         },
+         "firstname": {
+          "example": "Client_FirstName",
+          "type": "string"
+         },
+         "fullname": {
+          "example": "Client of group",
+          "type": "string"
+         },
+         "groupId": {
+          "example": 1,
+          "format": "int64",
+          "type": "integer"
+         },
+         "lastname": {
+          "example": "Client_LastName",
+          "type": "string"
+         },
+         "legalFormId": {
+          "example": 1,
+          "format": "int64",
+          "type": "integer"
+         },
+         "locale": {
+          "example": "en",
+          "type": "string"
+         },
+         "middlename": {
+          "example": "Client_MiddleName",
+          "type": "string"
+         },
+         "mobileNo": {
+          "example": "+353851239876",
+          "type": "string"
+         },
+         "officeId": {
+          "example": 1,
+          "format": "int64",
+          "type": "integer"
+         },
+         "savingsProductId": {
+          "example": 4,
+          "format": "int64",
+          "type": "integer"
+         },
+         "submittedOnDate": {
+          "example": "04 March 2009",
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  }
+ }
+}

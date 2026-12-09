@@ -4,12 +4,16 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Addresses made through URI, as URL's own constructors are deprecated: one that won't parse is malformed. */
 public final class Urls {
 
     private static final Pattern BRACES = Pattern.compile("%7[Bb]([^%/]*)%7[Dd]");
+    private static final Pattern IN_BRACES = Pattern.compile("(?:%7[Bb]|\\{)([^%/{}]*)(?:%7[Dd]|})");
 
     private Urls() {
     }
@@ -96,6 +100,20 @@ public final class Urls {
      */
     public static String shown(final String path) {
         return BRACES.matcher(path).replaceAll("{$1}");
+    }
+
+    /**
+     * @param path an address's path
+     * @return the name of each part of it still in braces, {clientId} or its escape, as an API document writes a
+     *     path's parameter before it is given a value; none if every part has one
+     */
+    public static List<String> unfilled(final String path) {
+        final List<String> names = new ArrayList<>();
+        final Matcher found = IN_BRACES.matcher(path);
+        while (found.find()) {
+            names.add(found.group(1));
+        }
+        return names;
     }
 
     private static MalformedURLException malformed(final String address, final Exception wrong) {

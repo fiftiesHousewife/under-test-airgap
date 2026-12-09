@@ -58,6 +58,11 @@ final class Endpoint {
         empty.add(lookup);
     }
 
+    Set<String> foundEmpty() {
+        return empty.stream().map(EmptyLookup::getTable).filter(table -> !table.isEmpty())
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
     Map<String, Object> json() {
         final Map<String, Object> json = new LinkedHashMap<>();
         json.put("requests", requests);

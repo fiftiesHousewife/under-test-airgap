@@ -106,21 +106,18 @@ class RouteTableTest {
     }
 
     @Test
-    void countsABounceApartFromATryAndLeavesFirstTriesOutOfTheQuietRun() throws IOException {
+    void countsABounceApartFromATryAndSpendsARouteWithNoFieldsOnceTried() throws IOException {
         final RouteTable routes = seeded("/login.jsp", new Resource("WEB-INF/menu.jsp",
                 "<a href=\"/orders.jsp\">orders</a>"));
         final Route orders = route(routes, "GET /orders.jsp");
         routes.counted(orders, answered("/login.jsp"), 0);
-        final int afterBounce = routes.triesInARowFindingNothing();
-        routes.counted(orders, answered("/orders.jsp"), 0);
-        final int afterFirstTry = routes.triesInARowFindingNothing();
+        final boolean spentAfterBounce = routes.isSpent() || Budget.SPENT == routes.priorityOf(orders);
         routes.counted(orders, answered("/orders.jsp"), 0);
         assertAll(
                 () -> assertThat(orders.getBounces()).isEqualTo(1),
-                () -> assertThat(orders.getTries()).isEqualTo(2),
-                () -> assertThat(afterBounce).isZero(),
-                () -> assertThat(afterFirstTry).isEqualTo(1),
-                () -> assertThat(routes.triesInARowFindingNothing()).isEqualTo(2));
+                () -> assertThat(orders.getTries()).isEqualTo(1),
+                () -> assertThat(spentAfterBounce).isFalse(),
+                () -> assertThat(routes.priorityOf(orders)).isEqualTo(Budget.SPENT));
     }
 
     private static String next(final RouteTable routes) throws MalformedURLException {

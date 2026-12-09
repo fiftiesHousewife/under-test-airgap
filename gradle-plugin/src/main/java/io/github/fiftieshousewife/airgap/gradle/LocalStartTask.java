@@ -2,8 +2,11 @@ package io.github.fiftieshousewife.airgap.gradle;
 
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.concurrent.Callable;
+import org.gradle.api.GradleException;
 import org.gradle.api.Project;
+import org.gradle.api.Task;
 import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.tasks.JavaExec;
 
@@ -27,8 +30,22 @@ final class LocalStartTask {
             task.dependsOn((Callable<Object>) () -> startTask(project).getTaskDependencies());
             task.doFirst(WriteSkills.of(project));
             task.doLast(new RunLocalStart(project));
+            notCached(task, "it reads the start task and resolves the server's libraries as it runs");
             project.getPlugins().withType(JavaPlugin.class, java -> task.finalizedBy(CharacterizationTests.TEST_TASK));
         });
+    }
+
+    // Tells Gradle 7.4 and later the task can't be kept in the configuration cache, so a build that turns the cache on
+    // runs it without storing the cache, where it would otherwise fail; an older Gradle has no such cache
+    static void notCached(final Task task, final String why) {
+        try {
+            task.getClass().getMethod("notCompatibleWithConfigurationCache", String.class).invoke(task, why);
+        } catch (NoSuchMethodException older) {
+            // A Gradle before 7.4 has no configuration cache, so the task runs as it is
+        } catch (IllegalAccessException | InvocationTargetException unexpected) {
+            throw new GradleException("airgap: Gradle refused to mark " + task.getName() + " as not cached",
+                    unexpected);
+        }
     }
 
     // The start task the settings name.

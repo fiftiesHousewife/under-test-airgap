@@ -14,26 +14,23 @@ class MissingRowsTest {
     @Test
     void namesEachFieldSentWithTheIdOfARowThatIsntThere() {
         final Map<String, String> sent = new LinkedHashMap<>();
-        sent.put("groupId", "1");
-        sent.put("officeId", "1");
-        sent.put("loanProductId", "1");
+        sent.put("storeId", "1");
+        sent.put("regionId", "1");
+        sent.put("productLineId", "1");
         sent.put("staffId", "2");
-        sent.put("clientTypeId", "1");
-        sent.put("transactionProcessingStrategyCode", "true");
-        final String response = "{\"errors\": [{\"developerMessage\": \"Group with identifier 1 does not exist\"},"
-                + " {\"developerMessage\": \"Loan product with identifier 1 does not exist\"},"
-                + " {\"developerMessage\": \"Staff with identifier 3 does not exist\"},"
-                + " {\"developerMessage\": \"Code value with identifier 1 does not exist for a code with name"
-                + " ClientType\"}, {\"developerMessage\": \"Loan transaction processing strategy with code true"
-                + " does not exist\"}]}";
-        assertThat(MissingRows.named(response, sent)).containsExactly("groupId", "loanProductId", "clientTypeId",
-                "transactionProcessingStrategyCode");
+        sent.put("shippingStrategyCode", "true");
+        final String response = "{\"errors\": [{\"message\": \"Store with identifier 1 does not exist\"},"
+                + " {\"message\": \"Product line with identifier 1 does not exist\"},"
+                + " {\"message\": \"Staff with identifier 3 does not exist\"},"
+                + " {\"message\": \"Shipping strategy with code true does not exist\"}]}";
+        assertThat(MissingRows.named(response, sent)).containsExactly("storeId", "productLineId",
+                "shippingStrategyCode");
     }
 
     // A response may give the id with no word for it before
     @Test
     void namesAFieldWhoseIdTheResponseGivesWithNoWordForIt() {
-        assertThat(MissingRows.named("{\"developerMessage\": \"PaymentType with 19 does not exist\"}",
+        assertThat(MissingRows.named("{\"message\": \"PaymentType with 19 does not exist\"}",
                 Collections.singletonMap("paymentTypeId", "19"))).containsExactly("paymentTypeId");
     }
 }

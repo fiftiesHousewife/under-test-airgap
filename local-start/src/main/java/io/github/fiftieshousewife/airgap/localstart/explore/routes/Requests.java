@@ -17,15 +17,14 @@ public final class Requests {
     private Requests() {
     }
 
-    // The route for an operation an API document describes, with its fields; one it needn't send, optional, unless
-    // the person gives it a value, which is then sent every time
+    // The route for an operation an API document describes, with its fields and the document's example for each; one
+    // it needn't send, optional, unless the person gives it a value, which is then sent every time
     public static Route of(final Operation operation, final Set<String> valued) {
         final Route route = Route.mapped(operation.getMethod(), operation.getUrl()).serving(operation);
         operation.fields().forEach((name, given) -> {
+            route.addField(name, given);
             if (operation.isOptional(name) && !valued.contains(name)) {
-                route.addOptional(name);
-            } else {
-                route.addField(name, given);
+                route.sendAlone(name);
             }
         });
         return route;

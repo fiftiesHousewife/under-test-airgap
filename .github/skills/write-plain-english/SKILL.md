@@ -19,17 +19,27 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 ## Checklist for every draft
 - [ ] Each sentence has one idea and about 20 words or fewer.
 - [ ] The subject is a real thing that does something: a person, local start, the agent, a file.
-- [ ] Every subject is something that exists. Rewrite a "no", "nobody", "no one" (never "noone") or "nothing"
-  subject, and use those words elsewhere only where the sentence needs them.
+- [ ] Every subject and object is something that exists. Rewrite a "no X", "nobody", "no one" or "nothing",
+  as subject or object: "the error names no system" becomes "the error message doesn't mention a system".
 - [ ] Each comparison is one the reader needs. One "X, not Y" in a paragraph at most.
 - [ ] Each modifier sits next to what it describes, and each sentence ends on a word that carries meaning.
-- [ ] A thing does only what it can: a file holds, a setting names, a test shows. It doesn't give, claim, tell,
+- [ ] Each "it", "this", "that" and "they" points at one thing the reader can name without looking back. Where a
+  sentence holds two things it could mean, name the thing again: "alters that behaviour", not "alters it".
+- [ ] A thing does only what it can: a file holds, a list lists, a message mentions, a test shows. "Names" is
+  a metaphor for a thing: use holds, lists, mentions or shows. It doesn't give, claim, tell,
   know or want. The glossary's defined terms, such as refuse, stay.
 - [ ] Each colon or semicolon could be a full stop. If it could, make it one.
 - [ ] Asides use a full stop, a comma or brackets, never an em dash.
 - [ ] Lists of three are there because there are three things.
+- [ ] A sentence that counts its points ("for two reasons", "three things matter") is followed by a numbered
+  list of them, one item each, not by paragraphs starting "The first is".
+- [ ] "Change" says what changed: a code change, a data change, a change to the settings.
 - [ ] The last sentence adds something. Cut it if it restates the paragraph.
 - [ ] Words from the list below are gone.
+- [ ] Each glossary term is a link to its entry, `GLOSSARY.md#<term>`, the first time a document uses it, where it is
+  used in the glossary's sense.
+- [ ] A term or phrasal verb a newcomer might not know, such as "stand in for", is explained where it first appears,
+  or replaced by plain words: "replace with a stand-in".
 - [ ] It says what is true now. No history: not what something used to be, what was tried, which test run or trial
   found it, what is on the backlog, or what is left to do. That goes in commit messages, the backlog's `notes:`
   and decision records. Link to a decision record for why, by its name.
@@ -62,6 +72,7 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 | **Hedge stack** ("may potentially", "generally tends to", "in most cases typically") | Sounds unsure and padded | One hedge, only where it's true | "may potentially fail" -> "may fail" |
 | **Restating summary** | Closes on what the reader just read | End at the last new fact | Cut "In short, local start keeps launching until it's ready." after a paragraph that said so |
 | **Elegant variation** | A new name per sentence reads as new things | One word per idea, from the glossary | "stand-in ... double ... fake ... substitute" -> "stand-in" each time |
+| **Unclear pronoun** ("it", "this", "that", "they" after a sentence that names two or more things) | The reader has to guess which thing it means, and may guess wrong | Name the thing again, with "that" or "the" | "tests record what the component does, and fail when a change alters it" -> "... fail when a change alters that behaviour" |
 | **Noun stack** | Four nouns in a row; the reader has to parse it | Use "of", "for" or a verb | "stand-in server answer file schema" -> "the schema for a stand-in server's answers" |
 | **Chat leftovers** ("Certainly!", "Great question", "I hope this helps", "Let me know if") | Customer-service tone | Answer, then stop | "Certainly! Here's the fix. Let me know if you need more." -> "Fixed in `Choosing.java`." |
 | **Claimed care** ("carefully reviewed", "while preserving", "ensured that") | Unverifiable; common in model commit messages | Say what changed and how you checked it | "Carefully refactored while preserving behaviour" -> "Split `chooseFor` in two; local start's tests pass unchanged." |
@@ -83,6 +94,9 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
 | at this time, currently | now, or cut |
 | simply, just, easily, quickly (in steps) | cut |
 | please note | cut |
+| reach, reached (a system, a database, a host) | connect to, connected to |
+| never | doesn't, isn't, or say what does happen. The repo check fails on it in the docs people read |
+| whatever (settings, it reached) | the, or name the thing |
 
 ## By kind of text
 

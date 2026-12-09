@@ -6,9 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import org.junit.jupiter.api.Test;
 
 // After an operation is responded to with 400, it sends every time each field the response names under a key such as
@@ -26,6 +25,25 @@ class RejectionsTest {
         return ApiDocument.operations(DOCUMENT, Urls.of("http://localhost:8080/")).get(0);
     }
 
+    // Each field, holding its own name as its value
+    private static Map<String, String> sent(final String... names) {
+        final Map<String, String> sent = new LinkedHashMap<>();
+        Arrays.stream(names).forEach(name -> sent.put(name, "value of " + name));
+        return sent;
+    }
+
+    @Test
+    void readsANameThatIsAValueSentAsTheFieldThatHeldItAndSendsNoFieldOfThatName() throws IOException {
+        final String response = "{\"errors\": [{\"developerMessage\": \"The parameter `locale` has an invalid language"
+                + " value agi8km .\", \"defaultUserMessage\": \"locale\", \"parameterName\": \"agi8km\"}]}";
+        final Map<String, String> sent = new LinkedHashMap<>();
+        sent.put("name", "sms");
+        sent.put("locale", "agi8km");
+        assertAll(
+                () -> assertThat(Rejections.withValuesNotValid(response, sent)).containsExactly("locale"),
+                () -> assertThat(Rejections.toSend(operation(), response, sent)).isEmpty());
+    }
+
     @Test
     void sendsEachFieldTheResponseNamesThatTheRequestDidntHold() throws IOException {
         final Operation operation = operation();
@@ -33,11 +51,11 @@ class RejectionsTest {
                 () -> assertThat(Rejections.toSend(operation, "{\"errors\": [{\"parameterName\": \"locale\"},"
                         + " {\"field\": \"dateFormat\"}, {\"parameterName\": \"\"}, {\"parameterName\":"
                         + " \"officeId\"}, {\"parameterName\": \"fullname\"}], \"field\": 7}",
-                        Collections.singleton("fullname"))).containsExactly("locale", "dateFormat"),
+                        sent("fullname"))).containsExactly("locale", "dateFormat"),
                 () -> assertThat(Rejections.toSend(operation, "{\"errors\": [{\"parameterName\":"
-                        + " \"createClient.request.legalFormId\"}]}", Collections.emptySet()))
+                        + " \"createClient.request.legalFormId\"}]}", sent()))
                         .containsExactly("legalFormId"),
-                () -> assertThat(Rejections.toSend(operation, "Bad Request", Collections.emptySet())).isEmpty());
+                () -> assertThat(Rejections.toSend(operation, "Bad Request", sent())).isEmpty());
     }
 
     @Test
@@ -47,8 +65,8 @@ class RejectionsTest {
                 + " {\"parameterName\": \"legacyFee\", \"developerMessage\": \"The parameter legacyFee is not"
                 + " supported\"}, {\"parameterName\": \"locale\", \"developerMessage\": \"is mandatory\"},"
                 + " {\"parameterName\": \"other\", \"defaultUserMessage\": \"not supported\"}]}";
-        assertThat(Rejections.toSendAlone(response, new HashSet<>(Arrays.asList("fullname", "firstname",
-                "legacyFee", "locale")))).containsExactly("fullname", "legacyFee");
+        assertThat(Rejections.toSendAlone(response, sent("fullname", "firstname", "legacyFee", "locale")))
+                .containsExactly("fullname", "legacyFee");
     }
 
     @Test
@@ -59,10 +77,19 @@ class RejectionsTest {
                 + " {\"parameterName\": \"locale\", \"developerMessage\": \"is mandatory\"},"
                 + " {\"parameterName\": \"command\", \"developerMessage\": \"The query parameter command has an"
                 + " unsupported value of: airgap\"}]}";
-        final Set<String> sent = new HashSet<>(Arrays.asList("repaymentEvery", "locale", "command"));
+        final Map<String, String> sent = sent("repaymentEvery", "locale", "command");
         assertAll(
                 () -> assertThat(Rejections.withValuesNotValid(response, sent))
                         .containsExactly("repaymentEvery", "command"),
                 () -> assertThat(Rejections.toSendAlone(response, sent)).isEmpty());
+    }
+
+    // An application may list every field it dropped, sent or not, and none of them is missing
+    @Test
+    void sendsNoFieldTheResponseSaysItDoesntTakeAsMissing() throws IOException {
+        final String response = "{\"errors\": [{\"field\": \"legalFormId\", \"message\": \"The parameter"
+                + " legalFormId is not supported.\"}, {\"field\": \"nickname\", \"message\": \"Unrecognized"
+                + " field nickname\"}, {\"field\": \"firstname\", \"message\": \"must not be blank\"}]}";
+        assertThat(Rejections.toSend(operation(), response, sent())).containsExactly("firstname");
     }
 }

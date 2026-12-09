@@ -36,6 +36,7 @@ final class AsTheProjectsTests {
     // providedRuntime, is there for the tests too. None when there is no such task.
     static void runAsTheApplicationStarts(final Project project, final Test test) {
         test.setClasspath(test.getClasspath().plus(startedOn(project)));
+        LocalStartTask.notCached(test, "its class path holds the start task's, read as it runs");
     }
 
     static FileCollection startedOn(final Project project) {

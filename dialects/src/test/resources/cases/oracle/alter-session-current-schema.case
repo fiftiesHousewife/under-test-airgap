@@ -1,0 +1,10 @@
+# ALTER SESSION SET CURRENT_SCHEMA, which Flyway sends to work in the schema it read from SYS_CONTEXT, becomes H2's
+# SET SCHEMA (42001 without the rule).
+-- run
+ALTER SESSION SET CURRENT_SCHEMA = "PUBLIC"
+-- after error 42001 becomes
+SET SCHEMA "PUBLIC"
+-- then
+SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') FROM DUAL
+-- gives
+PUBLIC

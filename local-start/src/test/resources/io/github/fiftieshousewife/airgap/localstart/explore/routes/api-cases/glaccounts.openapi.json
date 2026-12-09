@@ -1,0 +1,56 @@
+{
+ "info": {
+  "title": "glaccounts",
+  "version": "1"
+ },
+ "openapi": "3.0.1",
+ "paths": {
+  "/glaccounts": {
+   "post": {
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "glCode": {
+          "example": "100001",
+          "type": "string"
+         },
+         "manualEntriesAllowed": {
+          "example": true,
+          "type": "boolean"
+         },
+         "name": {
+          "example": "Cash at Bangalore",
+          "type": "string"
+         },
+         "parentId": {
+          "example": 1,
+          "format": "int64",
+          "type": "integer"
+         },
+         "tagId": {
+          "example": 10,
+          "format": "int64",
+          "type": "integer"
+         },
+         "type": {
+          "example": 1,
+          "format": "int32",
+          "type": "integer"
+         },
+         "usage": {
+          "example": 1,
+          "format": "int32",
+          "type": "integer"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

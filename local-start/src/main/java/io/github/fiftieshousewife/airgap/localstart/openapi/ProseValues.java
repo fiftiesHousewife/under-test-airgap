@@ -4,7 +4,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // A value an operation's prose gives a parameter, for one its schema gives none: the first written as name=value in
-// its description or summary, as an example request (centers/template?officeId=2) or a word in backticks
+// its description or summary, as an example request (orders/template?storeId=2) or a word in backticks
 // (command=`undo`) writes it. Many APIs list a parameter's accepted values only there, and any other value is
 // rejected, so the explorer could never get past it.
 final class ProseValues {

@@ -215,9 +215,12 @@ An API is described by its OpenAPI or Swagger document, which the explorer reads
 settings name, else one on the class path, else one served at a usual address. Each operation is a route, sent as
 the document says: its path's values filled from what earlier responses held, so an operation waits until it has one;
 its body as JSON or a form, built from the schema, a property sent every time if the schema requires it or gives an
-example. Headers the settings give, such as an API's login, go on every request and are never written down. A
-rejection is a correction to what the explorer sends next: a 400 naming a missing field has it sent every time; one naming a
-value it can't read, or a 404 saying an id names no row, has that value never sent for that field again; one listing or
+example. Headers the settings give, such as an API's login, go on every request and are never written down. The
+SQL a request causes corrects what the explorer sends next before any response's wording does: after a 404, or a 400
+or 403 naming no field, a value whose lookup found no row isn't sent for that field again, and an id made is the key the insert generated (see [The explorer
+learns from the SQL a request caused before a response's wording](decisions/0110-the-explorer-learns-from-the-sql-a-request-caused-before-a-responses-wording-and-each-wording-rule-is-tested-on-two-response-formats.md)).
+A rejection corrects it too: a 400 naming a missing field has it sent every time; one naming a value it can't read,
+or a 404 saying an id names no row when the SQL shows none, stops the explorer sending that value for that field; one listing or
 bounding the values a field takes has those tried first; and a 415 to an operation the document gives no body has it
 sent an empty JSON object. A correction holds only for the operation whose response made it; on a try that changed one
 field on purpose, only that field is blamed; and a value the explore settings give is never struck off.

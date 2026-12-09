@@ -1,0 +1,14 @@
+{
+  "openapi": "3.0.3",
+  "paths": {
+    "/things/{thingId}/parts/{partId}": {
+      "parameters": [{"$ref": "#/components/parameters/ThingId"}],
+      "get": {"tags": ["Things"], "summary": "Retrieve a part of a thing"}
+    }
+  },
+  "components": {
+    "parameters": {
+      "ThingId": {"in": "path", "name": "thingId", "required": true, "schema": {"type": "integer"}}
+    }
+  }
+}

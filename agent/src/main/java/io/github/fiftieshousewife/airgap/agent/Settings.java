@@ -19,10 +19,10 @@ import lombok.Getter;
  * The agent's settings: {@code key=value} pairs after {@code =} on its command line, separated by {@code ;}, and the
  * project's settings file. {@code settings}: the file ({@link SettingsFile}), by default the nearest
  * {@code testing/airgap.yaml} at or above the starting folder. {@code mode} ({@link Mode}): the file's unless given
- * here. {@code report}: the report's file. {@code allow}: stand-ins ({@link Allowlist}), added to the file's.
- * {@code run}: see {@link #getRun()}; {@code local-start} for the loop's starts, where the baseline doesn't count.
- * {@code project}: package prefixes, added to the file's. {@code root}: the build's root. {@code passwords}: see
- * {@link #acceptsAnyPassword()}. {@code withoutHooks}: for tests.
+ * here. {@code report}: the report's file. {@code allow}, {@code project} and {@code never}: stand-ins
+ * ({@link Allowlist}), package prefixes and targets blocked in every mode, each added to the file's. {@code run}
+ * ({@link #getRun()}): {@code local-start} for the loop's starts, where the baseline doesn't count. {@code root}: the
+ * build's root. {@code passwords}: {@link #acceptsAnyPassword()}. {@code withoutHooks}: for tests.
  */
 public final class Settings {
 
@@ -38,6 +38,7 @@ public final class Settings {
     @Getter
     private Allowlist allowlist = new Allowlist(fileAllow);
     private String run;
+    private String never = "";
     private List<String> project = Collections.emptyList();
     private Set<String> withoutHooks = Collections.emptySet();
     private String root = System.getProperty("user.dir", ".");
@@ -49,7 +50,6 @@ public final class Settings {
     private Settings() {
     }
 
-    // What each command-line key but settings sets; settings is read first, as the file allow and project add to.
     private static Map<String, BiConsumer<Settings, String>> settersByKey() {
         final Map<String, BiConsumer<Settings, String>> set = new HashMap<>();
         set.put("mode", (settings, value) -> settings.mode = SettingsSources.modeNamed(value));
@@ -59,6 +59,7 @@ public final class Settings {
         set.put("run", (settings, value) -> settings.run = value);
         set.put("project", (settings, value) -> settings.project = SettingsSources.plus(settings.project, value));
         set.put("root", (settings, value) -> settings.root = value);
+        set.put("never", (settings, value) -> settings.never = value);
         set.put("passwords", (settings, value) -> settings.anyPassword = SettingsSources.anyPassword(value));
         set.put("withoutHooks",
                 (settings, value) -> settings.withoutHooks = new LinkedHashSet<>(SettingsSources.list(value)));
@@ -67,9 +68,8 @@ public final class Settings {
 
     /**
      * @param arguments the agent's arguments, or {@code null} for none
-     * @return the settings
-     * @throws IllegalArgumentException for an unknown key, a pair without {@code =}, an unknown mode, or a
-     *     settings file that's named but can't be read, or that's wrong
+     * @throws IllegalArgumentException for an unknown key or mode, a pair without {@code =}, or a settings file named
+     *     that can't be read or is wrong
      */
     public static Settings parse(final String arguments) {
         final Map<String, String> given = SettingsSources.pairs(arguments);
@@ -128,9 +128,9 @@ public final class Settings {
         return LOCAL_START.equals(run) || file.isOn("sql");
     }
 
-    /** @return what the file's {@code never} list names: refused in every mode, whatever else allows it */
+    /** @return what the {@code never} lists name, the file's and the command line's: refused in every mode */
     public Allowlist getNever() {
-        return new Allowlist(file.getNever());
+        return new Allowlist(SettingsSources.plus(file.getNever(), never));
     }
 
     /** @return the kind of run, as {@code run} names it: test, application, build or local-start; test if unnamed */

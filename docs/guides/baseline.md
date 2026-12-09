@@ -37,7 +37,7 @@ folder as `~` and the project's root as `$ROOT`, so it reads the same on every m
   `testing/airgap-baseline.json` at the build's root, starting it if there is none, and names each call it added.
   Look through them; run again until it says the baseline lists every call; then commit the file. Calls the
   settings or a test's own allowance let through aren't added, and ending the JVM and writing outside the project
-  never are.
+  aren't either.
   `./gradlew airgapBaseline` does the adding on its own, from the last runs.
 - **Maven:** `mvn verify -Dairgap.baseline=update` does the same as the build ends.
 - **Every run**, with a baseline, ends by naming the calls it doesn't list, so a new call is plain in the build's

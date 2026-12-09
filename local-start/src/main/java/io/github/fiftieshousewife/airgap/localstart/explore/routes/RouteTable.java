@@ -13,17 +13,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Getter;
 
 // The routes the explorer knows, each once by its method, path and button, their sightings' fields merged; which to
-// try next (see priority, own and waits); each try counted unless sent back to a start page; the run finding none.
+// try next (see priorityOf, Budget and waits); each try counted unless sent back to a start page; whether all are
+// spent.
 public final class RouteTable {
 
-    private static final int FIRST = 1_000;
-    private static final int MOST_BOUNCES = 3;
-    private static final int MOST_TRIES = 200;
+    private static final int FIRST = 10_000_000;
     private static final int WAITING = Integer.MIN_VALUE / 4;
     private final ExploreSettings settings;
     private final Map<String, Route> routes = new LinkedHashMap<>();
@@ -31,10 +31,11 @@ public final class RouteTable {
     private final Set<String> anyMethod = new HashSet<>();
     @Getter
     private final LostLogin login = new LostLogin();
-    private int triesFindingNothing;
+    private final Budget budget;
 
     private RouteTable(final ExploreSettings settings) {
         this.settings = settings;
+        this.budget = new Budget(settings.getPatiencePerRoute(), routes.values());
     }
 
     // The start pages; the routes each page names (see PageRoutes); and each route in the file the agent kept as the
@@ -77,14 +78,14 @@ public final class RouteTable {
         }
     }
 
-    // The route to try next, of those ready (whose fields have values) first: see priority
+    // The route to try next, of those ready (whose fields have values) first: see priorityOf
     public Route next(final Predicate<Route> ready) {
         final Set<Route> destroying = routes.values().stream().filter(Words::destroys).collect(Collectors.toSet());
         final List<Route> untried = routes.values().stream()
                 .filter(route -> route.isUntried() && !destroying.contains(route)).collect(Collectors.toList());
         final boolean readyLeft = untried.stream().anyMatch(ready);
         return routes.values().stream().max(Comparator.comparingInt(route -> waits(route, ready, readyLeft)
-                || destroying.contains(route) && !untried.isEmpty() ? WAITING : priority(route)))
+                || destroying.contains(route) && !untried.isEmpty() ? WAITING : priorityOf(route)))
                 .orElseThrow(IllegalStateException::new);
     }
 
@@ -98,43 +99,40 @@ public final class RouteTable {
     }
 
     // First a page's form the settings hold values for, such as a login, so what is behind it is reached (not a route
-    // known only from the registry, whose fields may hold the same names); then by the route's own (see waits too)
-    private int priority(final Route route) {
+    // known only from the registry, whose fields may hold the same names); then as the budget spends its requests (see
+    // Budget, and waits)
+    int priorityOf(final Route route) {
         final boolean given = route.getFields().keySet().stream().anyMatch(settings.getValues()::containsKey);
-        return own(route) + (given && route.isLinked() && route.getTries() == 0 ? FIRST : 0);
+        final int spending = budget.priority(route);
+        return spending == Budget.SPENT ? spending
+                : spending + (given && route.isLinked() && route.getTries() == 0 ? FIRST : 0);
     }
 
-    // Higher first: a route that found new statements is tried again before one tried as often that found none, and one
-    // sent back to a start page after those not yet tried; one with no fields, every try of which is the same, is tried
-    // once, and one sent back again and again, or tried 200 times, no more
-    private static int own(final Route route) {
-        if (route.getBounces() >= MOST_BOUNCES || route.getTries() >= MOST_TRIES
-                || route.getFields().isEmpty() && route.getTries() > 0) {
-            return Integer.MIN_VALUE / 2;
-        }
-        return route.getFound() * 3 - route.getTries() - route.getBounces();
-    }
-
-    // A try, unless the request was sent back to a start page, such as the login, from another; and the run of tries
-    // that found nothing new, a route's first not counted, so every route is tried before the run ends the exploring
+    // A try, unless the request was sent back to a start page, such as the login, from another, and what it made of
+    // the budget
     public void counted(final Route route, final Page page, final int found) {
         login.sent(route, page);
-        final boolean untried = route.isUntried();
-        final String ended = page.getUrl().getPath();
-        if (isBounced(route, ended, found)) {
+        final boolean unanswered = route.getAnswered() == 0;
+        if (isBounced(route, page.getUrl().getPath(), found)) {
             route.bounced();
         } else {
             route.tried(found, page.getStatus());
         }
-        triesFindingNothing = found > 0 ? 0 : triesFindingNothing + (untried ? 0 : 1);
+        budget.counted(route, found, unanswered && route.getAnswered() > 0);
     }
 
     private boolean isBounced(final Route route, final String ended, final int found) {
         return found == 0 && !ended.equals(route.getUrl().getPath()) && starts.contains(ended);
     }
 
-    public int triesInARowFindingNothing() {
-        return triesFindingNothing;
+    // Wakes each spent route whose queries found no row in a table a try has just written (see Budget)
+    public void wrote(final Set<String> tables, final Function<String, Set<String>> foundEmpty) {
+        budget.wrote(tables, foundEmpty);
+    }
+
+    // Whether every route has had the requests the budget allows it
+    public boolean isSpent() {
+        return budget.isAllSpent();
     }
 
     public void add(final Route route) {

@@ -8,8 +8,10 @@ import java.io.IOException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// A nested property is a field of its own, named by its path from the body, so it never takes the value of a
-// property of the same name elsewhere, as an object of booleans named for the fields they let a user override does
+// A nested property is a field of its own, named by its path from the body, so it doesn't take the value of a
+// property of the same name elsewhere, as an object of booleans named for the fields they let a user override does;
+// a property with only an example is sent in its own turn, with the example first; and one an optional object or
+// array requires is optional too
 class NestedFieldsTest {
 
     @Test
@@ -26,5 +28,33 @@ class NestedFieldsTest {
                         .containsEntry("allowAttributeOverrides.amortizationType", "true"),
                 () -> assertThat(operation.sent(fields).getBody()).isEqualTo("{\"amortizationType\":1,"
                         + "\"allowAttributeOverrides\":{\"amortizationType\":true}}"));
+    }
+
+    @Test
+    void sendsAPropertyTheObjectRequiresEveryTimeAndOneWithOnlyAnExampleInItsOwnTurn() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/clients\": {\"post\": {\"requestBody\":"
+                + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"required\":"
+                + " [\"officeId\"], \"properties\": {\"officeId\": {\"type\": \"integer\"}, \"clientTypeId\":"
+                + " {\"type\": \"integer\", \"example\": 1}}}}}}}}}}";
+        final Operation operation = ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0);
+        assertAll(
+                () -> assertThat(operation.isOptional("officeId")).isFalse(),
+                () -> assertThat(operation.isOptional("clientTypeId")).isTrue(),
+                () -> assertThat(operation.fields()).containsEntry("clientTypeId", "1"));
+    }
+
+    @Test
+    void sendsAPropertyAnOptionalArrayRequiresOnlyInItsOwnTurn() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/groups\": {\"post\": {\"requestBody\":"
+                + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"required\":"
+                + " [\"name\", \"owner\"], \"properties\": {\"name\": {\"type\": \"string\"}, \"datatables\":"
+                + " {\"type\": \"array\", \"items\": {\"type\": \"object\", \"required\": [\"registeredTableName\"],"
+                + " \"properties\": {\"registeredTableName\": {\"type\": \"string\"}}}}, \"owner\": {\"type\":"
+                + " \"object\", \"required\": [\"id\"], \"properties\": {\"id\": {\"type\": \"integer\"}}}}}}}}}}}}";
+        final Operation operation = ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0);
+        assertAll(
+                () -> assertThat(operation.isOptional("datatables.registeredTableName")).isTrue(),
+                () -> assertThat(operation.isOptional("owner.id")).isFalse(),
+                () -> assertThat(operation.isOptional("name")).isFalse());
     }
 }

@@ -1,0 +1,8 @@
+# SYS_CONTEXT's CURRENT_SCHEMA, which Flyway asks for before it makes its history table, and stops without: the pack's
+# function answers PUBLIC, the schema each stand-in connection starts in.
+-- run
+SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') || '|' || SYS_CONTEXT('userenv', 'current_schema') FROM DUAL
+-- becomes
+SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') || '|' || SYS_CONTEXT('userenv', 'current_schema') FROM DUAL
+-- gives
+PUBLIC|PUBLIC

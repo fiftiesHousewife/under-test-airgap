@@ -75,3 +75,8 @@
 [on 42000] (?i)\bMIN\s*\(\s*([^()]+?)\s*\)\s*KEEP\s*\(\s*DENSE_RANK\s+FIRST\s+ORDER\s+BY\s+([\w.]+)\s*\) => (ARRAY_AGG($1 ORDER BY $2, $1 NULLS LAST))[1]
 [on 42000] (?i)\bMAX\s*\(\s*([^()]+?)\s*\)\s*KEEP\s*\(\s*DENSE_RANK\s+LAST\s+ORDER\s+BY\s+([\w.]+)\s*\) => (ARRAY_AGG($1 ORDER BY $2 DESC, $1 DESC NULLS LAST))[1]
 [on 42000] (?i)\bMIN\s*\(\s*([^()]+?)\s*\)\s*KEEP\s*\(\s*DENSE_RANK\s+LAST\s+ORDER\s+BY\s+([\w.]+)\s*\) => (ARRAY_AGG($1 ORDER BY $2 DESC, $1 NULLS LAST))[1]
+# ALTER SESSION SET CURRENT_SCHEMA, which Flyway sends to work in the schema it read: H2's SET SCHEMA
+[on 42001] (?i)\bALTER\s+SESSION\s+SET\s+CURRENT_SCHEMA\s*=\s*(\S+) => SET SCHEMA $1
+# LOCK TABLE ... IN <mode> MODE, which Flyway sends before it migrates: a query of the table that reads no rows, as the
+# stand-in serves one application, with no other session to lock out
+[on 42000] (?i)\bLOCK\s+TABLE\s+(\S+)\s+IN\s+[A-Z ]+?\s+MODE(?:\s+NOWAIT)?\b => SELECT 1 FROM $1 WHERE 1 = 0

@@ -89,18 +89,26 @@ public final class OracleFunctions {
     }
 
     /**
-     * Oracle's SYS_CONTEXT, which tools ask about the session at start (Hibernate asks USERENV's CLOUD_SERVICE, to tell
-     * Oracle's own cloud): what an on-premises database answers, nothing, for every parameter but the language's.
+     * Oracle's SYS_CONTEXT, which tools ask about the session at start: Hibernate asks USERENV's CLOUD_SERVICE, to tell
+     * Oracle's own cloud, and Flyway its CURRENT_SCHEMA, to make its history table there. The function takes no
+     * connection: it is loaded with the agent, by a class loader that can't see {@code java.sql}.
      *
      * @param namespace the namespace, such as USERENV
      * @param parameter the parameter asked about
-     * @return AMERICAN_AMERICA.AL32UTF8 for USERENV's LANGUAGE, otherwise null
+     * @return USERENV's LANGUAGE, as a database made by default has it, and its CURRENT_SCHEMA, PUBLIC, the schema
+     *     each stand-in connection starts in; null for any other, as an on-premises database has it
      */
     @SuppressFBWarnings(value = "IMPROPER_UNICODE",
             justification = "Oracle's namespaces and parameters are ASCII names, upper-cased in the root locale")
     public static String sysContext(final String namespace, final String parameter) {
-        return "USERENV.LANGUAGE".equals((namespace + "." + parameter).toUpperCase(Locale.ROOT))
-                ? "AMERICAN_AMERICA.AL32UTF8" : null;
+        switch ((namespace + "." + parameter).toUpperCase(Locale.ROOT)) {
+            case "USERENV.LANGUAGE":
+                return "AMERICAN_AMERICA.AL32UTF8";
+            case "USERENV.CURRENT_SCHEMA":
+                return "PUBLIC";
+            default:
+                return null;
+        }
     }
 
     // The same day of the month, or the last of each

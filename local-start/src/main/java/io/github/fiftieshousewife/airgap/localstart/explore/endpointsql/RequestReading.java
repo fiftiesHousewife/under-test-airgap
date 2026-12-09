@@ -1,18 +1,25 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.RecordReader.Recorded;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 // Reads the record lines one request caused into its endpoint's mapping. Only a unique value marker the explorer sent
 // maps a parameter: an ordinary value such as 1 may as well be the logged-in user's id or role. A value bound to a
 // placeholder is mapped to the parameter whose marker explains it by the best rule, if just one does; else traced to
 // where it came from, a read that a parameter's marker drove mapping that parameter to the column too. A query that
-// found no row is kept with the parameters whose values it was given. Runs and results are matched by thread and SQL.
+// found no row is kept with the parameters whose values it was given, and so is each field sent a value it found no row
+// for by a column the field is mapped to; as are the keys inserts generated. Runs and results are matched by thread
+// and SQL.
 final class RequestReading {
 
     private final Map<String, String> sent;
@@ -20,6 +27,8 @@ final class RequestReading {
     private final EndpointSqlMapping run;
     private final Map<String, Ran> lastRan = new HashMap<>();
     private final Map<String, List<String>> fieldsGiven = new HashMap<>();
+    private final Set<String> notFound = new LinkedHashSet<>();
+    private final Set<String> generated = new LinkedHashSet<>();
 
     RequestReading(final Map<String, String> sent, final Endpoint into, final EndpointSqlMapping run) {
         this.sent = sent;
@@ -45,7 +54,7 @@ final class RequestReading {
         for (final BoundValue each : ran.getBound()) {
             final Optional<Column> column = run.columns().of(ran.getSql(), each.getPosition());
             if (column.isPresent() && each.getText() != null) {
-                run.rows().inserted(column.get(), each.getText());
+                run.rows().inserted(ran.getThread(), column.get(), each.getText());
                 bound(key(ran), column.get(), each.getText());
             }
         }
@@ -87,12 +96,41 @@ final class RequestReading {
         final String key = key(got);
         final List<String> given = fieldsGiven.getOrDefault(key, new ArrayList<>());
         final String written = run.columns().written(got.getSql()).orElse("");
+        keptKeys(got, written);
         run.origins().noted(got, written, given.size() == 1 ? given.get(0) : null);
         run.rows().noted(got, written);
         final Ran ran = lastRan.get(key);
         if (got.isEmpty() && ran != null && !got.isGeneratedKeys()) {
-            into.foundNoRow(run.columns().lookup(ran, given));
+            foundNoRow(ran, given);
         }
+    }
+
+    private void keptKeys(final Got got, final String written) {
+        if (got.isGeneratedKeys() || run.rows().isKeyRead(got, written)) {
+            got.getValues().stream().map(ReadValue::getText).filter(Objects::nonNull).forEach(generated::add);
+        }
+    }
+
+    private void foundNoRow(final Ran ran, final List<String> given) {
+        into.foundNoRow(run.columns().lookup(ran, given));
+        ran.getBound().forEach(each -> run.columns().of(ran.getSql(), each.getPosition())
+                .ifPresent(column -> notFound.addAll(sentLookedUp(each.getText(), column, given))));
+    }
+
+    // The fields sent the value that a lookup by the column was given: those whose marker it is, or mapped to it
+    private Set<String> sentLookedUp(final String value, final Column column, final List<String> given) {
+        return sent.entrySet().stream().filter(field -> field.getValue().equals(value))
+                .map(Map.Entry::getKey).filter(name -> given.contains(name)
+                        || into.lookedUpBy(name).contains(column.getName()))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    Set<String> fieldsNotFound() {
+        return notFound;
+    }
+
+    Set<String> keysGenerated() {
+        return generated;
     }
 
     private static String key(final Recorded line) {

@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * A request as RestAssured sends it, {@code get("/offices/{officeId}", encoded(givenValue("officeId")))}: each token
+ * A request as RestAssured sends it, {@code get("/stores/{storeId}", encoded(givenValue("storeId")))}: each token
  * in its address as a path parameter, filled when the test runs and encoded, and any other brace encoded, so
  * RestAssured doesn't take it for one; and where it ended, if not where it was sent.
  */

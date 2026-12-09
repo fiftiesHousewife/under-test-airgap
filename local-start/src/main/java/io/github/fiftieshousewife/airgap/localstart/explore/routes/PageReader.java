@@ -22,9 +22,10 @@ import java.util.regex.Pattern;
 // Route); and each link, script or address in its scripts' strings that names a page or an action (a .action, .do,
 // .jsp, .html or .json address, as an old application's scripts name the requests they send), with the fields of its
 // query, as a template writes it made plain (see Templates); a link written inside a string, its quotes escaped
-// (href=\\"page.jsp\\"), as a JSP or a script builds one, is read too. Stylesheets, scripts and images are passed
-// over. A field a script names, as a data grid names its columns ({@code field: 'customerName'}), is one the script
-// sends: a form's own if named inside it, else an optional one of each address the page's scripts name.
+// (href=\\"page.jsp\\"), as a JSP or a script builds one, is read too. A link to a place in the same page (#totals)
+// is passed over; one to a place in another (orders.html#totals) asks for that page. Stylesheets, scripts and images
+// are passed over. A field a script names, as a data grid names its columns ({@code field: 'customerName'}), is one
+// the script sends: a form's own if named inside it, else an optional one of each address the page's scripts name.
 @SuppressFBWarnings(value = "REDOS", justification = "Run only on the pages of the application on this machine,"
         + " read whole up to a megabyte")
 public final class PageReader {
@@ -32,7 +33,7 @@ public final class PageReader {
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.DOTALL;
     private static final Pattern FORM = Pattern.compile("<form\\b([^>]*)>(.*?)</form>", FLAGS);
     private static final Pattern LINK = Pattern.compile(
-            "\\b(?:href|src|action)\\s*=\\s*\\\\?[\"']([^\"'#\\\\]+)\\\\?[\"']", FLAGS);
+            "\\b(?:href|src|action)\\s*=\\s*\\\\?[\"']([^\"'#\\\\][^\"'\\\\]*)\\\\?[\"']", FLAGS);
     private static final Pattern SCRIPTED = Pattern.compile(
             "[\"']((?:\\$\\{[^}]*}\\s*)?/?[\\w./-]+\\.(?:action|do|jsp|json|html?)(?:\\?[^\"'\\s]*)?)[\"']");
     private static final Pattern STATIC = Pattern.compile("\\.(?:css|js|png|gif|jpe?g|ico|svg|woff2?|ttf)$", FLAGS);

@@ -1,0 +1,8 @@
+# GLOBAL_NAME, from the pack, which Flyway reads at start for the database's name, and stops without: one row, the
+# stand-in's own name.
+-- run
+SELECT COUNT(*) || '|' || CASE WHEN MAX(GLOBAL_NAME) IS NULL THEN 'none' ELSE 'named' END FROM GLOBAL_NAME
+-- becomes
+SELECT COUNT(*) || '|' || CASE WHEN MAX(GLOBAL_NAME) IS NULL THEN 'none' ELSE 'named' END FROM GLOBAL_NAME
+-- gives
+1|named

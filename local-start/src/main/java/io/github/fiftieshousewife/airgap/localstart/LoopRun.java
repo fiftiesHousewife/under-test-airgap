@@ -31,6 +31,7 @@ import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.starting.AgentNever;
 import io.github.fiftieshousewife.airgap.localstart.starting.AgentPasswords;
 import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
 import io.github.fiftieshousewife.airgap.localstart.starting.Round;
@@ -97,8 +98,8 @@ public final class LoopRun implements Attempts.Attempt {
         final List<SchemaMaker> makers = SchemaSources.of(files, profiles);
         final LocalStartSettings used = makers.isEmpty() ? settings : settings.withNoSchemaForChosenSystems();
         final SchemaFiles schemas = new SchemaFiles(root, directory, folder);
-        final List<String> start = AgentPasswords.in(settings.isAnyPassword(), DialectStandIns.writeRedirects(used,
-                report, schemas) ? DialectStandIns.withH2(command, libraries) : command);
+        final List<String> start = AgentNever.in(used, AgentPasswords.in(settings.isAnyPassword(), DialectStandIns
+                .writeRedirects(used, report, schemas) ? DialectStandIns.withH2(command, libraries) : command));
         BuiltFiles.clearIn(folder, SchemaRound.recordOf(report));
         final List<MappedTable> mapped = MappedTables.of(files, places);
         final String verdict = shown(Collections.singletonList(SchemaSources.verdict(makers, mapped,
@@ -139,7 +140,7 @@ public final class LoopRun implements Attempts.Attempt {
                 .application(ApplicationName.of(Places.mainClass(start))).build();
     }
 
-    private ProcessStarter starter(final List<String> start, final List<Resource> files) {
+    private ProcessStarter starter(final List<String> start, final List<Resource> files) throws IOException {
         return ProcessStarter.builder().command(start).directory(directory).environment(environment)
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
                 .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))

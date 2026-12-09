@@ -1,0 +1,68 @@
+package io.github.fiftieshousewife.airgap.localstart.openapi;
+
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+// One error a response holds: the field it names, as the response has it, empty if it names none; its texts, one to a
+// line; and the object it was read from
+final class ErrorEntry {
+
+    private final String name;
+    private final String texts;
+    private final Map<?, ?> fields;
+
+    ErrorEntry(final String name, final String texts, final Map<?, ?> fields) {
+        this.name = name;
+        this.texts = texts;
+        this.fields = fields;
+    }
+
+    String getName() {
+        return name;
+    }
+
+    String getTexts() {
+        return texts;
+    }
+
+    Map<?, ?> getFields() {
+        return fields;
+    }
+
+    boolean says(final Pattern saying) {
+        return saying.matcher(texts).find();
+    }
+
+    // The field among those given that the name stands for: the name itself; or, for a path such as bean validation
+    // gives (create.order.title), its last part; in any case, as ASP.NET Core gives a field's name with a capital
+    Optional<String> among(final Collection<String> known) {
+        final String last = lastPart();
+        return known.stream().filter(name::equals).findFirst()
+                .map(Optional::of).orElseGet(() -> known.stream().filter(last::equals).findFirst())
+                .map(Optional::of).orElseGet(() -> known.stream().filter(each -> sameIgnoringCase(each, name)
+                        || sameIgnoringCase(each, last)).findFirst());
+    }
+
+    String lastPart() {
+        return name.substring(name.lastIndexOf('.') + 1);
+    }
+
+    // The first field the texts quote, as Jackson's "Unrecognized field \"legacyFee\"" does before it lists the
+    // fields it knows
+    Optional<String> firstQuoted(final Collection<String> known) {
+        return known.stream().filter(field -> quotedAt(field) >= 0).min(Comparator.comparingInt(this::quotedAt));
+    }
+
+    private int quotedAt(final String field) {
+        final Matcher quoted = Pattern.compile("[\"'`]" + Pattern.quote(field) + "[\"'`]").matcher(texts);
+        return quoted.find() ? quoted.start() : -1;
+    }
+
+    private static boolean sameIgnoringCase(final String one, final String other) {
+        return Pattern.compile(Pattern.quote(other), Pattern.CASE_INSENSITIVE).matcher(one).matches();
+    }
+}

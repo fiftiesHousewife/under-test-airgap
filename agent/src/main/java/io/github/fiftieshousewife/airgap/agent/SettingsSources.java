@@ -22,7 +22,7 @@ import java.util.Map;
 final class SettingsSources {
 
     static final List<String> KEYS = Arrays.asList("settings", "mode", "report", "allow", "run", "project",
-            "withoutHooks", "root", "passwords");
+            "withoutHooks", "root", "passwords", "never");
 
     private SettingsSources() {
     }

@@ -13,7 +13,7 @@ configuration from Spring Cloud Config or Vault, are marked `spring_start_up`. A
 `prod`, `production` or `live` profile active fails to start; name your own production profiles in
 `testing/airgap.yaml` (`production_profiles: [prd]`).
 
-The agent never starts on a production machine. If this machine's short host name matches `production_hosts`, the
+The agent doesn't start on a production machine. If this machine's short host name matches `production_hosts`, the
 JVM stops at start with why. The check runs in every mode, `off` included. The host name is `HOSTNAME`'s, else
 `COMPUTERNAME`'s, else the system's; an empty variable counts as unset.
 
@@ -68,9 +68,9 @@ too). Programs and libraries may use `*` for any run of characters: `process:red
 embedded-redis unpacks. A host may begin with `*.`, before at least two names: `*.stand-ins.example.com` allows every
 name below that domain. Nothing allows a test to end the JVM.
 
-## Never reaching production
+## Keeping calls away from production
 
-List what must never be reached in `never`, in the same forms. A call to one is blocked in every mode, `report` and
+List what must stay blocked in `never`, in the same forms. A call to one is blocked in every mode, `report` and
 `log` included, whatever `allow`, `@AllowCalls` or the baseline say, so production stays out of reach even in a run
 that lets everything else through:
 
@@ -130,5 +130,5 @@ unless a `tibrv:` entry allows its service, and each message sent and each liste
 When you run a service against stand-ins on your own machine, `mode=log` (in the plugin's `airgap { mode = "log" }`,
 `-Dairgap.mode=log` for Maven or the try-it init script) blocks nothing and reports every call, calls to the machine
 itself included. Each line adds the time, the thread, the whole stack and, for a program, its whole command with its
-arguments, so treat the report as you would a log that may hold a password. Never use it against production: it lets
+arguments, so treat the report as you would a log that may hold a password. Don't use it against production: it lets
 everything through.

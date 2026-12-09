@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
+import java.net.ConnectException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,9 +17,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 // A target the settings file's never list names is refused in every mode, report and log included, whatever the
 // settings, the running test or the baseline allow; and recorded as refused. Others are decided as ever.
+// A never list on the command line blocks a port on this machine, which is otherwise allowed, and adds to the
+// settings file's list, as local start's kept-refused systems need
 class DeciderNeverTest {
 
     private final List<Call> recorded = new ArrayList<>();
+    private final RecordedCalls blockedCalls = new RecordedCalls();
 
     private Decider decider(final Path folder, final String arguments) throws IOException {
         final Path file = folder.resolve("airgap.yaml");
@@ -50,5 +55,21 @@ class DeciderNeverTest {
                 () -> assertThat(reporting.allows(Kind.TCP, remote("db.prod.example.invalid", 5432), test)).isFalse(),
                 () -> assertThat(recorded).extracting(Call::getOutcome)
                         .containsExactly("refused", "refused", "refused", "allowed", "reported"));
+    }
+
+    @Test
+    void blocksAPortOnThisMachineAndAddsToTheFilesList(@TempDir final Path folder) throws IOException {
+        final Target mail = Target.ofAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), 3025));
+        final Target other = Target.ofAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), 3026));
+        final Decider blocking = blockedCalls.decider("never=localhost:3025");
+        final Path file = Files.writeString(folder.resolve("airgap.yaml"), "never:\n  - process:git\n");
+        assertAll(
+                () -> assertThat(blocking.decide(Kind.TCP, mail, CallContext.NONE))
+                        .isInstanceOf(ConnectException.class),
+                () -> assertThat(blocking.decide(Kind.TCP, other, CallContext.NONE)).isNull(),
+                () -> assertThat(blockedCalls.calls()).extracting(Call::getAllowedBy)
+                        .containsExactly(null, "this-machine"),
+                () -> assertThat(Settings.parse("settings=" + file + ";never=localhost:3025").getNever().getEntries())
+                        .containsExactly("process:git", "localhost:3025"));
     }
 }

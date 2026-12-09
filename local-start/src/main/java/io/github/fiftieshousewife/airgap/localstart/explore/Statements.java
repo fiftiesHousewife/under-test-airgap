@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.EndpointSqlMapping;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.File;
 import java.io.IOException;
@@ -12,7 +13,6 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -30,7 +30,7 @@ final class Statements {
     private final File file;
     private final GrowingFile record;
     private TableStates states;
-    private EndpointSqlMapping map;
+    private EndpointSqlMapping map = EndpointSqlMapping.after("");
     private final Set<String> seen = new HashSet<>();
     private final Map<String, String> texts = new HashMap<>();
     private final Set<String> ranIds = new LinkedHashSet<>();
@@ -58,24 +58,22 @@ final class Statements {
     // As gained(), the lines also mapped to the endpoint sent to, with its parameters' values and the status
     List<String> gained(final String endpoint, final Map<String, String> fields, final int status) throws IOException {
         final List<String> sql = gained();
-        if (map != null) {
-            map.sent(endpoint, fields, lines);
-            map.responded(endpoint, status);
-        }
+        map.sent(endpoint, fields, lines);
+        map.responded(endpoint, status);
         return sql;
     }
 
-    // The values rows hold in the columns the parameter was looked up by (see EndpointSqlMapping)
-    Optional<List<String>> inRows(final String endpoint, final String field) {
-        return map == null ? Optional.empty() : map.inRows(endpoint, field);
+    // What the mapping shows of the SQL requests caused, and the tables the endpoint's queries found empty
+    SqlFacts facts() {
+        return map;
     }
 
-    // Writes the mapping, if there is one, into the folder
+    Set<String> foundEmpty(final String endpoint) {
+        return map.foundEmpty(endpoint);
+    }
+
     void writeMapping(final File folder) throws IOException {
-        if (map != null) {
-            Files.write(new File(folder, EndpointSqlMapping.FILE).toPath(),
-                    map.json().getBytes(StandardCharsets.UTF_8));
-        }
+        Files.write(new File(folder, EndpointSqlMapping.FILE).toPath(), map.json().getBytes(StandardCharsets.UTF_8));
     }
 
     // Statements that know those the record holds already, so the next read gives only what it gains from now

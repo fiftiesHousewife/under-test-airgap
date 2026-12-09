@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
@@ -86,5 +87,21 @@ class LocalStartTaskTest {
 
         assertThatThrownBy(() -> task.getActions().forEach(action -> action.execute(task)))
                 .isInstanceOf(GradleException.class).hasMessageContaining("isn't right");
+    }
+
+    @Test
+    void bothTasksTellGradleTheyCantBeKeptInTheConfigurationCache() throws IOException {
+        final Project project = project();
+        assertAll(
+                () -> assertThat(notCachedBecause(project.getTasks().getByName(LocalStartTask.NAME)))
+                        .hasValueSatisfying(why -> assertThat(why).contains("start task")),
+                () -> assertThat(notCachedBecause(project.getTasks().getByName(CharacterizationTests.TEST_TASK)))
+                        .hasValueSatisfying(why -> assertThat(why).contains("start task")));
+    }
+
+    // Why Gradle won't keep the task in the configuration cache, as its own task interface holds it
+    private static Optional<String> notCachedBecause(final Task task) throws ReflectiveOperationException {
+        return ((Optional<?>) task.getClass().getMethod("getReasonTaskIsIncompatibleWithConfigurationCache")
+                .invoke(task)).map(String::valueOf);
     }
 }

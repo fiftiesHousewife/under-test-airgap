@@ -3,37 +3,69 @@ package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 // The values rows hold, by column, named table.column with no schema: each value the application read from a row, had
-// generated as a key or bound into a column an insert wrote, the last few a column held, newest first. A parameter
-// looked up by a column is sent these, so it names a row that exists, the row made last first. A value in a column
-// with no table named, and an empty value, are not kept.
+// generated as a key or bound into a column an insert wrote, the last few a column held, newest first. A key read with
+// an identity function, such as lastval(), after an insert on the same thread is the key of that insert's table, and
+// held by each of its columns its inserts don't list, as an identity column is left out. A parameter looked up by a
+// column is sent these, so it names a row that exists, the row made last first. A value in a column with no table
+// named, and an empty value, are not kept.
 final class RowValues {
 
     private static final int KEPT = 16;
+    private static final Pattern IDENTITY_READ = Pattern.compile("(?is)\\s*select\\s+(?:(?:lastval|currval|identity"
+            + "|scope_identity|last_insert_id)\\s*\\(.*|@@identity.*)");
     private final Map<String, Set<String>> byColumn = new HashMap<>();
+    private final Map<String, Set<String>> keysByTable = new HashMap<>();
+    private final Map<String, Set<String>> listedByTable = new HashMap<>();
+    private final Map<String, String> insertedBy = new HashMap<>();
 
     void noted(final Got got, final String written) {
-        got.getValues().stream().filter(each -> each.getText() != null)
-                .forEach(each -> keep(ValueOrigins.columnOf(got, each, written), each.getText()));
+        final boolean keyRead = isKeyRead(got, written);
+        got.getValues().stream().filter(each -> each.getText() != null).forEach(each -> {
+            if (keyRead) {
+                keep(keysByTable, insertedBy.get(got.getThread()), each.getText());
+            } else {
+                keepIn(ValueOrigins.columnOf(got, each, written), each.getText());
+            }
+        });
     }
 
-    // A value an insert bound into the column
-    void inserted(final Column column, final String value) {
+    boolean isKeyRead(final Got got, final String written) {
+        return written.isEmpty() && insertedBy.containsKey(got.getThread())
+                && IDENTITY_READ.matcher(got.getSql()).matches();
+    }
+
+    // A value an insert on the thread bound into the column
+    void inserted(final String thread, final Column column, final String value) {
         if ("value".equals(column.getHow()) && "insert".equals(column.getKind())) {
-            keep(column.getName(), value);
+            keepIn(column.getName(), value);
+            final String plain = plain(column.getName());
+            if (plain.indexOf('.') > 0) {
+                listedByTable.computeIfAbsent(tableOf(plain), table -> new HashSet<>()).add(plain);
+                insertedBy.put(thread, tableOf(plain));
+            }
         }
     }
 
-    private void keep(final String column, final String value) {
-        if (column.indexOf('.') <= 0 || value.isEmpty()) {
+    private void keepIn(final String column, final String value) {
+        if (column.indexOf('.') > 0) {
+            keep(byColumn, column, value);
+        }
+    }
+
+    private static void keep(final Map<String, Set<String>> into, final String name, final String value) {
+        if (value.isEmpty()) {
             return;
         }
-        final Set<String> values = byColumn.computeIfAbsent(plain(column), name -> new LinkedHashSet<>());
+        final Set<String> values = into.computeIfAbsent(plain(name), each -> new LinkedHashSet<>());
         values.remove(value);
         values.add(value);
         if (values.size() > KEPT) {
@@ -42,9 +74,18 @@ final class RowValues {
     }
 
     List<String> of(final String column) {
-        final List<String> values = new ArrayList<>(byColumn.getOrDefault(plain(column), Collections.emptySet()));
+        final String plain = plain(column);
+        final List<String> values = new ArrayList<>(byColumn.getOrDefault(plain, Collections.emptySet()));
+        if (plain.indexOf('.') > 0 && !listedByTable.getOrDefault(tableOf(plain), Collections.emptySet())
+                .contains(plain)) {
+            values.addAll(keysByTable.getOrDefault(tableOf(plain), Collections.emptySet()));
+        }
         Collections.reverse(values);
-        return values;
+        return values.stream().distinct().collect(Collectors.toList());
+    }
+
+    private static String tableOf(final String plain) {
+        return plain.substring(0, plain.lastIndexOf('.'));
     }
 
     // The column as table.column, any schema before the table left off
