@@ -103,7 +103,7 @@ public final class CaseRunner {
     }
 
     // Runs the case's statement, then its query; the first column of what the last of them answers, one value a row
-    private static List<String> answer(final Connection standIn, final ContractCase contract) throws SQLException {
+    static List<String> answer(final Connection standIn, final ContractCase contract) throws SQLException {
         final List<String> all = new ArrayList<>();
         all.add(contract.getRun());
         all.addAll(contract.getThen());
@@ -127,7 +127,7 @@ public final class CaseRunner {
         }
     }
 
-    private static void run(final Connection standIn, final List<String> statements) throws SQLException {
+    static void run(final Connection standIn, final List<String> statements) throws SQLException {
         try (Statement statement = standIn.createStatement()) {
             for (final String sql : statements) {
                 statement.execute(sql);

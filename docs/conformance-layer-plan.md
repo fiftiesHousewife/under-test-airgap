@@ -308,6 +308,12 @@ company running the comparison on its own licensed database keeps everything in 
 
 ### Approving a run
 
+**Built so far:** a first piece of this step. `compareWithRealDatabases` runs each of Oracle's dialect cases on Oracle
+Database Free 23 in a container, sends each statement as written, and holds the cases where Oracle gives other than
+the case's `-- gives`, or rejects a statement, to `approved/real-databases/oracle-free-23/differences.txt`. It runs in
+[the real databases workflow](../.github/workflows/real-databases.yml). Aspects, claims, the stale-case hashes,
+`settings.txt`, XE 21, XE 11 and SQL Server are still to come.
+
 The comparison runs in its own task, `compareWithRealDatabases`, which writes the detail to
 `dialect-contracts/build/real-databases/<target>/` and prints only counts and case paths, in CI or not. Until the
 licence decision, the detail is made only on a maintainer's machine. Oracle Free runs on arm64 and amd64, so on any

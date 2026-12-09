@@ -51,6 +51,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | `maintainer-tools/` | Repo checks (`./gradlew check`, `buildDecisionIndexes`, `fixDecisionLinks`), the operating-system trace check, the skill evals' script, and the release script |
 | [`.github/evals/`](.github/evals/README.md) | The shipped skills' eval cases, run with `claude plugin eval` through `.claude-plugin/plugin.json` |
 | [`.github/workflows/mutation-testing.yml`](.github/workflows/mutation-testing.yml) | Runs mutation testing, PIT on the agent and the dialects, each week and before a release |
+| [`.github/workflows/real-databases.yml`](.github/workflows/real-databases.yml) | Runs Oracle's dialect cases on Oracle Database Free in a container, against the approved differences, on a push changing the dialects, each night and by hand |
 | [`.github/workflows/sync-backlog.yml`](.github/workflows/sync-backlog.yml) | Brings the issues and `docs/BACKLOG.md` up to date after a push that changes the backlog, through the shared workflow |
 | [`tools/try-it/airgap.init.gradle`](tools/try-it/airgap.init.gradle) | Runs any Gradle build's tests under the agent, from outside, without changing that build |
 | [`tools/try-it/airgap-mvn.sh`](tools/try-it/airgap-mvn.sh) | The same for any Maven build, through the Maven extension |

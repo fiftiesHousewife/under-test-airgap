@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# Each dialect's contract cases on the real database in a container, against the approved differences: for now Oracle
+# Database Free. Runs on a push that changes the dialects, their contracts or the versions, not one that only approves,
+# each night and by hand. The differences each run found are uploaded, to be read and approved.
+name: Real databases
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dialects/**"
+      - "dialect-contracts/**"
+      - "!dialect-contracts/approved/**"
+      - "gradle/libs.versions.toml"
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  oracle-free:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Compare Oracle's cases on Oracle Database Free with the stand-in
+        run: ./gradlew :dialect-contracts:compareWithRealDatabases
+      - name: Keep the differences found
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: real-databases-oracle-free-23
+          path: dialect-contracts/build/dialect-contracts/real-databases/
+          if-no-files-found: ignore
