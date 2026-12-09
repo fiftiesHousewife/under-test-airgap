@@ -50,6 +50,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | `examples/` | Old services run end to end under the agent: a Spring Boot service built with Gradle and with Maven, a plain Java batch job, and Spring Petclinic kept with no schema, which the local-start loop starts, replaying its approved behaviours, and infers its schema for, as DDL and as a Liquibase changelog, then replays them on a real Postgres made by that changelog; and a small Oracle application of our own, modelled on Oracle's HR schema, which the loop starts on H2 in Oracle mode and replays its approved behaviours on. `./gradlew check` fails if a run's report summary, or Petclinic's inferred schema or changelog, differs, or Petclinic answers a behaviour otherwise than approved, on H2 or on Postgres from the approved one in `examples/<example>/approved/`; after reading what changed, `-PapproveExamples` approves it |
 | `maintainer-tools/` | Repo checks (`./gradlew check`, `buildDecisionIndexes`, `fixDecisionLinks`), the operating-system trace check, the skill evals' script, and the release script |
 | [`.github/evals/`](.github/evals/README.md) | The shipped skills' eval cases, run with `claude plugin eval` through `.claude-plugin/plugin.json` |
+| [`.github/workflows/mutation-testing.yml`](.github/workflows/mutation-testing.yml) | Runs mutation testing, PIT on the agent and the dialects, each week and before a release |
 | [`.github/workflows/sync-backlog.yml`](.github/workflows/sync-backlog.yml) | Brings the issues and `docs/BACKLOG.md` up to date after a push that changes the backlog, through the shared workflow |
 | [`tools/try-it/airgap.init.gradle`](tools/try-it/airgap.init.gradle) | Runs any Gradle build's tests under the agent, from outside, without changing that build |
 | [`tools/try-it/airgap-mvn.sh`](tools/try-it/airgap-mvn.sh) | The same for any Maven build, through the Maven extension |
@@ -181,7 +182,7 @@ Enforced by `./gradlew check`. The general rules come from the shared
 
 | Standard | Enforced by |
 |---|---|
-| Line coverage at least 80% per project; and in the agent and the dialects, PIT must catch at least 90% of the bugs it plants in the code that decides, refuses and reports calls, and decides what reaches a database's stand-in (`min-mutation-score` in the version catalog), in `./gradlew :agent:mutationTests :dialects:mutationTests`, which the full `check` runs and CI runs as a step of its own (`-Pquick` leaves it out) | JaCoCo; PIT |
+| Line coverage at least 80% per project; and in the agent and the dialects, PIT must catch at least 90% of the bugs it plants in the code that decides, refuses and reports calls, and decides what reaches a database's stand-in (`min-mutation-score` in the version catalog), in `./gradlew :agent:mutationTests :dialects:mutationTests`, which takes over an hour, so it runs on its own: in [the mutation testing workflow](.github/workflows/mutation-testing.yml) each week and before a release, and by hand after a change to that code. `check` doesn't run it | JaCoCo; PIT |
 | No more than **three parameters** for any method or constructor. Use a Lombok `@Builder` instead | Checkstyle, PMD |
 | No record with more than three components | Checkstyle |
 | Exactly one assertion statement per test: several go in one `assertAll(...)` | PMD |
@@ -244,8 +245,8 @@ materials, and PGP signatures. The shared settings are in
    [`tools/try-it/airgap-mvn.sh`](tools/try-it/airgap-mvn.sh), write what's new for users in
    `docs/releases/<version>.md` (see [the release notes](docs/releases/)), and push.
 2. Run `maintainer-tools/release/release.sh <version>`. It tags `main` and pushes the tag.
-3. [The release workflow](.github/workflows/release.yml) runs the whole build first (every JDK, every Gradle), and
-   publishes only if it passes.
+3. [The release workflow](.github/workflows/release.yml) runs the whole build (every JDK, every Gradle) and mutation
+   testing first, and publishes only if both pass.
 
 The workflow needs the repository secrets it lists at its top: a Central Portal user token, a signing key and its
 passphrase, and a Gradle Plugin Portal API key. To check a release without publishing it, run
@@ -262,9 +263,10 @@ In an AI assistant's sandbox, add `-Psandbox`: it leaves out the test classes ta
 machine's own addresses and can't pass there. CI and a bare `./gradlew` outside the sandbox run them.
 
 While working, run `./gradlew check -Pquick`: everything but the examples, the dialect contracts, the integration
-tests, the test classes tagged `slow` (one that starts a whole application or build) and mutation testing, with the
-agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`, which runs PIT as CI does. It must
-pass. After the push, start the next piece of work by acting
+tests and the test classes tagged `slow` (one that starts a whole application or build), with the
+agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`, as CI does. It must pass. Neither
+runs mutation testing: run `./gradlew :agent:mutationTests` or `:dialects:mutationTests` after changing the code it
+covers, and read the weekly run's result. After the push, start the next piece of work by acting
 on the advice that check reported, which never fails the build: `pmdAdvice` (a for-each loop that would read better
 as a stream, and the like) and, from java-conventions 0.8.0, `packagePrivacyAdvice` (public code nothing outside its
 own package uses, which should be package-private). Fix what the push changed, and what lies near it; the fixes go

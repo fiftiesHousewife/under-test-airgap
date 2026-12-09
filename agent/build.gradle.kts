@@ -19,7 +19,7 @@ underTest {
     // The hooks reach package-private parts of the agent, so they share one package.
     maxClassesPerPackage = 40
     minMutationScore = libs.versions.min.mutation.score.map { it.toInt() }
-    // PIT runs in mutationTests, which the full check runs (see the root build) and CI runs as a step of its own.
+    // PIT runs in mutationTests, on its own: weekly in CI and before a release.
     mutationTestingInCheck = false
     // The JDK route check's ASM visitors override ASM's own methods, whose signatures take more than three
     // parameters; that one file is kept out of the code-quality checks.

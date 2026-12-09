@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "superseded by [Mutation testing runs weekly and before a release, not in the full check or on each push](0106-mutation-testing-runs-weekly-and-before-a-release-not-in-the-full-check-or-on-each-push.md)"
 decision-makers: Airgap maintainers
 group: How this repo works
 ---

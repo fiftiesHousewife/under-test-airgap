@@ -15,8 +15,9 @@ import org.gradle.api.tasks.testing.Test;
  * <ul>
  *   <li>{@code -Pquick}: the check to run while working, in a few minutes. It leaves out the integration tests, the
  *       examples' and the dialect contracts' tests, the test classes tagged {@code slow} (each starts a whole
- *       application or build) and mutation testing.</li>
- *   <li>Without it, the full check runs mutation testing too, so it fails on whatever CI would.</li>
+ *       application or build).</li>
+ *   <li>Neither runs mutation testing: it takes over an hour, so {@code mutationTests} runs on its own, in a weekly
+ *       workflow and before a release.</li>
  *   <li>{@code -Psandbox}: in an AI assistant's sandbox, leaves out the test classes tagged {@code no-sandbox}, which
  *       serve on this machine's own addresses.</li>
  *   <li>javac runs in a process of its own, so Lombok's access to javac's internals can be declared to a JDK from 23
@@ -33,9 +34,6 @@ public final class AirgapBuildPlugin implements Plugin<Project> {
         final boolean quick = project.getProviders().gradleProperty("quick").isPresent();
         if (quick) {
             leaveOutSlowTests(project);
-        } else {
-            project.getTasks().matching(task -> "check".equals(task.getName())).configureEach(check -> check
-                    .dependsOn(project.getTasks().matching(task -> "mutationTests".equals(task.getName()))));
         }
         if (project.getProviders().gradleProperty("sandbox").isPresent()) {
             project.getTasks().withType(Test.class).configureEach(test -> test.useJUnitPlatform(platform -> platform

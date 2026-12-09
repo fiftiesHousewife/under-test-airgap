@@ -39,13 +39,6 @@ jobs:
           -Pairgap.jdk17="$JAVA_HOME_17_X64"
           -Pairgap.jdk21="$JAVA_HOME_21_X64"
           -Pairgap.jdk25="$JAVA_HOME_25_X64"
-      - name: Run mutation testing, with PIT under the agent on every supported JDK from 11, and PIT on the dialects
-        run: >
-          ./gradlew :agent:mutationTests :dialects:mutationTests
-          -Pairgap.jdk11="$JAVA_HOME_11_X64"
-          -Pairgap.jdk17="$JAVA_HOME_17_X64"
-          -Pairgap.jdk21="$JAVA_HOME_21_X64"
-          -Pairgap.jdk25="$JAVA_HOME_25_X64"
       # The agent's own tests again, under strace: anything the operating system saw them do to another machine, a
       # program or a library, that the agent didn't report as allowed, fails the build.
       - name: Install strace

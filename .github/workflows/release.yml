@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 # Publishes a release when a version tag (v1.2.3) is pushed, and only if every check passes first: the agent's tests on
-# JDK 8, 11, 17, 21 and 25, and the Gradle plugin's sample build on Gradle 5.6, 6.9, 7.6, 8.14 and 9.
+# JDK 8, 11, 17, 21 and 25, the Gradle plugin's sample build on Gradle 5.6, 6.9, 7.6, 8.14 and 9, and mutation testing.
 #
 # Publishes the agent, airgap-junit, the Maven extension and the Gradle plugin to Maven Central, the plugin to the
 # Gradle Plugin Portal, and a GitHub release with the jars and their software bills of materials. Needs these
@@ -21,8 +21,11 @@ jobs:
   check:
     uses: ./.github/workflows/build.yml
 
+  mutation-testing:
+    uses: ./.github/workflows/mutation-testing.yml
+
   publish:
-    needs: check
+    needs: [check, mutation-testing]
     runs-on: ubuntu-latest
     permissions:
       contents: write
