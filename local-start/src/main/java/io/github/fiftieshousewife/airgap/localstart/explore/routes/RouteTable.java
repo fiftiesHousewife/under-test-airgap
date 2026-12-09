@@ -80,12 +80,11 @@ public final class RouteTable {
 
     // The route to try next, of those ready (whose fields have values) first: see priorityOf
     public Route next(final Predicate<Route> ready) {
-        final Set<Route> destroying = routes.values().stream().filter(Words::destroys).collect(Collectors.toSet());
         final List<Route> untried = routes.values().stream()
-                .filter(route -> route.isUntried() && !destroying.contains(route)).collect(Collectors.toList());
+                .filter(route -> route.isUntried() && !Words.destroys(route)).collect(Collectors.toList());
         final boolean readyLeft = untried.stream().anyMatch(ready);
         return routes.values().stream().max(Comparator.comparingInt(route -> waits(route, ready, readyLeft)
-                || destroying.contains(route) && !untried.isEmpty() ? WAITING : priorityOf(route)))
+                || budget.destroysLater(route, !untried.isEmpty()) ? WAITING : priorityOf(route)))
                 .orElseThrow(IllegalStateException::new);
     }
 

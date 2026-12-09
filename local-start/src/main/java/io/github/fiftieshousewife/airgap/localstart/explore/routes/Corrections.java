@@ -23,14 +23,13 @@ import java.util.stream.Collectors;
 // not taken, or one of several holding an id it says names no row, only in its own turn, and out of the rounds that
 // send every example with any field it mentions (see Mentions), unless the document or a 400 requires it. A value it
 // names as not valid isn't sent for that field again; those it offers are the field's first candidates (see Rejections,
-// OfferedValues). A 415 to an operation sent with no body has it sent an empty JSON object. A correction holds only for
-// the operation whose response made it. A try that changed one field from its best blames that field, as a date is
-// invalid only under another date format; another field named is blamed once tries changing two different fields have
-// named it. A value the explore settings give isn't struck off.
+// OfferedValues). A 415 to an operation sent with no body, or a 400 or 5xx to one sent a single value, has it sent a
+// JSON object. A correction holds only for the operation whose response made it. A try that changed one field from its
+// best blames that field, as a date is invalid only under another date format; another field named is blamed once tries
+// changing two different fields have named it. A value the explore settings give isn't struck off.
 final class Corrections {
 
     private static final List<Integer> CORRECTING = Arrays.asList(400, 403, 404);
-    private static final int UNSUPPORTED_TYPE = 415;
     private final Map<String, Set<String>> notTaking = new HashMap<>();
     private final Map<String, Set<String>> offered = new HashMap<>();
     private final Map<String, Set<String>> namedWhen = new HashMap<>();
@@ -46,8 +45,9 @@ final class Corrections {
     }
 
     int newIn(final Route route, final Page page, final Map<String, String> sent) {
+        final int opened = sentAsJson(route, page.getStatus());
         if (route.getOperation() == null || !CORRECTING.contains(page.getStatus())) {
-            return page.getStatus() == UNSUPPORTED_TYPE ? sentAsJson(route) : 0;
+            return opened;
         }
         final Set<String> notValid = strike(route, Rejections.withValuesNotValid(page.getBody(), sent), sent);
         final Set<String> alone = Rejections.toSendAlone(page.getBody(), sent);
@@ -61,7 +61,7 @@ final class Corrections {
         Mentions.of(page.getBody(), sent.keySet()).forEach(name -> apart.add(key(route, name)));
         final Set<String> missing = missingIn(route, page, sent);
         missing.forEach(route::require);
-        return (int) (counted(route, "not valid ", notValid) + counted(route, "alone ", alone)
+        return opened + (int) (counted(route, "not valid ", notValid) + counted(route, "alone ", alone)
                 + counted(route, "missing ", missing) + counted(route, "offered ", offer(route, page, sent)));
     }
 
@@ -97,13 +97,13 @@ final class Corrections {
                 && (name.equals(changed) || !route.isOptional(name) || !apart.contains(key(route, name)));
     }
 
-    // A 415 to an operation the document gives no body: its route sends an empty JSON object from then on
-    private static int sentAsJson(final Route route) {
+    // A response showing the application reads a JSON object it wasn't sent (Operation#opensAfter) has one sent
+    private static int sentAsJson(final Route route, final int status) {
         final Operation operation = route.getOperation();
-        if (operation == null || operation.withAnEmptyJsonBody() == operation) {
+        if (operation == null || !operation.opensAfter(status)) {
             return 0;
         }
-        route.serving(operation.withAnEmptyJsonBody());
+        route.serving(operation.withAnOpenJsonBody());
         return 1;
     }
 

@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -17,11 +18,13 @@ import java.util.stream.Collectors;
 // its parameter is named. A request that destroys may name in its path only an id the explorer made, so it deletes,
 // removes or locks only what it made itself, not a row that was there before, such as the user whose login it sends in
 // a header, nor a row whose id a response gave in passing, as a store's storeId 1 in the response that made an order.
+// A row it deleted is offered no more, and a row the application wouldn't delete isn't named by that route again.
 final class Made {
 
     private static final String NOTHING = "airgap";
     private final Map<String, Set<String>> ids = new HashMap<>();
     private final Map<String, Set<String>> inCollections = new HashMap<>();
+    private final Map<String, Set<String>> rejected = new HashMap<>();
 
     void record(final Route route, final Page page, final Set<String> generated) {
         if ("POST".equals(route.getMethod()) && page.getStatus() / 100 == 2) {
@@ -38,15 +41,41 @@ final class Made {
         made.add(id);
     }
 
+    // A response to a route that destroys, for each id its path named: a 2xx removed the row, so no route is offered
+    // it again; a 4xx shows the application doesn't remove it, as for a row another refers to, so the route names the
+    // next row made. How many ids it struck
+    int answered(final Route route, final Page page, final Map<String, String> sent) {
+        final int kind = page.getStatus() / 100;
+        return sent.entrySet().stream().filter(named -> limits(route, named.getKey()))
+                .mapToInt(named -> kind == 2 ? forget(route, named.getKey(), named.getValue())
+                        : reject(route, named.getValue(), kind == 4))
+                .sum();
+    }
+
+    private int reject(final Route route, final String id, final boolean rejecting) {
+        return rejecting && rejected.computeIfAbsent(route.key(), key -> new HashSet<>()).add(id) ? 1 : 0;
+    }
+
+    private int forget(final Route route, final String field, final String id) {
+        final boolean named = ids.getOrDefault(key(field), Collections.emptySet()).remove(id);
+        final boolean collected = inCollections.getOrDefault(collectionOf(route, field), new HashSet<>()).remove(id);
+        return named || collected ? 1 : 0;
+    }
+
     // The ids made in the collection the path names before the field, newest first; none if the field isn't in the
     // path
     List<String> inCollection(final Route route, final String field) {
-        final String path = Urls.shown(route.getUrl().getPath());
-        final int at = path.indexOf("/{" + field + "}");
-        final List<String> made = at < 0 ? new ArrayList<>()
-                : new ArrayList<>(inCollections.getOrDefault(path.substring(0, at), Collections.emptySet()));
+        final List<String> made = new ArrayList<>(inCollections.getOrDefault(collectionOf(route, field),
+                Collections.emptySet()));
         Collections.reverse(made);
         return made;
+    }
+
+    // The path before the field's part, or empty if the field isn't in the path
+    private static String collectionOf(final Route route, final String field) {
+        final String path = Urls.shown(route.getUrl().getPath());
+        final int at = path.indexOf("/{" + field + "}");
+        return at < 0 ? "" : path.substring(0, at);
     }
 
     // The ids made in the field's collection, then those of the candidates made under its name; with none, a made-up
@@ -54,6 +83,7 @@ final class Made {
     List<String> only(final Route route, final String field, final List<String> candidates) {
         final Set<String> named = new LinkedHashSet<>(inCollection(route, field));
         named.addAll(candidates.stream().filter(value -> isNamed(field, value)).collect(Collectors.toList()));
+        named.removeAll(rejected.getOrDefault(route.key(), Collections.emptySet()));
         return named.isEmpty() ? Collections.singletonList(NOTHING) : new ArrayList<>(named);
     }
 

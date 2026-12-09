@@ -15,6 +15,9 @@ final class Shapes {
 
     // The shape as JsonWriting writes it; null if nothing in it has a value
     static Object filled(final Object shape, final Map<String, String> values) {
+        if (shape instanceof FilledBody) {
+            return ((FilledBody) shape).filled(values);
+        }
         if (shape instanceof Field) {
             final String value = values.get(((Field) shape).getName());
             return value == null ? null : ((Field) shape).typed(value);

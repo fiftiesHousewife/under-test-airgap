@@ -7,7 +7,6 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,13 +69,17 @@ public final class Operation {
                 && field.getPlace() == Field.Place.PATH);
     }
 
-    /**
-     * @return the same operation with an empty JSON object as its body, for one the document gives no body that the
-     *     application responded to with 415: sent no body, it goes as an empty form, which a JSON API rejects; itself
-     *     if the document gives it a body
-     */
-    public Operation withAnEmptyJsonBody() {
-        return body == null ? toBuilder().body(Collections.emptyMap()).form(false).build() : this;
+    // The same operation with a JSON object as its body (see OpenBody), for one the document gives no body, or only a
+    // single value such as a string, which an application reading an object can't take
+    public Operation withAnOpenJsonBody() {
+        return body == null || body instanceof Field
+                ? toBuilder().body(new OpenBody(fields().keySet())).form(false).build() : this;
+    }
+
+    // Whether a response's status shows the application reads a JSON object it wasn't sent: a 415 to no body, or a
+    // 400 or 5xx to a single value
+    public boolean opensAfter(final int status) {
+        return body == null ? status == 415 : body instanceof Field && (status == 400 || status >= 500);
     }
 
     // The type the document gives a field, such as integer; empty for a field it doesn't describe
@@ -87,7 +90,7 @@ public final class Operation {
     // In an API that takes JSON, a POST or PUT the document gives no body is sent an empty JSON object, as one whose
     // body the document left out takes; an empty form would be read as no body at all
     Operation inAJsonApi() {
-        return body == null && MAY_HAVE_A_BODY.contains(method) ? withAnEmptyJsonBody() : this;
+        return body == null && MAY_HAVE_A_BODY.contains(method) ? withAnOpenJsonBody() : this;
     }
 
     boolean takesJson() {

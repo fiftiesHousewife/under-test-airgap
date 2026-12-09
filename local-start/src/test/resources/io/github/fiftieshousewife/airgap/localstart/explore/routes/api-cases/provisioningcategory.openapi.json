@@ -1,0 +1,1 @@
+{"info": {"title": "provisioningcategory", "version": "1"}, "openapi": "3.0.1", "paths": {"/provisioningcategory": {"post": {"requestBody": {"content": {"application/json": {"schema": {"type": "string"}}}, "required": true}}}}}

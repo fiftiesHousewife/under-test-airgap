@@ -79,6 +79,17 @@ final class Budget {
         return progressing.contains(route.key()) ? 3 * STEP : STEP;
     }
 
+    // Whether a route that destroys waits: while any other is untried, or another on its path that doesn't destroy has
+    // had no 2xx and isn't spent, so a row the explorer made is read and updated before it is removed
+    boolean destroysLater(final Route route, final boolean untriedLeft) {
+        return Words.destroys(route) && (untriedLeft || all.stream().anyMatch(other -> readsFirst(other, route)));
+    }
+
+    private boolean readsFirst(final Route other, final Route destroying) {
+        return !Words.destroys(other) && other.getAnswered() == 0 && !isSpent(other)
+                && other.getUrl().getPath().equals(destroying.getUrl().getPath());
+    }
+
     boolean isAllSpent() {
         return all.stream().allMatch(this::isSpent);
     }

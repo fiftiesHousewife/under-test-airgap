@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -18,9 +20,10 @@ import org.junit.jupiter.api.Test;
 // The routes start from the start pages, each of the application's own pages at its own address (none under WEB-INF nor
 // a template; one in a jar's META-INF/resources or the class path's static from the root), each address a descriptor
 // maps exactly, and each link a page names, its quotes escaped or not. A field only some links to a GET give is
-// optional, but a mapping is no link. A route that deletes waits until every other has been tried, and a link whose
-// fields have no value yet until those that have values have been. A try sent back to a start page counts as a bounce,
-// not a try, and the run of tries finding nothing new leaves out a route's first.
+// optional, but a mapping is no link. A route that deletes waits until every other has been tried, and every other on
+// its path has a 2xx or is spent, so a row the explorer made is read before it is deleted; a link whose fields have no
+// value yet until those that have values have been. A try sent back to a start page counts as a bounce, not a try, and
+// the run of tries finding nothing new leaves out a route's first.
 class RouteTableTest {
 
     private static RouteTable seeded(final String start, final Resource... pages) throws IOException {
@@ -38,7 +41,6 @@ class RouteTableTest {
                 .orElseThrow(IllegalStateException::new);
     }
 
-    // An answer that ended at the path
     private static Page answered(final String path) throws MalformedURLException {
         return new Page(URI.create("http://localhost:8080" + path).toURL(), 200, "");
     }
@@ -118,6 +120,26 @@ class RouteTableTest {
                 () -> assertThat(orders.getTries()).isEqualTo(1),
                 () -> assertThat(spentAfterBounce).isFalse(),
                 () -> assertThat(routes.priorityOf(orders)).isEqualTo(Budget.SPENT));
+    }
+
+    @Test
+    void deletesARowOnlyOnceEveryOtherRouteOnItsPathHasA2xx() throws IOException {
+        final RouteTable routes = seeded("/home");
+        final String inPath = "{\"parameters\": [{\"name\": \"thingId\", \"in\": \"path\"}]}";
+        ApiDocument.operations("{\"openapi\": \"3.0.3\", \"paths\": {\"/things\": {\"post\": {}},"
+                + " \"/things/{thingId}\": {\"get\": " + inPath + ", \"delete\": " + inPath + "}}}",
+                Urls.of("http://localhost:8080/"))
+                .forEach(operation -> routes.add(Requests.of(operation, Collections.emptySet())));
+        final Route read = routes.all().stream().filter(route -> "GET".equals(route.getMethod())
+                && route.getUrl().getPath().startsWith("/things/")).findFirst().orElseThrow(IllegalStateException::new);
+        routes.counted(read, new Page(read.getUrl(), 404, ""), 0);
+        routes.counted(route(routes, "POST /things"), answered("/things"), 0);
+        routes.counted(route(routes, "GET /home"), answered("/home"), 0);
+        final Route afterTheCreate = routes.next(each -> true);
+        routes.counted(read, new Page(read.getUrl(), 200, ""), 0);
+        assertAll(
+                () -> assertThat(afterTheCreate).isSameAs(read),
+                () -> assertThat(routes.next(each -> true).getMethod()).isEqualTo("DELETE"));
     }
 
     private static String next(final RouteTable routes) throws MalformedURLException {

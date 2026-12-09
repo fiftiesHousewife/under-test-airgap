@@ -221,8 +221,8 @@ or 403 naming no field, a value whose lookup found no row isn't sent for that fi
 learns from the SQL a request caused before a response's wording](decisions/0110-the-explorer-learns-from-the-sql-a-request-caused-before-a-responses-wording-and-each-wording-rule-is-tested-on-two-response-formats.md)).
 A rejection corrects it too: a 400 naming a missing field has it sent every time; one naming a value it can't read,
 or a 404 saying an id names no row when the SQL shows none, stops the explorer sending that value for that field; one listing or
-bounding the values a field takes has those tried first; and a 415 to an operation the document gives no body has it
-sent an empty JSON object. A correction holds only for the operation whose response made it; on a try that changed one
+bounding the values a field takes has those tried first; and a 415 to an operation the document gives no body, or a 400 or 5xx to one whose
+body it gives as a single value such as a string, has it sent a JSON object of the fields a 400 named. A correction holds only for the operation whose response made it; on a try that changed one
 field on purpose, only that field is blamed; and a value the explore settings give is never struck off.
 
 The explorer is moving from guessing values to taking them from the SQL its requests cause: see [the plan for the

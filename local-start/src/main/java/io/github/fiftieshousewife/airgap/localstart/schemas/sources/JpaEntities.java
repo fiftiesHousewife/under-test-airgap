@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 
+import io.github.fiftieshousewife.airgap.localstart.classfile.ClassFile;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ClassPathResources;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import java.io.File;

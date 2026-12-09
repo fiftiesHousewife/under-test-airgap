@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +17,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Scanner;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -67,13 +67,8 @@ final class ScriptedApi {
 
     // The recorded response, each placeholder, such as {{parentId}}, holding the value sent in that field
     static Page recorded(final int status, final String name, final Map<String, String> sent) {
-        final Matcher placeholder = PLACEHOLDER.matcher(resource(name + ".json"));
-        final StringBuffer body = new StringBuffer();
-        while (placeholder.find()) {
-            placeholder.appendReplacement(body, Matcher.quoteReplacement(sent.getOrDefault(placeholder.group(1), "")));
-        }
-        placeholder.appendTail(body);
-        return new Page(BASE, status, body.toString());
+        return new Page(BASE, status, PLACEHOLDER.matcher(resource(name + ".json"))
+                .replaceAll(found -> Matcher.quoteReplacement(sent.getOrDefault(found.group(1), ""))));
     }
 
     static Page created(final String body) {
@@ -85,6 +80,15 @@ final class ScriptedApi {
     static Function<Map<String, String>, Page> server(final String created, final Rule... rules) {
         return sent -> Arrays.stream(rules).filter(rule -> rule.getTest().test(sent)).findFirst()
                 .map(rule -> recorded(rule.getStatus(), rule.getRecorded(), sent)).orElseGet(() -> created(created));
+    }
+
+    // The body a try sending these values sends, as the route now builds it
+    String bodySent(final Map<String, String> sent) {
+        try {
+            return Requests.of(route, sent).getBody();
+        } catch (IOException wrong) {
+            throw new UncheckedIOException(wrong);
+        }
     }
 
     // Notes that the server looks the field's value up in rows holding these values
@@ -113,12 +117,8 @@ final class ScriptedApi {
     }
 
     private static String outcome(final Page page) {
-        final Matcher code = CODE.matcher(page.getBody());
-        String last = "";
-        while (code.find()) {
-            last = code.group(1);
-        }
-        return page.getStatus() + " " + last;
+        return page.getStatus() + " " + CODE.matcher(page.getBody()).results().map(found -> found.group(1))
+                .reduce("", (earlier, later) -> later);
     }
 
     private static URL localAddress() {
@@ -130,9 +130,8 @@ final class ScriptedApi {
     }
 
     private static String resource(final String name) {
-        try (InputStream in = ScriptedApi.class.getResourceAsStream("api-cases/" + name);
-                Scanner read = new Scanner(in, StandardCharsets.UTF_8.name()).useDelimiter("\\A")) {
-            return read.next();
+        try (InputStream in = ScriptedApi.class.getResourceAsStream("api-cases/" + name)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException missing) {
             throw new IllegalStateException(name, missing);
         }

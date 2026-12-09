@@ -24,7 +24,8 @@ import lombok.Getter;
  * whether Spring Security is to accept any password for a user the application holds, so a password the explorer
  * changes can't lock it out (see AgentPasswords);
  * headers to send with every request, such as an API's login or its tenant's name, never written in a log; and the
- * claims of the token the explorer sends where a login server's signing keys are stood in for.
+ * claims of the token the explorer sends where a login server's signing keys are stood in for; and the bodies to send
+ * creates the explorer can't make itself, by method and path (see GivenBody).
  */
 @Getter
 @SuppressFBWarnings(value = "HARD_CODE_PASSWORD", justification = "The passwords setting's name and its two values,"
@@ -32,7 +33,7 @@ import lombok.Getter;
 public final class ExploreSettings {
 
     static final List<String> KEYS = Arrays.asList("base", "start", "values", "avoid", "requests_per_route",
-            "patience_per_route", "openapi", "headers", "passwords", "token_claims");
+            "patience_per_route", "openapi", "headers", "passwords", "token_claims", "bodies");
     private static final List<String> LOCAL = Arrays.asList("localhost", "127.0.0.1", "[::1]");
     private static final List<String> TOTALS = Arrays.asList("requests", "patience");
     private static final int DEFAULT_REQUESTS_PER_ROUTE = 10;
@@ -50,6 +51,7 @@ public final class ExploreSettings {
     private final Map<String, String> headers;
     private final boolean anyPassword;
     private final Map<?, ?> tokenClaims;
+    private final Map<?, ?> bodies;
 
     private ExploreSettings(final Map<?, ?> read) throws MalformedURLException {
         this.base = Urls.of(Values.text(read, "base", ""));
@@ -64,6 +66,7 @@ public final class ExploreSettings {
         this.headers = Collections.unmodifiableMap(Values.textMap(read, "headers"));
         this.anyPassword = isAny(Values.text(read, "passwords", "checked"));
         this.tokenClaims = Collections.unmodifiableMap(Values.map(read, "token_claims"));
+        this.bodies = Collections.unmodifiableMap(Values.map(read, "bodies"));
     }
 
     /**

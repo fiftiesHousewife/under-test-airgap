@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 
+import io.github.fiftieshousewife.airgap.localstart.classfile.ClassFile;
+import io.github.fiftieshousewife.airgap.localstart.classfile.JavaField;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;

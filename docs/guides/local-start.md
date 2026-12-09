@@ -489,6 +489,17 @@ The values it tries, in order:
 3. The page's own, and values from the application's responses and links.
 4. Edge cases: empty, zero, negative, long.
 
+A create whose body the explorer can't build from the responses, such as one whose rules fire on a combination of
+fields and name none, takes its body from `bodies`, by its method and the end of its path as the API document lists
+it. The explorer sends the body as given, and fills only the address's values:
+
+```json
+"explore": {"base": "http://localhost:8080", "bodies": {"POST /v1/products": {"name": "Standard",
+  "currencyCode": "USD", "charts": [{"rate": 5}]}}}
+```
+
+A body that already works is usually in code that calls the application, such as its own API tests.
+
 How long it explores grows with the application:
 
 | Setting | Default | What |
@@ -519,7 +530,7 @@ How it behaves:
 | A token against forged requests gets the latest value, or its cookie | So the form is accepted |
 | A route with no 2xx that made progress is tried again first | It is the closest to a 2xx |
 | A route waits until a page has shown values for its fields | An order's page needs an order's id |
-| Routes that delete, remove or lock go last, and don't get your values | So it doesn't delete or lock out its own user |
+| Routes that delete, remove or lock go last, after the other routes on their path, and don't get your values | So it doesn't delete or lock out its own user |
 | It stops when every route has used its patience, or at the most requests | So a run ends |
 
 It doesn't request:
@@ -615,7 +626,10 @@ How it calls each operation:
 | Unique value markers | Each parameter's second value is its unique value marker, made for its type: a large prime, a day of its own, an email address or a short distinct text. The try that changes that parameter alone is a marker probe, so the SQL shows which column it reaches. An optional parameter's own turn, and a path part's, sends its unique value marker first |
 | Values in rows | The explorer keeps the last 16 values each column of a named table held: each value the application read and each key the stand-in generated. A parameter whose marker probe reached a lookup (`=` or `in`) is sent, after any value in your settings, the values that column holds, newest first, so it names a row that exists. A path part looked up by a column, and not in your settings, waits until a row holds a value |
 
-- A DELETE goes last, as other routes that delete do.
+- A DELETE goes last, as other routes that delete do: after every route is tried, and after every other route on its
+  path has a 2xx or has used its tries, so a row the explorer made is read and updated before it is deleted.
+- A DELETE names only a row the explorer made, newest first. After a 2xx, that row is offered to no route again. After
+  a 4xx, as for a row another refers to, the DELETE names the next row made, and other routes still get the row.
 
 What a request's SQL changes, from then on, after the application responds with 404, or with 400 or 403 naming no
 field. A lookup that found no row may be the good outcome, as a check that an email isn't taken is, so after a 400
@@ -648,7 +662,8 @@ shows no lookup that found no row, such as for a call the application makes to a
 | 400, 403 or 404 naming a value it can't read | `quantity has value: true which is invalid` | Stops sending that value for that field |
 | 400, 403 or 404 that lists or bounds the values a field takes | `must be one of [ 1, 2 ]`, `must be greater than 0`, or the accepted values among the error's arguments | Tries those values first: `1` and `2`, or `1` |
 | 404 for an id that isn't in the table, when the SQL shows no lookup that found no row | `Store with identifier 1 does not exist` | Stops sending that id for the field named for the row's kind, and sends that field only in its own turn; with no such field, sends each field holding that id only in its own turn |
-| 415 to an operation the document gives no body | `Unsupported Media Type` | Sends it an empty JSON object, `{}` |
+| 415 to an operation the document gives no body | `Unsupported Media Type` | Sends it a JSON object holding the values of the fields a 400 named, `{}` at first |
+| 400 or 5xx to an operation the document gives a single value as its body, such as `type: string` | `Expected BEGIN_OBJECT but was STRING`, or an empty 500 | Sends it a JSON object in place of the value, as for a 415 |
 
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
   replay sends each as the document says.

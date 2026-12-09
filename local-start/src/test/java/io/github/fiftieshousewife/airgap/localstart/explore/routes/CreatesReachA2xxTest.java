@@ -1,11 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ScriptedApi.Rule;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
@@ -40,6 +43,21 @@ class CreatesReachA2xxTest {
                 new Rule(sent -> has(sent, "groupId"), 404, "clients-group-missing"),
                 new Rule(sent -> has(sent, "clientTypeId"), 404, "clients-client-type-missing"),
                 new Rule(sent -> has(sent, "savingsProductId"), 404, "clients-savings-product-missing")), MOST))
+                .anyMatch(outcome -> outcome.startsWith("2"));
+    }
+
+    // A 400 calls a field blank, and later ones reject it whenever it is sent: the explorer stops sending it
+    @Test
+    void stopsSendingAFieldA400MadeRequiredOnceALaterResponseRejectsIt() throws IOException {
+        final ScriptedApi api = new ScriptedApi("loanproducts");
+        final AtomicInteger tries = new AtomicInteger();
+        assertThat(api.triesUntilA2xx(sent -> tries.getAndIncrement() == 0
+                ? ScriptedApi.recorded(400, "loanproducts-day-of-month-blank", sent)
+                : ScriptedApi.server("{\"resourceId\": 1}",
+                        new Rule(each -> each.containsKey("firstRepaymentDayOfMonth") && each.containsKey("minimumGap"),
+                                400, "loanproducts-day-of-month-and-gap-not-supported"),
+                        new Rule(each -> each.containsKey("firstRepaymentDayOfMonth"), 400,
+                                "loanproducts-day-of-month-not-supported")).apply(sent), MOST))
                 .anyMatch(outcome -> outcome.startsWith("2"));
     }
 
@@ -108,5 +126,25 @@ class CreatesReachA2xxTest {
                 new Rule(sent -> sent.containsKey("id"), 400, "glaccounts-type-mandatory"),
                 new Rule(sent -> true, 404, "glaccounts-parent-missing")), 6);
         assertThat(outcomes).noneMatch(outcome -> outcome.startsWith("400"));
+    }
+
+    // A document gives this operation's body only as a string, and the application reads a JSON object: it responds
+    // to a string with a 400 for JSON it can't read, or with a 500, and the explorer sends an object from the next try
+    @Test
+    void sendsAJsonObjectWhereTheDocumentGivesOnlyAStringOnceTheApplicationFailsToReadOne() throws IOException {
+        final ScriptedApi unreadable = new ScriptedApi("provisioningcategory");
+        final ScriptedApi failing = new ScriptedApi("provisioningcategory");
+        assertAll(
+                () -> assertThat(unreadable.triesUntilA2xx(readingAnObject(unreadable, 400,
+                        "provisioningcategory-string-body"), MOST))
+                        .containsExactly("400 error.msg.invalid.request.body", "201 "),
+                () -> assertThat(failing.triesUntilA2xx(readingAnObject(failing, 500,
+                        "provisioningcategory-server-error"), MOST)).containsExactly("500 ", "201 "));
+    }
+
+    private static Function<Map<String, String>, Page> readingAnObject(final ScriptedApi api, final int status,
+            final String recorded) {
+        return sent -> api.bodySent(sent).startsWith("{") ? ScriptedApi.created("{\"resourceId\": 1}")
+                : ScriptedApi.recorded(status, recorded, sent);
     }
 }

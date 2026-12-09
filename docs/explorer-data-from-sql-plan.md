@@ -23,12 +23,21 @@ in [the research on the explorer's data from SQL](explorer-data-from-sql-researc
    `endpoint-sql-mapping.json`.
 5. **The baseline fills the outermost tables.** The reference tables that other tables point to get rows at the
    start, and a registry keeps their ids by table.
-6. **The rows further in are made through the endpoints that insert them,** in the order the foreign keys set.
-7. **Each request is sent with ids from the registry,** not guesses. So most succeed, and each success becomes a
-   generated test.
+6. **The creates come first.** Each create starts with only the fields it requires, and grows as the responses
+   ask. Parents go before children, in the order the foreign keys set. A create that still fails is blocked, and the
+   report lists it with its last response. Its body then comes from the project's local-start settings, written by a
+   person, or by the make-the-application-start-locally skill from the project's own tests.
+7. **A route with an id in its path waits for its create.** It is sent only once the create on the same path has
+   made a row, and only with that row's id. A route whose create has no 2xx is listed as blocked by that create, and
+   isn't sent.
+8. **Each request is sent with ids from the registry,** not guesses. So most succeed, and each success becomes a
+   generated test. A test of a read, update or delete makes its row in its setup, through the create the explorer
+   paired with it, or through the SQL that create caused.
+9. **Each generated test checks what its request wrote.** Besides the status, a test of a create, update or delete
+   checks the rows its request changed, against the inserts, updates and deletes the SQL record holds for it.
 
-Steps 1 to 4 of this list are built, and the explorer keeps the values in rows, by column, which step 7 reads. The
-rest of steps 5 to 7 are [the steps](#the-steps) still to come. In the sections below, what exists is said in the
+Steps 1 to 4 of this list are built, and the explorer keeps the values in rows, by column, which step 8 reads. The
+rest of steps 5 to 9 are [the steps](#the-steps) still to come. In the sections below, what exists is said in the
 present tense, and what is still to come is marked as planned.
 
 ## Why
@@ -38,14 +47,29 @@ traces to a lookup in H2 that found no row:
 
 | Requests | Lookup with no row | Where the value came from |
 |---|---|---|
-| 22 | The read of a loan by the id in the path | Ids taken from other responses; the table was empty |
+| 22 | The read of a record by the id in the path | Ids taken from other responses; the table was empty |
 | 28 | A group, by the id in the body | The API document's example |
-| 12 | A savings product, by the id in the body | The API document's example |
+| 12 | A product, by the id in the body | The API document's example |
 | 23 | A data table, by its name | A suffix added to make the name unique, which made it name nothing |
 
 H2's trace held each statement, its bound values and its row count, so each failure named its table, its column and the
 value sent. Nothing had to be guessed. The tables the requests needed were empty at the start: only reference tables,
 such as offices and code values, had rows.
+
+A later run on the same application showed why those tables stayed empty. Most of its 404s were for rows of a
+few kinds, and each kind's create had failed:
+
+| Why a create failed | Example |
+|---|---|
+| Two fields the application takes only one of, both sent | A full name, and a first and last name |
+| A field the API document lists but the application rejects as unsupported | An option of a newer version |
+| An optional setting a business rule rejects | A setting allowed only with another |
+| A parent row missing | An account whose product's create had failed |
+| A date the application holds to its own business date | An activation date after it |
+
+The explorer filled every field the document lists, optional ones too. Most of those fields clash, are rejected, or
+trip a rule. One failed create then leaves every route under it with no row, and those routes were sent anyway, with
+ids taken from other responses.
 
 ## The plan
 
@@ -164,13 +188,59 @@ Its counterexamples, and what the plan does about each:
 [0100](decisions/0100-the-outermost-tables-are-filled-in-the-baseline-and-their-keys-kept-in-a-registry-by-table.md)
 puts the choice: outermost alone, or outermost widened by the tables the run only reads.
 
-### 6. Inner rows
+### 6. Creates first, and inner rows
+
+The explorer sends the creates before any route that names a row. A create is a POST to a collection: a path with no
+parameter at its end, such as `/orders`, or a form whose submit the mapping shows inserting.
+
+#### Bodies grown from responses
+
+A create starts minimal, and grows only as the application asks:
+
+| Request | Fields sent |
+|---|---|
+| The first | Those the API document or the form marks required, each with its best value |
+| After a 400 that names a missing field | That field added |
+| After a 400 that names a field it rejects, as unsupported or clashing with another | That field removed, if the same body without it hasn't been sent |
+| After a 404 on a value it sent | That field's parent made first, then the create again |
+| After a response that names no field, or the same response twice | None: the create is blocked, with its last response |
+
+#### Blocked creates take their body from the settings
+
+A blocked create is listed in the report with its last response. Its body is then given in the project's local-start
+settings, by the create's method and path, and the explorer sends it as given, with the ids the SQL shows it holds
+replaced by keys from the registry. Every route that waits on it is sent in the next run.
+
+The body usually exists already, in code that calls the application: its own API tests, a front end, a client
+library. A body there is built in code, by builders and maps filled across methods, so reading it out takes reading
+the code, which an assistant does well and rules don't. The make-the-application-start-locally skill reads the
+report's blocked creates, finds each one's body in the project's tests, and writes it into the settings.
+
+Reading the bodies by rule was considered and left out:
+
+| Source | Why not by rule |
+|---|---|
+| Bean Validation annotations on the request classes | They give required fields and ranges only for applications that use them, and no business rules |
+| The project's test code | Its bodies are built at run time, so reading them by rule means running that code |
+| Recording the requests the project's tests send to the running application | It works for any client, but needs a hook in the server, the tests pointed at the local-started application, and a way to run tests that start the application themselves. It waits until blocked creates prove common |
+
+A response names a field in a structured part, such as a list of errors with a parameter's name. Where the
+response holds no field names, as a Spring Boot application's bare 400 doesn't by default, the application's log
+during that request names them. The wording rules that read it follow [the order of evidence](decisions/0110-the-explorer-learns-from-the-sql-a-request-caused-before-a-responses-wording-and-each-wording-rule-is-tested-on-two-response-formats.md):
+the SQL first, then the wording, each rule tested on at least two formats of error response. A create gets more tries
+than other routes while each response names something new.
 
 Tables further in are made in foreign-key order, parents first. For each, the mapping names the endpoint whose request
 inserts into it; when several do, the one whose insert filled most columns with no constraint failure. The explorer
 sends it with each parameter the mapping maps to a foreign key filled from the registry, and each parameter mapped to a
 unique column given a fresh unique value marker. The new row's key is the generated key the driver recorded, so no
 response has to be read, and a form that redirects works too.
+
+Each create is paired with the routes on its path that name a row: `/orders` with `GET /orders/{orderId}`, its updates
+and its deletes. A paired route waits until its create has made a row, and is sent with that row's key. A route
+whose create has no 2xx isn't sent: the report lists it as blocked by that create, with the create's last response.
+A generated test of a paired route makes its row in its setup, through the create's request, or through the SQL that
+request caused, replayed into H2.
 
 A creation is checked: the insert ran, no SQLState of class 23 (a constraint) followed, and a later read finds the
 row.
@@ -203,6 +273,24 @@ time order only chooses which lookup to try first.
 
 What the plan can't fix: business rules the database doesn't hold, such as an activation date after the submission
 date. Those stay with the corrections.
+
+### What each generated test checks
+
+A generated test now checks the response's status, and where a redirect ended. A create that responds 201 and writes
+nothing, or writes the wrong row, passes. The plan adds a check of the data, from the SQL record of the request the
+test replays:
+
+| Request | What the test checks after it |
+|---|---|
+| A create | A row inserted into each table the recorded request inserted into, with the same values in the columns its fields reached |
+| An update | The same columns changed on the same row, and no others |
+| A delete | The row gone, or the column that marks it deleted set |
+| A read | No row changed |
+
+Values that differ from run to run aren't compared: keys the database generates, times from the clock, and the
+logged-in user. A unique value marker is checked by where it went: the field's value reached its column. The test
+reads the rows through the stand-in's connection after the request, so the check needs no access to the
+application's code.
 
 ### Pages as well as APIs
 
@@ -245,6 +333,11 @@ application.
 | The API document's example ids | Sent once as unique value markers, then from the registry |
 | Values a response returned under a similar name fill path parameters | A fresh unique value marker for parameters mapped to a unique column, and keys from the registry |
 | A correction strikes off a value after a 404 | The empty lookup names the table; the row is made |
+| Every field the document lists is sent, optional ones too | A create starts with the required fields, and adds or removes one as each response names it |
+| A route with an id is sent whether or not a row was made, with an id from another response | It waits for the create on its path, and is listed as blocked by that create if it has no 2xx |
+| A generated test of a read relies on the rows the explorer left | Its setup makes its row through the paired create, or that create's SQL |
+| Create bodies come from every field the API document lists | From the required fields, grown from each response; a blocked create's body from the project's settings |
+| A generated test checks the status and the redirect | It also checks the rows its request inserted, updated or deleted |
 | H2's trace, switched on by hand | The driver's record, in local-start runs |
 
 ## The steps
@@ -262,9 +355,16 @@ application.
    probe reached a lookup (`=` or `in`) is sent them after any value in the settings, newest first; a path part looked
    up by a column, and not in the settings, waits until a row holds a value. The baseline and its registry of keys by
    table are planned.
-5. Making inner rows through the mapping, with direct inserts as the fallback.
-6. Pages: select options, framework state, flows.
-7. The harness, on the examples and an API application tried.
+5. Creates first: minimal bodies grown from each response; blocked creates listed in the report and given their
+   body in the project's settings, which the skill writes from the project's tests; each create paired with the
+   routes on its path, a paired route sent only with its create's row, and each generated test's setup making its
+   row. Each failure a trial shows
+   is first tried by hand on the running application, its requests and responses recorded as an offline case on a
+   scripted server, and the explorer changed only once that case fails for the right reason.
+6. Each generated test checks the rows its request wrote, from the SQL record.
+7. Making inner rows through the mapping, with direct inserts as the fallback.
+8. Pages: select options, framework state, flows.
+9. The harness, on the examples and an API application tried.
 
 ## Open questions
 
@@ -276,3 +376,9 @@ application.
 - How many tables a run only reads are reference data, and how many are tables it never reached?
 - Will every validation accept a unique value marker, or will some fields need values from a template row?
 - Stored procedures show only their IN parameters: how are their tables known?
+- How many API documents mark their required fields? Where few are marked, the first create sends none, and its
+  400s list what is missing. How many tries does that take?
+- Does every create pair with the routes on its path? A row made by one path and read under another, such as by an
+  external id, needs its pairing from the SQL: the read's lookup finds the row the create inserted.
+- How many creates end blocked in an old application, and does the skill find a body for each in the project's
+  tests? If many end blocked, recording the requests the tests send becomes worth its cost.

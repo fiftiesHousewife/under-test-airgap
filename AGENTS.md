@@ -263,6 +263,20 @@ notes.
 In an AI assistant's sandbox, add `-Psandbox`: it leaves out the test classes tagged `no-sandbox`, which serve on this
 machine's own addresses and can't pass there. CI and a bare `./gradlew` outside the sandbox run them.
 
+In a sandbox, Gradle's toolchains find only the JDKs Gradle downloaded and the one it runs on. Every build here needs
+JDK 25, 21, 17 and 11 (and the agent's tests need 8), so name each JDK's home on every command, even for one module's
+tests: some tasks, such as the dialects' probes, ask for JDK 11 while Gradle configures the build.
+
+```
+./gradlew <tasks> -Psandbox -Dorg.gradle.java.installations.paths=<jdk25 home>,<jdk21 home>,<jdk17 home>,<jdk11 home>
+```
+
+- It must be `-D`, not `-P`: a user's `gradle.properties` may set the same property, and a `-P` with another value is
+  an error.
+- A command that names too few fails at once with `Cannot find a Java installation on your machine ... matching:
+  {languageVersion=11 ...}`. Run it again with all four.
+- Where the JDKs are on a machine belongs in the person's own instructions for their assistant, not in this repo.
+
 While working, run `./gradlew check -Pquick`: everything but the examples, the dialect contracts, the integration
 tests and the test classes tagged `slow` (one that starts a whole application or build), with the
 agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`, as CI does. It must pass. Neither

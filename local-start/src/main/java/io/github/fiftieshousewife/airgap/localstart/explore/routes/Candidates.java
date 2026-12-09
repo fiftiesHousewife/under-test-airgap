@@ -50,9 +50,9 @@ public final class Candidates {
         tokens.shown(page.getUrl().toString(), named);
     }
 
-    // How many corrections the response made that none made before (see Corrections)
+    // How many corrections the response made that none made before (see Corrections), a delete's included (see Made)
     public int correctionsIn(final Route route, final Page page, final Map<String, String> sent) {
-        return corrections.newIn(route, page, sent);
+        return made.answered(route, page, sent) + corrections.newIn(route, page, sent);
     }
 
     // Whether a GET's fields each have a value the application gave, or its name suggests, so a page that needs a row's
