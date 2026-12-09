@@ -104,6 +104,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [A value on a page that reaches no SQL is the framework's state and is copied, and a flow whose inserts come at its end is one producer](0103-a-value-on-a-page-that-reaches-no-sql-is-the-frameworks-state-and-is-copied-and-a-flow-whose-inserts-come-at-its-end-is-one-producer.md) | proposed | Airgap maintainers |
 | [The endpoint-to-SQL mapping combines what unique value markers showed with the application's mapping configuration, and call graph analysis waits for a measured gap](0105-the-endpoint-to-sql-mapping-combines-what-unique-value-markers-showed-with-the-applications-mapping-configuration-and-call-graph-analysis-waits-for-a-measured-gap.md) | accepted | Airgap maintainers |
 | [Results measured on Oracle's and SQL Server's free editions are committed and shown in CI, with no licence notice](0107-results-measured-on-oracles-and-sql-servers-free-editions-are-committed-and-shown-in-ci-with-no-licence-notice.md) | accepted | Airgap maintainers |
+| [The schema fixture is a Liquibase changelog for every project, Flyway's included, not a format per migration tool](0108-the-schema-fixture-is-a-liquibase-changelog-for-every-project-flyways-included-not-a-format-per-migration-tool.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 

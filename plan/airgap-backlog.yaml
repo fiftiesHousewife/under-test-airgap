@@ -2251,7 +2251,7 @@ items:
       - "An approval commits compared.txt and differences.txt for each Oracle target, the real database's side included, and the CI job may log counts and a failing case's values, with no notice of Oracle's licence, as docs/decisions/0107 has it"
     blocked_by:
       - "an-oracle-application-starts-on-the-h2-stand-in"
-    notes: "Step 3 of docs/conformance-layer-plan.md (The claims ledger; What is committed, while the licence question is open; Approving a run; The real-database layer). Single-session; statements Oracle rejects compared at the both-reject level until error translation. The licence decision blocks the step's first approval only, not its code, so it isn't in blocked_by."
+    notes: "First piece built: compareWithRealDatabases runs every case in dialects/src/test/resources/cases/oracle/ on Oracle Database Free 23 (gvenzl/oracle-free, pinned by digest) through Testcontainers, statements sent as written, and holds where Oracle gives other than the case's -- gives, or rejects it, to dialect-contracts/approved/real-databases/oracle-free-23/differences.txt; the real databases workflow runs it on a push changing the dialects, each night and by hand, and uploads what it found. Still to do: aspects and Quidem cases, claims, case hashes, settings.txt, XE 21 and XE 11. Step 3 of docs/conformance-layer-plan.md (The claims ledger; What is committed, while the licence question is open; Approving a run; The real-database layer). Single-session; statements Oracle rejects compared at the both-reject level until error translation. The licence decision blocks the step's first approval only, not its code, so it isn't in blocked_by."
   - key: "decide-whether-outcomes-on-oracle-and-sql-server-may-be-published"
     type: "decision"
     title: "Whether outcomes measured on Oracle's and SQL Server's free editions may be committed or published, under their licences' terms on benchmark results"
@@ -3072,6 +3072,7 @@ items:
       - "The schema the loop infers is compared with the one its Flyway migrations make, and the differences are recorded"
       - "Its written ForTesting answers the explorer's behaviours with no agent attached"
       - "What the loop built is compared with the maintainers' own HSQLDB stand-in, the nomis-hsqldb profile"
+      - "The generated tests' schema fixture, kept in the one format airgap uses for every project, a changelog Liquibase runs, works beside the application's own Flyway migrations: the two never both make the same tables, whether the fixture is left out when the application migrates itself or fills only what its migrations don't"
       - "The trial is recorded in these notes with the commit, Gradle version and JDK, so it can be repeated"
     notes: "The first, easier Oracle trial, chosen by the person: Spring Boot, Gradle, JDK 25, MIT, Oracle-only in production, 18 PL/SQL packages. Its SQL in Java and Kotlin is only lightly Oracle-specific, kept HSQLDB-compatible. The harder cases follow in local-start-and-for-testing-are-tried-on-an-oracle-application-with-no-schema-kept."
   - key: "local-start-starts-an-application-built-with-ant-or-deployed-to-an-application-server"
