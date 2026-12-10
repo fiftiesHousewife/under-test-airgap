@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 // The data the kept tests load, as resources/airgap/data/<database>/<table>.csv: every version of a table's rows the
 // explorer's run kept, joined from the files it wrote them in, calls-data/<database>/<table>/<first number>.csv beside
@@ -24,6 +25,7 @@ final class DataFiles {
 
     static final String FOLDER = BehaviourTests.RESOURCES + "airgap/data/";
     private static final String SCHEMA = "~schema";
+    private static final Pattern EMPTY = Pattern.compile("@(?:$|[#;])");
 
     private DataFiles() {
     }
@@ -37,7 +39,7 @@ final class DataFiles {
             data.addAll(Values.texts(behaviour, "data"));
             data.addAll(Values.texts(behaviour, RowsAfter.KEY));
         }));
-        data.stream().filter(state -> !state.endsWith("@") && !state.contains("@;"))
+        data.stream().filter(DataFiles::holdsRows)
                 .forEach(state -> tables.add(state.substring(0, state.indexOf('@'))));
         final File[] written = folder.listFiles(file -> file.isDirectory() && file.getName().endsWith("-data"));
         final Map<String, String> files = new TreeMap<>();
@@ -90,5 +92,11 @@ final class DataFiles {
     private static File[] filesIn(final File folder, final String ending) {
         final File[] files = folder.listFiles(file -> file.getName().endsWith(ending));
         return files == null ? new File[0] : files;
+    }
+
+    // A state with no row ranges after its @, before a next identity value (#57) or the columns left out (;), is of a
+    // table met empty, with no file of rows
+    static boolean holdsRows(final String state) {
+        return !EMPTY.matcher(state).find();
     }
 }

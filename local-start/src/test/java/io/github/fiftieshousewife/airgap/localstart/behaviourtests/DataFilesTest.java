@@ -28,4 +28,10 @@ class DataFilesTest {
                         "\"AIRGAP_ROW\",\"id\"\n\"1\",\"5\"\n\"2\",\"6\"\n"),
                         entry(DataFiles.FOLDER + "bank/~schema/1.sql", "CREATE TABLE notes"));
     }
+
+    @Test
+    void takesAStateWithOnlyANextIdOrLeftOutColumnsAsATableMetEmpty() {
+        assertThat(Arrays.asList("db/a@", "db/b@#4", "db/c@#4;id", "db/d@;id", "db/e@1-3#4", "db/f@2"))
+                .filteredOn(DataFiles::holdsRows).containsExactly("db/e@1-3#4", "db/f@2");
+    }
 }
