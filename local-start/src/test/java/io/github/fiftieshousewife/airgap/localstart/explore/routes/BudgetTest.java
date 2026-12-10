@@ -130,7 +130,7 @@ class BudgetTest {
     void putsARouteInFrontOnceForEachTableItLackedThatAnotherRouteWrites() throws MalformedURLException {
         final Route loans = route("/loans", "productId");
         final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
-        final SqlFacts lacked = SqlFactsForTests.foundEmpty("clients", "products");
+        final SqlFacts lacked = ChainedCreatesReachA2xxTest.Facts.foundEmpty("clients", "products");
         spend(budget, loans);
         budget.wrote(Collections.singleton("clients"), lacked);
         final boolean woken = !budget.isSpent(loans);
