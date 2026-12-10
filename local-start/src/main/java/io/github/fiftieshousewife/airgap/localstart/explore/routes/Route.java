@@ -8,15 +8,17 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.Setter;
 
 // A request to the application: its method, its address without a query, and its fields, each with the value a page
-// gave it, and the type of input a page shows it as (hidden, password, email, date). A field is optional (sent only in
-// its own turn) if a script names it, only one of two links to a GET gives it, an API document doesn't require it, or a
-// 400 said it can't go with the others. A route known only from a descriptor, a page's file or an API document is no
-// link; an API document's is sent as its operation says (see Requests). A form with named buttons is a route for each,
-// sent pressed. It counts its tries, 2xx responses, new statements, bounces to a start page, tries since a new field.
+// gave it and the type of input a page shows it as. A field is optional (sent only in its own turn) if a script names
+// it, only one of two links to a GET gives it, an API document doesn't require it, or a 400 said it can't go with the
+// others. A field a 400 named as missing is required. A route known only from a descriptor, a page's file or an API
+// document is no link; an API document's is sent as its operation says (see Requests). A form with named buttons is a
+// route for each, sent pressed.
 @Getter
 public final class Route {
 
@@ -26,10 +28,11 @@ public final class Route {
     @Getter(AccessLevel.NONE) private final Set<String> optional = new HashSet<>();
     @Getter(AccessLevel.NONE) private final Map<String, String> inputs = new HashMap<>();
     @Getter(AccessLevel.NONE) private final Set<String> partly = new HashSet<>();
+    private final Set<String> required = new TreeSet<>();
     private boolean linked = true;
     private final String button;
     private final Map<String, String> pressed;
-    private Operation operation;
+    @Setter(AccessLevel.PACKAGE) private Operation operation;
     private int tries;
     private int found;
     private int answered;
@@ -45,11 +48,6 @@ public final class Route {
         this.url = url;
         this.button = button.keySet().iterator().next();
         this.pressed = Collections.unmodifiableMap(button.values().iterator().next());
-    }
-
-    Route serving(final Operation served) {
-        operation = served;
-        return this;
     }
 
     public static Route mapped(final String method, final URL url) {
@@ -82,6 +80,7 @@ public final class Route {
 
     // A field a response said is missing, sent every time from then on
     void require(final String name) {
+        required.add(name);
         partly.remove(name);
         addField(name, "");
     }

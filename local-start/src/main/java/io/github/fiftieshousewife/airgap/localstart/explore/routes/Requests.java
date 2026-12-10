@@ -49,7 +49,8 @@ public final class Requests {
     }
 
     public static Route of(final Operation operation, final Set<String> valued) {
-        final Route route = Route.mapped(operation.getMethod(), operation.getUrl()).serving(operation);
+        final Route route = Route.mapped(operation.getMethod(), operation.getUrl());
+        route.setOperation(operation);
         operation.fields().forEach((name, given) -> {
             route.addField(name, given);
             if (operation.isOptional(name) && !valued.contains(name)) {

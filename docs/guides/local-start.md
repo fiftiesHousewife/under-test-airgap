@@ -587,6 +587,17 @@ response, and those that responded with a server error (5xx), with why:
 | One field changed from its best value | The application's own bug, such as a page size of 0 |
 | Every field at its best value | A row is missing, or a field needs a value: give it in `values` |
 
+The same line lists each field that the API document marks optional and the application requires, as
+`document_mismatches`, and the console shows each one:
+
+```
+[!] POST /offices: the API document marks parentId optional, and the application's 400 said it is missing
+```
+
+Each one is a fault in the document or in the application. A client written from the document leaves the field out,
+and the application rejects its request. Fix whichever is wrong. The explorer leaves out an operation whose body the
+settings' `bodies` holds, as that body isn't the document's.
+
 ### `signing-keys`
 
 An application that checks the tokens sent to it reads the login server's public keys, its key set (a JWKS, JSON Web

@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
  * A body the project's explore settings give an operation, sent as given: for a create whose body the explorer can't
  * grow from the application's responses, as one whose business rules fire on combinations of fields and name none.
  * The operation keeps only the values its address takes, so the explorer fills its path and query and sends the body
- * unchanged.
+ * unchanged. It isn't the document's any more, so its 400s show no mismatch with the document.
  */
 public final class GivenBody implements FilledBody {
 
@@ -29,7 +29,7 @@ public final class GivenBody implements FilledBody {
     public static List<Operation> applied(final List<Operation> operations, final Map<?, ?> bodies) {
         return operations.stream().map(operation -> bodyFor(operation, bodies)
                 .map(body -> operation.toBuilder().body(new GivenBody(body)).properties(Collections.emptyList())
-                        .form(false).build())
+                        .form(false).described(false).build())
                 .orElse(operation)).collect(Collectors.toList());
     }
 

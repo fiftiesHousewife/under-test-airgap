@@ -19,16 +19,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 // What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the names of the
 // fields it gave, never their values, since a login's may be among them, and the button it pressed; the status, where
 // it ended; the start of a 4xx or 5xx response, which says why; and how many statements the application sent for the
 // first time. A last line sums up each start's run: routes found, tried and answered, statements found, each route
-// never answered with a 2xx, and each answered with a server error, with why (see ServerError); or, if the start
-// replayed the approved behaviours, how many answered as approved and how each other differed. It tells the console as
-// it goes, each tenth of the most it may send, a most that grows as the explorer finds routes, so the bar can go back.
-// A loop's first run writes the file afresh, and each later start's run is added after it, so a start that found
-// statements keeps its lines.
+// never answered with a 2xx, each answered with a server error, with why (see ServerError), and each field an API
+// document marks optional that a 400 named as missing (see DocumentMismatches); or, if the start replayed the approved
+// behaviours, how many answered as approved and how each other differed. It tells the console as it goes, each tenth
+// of the most it may send, a most that grows as the explorer finds routes, so the bar can go back. A loop's first run
+// writes the file afresh, and each later start's run is added after it, keeping every start's lines.
 final class ExploreLog implements Closeable {
 
     private static final int STEPS = 10;
@@ -102,18 +103,17 @@ final class ExploreLog implements Closeable {
     }
 
     void summary(final Collection<Route> routes, final int statements) throws IOException {
-        final List<String> unanswered = new ArrayList<>();
-        routes.stream().filter(route -> route.getAnswered() == 0)
-                .forEach(route -> unanswered.add(Urls.shown(route.key())));
+        final List<String> unanswered = routes.stream().filter(route -> route.getAnswered() == 0)
+                .map(route -> Urls.shown(route.key())).collect(Collectors.toList());
         final Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("routes", routes.size());
         summary.put("tried", routes.stream().filter(route -> route.getTries() > 0).count());
         summary.put("answered", routes.size() - unanswered.size());
         summary.put("statements", statements);
         summary.put("never_answered", unanswered);
-        final List<String> errors = new ArrayList<>();
-        serverErrors.forEach((route, why) -> errors.add(Urls.shown(route) + ": " + why));
-        summary.put("server_errors", errors);
+        summary.put("server_errors", serverErrors.entrySet().stream()
+                .map(error -> Urls.shown(error.getKey()) + ": " + error.getValue()).collect(Collectors.toList()));
+        DocumentMismatches.addTo(summary, routes, progress);
         write(Collections.singletonMap("summary", summary));
         progress.bar("explore", 1, routes.size() + " routes, " + statements + " SQL statements in all, "
                 + unanswered.size() + " never got a 2xx response");

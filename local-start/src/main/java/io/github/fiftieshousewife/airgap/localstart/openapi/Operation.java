@@ -16,10 +16,10 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * One operation an API document describes: its method, its address with the path's parameters in braces, escaped
- * (see Urls#shown), as {@code /api/v1/clients/%7BclientId%7D}, the tag it is listed under and its summary, and the
- * values it takes, in its path, query, headers and body. {@link #sent} makes a request from values given each by its
- * name.
+ * One operation an API document describes, or a registered route's handler reads a body for: its method, its address
+ * with the path's parameters in braces, escaped (see Urls#shown), as {@code /api/v1/clients/%7BclientId%7D}, the tag
+ * it is listed under and its summary, the values it takes, in its path, query, headers and body, and whether a
+ * document described it. {@link #sent} makes a request from values given each by its name.
  */
 @Builder(toBuilder = true)
 @Getter
@@ -39,6 +39,7 @@ public final class Operation {
     private final List<Field> properties;
     @Getter(AccessLevel.NONE)
     private final boolean form;
+    private final boolean described;
 
     /** @return the method and the address with its path's parameters, which no two operations share */
     public String key() {

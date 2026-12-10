@@ -34,7 +34,8 @@
             "answered": {"type": "integer", "description": "The routes answered with a 2xx at least once."},
             "statements": {"type": "integer", "description": "The distinct statements the agent recorded the application sending, by the end."},
             "never_answered": {"type": "array", "items": {"type": "string"}, "description": "Each route never answered with a 2xx, as its method and path, and its button in brackets: a page behind a check the explorer didn't pass, or one that failed."},
-            "server_errors": {"type": "array", "items": {"type": "string"}, "description": "Each route answered with a server error (5xx), as its method, path and button, then why, from the first time: a statement the stand-in refused or failed in the same request; only with one field changed from its best value, which the application doesn't handle; or with every field at its best, so a row it needs may be missing or a field needs a value given in the settings."}
+            "server_errors": {"type": "array", "items": {"type": "string"}, "description": "Each route answered with a server error (5xx), as its method, path and button, then why, from the first time: a statement the stand-in refused or failed in the same request; only with one field changed from its best value, which the application doesn't handle; or with every field at its best, so a row it needs may be missing or a field needs a value given in the settings."},
+            "document_mismatches": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}, "description": "Each operation from the API document, as its method and path, with the fields the document marks optional that a 400 from the application named as missing: a fault in the document or in the application."}
           }
         }
       }
