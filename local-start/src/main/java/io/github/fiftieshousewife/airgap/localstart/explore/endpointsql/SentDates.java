@@ -4,24 +4,50 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-// The days a parameter's text may be, in the formats applications commonly take, each written as ISO (2009-03-04); a
-// text such as 04/03/2009 may be either of two days. A date with a time is read for its day.
-final class SentDates {
+/**
+ * The days a parameter's text may be, in the formats applications commonly take, each written as ISO (2009-03-04); a
+ * text such as 04/03/2009 may be either of two days. A date with a time is read for its day.
+ */
+public final class SentDates {
 
     private static final List<DateTimeFormatter> FORMATS = Arrays.asList("yyyy-MM-dd", "dd MMMM yyyy", "d MMMM yyyy",
             "dd MMM yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "yyyyMMdd", "yyyy/MM/dd")
             .stream().map(pattern -> DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
             .collect(Collectors.toList());
     private static final int ISO_LENGTH = 10;
+    private static final Pattern DATE_PATTERN = Pattern.compile("(?=.*y)(?=.*M)(?=.*d)[yMd]+(?:[ ./,-]+[yMd]+)+");
 
     private SentDates() {
+    }
+
+    /**
+     * Writes each date a request holds in the date pattern it also holds, as {@code "dd MMMM yyyy"}, since an
+     * application taking a date pattern as a field reads every date in the request by it. A day such as 04/03/2009,
+     * which may be either of two days, and a date with a time, are left as they are.
+     *
+     * @param values the request's values by field, changed in place
+     */
+    public static void inSentPattern(final Map<String, String> values) {
+        values.values().stream().filter(value -> value != null && DATE_PATTERN.matcher(value).matches()).findFirst()
+                .ifPresent(pattern -> {
+                    final DateTimeFormatter format = DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH);
+                    values.replaceAll((name, value) -> written(value, format));
+                });
+    }
+
+    private static String written(final String value, final DateTimeFormatter format) {
+        final Set<String> days = value == null || !formatOf(value).isPresent() ? Collections.emptySet() : of(value);
+        return days.size() == 1 ? LocalDate.parse(days.iterator().next()).format(format) : value;
     }
 
     // The format of the first kind a text is written in, if it is a date

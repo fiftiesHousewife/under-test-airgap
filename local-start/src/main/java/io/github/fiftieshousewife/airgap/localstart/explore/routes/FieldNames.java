@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -94,7 +95,7 @@ public final class FieldNames {
 
     // A form's last password input, and its last email input, take the value of the one before it of that type, as a
     // confirming input does, unless this try changes it: a change of password's current, new and confirming inputs
-    // then send the current password and one new one
+    // then send the current password and one new one. Each date is written in a date pattern the request sends
     static void paired(final Map<String, String> values, final Route route, final String changed) {
         for (final String type : CONFIRMED) {
             final List<String> inputs = values.keySet().stream().filter(name -> type.equals(route.inputOf(name)))
@@ -104,6 +105,7 @@ public final class FieldNames {
                 values.put(last, values.get(inputs.get(inputs.size() - 2)));
             }
         }
+        SentDates.inSentPattern(values);
     }
 
     @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Names are matched in any case, so that more"
