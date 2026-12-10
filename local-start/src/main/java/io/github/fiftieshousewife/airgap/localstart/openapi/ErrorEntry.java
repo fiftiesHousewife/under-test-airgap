@@ -60,6 +60,12 @@ final class ErrorEntry {
         return known.stream().filter(field -> quotedAt(field) >= 0).min(Comparator.comparingInt(this::quotedAt));
     }
 
+    // The field whose name comes just before the word, as login does in an error typed login-already-used
+    Optional<String> namedBefore(final Collection<String> known, final String word) {
+        return known.stream().filter(field -> Pattern.compile("(?i)\\b" + Pattern.quote(field) + "[ _-]+"
+                + Pattern.quote(word)).matcher(texts).find()).findFirst();
+    }
+
     private int quotedAt(final String field) {
         final Matcher quoted = Pattern.compile("[\"'`]" + Pattern.quote(field) + "[\"'`]").matcher(texts);
         return quoted.find() ? quoted.start() : -1;

@@ -109,4 +109,15 @@ class RejectionsTest {
                 + " field nickname\"}, {\"field\": \"firstname\", \"message\": \"must not be blank\"}]}";
         assertThat(Rejections.toSend(operation(), response, sent())).containsExactly("firstname");
     }
+
+    @Test
+    void readsAValueAlreadyUsedAsNotValidForTheFieldItsTypeNames() {
+        final String response = "{\"type\": \"https://example.org/problem/login-already-used\", \"title\":"
+                + " \"Bad Request\", \"status\": 400, \"message\": \"error.userexists\","
+                + " \"params\": \"userManagement\"}";
+        final Map<String, String> sent = new LinkedHashMap<>();
+        sent.put("login", "admin");
+        sent.put("email", "admin@localhost");
+        assertThat(Rejections.withValuesNotValid(response, sent)).containsExactly("login");
+    }
 }

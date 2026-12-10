@@ -23,7 +23,8 @@ public final class Rejections {
             + "|only (?:supported|allowed|permitted) (?:for|when|with)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern NOT_VALID = Pattern.compile("invalid|not a valid|unsupported value|cannot be parsed"
-            + "|well-formed|must match|must be an? (?:\\w+ )?(?:number|integer|decimal|boolean|date)",
+            + "|well-formed|must match|must be an? (?:\\w+ )?(?:number|integer|decimal|boolean|date)"
+            + "|already[ _-](?:used|exists?|taken|in[ _-]use|registered)",
             Pattern.CASE_INSENSITIVE);
 
     private Rejections() {
@@ -72,7 +73,8 @@ public final class Rejections {
     }
 
     // The sent fields an error saying what the pattern matches names: by its name, by a value sent, as an application
-    // that names the value it couldn't read does, or, for an error naming none, quoted in its text
+    // that names the value it couldn't read does, or, for an error naming none, quoted in its text or just before
+    // "already", as in login-already-used
     private static Set<String> namedWhere(final Pattern saying, final String response, final Map<String, String> sent) {
         final Set<String> names = new LinkedHashSet<>();
         ErrorEntries.of(response).stream().filter(entry -> entry.says(saying)).forEach(entry -> {
@@ -82,7 +84,8 @@ public final class Rejections {
             if (named.isPresent() || byValue.isPresent()) {
                 names.add(named.orElseGet(byValue::get));
             } else if (entry.getName().isEmpty()) {
-                entry.firstQuoted(sent.keySet()).ifPresent(names::add);
+                entry.firstQuoted(sent.keySet()).map(Optional::of)
+                        .orElseGet(() -> entry.namedBefore(sent.keySet(), "already")).ifPresent(names::add);
             }
         });
         return names;

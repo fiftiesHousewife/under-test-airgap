@@ -11,7 +11,7 @@ import java.util.Map;
 // documents written by hand or by old generators often hold a part of another kind
 final class Nodes {
 
-    private static final List<String> TYPED_BY_FORMAT = Arrays.asList("date", "date-time", "uuid");
+    private static final List<String> TYPED_BY_FORMAT = Arrays.asList("date", "date-time", "uuid", "email");
 
 
     private Nodes() {
@@ -40,7 +40,8 @@ final class Nodes {
         return part == null || part instanceof Map || part instanceof List ? "" : String.valueOf(part);
     }
 
-    // A value's type, or its format where that says it is a date, a date and time or a UUID, as a string's often does
+    // A value's type, or its format where that says it is a date, a date and time, a UUID or an email address, as a
+    // string's often does
     static String typeOf(final Map<?, ?> schema) {
         final String format = text(schema, "format");
         return TYPED_BY_FORMAT.contains(format) ? format : type(schema);

@@ -16,13 +16,15 @@ class FieldFormatsTest {
                 + " {\"type\": \"string\", \"format\": \"date\"}}], \"requestBody\": {\"content\":"
                 + " {\"application/json\": {\"schema\": {\"type\": \"object\", \"properties\": {\"movedAt\":"
                 + " {\"type\": \"string\", \"format\": \"date-time\"}, \"reason\": {\"type\": \"string\","
-                + " \"format\": \"uuid\"}, \"primary\": {\"type\": [\"boolean\", \"null\"]}, \"endDate\":"
+                + " \"format\": \"uuid\"}, \"mail\": {\"type\": \"string\", \"format\": \"email\"},"
+                + " \"primary\": {\"type\": [\"boolean\", \"null\"]}, \"endDate\":"
                 + " {\"type\": [\"string\", \"null\"], \"format\": \"date\"}}}}}}}}}}",
                 Urls.of("http://localhost:8080/")).get(0);
         assertAll(
                 () -> assertThat(operation.typeOf("on")).isEqualTo("date"),
                 () -> assertThat(operation.typeOf("movedAt")).isEqualTo("date-time"),
                 () -> assertThat(operation.typeOf("reason")).isEqualTo("uuid"),
+                () -> assertThat(operation.typeOf("mail")).isEqualTo("email"),
                 () -> assertThat(operation.typeOf("primary")).isEqualTo("boolean"),
                 () -> assertThat(operation.typeOf("endDate")).isEqualTo("date"));
     }
