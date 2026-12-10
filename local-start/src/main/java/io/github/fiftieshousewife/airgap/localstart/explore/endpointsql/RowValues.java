@@ -27,12 +27,14 @@ final class RowValues {
     private final Map<String, Set<String>> keysByTable = new HashMap<>();
     private final Map<String, Set<String>> listedByTable = new HashMap<>();
     private final Map<String, String> insertedBy = new HashMap<>();
+    private final Set<String> held = new HashSet<>();
 
     void noted(final Got got, final String written) {
         final boolean keyRead = isKeyRead(got, written);
         got.getValues().stream().filter(each -> each.getText() != null).forEach(each -> {
             if (keyRead) {
                 keep(keysByTable, insertedBy.get(got.getThread()), each.getText());
+                held.add(insertedBy.get(got.getThread()));
             } else {
                 keepIn(ValueOrigins.columnOf(got, each, written), each.getText());
             }
@@ -63,8 +65,9 @@ final class RowValues {
     }
 
     private void keepIn(final String column, final String value) {
-        if (column.indexOf('.') > 0) {
+        if (column.indexOf('.') > 0 && !value.isEmpty()) {
             keep(byColumn, column, value);
+            held.add(tableOf(plain(column)));
         }
     }
 
@@ -89,6 +92,11 @@ final class RowValues {
         }
         Collections.reverse(values);
         return values.stream().distinct().collect(Collectors.toList());
+    }
+
+    // Whether a row of the table has been seen: read, written, or its key generated
+    boolean holdsRows(final String table) {
+        return held.contains(table);
     }
 
     private static String tableOf(final String plain) {

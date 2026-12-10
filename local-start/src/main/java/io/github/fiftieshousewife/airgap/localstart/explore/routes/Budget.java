@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.prerequisites.MakersFirst;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.util.Collection;
@@ -8,7 +9,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 // How the explorer spends its requests. First a route whose OptionalCheck is due, spent or not; then a create an
@@ -34,6 +34,7 @@ final class Budget {
     private final Set<String> progressing = new HashSet<>();
     private final Set<String> wokenFor = new HashSet<>();
     private final MakersFirst makers;
+    private SqlFacts facts = SqlFacts.NONE;
     private Map<String, Route> byKey = Collections.emptyMap();
     private int indexed = -1;
 
@@ -55,12 +56,12 @@ final class Budget {
     }
 
     // Puts in front each route with no 2xx that found no row in a table just written, once a table
-    void wrote(final Set<String> tables, final Function<String, Set<String>> foundEmpty) {
+    void wrote(final Set<String> tables, final SqlFacts sql) {
+        facts = sql;
         if (!tables.isEmpty()) {
             all.stream().filter(each -> each.getAnswered() == 0).forEach(each -> {
-                final Set<String> lacked = new HashSet<>(foundEmpty.apply(each.key()));
-                lacked.retainAll(tables);
-                if (lacked.stream().anyMatch(table -> wokenFor.add(each.key() + " " + table))) {
+                if (facts.foundEmpty(each.key()).stream().filter(tables::contains)
+                        .anyMatch(table -> wokenFor.add(each.key() + " " + table))) {
                     from.put(each.key(), each.getTries());
                     progressing.add(each.key());
                 }
@@ -68,6 +69,12 @@ final class Budget {
         }
     }
 
+
+    // Whether a route with no 2xx waits for rows: a value it sent reached a query that found no row, in a table in
+    // which none has been seen since, so its tries are kept for once a create makes one
+    boolean waitsForRows(final Route route) {
+        return route.getAnswered() == 0 && !isSpent(route) && !facts.lacking(route.key()).isEmpty();
+    }
 
     // Higher first; SPENT for a route not to try again
     int priority(final Route route) {

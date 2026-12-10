@@ -657,6 +657,9 @@ How it calls each operation:
 | Values in rows | The explorer keeps the last 16 values each column of a named table held: each value the application read and each key the stand-in generated. A parameter whose marker probe reached a lookup (`=` or `in`), or a foreign key's column, is sent, after any value in your settings, the values that column holds, or the column the key refers to, newest first, so it names a row that exists. A path part looked up by a column, and not in your settings, waits until a row holds a value |
 | Text columns' sizes | Once a parameter's value reaches a text column, every value sent to it is cut to the fewest characters such a column holds, read from the stand-in's schema, so `VARCHAR(4)` gets `PBSV`, not `Passbook`. A value reaches a column when its marker does, or when a value of three characters or more holding a letter, such as the document's example, is bound there unchanged |
 
+- A route with no 2xx whose value reached a query that found no row, in a table no row of which has been seen
+  in the run, waits: other routes go first, and its tries are kept for once a create makes the row. With no
+  other route left, it goes anyway.
 - A DELETE goes last, as other routes that delete do: after every route is tried, and after every other route on its
   path has a 2xx or has used its tries, so a row the explorer made is read and updated before it is deleted.
 - A DELETE names only a row the explorer made, newest first. After a 2xx, that row is offered to no route again. After

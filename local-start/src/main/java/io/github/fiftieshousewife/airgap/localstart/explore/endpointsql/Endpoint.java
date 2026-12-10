@@ -11,6 +11,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 // What the requests of one endpoint, an API operation or a page's form or link, made the application do in SQL: each
@@ -76,6 +77,13 @@ final class Endpoint {
 
     void foundNoRow(final EmptyLookup lookup) {
         empty.add(lookup);
+    }
+
+    // The tables in which a query a parameter's value reached found no row, and in which no row has been seen
+    Set<String> lacking(final Predicate<String> holdsRows) {
+        return empty.stream().filter(lookup -> !lookup.getFields().isEmpty()).map(EmptyLookup::getTable)
+                .filter(table -> !table.isEmpty() && !holdsRows.test(table))
+                .collect(Collectors.toCollection(TreeSet::new));
     }
 
     Set<String> foundEmpty() {

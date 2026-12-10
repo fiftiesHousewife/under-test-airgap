@@ -69,10 +69,6 @@ final class Statements {
         return map;
     }
 
-    Set<String> foundEmpty(final String endpoint) {
-        return map.foundEmpty(endpoint);
-    }
-
     void writeMapping(final File folder) throws IOException {
         Files.write(new File(folder, EndpointSqlMapping.FILE).toPath(), map.json().getBytes(StandardCharsets.UTF_8));
     }

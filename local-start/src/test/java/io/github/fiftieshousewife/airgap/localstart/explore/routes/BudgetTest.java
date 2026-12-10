@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.prerequisites.MakersFirst;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
@@ -11,12 +12,9 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -132,7 +130,7 @@ class BudgetTest {
     void putsARouteInFrontOnceForEachTableItLackedThatAnotherRouteWrites() throws MalformedURLException {
         final Route loans = route("/loans", "productId");
         final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
-        final Function<String, Set<String>> lacked = key -> new HashSet<>(Arrays.asList("clients", "products"));
+        final SqlFacts lacked = SqlFactsForTests.foundEmpty("clients", "products");
         spend(budget, loans);
         budget.wrote(Collections.singleton("clients"), lacked);
         final boolean woken = !budget.isSpent(loans);

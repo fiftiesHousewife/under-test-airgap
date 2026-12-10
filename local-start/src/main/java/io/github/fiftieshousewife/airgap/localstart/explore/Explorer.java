@@ -120,7 +120,7 @@ public final class Explorer implements Exerciser {
 
     private static TableUse wrote(final RouteTable routes, final Statements statements) {
         final TableUse used = statements.used();
-        routes.wrote(used.getWrites(), statements::foundEmpty);
+        routes.wrote(used.getWrites(), statements.facts());
         return used;
     }
 

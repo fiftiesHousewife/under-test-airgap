@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredPaths;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
 import io.github.fiftieshousewife.airgap.localstart.explore.prerequisites.MakersFirst;
@@ -15,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Getter;
@@ -87,9 +87,10 @@ public final class RouteTable {
                 .orElseThrow(IllegalStateException::new);
     }
 
-    // An untried route with no values for its fields waits while one that has them is untried
-    private static boolean waits(final Route route, final Predicate<Route> ready, final boolean readyLeft) {
-        return readyLeft && route.isUntried() && !ready.test(route);
+    // An untried route with no values for its fields waits while one that has them is untried, and a route waits for
+    // the rows it found missing (see Budget#waitsForRows), each until no other route is left to try
+    private boolean waits(final Route route, final Predicate<Route> ready, final boolean readyLeft) {
+        return readyLeft && route.isUntried() && !ready.test(route) || budget.waitsForRows(route);
     }
 
     public Collection<Route> all() {
@@ -120,8 +121,8 @@ public final class RouteTable {
     }
 
     // Wakes each spent route whose queries found no row in a table a try has just written (see Budget)
-    public void wrote(final Set<String> tables, final Function<String, Set<String>> foundEmpty) {
-        budget.wrote(tables, foundEmpty);
+    public void wrote(final Set<String> tables, final SqlFacts sql) {
+        budget.wrote(tables, sql);
     }
 
     public boolean isSpent() {

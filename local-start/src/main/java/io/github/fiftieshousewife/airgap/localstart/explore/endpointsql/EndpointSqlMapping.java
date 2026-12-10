@@ -92,12 +92,8 @@ public final class EndpointSqlMapping implements SqlFacts {
         named(endpoint).responded(status);
     }
 
-    /**
-     * @param endpoint the endpoint, as sent() named it
-     * @param field one of its parameters
-     * @return the values rows hold in the columns the parameter's value was looked up by, newest first; none while
-     *     its unique value marker has reached no lookup
-     */
+    // The values rows hold in the columns the parameter's value was looked up by, newest first; none while its value
+    // has reached no lookup
     @Override
     public Optional<List<String>> apply(final String endpoint, final String field) {
         final Endpoint way = endpoints.get(Endpoint.nameOf(endpoint));
@@ -111,10 +107,13 @@ public final class EndpointSqlMapping implements SqlFacts {
         return named(endpoint).mostCharacters(field, columnFacts);
     }
 
-    /**
-     * @param endpoint the endpoint, as sent() named it
-     * @return the tables in which its requests' queries found no row
-     */
+    @Override
+    public Set<String> lacking(final String endpoint) {
+        final Endpoint way = endpoints.get(Endpoint.nameOf(endpoint));
+        return way == null ? Collections.emptySet() : way.lacking(rowValues::holdsRows);
+    }
+
+    @Override
     public Set<String> foundEmpty(final String endpoint) {
         final Endpoint way = endpoints.get(Endpoint.nameOf(endpoint));
         return way == null ? Collections.emptySet() : way.foundEmpty();
