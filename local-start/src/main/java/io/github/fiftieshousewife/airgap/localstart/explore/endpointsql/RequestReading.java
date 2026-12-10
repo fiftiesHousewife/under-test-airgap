@@ -71,7 +71,7 @@ final class RequestReading {
     // The fields sent a value a foreign key's column refused as referring to no row: its marker, or mapped to the key
     private void refused(final Ran ran, final Column column, final String value) {
         if (ran.isKeyRefused()) {
-            run.keys().of(column.getName()).ifPresent(referred -> refusedFields.addAll(sentLookedUp(value,
+            run.schema().referredBy(column.getName()).ifPresent(referred -> refusedFields.addAll(sentLookedUp(value,
                     new Column(referred, "=", "select"), fieldsGiven.get(key(ran)))));
         }
     }
@@ -81,8 +81,8 @@ final class RequestReading {
         if (fields.size() == 1) {
             final Map.Entry<String, Rule> field = fields.entrySet().iterator().next();
             into.linked(new ParameterColumn(field.getKey(), column, field.getValue().named()));
-            run.keys().of(column.getName()).ifPresent(referred -> into.linked(new ParameterColumn(field.getKey(),
-                    new Column(referred, "=", "select"), "foreign key of " + column.getName())));
+            run.schema().referredBy(column.getName()).ifPresent(referred -> into.linked(new ParameterColumn(
+                    field.getKey(), new Column(referred, "=", "select"), "foreign key of " + column.getName())));
             fieldsGiven.get(key).add(field.getKey());
         } else if (fields.isEmpty()) {
             traced(key, column, run.origins().of(value));

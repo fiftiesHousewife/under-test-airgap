@@ -1,11 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.keys.ColumnFacts;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -46,6 +48,18 @@ final class Endpoint {
     List<String> lookedUpBy(final String field) {
         return links.stream().filter(link -> link.getField().equals(field) && link.getColumn().isLookup())
                 .map(link -> link.getColumn().getName()).distinct().collect(Collectors.toList());
+    }
+
+    // The fewest characters any column the parameter's value reached holds; none if it reached no text column
+    OptionalInt mostCharacters(final String field, final ColumnFacts schema) {
+        return links.stream().filter(link -> link.getField().equals(field))
+                .map(link -> schema.mostCharacters(link.getColumn().getName())).filter(OptionalInt::isPresent)
+                .mapToInt(OptionalInt::getAsInt).min();
+    }
+
+    // An endpoint by its name as the explorer's log names it, its path's parameters in braces
+    static String nameOf(final String endpoint) {
+        return endpoint.replace("%7B", "{").replace("%7D", "}");
     }
 
     void explainedByMany(final Column column, final Collection<String> fields) {

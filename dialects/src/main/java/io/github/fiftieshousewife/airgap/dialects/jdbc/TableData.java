@@ -5,7 +5,7 @@ import io.github.fiftieshousewife.airgap.dialects.data.DataFolder;
 import io.github.fiftieshousewife.airgap.dialects.data.DatabaseNames;
 import io.github.fiftieshousewife.airgap.dialects.data.FolderWatch;
 import io.github.fiftieshousewife.airgap.dialects.data.ForeignKeys;
-import io.github.fiftieshousewife.airgap.dialects.data.KeyColumns;
+import io.github.fiftieshousewife.airgap.dialects.data.SchemaColumns;
 import io.github.fiftieshousewife.airgap.dialects.data.SchemaChanges;
 import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
 import io.github.fiftieshousewife.airgap.dialects.data.TableRows;
@@ -51,7 +51,7 @@ public final class TableData {
     public static void captureInto(final File into) {
         log = into;
         folder = into != null && DataFolder.cleared(DataFolder.beside(into), into, DataFolder.startOf(into),
-                KeyColumns.beside(into))
+                SchemaColumns.beside(into), SchemaColumns.lengthsBeside(into))
                 ? DataFolder.beside(into) : null;
         SchemaChanges.forgotten();
         KnownCatalog.forgotten();
@@ -133,7 +133,7 @@ public final class TableData {
             listener.unrecorded(() -> {
                 onTableIn(marked, parts -> lookups -> DataFolder.logged(new TableRows(lookups, parts[1])
                         .written(into, parts[0]), EVERY_TABLE.equals(parts[1])
-                        ? KeyColumns.loggedBeside(lookups, parts[0], log) : log));
+                        ? SchemaColumns.loggedBeside(lookups, parts[0], log) : log));
                 return null;
             });
         } catch (Exception unwritten) {

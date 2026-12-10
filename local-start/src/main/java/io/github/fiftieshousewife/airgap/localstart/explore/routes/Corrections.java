@@ -134,9 +134,9 @@ final class Corrections {
         return names.stream().filter(name -> made.add(route.key() + " " + correction + name)).count();
     }
 
-    // The values, but those struck off (see StruckValues#valid)
+    // The values, but those struck off (see StruckValues#valid), each cut to the most characters it may hold
     List<String> valid(final Route route, final String name, final Collection<String> values) {
-        return struck.valid(key(route, name), values);
+        return struck.valid(key(route, name), sql.fitting(route.key(), name, values));
     }
 
     // An id a create made, which names a row from now

@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.keys.ReferencedColumns;
+import io.github.fiftieshousewife.airgap.localstart.explore.keys.ColumnFacts;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -30,7 +31,7 @@ public final class EndpointSqlMapping implements SqlFacts {
     private final ValueOrigins valueFlow = new ValueOrigins();
     private final RowValues rowValues = new RowValues();
     private final Map<String, Endpoint> endpoints = new TreeMap<>();
-    private ReferencedColumns referred = ReferencedColumns.read("");
+    private ColumnFacts columnFacts = ColumnFacts.read("", "");
     private RequestReading last;
 
     /**
@@ -48,13 +49,13 @@ public final class EndpointSqlMapping implements SqlFacts {
 
     /**
      * @param record the SQL record, or a file that isn't there yet
-     * @return a mapping that has seen what it holds now, and knows the foreign keys logged beside it
+     * @return a mapping that has seen what it holds now, and knows the columns logged beside it
      * @throws IOException if it can't be read
      */
     public static EndpointSqlMapping after(final File record) throws IOException {
         final EndpointSqlMapping map = after(record.isFile()
                 ? new String(Files.readAllBytes(record.toPath()), StandardCharsets.UTF_8) : "");
-        map.referred = ReferencedColumns.beside(record);
+        map.columnFacts = ColumnFacts.beside(record);
         return map;
     }
 
@@ -99,10 +100,15 @@ public final class EndpointSqlMapping implements SqlFacts {
      */
     @Override
     public Optional<List<String>> apply(final String endpoint, final String field) {
-        final Endpoint way = endpoints.get(nameOf(endpoint));
+        final Endpoint way = endpoints.get(Endpoint.nameOf(endpoint));
         final List<String> columns = way == null ? Collections.emptyList() : way.lookedUpBy(field);
         return columns.isEmpty() ? Optional.empty() : Optional.of(columns.stream()
                 .flatMap(column -> rowValues.of(column).stream()).distinct().collect(Collectors.toList()));
+    }
+
+    @Override
+    public OptionalInt mostCharacters(final String endpoint, final String field) {
+        return named(endpoint).mostCharacters(field, columnFacts);
     }
 
     /**
@@ -110,17 +116,12 @@ public final class EndpointSqlMapping implements SqlFacts {
      * @return the tables in which its requests' queries found no row
      */
     public Set<String> foundEmpty(final String endpoint) {
-        final Endpoint way = endpoints.get(nameOf(endpoint));
+        final Endpoint way = endpoints.get(Endpoint.nameOf(endpoint));
         return way == null ? Collections.emptySet() : way.foundEmpty();
     }
 
     private Endpoint named(final String endpoint) {
-        return endpoints.computeIfAbsent(nameOf(endpoint), name -> new Endpoint());
-    }
-
-    // An endpoint by its name as the explorer's log names it, its path's parameters in braces
-    private static String nameOf(final String endpoint) {
-        return endpoint.replace("%7B", "{").replace("%7D", "}");
+        return endpoints.computeIfAbsent(Endpoint.nameOf(endpoint), name -> new Endpoint());
     }
 
     /** @return the mapping, as JSON */
@@ -134,8 +135,8 @@ public final class EndpointSqlMapping implements SqlFacts {
         return placeholders;
     }
 
-    ReferencedColumns keys() {
-        return referred;
+    ColumnFacts schema() {
+        return columnFacts;
     }
 
     RowValues rows() {

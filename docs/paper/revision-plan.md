@@ -106,7 +106,7 @@ exploration.
 | Only `POST`, `PUT`, and `GET` with an id in the path | Yes | `Foundation.sends` |
 | At most three tries for each route | Yes | `Budget`, `Foundation.MOST_TRIES` |
 | `prerequisite-map.json` after every run, and the ten tables most waited on in the console | Yes | `Prerequisites.written` |
-| Each foreign key column written at the start, as `<report>-foreign-keys.jsonl` | Yes | `KeyColumns`, from `TableData` |
+| Each foreign key column written at the start, as `<report>-foreign-keys.jsonl`, and each text column's size, as `<report>-columns.jsonl` | Yes | `SchemaColumns`, from `TableData` |
 | Try it on Fineract | Running | `~/evaluation/airgap-trials`, results in `results/fineract/` |
 | Compare the Java prerequisite map with the spike's numbers | No | |
 | Run 1 starts from the foundation run's map: reference rows into the starting data, then creates in the map's order | No | |

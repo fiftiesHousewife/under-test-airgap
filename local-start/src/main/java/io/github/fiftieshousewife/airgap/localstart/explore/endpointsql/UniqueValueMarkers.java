@@ -75,6 +75,22 @@ public final class UniqueValueMarkers {
         return value != null && ISSUED.contains(value);
     }
 
+    /**
+     * @param value a value to send a field
+     * @param most the most characters the columns its value reaches hold
+     * @return it cut to fit; a marker cut short is a marker too, so the mapping still links it
+     */
+    public static String cut(final String value, final int most) {
+        if (value.length() <= most) {
+            return value;
+        }
+        final String cut = value.substring(0, most);
+        if (isMarker(value)) {
+            ISSUED.add(cut);
+        }
+        return cut;
+    }
+
     private List<String> made(final String parameter, final String type, final String example) {
         final Optional<DateTimeFormatter> format = SentDates.formatOf(example);
         final List<Kind> kinds = BY_TYPE.getOrDefault(type, format.isPresent() ? DATE_FIRST : ANY);

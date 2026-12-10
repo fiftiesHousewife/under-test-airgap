@@ -13,11 +13,26 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // Each foreign key column H2 holds is written beside the data's log, with the column it refers to and whether it may
-// be null
-class KeyColumnsTest {
+// be null; and each text column, with its most characters
+class SchemaColumnsTest {
 
     @TempDir
     Path folder;
+
+    @Test
+    void writesEachTextColumnsMostCharacters() throws Exception {
+        final File log = folder.resolve("calls-data.jsonl").toFile();
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:text_columns")) {
+            final DirectDatabase database = new DirectDatabase(connection);
+            database.run(Sql.of("CREATE TABLE products (id BIGINT PRIMARY KEY, short_name VARCHAR(4), code CHAR(2))"));
+            SchemaColumns.loggedBeside(database, "tenant", log);
+        }
+        assertThat(Files.readAllLines(folder.resolve("calls-columns.jsonl"), StandardCharsets.UTF_8))
+                .containsExactly("{\"database\":\"tenant\",\"table\":\"products\",\"column\":\"code\","
+                        + "\"most_characters\":2}",
+                        "{\"database\":\"tenant\",\"table\":\"products\",\"column\":\"short_name\","
+                        + "\"most_characters\":4}");
+    }
 
     @Test
     void writesEachKeyColumnWithItsParentAndWhetherItMayBeNull() throws Exception {
@@ -28,7 +43,7 @@ class KeyColumnsTest {
             database.run(Sql.of("CREATE TABLE users (id BIGINT PRIMARY KEY)"));
             database.run(Sql.of("CREATE TABLE loans (id BIGINT PRIMARY KEY, product_id BIGINT REFERENCES products (id),"
                     + " created_by BIGINT NOT NULL REFERENCES users (id))"));
-            KeyColumns.loggedBeside(database, "tenant", log);
+            SchemaColumns.loggedBeside(database, "tenant", log);
         }
         assertThat(Files.readAllLines(folder.resolve("calls-foreign-keys.jsonl"), StandardCharsets.UTF_8))
                 .containsExactly("{\"database\":\"tenant\",\"table\":\"loans\",\"column\":\"created_by\","

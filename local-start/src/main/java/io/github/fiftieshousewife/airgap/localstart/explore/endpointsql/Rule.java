@@ -75,6 +75,8 @@ enum Rule {
     private static final Pattern ISO_DAY = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     private static final Pattern WILDCARDS = Pattern.compile("^%++|%++$");
     private static final int DAY_LENGTH = 10;
+    private static final int MOST_COMMON_LENGTH = 2;
+    private static final Pattern LETTER = Pattern.compile("\\p{L}");
     private static final Set<String> TRUE = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("Y", "1", "T",
             "YES", "TRUE")));
     private static final Set<String> FALSE = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("N", "0", "F",
@@ -82,11 +84,17 @@ enum Rule {
 
     abstract boolean explains(String sent, String bound);
 
-    // The parameters whose unique value marker explains the bound value by the best rule any of them matches
+    // The parameters whose value explains the bound value by the best rule any of them matches: a unique value marker
+    // by any rule; another value only exactly, and only one distinct enough not to be in many columns by chance
     static Map<String, Rule> explainingAny(final Map<String, String> sent, final String value) {
         final Map<String, Rule> matched = new TreeMap<>();
-        sent.entrySet().stream().filter(field -> UniqueValueMarkers.isMarker(field.getValue())).forEach(field ->
-                explaining(field.getValue(), value).ifPresent(rule -> matched.put(field.getKey(), rule)));
+        sent.forEach((name, each) -> {
+            if (UniqueValueMarkers.isMarker(each)) {
+                explaining(each, value).ifPresent(rule -> matched.put(name, rule));
+            } else if (isDistinct(each) && each.equals(value)) {
+                matched.put(name, EXACT);
+            }
+        });
         final Optional<Rule> best = matched.values().stream().min(Comparator.naturalOrder());
         matched.values().removeIf(rule -> !rule.equals(best.orElse(rule)));
         return matched;
@@ -98,6 +106,16 @@ enum Rule {
             return Optional.empty();
         }
         return Arrays.stream(values()).filter(rule -> rule.explains(sent, bound)).findFirst();
+    }
+
+    // Text of three characters or more holding a letter, as a name or a code is: not a number, a date, true or false
+    static boolean isDistinct(final String value) {
+        return value != null && value.length() > MOST_COMMON_LENGTH && LETTER.matcher(value).find()
+                && !isTrueOrFalse(value);
+    }
+
+    private static boolean isTrueOrFalse(final String value) {
+        return "true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value);
     }
 
     // As the mapping writes it: lower case, in words
