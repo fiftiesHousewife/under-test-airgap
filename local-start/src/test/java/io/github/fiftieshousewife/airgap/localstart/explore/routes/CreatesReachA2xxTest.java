@@ -46,12 +46,12 @@ class CreatesReachA2xxTest {
                 .anyMatch(outcome -> outcome.startsWith("2"));
     }
 
-    // A 400 calls a field blank, and later ones reject it whenever it is sent: the explorer stops sending it
+    // An example asks for a field the application rejects whenever it is sent: the required fields alone reach a 2xx
     @Test
-    void stopsSendingAFieldA400MadeRequiredOnceALaterResponseRejectsIt() throws IOException {
+    void reachesA2xxWithTheRequiredFieldsBeforeAnExampleMakesAFieldItRejectsRequired() throws IOException {
         final ScriptedApi api = new ScriptedApi("loanproducts");
-        final AtomicInteger tries = new AtomicInteger();
-        assertThat(api.triesUntilA2xx(sent -> tries.getAndIncrement() == 0
+        final AtomicInteger examples = new AtomicInteger();
+        assertThat(api.triesUntilA2xx(sent -> sent.size() > 1 && examples.getAndIncrement() == 0
                 ? ScriptedApi.recorded(400, "loanproducts-day-of-month-blank", sent)
                 : ScriptedApi.server("{\"resourceId\": 1}",
                         new Rule(each -> each.containsKey("firstRepaymentDayOfMonth") && each.containsKey("minimumGap"),

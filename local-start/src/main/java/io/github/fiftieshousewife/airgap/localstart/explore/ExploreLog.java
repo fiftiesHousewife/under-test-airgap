@@ -79,7 +79,7 @@ final class ExploreLog implements Closeable {
     void sent(final Route route, final Page page, final int found) throws IOException {
         requests++;
         foundSoFar += found;
-        statuses.count(page.getStatus());
+        statuses.count(Urls.shown(route.key()), page.getStatus());
         told(route);
         final Map<String, Object> line = new LinkedHashMap<>();
         line.put("method", route.getMethod());

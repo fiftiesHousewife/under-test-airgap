@@ -20,17 +20,18 @@ import lombok.Getter;
 
 /**
  * A route the agent kept as the application's framework registered it, in {@code <report>-routes.jsonl}, as a request
- * the explorer can send: each path variable given 1, a route for any method sent as a GET (see {@link #isAnyMethod}),
- * each field given no value,
- * and a parameter that chooses it ({@code action=cancel}) given its value; its handler, as the agent names it
- * ({@code org.example.OwnerController.showOwner}), or empty; and whether the handler reads a JSON body, with that
- * body's properties. A path with a wildcard can't be sent, so is left out.
+ * the explorer can send: each path variable given 1, but a variable of Spring Boot Actuator's or springdoc's, which
+ * takes a name the explorer finds (see FrameworkNames), a route for any method sent as a GET (see
+ * {@link #isAnyMethod}), each field given no value, and a parameter that chooses it ({@code action=cancel}) given its
+ * value; its handler, as the agent names it ({@code org.example.OwnerController.showOwner}), or empty; and whether
+ * the handler reads a JSON body, with that body's properties. A path with a wildcard can't be sent, so is left out.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The report's folder, which the loop made")
 @Getter
 public final class RegisteredRoute {
 
     private static final Pattern VARIABLE = Pattern.compile("\\{[^}]*}");
+    private static final Pattern NAMED = Pattern.compile("\\.actuate\\.|^org\\.springdoc\\.");
     private static final String ANY = "*";
 
     private final String method;
@@ -93,9 +94,10 @@ public final class RegisteredRoute {
     private static RegisteredRoute routeOf(final Map<?, ?> line, final String path, final URL root)
             throws MalformedURLException {
         final String method = Values.text(line, "method", "GET");
-        final RegisteredRoute route = new RegisteredRoute(method,
-                Urls.under(root, VARIABLE.matcher(path).replaceAll("1")));
-        route.handler = Values.text(line, "handler", "");
+        final String handler = Values.text(line, "handler", "");
+        final RegisteredRoute route = new RegisteredRoute(method, Urls.under(root, NAMED.matcher(handler).find()
+                ? path.replace("{", "%7B").replace("}", "%7D") : VARIABLE.matcher(path).replaceAll("1")));
+        route.handler = handler;
         route.jsonBody = Boolean.TRUE.equals(line.get("json_body"));
         list(line.get("body_fields")).forEach(field -> route.bodyFields.add(String.valueOf(field)));
         for (final Object field : list(line.get("fields"))) {

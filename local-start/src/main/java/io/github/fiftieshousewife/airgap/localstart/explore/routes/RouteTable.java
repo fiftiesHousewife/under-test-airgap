@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
+import io.github.fiftieshousewife.airgap.localstart.web.RegisteredPaths;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
@@ -28,6 +29,7 @@ public final class RouteTable {
     private final ExploreSettings settings;
     private final Map<String, Route> routes = new LinkedHashMap<>();
     private final Set<String> starts = new HashSet<>();
+    private RegisteredPaths served = RegisteredPaths.none();
     private final Set<String> anyMethod = new HashSet<>();
     @Getter
     private final LostLogin login = new LostLogin();
@@ -38,11 +40,11 @@ public final class RouteTable {
         this.budget = new Budget(settings.getPatiencePerRoute(), routes.values());
     }
 
-    // The start pages; the routes each page names (see PageRoutes); and each route in the file the agent kept as the
-    // application registered them
+    // The start pages; the routes each page names (see PageRoutes) a framework serves; and the routes it registered
     public static RouteTable seeded(final ExploreSettings settings, final List<Resource> pages, final File routes)
             throws IOException {
         final RouteTable table = new RouteTable(settings);
+        table.served = RegisteredPaths.in(routes, Urls.root(settings.getBase()));
         table.seed(pages);
         RegisteredRoute.read(routes, Urls.root(settings.getBase())).forEach(table::addRegistered);
         return table;
@@ -52,7 +54,7 @@ public final class RouteTable {
     // found later takes the place of that GET while it is untried, since sending both can undo the page's, as a login's
     private void addRegistered(final RegisteredRoute registered) {
         final Route route = Requests.of(registered, settings.getValues().keySet());
-        if (registered.isAnyMethod() && routes.values().stream().anyMatch(each -> isOnPathOf(each, route))) {
+        if (registered.isAnyMethod() && routes.values().stream().anyMatch(each -> Requests.isOnPathOf(each, route))) {
             return;
         }
         add(route);
@@ -61,17 +63,13 @@ public final class RouteTable {
         }
     }
 
-    private static boolean isOnPathOf(final Route route, final Route other) {
-        return route.getUrl().getPath().equals(other.getUrl().getPath());
-    }
-
     private void seed(final List<Resource> pages) throws IOException {
         for (final String start : settings.getStart()) {
             final URL url = Urls.resolve(settings.getBase(), start);
             starts.add(url.getPath());
-            add(new Route("GET", url));
+            addKept(new Route("GET", url));
         }
-        Requests.login(settings).ifPresent(this::add);
+        Requests.login(settings).ifPresent(this::addKept);
         final URL root = Urls.root(settings.getBase());
         for (final Resource page : pages) {
             PageRoutes.of(page, root).forEach(this::add);
@@ -88,7 +86,7 @@ public final class RouteTable {
                 .orElseThrow(IllegalStateException::new);
     }
 
-    // An untried route with no values yet for its fields waits while one that has them is untried
+    // An untried route with no values for its fields waits while one that has them is untried
     private static boolean waits(final Route route, final Predicate<Route> ready, final boolean readyLeft) {
         return readyLeft && route.isUntried() && !ready.test(route);
     }
@@ -97,9 +95,8 @@ public final class RouteTable {
         return routes.values();
     }
 
-    // First a page's form the settings hold values for, such as a login, so what is behind it is reached (not a route
-    // known only from the registry, whose fields may hold the same names); then as the budget spends its requests (see
-    // Budget, and waits)
+    // First a page's form the settings hold values for, such as a login, so what is behind it is reached (not a
+    // registry's route, whose fields may hold the same names); then as the budget spends its requests (see Budget)
     int priorityOf(final Route route) {
         final boolean given = route.getFields().keySet().stream().anyMatch(settings.getValues()::containsKey);
         final int spending = budget.priority(route);
@@ -107,8 +104,7 @@ public final class RouteTable {
                 : spending + (given && route.isLinked() && route.getTries() == 0 ? FIRST : 0);
     }
 
-    // A try, unless the request was sent back to a start page, such as the login, from another, and what it made of
-    // the budget
+    // A try, unless the request was sent back to a start page, such as the login, and what it made of the budget
     public void counted(final Route route, final Page page, final int found) {
         login.sent(route, page);
         final boolean unanswered = route.getAnswered() == 0;
@@ -129,17 +125,26 @@ public final class RouteTable {
         budget.wrote(tables, foundEmpty);
     }
 
-    // Whether every route has had the requests the budget allows it
     public boolean isSpent() {
         return budget.isAllSpent();
     }
 
     public void add(final Route route) {
-        anyMethod.removeIf(key -> routes.get(key).isUntried() && isOnPathOf(routes.get(key), route)
+        anyMethod.removeIf(key -> routes.get(key).isUntried() && Requests.isOnPathOf(routes.get(key), route)
                 && routes.remove(key) != null);
-        if (settings.allows(route) && routes.values().stream().noneMatch(each -> Requests.replaces(each, route))) {
+        if (isWanted(route)) {
             routes.values().removeIf(each -> Requests.replaces(route, each));
             routes.merge(route.key(), route, Requests::preferred);
         }
+    }
+
+    private boolean isWanted(final Route route) {
+        return settings.allows(route) && (!route.isLinked() || served.serves(route.getUrl().getPath()))
+                && routes.values().stream().noneMatch(each -> Requests.replaces(each, route));
+    }
+
+    private void addKept(final Route route) {
+        served.keep(route.getUrl().getPath());
+        add(route);
     }
 }

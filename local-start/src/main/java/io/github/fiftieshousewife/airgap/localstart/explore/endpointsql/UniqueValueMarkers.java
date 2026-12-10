@@ -37,7 +37,8 @@ public final class UniqueValueMarkers {
     private static final int RADIX = 36;
     private static final LocalDate FIRST_DAY = LocalDate.of(2021, 2, 13);
     private static final int DAYS_SPREAD = 3650;
-    private static final DateTimeFormatter MIDNIGHT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'00:00:00", Locale.ROOT);
+    private static final DateTimeFormatter MIDNIGHT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'00:00:00'Z'",
+            Locale.ROOT);
     private static final Set<String> ISSUED = ConcurrentHashMap.newKeySet();
     private static final Map<String, List<Kind>> BY_TYPE = new HashMap<>();
     private static final List<Kind> ANY = Arrays.asList(Kind.TEXT, Kind.NUMBER, Kind.DATE, Kind.EMAIL);

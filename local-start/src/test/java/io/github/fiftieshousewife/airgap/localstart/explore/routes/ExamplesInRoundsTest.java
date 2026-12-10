@@ -12,10 +12,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// A body field the document gives only an example for is sent with the other examples in every other round's first
-// try, since an API can ask for fields it doesn't name, and with the required fields alone in the rounds between; one a
-// response moved to its own turn, as a field it can't take beside another, or one of several holding an id that names
-// no row, is left out of those rounds
+// The first round sends the required fields alone; a body field the document gives only an example for is sent with
+// the other examples in every other round's first try from the second, since an API can ask for fields it doesn't
+// name; one a response moved to its own turn, as a field it can't take beside another, or one of several holding an id
+// that names no row, is left out of those rounds
 class ExamplesInRoundsTest {
 
     private static Page responding(final Route route, final int status, final String body) {
@@ -27,8 +27,17 @@ class ExamplesInRoundsTest {
                 Collections.emptySet());
     }
 
+    // The first try that sends the examples, after the tries of the route's first round, which send the required
+    // fields alone
+    private static Map<String, String> firstExampleTry(final Route route, final Candidates candidates) {
+        for (int at = 0; at <= route.getFields().size(); at++) {
+            route.tried(0, 400);
+        }
+        return candidates.forTry(route);
+    }
+
     @Test
-    void sendsTheExamplesTogetherInEveryOtherRound() throws IOException {
+    void sendsTheRequiredFieldsAloneFirstThenTheExamplesTogetherInEveryOtherRound() throws IOException {
         final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/clients\": {\"post\": {\"requestBody\":"
                 + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"required\":"
                 + " [\"officeId\"], \"properties\": {\"officeId\": {\"type\": \"integer\", \"example\": 1},"
@@ -41,8 +50,8 @@ class ExamplesInRoundsTest {
             route.tried(0, 400);
         }
         assertAll(
-                () -> assertThat(tries.get(0)).containsEntry("officeId", "1").containsEntry("firstname", "Ada"),
-                () -> assertThat(tries.get(3)).containsOnlyKeys("officeId"));
+                () -> assertThat(tries.get(0)).containsOnlyKeys("officeId"),
+                () -> assertThat(tries.get(3)).containsEntry("officeId", "1").containsEntry("firstname", "Ada"));
     }
 
     @Test
@@ -54,7 +63,7 @@ class ExamplesInRoundsTest {
                 + " {\"type\": \"integer\", \"example\": 1}}}}}}}}}}";
         final Route route = routeOf(document);
         final Candidates candidates = new Candidates(Collections.emptyMap());
-        final Map<String, String> first = candidates.forTry(route);
+        final Map<String, String> first = firstExampleTry(route, candidates);
         candidates.correctionsIn(route, responding(route, 400, "{\"errors\": [{\"parameterName\":"
                 + " \"fullname\", \"developerMessage\": \"The parameter `fullname` cannot also be provided\"}]}"),
                 first);
@@ -88,7 +97,7 @@ class ExamplesInRoundsTest {
                 + " \"example\": \"x\"}, \"name\": {\"type\": \"string\", \"example\": \"Cash\"}}}}}}}}}}";
         final Route route = routeOf(document);
         final Candidates candidates = new Candidates(Collections.emptyMap());
-        final Map<String, String> first = candidates.forTry(route);
+        final Map<String, String> first = firstExampleTry(route, candidates);
         candidates.correctionsIn(route, responding(route, 404, "{\"developerMessage\": \"Account with"
                 + " identifier 1 does not exist\"}"), first);
         route.tried(0, 404);

@@ -91,7 +91,8 @@ class RegisteredRoutesTest {
     void triesALoginFormBeforeARegisteredRouteWithTheSameFields(@TempDir final Path folder) throws IOException {
         final RouteTable table = RouteTable.seeded(settings(", \"values\": {\"user\": \"admin\"}"),
                 Arrays.asList(LOGIN), registered(folder,
-                        "{\"method\":\"POST\",\"path\":\"/login_bak.do\",\"fields\":[\"user\"]}"));
+                        "{\"method\":\"POST\",\"path\":\"/login_bak.do\",\"fields\":[\"user\"]}",
+                        "{\"framework\":\"servlet\",\"method\":\"*\",\"path\":\"*.do\"}"));
         assertThat(table.next(route -> true).key()).isEqualTo("POST /login.do");
     }
 }

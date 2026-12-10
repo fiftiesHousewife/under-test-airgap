@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.frameworks.FrameworkNames;
 import io.github.fiftieshousewife.airgap.localstart.web.PathWords;
 import java.net.URL;
 import java.util.AbstractMap;
@@ -37,6 +38,7 @@ final class AnsweredValues {
                 values.add(new AbstractMap.SimpleImmutableEntry<>(resource + "Id", given));
             }
         }
+        values.addAll(FrameworkNames.in(page.getUrl().getPath(), page.getBody()));
         return values;
     }
 

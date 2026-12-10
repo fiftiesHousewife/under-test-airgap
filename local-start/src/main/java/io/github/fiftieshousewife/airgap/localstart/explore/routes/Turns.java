@@ -27,12 +27,13 @@ public final class Turns {
         return at < 0 ? null : names.get(at);
     }
 
-    // Whether the try sends the field: the one it changes, each the route requires, and, in every other round, each the
-    // document gives an example for, since an API can ask for fields it doesn't name, as a client's name, which the
-    // examples hold, while examples sent together can break a rule between them
+    // Whether the try sends the field: the one it changes, each the route requires, and, from the second round in every
+    // other one, each the document gives an example for. The first round sends the required fields alone, so each a
+    // 400 names as missing joins them before any optional field can break a rule; an API can ask for fields it doesn't
+    // name, as a client's name, which the examples hold, while examples sent together can break a rule between them
     static boolean sends(final Route route, final String name, final String changed) {
         final int round = route.roundTries() / (route.getFields().size() + 1);
-        return name.equals(changed) || !route.isOptional(name) || round % 2 == 0 && hasExample(route, name);
+        return name.equals(changed) || !route.isOptional(name) || round % 2 != 0 && hasExample(route, name);
     }
 
     private static boolean hasExample(final Route route, final String name) {

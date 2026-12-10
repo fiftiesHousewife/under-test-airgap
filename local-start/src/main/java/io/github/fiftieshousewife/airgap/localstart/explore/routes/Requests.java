@@ -30,10 +30,11 @@ public final class Requests {
 
     // The route for an operation an API document describes, with its fields and the document's example for each; one
     // it needn't send, optional, unless the person gives it a value, which is then sent every time
-    // The route for one the application registered: sent a JSON object if its handler reads one and its method sends
-    // a body, else its fields as the form or query of its method
+    // The route for one the application registered: an operation if its path holds a variable the explorer fills, or
+    // its handler reads a JSON object and its method sends a body; else its fields as the form or query of its method
     static Route of(final RegisteredRoute registered, final Set<String> valued) {
-        if (registered.isJsonBody() && SENDING_A_BODY.contains(registered.getMethod())) {
+        if (registered.isJsonBody() && SENDING_A_BODY.contains(registered.getMethod())
+                || !Urls.unfilled(registered.getUrl().getPath()).isEmpty()) {
             return of(RegisteredOperations.withAJsonBody(registered), valued);
         }
         final Route route = Route.mapped(registered.getMethod(), registered.getUrl());
@@ -108,5 +109,9 @@ public final class Requests {
     public static Sent get(final URL url) {
         return Sent.builder().method("GET").url(url).headers(Collections.<String, String>emptyMap()).body("")
                 .contentType("").build();
+    }
+
+    static boolean isOnPathOf(final Route route, final Route other) {
+        return route.getUrl().getPath().equals(other.getUrl().getPath());
     }
 }
