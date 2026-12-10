@@ -108,6 +108,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [The explorer spends its requests on routes making progress and routes with no 2xx first, and each route has its own patience](0109-the-explorer-spends-its-requests-on-routes-making-progress-and-routes-with-no-2xx-first-and-each-route-has-its-own-patience.md) | proposed | Airgap maintainers |
 | [The explorer learns from the SQL a request caused before a response's wording, and each wording rule is tested on two response formats](0110-the-explorer-learns-from-the-sql-a-request-caused-before-a-responses-wording-and-each-wording-rule-is-tested-on-two-response-formats.md) | proposed | Airgap maintainers |
 | [A field an API document marks optional that the application requires gets a generated test expected to fail](0111-a-field-an-api-document-marks-optional-that-the-application-requires-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
+| [The component written for testing starts the application in a JVM of its own with the agent attached, and sets where it logs and at what level](0112-the-component-written-for-testing-starts-the-application-in-a-jvm-of-its-own-with-the-agent-attached-and-sets-where-it-logs-and-at-what-level.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 
