@@ -833,7 +833,7 @@ Each test ends in one of four ways:
 | JUnit shows | It means | What to do |
 |---|---|---|
 | Passed | The application responded as the explorer recorded, and wrote the same rows | Nothing |
-| Aborted, tagged `document-mismatch` | The API document marks a field optional that the application requires. The reason names each field | Fix the document or the application. The test then fails, saying to take `@ExpectedToFail` off |
+| Aborted, tagged `document-mismatch` | The API document marks a field optional that the application requires, or lists a field the application rejects, alone or beside another. The reason names each field, and quotes the application's message for a rejected one | Fix the document or the application. The test then fails, saying to take `@ExpectedToFail` off |
 | Skipped | The explorer's request got a server error, so the test is `@Disabled`, with why | Fix the application or its data, then take `@Disabled` off |
 | Failed | The application now responds or writes otherwise than the explorer recorded, or a mismatch was fixed | Read the message: it names the request, and how the response or the rows differ |
 

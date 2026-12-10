@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Each route's binary chop, by the route's key: how the explorer finds the optional fields a request needs when a 400
@@ -53,9 +54,27 @@ public final class BinaryChops {
                 : isCovering(route) && covering.get(route).adding().contains(field);
     }
 
-    /** @return the items a 400 rejected in the route's coverage chop, each with the rest of its item */
+    /** @return the items the route's coverage chop found rejected alone, each with the rest of its item */
     public List<List<String>> rejected(final String route) {
-        return covering.containsKey(route) ? covering.get(route).getRejected() : Collections.emptyList();
+        return settled(route).stream().filter(each -> each.getValue().isEmpty()).map(Map.Entry::getKey)
+                .collect(Collectors.toList());
+    }
+
+    /** @return the pairs of items the route's coverage chop found each taken alone and rejected together */
+    public List<Map.Entry<List<String>, List<String>>> apart(final String route) {
+        return settled(route).stream().filter(each -> !each.getValue().isEmpty()).collect(Collectors.toList());
+    }
+
+    /**
+     * @return the items the route's last try settled as rejected, since the last call: each with the item it is
+     *     rejected beside, or none if rejected alone
+     */
+    public List<Map.Entry<List<String>, List<String>>> settledLately(final String route) {
+        return covering.containsKey(route) ? covering.get(route).takeSettled() : Collections.emptyList();
+    }
+
+    private List<Map.Entry<List<String>, List<String>>> settled(final String route) {
+        return covering.containsKey(route) ? covering.get(route).getSettled() : Collections.emptyList();
     }
 
     /**

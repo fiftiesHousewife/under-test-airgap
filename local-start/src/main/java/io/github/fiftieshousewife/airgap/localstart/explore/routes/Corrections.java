@@ -23,10 +23,9 @@ import java.util.Set;
 // that field again (EndpointSqlMapping, MissingRows#trusted). A field named as missing is sent every time; one named as
 // not taken, or one of several holding an id said to name no row, only in its own turn, kept out of the example rounds
 // with the rest of its item (see Mentions), unless required. A value named as not valid isn't sent again; those offered
-// come first; one longer than an error said a field takes is cut. A 415 to an operation sent no body, or a 400 or 5xx
-// to one sent one value, has it sent a JSON object. A 400 making none of these to a route with no 2xx starts a
-// BinaryChop. A try changing one field blames it; another field named is blamed once tries changing two different
-// fields have named it. A value the explore settings give isn't struck off.
+// come first; one longer than an error said a field takes is cut, and one the settings give is kept. A 415, or a 400 or
+// 5xx to a try of one value, has a JSON object sent. A 400 making none of these to a route with no 2xx starts a binary
+// chop, and a 2xx a coverage chop (BinaryChops). A field named is blamed if the try changed it, or two tries did.
 final class Corrections {
 
     private static final List<Integer> CORRECTING = Arrays.asList(400, 403, 404);
@@ -51,6 +50,7 @@ final class Corrections {
                 page.getBody());
         final List<String> chopped = chops.after(route.key(), response, field -> apart.contains(key(route, field)));
         chopped.forEach(route::require);
+        chops.settledLately(route.key()).forEach(each -> route.getCheck().rejected(each, sent, page.errorText()));
         final List<List<String>> unsent = Turns.unsentItems(route, sent, field -> apart.contains(key(route, field)));
         chops.cover(route.key(), unsent, page.getStatus());
         if (found == 0 && route.getAnswered() == 0) {

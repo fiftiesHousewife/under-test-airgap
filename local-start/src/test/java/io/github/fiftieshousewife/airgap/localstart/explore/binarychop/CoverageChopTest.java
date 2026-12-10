@@ -74,13 +74,27 @@ class CoverageChopTest {
     }
 
     @Test
-    void aFieldA400NamesIsDroppedAndTheRestCoveredOnTheNextTry() {
+    void aFieldA400NamesIsSentAloneAndConfirmedRejectedBeforeTheRestAreCovered() {
         final BinaryChops chops = covering(sent -> sent.contains("buyDownFeeType") ? rejecting("buyDownFeeType")
                 : CREATED);
         assertAll(
                 () -> assertThat(covered).containsExactlyElementsOf(allBut("buyDownFeeType")),
-                () -> assertThat(statuses).containsExactly(400, 200),
-                () -> assertThat(chops.rejected(ROUTE)).containsExactly(Collections.singletonList("buyDownFeeType")));
+                () -> assertThat(statuses).containsExactly(400, 400, 200),
+                () -> assertThat(chops.rejected(ROUTE)).containsExactly(Collections.singletonList("buyDownFeeType")),
+                () -> assertThat(chops.apart(ROUTE)).isEmpty());
+    }
+
+    @Test
+    void aFieldA400NamesThatAloneGetsA2xxIsTakenApartFromTheFieldFoundByHalvingTheOthers() {
+        final BinaryChops chops = covering(sent -> sent.contains("fixedLength")
+                && sent.contains("fixedPrincipalPercentage") ? rejecting("fixedLength") : CREATED);
+        assertAll(
+                () -> assertThat(covered).containsExactlyElementsOf(FIELDS),
+                () -> assertThat(statuses.size()).isLessThanOrEqualTo(7),
+                () -> assertThat(chops.rejected(ROUTE)).isEmpty(),
+                () -> assertThat(chops.apart(ROUTE)).containsExactly(new AbstractMap.SimpleImmutableEntry<>(
+                        Collections.singletonList("fixedLength"),
+                        Collections.singletonList("fixedPrincipalPercentage"))));
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -32,6 +33,7 @@ public final class OptionalCheck {
     private final Set<String> notNeeded = new HashSet<>();
     private final Set<String> checked = new HashSet<>();
     private final Set<String> unsettled = new HashSet<>();
+    private final List<Rejection> rejections = new ArrayList<>();
 
     /**
      * @param operation the route's operation in an API document; null if it has none
@@ -112,5 +114,21 @@ public final class OptionalCheck {
     public boolean isNeeded(final String field) {
         return !notNeeded.contains(field) && !unsettled.contains(field)
                 && (firstSuccess == null || firstSuccess.containsKey(field));
+    }
+
+    /**
+     * Keeps a field the document lists that the application rejected, alone or beside another.
+     *
+     * @param found the fields of the item rejected, and those of the item it was rejected beside, if any
+     * @param sent the values the try that settled it sent
+     * @param message the application's error, as the generated test's reason quotes it
+     */
+    public void rejected(final Map.Entry<List<String>, List<String>> found, final Map<String, String> sent,
+            final String message) {
+        rejections.add(Rejection.of(found, sent, message));
+    }
+
+    public List<Rejection> getRejections() {
+        return Collections.unmodifiableList(rejections);
     }
 }

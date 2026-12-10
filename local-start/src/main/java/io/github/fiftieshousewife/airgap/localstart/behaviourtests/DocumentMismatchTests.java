@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -36,28 +38,39 @@ final class DocumentMismatchTests {
     // kept: the folder of the explorer's log; grouped: each subject's successes, as BehaviourTests groups them
     static Map<String, List<Map<?, ?>>> of(final File kept, final Map<String, List<Map<?, ?>>> grouped)
             throws IOException {
+        final Map<?, ?> summary = summaryIn(new File(kept, Explorer.LOG));
+        final List<Map.Entry<String, Map<?, ?>>> made = new ArrayList<>();
+        Values.map(summary, "document_mismatches").forEach((route, fields) -> made.addAll(firstOf(String.valueOf(
+                route), grouped, behaviour -> without(behaviour, ((List<?>) fields).stream().map(String::valueOf)
+                .collect(Collectors.toList())))));
+        Values.map(summary, "document_rejections").forEach((route, each) -> ((List<?>) each).forEach(rejection ->
+                made.addAll(firstOf(String.valueOf(route), grouped, behaviour -> DocumentRejectionTests.with(
+                        behaviour, (Map<?, ?>) rejection)))));
         final Map<String, List<Map<?, ?>>> tests = new LinkedHashMap<>();
-        mismatchesIn(new File(kept, Explorer.LOG)).forEach((route, fields) -> grouped.forEach((subject, each) ->
-                each.stream().filter(behaviour -> isOf(route, behaviour)).findFirst().flatMap(behaviour ->
-                        without(behaviour, fields)).ifPresent(test -> tests.computeIfAbsent(subject + SUFFIX,
-                        named -> new ArrayList<>()).add(test))));
+        made.forEach(test -> tests.computeIfAbsent(test.getKey() + SUFFIX, named -> new ArrayList<>())
+                .add(test.getValue()));
         return tests;
     }
 
-    // The log's summary's mismatches, by route, METHOD /path/{id}; none if there is no log or no summary
-    private static Map<String, List<String>> mismatchesIn(final File log) throws IOException {
-        final Map<String, List<String>> found = new LinkedHashMap<>();
-        if (!log.isFile()) {
-            return found;
-        }
-        for (final String line : TextFiles.read(log).split("\n")) {
-            if (line.startsWith("{\"summary\"")) {
-                final Map<?, ?> summary = Values.map(Values.object(JsonText.parse(line), log.getName()), "summary");
-                Values.map(summary, "document_mismatches").forEach((route, fields) -> found.put(String.valueOf(
-                        route), ((List<?>) fields).stream().map(String::valueOf).collect(Collectors.toList())));
+    // The test made from the route's first success in each subject that has one, by subject
+    private static List<Map.Entry<String, Map<?, ?>>> firstOf(final String route,
+            final Map<String, List<Map<?, ?>>> grouped, final Function<Map<?, ?>, Optional<Map<?, ?>>> test) {
+        final List<Map.Entry<String, Map<?, ?>>> made = new ArrayList<>();
+        grouped.forEach((subject, each) -> each.stream().filter(behaviour -> isOf(route, behaviour)).findFirst()
+                .flatMap(test).ifPresent(one -> made.add(new AbstractMap.SimpleImmutableEntry<>(subject, one))));
+        return made;
+    }
+
+    // The log's summary; empty if there is no log or no summary
+    private static Map<?, ?> summaryIn(final File log) throws IOException {
+        if (log.isFile()) {
+            for (final String line : TextFiles.read(log).split("\n")) {
+                if (line.startsWith("{\"summary\"")) {
+                    return Values.map(Values.object(JsonText.parse(line), log.getName()), "summary");
+                }
             }
         }
-        return found;
+        return Collections.emptyMap();
     }
 
     private static boolean isOf(final String route, final Map<?, ?> behaviour) {

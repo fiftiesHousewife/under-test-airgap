@@ -53,6 +53,22 @@ class SmallLendingExploredTest {
         assertThat(Tries.afterTheFirstSuccess(TRIES.get("DELETE /api/loans/{loanId}"))).isEmpty();
     }
 
+    // The loan create's document lists fields the application doesn't take: one at all, one beside another
+    @Test
+    void listsTheFieldsTheDocumentHasThatTheApplicationRejects() throws IOException {
+        final List<?> rejected = (List<?>) ((Map<?, ?>) summary().get("document_rejections")).get("POST /api/loans");
+        assertThat(rejected.stream().map(each -> String.format(Locale.ROOT, "%s beside %s",
+                ((Map<?, ?>) ((Map<?, ?>) each).get("fields")).keySet(),
+                ((Map<?, ?>) ((Map<?, ?>) each).get("beside")).keySet()))).containsExactlyInAnyOrder(
+                "[buyDownFeeType] beside []", "[fixedLength] beside [fixedPrincipalPercentage]");
+    }
+
+    private static Map<?, ?> summary() throws IOException {
+        return Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8).stream()
+                .filter(line -> line.startsWith("{\"summary\"")).map(line -> (Map<?, ?>) ((Map<?, ?>)
+                        JsonText.parse(line)).get("summary")).findFirst().orElseThrow(IllegalStateException::new);
+    }
+
     // Each try as its status and address, such as "404 /api/loans/1"
     private static final class Tries {
 
