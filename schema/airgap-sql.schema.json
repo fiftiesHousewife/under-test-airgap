@@ -140,7 +140,11 @@
     },
     "thread": {
       "type": "string",
-      "description": "On values and rows: the name of the thread the statement ran on, or the result was read on."
+      "description": "On ran, values and rows: the name of the thread the statement ran on, or the result was read on."
+    },
+    "request": {
+      "const": true,
+      "description": "On ran: the statement ran while its thread served an HTTP request, inside a servlet's service or Tomcat's filter chain, so the explorer takes it as the request's own. Absent otherwise."
     },
     "updated": {
       "type": "integer",

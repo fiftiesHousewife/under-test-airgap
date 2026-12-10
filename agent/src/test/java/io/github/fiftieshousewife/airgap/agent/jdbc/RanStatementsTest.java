@@ -56,4 +56,14 @@ class RanStatementsTest {
     void writesNoneInAnyOtherRun(@TempDir final Path folder) throws IOException {
         assertThat(recorded(folder, "test")).noneMatch(line -> line.contains("\"ran\""));
     }
+
+    @Test
+    void marksAStatementRunWhileTheThreadServesARequest(@TempDir final Path folder) throws IOException {
+        ServingThreads.entered();
+        try {
+            assertThat(recorded(folder, "local-start").get(1)).endsWith(",\"request\":true}");
+        } finally {
+            ServingThreads.left();
+        }
+    }
 }

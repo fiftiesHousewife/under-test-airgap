@@ -1,7 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.record;
 
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,20 +14,23 @@ import java.util.stream.Collectors;
 
 /**
  * The statements that ran in the lines a request gained, and the thread each ran on, as its ran and values lines hold
- * it. A statement that ran only on a thread other than the request's own belongs to background work, such as an
- * application's event handler writing after the response, not to the request. The request's own thread is the one that
- * ran the most statements, leaving out the background threads of the request before, whose work can run on into this
- * request's lines. A statement whose thread the record doesn't hold counts as the request's.
+ * it. Where the agent marks a ran line as run while serving an HTTP request, that thread is the request's own. A
+ * statement that ran only on a thread other than the request's own belongs to background work, such as an application's
+ * event handler writing after the response, not to the request. The request's own thread is the one that ran the most
+ * statements, leaving out the background threads of the request before, whose work can run on into this request's
+ * lines. A statement whose thread the record doesn't hold counts as the request's.
  */
 public final class RanStatements {
 
     private static final Pattern RAN = Pattern.compile("\"line\":\"ran\",\"id\":\"([^\"]+)\"");
     private static final Pattern THREAD = Pattern.compile(
             "\"line\":\"(?:ran|values)\",\"id\":\"([^\"]+)\".*?\"thread\":\"((?:[^\"\\\\]|\\\\.)*)\"");
+    private static final String SERVING = "\"request\":true";
 
     private final Set<String> ids = new LinkedHashSet<>();
     private final Map<String, Set<String>> threadsOf = new HashMap<>();
     private final Map<String, Integer> runsOn = new HashMap<>();
+    private final Set<String> serving = new HashSet<>();
     private final Set<String> stillRunning;
 
     /** Reads the lines of the first request. */
@@ -54,6 +59,9 @@ public final class RanStatements {
         if (thread.find()) {
             threadsOf.computeIfAbsent(thread.group(1), id -> new LinkedHashSet<>()).add(thread.group(2));
             runsOn.merge(thread.group(2), 1, Integer::sum);
+            if (line.contains(SERVING)) {
+                serving.add(thread.group(2));
+            }
         }
     }
 
@@ -64,7 +72,13 @@ public final class RanStatements {
                 || threadsOf.get(id).contains(own)).collect(Collectors.toList());
     }
 
+    // The thread the agent marked as serving the request, if it did; else the one that ran the most statements, of
+    // those not still running from the request before
     private String ownThread() {
+        if (!serving.isEmpty()) {
+            return serving.stream().max(Comparator.comparingInt(thread -> runsOn.getOrDefault(thread, 0)))
+                    .orElse(null);
+        }
         final Map<String, Integer> candidates = runsOn.keySet().stream().allMatch(stillRunning::contains) ? runsOn
                 : runsOn.entrySet().stream().filter(each -> !stillRunning.contains(each.getKey()))
                         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));

@@ -35,4 +35,13 @@ class RanStatementsTest {
                 .forEach(lines -> Arrays.asList(lines.split("\n")).forEach(next::read));
         assertThat(next.ofTheRequest()).containsExactly("select");
     }
+
+    @Test
+    void takesTheThreadTheAgentMarkedAsServingTheRequest() {
+        final RanStatements statements = new RanStatements();
+        Arrays.asList(ran("insert-job", "Scheduler-1"), ran("insert-params", "Scheduler-1"),
+                "{\"line\":\"ran\",\"id\":\"select\",\"thread\":\"http-1\",\"request\":true}")
+                .forEach(lines -> Arrays.asList(lines.split("\n")).forEach(statements::read));
+        assertThat(statements.ofTheRequest()).containsExactly("select");
+    }
 }
