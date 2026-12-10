@@ -69,7 +69,7 @@ final class BodyShapes {
     }
 
     private static String typeOf(final Map<?, ?> schema) {
-        final String type = Nodes.text(schema, "type");
+        final String type = Nodes.type(schema);
         return type.isEmpty() && !Nodes.map(schema, "properties").isEmpty() ? "object" : type;
     }
 

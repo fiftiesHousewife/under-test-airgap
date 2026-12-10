@@ -61,7 +61,7 @@ final class Operations {
         final boolean multipartOnly = !Nodes.map(resolved(Nodes.map(operation, "requestBody")), "content").isEmpty()
                 && !sentAs(Nodes.map(operation, "requestBody")).isPresent();
         return multipartOnly || Nodes.list(operation, "parameters").stream()
-                .anyMatch(each -> "file".equals(Nodes.text(resolved(each), "type")));
+                .anyMatch(each -> "file".equals(Nodes.type(resolved(each))));
     }
 
     // Each path, query and header parameter declared; and each part of the path in braces that no path parameter

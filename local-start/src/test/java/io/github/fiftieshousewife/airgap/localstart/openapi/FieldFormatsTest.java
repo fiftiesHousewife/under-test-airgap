@@ -10,16 +10,20 @@ import org.junit.jupiter.api.Test;
 class FieldFormatsTest {
 
     @Test
-    void typesADateOrADateAndTimeByItsFormat() throws IOException {
+    void typesByFormatAndANullableValueByItsOtherType() throws IOException {
         final Operation operation = ApiDocument.operations("{\"openapi\": \"3.0.1\", \"paths\": {\"/moves\":"
                 + " {\"post\": {\"parameters\": [{\"name\": \"on\", \"in\": \"query\", \"schema\":"
                 + " {\"type\": \"string\", \"format\": \"date\"}}], \"requestBody\": {\"content\":"
                 + " {\"application/json\": {\"schema\": {\"type\": \"object\", \"properties\": {\"movedAt\":"
                 + " {\"type\": \"string\", \"format\": \"date-time\"}, \"reason\": {\"type\": \"string\","
-                + " \"format\": \"uuid\"}}}}}}}}}}", Urls.of("http://localhost:8080/")).get(0);
+                + " \"format\": \"uuid\"}, \"primary\": {\"type\": [\"boolean\", \"null\"]}, \"endDate\":"
+                + " {\"type\": [\"string\", \"null\"], \"format\": \"date\"}}}}}}}}}}",
+                Urls.of("http://localhost:8080/")).get(0);
         assertAll(
                 () -> assertThat(operation.typeOf("on")).isEqualTo("date"),
                 () -> assertThat(operation.typeOf("movedAt")).isEqualTo("date-time"),
-                () -> assertThat(operation.typeOf("reason")).isEqualTo("string"));
+                () -> assertThat(operation.typeOf("reason")).isEqualTo("string"),
+                () -> assertThat(operation.typeOf("primary")).isEqualTo("boolean"),
+                () -> assertThat(operation.typeOf("endDate")).isEqualTo("date"));
     }
 }
