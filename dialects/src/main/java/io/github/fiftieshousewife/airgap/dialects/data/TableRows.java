@@ -99,8 +99,9 @@ public final class TableRows {
     }
 
     // Keeps each version of a row not kept yet, and returns the numbers of the versions the table holds now, ascending.
-    // Each row is matched with the kept versions once, by its key through an index on the copy if the table has one,
-    // into a table of matches: a match compares every column, the costliest part of a save
+    // Each row is joined with its kept version once, by its key through an index on the copy if the table has one,
+    // into a table of matches: a match compares every column, the costliest part of a save. A row matches one
+    // version at most, as a version is kept only when none alike is
     private List<Long> keptAndHeld(final TableCsv table, final PrimaryKey key, final long last) throws Exception {
         final Sql kept = table.kept();
         final Sql matches = Sql.of("{}.{}", TableCsv.KEPT_IN, Sql.name(table.name() + "_airgap_matches"));
@@ -110,8 +111,8 @@ public final class TableRows {
         }
         database.run(Sql.of("DROP TABLE IF EXISTS {}", matches));
         try {
-            database.run(Sql.of("CREATE TABLE {} AS SELECT (SELECT MIN(k.{}) FROM {} k WHERE {}) AS {}, {} FROM {} t",
-                    matches, TableCsv.ROW, kept, key.matched(table.alike()), MATCH, table.names(), table.qualified()));
+            database.run(Sql.of("CREATE TABLE {} AS SELECT k.{} AS {}, t.* FROM {} t LEFT JOIN {} k ON {}", matches,
+                    TableCsv.ROW, MATCH, table.qualified(), kept, key.matched(table.alike())));
             database.run(Sql.of(key.isMissing() ? NEW_ROWS_ONCE : NEW_ROWS, kept, table.names(), table.names(), matches,
                     MATCH));
             return database.rows(Sql.of(HELD, MATCH, matches, MATCH, TableCsv.ROW, kept, TableCsv.ROW,

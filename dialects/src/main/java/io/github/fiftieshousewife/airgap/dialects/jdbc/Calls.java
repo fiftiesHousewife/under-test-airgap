@@ -5,6 +5,9 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Calls on the application's JDBC objects, by reflection, since this code is the bootstrap class loader's and can't
@@ -17,6 +20,7 @@ public final class Calls {
 
     private static final int SCROLL_INSENSITIVE = 1004;
     private static final int READ_ONLY = 1007;
+    private static final Map<List<Object>, Method> PUBLIC_METHODS = new ConcurrentHashMap<>();
 
     private Calls() {
     }
@@ -62,7 +66,20 @@ public final class Calls {
         for (int each = 0; each < arguments.length; each++) {
             types[each] = arguments[each] instanceof Integer ? int.class : arguments[each].getClass();
         }
-        return called(publicMethod(on.getClass(), name, types), on, arguments);
+        return called(found(on.getClass(), name, types), on, arguments);
+    }
+
+    // The public method, found once for each class, name and argument types: finding it costs more than the call
+    private static Method found(final Class<?> type, final String name, final Class<?>[] types)
+            throws NoSuchMethodException {
+        final List<Object> key = Arrays.asList(type, name, Arrays.asList(types));
+        final Method known = PUBLIC_METHODS.get(key);
+        if (known != null) {
+            return known;
+        }
+        final Method method = publicMethod(type, name, types);
+        PUBLIC_METHODS.put(key, method);
+        return method;
     }
 
     private static Method publicMethod(final Class<?> type, final String name, final Class<?>[] types)
