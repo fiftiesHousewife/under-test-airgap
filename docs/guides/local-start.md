@@ -594,7 +594,7 @@ The same line lists each field that the API document marks optional and the appl
 `document_mismatches`, and the console shows each one:
 
 ```
-[!] POST /offices: the API document marks parentId optional, and the application's 400 said it is missing
+[!] POST /offices: the API document marks parentId optional, and the application rejects a request without it
 ```
 
 Each one is a fault in the document or in the application. A client written from the document leaves the field out,

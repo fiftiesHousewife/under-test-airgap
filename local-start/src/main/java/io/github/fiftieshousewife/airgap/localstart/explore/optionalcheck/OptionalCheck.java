@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -13,18 +12,20 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * One route's check of the fields a 400 named as missing that its API document marks optional. At the route's first
- * 2xx, the check is due: the next try sends that success's values without those fields. A 2xx to it shows the
- * application doesn't need them, and its 400 named one field for another, as a query parameter's value under the name
- * of the body's field it fills; a 4xx shows the document is at fault.
+ * One route's check of the fields it was found to need that its API document marks optional: those a 400 named as
+ * missing, and those a binary chop found. Each is checked once, when the route has a 2xx: a 2xx that didn't send it
+ * shows the application doesn't need it; else the next try sends the last 2xx's values without the fields not yet
+ * checked. A 2xx to it shows the application doesn't need them, and its 400 named one field for another, as a query
+ * parameter's value under the name of the body's field it fills; a 4xx shows the document is at fault.
  */
 public final class OptionalCheck {
 
     private Map<String, String> due;
+    private Map<String, String> lastSuccess;
     private List<String> checking = Collections.emptyList();
     private List<String> sentWithout = Collections.emptyList();
     private final Set<String> notNeeded = new HashSet<>();
-    private boolean started;
+    private final Set<String> checked = new HashSet<>();
 
     /**
      * @param operation the route's operation in an API document; null if it has none
@@ -51,33 +52,47 @@ public final class OptionalCheck {
     }
 
     /**
-     * Notes a try's status: the check's result if the try was the check, or else, at the route's first 2xx, the check
-     * made due.
+     * Notes a try's status: the check's result if the try was the check; else, with a 2xx, the fields it didn't send
+     * as not needed; and then, with a 2xx so far, the check made due for the fields not yet checked.
      *
      * @param sent the values the try sent
-     * @param named the fields a 400 named as missing that the document marks optional (see {@link #named})
+     * @param named the fields the route needs that the document marks optional (see {@link #named})
      */
     public void after(final int status, final Map<String, String> sent, final List<String> named) {
         final boolean success = status / 100 == 2;
         if (!sentWithout.isEmpty()) {
-            if (success) {
-                notNeeded.addAll(sentWithout);
-            }
-            sentWithout = Collections.emptyList();
-        } else if (success && !started) {
-            started = true;
-            dueWithout(sent, named);
+            noteResult(success);
+        } else if (success) {
+            lastSuccess = new LinkedHashMap<>(sent);
+            named.stream().filter(field -> !sent.containsKey(field)).forEach(notNeeded::add);
+        }
+        dueWithout(named);
+    }
+
+    // The check's result: the fields it left out aren't needed if it got a 2xx
+    private void noteResult(final boolean success) {
+        if (success) {
+            notNeeded.addAll(sentWithout);
+        }
+        sentWithout = Collections.emptyList();
+    }
+
+    private void dueWithout(final List<String> named) {
+        if (lastSuccess == null || due != null || !sentWithout.isEmpty()) {
+            return;
+        }
+        final List<String> left = named.stream().filter(this::isUnchecked).collect(Collectors.toList());
+        if (!left.isEmpty()) {
+            checked.addAll(left);
+            checking = left;
+            due = new LinkedHashMap<>(lastSuccess);
+            left.forEach(due::remove);
         }
     }
 
-    private void dueWithout(final Map<String, String> sent, final List<String> named) {
-        final List<String> left = new ArrayList<>(named);
-        left.retainAll(sent.keySet());
-        if (!left.isEmpty()) {
-            checking = left;
-            due = new LinkedHashMap<>(sent);
-            left.forEach(due::remove);
-        }
+    // A field the last 2xx sent that no check has left out yet
+    private boolean isUnchecked(final String field) {
+        return lastSuccess.containsKey(field) && !checked.contains(field) && !notNeeded.contains(field);
     }
 
     /**

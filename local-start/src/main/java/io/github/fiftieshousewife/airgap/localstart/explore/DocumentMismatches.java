@@ -10,8 +10,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-// The fields an API document marks optional that the application's 400 named as missing, by operation, unless a 2xx
-// without them showed the 400 named one field for another (see OptionalCheck). Each is a fault
+// The fields an API document marks optional that the application needs, a 400 having named them as missing or a binary
+// chop found them, by operation, unless a 2xx without them showed otherwise (see OptionalCheck). Each is a fault
 // in the document or in the application, which the log's summary lists and the console shows (see the decision record
 // on a field an API document marks optional that the application requires)
 final class DocumentMismatches {
@@ -37,7 +37,7 @@ final class DocumentMismatches {
         final Map<String, List<String>> found = in(routes);
         summary.put("document_mismatches", found);
         found.forEach((key, fields) -> progress.row("[!] " + key + ": the API document marks " + String.join(", ",
-                fields) + " optional, and the application's 400 said " + (fields.size() == 1 ? "it is" : "they are")
-                + " missing"));
+                fields) + " optional, and the application rejects a request without "
+                + (fields.size() == 1 ? "it" : "them")));
     }
 }

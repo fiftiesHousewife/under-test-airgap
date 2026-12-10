@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-// At a route's first 2xx, the next try sends that success without the fields a 400 named as missing that the document
-// marks optional; a 2xx to it shows the application doesn't need them, a 4xx that it does. A route with no API
-// document has no such fields.
+// Once a route has a 2xx, the next try sends that success without the fields it was found to need that the document
+// marks optional, those found after the 2xx too; a 2xx to it shows the application doesn't need them, a 4xx that it
+// does. A route with no API document has no such fields.
 class OptionalCheckTest {
 
     private static final List<String> NAMED = Collections.singletonList("addressTypeId");
@@ -52,5 +52,16 @@ class OptionalCheckTest {
                 () -> assertThat(check.isNeeded("addressTypeId")).isTrue(),
                 () -> assertThat(check.isDue()).isFalse(),
                 () -> assertThat(OptionalCheck.named(null, NAMED)).isEmpty());
+    }
+
+    @Test
+    void checksAFieldFoundNeededAfterTheFirst2xx() {
+        final OptionalCheck check = new OptionalCheck();
+        check.after(200, success(), Collections.emptyList());
+        final boolean dueBefore = check.isDue();
+        check.after(200, success(), NAMED);
+        assertAll(
+                () -> assertThat(dueBefore).isFalse(),
+                () -> assertThat(check.take().orElse(Collections.emptyMap())).containsExactly(entry("type", "1")));
     }
 }

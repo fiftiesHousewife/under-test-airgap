@@ -11,15 +11,15 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// How the explorer spends its requests. First a route whose OptionalCheck is due; then a create an earlier run's
-// prerequisite map names as a maker (see MakersFirst), with no 2xx yet, once the makers it needs are done, for two
-// rounds of its fields. Then a route with no 2xx whose last try made progress (a correction taken from its response,
-// or new SQL on a 2xx), so a create being corrected gets its 2xx before the routes that need its rows; then each
-// route not yet tried; then routes with no 2xx; last, routes with a 2xx, for more SQL. A route is spent once it makes
-// no progress for a round of its fields and the settings' patience; a write to a table in which its queries found no
-// row puts it in front again, once a table. A route sent back to a start page again and again, or tried 20 times
-// (three in a foundation run), the try by which nearly every route that gets a 2xx has had its first, is spent for
-// good, as is one with no fields once tried. The exploring ends when every route is spent.
+// How the explorer spends its requests. First a route whose OptionalCheck is due, spent or not; then a create an
+// earlier run's prerequisite map names as a maker (see MakersFirst), with no 2xx yet, once the makers it needs are
+// done, for two rounds of its fields. Then a route with no 2xx whose last try made progress (a correction taken from
+// its response, or new SQL on a 2xx), so a create being corrected gets its 2xx before the routes that need its rows;
+// then each route not yet tried; then routes with no 2xx; last, routes with a 2xx, for more SQL. A route is spent once
+// it makes no progress for a round of its fields and the settings' patience; a write to a table in which its queries
+// found no row puts it in front again, once a table. A route sent back to a start page again and again, or tried 20
+// times (three in a foundation run), the try by which nearly every route that gets a 2xx has had its first, is spent
+// for good, as is one with no fields once tried. The exploring ends when every route is spent.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
@@ -131,6 +131,9 @@ final class Budget {
     }
 
     boolean isSpent(final Route route) {
+        if (route.getCheck().isDue()) {
+            return false;
+        }
         if (route.getBounces() >= MOST_BOUNCES || route.getTries() >= mostTries) {
             return true;
         }

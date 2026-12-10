@@ -12,7 +12,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A field the API document marks optional that the application's 400 said was missing gets a test of its own, beside
+// A field the API document marks optional that the application needs gets a test of its own, beside
 // its operation's: the first success's body without the field, expected to fail with why, tagged document-mismatch
 class DocumentMismatchTestsTest {
 
@@ -39,8 +39,8 @@ class DocumentMismatchTestsTest {
         assertAll(
                 () -> assertThat(sources).containsKey(JAVA + "ExpectedToFail.java"),
                 () -> assertThat(mismatchTest(sources)).contains("@Tag(\"document-mismatch\")",
-                        "@ExpectedToFail(\"the API document marks parentId optional, and the application's 400 said"
-                                + " it is missing\")",
+                        "@ExpectedToFail(\"the API document marks parentId optional, and the application rejects a"
+                                + " request without it\")",
                         "void acceptsABodyWithoutParentId()", "\"HQ\"", ".statusCode(200)")
                         .doesNotContain("\"parentId\""));
     }

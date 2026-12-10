@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The tests of the faults the explorer found in the API document: for each operation whose document marks a field
-// optional that the application's 400 said was missing, a test that sends its first success's JSON body without those
+// optional that the application needs, a test that sends its first success's JSON body without those
 // fields and expects that success again, marked expected to fail with why. Each is in a class of its own beside its
 // operation's, PlaceAnOrderDocumentMismatchTest, tagged document-mismatch (see the decision record on a field an API
 // document marks optional that the application requires)
@@ -94,7 +94,7 @@ final class DocumentMismatchTests {
         test.put(BehaviourTests.DISPLAY_NAME, "accepts a body without " + String.join(" and ", fields)
                 + ", which the API document marks optional");
         test.put(EXPECTED_TO_FAIL, "the API document marks " + String.join(", ", fields) + " optional, and the"
-                + " application's 400 said " + (fields.size() == 1 ? "it is" : "they are") + " missing");
+                + " application rejects a request without " + (fields.size() == 1 ? "it" : "them"));
         return Optional.of(test);
     }
 
