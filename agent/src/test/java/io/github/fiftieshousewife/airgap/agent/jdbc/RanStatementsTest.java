@@ -45,7 +45,8 @@ class RanStatementsTest {
     @Test
     void writesALineEachTimeAStatementRunsInALocalStart(@TempDir final Path folder) throws IOException {
         final List<String> lines = recorded(folder, "local-start");
-        final String ran = "{\"line\":\"ran\",\"id\":\"" + StatementId.of(lines.get(0)) + "\"}";
+        final String ran = "{\"line\":\"ran\",\"id\":\"" + StatementId.of(lines.get(0)) + "\",\"thread\":\""
+                + Thread.currentThread().getName() + "\"}";
         assertAll(
                 () -> assertThat(lines).hasSize(4).element(3).asString().contains("\"line\":\"dropped\""),
                 () -> assertThat(lines.subList(1, 3)).containsExactly(ran, ran));

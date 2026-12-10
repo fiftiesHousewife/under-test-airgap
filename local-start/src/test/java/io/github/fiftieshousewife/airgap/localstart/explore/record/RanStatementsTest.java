@@ -18,7 +18,8 @@ class RanStatementsTest {
     void leavesOutStatementsThatRanOnlyOnABackgroundThread() {
         final RanStatements statements = new RanStatements();
         Arrays.asList(ran("select-loan", "http-nio-8080-exec-3"), ran("insert-command", "http-nio-8080-exec-3"),
-                ran("insert-notification", "EventHandler-1"), "{\"line\":\"ran\",\"id\":\"no-thread\"}")
+                ran("insert-notification", "EventHandler-1"), "{\"line\":\"ran\",\"id\":\"no-thread\"}",
+                "{\"line\":\"ran\",\"id\":\"insert-mapping\",\"thread\":\"EventHandler-1\"}")
                 .forEach(lines -> Arrays.asList(lines.split("\n")).forEach(statements::read));
         assertThat(statements.ofTheRequest()).containsExactly("select-loan", "insert-command", "no-thread");
     }
