@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -26,6 +27,7 @@ final class TableStates {
     private final GrowingFile log;
     private final Map<String, String> current = new HashMap<>();
     private Map<String, String> metNow = new HashMap<>();
+    private final Set<String> writtenSince = new HashSet<>();
 
     private TableStates(final File log) {
         this.log = new GrowingFile(log);
@@ -60,6 +62,7 @@ final class TableStates {
                         : String.valueOf(json.get("table"));
                 metNow.putIfAbsent(table, data);
                 current.put(table, data);
+                writtenSince.remove(table);
             }
         }
     }
@@ -67,17 +70,18 @@ final class TableStates {
     // The data the last request met: the schema's changes so far, in each database that had any (see StartChecks for
     // the tests that need them); each table written out as it ran, those its statements named and those a foreign key
     // tied to one it wrote, which the database checked with no statement naming them; and each other table it read, as
-    // last written out. None for a table at its reference data.
-    Set<String> metBy(final Collection<String> tables) {
+    // last written out, unless a request wrote it since, as then that state is older than the rows the request read.
+    // None for a table at its reference data.
+    Set<String> metBy(final Collection<String> tables, final Collection<String> written) {
         final Set<String> met = new TreeSet<>(metNow.values());
         current.entrySet().stream().filter(each -> each.getKey().endsWith("/" + SCHEMA)
                 && !metNow.containsKey(each.getKey())).forEach(each -> met.add(each.getValue()));
-        for (final String table : tables) {
-            final String data = metNow.containsKey(table) ? "" : current.getOrDefault(table, "");
-            if (!data.isEmpty()) {
-                met.add(data);
-            }
-        }
+        tables.stream().map(this::lastWrittenOut).filter(data -> !data.isEmpty()).forEach(met::add);
+        writtenSince.addAll(written);
         return met;
+    }
+
+    private String lastWrittenOut(final String table) {
+        return metNow.containsKey(table) || writtenSince.contains(table) ? "" : current.getOrDefault(table, "");
     }
 }

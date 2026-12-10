@@ -40,6 +40,6 @@ final class TableUse {
 
     // The same, with the data of each table it read as it met it (see TableStates)
     TableUse meeting(final TableStates states) {
-        return new TableUse(reads, writes, states.metBy(reads));
+        return new TableUse(reads, writes, states.metBy(reads, writes));
     }
 }
