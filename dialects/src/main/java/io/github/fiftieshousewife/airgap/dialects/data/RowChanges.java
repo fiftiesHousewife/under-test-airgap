@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.data.catalog.PrimaryKey;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.dialects.written.Row;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -19,18 +20,13 @@ import java.util.Set;
  * The rows a request inserted, updated and deleted in one table of a stand-in database: the table is copied beside the
  * kept versions in AIRGAP_DATA before the request, and compared with the copy after it. A row in the table and not in
  * the copy, and one in the copy and not in the table, with the same primary key, is an update, of the columns that
- * differ. Each change holds its kind under {@link #KIND}, then its columns by their lowercased names, leaving out the
- * columns the database, the clock or a random generator makes (see MadeColumns); an update changing none but those is
- * left out. With H2's own commands, beneath the dialect.
+ * differ. Each change holds every column of a row inserted or deleted, and the columns an update changed. An
+ * update changing only the columns the database, the clock or a random generator makes (see MadeColumns) is left
+ * out. With H2's own commands, beneath the dialect.
  */
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "Database throws what H2 throws, as it is")
 public final class RowChanges {
-
-    public static final String KIND = "~kind";
-    public static final String INSERTED = "inserted";
-    public static final String UPDATED = "updated";
-    public static final String DELETED = "deleted";
 
     private final Database database;
     private final TableCsv table;
@@ -50,7 +46,7 @@ public final class RowChanges {
      *
      * @throws Exception what H2 throws
      */
-    public void kept() throws Exception {
+    public void keep() throws Exception {
         if (!table.isMissing()) {
             database.run(Sql.of("CREATE SCHEMA IF NOT EXISTS {}", TableCsv.KEPT_IN));
             database.run(Sql.of("DROP TABLE IF EXISTS {}", before()));
@@ -59,21 +55,20 @@ public final class RowChanges {
     }
 
     /**
-     * @return each row the request inserted, updated or deleted since {@link #kept}, which drops the copy; none if the
+     * @return each row the request inserted, updated or deleted since {@link #keep}, which drops the copy; none if the
      *     table is missing or wasn't kept
      * @throws Exception what H2 throws
      */
-    public List<Map<String, String>> changes() throws Exception {
+    public List<Row> changedSinceKept() throws Exception {
         if (table.isMissing() || !wasKept()) {
             return new ArrayList<>();
         }
         try {
             final Set<String> made = new HashSet<>(Arrays.asList(MadeColumns.of(database, table.name().toLowerCase(
                     Locale.ROOT), before()).split(",")));
-            final List<Map<String, String>> changes = paired(rows(table.qualified(), before()),
-                    rows(before(), table.qualified()), keyOf());
-            changes.forEach(change -> change.keySet().removeAll(made));
-            changes.removeIf(change -> change.size() == 1 && UPDATED.equals(change.get(KIND)));
+            final List<Row> changes = paired(rows(table.qualified(), before()), rows(before(), table.qualified()),
+                    keyOf());
+            changes.removeIf(change -> change.isUpdate() && made.containsAll(change.columns().keySet()));
             return changes;
         } finally {
             database.run(Sql.of("DROP TABLE IF EXISTS {}", before()));
@@ -111,32 +106,33 @@ public final class RowChanges {
     }
 
     // Each added row an update when a removed row has its primary key, which it then isn't deleted as
-    private static List<Map<String, String>> paired(final List<Map<String, String>> added,
-            final List<Map<String, String>> removed, final List<String> key) {
-        final List<Map<String, String>> changes = new ArrayList<>();
+    private static List<Row> paired(final List<Map<String, String>> added, final List<Map<String, String>> removed,
+            final List<String> key) {
+        final List<Row> changes = new ArrayList<>();
         for (final Map<String, String> row : added) {
             final Optional<Map<String, String>> was = key.isEmpty() ? Optional.empty() : removed.stream()
                     .filter(old -> key.stream().allMatch(column -> Objects.equals(old.get(column), row.get(column))))
                     .findFirst();
             was.ifPresent(removed::remove);
-            changes.add(was.map(old -> differing(row, old)).orElseGet(() -> kindOf(INSERTED, row)));
+            changes.add(was.map(old -> differing(row, old)).orElseGet(() -> holding(Row.inserted(), row)));
         }
-        removed.forEach(row -> changes.add(kindOf(DELETED, row)));
+        removed.forEach(row -> changes.add(holding(Row.deleted(), row)));
         return changes;
     }
 
-    private static Map<String, String> kindOf(final String kind, final Map<String, String> row) {
-        final Map<String, String> change = new LinkedHashMap<>();
-        change.put(KIND, kind);
-        change.putAll(row);
+    private static Row holding(final Row change, final Map<String, String> columns) {
+        columns.forEach(change::with);
         return change;
     }
 
     // The columns an update changed, with their new values
-    private static Map<String, String> differing(final Map<String, String> row, final Map<String, String> was) {
-        final Map<String, String> change = kindOf(UPDATED, row);
-        change.entrySet().removeIf(column -> !KIND.equals(column.getKey())
-                && Objects.equals(column.getValue(), was.get(column.getKey())));
+    private static Row differing(final Map<String, String> row, final Map<String, String> was) {
+        final Row change = Row.updated();
+        row.forEach((column, value) -> {
+            if (!Objects.equals(value, was.get(column))) {
+                change.with(column, value);
+            }
+        });
         return change;
     }
 }
