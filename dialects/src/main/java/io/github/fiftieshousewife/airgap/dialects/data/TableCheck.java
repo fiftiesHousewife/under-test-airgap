@@ -34,7 +34,8 @@ public final class TableCheck {
      * @param rows the file of every version of the table's rows, read only if they aren't kept yet
      * @param state the numbers of the versions it should hold, as ranges, 1-40,42, none for a table met empty; and
      *     after a semicolon, the columns set afresh at each start, which aren't compared, as {@code 1-40;created_at};
-     *     {@code ~made} among them leaves out the keys, dates and times a test's run makes afresh (see MadeColumns)
+     *     {@code ~made} among them leaves out the keys, dates, times and random ids a test's run makes afresh (see
+     *     MadeColumns)
      * @return how its rows differ from the state's, such as {@code 2 rows the explorer didn't meet, 1 row it met
      *     missing}, and the column that alone makes them differ if one does, as {@code , differing in "updated"};
      *     nothing if they don't, or the database has no such table
@@ -53,7 +54,7 @@ public final class TableCheck {
                 table.keptFrom(rows);
                 copied(table, copy, rangesAndColumns[0]);
             }
-            final String compared = namesBut(table.names(), leftOut(rangesAndColumns));
+            final String compared = namesBut(table.names(), leftOut(copy, state));
             return compared.isEmpty() ? counted(table.qualified(), copy)
                     : comparedWith(compared, table.qualified(), copy);
         } finally {
@@ -75,11 +76,13 @@ public final class TableCheck {
                 + " WHERE " + Ranges.condition(TableCsv.ROW, ranges));
     }
 
-    // The columns the state names after its ranges, and with ~made among them, the table's made columns
-    private String leftOut(final String... rangesAndColumns) throws Exception {
+    // The columns the state names after its ranges, and with ~made among them, the table's made columns, judged
+    // with the rows met in the copy
+    private String leftOut(final String copy, final String state) throws Exception {
+        final String[] rangesAndColumns = state.split(";", -1);
         final String named = rangesAndColumns.length > 1 ? rangesAndColumns[1] : "";
         return Arrays.asList(named.split(",")).contains(MadeColumns.MARKER)
-                ? named + "," + MadeColumns.of(database, this.named) : named;
+                ? named + "," + MadeColumns.of(database, this.named, copy) : named;
     }
 
     // A table every column of which is left out, such as one joining two others by their keys, by its rows' count
