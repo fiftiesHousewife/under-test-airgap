@@ -11,16 +11,15 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// How the explorer spends its requests. A route with no 2xx yet whose last try made progress (a new statement or a new
-// correction) goes first, so a create being corrected gets its 2xx before the routes that need what it makes; then each
-// route not yet tried; then routes with no 2xx yet; last, routes with a 2xx, for more SQL. A route is spent once it
-// makes no progress for a round of its fields and the settings' patience. A spent route with no 2xx is woken when
-// another route gets its first 2xx, a few times at most, and when one writes a table in which its queries found no row,
-// once for each table, as the request may have made the row it lacked. A route sent back to a start page again and
-// again, or tried 200 times (three in a foundation run), is spent for good, as is one with no fields once tried, every
-// try of which is the same. The exploring ends when every route is spent. Before all of these, a create an earlier
-// run's prerequisite map names as a maker (see MakersFirst) with no 2xx yet, once the makers it needs are done, for two
-// rounds of its fields, so the rows other routes wait on are made first.
+// How the explorer spends its requests. First a route whose OptionalCheck is due; then a create an earlier run's
+// prerequisite map names as a maker (see MakersFirst), with no 2xx yet, once the makers it needs are done, for two
+// rounds of its fields. Then a route with no 2xx whose last try made progress (a new statement or correction), so a
+// create being corrected gets its 2xx before the routes that need its rows; then each route not yet tried; then routes
+// with no 2xx; last, routes with a 2xx, for more SQL. A route is spent once it makes no progress for a round of its
+// fields and the settings' patience. A route's first 2xx wakes the spent, a few times at most; a write to a table in
+// which a route's queries found no row puts that route in front, once a table. A route sent back to a start page again
+// and again, or tried 200 times (three in a foundation run), is spent for good, as is one with no fields once tried.
+// The exploring ends when every route is spent.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
@@ -60,15 +59,15 @@ final class Budget {
         }
     }
 
-    // Wakes each spent route with no 2xx whose queries found no row in one of the tables a try has just written, once
-    // for each such table, however often it was woken before: the row it lacked may be there now
+    // Puts in front each route with no 2xx that found no row in a table just written, once a table
     void wrote(final Set<String> tables, final Function<String, Set<String>> foundEmpty) {
         if (!tables.isEmpty()) {
-            all.stream().filter(each -> each.getAnswered() == 0 && isSpent(each)).forEach(each -> {
+            all.stream().filter(each -> each.getAnswered() == 0).forEach(each -> {
                 final Set<String> lacked = new HashSet<>(foundEmpty.apply(each.key()));
                 lacked.retainAll(tables);
                 if (lacked.stream().anyMatch(table -> wokenFor.add(each.key() + " " + table))) {
                     from.put(each.key(), each.getTries());
+                    progressing.add(each.key());
                 }
             });
         }
@@ -90,26 +89,28 @@ final class Budget {
 
     private int tier(final Route route) {
         final String key = Urls.shown(route.key());
+        if (route.getCheck().isDue()) {
+            return 5 * STEP;
+        }
         if (makers.goesFirst(key, this::isMaking)) {
             return 4 * STEP + makers.rank(key);
         }
-        if (route.getAnswered() > 0) {
-            return 0;
-        }
+        return route.getAnswered() > 0 ? 0 : unansweredTier(route);
+    }
+
+    private int unansweredTier(final Route route) {
         if (route.isUntried()) {
             return 2 * STEP;
         }
         return progressing.contains(route.key()) ? 3 * STEP : STEP;
     }
 
-    // Whether a route that destroys waits: while any other is untried, or another on its path that doesn't destroy has
-    // had no 2xx and isn't spent, so a row the explorer made is read and updated before it is removed
+    // A destroying route waits while any route is untried, or one on its path that doesn't destroy is unanswered
     boolean destroysLater(final Route route, final boolean untriedLeft, final Set<String> readFirst) {
         return Words.destroys(route) && (untriedLeft || readFirst.contains(route.getUrl().getPath()));
     }
 
-    // The paths of the routes still to be answered that don't destroy, which a route destroying on the same path
-    // waits for; worked out once each time the explorer chooses, as every route is asked about
+    // The paths of the routes still to be answered that don't destroy; worked out once each time the explorer chooses
     Set<String> readFirst() {
         return all.stream().filter(other -> other.getAnswered() == 0 && !isSpent(other) && !Words.destroys(other))
                 .map(other -> other.getUrl().getPath()).collect(Collectors.toSet());
@@ -119,9 +120,8 @@ final class Budget {
         return all.stream().allMatch(this::isSpent);
     }
 
-    // A foundation run gathers the SQL the prerequisite map is made from: the creates and updates, three tries each at
-    // most, so their checks of the body pass and their lookups run, and each read of one row by an id in its path,
-    // whose lookup pairs its table with the create on its path; no delete, and no list
+    // A foundation run gathers the SQL for the prerequisite map: creates and updates, three tries each at most, and
+    // reads of one row by an id in the path, whose lookup pairs its table with the create on its path
     static boolean isSentInAFoundationRun(final Route route) {
         final String method = route.getMethod();
         return "POST".equals(method) || "PUT".equals(method)

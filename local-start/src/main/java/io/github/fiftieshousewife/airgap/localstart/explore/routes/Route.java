@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck.OptionalCheck;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import java.net.URL;
 import java.util.Collections;
@@ -16,9 +17,8 @@ import lombok.Setter;
 // A request to the application: its method, its address without a query, and its fields, each with the value a page
 // gave it and the type of input a page shows it as. A field is optional (sent only in its own turn) if a script names
 // it, only one of two links to a GET gives it, an API document doesn't require it, or a 400 said it can't go with the
-// others. A field a 400 named as missing is required. A route known only from a descriptor, a page's file or an API
-// document is no link; an API document's is sent as its operation says (see Requests). A form with named buttons is a
-// route for each, sent pressed.
+// others. A field a 400 named as missing is required (see OptionalCheck). A route only a descriptor, a page's file or
+// an API document holds is no link; a document's is sent as its operation says. Each named button is a route.
 @Getter
 public final class Route {
 
@@ -38,6 +38,7 @@ public final class Route {
     private int answered;
     private int bounces;
     @Getter(AccessLevel.NONE) private int roundFrom;
+    private final OptionalCheck check = new OptionalCheck();
 
     Route(final String method, final URL url) {
         this(method, url, Collections.singletonMap("", Collections.emptyMap()));
@@ -134,7 +135,6 @@ public final class Route {
         answered += status / 100 == 2 ? 1 : 0;
     }
 
-    // Its tries since it last gained a field, which starts its rounds again with every field at its best first
     int roundTries() {
         return tries - roundFrom;
     }

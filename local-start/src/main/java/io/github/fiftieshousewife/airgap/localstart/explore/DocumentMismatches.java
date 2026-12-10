@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
+import io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck.OptionalCheck;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
-import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.util.Collection;
 import java.util.List;
@@ -10,7 +10,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-// The fields an API document marks optional that the application's 400 named as missing, by operation. Each is a fault
+// The fields an API document marks optional that the application's 400 named as missing, by operation, unless a 2xx
+// without them showed the 400 named one field for another (see OptionalCheck). Each is a fault
 // in the document or in the application, which the log's summary lists and the console shows (see the decision record
 // on a field an API document marks optional that the application requires)
 final class DocumentMismatches {
@@ -22,7 +23,8 @@ final class DocumentMismatches {
         final Map<String, List<String>> found = new TreeMap<>();
         routes.stream().filter(route -> route.getOperation() != null && route.getOperation().isDescribed())
                 .forEach(route -> {
-                    final List<String> fields = notMarkedRequired(route.getOperation(), route.getRequired());
+                    final List<String> fields = OptionalCheck.named(route.getOperation(), route.getRequired())
+                            .stream().filter(route.getCheck()::isNeeded).collect(Collectors.toList());
                     if (!fields.isEmpty()) {
                         found.put(Urls.shown(route.key()), fields);
                     }
@@ -37,9 +39,5 @@ final class DocumentMismatches {
         found.forEach((key, fields) -> progress.row("[!] " + key + ": the API document marks " + String.join(", ",
                 fields) + " optional, and the application's 400 said " + (fields.size() == 1 ? "it is" : "they are")
                 + " missing"));
-    }
-
-    private static List<String> notMarkedRequired(final Operation operation, final Collection<String> required) {
-        return required.stream().filter(operation::isOptional).collect(Collectors.toList());
     }
 }

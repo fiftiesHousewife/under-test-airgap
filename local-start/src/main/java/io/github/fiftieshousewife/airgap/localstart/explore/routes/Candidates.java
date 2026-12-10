@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck.OptionalCheck;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -12,13 +13,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
-// A field's values, best first: the settings'; those rows hold in the columns it was looked up by (see
-// EndpointSqlMapping); a token's (see Tokens); those a 400 offered it (see Corrections); the page's own or else the
-// first the application gave under a name like it; then its markers (see UniqueValueMarkers), so the try that changes
-// it alone is a marker probe; then the application's other values and fillers for its type. A path part waits for a
-// value (see isReady). Tries go in rounds, started again when the route gains a field: every field at its best, then
-// each changed alone, so a new statement can be put down to its field. A form's button is pressed; its password
-// inputs are sent one value.
+// A field's values, best first: the settings'; those rows hold in the columns it was looked up by (EndpointSqlMapping);
+// a token's; those a 400 offered it; the page's own or the first the application gave under a name like it; its
+// markers (UniqueValueMarkers), so the try changing it alone is a marker probe; other values and fillers for its type.
+// A path part waits for a value (isReady). Tries go in rounds, started again when the route gains a field: every field
+// at its best, then each changed alone (see Turns). A form's button is pressed; its password inputs get one value.
 public final class Candidates {
 
     private final Map<String, String> known;
@@ -42,7 +41,6 @@ public final class Candidates {
         this.tokens = new Tokens(cookies);
     }
 
-    // Keeps a few values each name has in a JSON response or a page's routes, its tokens, and what it made (see Made)
     public void harvest(final Route sent, final Page page, final List<Route> named) {
         made.record(sent, page, rows.lastGenerated());
         AnsweredValues.of(page, rows.lastGenerated()).forEach(value -> seen.offer(value.getKey(), value.getValue()));
@@ -50,14 +48,14 @@ public final class Candidates {
         tokens.shown(page.getUrl().toString(), named);
     }
 
-    // How many corrections the response made that none made before (see Corrections), a delete's included (see Made)
+    // How many corrections the response made that none made before (see Corrections, Made); the route's OptionalCheck
     public int correctionsIn(final Route route, final Page page, final Map<String, String> sent) {
+        route.getCheck().after(page.getStatus(), sent, OptionalCheck.named(route.getOperation(), route.getRequired()));
         return made.answered(route, page, sent) + corrections.newIn(route, page, sent);
     }
 
-    // Whether a GET's fields each have a value the application gave, or its name suggests, so a page that needs a row's
-    // name, which a list page shows, gets it. A form, and a route the settings give values for, such as a login, never
-    // wait. An operation an API document describes, of any method, waits for a value for each part of its path
+    // Whether a GET's fields each have a value the application gave or its name suggests, as a list page's row name; a
+    // form and a route given values in the settings never wait; a documented operation waits for its path's values
     public boolean isReady(final Route route) {
         return route.getOperation() != null ? hasEachPathValue(route) : !"GET".equals(route.getMethod())
                 || route.getFields().keySet().stream().anyMatch(known::containsKey)
@@ -70,8 +68,7 @@ public final class Candidates {
                 .allMatch(field -> hasPathValue(route, field.getKey()));
     }
 
-    // A value the explorer made, for one that destroys; else a value a row holds in the column it was looked up by;
-    // else one the settings, the document, a page or a response gave
+    // A value the explorer made, for one that destroys; else one a row holds in its lookup's column; else one given
     private boolean hasPathValue(final Route route, final String name) {
         final List<String> each = candidatesFor(route, name);
         if (Made.limits(route, name)) {
@@ -91,6 +88,10 @@ public final class Candidates {
     }
 
     public Map<String, String> forTry(final Route route) {
+        final Optional<Map<String, String>> check = route.getCheck().take();
+        if (check.isPresent()) {
+            return check.get();
+        }
         final Map<String, String> values = new LinkedHashMap<>();
         final List<String> names = new ArrayList<>(route.getFields().keySet());
         final String changed = Turns.changed(route);
@@ -105,8 +106,7 @@ public final class Candidates {
         return values;
     }
 
-    // A field's candidates: none empty in a path, a // HTTP clients send differently; none the settings give to delete,
-    // lock, create or the like, so the explorer never deletes or locks out its own user, nor tries to make it again
+    // A field's candidates: none empty in a path; none the settings give to delete, lock or create, as its own user's
     private List<String> candidatesFor(final Route route, final String name) {
         final List<String> each = of(route, name);
         if (Made.limits(route, name)) {

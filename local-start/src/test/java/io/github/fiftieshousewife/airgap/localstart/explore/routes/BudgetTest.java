@@ -41,6 +41,12 @@ class BudgetTest {
         return route;
     }
 
+    private static void spend(final Budget budget, final Route route) {
+        for (int at = 0; at < 3; at++) {
+            tried(budget, route, 404);
+        }
+    }
+
     private static void tried(final Budget budget, final Route route, final int status) {
         final boolean unanswered = route.getAnswered() == 0;
         route.tried(0, status);
@@ -123,24 +129,21 @@ class BudgetTest {
     }
 
     @Test
-    void wakesASpentRouteOnceForEachTableItLackedThatAnotherRouteWrites() throws MalformedURLException {
+    void putsARouteInFrontOnceForEachTableItLackedThatAnotherRouteWrites() throws MalformedURLException {
         final Route loans = route("/loans", "productId");
         final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
         final Function<String, Set<String>> lacked = key -> new HashSet<>(Arrays.asList("clients", "products"));
-        for (int at = 0; at < 3; at++) {
-            tried(budget, loans, 404);
-        }
+        spend(budget, loans);
         budget.wrote(Collections.singleton("clients"), lacked);
         final boolean woken = !budget.isSpent(loans);
-        for (int at = 0; at < 3; at++) {
-            tried(budget, loans, 404);
-        }
+        spend(budget, loans);
         budget.wrote(Collections.singleton("clients"), lacked);
         final boolean wokenAgainByClients = !budget.isSpent(loans);
         budget.wrote(Collections.singleton("products"), lacked);
         assertAll(
                 () -> assertThat(woken).isTrue(),
                 () -> assertThat(wokenAgainByClients).isFalse(),
-                () -> assertThat(budget.isSpent(loans)).isFalse());
+                () -> assertThat(budget.isSpent(loans)).isFalse(),
+                () -> assertThat(budget.priority(loans)).isGreaterThan(budget.priority(route("/groups", "name"))));
     }
 }
