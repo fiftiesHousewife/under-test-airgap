@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 public final class Rejections {
 
     private static final Pattern NOT_TAKEN = Pattern.compile("(?<!value )(?:is )?not supported(?! value)"
-            + "|unsupported(?! value)|unrecogni[sz]ed|not allowed"
+            + "|(?<!value[ ._])unsupported(?! value)|unrecogni[sz]ed|not allowed"
             + "|cannot (also )?be provided|must not be (provided|present|sent)"
             + "|(?:supported|allowed|permitted) only (?:for|when|with)"
             + "|only (?:supported|allowed|permitted) (?:for|when|with)",
@@ -61,15 +61,19 @@ public final class Rejections {
 
     /**
      * The fields a 400 names as holding a value the application can't read, such as {@code "The parameter
-     * quantity has value: true which is invalid integer value"} or {@code "must be a well-formed email address"}:
-     * an API document's example may be wrong.
+     * quantity has value: true which is invalid integer value"} or {@code "must be a well-formed email address"}, and
+     * those an error names that echoes the value sent among its details, whatever its words: an API document's
+     * example may be wrong.
      *
      * @param response the response's body
      * @param sent the fields the request held, with their values
      * @return those of them whose value sent isn't to be sent again
      */
     public static Set<String> withValuesNotValid(final String response, final Map<String, String> sent) {
-        return namedWhere(NOT_VALID, response, sent);
+        final Set<String> names = namedWhere(NOT_VALID, response, sent);
+        ErrorEntries.of(response).forEach(entry -> entry.among(sent.keySet())
+                .filter(name -> entry.holds(sent.get(name))).ifPresent(names::add));
+        return names;
     }
 
     // The sent fields an error saying what the pattern matches names: by its name, by a value sent, as an application

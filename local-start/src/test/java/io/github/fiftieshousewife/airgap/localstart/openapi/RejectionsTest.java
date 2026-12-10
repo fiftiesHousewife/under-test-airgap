@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // After an operation is responded to with 400, it sends every time each field the response names under a key such as
@@ -58,6 +58,10 @@ class RejectionsTest {
                 () -> assertThat(Rejections.toSend(operation, "{\"errors\": [{\"parameterName\":"
                         + " \"accountToCredit, creditTags\"}]}", sent()))
                         .containsExactly("accountToCredit", "creditTags"),
+                () -> assertThat(Rejections.toSend(operation, "{\"errors\": [{\"parameterName\": \"command\","
+                        + " \"developerMessage\": \"The query parameter command has an unsupported value of: null\","
+                        + " \"userMessageGlobalisationCode\": \"error.msg.query.parameter.value.unsupported\"}]}",
+                        sent())).containsExactly("command"),
                 () -> assertThat(Rejections.toSend(operation, "Bad Request", sent())).isEmpty());
     }
 
@@ -102,6 +106,21 @@ class RejectionsTest {
                 () -> assertThat(Rejections.withValuesNotValid(response, sent))
                         .containsExactly("repaymentEvery", "command"),
                 () -> assertThat(Rejections.toSendAlone(response, sent)).isEmpty());
+    }
+
+    // An error naming a field and echoing the value sent rejects that value, whatever its words, as Spring's
+    // rejectedValue and an application's arguments do; one naming a field without the value doesn't
+    @Test
+    void namesASentFieldWhoseValueAnErrorAboutItEchoes() {
+        final String response = "{\"errors\": [{\"parameterName\": \"period\", \"developerMessage\": \"Failed data"
+                + " validation due to: parameter.value.error.\", \"args\": [{\"value\": 7544027}]},"
+                + " {\"field\": \"name\", \"rejectedValue\": \"ag5mk3\", \"message\": \"size must be 1\"},"
+                + " {\"parameterName\": \"tenure\", \"developerMessage\": \"is mandatory\", \"args\": [{}]}]}";
+        final Map<String, String> sent = new LinkedHashMap<>();
+        sent.put("period", "7544027");
+        sent.put("name", "ag5mk3");
+        sent.put("tenure", "12");
+        assertThat(Rejections.withValuesNotValid(response, sent)).containsExactly("period", "name");
     }
 
     // An application may list every field it dropped, sent or not, and none of them is missing

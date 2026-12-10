@@ -12,13 +12,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The values a 400 offers a field it names, in an error that says which values the field takes (see
- * {@link ErrorEntries}'s formats): each listed as {@code "must be one of [ 1, 2 ]"} or {@code "must be 'green', 'red'
- * or 'blue'"}; the bound a message gives, the least whole number above it for {@code "must be greater than 0"} and
- * the greatest below it for {@code "must be less than 10"}; both ends of a range, 1 and 5 for {@code "must be between 1
- * and 5"}; and each value among the error's arguments, as Spring's errors and some applications' give the bound or
- * the values a field takes. The field's name and the value sent aren't offered. An API document often gives no values
- * for a field that takes only a few, and a made-up one never gets past it.
+ * The values a 400 offers a field it names, in an error that says which values the field takes (see {@link
+ * ErrorEntries}'s formats): each listed as {@code "must be one of [ 1, 2 ]"} or {@code "must be 'green', 'red' or
+ * 'blue'"}; the bound a message gives, the least whole number above it for {@code "must be greater than 0"} and the
+ * greatest below it for {@code "must be less than 10"}, and the bound itself for {@code "must be not greater than
+ * 100"}; both ends of a range, 1 and 5 for {@code "must be between 1 and 5"}; and each value among the error's
+ * arguments, as Spring's errors and some applications' give the bound or the values a field takes. The field's name and
+ * the value sent aren't offered. An API document often gives no values for a field that takes only a few, and a made-up
+ * one never gets past it.
  */
 public final class OfferedValues {
 
@@ -35,12 +36,12 @@ public final class OfferedValues {
     private static final Map<Pattern, BigInteger> BOUNDS = new LinkedHashMap<>();
 
     static {
-        BOUNDS.put(bound("greater than (?!or equal)(-?\\d{1,18})\\b"), BigInteger.ONE);
-        BOUNDS.put(bound("(?:at least|minimum(?: value)?(?: is| of)?|greater than or equal to) (-?\\d{1,18})\\b"),
-                BigInteger.ZERO);
-        BOUNDS.put(bound("less than (?!or equal)(-?\\d{1,18})\\b"), BigInteger.ONE.negate());
-        BOUNDS.put(bound("(?:at most|maximum(?: value)?(?: is| of)?|less than or equal to) (-?\\d{1,18})\\b"),
-                BigInteger.ZERO);
+        BOUNDS.put(bound("(?<!not |no )greater than (?!or equal)(-?\\d{1,18})\\b"), BigInteger.ONE);
+        BOUNDS.put(bound("(?:at least|minimum(?: value)?(?: is| of)?|greater than or equal to|(?:not|no) less than)"
+                + " (-?\\d{1,18})\\b"), BigInteger.ZERO);
+        BOUNDS.put(bound("(?<!not |no )less than (?!or equal)(-?\\d{1,18})\\b"), BigInteger.ONE.negate());
+        BOUNDS.put(bound("(?:at most|maximum(?: value)?(?: is| of)?|less than or equal to|(?:not|no) greater than"
+                + "|no more than) (-?\\d{1,18})\\b"), BigInteger.ZERO);
         BOUNDS.put(bound("between (-?\\d{1,18}) and (-?\\d{1,18})\\b"), BigInteger.ZERO);
     }
 

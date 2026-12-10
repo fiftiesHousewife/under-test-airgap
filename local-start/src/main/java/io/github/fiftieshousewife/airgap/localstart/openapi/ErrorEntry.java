@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Map;
@@ -38,6 +39,34 @@ final class ErrorEntry {
     // Whether its texts say what the pattern matches, a message key's words (supported.only.for) read as words too
     boolean says(final Pattern saying) {
         return saying.matcher(texts).find() || saying.matcher(KEY_DOTS.matcher(texts).replaceAll(" ")).find();
+    }
+
+    // Whether a value in the error's details is the value sent, as text or as the same number: an error that echoes a
+    // field's value, as Spring's rejectedValue does, rejects that value
+    boolean holds(final String sent) {
+        return !sent.isEmpty() && holds(fields, sent);
+    }
+
+    private static boolean holds(final Object node, final String sent) {
+        if (node instanceof Map) {
+            return ((Map<?, ?>) node).values().stream().anyMatch(value -> holds(value, sent));
+        }
+        if (node instanceof Collection) {
+            return ((Collection<?>) node).stream().anyMatch(value -> holds(value, sent));
+        }
+        return node != null && isSent(node, sent);
+    }
+
+    private static boolean isSent(final Object value, final String sent) {
+        return sent.equals(String.valueOf(value)) || value instanceof Number && isSameNumber(value, sent);
+    }
+
+    private static boolean isSameNumber(final Object number, final String sent) {
+        try {
+            return new BigDecimal(String.valueOf(number)).compareTo(new BigDecimal(sent)) == 0;
+        } catch (NumberFormatException notANumber) {
+            return false;
+        }
     }
 
     // The field among those given that the name stands for: the name itself; or, for a path such as bean validation

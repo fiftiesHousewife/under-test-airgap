@@ -25,6 +25,8 @@ class OfferedValuesTest {
     private static final String RANGE = "{\"errors\": [{\"developerMessage\": \"The parameter `type` must be between 1"
             + " and 5.\", \"parameterName\": \"type\", \"args\": [{\"value\": 6118027}, {\"value\": 1},"
             + " {\"value\": 5}]}]}";
+    private static final String NOT_ABOVE = "{\"errors\": [{\"field\": \"threshold\", \"message\":"
+            + " \"The parameter threshold must be not greater than 100.\"}]}";
     private static final String MANDATORY = "{\"errors\": [{\"field\": \"name\", \"message\": \"The parameter name"
             + " is mandatory.\", \"args\": [{\"value\": \"name\"}, {\"value\": \"other\"}]}]}";
 
@@ -41,6 +43,8 @@ class OfferedValuesTest {
                         .containsEntry("accountType", new LinkedHashSet<>(Arrays.asList("1", "2"))),
                 () -> assertThat(OfferedValues.of(BOUND, sent("amount", "0")))
                         .containsEntry("amount", Collections.singleton("1")),
+                () -> assertThat(OfferedValues.of(NOT_ABOVE, sent("threshold", "5226643")))
+                        .containsEntry("threshold", Collections.singleton("100")),
                 () -> assertThat(OfferedValues.of(RANGE, sent("type", "6118027")))
                         .containsEntry("type", new LinkedHashSet<>(Arrays.asList("1", "5"))));
     }
