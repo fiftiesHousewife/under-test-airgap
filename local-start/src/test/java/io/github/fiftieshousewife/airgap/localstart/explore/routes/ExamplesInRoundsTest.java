@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 // The first round sends the required fields alone; a body field the document gives only an example for is sent with
 // the other examples in every other round's first try from the second, since an API can ask for fields it doesn't
 // name; one a response moved to its own turn, as a field it can't take beside another, or one of several holding an id
-// that names no row, is left out of those rounds
+// that names no row, is left out of those rounds, with the rest of its item of an array or object
 class ExamplesInRoundsTest {
 
     private static Page responding(final Route route, final int status, final String body) {
@@ -107,5 +107,22 @@ class ExamplesInRoundsTest {
                 + " {\"parameterName\": \"type\", \"developerMessage\": \"The parameter `type` is mandatory\"}]}"),
                 second);
         assertThat(candidates.forTry(route)).containsOnlyKeys("type", "name");
+    }
+
+    @Test
+    void leavesOutOfTheExampleRoundsTheRestOfAnItemWhoseIdNamesNoRow() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/loans\": {\"post\": {\"requestBody\":"
+                + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"properties\":"
+                + " {\"name\": {\"type\": \"string\", \"example\": \"Car\"}, \"charges\": {\"type\": \"array\","
+                + " \"items\": {\"type\": \"object\", \"properties\": {\"chargeId\": {\"type\": \"integer\","
+                + " \"example\": 1}, \"dueDate\": {\"type\": \"string\", \"example\": \"x\"}}}}}}}}}}}}}";
+        final Route route = routeOf(document);
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Map<String, String> first = firstExampleTry(route, candidates);
+        candidates.correctionsIn(route, responding(route, 404, "{\"developerMessage\": \"Charge with"
+                + " identifier 1 does not exist\"}"), first);
+        assertAll(
+                () -> assertThat(first).containsKeys("name", "charges.chargeId", "charges.dueDate"),
+                () -> assertThat(candidates.forTry(route)).containsOnlyKeys("name"));
     }
 }

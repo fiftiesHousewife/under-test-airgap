@@ -18,15 +18,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 // The corrections a 400, 403 or 404 to an operation makes to what the explorer sends it, each counted once. A value
-// whose lookup the request's SQL shows found no row isn't sent for that field again, as the wording says (see
-// EndpointSqlMapping, MissingRows#trusted). A field the response names as missing is sent every time; one it names as
-// not taken, or one of several holding an id it says names no row, only in its own turn, and out of the rounds that
-// send every example with any field it mentions (see Mentions), unless the document or a 400 requires it. A value it
-// names as not valid isn't sent for that field again; those it offers are the field's first candidates (see Rejections,
-// OfferedValues). A 415 to an operation sent with no body, or a 400 or 5xx to one sent a single value, has it sent a
-// JSON object. A correction holds only for the operation whose response made it. A try that changed one field from its
-// best blames that field, as a date is invalid only under another date format; another field named is blamed once tries
-// changing two different fields have named it. A value the explore settings give isn't struck off.
+// whose lookup the request's SQL shows found no row isn't sent for that field again (EndpointSqlMapping,
+// MissingRows#trusted). A field named as missing is sent every time; one named as not taken, or one of several holding
+// an id said to name no row, only in its own turn, kept out of the rounds that send every example (see Mentions) with
+// the rest of its item, unless required. A value named as not valid isn't sent for that field again; those offered come
+// first (Rejections, OfferedValues). A 415 to an operation sent no body, or a 400 or 5xx to one sent one value, has it
+// sent a JSON object. A correction holds only for its operation. A try changing one field from its best blames that
+// field; another field named is blamed once tries changing two different fields have named it. A value the explore
+// settings give isn't struck off.
 final class Corrections {
 
     private static final List<Integer> CORRECTING = Arrays.asList(400, 403, 404);
@@ -84,17 +83,17 @@ final class Corrections {
         return named;
     }
 
-    // How many different changed fields the field has been named beside, this one counted
     private int namedBeside(final Route route, final String name, final String changed) {
         final Set<String> beside = namedWhen.computeIfAbsent(key(route, name), each -> new HashSet<>());
         beside.add(changed);
         return beside.size();
     }
 
-    // Whether the try sends the field (see Turns#sends), but not one kept out of the rounds that send every example
+    // Whether the try sends the field (see Turns#sends), but not one kept out of the rounds that send every example,
+    // nor one in the same item of an array or object as a field kept out, as a charge's due date without its id
     boolean sends(final Route route, final String name, final String changed) {
-        return Turns.sends(route, name, changed)
-                && (name.equals(changed) || !route.isOptional(name) || !apart.contains(key(route, name)));
+        return Turns.sends(route, name, changed) && Turns.itemOf(route, name).noneMatch(field ->
+                !field.equals(changed) && route.isOptional(field) && apart.contains(key(route, field)));
     }
 
     // A response showing the application reads a JSON object it wasn't sent (Operation#opensAfter) has one sent

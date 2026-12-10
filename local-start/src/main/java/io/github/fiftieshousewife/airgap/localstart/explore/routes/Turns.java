@@ -5,6 +5,7 @@ import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 // Which field a route's try changes: a round's first try has every field at its best, then each try changes one
 // field alone, in the order the route lists them (see Candidates); and which fields a try sends.
@@ -34,6 +35,17 @@ public final class Turns {
     static boolean sends(final Route route, final String name, final String changed) {
         final int round = route.roundTries() / (route.getFields().size() + 1);
         return name.equals(changed) || !route.isOptional(name) || round % 2 != 0 && hasExample(route, name);
+    }
+
+    // The field and the others in the same item of an array or object, those whose names share all but the last part
+    static Stream<String> itemOf(final Route route, final String name) {
+        final String item = name.substring(0, name.lastIndexOf('.') + 1);
+        return item.isEmpty() ? Stream.of(name)
+                : route.getFields().keySet().stream().filter(field -> field.equals(name) || isIn(field, item));
+    }
+
+    private static boolean isIn(final String field, final String item) {
+        return field.startsWith(item) && field.indexOf('.', item.length()) < 0;
     }
 
     private static boolean hasExample(final Route route, final String name) {
