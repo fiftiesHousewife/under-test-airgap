@@ -1,0 +1,106 @@
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.shared.json.Values;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+// The tests of the faults the explorer found in the API document: for each operation whose document marks a field
+// optional that the application's 400 said was missing, a test that sends its first success's JSON body without those
+// fields and expects that success again, marked expected to fail with why. Each is in a class of its own beside its
+// operation's, PlaceAnOrderDocumentMismatchTest, tagged document-mismatch (see the decision record on a field an API
+// document marks optional that the application requires)
+final class DocumentMismatchTests {
+
+    static final String EXPECTED_TO_FAIL = "expected_to_fail";
+    static final String SUFFIX = "DocumentMismatch";
+    private static final Pattern PARAMETER = Pattern.compile("(?i)%7B[^/]*%7D|\\{[^/]*}");
+
+    private DocumentMismatchTests() {
+    }
+
+    // kept: the folder of the explorer's log; grouped: each subject's successes, as BehaviourTests groups them
+    static Map<String, List<Map<?, ?>>> of(final File kept, final Map<String, List<Map<?, ?>>> grouped)
+            throws IOException {
+        final Map<String, List<Map<?, ?>>> tests = new LinkedHashMap<>();
+        mismatchesIn(new File(kept, Explorer.LOG)).forEach((route, fields) -> grouped.forEach((subject, each) ->
+                each.stream().filter(behaviour -> isOf(route, behaviour)).findFirst().flatMap(behaviour ->
+                        without(behaviour, fields)).ifPresent(test -> tests.computeIfAbsent(subject + SUFFIX,
+                        named -> new ArrayList<>()).add(test))));
+        return tests;
+    }
+
+    // The log's summary's mismatches, by route, METHOD /path/{id}; none if there is no log or no summary
+    private static Map<String, List<String>> mismatchesIn(final File log) throws IOException {
+        final Map<String, List<String>> found = new LinkedHashMap<>();
+        if (!log.isFile()) {
+            return found;
+        }
+        for (final String line : TextFiles.read(log).split("\n")) {
+            if (line.startsWith("{\"summary\"")) {
+                final Map<?, ?> summary = Values.map(Values.object(JsonText.parse(line), log.getName()), "summary");
+                Values.map(summary, "document_mismatches").forEach((route, fields) -> found.put(String.valueOf(
+                        route), ((List<?>) fields).stream().map(String::valueOf).collect(Collectors.toList())));
+            }
+        }
+        return found;
+    }
+
+    private static boolean isOf(final String route, final Map<?, ?> behaviour) {
+        final int space = route.indexOf(' ');
+        final String address = Values.text(behaviour, "address", "/").split("\\?", 2)[0];
+        return route.substring(0, space).equals(Values.text(behaviour, "method", ""))
+                && Pattern.matches(template(route.substring(space + 1)), address);
+    }
+
+    private static String template(final String path) {
+        return String.join("[^/]+", quotedParts(path));
+    }
+
+    private static List<String> quotedParts(final String path) {
+        final List<String> parts = new ArrayList<>();
+        for (final String part : PARAMETER.split(path, -1)) {
+            parts.add(Pattern.quote(part));
+        }
+        return parts;
+    }
+
+    // The behaviour's copy whose JSON object body lacks the fields, named for them; none if its body isn't one
+    private static Optional<Map<?, ?>> without(final Map<?, ?> behaviour, final List<String> fields) {
+        final Map<Object, Object> request = new LinkedHashMap<>(Values.map(behaviour, "request"));
+        final Object body = JsonText.parse(String.valueOf(request.getOrDefault("body", "null")));
+        if (!(body instanceof Map) || Collections.disjoint(((Map<?, ?>) body).keySet(), fields)) {
+            return Optional.empty();
+        }
+        final Map<Object, Object> sent = new LinkedHashMap<>((Map<?, ?>) body);
+        fields.forEach(sent::remove);
+        request.put("body", JsonWriting.of(sent));
+        final Map<Object, Object> test = new LinkedHashMap<>(behaviour);
+        test.put("request", request);
+        test.remove(RowsAfter.KEY);
+        test.put(BehaviourTests.TEST_NAME, "acceptsABodyWithout" + fields.stream().map(DocumentMismatchTests::upper)
+                .collect(Collectors.joining("And")));
+        test.put(BehaviourTests.DISPLAY_NAME, "accepts a body without " + String.join(" and ", fields)
+                + ", which the API document marks optional");
+        test.put(EXPECTED_TO_FAIL, "the API document marks " + String.join(", ", fields) + " optional, and the"
+                + " application's 400 said " + (fields.size() == 1 ? "it is" : "they are") + " missing");
+        return Optional.of(test);
+    }
+
+    private static String upper(final String field) {
+        return field.isEmpty() ? field : field.substring(0, 1).toUpperCase(Locale.ROOT) + field.substring(1);
+    }
+}

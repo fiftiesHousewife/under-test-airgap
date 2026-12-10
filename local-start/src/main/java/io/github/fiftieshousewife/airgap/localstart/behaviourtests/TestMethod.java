@@ -8,8 +8,10 @@ import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.JsonCode
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.Sending;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.Tokens;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.util.List;
 import java.util.Map;
 
 // One behaviour as a test method, in RestAssured's given, when and then: the request as the explorer sent it (see
@@ -26,10 +28,23 @@ final class TestMethod {
 
     // json: the generated Json class, which writes a JSON body
     static MethodSpec of(final String name, final Map<?, ?> behaviour, final ClassName json) {
-        return MethodSpec.methodBuilder(name)
+        final MethodSpec.Builder method = MethodSpec.methodBuilder(name)
                 .addAnnotation(ClassName.get(BaseClassType.JUPITER, "Test"))
-                .addAnnotation(displayName(Values.text(behaviour, BehaviourTests.DISPLAY_NAME, name)))
-                .addCode(given(behaviour, json)).addCode(whenThen(behaviour)).build();
+                .addAnnotation(displayName(Values.text(behaviour, BehaviourTests.DISPLAY_NAME, name)));
+        final String fault = Values.text(behaviour, DocumentMismatchTests.EXPECTED_TO_FAIL, "");
+        if (!fault.isEmpty()) {
+            method.addAnnotation(AnnotationSpec.builder(ClassName.get(json.packageName(), ExpectedToFailType.NAME))
+                    .addMember("value", "$S", fault).build());
+        }
+        return method.addCode(given(behaviour, json)).addCode(whenThen(behaviour)).addCode(rowsAfter(behaviour))
+                .build();
+    }
+
+    // Each table the request wrote, checked against the rows it held after the explorer's request (see RowsAfter)
+    private static CodeBlock rowsAfter(final Map<?, ?> behaviour) {
+        final List<String> states = Values.texts(behaviour, RowsAfter.KEY);
+        return states.isEmpty() ? CodeBlock.of("") : CodeBlock.of("assertTablesHold($L);\n", states.stream()
+                .map(state -> CodeBlock.of("$S", state)).collect(CodeBlock.joining(",$W")));
     }
 
     private static CodeBlock given(final Map<?, ?> behaviour, final ClassName json) {

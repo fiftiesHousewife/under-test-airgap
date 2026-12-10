@@ -76,7 +76,7 @@ for the SQL they send, and writes what it finds as schemas and tests you can kee
 -- launch 2 -------------------------------------------------------------
   [ok] ready, 0 new calls blocked
   explore: 971 operations in the API document
-  explore  [##########....................]  33%   1000 HTTP requests:  2xx   610  3xx     0  4xx   372  5xx    18  none     0     42 new SQL statements
+  explore  [##########....................]  33%    214 of   290 routes with a 2xx,  1000 HTTP requests:  2xx   610  3xx     0  4xx   372  5xx    18  none     0     42 new SQL statements
   [+] built a database's schema for: orders-db
 -- launch 3 -------------------------------------------------------------
   [ok] ready, 0 new calls blocked
@@ -595,7 +595,8 @@ The same line lists each field that the API document marks optional and the appl
 ```
 
 Each one is a fault in the document or in the application. A client written from the document leaves the field out,
-and the application rejects its request. Fix whichever is wrong. The explorer leaves out an operation whose body the
+and the application rejects its request. Fix whichever is wrong. Each one also gets a generated test expected to
+fail (see [The behaviours' tests](#the-behaviours-tests)). The explorer leaves out an operation whose body the
 settings' `bodies` holds, as that body isn't the document's.
 
 ### `signing-keys`
@@ -791,9 +792,21 @@ read them from the class path, and local start reads them from there too. Before
 ### The behaviours' tests
 
 Each test sends one behaviour's request again with RestAssured, exactly as the explorer sent it, and checks its
-status and where it ended. Before it sends the request, it loads the data the explorer's request met in each table
-it read. Each class starts from the application's reference data, the rows it has once started, from its migrations,
-its own start and the seed rows, and puts the databases back to it after.
+status, where it ended, and the rows it wrote. Before it sends the request, it loads the data the explorer's request
+met in each table it read. Each class starts from the application's reference data, the rows it has once started,
+from its migrations, its own start and the seed rows, and puts the databases back to it after.
+
+Each test ends in one of four ways:
+
+| JUnit shows | It means | What to do |
+|---|---|---|
+| Passed | The application responded as the explorer recorded, and wrote the same rows | Nothing |
+| Aborted, tagged `document-mismatch` | The API document marks a field optional that the application requires. The reason names each field | Fix the document or the application. The test then fails, saying to take `@ExpectedToFail` off |
+| Skipped | The explorer's request got a server error, so the test is `@Disabled`, with why | Fix the application or its data, then take `@Disabled` off |
+| Failed | The application now responds or writes otherwise than the explorer recorded, or a mismatch was fixed | Read the message: it names the request, and how the response or the rows differ |
+
+A test that passes shows the application still behaves as recorded. It doesn't check a response against the API
+document's schemas.
 
 ```java
 @BeforeAll
@@ -904,6 +917,16 @@ changelog leaves them out (see
   in parallel.
 - Cookies, such as a login's session, carry from one test to the next in a class.
 - A behaviour that failed with a server error is written `@Disabled`, with why, so the run passes and the gap shows.
+- A test of a request that inserted, updated or deleted rows then checks each table it wrote holds the rows it held
+  after the explorer's request, with `assertTablesHold("<database>/<table>@<rows>;~made")`. `~made` leaves out each
+  primary key, foreign key, date and time, since a sequence or the clock makes them afresh in each run. A table of
+  keys alone is checked by its number of rows. A failure says how many rows differ each way. A table that no later
+  request read is left unchecked.
+- A field the API document marks optional that the application requires gets a test in a class of its own beside its
+  operation's, such as `CreateAnOfficeDocumentMismatchTest`, tagged `document-mismatch`. It sends the operation's
+  first success without the field, expects that success, and is marked `@ExpectedToFail` with why. JUnit counts it
+  aborted while it fails. Once the application accepts the body, it fails, saying to take the annotation off. To
+  make a mismatch fail the build, take the annotation off yourself.
 - A value set in the explore settings, such as a password, is written `{given.<field>}`, and comes from
   `-Dairgap.value.<field>`, else from the settings. It isn't written in a test.
 - A date kept relative to today is made on the day the test runs.

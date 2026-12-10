@@ -49,7 +49,7 @@ final class SetupType {
                         Modifier.PRIVATE, Modifier.STATIC)
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
                 .addMethod(newSession(forTesting)).addMethod(startedAs()).addMethod(tables())
-                .addMethod(tearDown(forTesting))
+                .addMethod(differing(forTesting)).addMethod(tearDown(forTesting))
                 .addMethods(SetupSending.methods(self.peerClass(GivenType.NAME), forTesting)).build();
     }
 
@@ -72,6 +72,13 @@ final class SetupType {
                 .addStatement("differences.put(each.substring(0, named), each.substring(named + 2))")
                 .endControlFlow().endControlFlow().endControlFlow()
                 .addStatement("return spec()").build();
+    }
+
+    // How each table differs from the state named, as the stand-in checks it; nothing for one that doesn't
+    private static MethodSpec differing(final ClassName forTesting) {
+        return MethodSpec.methodBuilder("differing").addModifiers(Modifier.STATIC).varargs().returns(String[].class)
+                .addParameter(String[].class, "states", Modifier.FINAL)
+                .addStatement("return $T.running().differing(states)", forTesting).build();
     }
 
     private static MethodSpec startedAs() {

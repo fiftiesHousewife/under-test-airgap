@@ -2,8 +2,11 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 
 // A behaviour's request as a test sends it: the one the explorer kept, or, from behaviours kept before it kept them,
@@ -13,6 +16,8 @@ final class RecordedRequest {
 
     static final String FORM = "application/x-www-form-urlencoded";
     private static final String TODAY = "{today";
+    private static final Set<String> SENT_AS_IS = new HashSet<>(Arrays.asList("GET", "POST", "PUT", "PATCH",
+            "DELETE"));
 
     private RecordedRequest() {
     }
@@ -44,10 +49,11 @@ final class RecordedRequest {
         return request;
     }
 
-    // The method the request is sent with: a form that isn't posted is sent as a GET's query
+    // The method the request is sent with: its own, but a route registered for any method, sent with no body, as a
+    // GET's query
     static String methodOf(final Map<?, ?> behaviour) {
         final String method = Values.text(behaviour, "method", "GET");
-        return Values.map(behaviour, "request").isEmpty() && !"POST".equals(method) ? "GET" : method;
+        return Values.map(behaviour, "request").isEmpty() && !SENT_AS_IS.contains(method) ? "GET" : method;
     }
 
     private static String formOf(final Map<?, ?> behaviour) {

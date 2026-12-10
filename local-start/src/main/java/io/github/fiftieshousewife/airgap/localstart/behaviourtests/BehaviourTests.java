@@ -61,6 +61,7 @@ public final class BehaviourTests {
         if (grouped.isEmpty()) {
             return sources;
         }
+        grouped.putAll(DocumentMismatchTests.of(kept, grouped));
         final String prefix = JAVA + folderOf(main);
         final List<String> start = startStatesIn(kept);
         sources.putAll(startingData(main, setups, start));
@@ -117,18 +118,18 @@ public final class BehaviourTests {
     private static Map<String, List<Map<?, ?>>> grouped(final List<?> each, final Setups setups,
             final SchemaStates schema) {
         final Map<String, List<Map<?, ?>>> bySubject = new LinkedHashMap<>();
-        final Set<String> outcomes = new HashSet<>();
-        final GroupingPaths paths = GroupingPaths.of(each.stream().map(one -> Values.text((Map<?, ?>) one, "address",
-                "/")).collect(Collectors.toList()));
+        final Set<String> met = new HashSet<>();
+        final GroupingPaths paths = GroupingPaths.of(each.stream().map(one -> Values.text((Map<?, ?>) one,
+                "address", "/")).collect(Collectors.toList()));
         for (int at = 0; at < each.size(); at++) {
             final Map<Object, Object> one = new LinkedHashMap<>((Map<?, ?>) each.get(at));
             final String path = paths.of(Values.text(one, "address", "/"));
             final String subject = Subject.of(one, path);
-            if (Outcomes.isSuccess(one) && Unrendered.isFilledIn(one)
-                    && outcomes.add(subject + " " + Outcomes.key(one))) {
+            if (Outcomes.isSuccess(one) && Unrendered.isFilledIn(one) && met.add(subject + " " + Outcomes.key(one))) {
                 setups.addTo(one, at);
-                schema.keptWhereMet(one);
+                one.put(RowsAfter.KEY, RowsAfter.of(each, at));
                 one.put(GROUPED_PATH, path);
+                schema.keptWhereMet(one);
                 bySubject.computeIfAbsent(subject, named -> new ArrayList<>()).add(one);
             }
         }

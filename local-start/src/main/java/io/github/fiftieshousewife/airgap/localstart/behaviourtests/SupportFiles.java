@@ -5,6 +5,7 @@ import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
 import java.util.Collection;
@@ -39,6 +40,8 @@ final class SupportFiles {
                 + " the tests run, and the\nrequests' values made from them and from the day."));
         files.put(JsonType.NAME, written(main, JsonType.of(ClassName.get(tests, JsonType.NAME)),
                 "Writes a JSON body field by field."));
+        files.put(ExpectedToFailType.NAME, written(main, ExpectedToFailType.of(ClassName.get(tests,
+                ExpectedToFailType.NAME)), "Marks a test expected to fail, with why."));
         files.put(SETUP_REQUESTS, written(main, setupRequests(setups.names()), "The requests a test class sends"
                 + " first, by their place in the\nexplorer's run."));
         return files;
@@ -47,9 +50,13 @@ final class SupportFiles {
     // Json and SetupRequests, where no source names them: a run that sent no JSON body, or no class that sends a
     // request first
     static List<String> unused(final Collection<String> sources) {
-        return Stream.of(JsonType.NAME, SETUP_REQUESTS).filter(name -> sources.stream()
+        final List<String> unused = Stream.of(JsonType.NAME, SETUP_REQUESTS).filter(name -> sources.stream()
                 .noneMatch(source -> source.contains(name + ".") && !source.contains("class " + name + " ")))
                 .collect(Collectors.toList());
+        if (sources.stream().noneMatch(source -> source.contains("@" + ExpectedToFailType.NAME + "("))) {
+            unused.add(ExpectedToFailType.NAME);
+        }
+        return unused;
     }
 
     private static String written(final String main, final TypeSpec type, final String what) {

@@ -109,7 +109,7 @@ class TableLoadingTest {
     }
 
     // Versions of the clients' rows: Old, then Bea paid 1.50, then one of nulls
-    private static Path started(final Path folder) throws IOException {
+    static Path started(final Path folder) throws IOException {
         final Path tables = Files.createDirectories(folder.resolve("airgap/data/clients_checked"));
         Files.write(tables.resolve("clients.csv"), ("\"AIRGAP_ROW\",\"id\",\"name\",\"born\",\"paid\"\n"
                 + "\"1\",\"5\",\"Old\",,\n\"2\",\"7\",\"Bea\",\"2020-01-02\",\"1.50\"\n\"3\",\"8\",,,\n")
@@ -124,7 +124,7 @@ class TableLoadingTest {
         });
     }
 
-    private static <T> T withResources(final Path folder, final Callable<T> work) throws Exception {
+    static <T> T withResources(final Path folder, final Callable<T> work) throws Exception {
         final Thread thread = Thread.currentThread();
         final ClassLoader before = thread.getContextClassLoader();
         try (URLClassLoader resources = new URLClassLoader(new URL[] {folder.toUri().toURL()}, before)) {

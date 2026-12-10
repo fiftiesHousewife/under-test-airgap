@@ -33,7 +33,8 @@ public final class TableCheck {
     /**
      * @param rows the file of every version of the table's rows, read only if they aren't kept yet
      * @param state the numbers of the versions it should hold, as ranges, 1-40,42, none for a table met empty; and
-     *     after a semicolon, the columns set afresh at each start, which aren't compared, as {@code 1-40;created_at}
+     *     after a semicolon, the columns set afresh at each start, which aren't compared, as {@code 1-40;created_at};
+     *     {@code ~made} among them leaves out the keys, dates and times a test's run makes afresh (see MadeColumns)
      * @return how its rows differ from the state's, such as {@code 2 rows the explorer didn't meet, 1 row it met
      *     missing}, and the column that alone makes them differ if one does, as {@code , differing in "updated"};
      *     nothing if they don't, or the database has no such table
@@ -50,11 +51,11 @@ public final class TableCheck {
             madeAs(table, copy);
             if (!rangesAndColumns[0].isEmpty()) {
                 table.keptFrom(rows);
-                database.run("INSERT INTO " + copy + " SELECT " + table.each(true) + " FROM " + table.kept()
-                        + " WHERE " + Ranges.condition(TableCsv.ROW, rangesAndColumns[0]));
+                copied(table, copy, rangesAndColumns[0]);
             }
-            final String compared = namesBut(table.names(), rangesAndColumns.length > 1 ? rangesAndColumns[1] : "");
-            return comparedWith(compared, table.qualified(), copy);
+            final String compared = namesBut(table.names(), leftOut(rangesAndColumns));
+            return compared.isEmpty() ? counted(table.qualified(), copy)
+                    : comparedWith(compared, table.qualified(), copy);
         } finally {
             database.run("DROP TABLE IF EXISTS " + copy);
         }
@@ -66,6 +67,26 @@ public final class TableCheck {
         database.run("DROP TABLE IF EXISTS " + copy);
         database.run("CREATE TABLE " + copy + " AS SELECT " + table.names() + " FROM " + table.qualified()
                 + " WITH NO DATA");
+    }
+
+    // The state's versions of the table's rows, copied from those kept
+    private void copied(final TableCsv table, final String copy, final String ranges) throws Exception {
+        database.run("INSERT INTO " + copy + " SELECT " + table.each(true) + " FROM " + table.kept()
+                + " WHERE " + Ranges.condition(TableCsv.ROW, ranges));
+    }
+
+    // The columns the state names after its ranges, and with ~made among them, the table's made columns
+    private String leftOut(final String... rangesAndColumns) throws Exception {
+        final String named = rangesAndColumns.length > 1 ? rangesAndColumns[1] : "";
+        return Arrays.asList(named.split(",")).contains(MadeColumns.MARKER)
+                ? named + "," + MadeColumns.of(database, this.named) : named;
+    }
+
+    // A table every column of which is left out, such as one joining two others by their keys, by its rows' count
+    private String counted(final String table, final String copy) throws Exception {
+        final long held = Long.parseLong(database.rows("SELECT COUNT(*) FROM " + table, 1).get(0)[0]);
+        final long met = Long.parseLong(database.rows("SELECT COUNT(*) FROM " + copy, 1).get(0)[0]);
+        return described(Math.max(0, held - met), Math.max(0, met - held));
     }
 
     // The table's quoted names, but for the columns named, joined by commas, in any case

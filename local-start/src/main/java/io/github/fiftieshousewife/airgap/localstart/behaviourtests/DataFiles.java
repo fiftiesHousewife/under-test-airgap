@@ -33,7 +33,10 @@ final class DataFiles {
             throws IOException {
         final Set<String> tables = new TreeSet<>();
         final List<String> data = new ArrayList<>(start);
-        kept.forEach(each -> each.forEach(behaviour -> data.addAll(Values.texts(behaviour, "data"))));
+        kept.forEach(each -> each.forEach(behaviour -> {
+            data.addAll(Values.texts(behaviour, "data"));
+            data.addAll(Values.texts(behaviour, RowsAfter.KEY));
+        }));
         data.stream().filter(state -> !state.endsWith("@") && !state.contains("@;"))
                 .forEach(state -> tables.add(state.substring(0, state.indexOf('@'))));
         final File[] written = folder.listFiles(file -> file.isDirectory() && file.getName().endsWith("-data"));

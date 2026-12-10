@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import com.squareup.javapoet.AnnotationSpec;
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.JavaFile;
 import com.squareup.javapoet.MethodSpec;
@@ -59,6 +60,10 @@ final class TestClass {
         final ClassName json = ClassName.get(parent, JsonType.NAME);
         final TypeSpec.Builder type = TypeSpec.classBuilder(name).superclass(ClassName.get(parent, BaseClassType.NAME))
                 .addAnnotation(TestMethod.displayName(sentence(name)));
+        if (behaviours.stream().anyMatch(behaviour -> behaviour.containsKey(DocumentMismatchTests.EXPECTED_TO_FAIL))) {
+            type.addAnnotation(AnnotationSpec.builder(ClassName.get(BaseClassType.JUPITER, "Tag"))
+                    .addMember("value", "$S", "document-mismatch").build());
+        }
         final Set<String> firsts = firstsOf(behaviours);
         if (!firsts.isEmpty()) {
             type.addMethod(MethodSpec.methodBuilder("setUp").addModifiers(Modifier.STATIC)

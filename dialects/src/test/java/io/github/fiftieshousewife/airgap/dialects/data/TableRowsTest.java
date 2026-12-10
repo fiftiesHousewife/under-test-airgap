@@ -7,10 +7,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -69,47 +66,8 @@ class TableRowsTest {
         return threads.submit(() -> new TableRows(database, "jobs").write(folder.toFile(), "saved"));
     }
 
-    // H2 itself, through a connection
-    @SuppressFBWarnings(value = {"THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION", "SQL_INJECTION_JDBC"},
-            justification = "The test's own statements, run on H2 in memory")
-    private static class Direct implements Database {
-
-        private final Connection connection;
-
-        Direct(final Connection connection) {
-            this.connection = connection;
-        }
-
-        @Override
-        public List<String[]> rows(final String sql, final int columns, final String... parameters) throws Exception {
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                for (int each = 0; each < parameters.length; each++) {
-                    statement.setString(each + 1, parameters[each]);
-                }
-                final List<String[]> rows = new ArrayList<>();
-                try (ResultSet found = statement.executeQuery()) {
-                    while (found.next()) {
-                        final String[] row = new String[columns];
-                        for (int column = 0; column < columns; column++) {
-                            row[column] = found.getString(column + 1);
-                        }
-                        rows.add(row);
-                    }
-                }
-                return rows;
-            }
-        }
-
-        @Override
-        public void run(final String sql) throws Exception {
-            try (Statement statement = connection.createStatement()) {
-                statement.execute(sql);
-            }
-        }
-    }
-
     // A save that waits, once it has begun, until it is released
-    private static final class Held extends Direct {
+    private static final class Held extends DirectDatabase {
 
         private final CountDownLatch saving;
         private final CountDownLatch release;
@@ -131,7 +89,7 @@ class TableRowsTest {
     // A save that notes when it begins
     @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
             justification = "Database throws what H2 throws")
-    private static final class Noted extends Direct {
+    private static final class Noted extends DirectDatabase {
 
         private final AtomicBoolean started;
 

@@ -39,9 +39,8 @@ public final class BaseClassType {
                 .addField(RedirectsType.SPECIFICATION, SESSION, Modifier.PRIVATE, Modifier.STATIC)
                 .addMethod(lifecycle("newSession", "BeforeAll").addModifiers(Modifier.STATIC)
                         .addStatement("$L = $T.newSession()", SESSION, setup).build())
-                .addMethod(helper("sendFirst")
-                        .varargs().addParameter(int[].class, "places", Modifier.FINAL)
-                        .addStatement("$T.send($L, places)", setup, SESSION).build())
+                .addMethod(sendFirst(setup))
+                .addMethod(assertTablesHold(setup))
                 .addMethod(helper(APPLICATION)
                         .returns(RedirectsType.SPECIFICATION).addStatement("return $L", SESSION).build())
                 .addMethods(givenValues(setup.peerClass("Given")))
@@ -49,6 +48,20 @@ public final class BaseClassType {
                         "test", Modifier.FINAL).addStatement("$T.load(getClass(), test.getTestMethod().map($T::getName)"
                         + ".orElse($S))", setup, Method.class, "").build())
                 .addMethod(lifecycle("revert", "AfterEach").addStatement("$T.tearDown()", setup).build())
+                .build();
+    }
+
+    // Sends the requests a test's request needs first, by their places in the setup
+    private static MethodSpec sendFirst(final ClassName setup) {
+        return helper("sendFirst").varargs().addParameter(int[].class, "places", Modifier.FINAL)
+                .addStatement("$T.send($L, places)", setup, SESSION).build();
+    }
+
+    // The check that each table a request wrote holds the rows it held after the explorer's request
+    private static MethodSpec assertTablesHold(final ClassName setup) {
+        return helper("assertTablesHold").varargs().addParameter(String[].class, "states", Modifier.FINAL)
+                .addStatement("$T.assertEquals($S, String.join($S, $T.differing(states)), $S)",
+                        ClassName.get(JUPITER, "Assertions"), "", "\n", setup, "the rows the request wrote")
                 .build();
     }
 
