@@ -42,7 +42,7 @@ public final class Candidates {
     }
 
     public void harvest(final Route sent, final Page page, final List<Route> named) {
-        made.record(sent, page, rows.lastGenerated());
+        made.record(sent, page, rows.lastGenerated()).forEach(corrections::rowMade);
         AnsweredValues.of(page, rows.lastGenerated()).forEach(value -> seen.offer(value.getKey(), value.getValue()));
         named.forEach(route -> route.getFields().forEach(seen::offer));
         tokens.shown(page.getUrl().toString(), named);

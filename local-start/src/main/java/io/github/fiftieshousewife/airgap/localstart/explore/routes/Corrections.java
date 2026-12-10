@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import io.github.fiftieshousewife.airgap.localstart.explore.binarychop.BinaryChops;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.offers.Offers;
+import io.github.fiftieshousewife.airgap.localstart.explore.struck.StruckValues;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Mentions;
 import io.github.fiftieshousewife.airgap.localstart.openapi.MissingRows;
 import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
@@ -12,12 +13,10 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 // The corrections a 400, 403 or 404 to an operation makes to what the explorer sends it, each counted once, for that
 // operation only. A value the request's SQL shows a lookup found no row for, or a foreign key refused, isn't sent for
@@ -31,7 +30,7 @@ import java.util.stream.Collectors;
 final class Corrections {
 
     private static final List<Integer> CORRECTING = Arrays.asList(400, 403, 404);
-    private final Map<String, Set<String>> notTaking = new HashMap<>();
+    private final StruckValues struck = new StruckValues();
     private final Offers offers = new Offers();
     private final Map<String, Set<String>> namedWhen = new HashMap<>();
     private final Set<String> apart = new HashSet<>();
@@ -127,8 +126,7 @@ final class Corrections {
     private Set<String> strike(final Route route, final Set<String> named, final Map<String, String> sent) {
         final Set<String> names = blamed(route, named);
         names.stream().filter(name -> !FieldNames.setFor(settings, name).filter(sent.get(name)::equals).isPresent())
-                .forEach(name -> notTaking.computeIfAbsent(key(route, name), each -> new LinkedHashSet<>())
-                        .add(sent.get(name)));
+                .forEach(name -> struck.strike(key(route, name), sent.get(name)));
         return names;
     }
 
@@ -136,12 +134,14 @@ final class Corrections {
         return names.stream().filter(name -> made.add(route.key() + " " + correction + name)).count();
     }
 
-    // The values, but those the field was said not to take; all of them if it was said not to take any, since then
-    // the fault lies elsewhere, such as in another field
+    // The values, but those struck off (see StruckValues#valid)
     List<String> valid(final Route route, final String name, final Collection<String> values) {
-        final Set<String> not = notTaking.getOrDefault(key(route, name), new LinkedHashSet<>());
-        final List<String> valid = values.stream().filter(value -> !not.contains(value)).collect(Collectors.toList());
-        return valid.isEmpty() ? values.stream().collect(Collectors.toList()) : valid;
+        return struck.valid(key(route, name), values);
+    }
+
+    // An id a create made, which names a row from now
+    void rowMade(final String id) {
+        struck.rowMade(id);
     }
 
     private static String key(final Route route, final String name) {

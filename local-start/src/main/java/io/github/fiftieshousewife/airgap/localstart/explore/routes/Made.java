@@ -26,14 +26,18 @@ final class Made {
     private final Map<String, Set<String>> inCollections = new HashMap<>();
     private final Map<String, Set<String>> rejected = new HashMap<>();
 
-    void record(final Route route, final Page page, final Set<String> generated) {
+    // The ids a POST's 2xx made, kept; none for any other response
+    List<String> record(final Route route, final Page page, final Set<String> generated) {
+        final List<String> made = new ArrayList<>();
         if ("POST".equals(route.getMethod()) && page.getStatus() / 100 == 2) {
             final String collection = Urls.shown(route.getUrl().getPath());
             AnsweredValues.idsOf(page, generated).forEach(id -> {
                 newest(ids.computeIfAbsent(key(id.getKey()), name -> new LinkedHashSet<>()), id.getValue());
                 newest(inCollections.computeIfAbsent(collection, path -> new LinkedHashSet<>()), id.getValue());
+                made.add(id.getValue());
             });
         }
+        return made;
     }
 
     private static void newest(final Set<String> made, final String id) {
