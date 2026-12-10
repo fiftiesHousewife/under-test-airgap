@@ -387,8 +387,8 @@ the tables after the request finds that fault.
 
 #### Schema mismatches
 
-Old schemas often say less than the code requires. Fineract's schema declares 590 foreign keys, and 242 of the 590 can
-be null. A loan's product is one of the 242: the schema allows a loan with no product, and the code rejects a loan with
+Old schemas often say less than the code requires. Fineract's schema declares 583 foreign keys, on 224 tables, and 232 of
+the 583 can be null. A loan's product is one of the 232: the schema allows a loan with no product, and the code rejects a loan with
 no product. Where the schema and the code disagree, the loop lists a [schema
 mismatch](../../GLOSSARY.md#schema-mismatch):
 

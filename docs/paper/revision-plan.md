@@ -84,14 +84,15 @@ the review against the wording rules and the facts below.
 | The order of inserts, from the outside in | The prerequisite map follows lookups that found no row from table to table. The schema adds foreign keys, columns that can't be null and unique columns. Rows are made outermost first, into the starting data with a registry of keys, then through each create, then directly where no create exists |
 | Why holding the database matters | RESTler, EvoMaster and Schemathesis find data by trial and error, close to fuzzing. Airgap holds the database, so the SQL shows the lookup, the table and the parameter behind each failure |
 | Tests that check the database too | Each generated test loads the [data met](../../GLOSSARY.md#data-met), sends the request, checks the response, then checks each table the request wrote, leaving out keys and times each run makes again |
-| Schema mismatches | Old schemas say less than the code requires: 242 of Fineract's 590 foreign keys can be null, a loan's product among them. The three kinds of [schema mismatch](../../GLOSSARY.md#schema-mismatch). A document mismatch in an API description gets a test marked expected to fail |
+| Schema mismatches | Old schemas say less than the code requires: 232 of Fineract's 583 foreign keys can be null, a loan's product among them. The three kinds of [schema mismatch](../../GLOSSARY.md#schema-mismatch). A document mismatch in an API description gets a test marked expected to fail |
 | Requests that can't succeed | A create that needs a body no response describes: the report lists the create, its last response and every request waiting for it; a person or an assistant writes the body into the settings |
 
 **Facts to check before the paper is final:**
 
 * The citations: Atlidakis, Godefroid and Polishchuk, ICSE 2019, pages 748–758; Arcuri and Galeotti, TOSEM 29(4),
   article 22. Both were written from memory.
-* Fineract's foreign key counts (590 keys, 242 nullable) against `calls-foreign-keys.jsonl` from the foundation run.
+* Fineract's foreign key counts: 583 keys on 224 tables, 232 nullable, from `calls-foreign-keys.jsonl` of the
+  foundation run, which reads H2's catalog once Fineract's migrations have run. Done.
 * "Fineract's description marks fields such as a client's office optional" against the API document kept by the run.
 
 ## 5. The foundation run
