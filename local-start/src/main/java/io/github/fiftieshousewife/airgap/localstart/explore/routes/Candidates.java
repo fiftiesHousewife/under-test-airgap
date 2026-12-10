@@ -50,7 +50,7 @@ public final class Candidates {
 
     // How many corrections the response made that none made before (see Corrections, Made); the route's OptionalCheck
     public int correctionsIn(final Route route, final Page page, final Map<String, String> sent) {
-        route.getCheck().after(page.getStatus(), sent, OptionalCheck.named(route.getOperation(), route.getRequired()));
+        route.getCheck().after(page.answer(), sent, OptionalCheck.named(route.getOperation(), route.getRequired()));
         return made.answered(route, page, sent) + corrections.newIn(route, page, sent);
     }
 

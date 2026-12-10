@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck.Answer;
 import java.net.URL;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -15,6 +16,11 @@ public class Page {
     URL url;
     int status;
     String body;
+
+    // The status and body, as a route's OptionalCheck reads them
+    Answer answer() {
+        return Answer.of(status, body == null ? "" : body);
+    }
 
     boolean isJson() {
         final String text = body.trim();

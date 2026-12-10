@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -93,6 +94,15 @@ public final class Rejections {
             }
         });
         return names;
+    }
+
+    /**
+     * @param response a response's body
+     * @param fields fields a request left out
+     * @return whether an error in it names one of them
+     */
+    public static boolean namesAny(final String response, final Collection<String> fields) {
+        return ErrorEntries.of(response).stream().anyMatch(entry -> entry.among(fields).isPresent());
     }
 
     /**

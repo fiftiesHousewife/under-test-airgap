@@ -29,12 +29,12 @@ class OptionalCheckTest {
     @Test
     void sendsTheFirstSuccessWithoutTheFieldsAndFindsThemNotNeededOnA2xx() {
         final OptionalCheck check = new OptionalCheck();
-        check.after(400, Collections.emptyMap(), NAMED);
+        check.after(Answer.of(400), Collections.emptyMap(), NAMED);
         final boolean dueAfterA400 = check.isDue();
-        check.after(200, success(), NAMED);
+        check.after(Answer.of(200), success(), NAMED);
         final boolean due = check.isDue();
         final Optional<Map<String, String>> sent = check.take();
-        check.after(200, sent.orElse(Collections.emptyMap()), NAMED);
+        check.after(Answer.of(200), sent.orElse(Collections.emptyMap()), NAMED);
         assertAll(
                 () -> assertThat(dueAfterA400).isFalse(),
                 () -> assertThat(due).isTrue(),
@@ -46,9 +46,9 @@ class OptionalCheckTest {
     @Test
     void keepsTheFieldsNeededWhenTheCheckGetsA4xxAndChecksOnlyOnce() {
         final OptionalCheck check = new OptionalCheck();
-        check.after(200, success(), NAMED);
-        check.after(400, check.take().orElse(Collections.emptyMap()), NAMED);
-        check.after(200, success(), NAMED);
+        check.after(Answer.of(200), success(), NAMED);
+        check.after(Answer.of(400, missing("addressTypeId")), check.take().orElse(Collections.emptyMap()), NAMED);
+        check.after(Answer.of(200), success(), NAMED);
         assertAll(
                 () -> assertThat(check.isNeeded("addressTypeId")).isTrue(),
                 () -> assertThat(check.isDue()).isFalse(),
@@ -58,9 +58,9 @@ class OptionalCheckTest {
     @Test
     void checksAFieldFoundNeededAfterTheFirst2xx() {
         final OptionalCheck check = new OptionalCheck();
-        check.after(200, success(), Collections.emptyList());
+        check.after(Answer.of(200), success(), Collections.emptyList());
         final boolean dueBefore = check.isDue();
-        check.after(200, success(), NAMED);
+        check.after(Answer.of(200), success(), NAMED);
         assertAll(
                 () -> assertThat(dueBefore).isFalse(),
                 () -> assertThat(check.take().orElse(Collections.emptyMap())).containsExactly(entry("type", "1")));
@@ -69,8 +69,8 @@ class OptionalCheckTest {
     @Test
     void sendsTheFirstSuccessWithoutTheFieldAsTheGeneratedTestDoesNotALaterSmallerOne() {
         final OptionalCheck check = new OptionalCheck();
-        check.after(200, success(), Collections.emptyList());
-        check.after(200, Collections.singletonMap("addressTypeId", "805"), NAMED);
+        check.after(Answer.of(200), success(), Collections.emptyList());
+        check.after(Answer.of(200), Collections.singletonMap("addressTypeId", "805"), NAMED);
         assertThat(check.take().orElse(Collections.emptyMap())).containsExactly(entry("type", "1"));
     }
 
@@ -83,13 +83,14 @@ class OptionalCheckTest {
         first.put("firstname", "Ann");
         first.put("lastname", "Lee");
         final OptionalCheck check = new OptionalCheck();
-        check.after(200, first, Collections.emptyList());
-        check.after(400, Collections.emptyMap(), Collections.singletonList("lastname"));
-        check.after(400, check.take().orElse(Collections.emptyMap()), Collections.singletonList("lastname"));
+        check.after(Answer.of(200), first, Collections.emptyList());
+        check.after(Answer.of(400), Collections.emptyMap(), Collections.singletonList("lastname"));
+        check.after(Answer.of(400, missing("lastname")), check.take().orElse(Collections.emptyMap()),
+                Collections.singletonList("lastname"));
         final List<String> both = Arrays.asList("lastname", "firstname", "activationDate");
-        check.after(400, Collections.emptyMap(), both);
+        check.after(Answer.of(400), Collections.emptyMap(), both);
         final Map<String, String> together = check.take().orElse(Collections.emptyMap());
-        check.after(200, together, both);
+        check.after(Answer.of(200), together, both);
         assertAll(
                 () -> assertThat(together).containsExactly(entry("externalId", "x1")),
                 () -> assertThat(check.isNeeded("firstname")).isFalse(),
@@ -99,10 +100,32 @@ class OptionalCheckTest {
     // A 404 for a row deleted since the first 2xx shows nothing about the field left out
     @Test
     void needsNoFieldWhoseCheckGotNeitherA2xxNorA400() {
+        assertThat(isNeededAfterItsCheckGot(Answer.of(404))).isFalse();
+    }
+
+    // A 400 naming a field the check didn't leave out shows the data changed since the first 2xx, not that the
+    // application needs the field left out
+    @Test
+    void needsNoFieldWhoseCheckGotA400NamingAnotherField() {
+        assertThat(isNeededAfterItsCheckGot(Answer.of(400, missing("activationDate")))).isFalse();
+    }
+
+    @Test
+    void needsAFieldWhoseCheckGotA400NamingIt() {
+        assertThat(isNeededAfterItsCheckGot(Answer.of(400, missing("lastname")))).isTrue();
+    }
+
+    private static boolean isNeededAfterItsCheckGot(final Answer answer) {
+        final List<String> named = Collections.singletonList("lastname");
         final OptionalCheck check = new OptionalCheck();
-        check.after(200, Collections.singletonMap("description", "x"), Collections.emptyList());
-        check.after(400, Collections.emptyMap(), Collections.singletonList("description"));
-        check.after(404, check.take().orElse(Collections.emptyMap()), Collections.singletonList("description"));
-        assertThat(check.isNeeded("description")).isFalse();
+        check.after(Answer.of(200), Collections.singletonMap("lastname", "Lee"), Collections.emptyList());
+        check.after(Answer.of(400), Collections.emptyMap(), named);
+        check.after(answer, check.take().orElse(Collections.emptyMap()), named);
+        return check.isNeeded("lastname");
+    }
+
+    private static String missing(final String field) {
+        return "{\"errors\":[{\"parameterName\":\"" + field + "\",\"defaultUserMessage\":\"The parameter `"
+                + field + "` is mandatory.\"}]}";
     }
 }

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -16,9 +17,9 @@ import java.util.stream.Collectors;
  * missing, and those a binary chop found. Once the route has a 2xx, a field its first 2xx didn't send isn't needed;
  * the others are checked when one joins them, all together, as the generated test of the document's fault leaves
  * them out: the next try sends the first 2xx's values without them. A 2xx to it shows the application doesn't need
- * them, and its 400 named one field for another, as a query parameter's value under the name of the body's field it
- * fills; a 4xx shows the document is at fault. An application may need one field only with another, as a last name
- * with a first, so checking each alone would find a fault the test doesn't.
+ * them; a 400 naming one of them shows the document is at fault. Any other response settles nothing, as a 400 naming
+ * another field, since the data may have changed since the first 2xx. An application may need one field only with
+ * another, as a last name with a first, so checking each alone would find a fault the test doesn't.
  */
 public final class OptionalCheck {
 
@@ -63,10 +64,10 @@ public final class OptionalCheck {
      * @param sent the values the try sent
      * @param named the fields the route needs that the document marks optional (see {@link #named})
      */
-    public void after(final int status, final Map<String, String> sent, final List<String> named) {
-        final boolean success = status / 100 == 2;
+    public void after(final Answer answer, final Map<String, String> sent, final List<String> named) {
+        final boolean success = answer.getStatus() / 100 == 2;
         if (!sentWithout.isEmpty()) {
-            noteResult(status);
+            noteResult(answer);
         } else if (success) {
             firstSuccess = firstSuccess == null ? new LinkedHashMap<>(sent) : firstSuccess;
             named.stream().filter(field -> !sent.containsKey(field)).forEach(notNeeded::add);
@@ -74,12 +75,12 @@ public final class OptionalCheck {
         dueWithout(named);
     }
 
-    // The check's result: the fields it left out aren't needed if it got a 2xx, and are if it got a 400; any other
-    // status, as a 404 for a row deleted since, shows neither
-    private void noteResult(final int status) {
-        if (status / 100 == 2) {
+    // The check's result: the fields it left out aren't needed if it got a 2xx, and are if it got a 400 naming one
+    // of them; any other response, as a 404 for a row deleted since, shows neither
+    private void noteResult(final Answer answer) {
+        if (answer.getStatus() / 100 == 2) {
             notNeeded.addAll(sentWithout);
-        } else if (status != BAD_REQUEST) {
+        } else if (answer.getStatus() != BAD_REQUEST || !Rejections.namesAny(answer.getBody(), sentWithout)) {
             unsettled.addAll(sentWithout);
         }
         sentWithout = Collections.emptyList();
@@ -106,7 +107,7 @@ public final class OptionalCheck {
     /**
      * @param field a field a 400 named as missing
      * @return whether the application still needs it: true unless a 2xx was got without it, by the first 2xx or by
-     *     the check, or the check got neither a 2xx nor a 400
+     *     the check, or the check got neither a 2xx nor a 400 naming it or another field it left out
      */
     public boolean isNeeded(final String field) {
         return !notNeeded.contains(field) && !unsettled.contains(field)
