@@ -55,6 +55,9 @@ class RejectionsTest {
                 () -> assertThat(Rejections.toSend(operation, "{\"errors\": [{\"parameterName\":"
                         + " \"createClient.request.legalFormId\"}]}", sent()))
                         .containsExactly("legalFormId"),
+                () -> assertThat(Rejections.toSend(operation, "{\"errors\": [{\"parameterName\":"
+                        + " \"accountToCredit, creditTags\"}]}", sent()))
+                        .containsExactly("accountToCredit", "creditTags"),
                 () -> assertThat(Rejections.toSend(operation, "Bad Request", sent())).isEmpty());
     }
 

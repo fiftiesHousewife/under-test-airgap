@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 // an object holding the field's name under a naming key (Spring's field, RFC 7807's name, RFC 9457's pointer,
 // JSON:API's source), and an object whose values are lists of messages, keyed by field, as the body or under errors
 // (ASP.NET Core's errors). An object naming no field, such as a body holding only a message, is an error with an empty
-// name.
+// name; one naming several, as "accountToCredit,creditTags", an error for each.
 final class ErrorEntries {
 
     static final List<String> NAMING_KEYS = Arrays.asList("parameterName", "parameter", "param", "field",
@@ -42,7 +42,8 @@ final class ErrorEntries {
         if ("errors".equals(key) && isKeyedByField(node)) {
             byField(node, entries);
         } else {
-            entries.add(new ErrorEntry(nameIn(node, "invalid-params".equals(key)), textsOf(node), node));
+            Arrays.stream(nameIn(node, "invalid-params".equals(key)).split(",")).forEach(name -> entries.add(
+                    new ErrorEntry(name.trim(), textsOf(node), node)));
             node.forEach((inner, value) -> within(inner, value, entries));
         }
     }

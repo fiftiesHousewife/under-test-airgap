@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -49,5 +50,11 @@ class DocumentMismatchTestsTest {
         final Map<String, String> sources = written(folder, "\"POST /api/v1/staff\":[\"officeId\"]");
         assertThat(sources.keySet()).noneMatch(name -> name.contains("DocumentMismatch")
                 || name.endsWith("ExpectedToFail.java"));
+    }
+
+    @Test
+    void namesTheTestForEachFieldInWordsAJavaNameCanHold() {
+        assertThat(DocumentMismatchTests.nameWithout(Arrays.asList("parentId", "first-name", "tags[0].id")))
+                .isEqualTo("acceptsABodyWithoutParentIdAndFirstNameAndTags0Id");
     }
 }

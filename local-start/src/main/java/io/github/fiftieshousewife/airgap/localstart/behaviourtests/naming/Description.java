@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 public final class Description {
 
     private static final int REDIRECT = 300;
+    private static final String NOT_IN_A_NAME = "[^A-Za-z0-9]+";
 
     private Description() {
     }
@@ -29,8 +30,14 @@ public final class Description {
     static String named(final Map<?, ?> behaviour, final Optional<Map<String, String>> reference,
             final String path) {
         final String[] words = (action(behaviour, path) + new Differences(behaviour, false).from(reference) + " "
-                + outcome(Values.number(behaviour, "status", 0))).replace("n't", " not").split("[^A-Za-z0-9]+");
-        return words[0] + Arrays.stream(words).skip(1).filter(word -> !word.isEmpty())
+                + outcome(Values.number(behaviour, "status", 0))).replace("n't", " not").split(NOT_IN_A_NAME);
+        return words[0] + capitalised(String.join(" ", Arrays.copyOfRange(words, 1, words.length)));
+    }
+
+    // Text as a Java name can hold it, each run of letters and digits a word starting with a capital: first-name gives
+    // FirstName
+    public static String capitalised(final String text) {
+        return Arrays.stream(text.split(NOT_IN_A_NAME)).filter(word -> !word.isEmpty())
                 .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1))
                 .collect(Collectors.joining());
     }

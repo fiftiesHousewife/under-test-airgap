@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Description;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
@@ -11,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -90,8 +90,7 @@ final class DocumentMismatchTests {
         final Map<Object, Object> test = new LinkedHashMap<>(behaviour);
         test.put("request", request);
         test.remove(RowsAfter.KEY);
-        test.put(BehaviourTests.TEST_NAME, "acceptsABodyWithout" + fields.stream().map(DocumentMismatchTests::upper)
-                .collect(Collectors.joining("And")));
+        test.put(BehaviourTests.TEST_NAME, nameWithout(fields));
         test.put(BehaviourTests.DISPLAY_NAME, "accepts a body without " + String.join(" and ", fields)
                 + ", which the API document marks optional");
         test.put(EXPECTED_TO_FAIL, "the API document marks " + String.join(", ", fields) + " optional, and the"
@@ -99,7 +98,8 @@ final class DocumentMismatchTests {
         return Optional.of(test);
     }
 
-    private static String upper(final String field) {
-        return field.isEmpty() ? field : field.substring(0, 1).toUpperCase(Locale.ROOT) + field.substring(1);
+    // The test's method name, each field's name as a Java name can hold it, as first-name gives FirstName
+    static String nameWithout(final List<String> fields) {
+        return "acceptsABodyWithout" + fields.stream().map(Description::capitalised).collect(Collectors.joining("And"));
     }
 }
