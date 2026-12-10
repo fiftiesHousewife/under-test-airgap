@@ -1,10 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.prerequisites;
 
+import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Value;
 
@@ -35,6 +39,17 @@ class Need {
         lines.add(indent + table + ", by " + String.join(", ", fields) + ": " + maker.described());
         inner.forEach(each -> lines.addAll(each.lines(indent + "  ")));
         return lines;
+    }
+
+    // A need as json() writes it, read back from an earlier run's map
+    static Need from(final Map<?, ?> json) {
+        return Need.builder().table(Values.text(json, "table", ""))
+                .fields(new LinkedHashSet<>(Values.texts(json, "fields")))
+                .maker(new Maker(Values.texts(json, "made_by"),
+                        Maker.How.valueOf(Values.text(json, "found", "sql").toUpperCase(Locale.ROOT))))
+                .inner(Values.list(json, "needs").stream().map(each -> from((Map<?, ?>) each))
+                        .collect(Collectors.toList()))
+                .build();
     }
 
     Map<String, Object> json() {
