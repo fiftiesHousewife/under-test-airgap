@@ -1,9 +1,13 @@
 package io.github.fiftieshousewife.airgap.agent.start;
 
+import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
+import static net.bytebuddy.matcher.ElementMatchers.isInterface;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
+import static net.bytebuddy.matcher.ElementMatchers.not;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
+import io.github.fiftieshousewife.airgap.agent.advice.application.ExceptionCaughtAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.RequestServedAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.ServletRoutesAdvice;
 import io.github.fiftieshousewife.airgap.agent.advice.application.SpringRoutesAdvice;
@@ -18,8 +22,10 @@ import net.bytebuddy.dynamic.ClassFileLocator;
 // GenericServlet.init(ServletConfig), javax and jakarta, by which time the container has every servlet registered; and
 // the end of Struts 2's and WebWork's DefaultConfiguration.rebuildRuntimeConfiguration, which makes the actions' list;
 // and the end of Struts 1's ActionServlet.init(), by which time each module is configured. And where a request is
-// served, so the statements run on its thread are marked as its own: HttpServlet.service, in every container, and
-// Tomcat's filter chain, whose filters, such as a login's, run before it.
+// served, so the statements run on its thread are marked as its own and the exceptions it meets are kept:
+// HttpServlet.service, in every container, and Tomcat's filter chain, whose filters, such as a login's, run before it;
+// and where a framework turns an exception into a response: a JAX-RS ExceptionMapper and Spring MVC's
+// DispatcherServlet.processHandlerException.
 final class RouteHooks {
 
     private RouteHooks() {
@@ -48,7 +54,15 @@ final class RouteHooks {
 
     static AgentBuilder served(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final Advice served = Advice.to(RequestServedAdvice.class, adviceFiles);
-        return builder.type(named("javax.servlet.http.HttpServlet").or(named("jakarta.servlet.http.HttpServlet")))
+        final Advice caught = Advice.to(ExceptionCaughtAdvice.class, adviceFiles);
+        return builder.type(hasSuperType(namedOneOf("javax.ws.rs.ext.ExceptionMapper",
+                        "jakarta.ws.rs.ext.ExceptionMapper")).and(not(isInterface())))
+                .transform((type, description, loader, module, domain) -> type
+                        .visit(caught.on(named("toResponse").and(takesArguments(1)))))
+                .type(named("org.springframework.web.servlet.DispatcherServlet"))
+                .transform((type, description, loader, module, domain) -> type
+                        .visit(caught.on(named("processHandlerException").and(takesArguments(4)))))
+                .type(named("javax.servlet.http.HttpServlet").or(named("jakarta.servlet.http.HttpServlet")))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(served.on(named("service").and(takesArguments(2)))))
                 .type(named("org.apache.catalina.core.ApplicationFilterChain"))

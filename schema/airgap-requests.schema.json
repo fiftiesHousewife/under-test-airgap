@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-requests.schema.json",
+  "title": "An exception a request met (<report>-requests.jsonl)",
+  "description": "One JSON line for each exception a request the explorer sent met, written by the agent beside its report in a start by the local-start loop, as it is met: one a framework turned into a response, such as a JAX-RS ExceptionMapper or Spring MVC's handler, or one the servlet container saw thrown. A request keeps at most 20, each class and message once. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["id", "class"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id the explorer sent the request with, in its X-Airgap-Request header."
+    },
+    "class": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The exception's class."
+    },
+    "message": {
+      "type": "string",
+      "description": "Its message, up to 500 characters. Left out when it has none. It may hold a value the request sent."
+    },
+    "at": {
+      "type": "string",
+      "description": "The frame its deepest cause was made in, as class.method:line. Left out when the cause has no frames."
+    },
+    "causes": {
+      "type": "array",
+      "items": {"type": "string"},
+      "maxItems": 5,
+      "description": "Its causes, outermost first, each as its class and message."
+    }
+  }
+}

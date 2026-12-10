@@ -30,10 +30,12 @@ final class Browser {
     private static final int REDIRECTS = 5;
     private static final int TIMEOUT_MILLIS = 30_000;
     private static final int AWAIT_SECONDS = 120;
+    private static final String REQUEST_ID = "X-Airgap-Request";
 
     private final ExploreSettings settings;
     private final Map<String, String> headers = new LinkedHashMap<>();
     private final Cookies cookies = new Cookies();
+    private int sentCount;
 
     // headers: sent with every request before the settings' own, which replace one of the same name: a login's token
     Browser(final ExploreSettings settings, final Map<String, String> headers) {
@@ -45,6 +47,11 @@ final class Browser {
     // The cookie of this name the application last set, if any
     Optional<String> cookie(final String name) {
         return cookies.named(name);
+    }
+
+    // The id the last request was sent with, which the agent keeps the exceptions the request met under
+    String lastId() {
+        return String.valueOf(sentCount);
     }
 
     // Posts the login the settings hold, if any, after a request to the start page for the cookies a login needs, such
@@ -114,6 +121,7 @@ final class Browser {
         cookies.headers().forEach(connection::setRequestProperty);
         headers.forEach(connection::setRequestProperty);
         sent.getHeaders().forEach(connection::setRequestProperty);
+        connection.setRequestProperty(REQUEST_ID, String.valueOf(++sentCount));
         if (!sent.getContentType().isEmpty()) {
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", sent.getContentType());

@@ -103,9 +103,9 @@ final class ExploreLog implements Closeable {
         write(line);
     }
 
-    // Why the route was first answered with a server error, if it was (see ServerError)
-    void failed(final Route route, final String why) throws IOException {
-        serverErrors.after(route.key(), why);
+    // Why the route was first answered with a server error, if it was (see ServerError), by the browser's last request
+    void failed(final Route route, final String why, final Browser browser) throws IOException {
+        serverErrors.after(route.key(), why, browser.lastId());
     }
 
     void summary(final Collection<Route> routes, final int statements) throws IOException {

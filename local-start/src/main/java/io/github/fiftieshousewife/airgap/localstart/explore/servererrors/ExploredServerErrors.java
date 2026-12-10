@@ -7,18 +7,21 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Each route answered with a server error, with why (see ServerError), and the first stack trace the application
- * logged while the request ran (see LoggedTrace): the lines its log, start.log beside the explorer's, gained
- * since the last request. Lines logged before exploring began are skipped.
+ * Each route answered with a server error, with why (see ServerError), and the first exception the agent kept for the
+ * request, by the id the explorer sent it with (see ThrownExceptions); or, if it kept none, the first stack trace the
+ * application logged while the request ran (see LoggedTrace): the lines its log, start.log beside the explorer's,
+ * gained since the last request. Lines logged before exploring began are skipped.
  */
 public final class ExploredServerErrors {
 
     static final String APPLICATION_LOG = "start.log";
 
     private final GrowingFile applicationLog;
+    private final ThrownExceptions thrown;
     private final Map<String, String> byRoute = new LinkedHashMap<>();
 
     /**
@@ -28,6 +31,7 @@ public final class ExploredServerErrors {
     public ExploredServerErrors(final File folder) throws IOException {
         this.applicationLog = new GrowingFile(new File(folder, APPLICATION_LOG));
         applicationLog.gained();
+        this.thrown = new ThrownExceptions(folder);
     }
 
     /**
@@ -35,13 +39,15 @@ public final class ExploredServerErrors {
      *
      * @param route the route sent, by its key
      * @param why why the response is a server error (see ServerError); null if it isn't one
-     * @throws IOException if the application's log can't be read
+     * @param id the id the request was sent with
+     * @throws IOException if the application's log or the agent's record can't be read
      */
-    public void after(final String route, final String why) throws IOException {
+    public void after(final String route, final String why, final String id) throws IOException {
         final String logged = applicationLog.gained();
+        final Optional<String> threw = thrown.of(id).map(exception -> "; it threw " + exception);
         if (why != null) {
-            byRoute.putIfAbsent(route, LoggedTrace.firstIn(logged)
-                    .map(cause -> why + "; the application logged " + cause).orElse(why));
+            byRoute.putIfAbsent(route, why + threw.orElseGet(() -> LoggedTrace.firstIn(logged)
+                    .map(cause -> "; the application logged " + cause).orElse("")));
         }
     }
 

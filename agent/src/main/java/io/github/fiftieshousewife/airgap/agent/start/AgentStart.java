@@ -12,6 +12,7 @@ import io.github.fiftieshousewife.airgap.agent.files.ReadGate;
 import io.github.fiftieshousewife.airgap.agent.jdbc.JdbcRedirects;
 import io.github.fiftieshousewife.airgap.agent.jdbc.SqlRecord;
 import io.github.fiftieshousewife.airgap.agent.settings.Mode;
+import io.github.fiftieshousewife.airgap.agent.requests.ServedRequests;
 import io.github.fiftieshousewife.airgap.agent.routes.RegisteredRoutes;
 import io.github.fiftieshousewife.airgap.agent.spring.ParsedAnswers;
 import io.github.fiftieshousewife.airgap.dialects.jdbc.TableData;
@@ -49,6 +50,7 @@ public final class AgentStart {
         ReadGate.open(settings);
         ParsedAnswers.open(settings.getReport(), settings.getRun());
         RegisteredRoutes.open(settings.getReport(), settings.getRun());
+        ServedRequests.open(settings.getReport(), settings.getRun());
         JdbcRedirects.open(settings.getReport(), settings.getRun(), settings.getProjectFolders().get(0));
         SqlRecord.open(settings);
         TableData.captureInto(LocalStartFiles.beside(settings.getReport(), settings.getRun(), "data"));

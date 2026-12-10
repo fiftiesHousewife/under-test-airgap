@@ -1,0 +1,101 @@
+package io.github.fiftieshousewife.airgap.agent.requests;
+
+import io.github.fiftieshousewife.airgap.agent.Gate;
+import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
+import io.github.fiftieshousewife.airgap.agent.OwnWork;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+
+/**
+ * The exceptions each request the local-start loop's explorer sends meets, so the explorer can show why a request got
+ * a server error. The request's id comes from its {@code X-Airgap-Request} header, read as the request enters the
+ * servlet container. Each exception a framework turns into a response, or the container sees thrown, is one JSON line
+ * in {@code <report>-requests.jsonl}, written as it is met, before the response is sent: at most 20 for a request,
+ * each class and message once. Kept only in a start by the local-start loop, since a message may hold a value the
+ * request sent. Loaded by the bootstrap class loader, like {@link Gate}.
+ */
+public final class ServedRequests {
+
+    public static final String ID_HEADER = "X-Airgap-Request";
+    private static final OwnWork OWN_WORK = Gate.ownWork();
+    private static final ThreadLocal<Served> SERVED = ThreadLocal.withInitial(Served::new);
+    private static final Object WRITING = new Object();
+    private static volatile File file;
+
+    private ServedRequests() {
+    }
+
+    /**
+     * Starts keeping exceptions, for a start by the local-start loop.
+     *
+     * @param report the agent's report, which the file goes beside
+     * @param run the kind of JVM: exceptions are kept only for {@code local-start}
+     */
+    public static void open(final Path report, final String run) {
+        file = LocalStartFiles.beside(report, run, "requests");
+    }
+
+    /** @param request the {@code HttpServletRequest} entering a filter chain or a servlet's {@code service} */
+    public static void entered(final Object request) {
+        final Served served = SERVED.get();
+        if (served.entered() && file != null) {
+            served.identify(idSent(request));
+        }
+    }
+
+    /** @param thrown what a filter chain or a servlet's {@code service} threw as it ended; null if it returned */
+    public static void left(final Throwable thrown) {
+        if (thrown != null) {
+            record(thrown);
+        }
+        SERVED.get().left();
+    }
+
+    /** @param arguments a framework's exception handler's arguments, one of them the exception it handles */
+    public static void caught(final Object... arguments) {
+        for (final Object argument : arguments) {
+            if (argument instanceof Throwable) {
+                record((Throwable) argument);
+                return;
+            }
+        }
+    }
+
+    private static void record(final Throwable thrown) {
+        final File into = file;
+        final Served served = SERVED.get();
+        if (into == null || Gate.isDeciding() || !served.keeps(thrown)) {
+            return;
+        }
+        OWN_WORK.starts();
+        try {
+            append(into, ThrownLines.line(served.getId(), thrown));
+        } catch (IOException | RuntimeException unwritable) {
+            // An exception the agent can't keep is left out: the explorer still has the response's status.
+        } finally {
+            OWN_WORK.ends();
+        }
+    }
+
+    private static void append(final File into, final String line) throws IOException {
+        synchronized (WRITING) {
+            try (OutputStream out = new FileOutputStream(into, true)) {
+                out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+            }
+        }
+    }
+
+    // The header's value, read through the request's public getHeader; null if it has none or can't be read
+    private static String idSent(final Object request) {
+        try {
+            final Object id = request.getClass().getMethod("getHeader", String.class).invoke(request, ID_HEADER);
+            return id == null ? null : String.valueOf(id);
+        } catch (ReflectiveOperationException | RuntimeException unreadable) {
+            return null;
+        }
+    }
+}

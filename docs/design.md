@@ -208,6 +208,10 @@ and the explorer tries each one, so it reaches pages no link names:
 | Struts 2 | `DefaultConfiguration.rebuildRuntimeConfiguration` ends | A wildcard name such as `userAction_*` expanded into its class's methods, a Spring bean's id resolved by Struts' own object factory |
 | Struts 1 | `ActionServlet.init()` ends | Every module, and a `DispatchAction` once for each method |
 
+The agent also reads the id the explorer sends with each request, in an `X-Airgap-Request` header, where the request
+enters the servlet container, and keeps each exception the request meets in `<report>-requests.jsonl`, so the explorer
+can show why a request got a server error (see [the server errors plan](server-errors-plan.md)).
+
 A container before Servlet 3.0 takes servlets only from `web.xml`, which the explorer reads already (see
 [The agent reads an application's routes from each framework's registry at run time](decisions/0067-the-agent-reads-an-applications-routes-from-each-frameworks-registry-at-run-time-once-it-is-complete-not-from-source-or-configuration-files.md)).
 

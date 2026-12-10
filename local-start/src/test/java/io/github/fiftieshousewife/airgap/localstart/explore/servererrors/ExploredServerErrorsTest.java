@@ -11,8 +11,9 @@ import java.nio.file.StandardOpenOption;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A server error is shown with the stack trace the application logged during its own request: a trace logged before
-// exploring began, or during an earlier request, isn't shown with it
+// A server error is shown with the first exception the agent kept for its request, by its id, or else with the stack
+// trace the application logged during it: a trace logged before exploring began, or during an earlier request, isn't
+// shown with it
 class ExploredServerErrorsTest {
 
     @TempDir
@@ -28,9 +29,9 @@ class ExploredServerErrorsTest {
         logs("java.lang.IllegalStateException: at startup", "\tat org.example.Start.run(Start.java:1)");
         final ExploredServerErrors errors = new ExploredServerErrors(folder.toFile());
         logs("java.lang.IllegalArgumentException: an earlier request", "\tat org.example.A.b(A.java:2)");
-        errors.after("GET /clients", null);
+        errors.after("GET /clients", null, "1");
         logs("java.lang.NumberFormatException: For input string: \"x\"", "\tat org.example.Loans.of(Loans.java:3)");
-        errors.after("POST /loans", "with every field at its best value");
+        errors.after("POST /loans", "with every field at its best value", "2");
         assertThat(errors.shown()).containsExactly("POST /loans: with every field at its best value; the application"
                 + " logged java.lang.NumberFormatException: For input string: \"x\""
                 + " at org.example.Loans.of(Loans.java:3)");
@@ -39,7 +40,21 @@ class ExploredServerErrorsTest {
     @Test
     void showsWhyAloneWhenTheApplicationHasNoLog() throws IOException {
         final ExploredServerErrors errors = new ExploredServerErrors(new File(folder.toFile(), "none"));
-        errors.after("POST /loans", "why");
+        errors.after("POST /loans", "why", "1");
         assertThat(errors.shown()).containsExactly("POST /loans: why");
+    }
+
+    @Test
+    void showsTheFirstExceptionTheAgentKeptForTheRequestOverWhatWasLogged() throws IOException {
+        final ExploredServerErrors errors = new ExploredServerErrors(folder.toFile());
+        Files.write(folder.resolve(ThrownExceptions.FILE), String.join("\n",
+                "{\"id\":\"6\",\"class\":\"java.lang.IllegalStateException\",\"message\":\"no row\",\"at\":\"A.b:2\","
+                        + "\"causes\":[\"java.lang.IllegalArgumentException: id 7\"]}",
+                "{\"id\":\"6\",\"class\":\"javax.ws.rs.WebApplicationException\",\"message\":\"\",\"causes\":[]}",
+                "").getBytes(StandardCharsets.UTF_8));
+        logs("java.lang.NumberFormatException: logged", "\tat org.example.Loans.of(Loans.java:3)");
+        errors.after("POST /loans", "why", "6");
+        assertThat(errors.shown()).containsExactly("POST /loans: why; it threw java.lang.IllegalStateException: no row,"
+                + " caused by java.lang.IllegalArgumentException: id 7 at A.b:2");
     }
 }

@@ -590,6 +590,12 @@ response, and those that responded with a server error (5xx), with why:
 | One field changed from its best value | The application's own bug, such as a page size of 0 |
 | Every field at its best value | A row is missing, or a field needs a value: give it in `values` |
 
+Each server error also shows the first exception the request met, with its deepest cause and the line of code that
+cause came from. The explorer sends each request with an id in an `X-Airgap-Request` header. The agent reads the id
+where the request enters the servlet container, and keeps each exception the request meets in `calls-requests.jsonl`:
+one a JAX-RS `ExceptionMapper` or Spring MVC turns into a response, or one the container sees thrown. An application
+served another way shows the first stack trace it logged during the request instead.
+
 The same line lists each field that the API document marks optional and the application requires, as
 `document_mismatches`, and the console shows each one:
 
@@ -955,6 +961,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `files-written.txt` | The files in your project that the loop's starts wrote, such as a cache's lock. The next start reads them as usual, and the loop says how many there are. Delete it and they are blocked again |
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
+| `calls-requests.jsonl` | Each exception an explorer's request met, by the request's id ([schema](../../schema/airgap-requests.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `api-document.json` | The API document the explorer read its operations from |
 | `endpoint-sql-mapping.json` | For each endpoint, the columns each parameter's value reached, the tables its requests wrote, and the lookups that found no row ([schema](../../schema/airgap-endpoint-sql-mapping.schema.json)) |
