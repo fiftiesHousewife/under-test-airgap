@@ -15,8 +15,9 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A request meets the first data written out for a table during it, or else the last written out before it; a table
-// never written out is at its reference data, and names none. The folder is made afresh as the explorer starts.
+// A request meets the first data written out for a table during it, or else the last written out before it, unless a
+// request wrote the table after that; a table never written out is at its reference data, and names none. The folder
+// is made afresh as the explorer starts.
 class TableStatesTest {
 
     private static final List<String> NONE = Collections.emptyList();
@@ -81,5 +82,19 @@ class TableStatesTest {
                 () -> assertThat(creating).containsExactly("shop/charts/empty"),
                 () -> assertThat(stale).isEmpty(),
                 () -> assertThat(states.metBy(Arrays.asList("charts"), NONE)).containsExactly("shop/charts/one"));
+    }
+
+    @Test
+    void meetsATableWrittenOutAgainAfterTheWriteInTheRequestThatWroteIt(@TempDir final Path folder) throws IOException {
+        final TableStates states = TableStates.fromNow(folder.resolve("calls-sql.jsonl").toFile());
+        final Path log = folder.resolve("calls-data.jsonl");
+        logged(log, "roles", "before");
+        logged(log, "roles", "after");
+        states.gained();
+        final Set<String> creating = states.metBy(Arrays.asList("roles"), Arrays.asList("roles"));
+        states.gained();
+        assertAll(
+                () -> assertThat(creating).containsExactly("shop/roles/before"),
+                () -> assertThat(states.metBy(Arrays.asList("roles"), NONE)).containsExactly("shop/roles/after"));
     }
 }

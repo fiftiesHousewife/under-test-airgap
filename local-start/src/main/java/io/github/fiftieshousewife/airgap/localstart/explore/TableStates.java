@@ -28,6 +28,7 @@ final class TableStates {
     private final Map<String, String> current = new HashMap<>();
     private Map<String, String> metNow = new HashMap<>();
     private final Set<String> writtenSince = new HashSet<>();
+    private final Map<String, Integer> writtenOutNow = new HashMap<>();
 
     private TableStates(final File log) {
         this.log = new GrowingFile(log);
@@ -54,6 +55,7 @@ final class TableStates {
     // Reads what the log gained in the last request: the first file for each table is the data it met
     void gained() throws IOException {
         metNow = new HashMap<>();
+        writtenOutNow.clear();
         for (final String line : log.gained().split("\n")) {
             if (!line.isEmpty()) {
                 final Map<?, ?> json = (Map<?, ?>) JsonText.parse(line);
@@ -63,6 +65,7 @@ final class TableStates {
                 metNow.putIfAbsent(table, data);
                 current.put(table, data);
                 writtenSince.remove(table);
+                writtenOutNow.merge(table, 1, Integer::sum);
             }
         }
     }
@@ -70,14 +73,15 @@ final class TableStates {
     // The data the last request met: the schema's changes so far, in each database that had any (see StartChecks for
     // the tests that need them); each table written out as it ran, those its statements named and those a foreign key
     // tied to one it wrote, which the database checked with no statement naming them; and each other table it read, as
-    // last written out, unless a request wrote it since, as then that state is older than the rows the request read.
+    // last written out, unless a request wrote it since, as then that state is older than the rows the request read; a
+    // table written out twice in the request that wrote it was written out after the write, as the first unmarks it.
     // None for a table at its reference data.
     Set<String> metBy(final Collection<String> tables, final Collection<String> written) {
         final Set<String> met = new TreeSet<>(metNow.values());
         current.entrySet().stream().filter(each -> each.getKey().endsWith("/" + SCHEMA)
                 && !metNow.containsKey(each.getKey())).forEach(each -> met.add(each.getValue()));
         tables.stream().map(this::lastWrittenOut).filter(data -> !data.isEmpty()).forEach(met::add);
-        writtenSince.addAll(written);
+        written.stream().filter(table -> writtenOutNow.getOrDefault(table, 0) < 2).forEach(writtenSince::add);
         return met;
     }
 
