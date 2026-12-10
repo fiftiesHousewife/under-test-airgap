@@ -10,19 +10,20 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// The column each foreign key column refers to, read from the log beside the SQL record, in lower case
+// The column each foreign key column refers to, read from the log beside the SQL record as it grows, in lower case
 class ReferencedColumnsTest {
 
     @Test
-    void readsTheColumnEachKeyColumnRefersToFromTheLogBesideTheRecord(@TempDir final Path folder) throws IOException {
+    void readsTheColumnEachKeyColumnRefersToFromTheLogBesideTheRecordWrittenAfterwards(@TempDir final Path folder)
+            throws IOException {
+        final ReferencedColumns keys = ReferencedColumns.beside(folder.resolve("calls-sql.jsonl").toFile());
+        final boolean before = keys.of("orders.customer_id").isPresent();
         Files.write(folder.resolve("calls-foreign-keys.jsonl"), ("{\"database\":\"shop\",\"table\":\"ORDERS\","
                 + "\"column\":\"CUSTOMER_ID\",\"refers_to\":\"CUSTOMER\",\"refers_to_column\":\"ID\"}\n")
                 .getBytes(StandardCharsets.UTF_8));
-        final ReferencedColumns keys = ReferencedColumns.beside(folder.resolve("calls-sql.jsonl").toFile());
         assertAll(
+                () -> assertThat(before).isFalse(),
                 () -> assertThat(keys.of("orders.customer_id")).contains("customer.id"),
-                () -> assertThat(keys.of("orders.id")).isEmpty(),
-                () -> assertThat(ReferencedColumns.beside(folder.resolve("other.jsonl").toFile())
-                        .of("orders.customer_id")).isEmpty());
+                () -> assertThat(keys.of("orders.id")).isEmpty());
     }
 }
