@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 
 import java.io.File;
@@ -81,13 +80,13 @@ final class DocumentMismatchTests {
     // The behaviour's copy whose JSON object body lacks the fields, named for them; none if its body isn't one
     private static Optional<Map<?, ?>> without(final Map<?, ?> behaviour, final List<String> fields) {
         final Map<Object, Object> request = new LinkedHashMap<>(Values.map(behaviour, "request"));
-        final Object body = JsonText.parse(String.valueOf(request.getOrDefault("body", "null")));
+        final Object body = TemplateBody.parsed(String.valueOf(request.getOrDefault("body", "null")));
         if (!(body instanceof Map) || Collections.disjoint(((Map<?, ?>) body).keySet(), fields)) {
             return Optional.empty();
         }
         final Map<Object, Object> sent = new LinkedHashMap<>((Map<?, ?>) body);
         fields.forEach(sent::remove);
-        request.put("body", JsonWriting.of(sent));
+        request.put("body", TemplateBody.written(sent));
         final Map<Object, Object> test = new LinkedHashMap<>(behaviour);
         test.put("request", request);
         test.remove(RowsAfter.KEY);

@@ -23,8 +23,8 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
   as subject or object: "the error names no system" becomes "the error message doesn't mention a system".
 - [ ] Each comparison is one the reader needs. One "X, not Y" in a paragraph at most.
 - [ ] Each modifier sits next to what it describes, and each sentence ends on a word that carries meaning.
-- [ ] Each "it", "this", "that" and "they" points at one thing the reader can name without looking back. Where a
-  sentence holds two things it could mean, name the thing again: "alters that behaviour", not "alters it".
+- [ ] No pro-form stands in for a noun: it, they, them, this, that, one, ones, what, such, these, the former, the
+  latter. Restate the noun: "alters that behaviour", not "alters it"; "the startup fails", not "it stops".
 - [ ] A thing does only what it can: a file holds, a list lists, a message mentions, a test shows. "Names" is
   a metaphor for a thing: use holds, lists, mentions or shows. It doesn't give, claim, tell,
   know or want. The glossary's defined terms, such as refuse, stay.
@@ -55,10 +55,8 @@ approved words.
 | Rule | What to do | Before -> after |
 |---|---|---|
 | **One word, one meaning** | Use each word in one sense only, and each idea with one word. A word the glossary defines keeps that meaning everywhere | "The loop runs the system under test, then the tests run" -> "The loop starts the system under test, then the tests run" |
+| **Restate the noun, not a pro-form** | A pro-form stands in for a noun and makes the reader look back for the noun, or build the noun: it, they, them, this, that, one, ones, what (as a noun), such, these and those without a noun, the former, the latter. Restate the noun, even if the sentence before holds the same noun. In the paper and the guides, the application being tested is **the system under test**, or the component, and not "it" across a sentence boundary. A possessive ("its schema") is fine where the owner is in the same sentence | "One it can't make fails the startup" -> "Any connection the system under test can't make fails the startup"; "opens its first ones" -> "opens its first connections"; "most of what runs on it stops" -> "most of the services that run on the server stop"; "The tool rests on a Java agent. It runs inside the JVM" -> "The Airgap agent runs inside the JVM" |
 | **The same words for the startup** | Write "the startup fails", "fails the startup" and "a failed startup", every time. A call or a missing table fails the startup; it doesn't "stop the start" | "a call that stops the start" -> "a call that fails the startup" |
-| **No "one" for a noun** | "One" standing in for a noun ("one it can't make", "the one before it") makes the reader look back, as "it" does. Restate the noun | "One it can't make fails the startup" -> "Any connection the system under test can't make fails the startup" |
-| **No "what" as a noun** | "What" in place of a noun ("most of what runs on it", "records what it does") makes the reader build the noun. Write the noun | "most of what runs on it" -> "most of the services that run on it"; "records what the component does" -> "records the behaviour of the component" |
-| **Name the thing, not "it"** | A pronoun makes the reader look back for its noun. Name the noun again where a sentence or the one before it holds two candidates, and at the start of each paragraph. In the paper and the guides, the application being tested is **the system under test**, never "it" | "Before an old component can be tested, it has to start somewhere" -> "A team can test the system under test only once the system under test starts somewhere other than production" |
 | **Keep the articles** | Write "the", "a" and "an" before a noun. Notes-style text that drops them reads two ways | "Start stand-in, send request" -> "Start the stand-in, then send the request" |
 | **No noun clusters of more than three words** | Break a long stack of nouns with "of", "for" or a verb | "stand-in server response schema file" -> "the schema file for the responses of a stand-in server" |
 | **Simple tenses, active voice** | Use the present, the simple past and the future. Use the active voice in every step, and wherever the actor is known in a description | "The schema will have been inferred" -> "Local start infers the schema" |
