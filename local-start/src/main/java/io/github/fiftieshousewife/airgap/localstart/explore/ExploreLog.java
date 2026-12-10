@@ -20,17 +20,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
-// What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the names of the
-// fields it gave, never their values, since a login's may be among them, and the button it pressed; the status, where
-// it ended; the start of a 4xx or 5xx response, which says why; and how many statements the application sent for the
-// first time. A last line sums up each start's run: routes found, tried and answered, statements found, each route
-// never answered with a 2xx, each answered with a server error, with why (see ServerError), and each field an API
-// document marks optional that a 400 named as missing (see DocumentMismatches); or, if the start replayed the approved
-// behaviours, how many answered as approved and how each other differed. It tells the console as it goes, each tenth
-// of the most it may send, a most that grows as the explorer finds routes, so the bar can go back. A loop's first run
-// writes the file afresh, and each later start's run is added after it, keeping every start's lines.
+// What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the fields sent and
+// their values, a secret's and the settings' withheld (see SentValues), the button pressed, the status, where it ended,
+// the start of a 4xx or 5xx response, and how many statements were new. A last line sums up each start's run: routes
+// found, tried and answered, statements, each route never answered with a 2xx, each server error with why (see
+// ServerError), and each optional field a 400 named as missing (see DocumentMismatches); or, for a replay, how many
+// answered as approved and how each other differed. The console is told each tenth of the most requests, a most that
+// grows. A loop's first run writes the file afresh; each later start's lines are added.
 final class ExploreLog implements Closeable {
 
     private static final int STEPS = 10;
@@ -43,6 +43,7 @@ final class ExploreLog implements Closeable {
     private int shown;
     private final ExploredServerErrors serverErrors;
     private final StatusCounts statuses = new StatusCounts();
+    private Map<String, String> sentValues = new LinkedHashMap<>();
 
     ExploreLog(final File file, final boolean added) throws IOException {
         Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
@@ -73,9 +74,13 @@ final class ExploreLog implements Closeable {
         }
     }
 
-    // How many requests are sent, of the most there may be when there is a most
     private String howFar() {
         return most > 0 ? requests + " of " + most + " HTTP requests" : requests + " HTTP requests";
+    }
+
+    Behaviour sending(final Behaviour behaviour) {
+        sentValues = SentValues.shown(behaviour);
+        return behaviour;
     }
 
     void sent(final Route route, final Page page, final int found) throws IOException {
@@ -87,6 +92,7 @@ final class ExploreLog implements Closeable {
         line.put("method", route.getMethod());
         line.put("path", Urls.shown(route.getUrl().getPath()));
         line.put("fields", new ArrayList<>(route.getFields().keySet()));
+        line.put("values", sentValues);
         if (!route.getButton().isEmpty()) {
             line.put("button", route.getButton());
         }
@@ -118,23 +124,18 @@ final class ExploreLog implements Closeable {
                 + unanswered.size() + " never got a 2xx response");
     }
 
-    // A replay's last line: how many approved behaviours were sent again, how many answered as approved, and how each
-    // other differed
+    // A replay's last line: how many behaviours were sent again, how many as approved, and how each other differed
     void compared(final List<Behaviour> approved, final List<Behaviour> answered) throws IOException {
-        final List<String> differed = new ArrayList<>();
-        for (int each = 0; each < answered.size(); each++) {
-            final String difference = answered.get(each).differenceFrom(approved.get(each));
-            if (difference != null) {
-                differed.add(difference);
-            }
-        }
+        final List<String> differed = IntStream.range(0, answered.size())
+                .mapToObj(each -> answered.get(each).differenceFrom(approved.get(each))).filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        final int same = answered.size() - differed.size();
         final Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("replayed", answered.size());
-        summary.put("as_approved", answered.size() - differed.size());
+        summary.put("as_approved", same);
         summary.put("differed", differed);
         write(Collections.singletonMap("replay", summary));
-        progress.row("[=] replayed " + answered.size() + " behaviours, " + (answered.size() - differed.size())
-                + " as approved");
+        progress.row("[=] replayed " + answered.size() + " behaviours, " + same + " as approved");
     }
 
     private void write(final Map<String, ?> line) throws IOException {

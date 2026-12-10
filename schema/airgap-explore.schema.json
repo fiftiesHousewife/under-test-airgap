@@ -12,6 +12,7 @@
         "method": {"enum": ["GET", "POST", "PUT", "DELETE"]},
         "path": {"type": "string", "description": "The address's path, without its query."},
         "fields": {"type": "array", "items": {"type": "string"}, "description": "The names of the fields given, in the query or the form."},
+        "values": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The value each field was sent; ~withheld for a field whose name says it holds a secret, and for a value the explore settings give, as a login's."},
         "button": {"type": "string", "description": "The name of the form's button pressed, sent with its value, as a browser sends the button pressed; absent if the form has no named button."},
         "status": {"type": "integer", "description": "The HTTP status, after any redirects; 0 if it wasn't answered, or the address was off the application's host and port."},
         "ended_at": {"type": "string", "description": "The path it ended at, after any redirects."},

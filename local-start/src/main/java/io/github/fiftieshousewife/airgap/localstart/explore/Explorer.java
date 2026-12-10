@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import static io.github.fiftieshousewife.airgap.localstart.explore.ValueTokens.given;
+
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.dates.RelativeDates;
@@ -93,8 +95,7 @@ public final class Explorer implements Exerciser {
         return operations;
     }
 
-    // Sends requests within the limits (see isWithinLimits); logs each and a summary; returns each as a behaviour,
-    // made before a correction can change how its route is sent, so it holds the request as sent
+    // Sends and logs requests within the limits (see isWithinLimits); each behaviour is made before it is corrected
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
         final Statements statements = Statements.fromNow(record).meetingData().mapping();
@@ -104,7 +105,7 @@ public final class Explorer implements Exerciser {
         while (isWithinLimits(sent.size(), routes, out)) {
             final Route route = new Unfilled(routes, progress).next(candidates::isReady);
             final Map<String, String> values = candidates.forTry(route);
-            final Behaviour behaviour = Behaviour.sent(route, values, ValueTokens.given(settings.getValues()));
+            final Behaviour behaviour = out.sending(Behaviour.sent(route, values, given(settings.getValues())));
             final Page page = browser.answer(route, values);
             final List<String> gained = statements.gained(route.key(), values, page.getStatus());
             out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()));
@@ -137,8 +138,7 @@ public final class Explorer implements Exerciser {
         return !routes.getLogin().stops(progress) && sentSoFar < most && !routes.isSpent();
     }
 
-    // Keeps the values a response holds, and returns the routes it names; a list gets the fields of its paging, unless
-    // an API document describes its route, and so its fields
+    // Keeps a response's values and returns the routes it names, a list's with its paging fields unless documented
     private static List<Route> harvested(final Route route, final Page page, final Candidates candidates) {
         if (route.getOperation() == null) {
             PageReader.offerPaging(route, page);
