@@ -1,10 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 // Which field a route's try changes: a round's first try has every field at its best, then each try changes one
@@ -42,6 +46,32 @@ public final class Turns {
         final String item = name.substring(0, name.lastIndexOf('.') + 1);
         return item.isEmpty() ? Stream.of(name)
                 : route.getFields().keySet().stream().filter(field -> field.equals(name) || isIn(field, item));
+    }
+
+    // The optional fields the try didn't send, each with the rest of its item of an array or object (see BinaryChops),
+    // but those whose item holds a field kept out
+    static List<List<String>> unsentItems(final Route route, final Map<String, String> sent,
+            final Predicate<String> keptOut) {
+        final Map<String, List<String>> items = new LinkedHashMap<>();
+        route.getFields().keySet().stream().filter(name -> route.isOptional(name) && !sent.containsKey(name))
+                .forEach(name -> items.computeIfAbsent(itemNamed(name), item -> new ArrayList<>()).add(name));
+        return items.values().stream().filter(item -> item.stream().noneMatch(keptOut))
+                .collect(Collectors.toList());
+    }
+
+    // A response showing the application reads a JSON object it wasn't sent (Operation#opensAfter) has one sent
+    static int sentAsJson(final Route route, final int status) {
+        final Operation operation = route.getOperation();
+        if (operation == null || !operation.opensAfter(status)) {
+            return 0;
+        }
+        route.setOperation(operation.withAnOpenJsonBody());
+        return 1;
+    }
+
+    private static String itemNamed(final String name) {
+        final String item = name.substring(0, name.lastIndexOf('.') + 1);
+        return item.isEmpty() ? name : item;
     }
 
     private static boolean isIn(final String field, final String item) {

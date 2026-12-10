@@ -526,17 +526,19 @@ How long it explores grows with the application:
 A route is a page, a form, an endpoint or an API operation. The explorer knows more routes as responses name them, so
 the most requests grows as it goes, and the explore bar can go back.
 
-A request makes progress when the application sends SQL it hadn't sent before, or the response corrects what the
-explorer sends, such as a field it names as missing. The explorer spends its requests in this order:
+A request makes progress when the response corrects what the explorer sends, such as a field it names as missing, or
+when a 2xx comes with SQL the application hadn't sent before. New SQL on an error's path isn't progress. The explorer
+spends its requests in this order:
 
 1. A route with no 2xx yet whose last request made progress, such as a create being corrected.
 2. Each route not yet tried.
 3. Routes with no 2xx yet.
 4. Routes with a 2xx, for more SQL.
 
-A route is spent once it has used its patience. A spent route with no 2xx gets its patience again, up to three
-times, when another route gets its first 2xx, or writes a table in which its queries found no row. The explorer
-stops when every route is spent, or at the most requests.
+A route is spent once it has used its patience, or after 20 requests, whatever they found. Nearly every route that
+gets a 2xx gets its first within 20. A spent route with no 2xx gets its patience again when another route writes a
+table in which its queries found no row, once for each such table. The explorer stops when every route is spent, or
+at the most requests.
 
 How it behaves:
 
@@ -692,6 +694,7 @@ shows no lookup that found no row, such as for a call the application makes to a
 | 404 for an id that isn't in the table, when the SQL shows no lookup that found no row | `Store with identifier 1 does not exist` | Stops sending that id for the field named for the row's kind, and sends that field only in its own turn; with no such field, sends each field holding that id only in its own turn |
 | 415 to an operation the document gives no body | `Unsupported Media Type` | Sends it a JSON object holding the values of the fields a 400 named, `{}` at first |
 | 400 or 5xx to an operation the document gives a single value as its body, such as `type: string` | `Expected BEGIN_OBJECT but was STRING`, or an empty 500 | Sends it a JSON object in place of the value, as for a 415 |
+| 400 that changes none of the above, to a route with no 2xx | `Validation errors exist`, about a field it wasn't sent | Finds the optional field it needs by [binary chop](../../GLOSSARY.md#binary-chop): sends half the optional fields it left out, keeps the half that changes the response, and halves that again. The field found is sent every time |
 
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
   replay sends each as the document says.

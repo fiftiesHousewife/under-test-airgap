@@ -94,7 +94,7 @@ public final class Candidates {
         }
         final Map<String, String> values = new LinkedHashMap<>();
         final List<String> names = new ArrayList<>(route.getFields().keySet());
-        final String changed = Turns.changed(route);
+        final String changed = corrections.changed(route);
         final int turns = changed == null ? 0 : ownTurns.merge(route.key() + " " + changed, 1, Integer::sum) - 1;
         for (final String name : names) {
             if (corrections.sends(route, name, changed)) {
