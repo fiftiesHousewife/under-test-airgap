@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredPaths;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
+import io.github.fiftieshousewife.airgap.localstart.explore.prerequisites.MakersFirst;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
 import java.io.IOException;
@@ -19,9 +20,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Getter;
 
-// The routes the explorer knows, each once by its method, path and button, their sightings' fields merged, but an API
-// document's route is kept whole over one only its handler's fields describe, as it holds their types; which to try
-// next (see priorityOf, Budget and waits); each try counted unless sent back to a start page; whether all are spent.
+// The routes the explorer knows, once each by method, path and button, an API document's kept whole; which to try next
+// (see priorityOf, Budget and waits); each try counted unless sent back to a start page; whether all are spent.
 public final class RouteTable {
 
     private static final int FIRST = 10_000_000;
@@ -35,15 +35,15 @@ public final class RouteTable {
     private final LostLogin login = new LostLogin();
     private final Budget budget;
 
-    private RouteTable(final ExploreSettings settings) {
+    private RouteTable(final ExploreSettings settings, final MakersFirst makers) {
         this.settings = settings;
-        this.budget = new Budget(settings, routes.values());
+        this.budget = new Budget(settings, routes.values(), makers);
     }
 
-    // The start pages; the routes each page names (see PageRoutes) a framework serves; and the routes it registered
+    // The start pages, the routes each page names (see PageRoutes) and those registered; makers from an earlier map
     public static RouteTable seeded(final ExploreSettings settings, final List<Resource> pages, final File routes)
             throws IOException {
-        final RouteTable table = new RouteTable(settings);
+        final RouteTable table = new RouteTable(settings, MakersFirst.beside(routes));
         table.served = RegisteredPaths.in(routes, Urls.root(settings.getBase()));
         table.seed(pages);
         RegisteredRoute.read(routes, Urls.root(settings.getBase())).forEach(table::addRegistered);

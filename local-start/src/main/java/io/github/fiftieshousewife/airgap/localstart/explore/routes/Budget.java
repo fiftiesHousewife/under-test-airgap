@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.prerequisites.MakersFirst;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.util.Collection;
 import java.util.Collections;
@@ -17,7 +18,9 @@ import java.util.stream.Collectors;
 // times at most, when another route gets its first 2xx or writes a table in which its queries found no row, since
 // that request may have made the row or the id it lacked. A route sent back to a start page again and again, or tried
 // 200 times (three in a foundation run), is spent for good, as is one with no fields once tried, every try of which
-// is the same. The exploring ends when every route is spent.
+// is the same. The exploring ends when every route is spent. Before all of these, a create an earlier run's
+// prerequisite map names as a maker (see MakersFirst) with no 2xx yet, once the makers it needs are done, for two
+// rounds of its fields, so the rows other routes wait on are made first.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
@@ -32,11 +35,15 @@ final class Budget {
     private final Map<String, Integer> from = new HashMap<>();
     private final Map<String, Integer> wakes = new HashMap<>();
     private final Set<String> progressing = new HashSet<>();
+    private final MakersFirst makers;
+    private Map<String, Route> byKey = Collections.emptyMap();
+    private int indexed = -1;
 
-    Budget(final ExploreSettings settings, final Collection<Route> all) {
+    Budget(final ExploreSettings settings, final Collection<Route> all, final MakersFirst makers) {
         this.patience = settings.getPatiencePerRoute();
         this.mostTries = settings.isFoundation() ? MOST_FOUNDATION_TRIES : MOST_TRIES;
         this.all = all;
+        this.makers = makers;
     }
 
     // Notes a try: progress if it found something; a route's first 2xx wakes the spent routes
@@ -75,6 +82,10 @@ final class Budget {
     }
 
     private int tier(final Route route) {
+        final String key = Urls.shown(route.key());
+        if (makers.goesFirst(key, this::isMaking)) {
+            return 4 * STEP + makers.rank(key);
+        }
         if (route.getAnswered() > 0) {
             return 0;
         }
@@ -108,6 +119,18 @@ final class Budget {
         final String method = route.getMethod();
         return "POST".equals(method) || "PUT".equals(method)
                 || "GET".equals(method) && !Urls.unfilled(route.getUrl().getPath()).isEmpty();
+    }
+
+    // Whether a maker is still to be sent first: no 2xx, two rounds of its fields not yet tried, and not spent
+    private boolean isMaking(final String key) {
+        if (indexed != all.size()) {
+            byKey = all.stream().collect(Collectors.toMap(each -> Urls.shown(each.key()), each -> each,
+                    (one, other) -> one));
+            indexed = all.size();
+        }
+        final Route route = byKey.get(key);
+        return route != null && route.getAnswered() == 0 && route.getTries() < 2 * (route.getFields().size() + 1)
+                && !isSpent(route);
     }
 
     boolean isSpent(final Route route) {
