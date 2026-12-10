@@ -14,14 +14,14 @@ import java.util.stream.Collectors;
 /**
  * One route's check of the fields it was found to need that its API document marks optional: those a 400 named as
  * missing, and those a binary chop found. Each is checked once, when the route has a 2xx: a 2xx that didn't send it
- * shows the application doesn't need it; else the next try sends the last 2xx's values without the fields not yet
+ * shows the application doesn't need it; else the next try sends the first 2xx's values without the fields not yet
  * checked. A 2xx to it shows the application doesn't need them, and its 400 named one field for another, as a query
  * parameter's value under the name of the body's field it fills; a 4xx shows the document is at fault.
  */
 public final class OptionalCheck {
 
     private Map<String, String> due;
-    private Map<String, String> lastSuccess;
+    private Map<String, String> firstSuccess;
     private List<String> checking = Collections.emptyList();
     private List<String> sentWithout = Collections.emptyList();
     private final Set<String> notNeeded = new HashSet<>();
@@ -63,7 +63,7 @@ public final class OptionalCheck {
         if (!sentWithout.isEmpty()) {
             noteResult(success);
         } else if (success) {
-            lastSuccess = new LinkedHashMap<>(sent);
+            firstSuccess = firstSuccess == null ? new LinkedHashMap<>(sent) : firstSuccess;
             named.stream().filter(field -> !sent.containsKey(field)).forEach(notNeeded::add);
         }
         dueWithout(named);
@@ -78,21 +78,21 @@ public final class OptionalCheck {
     }
 
     private void dueWithout(final List<String> named) {
-        if (lastSuccess == null || due != null || !sentWithout.isEmpty()) {
+        if (firstSuccess == null || due != null || !sentWithout.isEmpty()) {
             return;
         }
         final List<String> left = named.stream().filter(this::isUnchecked).collect(Collectors.toList());
         if (!left.isEmpty()) {
             checked.addAll(left);
             checking = left;
-            due = new LinkedHashMap<>(lastSuccess);
+            due = new LinkedHashMap<>(firstSuccess);
             left.forEach(due::remove);
         }
     }
 
-    // A field the last 2xx sent that no check has left out yet
+    // A field the first 2xx sent that no check has left out yet
     private boolean isUnchecked(final String field) {
-        return lastSuccess.containsKey(field) && !checked.contains(field) && !notNeeded.contains(field);
+        return firstSuccess.containsKey(field) && !checked.contains(field) && !notNeeded.contains(field);
     }
 
     /**

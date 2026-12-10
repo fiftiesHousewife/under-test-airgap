@@ -64,4 +64,12 @@ class OptionalCheckTest {
                 () -> assertThat(dueBefore).isFalse(),
                 () -> assertThat(check.take().orElse(Collections.emptyMap())).containsExactly(entry("type", "1")));
     }
+
+    @Test
+    void sendsTheFirstSuccessWithoutTheFieldAsTheGeneratedTestDoesNotALaterSmallerOne() {
+        final OptionalCheck check = new OptionalCheck();
+        check.after(200, success(), Collections.emptyList());
+        check.after(200, Collections.singletonMap("addressTypeId", "805"), NAMED);
+        assertThat(check.take().orElse(Collections.emptyMap())).containsExactly(entry("type", "1"));
+    }
 }
