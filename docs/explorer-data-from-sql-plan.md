@@ -24,7 +24,7 @@ in [the research on the explorer's data from SQL](explorer-data-from-sql-researc
 5. **The baseline fills the outermost tables.** The reference tables that other tables point to get rows at the
    start, and a registry keeps their ids by table.
 6. **The creates come first.** Each create starts with only the fields it requires, and grows as the responses
-   ask. Parents go before children, in the order the foreign keys set. A create that still fails is blocked, and the
+   ask. Parents go before children, in the order the [prerequisite map](#the-prerequisite-map) sets. A create that still fails is blocked, and the
    report lists it with its last response. Its body then comes from the project's local-start settings, written by a
    person, or by the make-the-application-start-locally skill from the project's own tests.
 7. **A route with an id in its path waits for its create.** It is sent only once the create on the same path has
@@ -230,8 +230,9 @@ during that request names them. The wording rules that read it follow [the order
 the SQL first, then the wording, each rule tested on at least two formats of error response. A create gets more tries
 than other routes while each response names something new.
 
-Tables further in are made in foreign-key order, parents first. For each, the mapping names the endpoint whose request
-inserts into it; when several do, the one whose insert filled most columns with no constraint failure. The explorer
+Tables further in are made in the order [the prerequisite map](#the-prerequisite-map) sets, parents first. For each,
+the map names the create whose request inserts into it; when several do, the one whose insert filled most columns with
+no constraint failure. The explorer
 sends it with each parameter the mapping maps to a foreign key filled from the registry, and each parameter mapped to a
 unique column given a fresh unique value marker. The new row's key is the generated key the driver recorded, so no
 response has to be read, and a form that redirects works too.
@@ -241,6 +242,43 @@ and its deletes. A paired route waits until its create has made a row, and is se
 whose create has no 2xx isn't sent: the report lists it as blocked by that create, with the create's last response.
 A generated test of a paired route makes its row in its setup, through the create's request, or through the SQL that
 request caused, replayed into H2.
+
+#### The prerequisite map
+
+The [prerequisite map](../GLOSSARY.md#prerequisite-map) holds, for each endpoint that got no 2xx, the rows it needs
+first, in the order they have to be made. It is built after a run, from the
+[endpoint-to-SQL mapping](../GLOSSARY.md#endpoint-to-sql-mapping) and the SQL record, with no request sent, and
+written as `prerequisite-map.json` beside the mapping.
+
+| Step | What it reads | What it keeps |
+|---|---|---|
+| 1. Where a chain starts | Each lookup a value the explorer sent reached and found no row for | The table looked up, and the field whose value reached it |
+| 2. Whether a table holds rows | Its rows at the start, and the inserts the record holds | A table holds rows if it had some at the start, or a request with a 2xx inserted some |
+| 3. The table's maker | The creates in the mapping | The create whose 2xx inserted rows into it; else the create paired with a route that looked it up; else SQL |
+| 4. The maker's own needs | The maker's lookups that found no row | Step 1 again for the maker, until a table holds rows or a table repeats |
+| 5. Where a chain ends | The last maker's responses | Why that maker fails: its last response, or "made by SQL" |
+
+Only lookups a sent value reached start a chain. A lookup that finds no row on every request, such as one of an
+audit, a hook or a job table, says nothing about the request, so it is left out. An insert counts only when the record
+shows it added rows (an update count above 0) on a request's thread. An update that changed no row isn't a write.
+
+A create is paired with a route as in [creates first](#6-creates-first-and-inner-rows): `POST /orders` with
+`GET /orders/{orderId}` when the marker sent as `orderId` reached a lookup of the table. A table that two collections
+write, such as accounts of two kinds kept in one table, has a maker for each. The map lists both, and the explorer
+tries them in turn.
+
+The chain follows the application's own lookups, not the schema's foreign keys. An old schema often marks every
+foreign key nullable, and the application still needs the row: a loan's product, for instance, is checked by the
+create's own lookup. The foreign keys fill the columns of a row made by SQL, and nothing else.
+
+The map orders the work. Many failing endpoints often wait on one create: the report lists, for each first row to
+make, the endpoints waiting on it and why its maker fails. Fixing that one create, by its body in the settings or by a
+new correction, unblocks every endpoint in its chains. The explorer sends the makers in the map's order, outermost
+first, before any route that names a row.
+
+The map needs two changes to the mapping. Each endpoint's writes are kept per request, from requests with a 2xx only,
+and an insert is kept only with an update count above 0. Both are tested on recorded lines, as the mapping's other
+tests are.
 
 A creation is checked: the insert ran, no SQLState of class 23 (a constraint) followed, and a later read finds the
 row.
@@ -349,7 +387,8 @@ application.
    flow, sources of other bound values. Tested on logs alone. Built, with marker probes. The name rules for fillers and
    the unique suffix are removed; one remains, values a response returned under a similar name filling path
    parameters, until the registry replaces it.
-3. References and the ordering: from the schema and the log, with cycles found. Tested on schemas alone.
+3. References and the ordering: the prerequisite map from the mapping and the record, with cycles found, and the
+   references from the schema and the log for rows made by SQL. Tested on recorded mappings and records alone.
 4. The baseline and the registry. The values in rows, by column, are built: the last 16 values each column of a named
    table held, from every value the record shows read and every key the stand-in generated. A parameter whose marker
    probe reached a lookup (`=` or `in`) is sent them after any value in the settings, newest first; a path part looked
