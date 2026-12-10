@@ -57,16 +57,14 @@ public final class TableCsv {
         }
         database.run(Sql.of("SET REFERENTIAL_INTEGRITY FALSE"));
         try {
-            replacedBy(state);
+            KeyClashes.retried(() -> replacedBy(state));
         } finally {
             database.run(Sql.of("SET REFERENTIAL_INTEGRITY TRUE"));
         }
         new IdentityColumns(database, qualified(), columns).restart(Ranges.nextId(state));
     }
 
-    // The rows deleted and the state's inserted in one transaction, so a row the application's background work
-    // inserts meanwhile, such as an event handler's after an earlier request, waits for it, and can't take a key the
-    // state's rows hold between the two
+    // The rows deleted and the state's inserted in one transaction, again if a background insert clashes (KeyClashes)
     private void replacedBy(final String state) throws Exception {
         database.run(Sql.of("SET AUTOCOMMIT FALSE"));
         try {
