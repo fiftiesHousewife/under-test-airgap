@@ -81,8 +81,9 @@ public final class RouteTable {
         final List<Route> untried = routes.values().stream()
                 .filter(route -> route.isUntried() && !Words.destroys(route)).collect(Collectors.toList());
         final boolean readyLeft = untried.stream().anyMatch(ready);
+        final Set<String> readFirst = budget.readFirst();
         return routes.values().stream().max(Comparator.comparingInt(route -> waits(route, ready, readyLeft)
-                || budget.destroysLater(route, !untried.isEmpty()) ? WAITING : priorityOf(route)))
+                || budget.destroysLater(route, !untried.isEmpty(), readFirst) ? WAITING : priorityOf(route)))
                 .orElseThrow(IllegalStateException::new);
     }
 
@@ -95,8 +96,7 @@ public final class RouteTable {
         return routes.values();
     }
 
-    // First a page's form the settings hold values for, such as a login, so what is behind it is reached (not a
-    // registry's route, whose fields may hold the same names); then as the budget spends its requests (see Budget)
+    // First a linked form the settings hold values for, such as a login, then as the budget spends (see Budget)
     int priorityOf(final Route route) {
         final boolean given = route.getFields().keySet().stream().anyMatch(settings.getValues()::containsKey);
         final int spending = budget.priority(route);

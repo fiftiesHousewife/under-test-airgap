@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 // How the explorer spends its requests. A route with no 2xx yet whose last try made progress (a new statement or a new
 // correction) goes first, so a create being corrected gets its 2xx before the routes that need what it makes; then
@@ -85,13 +86,15 @@ final class Budget {
 
     // Whether a route that destroys waits: while any other is untried, or another on its path that doesn't destroy has
     // had no 2xx and isn't spent, so a row the explorer made is read and updated before it is removed
-    boolean destroysLater(final Route route, final boolean untriedLeft) {
-        return Words.destroys(route) && (untriedLeft || all.stream().anyMatch(other -> readsFirst(other, route)));
+    boolean destroysLater(final Route route, final boolean untriedLeft, final Set<String> readFirst) {
+        return Words.destroys(route) && (untriedLeft || readFirst.contains(route.getUrl().getPath()));
     }
 
-    private boolean readsFirst(final Route other, final Route destroying) {
-        return other.getAnswered() == 0 && other.getUrl().getPath().equals(destroying.getUrl().getPath())
-                && !isSpent(other) && !Words.destroys(other);
+    // The paths of the routes still to be answered that don't destroy, which a route destroying on the same path
+    // waits for; worked out once each time the explorer chooses, as every route is asked about
+    Set<String> readFirst() {
+        return all.stream().filter(other -> other.getAnswered() == 0 && !isSpent(other) && !Words.destroys(other))
+                .map(other -> other.getUrl().getPath()).collect(Collectors.toSet());
     }
 
     boolean isAllSpent() {

@@ -22,6 +22,7 @@ final class Words {
     private static final Set<String> DESTROYING = new HashSet<>(Arrays.asList("delete", "del", "remove", "purge",
             "drop", "destroy", "clear", "erase", "wipe"));
     private static final Map<String, Boolean> SAYS_DESTROYING = new ConcurrentHashMap<>();
+    private static final Map<String, Boolean> SAYS_NOT_FOR_SETTINGS = new ConcurrentHashMap<>();
     private static final List<String> SECRETS = Arrays.asList("password", "passwd", "pwd");
     private static final Set<String> NOT_FOR_SETTINGS = new HashSet<>(Arrays.asList("delete", "del", "remove", "lock",
             "disable", "ban", "kick", "purge", "drop", "destroy", "create", "add", "new", "insert", "register",
@@ -43,7 +44,8 @@ final class Words {
 
     // Whether its path or button says it deletes, removes, locks, creates, adds or the like
     static boolean notForSettings(final Route route) {
-        return saysAny(route.getUrl().getPath() + " " + route.getButton(), NOT_FOR_SETTINGS);
+        return SAYS_NOT_FOR_SETTINGS.computeIfAbsent(route.getUrl().getPath() + " " + route.getButton(),
+                text -> saysAny(text, NOT_FOR_SETTINGS));
     }
 
     // Whether it sends a password other than as a GET, as a user's update does: sent to a row that was there, such as

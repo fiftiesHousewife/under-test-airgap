@@ -37,7 +37,7 @@ public final class TableCsv {
      */
     public TableCsv(final Database database, final String table) throws Exception {
         this.database = database;
-        final List<String[]> all = database.rows(COLUMNS, 5, table);
+        final List<String[]> all = new CatalogRows(database, table).of(COLUMNS, 5);
         this.columns = all.stream().filter(column -> column[0].equals(all.get(0)[0])).collect(Collectors.toList());
     }
 
@@ -126,6 +126,10 @@ public final class TableCsv {
     private static boolean isBinary(final String[] column) {
         final String type = column[3].toUpperCase(Locale.ROOT);
         return type.startsWith("BINARY") || type.contains("BLOB");
+    }
+
+    String schema() {
+        return columns.get(0)[0];
     }
 
     String qualified() {

@@ -34,9 +34,9 @@ final class MadeColumns {
     static String of(final Database database, final String table, final String met) throws Exception {
         final Set<String> made = new LinkedHashSet<>();
         for (final String query : new String[] {KEYS, TIMES}) {
-            database.rows(query, 1, table).forEach(row -> made.add(row[0]));
+            new CatalogRows(database, table).of(query, 1).forEach(row -> made.add(row[0]));
         }
-        for (final String[] text : database.rows(TEXTS, 1, table)) {
+        for (final String[] text : new CatalogRows(database, table).of(TEXTS, 1)) {
             if (holdsOnlyUuids(database, met, "\"" + text[0].replace("\"", "\"\"") + "\"")) {
                 made.add(text[0].toLowerCase(Locale.ROOT));
             }
