@@ -37,7 +37,7 @@ public final class RouteTable {
 
     private RouteTable(final ExploreSettings settings) {
         this.settings = settings;
-        this.budget = new Budget(settings.getPatiencePerRoute(), routes.values());
+        this.budget = new Budget(settings, routes.values());
     }
 
     // The start pages; the routes each page names (see PageRoutes) a framework serves; and the routes it registered

@@ -520,6 +520,7 @@ How long it explores grows with the application:
 | Setting | Default | What |
 |---|---|---|
 | `requests_per_route` | 10 | The most requests, for each route it knows |
+| `foundation` | false | A foundation run: only creates, updates and reads of one row by an id in the path, three tries each at most, to gather the SQL for the [prerequisite map](../../GLOSSARY.md#prerequisite-map) |
 | `patience_per_route` | 3 | How many more requests a route may get, beyond one for each of its fields, that make no progress |
 
 A route is a page, a form, an endpoint or an API operation. The explorer knows more routes as responses name them, so

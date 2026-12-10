@@ -6,42 +6,48 @@
 
 ## Abstract
 
-Before an old component can be tested, it has to start somewhere other than production. Developers get it there by a
-loop they rarely write down. They start it, watch it fail, and read the error. They replace the system it failed to
-connect to with a [stand-in](../../GLOSSARY.md#stand-in), something local that behaves enough like the real system for
-the component to carry on. Then they start it again, chipping away at the calls that stop it until it comes up. They
-know each step by instinct: a mock (an object in the code that returns set values) here, a fake service there, just
-enough of the database's schema and reference data to let it start. Done by trial and error, the loop can take weeks for
-one component. The prize is large. A component that starts on a developer's machine can start in continuous integration
-(CI), the server that builds and tests each commit. Once it starts in CI, [characterization
-tests](../../GLOSSARY.md#characterization-test) can record what the component does today, and fail when a change alters
-that behaviour. Feathers calls such tests a [software vise](../../GLOSSARY.md#software-vise): they clamp the component's
-behaviour, so the team can change its code safely.
+Many old components start only in managed environments: development, system integration testing (SIT), user
+acceptance testing (UAT) and production, each one kept running by a team of support or environment staff. A team can
+test such a component well only once the [system under test](../../GLOSSARY.md#system-under-test) starts outside those
+environments. Developers get the system under test there by a loop they rarely write down. They start the system under
+test, watch the startup fail, and read the error. They replace the database or service whose connection failed the
+startup with a [stand-in](../../GLOSSARY.md#stand-in): a local replacement that behaves enough like the real one for
+the startup to continue. Then they start the system under test again, chipping away at each call that fails the
+startup, until the system under test comes up.
 
-This paper describes the loop as developers live it, and the [binary chop](#4-knowing-how-but-not-saying-how) behind
-much of it. It argues that almost every step is mechanical, and describes a tool that runs the loop. The tool is a [Java
-agent](../../GLOSSARY.md#java-agent) that [blocks](../../GLOSSARY.md#block) and reports every attempted call to another
-machine, and a loop that chooses a stand-in for each system the component connects to. The loop infers the database
-schema the component needs from the SQL it sends, and starts it again, until it starts with every real system replaced.
+Developers know each step by instinct: a [mock](http://xunitpatterns.com/Mock%20Object.html) here, a [fake](http://xunitpatterns.com/Fake%20Object.html) service
+there, and just enough of the database's schema and reference data for the startup to succeed. Done by trial and
+error, the loop can take weeks for one component.
+
+The aim is to shift the startup left: out of the managed environments and into continuous integration (CI), the
+server that builds and tests each commit. Many of these systems are older than the idea of CI, so their startup has
+always stayed in a managed environment. CI is not far enough. The startup has to move further left again, onto the
+developer's desktop and into the environment where an AI coding assistant works. There, every code change can be
+tested in minutes, by a person or an assistant, with no environment team involved.
+
+The reward is large. Once the system under test starts in CI and on the desktop, [characterization
+tests](../../GLOSSARY.md#characterization-test) can record the behaviour of the system under test today, and fail when a code
+change alters that behaviour. Feathers calls such tests a [software vise](../../GLOSSARY.md#software-vise). The tests
+clamp the behaviour of the system under test, so the team can change the code safely.
 
 ## 1. Getting a component under test
 
-A component that has run in production for fifteen years often has tests that run only in a shared test
-environment, or has no tests at all. To change it safely, a team first needs it to run on a developer's machine, or
+A component that has run in production for fifteen years often starts only in its managed environments, and has
+tests that run only in a shared test environment such as SIT or UAT, or no tests at all. To change it safely, a team first needs it to run on a developer's machine, or
 in a build, with every system it talks to replaced by something the team controls. Then the team can write tests
-that pin down what it does today.
+that pin down its behaviour today.
 
 This paper calls each replacement a **stand-in**: anything the component uses in place of a real system it would connect
 to in production. An in-memory database in place of the company's Oracle server is a stand-in. So is a small local
 server that responds to the two web requests the component sends to a pricing service, or a mock object in place of a
 client library. Most of the work below is replacing systems with stand-ins.
 
-Few components run in isolation. Unplug the network cable from a production server, and most of what runs on it stops
+Few components run in isolation. Unplug the network cable from a production server, and most of the services that run on it stop
 working. A component makes many connections as it starts and as it works: to databases, to other services' APIs, to
 message queues, to file systems and shared drives, to directory services, and to licence and configuration servers. Many
 of their host names resolve only inside the company's network. The full list is rarely written down in one place.
 
-The component makes most of these connections as it starts. One it can't make stops the start altogether: the component
+The component makes most of these connections as it starts. Any connection the system under test can't make fails the startup: the component
 doesn't come up with a few features missing, it exits. A Spring application shows why. As it starts, Spring builds its
 application context: it creates each of the objects Spring manages, called beans, and the beans they depend on, in
 order. Many beans connect to another system as they are created:
@@ -54,7 +60,7 @@ order. Many beans connect to another system as they are created:
 * a cache loads its reference data with a query;
 * a configuration client fetches the application's settings from a configuration server, before most other beans exist.
 
-If any bean fails, Spring stops building the context, closes what it has made, and the application exits with a stack
+If any bean fails, Spring stops building the context, closes the beans it has made, and the application exits with a stack
 trace. One missing system stops the whole start. An application on a Java EE (Enterprise Edition) application server,
 such as WebSphere or WebLogic, fails the same way, at the data source lookup or the message queue's connection factory.
 So starting the component needs every system it connects to at start, and a developer's machine has none of them.
@@ -69,7 +75,7 @@ attempted connection. The tool's agent does that, so the list it reports is ofte
 The connections differ in how hard they are to replace:
 
 * **Small, well-defined interfaces.** A pricing service with two web requests, an email server, a file the component
-  reads at start. Each has a narrow interface and a known contract, so a mock, a fake or a stub server that responds to
+  reads at start. Each has a narrow interface and a known contract, so a mock, a fake or a [stub](http://xunitpatterns.com/Test%20Stub.html) server that responds to
   those requests replaces it in an afternoon.
 * **Databases.** The component and its database work through hundreds of separate statements, each written against the
   schema: joins across tables, generated keys, transactions, locks, and SQL in the database's own
@@ -78,11 +84,11 @@ The connections differ in how hard they are to replace:
   tightly coupled to it.
 
 Databases are harder for a second reason: they carry much of the business logic. Stored procedures, triggers,
-constraints, defaults, views and reference data all decide what the application does. A team that mocks the
+constraints, defaults, views and reference data all decide how the application behaves. A team that mocks the
 database has to write that logic again in the mock, and a mock that gets it wrong lets the component start and then
 behave differently.
 
-There is a worse outcome than a failed start: a start that succeeds against a real system. A developer's machine, or
+There is a worse outcome than a failed startup: a start that succeeds against a real system. A developer's machine, or
 a test server, often has a network route to production systems, and an old component's settings often name them.
 When the component runs there, its connections go through:
 
@@ -106,8 +112,8 @@ network route to production connects only to the stand-ins.
 A woodworker clamps a piece in a vise so it can't move while they cut it. Michael Feathers applies the idea to code: a
 set of tests clamps a component's current behaviour, so any change that alters that behaviour fails a test, and the
 team can rework the code inside the clamp (Feathers, 2004). He calls the tests that do this characterization tests.
-Each records what the component does today, right or wrong, and fails when that behaviour changes. They differ from
-tests of what the component should do: they check that it still does what it did.
+Each records the behaviour of the component today, right or wrong, and fails when that behaviour changes. They differ from
+tests of the behaviour the component should have: they check that its behaviour hasn't changed.
 
 ![A bench vise: two jaws, labelled characterization tests, clamp a block labelled the component's behaviour today; the screw that tightens it is labelled run on every build](software-vise.svg)
 
@@ -131,7 +137,7 @@ application. The application connects to its databases and services as it starts
 test](#1-getting-a-component-under-test) describes, and teams keep CI away from those shared systems for two reasons:
 
 1. **Predictable state.** A test passes or fails predictably only if the data it starts from is the same each time. A
-   shared test database changes under everyone using it. Developers who have worked on old systems will know one whose
+   shared test database changes under everyone using it. Developers who have worked on old systems will know a system whose
    tests relied on a table someone created by hand, holding values they chose, until a clean-up removed it and the tests
    failed for reasons unrelated to any code change. Tests against a shared system fail now and then, and a team learns
    to rerun them and ignore the failures. A stand-in starts from the same data on every run, so a failing test points at
@@ -155,7 +161,7 @@ and run tests against it as a whole:
 * **A start in every build.** The simplest test of all, "it starts, and its home page renders", runs on every commit,
   weeks before UAT would show the same failure.
 
-UAT keeps its place, for what only people and the real systems can check. The regression testing that machines can
+UAT keeps its place, for the checks that only people and the real systems can make. The regression testing that machines can
 do moves to the build, onto each commit, where a failure has one author and one cause.
 
 ## 3. The loop developers actually run
@@ -169,16 +175,16 @@ Developers who have got an old component running locally describe nearly the sam
    The developer works back to the cause.
 4. **Replace that one system with a stand-in.** Point a setting at an in-memory database. Write a mock or a fake for
    a client. Start a stub HTTP server that responds to the two requests the component sends. Comment out a scheduled
-   job. Create a table, then another, then the rows of reference data the start reads.
+   job. Create a table, then another, then the rows of reference data the startup reads.
 5. **Start it again.** It gets further, and fails on the next system.
 
 Developers know this loop well and are good at each step. The skill is real. A developer knows that a fake is enough
-for one client and that another needs recorded responses. They know the start needs the `COUNTRY` table filled but
+for one client and that another needs recorded responses. They know the startup needs the `COUNTRY` table filled but
 not the `ORDERS` table, and that a profile switches off the job that would email customers.
 
 Most of the time goes on the database. The schema is rarely in source control, and when it is, it no longer matches
-production. So the developer builds *just enough* of it: the tables the start touches, with the columns its queries
-name, and the reference data it reads before it is ready. Each missing table costs another failed start.
+production. So the developer builds *just enough* of it: the tables the startup touches, with the columns its queries
+name, and the reference data it reads before it is ready. Each missing table costs another failed startup.
 
 ## 4. Knowing how, but not saying how
 
@@ -187,10 +193,10 @@ a component running may say "trial and error", or "I commented things out until 
 is often a method, binary chop, explained below, which the developer has used often enough to do by instinct.
 
 Polanyi called this tacit knowledge: "we can know more than we can tell" (Polanyi, 1966). Dreyfus and Dreyfus found
-the same in their study of skill. A novice follows rules they can state. An expert acts on what they see, and often
+the same in their study of skill. A novice follows rules they can state. An expert acts on the situation they see, and often
 can't say which rule they used, because they have stopped using rules (Dreyfus and Dreyfus, 1986). Schön called it
-knowing-in-action: competent practitioners do more than they can describe, and what they describe often differs from
-what they do (Schön, 1983). Studies of debugging find the same gap. Developers report one way of finding faults, and
+knowing-in-action: competent practitioners do more than they can describe, and their description often differs from
+their practice (Schön, 1983). Studies of debugging find the same gap. Developers report one way of finding faults, and
 observers see them use another, mostly print statements and repeated runs (Beller et al., 2018).
 
 The method under "trial and error" is often **[binary
@@ -198,7 +204,7 @@ chop](https://en.wikipedia.org/wiki/Bisection_(software_engineering))**, also ca
 off half the suspects, try again, keep the half that holds the cause, and halve it again until one suspect is
 left.[^chop]
 
-In the start loop, developers chop when the error message doesn't mention a system, such as a start that hangs or an
+In the start loop, developers chop when the error message doesn't mention a system, such as a startup that hangs or an
 exception from deep inside a framework. They switch off half the Spring configuration, or half the profiles, and start
 again, then a quarter, then an eighth. They chop again at the end, on their own changes: of the twenty edits that got
 the component started, which few were needed? Each try is a full start, so eight tries take an afternoon. The reasoning
@@ -214,14 +220,14 @@ the developer reads the cause instead of searching for it.
 
 Each step is easy. The loop is slow because of its shape:
 
-* **One blocker per start.** A start fails at the first call to a missing system, so each run shows one problem. A
+* **One blocker per startup.** A startup fails at the first call to a missing system, so each run shows one problem. A
   component that connects to thirty systems and two hundred tables needs, at worst, hundreds of starts.
 * **Starts are slow, and failures are late.** An old application server can take minutes to start, and a failure from a
   connection timeout comes only after the timeout.
 * **The error is far from the cause.** The exception describes a symptom several layers away from the setting or line of
   code that made the call. Building a URL in code, or reading a host from a database table, hides the cause further.
 * **The calls that matter come later.** A component sends much of its SQL only when a person uses it: a screen opened, a
-  job run. A component that starts is still some way from one that can be tested.
+  job run. A component that starts is still some way from a component that can be tested.
 * **It is risky.** On a machine with a network route to production, a missed call connects to production. Developers
   learn to be careful, and care is slow.
 
@@ -233,12 +239,12 @@ Almost every step is mechanical:
 
 | Step | By hand | By the tool |
 |---|---|---|
-| Find what it connects to | Read the stack trace, work back to the cause | A Java agent blocks every attempted call to another machine before it is made, and reports it with its setting and the line of code that made it |
+| Find the systems it connects to | Read the stack trace, work back to the cause | A Java agent blocks every attempted call to another machine before it is made, and reports it with its setting and the line of code that made it |
 | Choose a stand-in | Judgement, case by case | A short list of kinds of stand-in for each kind of system. The person chooses once, in a settings file |
 | Replace a database with a stand-in | Point a setting at H2, an in-memory database written in Java, and build tables by hand | H2 in the database's own dialect, connected to however the code builds its URL. The tool infers the schema from the SQL the component sends |
 | Find the SQL sent only on use | Click through screens | An explorer sends every request the application accepts, and keeps each successful one as a behaviour to replay |
 | Start again | By hand | The loop starts it again until it is ready, with every call allowed |
-| Keep what was learned | A local settings file | The settings, the inferred schema, the stand-ins' recorded responses, the approved behaviours and the tests written from them, committed with the component |
+| Keep the lessons learned | A local settings file | The settings, the inferred schema, the stand-ins' recorded responses, the approved behaviours and the tests written from them, committed with the component |
 
 The person keeps the judgement: which stand-in for which system, whether an inferred column type is right, and which
 behaviours are correct. The tool records each choice in a settings file, so the person makes it once.
@@ -255,7 +261,7 @@ strace, shows no connection the agent didn't report ([the design](../design.md))
 
 ### 6.2 The start loop
 
-The loop starts the component under the agent and reads what it tried to connect to. For each system, it writes the
+The loop starts the component under the agent and reads the list of systems it tried to connect to. For each system, it writes the
 setting that replaces the system with a stand-in, then starts the component again. When the settings choose no stand-in
 for a system, the loop stops and asks the person, naming the call and the line that made it. It finishes when a start
 becomes ready and stays ready with every call allowed.
@@ -263,11 +269,128 @@ becomes ready and stays ready with every call allowed.
 ### 6.3 Just enough database
 
 For a database, the loop starts with the cheapest stand-in that works: H2 in memory, in the dialect of the database the
-component expects, so frameworks write that database's SQL. The schema comes from the component itself. The agent
-records the SQL it sends at start and during exploration, and the loop infers the tables and columns the SQL mentions.
-It writes them as DDL (the `CREATE TABLE` statements that define them) and as a Liquibase changelog for the team to
-correct and keep. When a statement the component sends won't run in H2, the loop moves up the ladder of stand-ins in
-[Tested stand-ins, delivered through Maven](#96-tested-stand-ins-delivered-through-maven).
+system under test expects, so frameworks write that database's SQL. When a statement the system under test sends won't
+run in H2, the loop moves up the ladder of stand-ins in [Tested stand-ins, delivered through
+Maven](#96-tested-stand-ins-delivered-through-maven).
+
+An empty database is rarely enough. The system under test needs the database's schema, and the rows of reference
+data the code reads before a request can succeed. This section describes where each comes from.
+
+#### Where the schema comes from
+
+The loop takes the schema from the best source the repository holds:
+
+| Source in the repository | What the loop does | How far to trust the source |
+|---|---|---|
+| Migrations: Flyway scripts or a Liquibase changelog | Runs them on H2 at start, as the system under test does in production | The most. The migrations are the schema the code was written against |
+| A SQL dump of a database | Loads the dump into H2 | Little. A dump shows one database on one day, and is rarely the same as production |
+| Nothing | Infers the schema from the SQL the system under test sends | Enough to start. A person reviews the result |
+
+A dump is a sign of a database that people change by hand. A team that allows changes by hand loses track of its
+schema. A developer adds a column to the acceptance-test database so that the home page renders, and doesn't commit the
+change. The next release to production fails, because production lacks the column. Each environment drifts from the
+others, and the team can't say which schema is the real one.
+
+Keep every schema change in the codebase, as a migration.
+Run the migrations in every build and every test run. A migration that runs in each test run is tested as often as
+the code, and a release can't depend on a change that only one database holds.
+
+When the repository holds no trace of the schema, the SQL the system under test sends is the only source. The agent
+records each statement, with the values bound to each statement, while the system under test runs on H2. The loop infers each table
+and column the SQL mentions, and the column types from the values bound. The loop writes the result as DDL (the
+`CREATE TABLE` statements that define the tables) and as a Liquibase changelog, for the team to correct and keep.
+
+#### The schema the SQL shows, and the data the SQL leaves out
+
+The recorded SQL shows how to make the schema: the tables, their columns and the types of the values. The recorded SQL
+doesn't show the reference data: the currencies, the product types, the codes and the settings rows that the code reads
+and doesn't write. A query for a currency that finds no row says that the table is empty. The query doesn't say which
+currencies the business uses.
+
+Without reference data, few requests succeed. A request to create a loan fails if the product table is empty. A
+request to read a client fails if the office table is empty. So the reference data belongs in the
+[starting data](../../GLOSSARY.md#starting-data): the rows every exploration and every generated test start from.
+
+#### Tying each request to its SQL
+
+The explorer sends each request the system under test accepts, one at a time. The explorer sends each parameter a
+[unique value marker](../../GLOSSARY.md#unique-value-marker): a value that is used nowhere else in the run, such as a
+large prime number for an id. After each request, the loop reads the statements the request caused, and finds each
+marker among the values bound. A marker can come from one parameter only, so each match is certain. The result is the
+[endpoint-to-SQL mapping](../../GLOSSARY.md#endpoint-to-sql-mapping): for each endpoint, the column each parameter
+reaches, the tables the requests write, and the lookups that found no row.
+
+#### The order of inserts, from the outside in
+
+The mapping shows which rows a failing request needed. A request to read a loan looked up the loan table with the
+marker sent as the loan's id, and found no row. The create for loans, `POST /loans`, looked up the product table with
+the marker sent as `productId`, and found no row either. The loop follows these lookups from table to table, until a
+table holds rows. The result is the [prerequisite map](../../GLOSSARY.md#prerequisite-map): for each failing
+endpoint, the rows to make first, in order, and the create that makes each one.
+
+The schema adds the rest. H2 holds the foreign keys that the migrations or the inferred schema declared, the columns
+that can't be null, and the unique columns. The loop makes rows from the outside in:
+
+1. The outermost tables first: reference tables that other tables point at, and that point at no table themselves.
+   These rows go into the starting data, and a registry keeps each row's key by table.
+2. Then each table further in, through the create the map names, with each foreign key filled from the registry and
+   each unique column given a fresh value.
+3. Rows that no create makes go into the database directly, with the same rules.
+
+#### Why holding the database matters
+
+Most tools that explore an API from outside find their data by trial and error. RESTler (Atlidakis, Godefroid and
+Polishchuk, 2019) learns which request produces a value that another request needs, and sends sequences of requests
+until responses succeed. EvoMaster searches for inputs that reach more code, and adds rows of its own (Arcuri and
+Galeotti, 2020). Schemathesis chains requests from the links an OpenAPI description declares. Each approach is close
+to fuzzing: send many requests, and keep the requests that succeed.
+
+The loop holds the database, so the loop can be exact. When a request fails, the recorded SQL shows the lookup that
+found no row, the table, and the parameter whose value reached the lookup. The loop makes that row, through the
+application if a create exists, and sends the request once more. A response that says only "not found" can't tell an
+outside tool which of five ids was wrong. The SQL can.
+
+#### Tests that check the database too
+
+Each request that succeeds becomes a characterization test. Each test is a round trip through the database:
+
+1. **Before the request**, the test loads the rows the request read during exploration: the [data
+   met](../../GLOSSARY.md#data-met).
+2. **The request**: the test sends the same request to the system under test, and checks the status and the
+   response.
+3. **After the request**, the test checks each table the request wrote. Each table must hold the rows the table held after
+   the explorer's request. Keys, dates and times that each run makes again are left out of the comparison.
+
+A test that only checks the response misses a request that responds correctly and writes the wrong rows. The check of
+the tables after the request finds that fault.
+
+#### Schema mismatches
+
+Old schemas often say less than the code requires. Fineract's schema declares 590 foreign keys, and 242 of them can
+be null. A loan's product is one of the 242: the schema allows a loan with no product, and the code rejects a loan
+with no product. Where the schema and the code disagree, the loop lists a [schema
+mismatch](../../GLOSSARY.md#schema-mismatch):
+
+* A parent the schema marks optional, and a create needed.
+* A table a request's value reached, with no foreign key to link that table.
+* A required parent that no insert set, because the database fills the value.
+
+The loop orders the creates by the order the code needed, so a mismatch doesn't stop the work. The list shows a reviewer where
+the rules of the system under test are in the code, and not in the schema.
+
+An API description can disagree with the code in the same way. Fineract's description marks fields such as a
+client's office optional, and the code responds with a 400 that says the field is missing. For each such field, the
+loop writes a test marked as expected to fail. That test passes once the description or the code changes to agree.
+
+#### Requests that can't succeed
+
+Some requests fail whatever the loop makes. A create can need a body that no response describes, such as a rule
+between two fields that only the code knows. The loop stops trying such a create, and the report lists the create
+with its last response, and every request that waits for the create's rows. A person, or an AI assistant that reads
+the project's own tests, then writes the create's body into the project's settings. The next run sends that body.
+
+The loop writes tests only for requests that succeeded. A test of a failure would record a fault of the stand-in, and
+not a behaviour of the system under test.
 
 ### 6.4 The parts of the tool
 
@@ -286,7 +409,7 @@ test on every build:
 | Characterization tests | One test for each behaviour the explorer kept. Each sends the request again to the component written for testing and compares the response with the approved one |
 | [Fixtures](../../GLOSSARY.md#fixture) | The files each stand-in needs, such as a database's schema as a Liquibase changelog and its starting rows, kept with the tests |
 
-The team reviews what the tool wrote and [adopts](../../GLOSSARY.md#adopt) it: the component written for testing, its
+The team reviews the files the tool wrote and [adopts](../../GLOSSARY.md#adopt) it: the component written for testing, its
 fixtures and its characterization tests move into the project's own source, and run in its build from then on.
 
 ## 7. What AI changes
@@ -294,8 +417,8 @@ fixtures and its characterization tests move into the project's own source, and 
 An AI coding assistant can run the start loop the way a developer does. It can read a stack trace, find the setting
 behind it, write a mock, create a table, and start the component again. Its results vary from run to run and from
 component to component, and each run costs time and money: a long session of reading logs and editing settings, with a
-person checking what it did. On a machine with a network route to production, an assistant that guesses wrong is as
-risky as a developer who does. An assistant that runs the loop does what a developer does, faster and less predictably.
+person checking its work. On a machine with a network route to production, an assistant that guesses wrong is as
+risky as a developer who does. An assistant that runs the loop does the same steps as a developer, faster and less predictably.
 
 AI is better used on a different job: building the tool that runs the loop. A general loop has to work across every
 combination in [The dimensions a general loop must cover](#8-the-dimensions-a-general-loop-must-cover), and each
@@ -438,7 +561,7 @@ The sources for each cell are in [the research on Oracle, SQL Server and
 Sybase](../oracle-sql-server-and-sybase-research.md).
 
 An emulator that gets the common SQL right and these details wrong lets the application start and then returns
-wrong results, which is worse than a failed start.
+wrong results, which is worse than a failed startup.
 
 ### 9.6 Tested stand-ins, delivered through Maven
 
@@ -449,7 +572,7 @@ application sends. This tool builds that stand-in in five parts:
 1. **One Java engine, in each dialect.** H2 runs in memory, in its mode for the database. Its JDBC connection
    returns that database's product name, version and metadata. So Hibernate, Liquibase and the application's own
    checks write that database's SQL, as they would in production.
-2. **Rules as data, for each difference.** Rules repair what H2 does differently. They add functions and views H2
+2. **Rules as data, for each difference.** Rules repair each behaviour where H2 differs. They add functions and views H2
    lacks, and rewrite statements it reads otherwise, such as Oracle's `CONNECT BY`, SQL Server's `DATEPART` and
    Sybase's `CLUSTERED`. Each rule is a line in a text file, with a case that proves it, so a team adds its own the
    same way.
@@ -459,10 +582,10 @@ application sends. This tool builds that stand-in in five parts:
 4. **Compared with the real database.** The project's CI runs each dialect's cases on the real database in a
    container, and keeps each difference from the stand-in, approved, in the repository. Oracle's cases run on
    Oracle Database Free. The containers run in the project's CI, so the teams who use the stand-in don't need Docker.
-5. **A ladder of stand-ins.** Where H2 can't run what the application sends, the loop reports each statement and
+5. **A ladder of stand-ins.** Where H2 can't run a statement the application sends, the loop reports each statement and
    moves up: first to a real Postgres shipped through Maven, and only then to a container or a real server.
 
-The stand-in is only as good as its proof, so its limits are published beside what it does. A stub returns each
+The stand-in is only as good as its proof, so its limits are published beside its features. A stub returns each
 stored procedure's results, filled in by a person. The model of each database's transaction rules is incomplete.
 The stand-in reports each statement it can't run.
 
@@ -498,7 +621,7 @@ The stand-in reports each statement it can't run.
 * **Testcontainers** runs real databases in containers, and needs the schema and a container runtime.
 * **Hermetic servers** (Google) and **network-blocked sandboxes** (Bazel) block calls, but leave the person to
   work out which systems need a stand-in, and to build each one.
-* **Characterization tests** (Feathers, 2004) and **approval testing** describe what to do once the component runs.
+* **Characterization tests** (Feathers, 2004) and **approval testing** describe the next steps once the component runs.
 
 Each covers one part of the loop. [The prior-art research](../prior-art-research.md) found no tool that runs the whole
 loop, or builds a missing schema from the SQL a component sends.
@@ -519,13 +642,17 @@ loop, and records for each:
 * A component that needs a system's *behaviour*, beyond its responses, needs more than a stand-in.
 * Inferred schemas are guesses where the SQL is silent about types, keys and constraints.
 * Stored procedures and each database's transaction rules are only partly covered.
-* The explorer finds what its pages link to and what the API describes. Entry points other than web requests,
+* The explorer finds the pages its pages link to and the operations the API describes. Entry points other than web requests,
   such as queues and schedules, need their own triggers.
 
 ## References
 
 * Agans, D. J. (2002). *Debugging: The 9 Indispensable Rules for Finding Even the Most Elusive Software and Hardware
   Problems*. AMACOM.
+* Arcuri, A. and Galeotti, J. P. (2020). Handling SQL Databases in Automated System Test Generation. *ACM Transactions
+  on Software Engineering and Methodology*, 29(4), 22.
+* Atlidakis, V., Godefroid, P. and Polishchuk, M. (2019). RESTler: Stateful REST API Fuzzing. *Proceedings of the
+  41st International Conference on Software Engineering (ICSE)*, 748–758.
 * Beller, M., Spruit, N., Spinellis, D. and Zaidman, A. (2018). On the dichotomy of debugging behavior among
   programmers. *Proceedings of the 40th International Conference on Software Engineering (ICSE)*, 572–583.
 * Dreyfus, H. L. and Dreyfus, S. E. (1986). *Mind over Machine: The Power of Human Intuition and Expertise in the Era of
@@ -648,7 +775,7 @@ loop, and records for each:
     3. If the failure goes, the cause is in the half switched off. If it stays, the cause is in the half still on.
     4. Keep the half that holds the cause, and halve it again, until one suspect is left.
 
-    Each try halves what is left, so the number of tries grows with the number of halvings. 200 suspects need at most
+    Each try halves the remaining suspects, so the number of tries grows with the number of halvings. 200 suspects need at most
     8 tries, since 2 to the power 8 is 256. Brute force could take 200. The idea is old. In debugging it was named the
     "wolf fence" algorithm: to find the one wolf in Alaska, build a fence down the middle, wait for it to howl, and
     fence the half it is in (Gauss, 1982). Kernighan and Pike teach it for narrowing a failing input (Kernighan and

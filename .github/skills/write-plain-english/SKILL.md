@@ -45,6 +45,32 @@ that give it away and how to fix each. [GLOSSARY.md](../../../GLOSSARY.md) still
   and decision records. Link to a decision record for why, by its name.
 - [ ] Read it aloud. Anything you wouldn't say to a colleague, rewrite.
 
+## Rules from Simplified Technical English
+
+[ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/) is the controlled language aerospace
+manuals are written in, so that readers whose first language isn't English, and readers in a hurry, read each
+sentence one way only. This repo takes the rules below from it. The glossary takes the place of STE's dictionary of
+approved words.
+
+| Rule | What to do | Before -> after |
+|---|---|---|
+| **One word, one meaning** | Use each word in one sense only, and each idea with one word. A word the glossary defines keeps that meaning everywhere | "The loop runs the system under test, then the tests run" -> "The loop starts the system under test, then the tests run" |
+| **The same words for the startup** | Write "the startup fails", "fails the startup" and "a failed startup", every time. A call or a missing table fails the startup; it doesn't "stop the start" | "a call that stops the start" -> "a call that fails the startup" |
+| **No "one" for a noun** | "One" standing in for a noun ("one it can't make", "the one before it") makes the reader look back, as "it" does. Restate the noun | "One it can't make fails the startup" -> "Any connection the system under test can't make fails the startup" |
+| **No "what" as a noun** | "What" in place of a noun ("most of what runs on it", "records what it does") makes the reader build the noun. Write the noun | "most of what runs on it" -> "most of the services that run on it"; "records what the component does" -> "records the behaviour of the component" |
+| **Name the thing, not "it"** | A pronoun makes the reader look back for its noun. Name the noun again where a sentence or the one before it holds two candidates, and at the start of each paragraph. In the paper and the guides, the application being tested is **the system under test**, never "it" | "Before an old component can be tested, it has to start somewhere" -> "A team can test the system under test only once the system under test starts somewhere other than production" |
+| **Keep the articles** | Write "the", "a" and "an" before a noun. Notes-style text that drops them reads two ways | "Start stand-in, send request" -> "Start the stand-in, then send the request" |
+| **No noun clusters of more than three words** | Break a long stack of nouns with "of", "for" or a verb | "stand-in server response schema file" -> "the schema file for the responses of a stand-in server" |
+| **Simple tenses, active voice** | Use the present, the simple past and the future. Use the active voice in every step, and wherever the actor is known in a description | "The schema will have been inferred" -> "Local start infers the schema" |
+| **No helping-verb chains** | Leave out "is able to", "has to be", "is going to" where one verb does the job | "The explorer is able to send" -> "The explorer can send" |
+| **The "-ing" form only in a technical name** | Write a verb or a noun in its place. "Characterization testing" and "the start-fail-fix loop" are names, so they stay | "After inferring the schema, it starts again" -> "Local start infers the schema. Then local start starts the system under test again" |
+| **No phrasal verbs** | Use a single verb where one exists | "set up", "carry on", "chip away at" -> "prepare", "continue", "remove one at a time". Keep a phrasal verb only as a named idea the text explains, such as the paper's title |
+| **One instruction in each step** | Each step of a procedure does one thing, in the imperative. Put a condition first, then a comma, then the command | "Run the loop and check the report, and if it stops fix the settings" -> 1. Run the loop. 2. If the loop stops, read why in the console. 3. Correct the settings |
+| **Sentence length** | No more than 20 words in a step of a procedure, and no more than 25 in a description | Split at "and", "which" or "so" |
+| **Paragraphs** | One topic in each paragraph, with the topic in its first sentence, and no more than six sentences | Split a paragraph that changes topic halfway |
+| **No semicolons** | Use a full stop, or a vertical list after a colon | "It reads the record; it maps each value" -> "It reads the record. It maps each value" |
+| **A warning starts with the command** | Say what to do, then why | "Because production data could be changed, never point a test at a real host" -> "Do not point a test at a real host. A test that reaches a real host can change production data" |
+
 ## Patterns
 
 | Pattern | Why it sounds machine-made | Rewrite | Before -> after |

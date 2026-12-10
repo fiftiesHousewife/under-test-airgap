@@ -14,8 +14,8 @@ import java.util.function.Function;
 // it makes no progress for a round of its fields and the settings' patience. A spent route with no 2xx is woken, a few
 // times at most, when another route gets its first 2xx or writes a table in which its queries found no row, since
 // that request may have made the row or the id it lacked. A route sent back to a start page again and again, or tried
-// 200 times, is spent for good, as is one with no fields once tried, every try of which is the same. The exploring
-// ends when every route is spent.
+// 200 times (three in a foundation run), is spent for good, as is one with no fields once tried, every try of which
+// is the same. The exploring ends when every route is spent.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
@@ -24,13 +24,15 @@ final class Budget {
     private static final int MOST_TRIES = 200;
     private static final int MOST_WAKES = 3;
     private final int patience;
+    private final int mostTries;
     private final Collection<Route> all;
     private final Map<String, Integer> from = new HashMap<>();
     private final Map<String, Integer> wakes = new HashMap<>();
     private final Set<String> progressing = new HashSet<>();
 
-    Budget(final int patience, final Collection<Route> all) {
-        this.patience = patience;
+    Budget(final ExploreSettings settings, final Collection<Route> all) {
+        this.patience = settings.getPatiencePerRoute();
+        this.mostTries = settings.isFoundation() ? Foundation.MOST_TRIES : MOST_TRIES;
         this.all = all;
     }
 
@@ -95,7 +97,7 @@ final class Budget {
     }
 
     boolean isSpent(final Route route) {
-        if (route.getBounces() >= MOST_BOUNCES || route.getTries() >= MOST_TRIES) {
+        if (route.getBounces() >= MOST_BOUNCES || route.getTries() >= mostTries) {
             return true;
         }
         final int allowed = route.getFields().isEmpty() ? 1 : patience + route.getFields().size() + 1;

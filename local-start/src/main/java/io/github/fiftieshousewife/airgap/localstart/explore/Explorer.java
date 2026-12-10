@@ -122,10 +122,10 @@ public final class Explorer implements Exerciser {
         return used;
     }
 
-    // Sums up the run in the log, and writes the endpoint-to-SQL mapping beside it
+    // Sums up the run in the log, writes the maps beside it (see Prerequisites), and shows the first rows to make
     private void ended(final ExploreLog out, final RouteTable routes, final Statements statements) throws IOException {
         out.summary(routes.all(), statements.count());
-        statements.writeMapping(log.getAbsoluteFile().getParentFile());
+        Prerequisites.written(statements, log.getAbsoluteFile().getParentFile(), record).forEach(progress::row);
     }
 
     // Whether another request may be sent: not once the login is lost or every route is spent (see Budget); else the

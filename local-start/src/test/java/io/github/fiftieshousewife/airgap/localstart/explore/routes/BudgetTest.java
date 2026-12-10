@@ -7,6 +7,9 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // A route with no 2xx that just made progress goes before one untried, which goes before one with a 2xx; a route making
@@ -14,6 +17,14 @@ import org.junit.jupiter.api.Test;
 // A field first sent alone starts the route's round of tries again; the same field again doesn't, or a field an
 // application rejects each time it is sent alone would keep the round at its start.
 class BudgetTest {
+    private static ExploreSettings settings(final boolean foundation) {
+        final Map<String, Object> read = new LinkedHashMap<>();
+        read.put("base", "http://localhost:8080");
+        read.put("patience_per_route", 1);
+        read.put("foundation", foundation);
+        return ExploreSettings.of(read);
+    }
+
     private static Route route(final String path, final String field) throws MalformedURLException {
         final Route route = new Route("POST", URI.create("http://localhost:8080" + path).toURL());
         route.addField(field, "");
@@ -30,7 +41,7 @@ class BudgetTest {
     void spendsOnProgressThenUntriedThenRoutesWithNo2xxAndWakesTheSpentOnAFirst2xx() throws MalformedURLException {
         final Route clients = route("/clients", "name");
         final Route loans = route("/loans", "clientId");
-        final Budget budget = new Budget(1, Arrays.asList(clients, loans));
+        final Budget budget = new Budget(settings(false), Arrays.asList(clients, loans));
         for (int at = 0; at < 3; at++) {
             tried(budget, loans, 400);
         }
@@ -59,5 +70,16 @@ class BudgetTest {
                 () -> assertThat(afterFirst).isZero(),
                 () -> assertThat(route.roundTries()).isEqualTo(1),
                 () -> assertThat(route.isOptional("legacyMapping")).isTrue());
+    }
+
+    @Test
+    void spendsARouteInAFoundationRunAfterThreeTriesWhateverItFinds() throws MalformedURLException {
+        final Route loans = route("/loans", "clientId");
+        final Budget budget = new Budget(settings(true), Collections.singletonList(loans));
+        for (int at = 0; at < Foundation.MOST_TRIES; at++) {
+            loans.tried(1, 400);
+            budget.counted(loans, 1, false);
+        }
+        assertThat(budget.isSpent(loans)).isTrue();
     }
 }
