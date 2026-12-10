@@ -16,11 +16,11 @@ one run of the tests and removed after it. It should run the tests on every push
 
 While an old component starts only in a managed environment, a team can test it only as often as that environment
 allows. To test it on every push, the team first has to get the [system under test](../../GLOSSARY.md#system-under-test)
-to start outside those environments. Developers get the system under test there by a loop that developers rarely write
-down. Developers start the system under test, watch the startup fail, and read the error. Next, the developers replace
-the database or service whose connection failed the startup with a [stand-in](../../GLOSSARY.md#stand-in): a local
-replacement that behaves enough like the real database or service for the startup to continue. Then the developers start
-the system under test again, chipping away at each call that fails the startup, until the system under test comes up.
+to start outside those environments. Developers do this with a loop they rarely write down. They start the system
+under test, watch the startup fail, and read the error. Next, they replace the database or service whose connection
+failed the startup with a [stand-in](../../GLOSSARY.md#stand-in): a local replacement that behaves enough like the real
+one for the startup to continue. Then they start it again, chipping away at each call that fails the startup, until it
+comes up.
 
 Developers know each step by instinct: a [mock](http://xunitpatterns.com/Mock%20Object.html) here, a
 [fake](http://xunitpatterns.com/Fake%20Object.html) service there, and just enough of the database's schema and
@@ -202,8 +202,8 @@ Developers who have got an old component running locally describe nearly the sam
 5. **Start the component again.** The startup gets further, and fails on the next system.
 
 Developers know this loop well and are good at each step. The skill is real. A developer knows that a fake is enough for
-one client, and that another client needs recorded responses. The developer knows that the startup needs the `COUNTRY`
-table filled but not the `ORDERS` table, and that a profile switches off the job that would email customers.
+one client, and that another needs recorded responses. They know that the startup needs the `COUNTRY` table filled
+but not the `ORDERS` table, and that a profile switches off the job that would email customers.
 
 Most of the time goes on the database. The schema is rarely in source control. When the schema is in source control, the
 schema often no longer matches production. So the developer builds *just enough* of the schema: the tables the startup
@@ -212,10 +212,9 @@ ready. Each missing table costs another failed startup.
 
 ## 4. Knowing how, but not saying how
 
-Developers are good at this loop, and many developers find the loop hard to explain. When someone asks a developer how a
-component got running, the developer may say "trial and error", or "I commented things out until it started". Behind
-that reply there is often a method, binary chop, explained below, which the developer has used often enough to do by
-instinct.
+Many developers find this loop hard to explain. Ask one how a component got running, and they may say "trial and
+error", or "I commented things out until it started". Behind that reply there is often a method, binary chop, explained
+below, which they have used often enough to do by instinct.
 
 Polanyi called knowledge of this kind tacit knowledge: "we can know more than we can tell" (Polanyi, 1966). Dreyfus and
 Dreyfus found the same in their study of skill. A novice follows rules the novice can state. An expert acts on the
@@ -231,11 +230,10 @@ off half the suspects, try again, keep the half that holds the cause, and halve 
 left.[^chop]
 
 In the start loop, developers chop when the error message doesn't mention a system, such as a startup that hangs or an
-exception from deep inside a framework. Developers switch off half the Spring configuration, or half the profiles, and
-start the component again, then a quarter, then an eighth. Developers chop again at the end, on their own changes: of
-the twenty edits that got the component started, which few edits were needed? Each try is a full startup, so eight tries
-take an afternoon. The reasoning is rarely written down, because the reasoning feels like routine to the developer, not
-like a method.
+exception from deep inside a framework. They switch off half the Spring configuration, or half the profiles, and start
+the component again, then a quarter, then an eighth. They chop again at the end, on their own changes: of the twenty
+edits that got the component started, which few were needed? Each try is a full startup, so eight tries take an
+afternoon. The reasoning is rarely written down, because to them it feels like routine, not like a method.
 
 Tacit knowledge is the reason the loop is hard to hand over. Knowledge that is hard to put into words often stays
 unwritten, and unwritten work is hard to estimate, share or hand to a program. The first aim of this paper is to write
