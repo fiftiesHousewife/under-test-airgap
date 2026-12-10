@@ -7,13 +7,15 @@ import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
 // The first exception the agent kept for a request the explorer sent, from <report>-requests.jsonl, read as it grows:
-// the lines for earlier requests are passed over, as the agent writes each before the response is sent
+// the lines for earlier requests are passed over, as the agent writes each before the response is sent. A line has
+// causes only when the exception had any
 final class ThrownExceptions {
 
     static final String FILE = ReportFiles.REPORT.replace(".jsonl", "-requests.jsonl");
@@ -38,7 +40,8 @@ final class ThrownExceptions {
     }
 
     private static Thrown read(final Map<?, ?> thrown) {
-        final List<?> causes = (List<?>) thrown.get("causes");
+        final List<?> causes = thrown.get("causes") instanceof List ? (List<?>) thrown.get("causes")
+                : Collections.emptyList();
         final List<String> classes = new ArrayList<>();
         classes.add(simple(String.valueOf(thrown.get("class"))));
         final StringBuilder text = new StringBuilder(Values.text(thrown, "message", ""));

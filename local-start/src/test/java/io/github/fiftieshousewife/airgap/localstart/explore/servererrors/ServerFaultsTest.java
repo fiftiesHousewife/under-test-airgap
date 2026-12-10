@@ -88,7 +88,9 @@ class ServerFaultsTest {
         thrown.put("class", type);
         thrown.put("message", message);
         thrown.put("at", "org.example.Cashiers.allocate:161");
-        thrown.put("causes", Arrays.asList(causes));
+        if (causes.length > 0) {
+            thrown.put("causes", Arrays.asList(causes));
+        }
         return thrown;
     }
 }
