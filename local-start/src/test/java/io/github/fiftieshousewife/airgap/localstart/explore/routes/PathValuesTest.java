@@ -78,6 +78,24 @@ class PathValuesTest {
         assertThat(new Candidates(Collections.singletonMap("clientId", "7")).isReady(route)).isFalse();
     }
 
+    @Test
+    void sendsANumericPathPartOnlyANumberAResponseGave() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/clients/{clientId}/notes\": {\"get\":"
+                + " {\"parameters\": [{\"name\": \"clientId\", \"in\": \"path\", \"schema\":"
+                + " {\"type\": \"integer\"}}]}}}}";
+        final Route route = Requests.of(ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0),
+                Collections.emptySet());
+        final Candidates candidates = new Candidates(Collections.emptyMap());
+        candidates.harvest(route, new Page(URI.create("http://localhost:8080/info").toURL(), 200,
+                "{\"git\": {\"commit\": {\"id\": \"c3b860c\"}}}"), Collections.emptyList());
+        final Set<String> sent = new TreeSet<>();
+        for (int tries = 0; tries < 6; tries++) {
+            sent.add(candidates.forTry(route).get("clientId"));
+            route.tried(0, 200);
+        }
+        assertThat(sent).doesNotContain("c3b860c");
+    }
+
     private static Route clientNotes() throws IOException {
         final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/clients/{clientId}/notes\": {\"get\":"
                 + " {\"parameters\": [{\"name\": \"clientId\", \"in\": \"path\"}]}}}}";

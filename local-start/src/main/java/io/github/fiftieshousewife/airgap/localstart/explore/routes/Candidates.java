@@ -126,7 +126,7 @@ public final class Candidates {
             final Set<String> path = seen.inPath(values, field, given);
             FieldNames.markersOf(route, field, markers).stream().filter(FieldNames::isWhole).findFirst()
                     .ifPresent(path::add);
-            return corrections.valid(route, field, path);
+            return corrections.valid(route, field, FieldNames.fitting(route, field, path));
         }
         final List<String> alike = new ArrayList<>(seen.under(FieldNames.alike(field)));
         values.add(!given.isEmpty() || alike.isEmpty() ? given : alike.get(0));
@@ -134,7 +134,7 @@ public final class Candidates {
         values.addAll(FieldNames.markersOf(route, field, markers));
         values.addAll(alike);
         values.addAll(FieldNames.fillersFor(FieldNames.typeOf(route, field)));
-        return corrections.valid(route, field, values);
+        return corrections.valid(route, field, FieldNames.fitting(route, field, values));
     }
 
     // The settings' value, the ids made in a path part's collection, those in rows, a token's, and those a 400 offered

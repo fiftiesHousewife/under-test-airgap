@@ -4,7 +4,9 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -16,14 +18,30 @@ import java.util.stream.Collectors;
 // its own name; its markers (see UniqueValueMarkers), by its type from the API document or the page's input; and the
 // plain fillers for its type, made-up text, a number and a date. Password inputs of one form are sent one value, so a
 // form that checks a password is typed twice gets the same. And, until the registry of ids by table replaces it, the
-// names a response may give a field's value under: its own, its last part, and id for one whose last word is id.
+// names a response may give a field's value under: its own, its last part, and id for one whose last word is id. A
+// value is sent only where the field's type can hold it.
 public final class FieldNames {
 
     static final List<String> FILLERS = Arrays.asList("airgap", "1", "2000-01-01");
     private static final Pattern WHOLE = Pattern.compile("\\d++");
+    private static final Map<String, Pattern> FORMS = new HashMap<>();
     private static final List<String> CONFIRMED = Arrays.asList("password", "email");
 
+    static {
+        FORMS.put("integer", Pattern.compile("-?\\d++"));
+        FORMS.put("number", Pattern.compile("-?\\d++(?:\\.\\d++)?"));
+        FORMS.put("boolean", Pattern.compile("true|false"));
+    }
+
     private FieldNames() {
+    }
+
+    // The values the field's type can hold, in order: for an integer, a number or a boolean, only those written as one,
+    // so a value seen in a response under a name alike, such as a commit's id, isn't sent to a numeric id
+    static List<String> fitting(final Route route, final String name, final Collection<String> values) {
+        final Pattern form = FORMS.get(typeOf(route, name));
+        return values.stream().filter(value -> form == null || form.matcher(value).matches())
+                .collect(Collectors.toList());
     }
 
     // The values to try when nothing better is known, for a field of the type: text for text or a type not given
