@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -79,7 +81,7 @@ class TableRowsTest {
         }
 
         @Override
-        public void run(final String sql) throws Exception {
+        public void run(final Sql sql) throws Exception {
             saving.countDown();
             awaited(release);
             super.run(sql);
@@ -99,7 +101,7 @@ class TableRowsTest {
         }
 
         @Override
-        public List<String[]> rows(final String sql, final int columns, final String... parameters) throws Exception {
+        public List<String[]> rows(final Sql sql, final int columns, final String... parameters) throws Exception {
             started.set(true);
             return super.rows(sql, columns, parameters);
         }

@@ -1,8 +1,10 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import io.github.fiftieshousewife.airgap.dialects.data.catalog.CatalogRows;
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
@@ -11,13 +13,13 @@ import java.util.stream.Collectors;
  * TableRows), in place of the rows it holds, with the checks of foreign keys off meanwhile, and its identity columns
  * started past the highest id loaded. The first load of a table reads every version of its rows from its CSV file into
  * the schema AIRGAP_DATA, so a later load only picks the state's. A binary column is kept as hex. With H2's own
- * CSVWRITE and CSVREAD, which no DSL builds, beneath the dialect, the same in every mode.
+ * commands, CSVWRITE and CSVREAD among them, built as Sql, beneath the dialect, the same in every mode.
  */
 public final class TableCsv {
 
-    static final String KEPT_IN = "AIRGAP_DATA";
-    static final String ROW = "\"AIRGAP_ROW\"";
-    static final String OPTIONS = "'charset=UTF-8 caseSensitiveColumnNames=true'";
+    static final Sql KEPT_IN = Sql.plain("AIRGAP_DATA");
+    static final Sql ROW = Sql.name("AIRGAP_ROW");
+    static final Sql OPTIONS = Sql.text("charset=UTF-8 caseSensitiveColumnNames=true");
     private static final String COLUMNS = "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, IS_IDENTITY FROM"
             + " INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = ? AND UPPER(TABLE_SCHEMA) NOT IN"
             + " ('INFORMATION_SCHEMA', 'AIRGAP_BASELINE', 'AIRGAP_DATA') ORDER BY TABLE_SCHEMA, ORDINAL_POSITION";
@@ -53,25 +55,39 @@ public final class TableCsv {
         if (!Ranges.only(state).isEmpty()) {
             keptFrom(rows);
         }
-        database.run("SET REFERENTIAL_INTEGRITY FALSE");
+        database.run(Sql.of("SET REFERENTIAL_INTEGRITY FALSE"));
         try {
-            database.run("DELETE FROM " + qualified());
-            if (!Ranges.only(state).isEmpty()) {
-                database.run("INSERT INTO " + qualified() + " OVERRIDING SYSTEM VALUE SELECT " + each(true) + " FROM "
-                        + kept() + " WHERE " + Ranges.condition(ROW, state));
-            }
+            replacedBy(state);
         } finally {
-            database.run("SET REFERENTIAL_INTEGRITY TRUE");
+            database.run(Sql.of("SET REFERENTIAL_INTEGRITY TRUE"));
         }
         new IdentityColumns(database, qualified(), columns).restart(Ranges.nextId(state));
     }
 
+    // The rows deleted and the state's inserted in one transaction, so a row the application's background work
+    // inserts meanwhile, such as an event handler's after an earlier request, waits for it, and can't take a key the
+    // state's rows hold between the two
+    private void replacedBy(final String state) throws Exception {
+        database.run(Sql.of("SET AUTOCOMMIT FALSE"));
+        try {
+            database.run(Sql.of("DELETE FROM {}", qualified()));
+            if (!Ranges.only(state).isEmpty()) {
+                database.run(Sql.of("INSERT INTO {} OVERRIDING SYSTEM VALUE SELECT {} FROM {} WHERE {}", qualified(),
+                        each(true), kept(), Ranges.condition(ROW, state)));
+            }
+            database.run(Sql.of("COMMIT"));
+        } finally {
+            database.run(Sql.of("ROLLBACK"));
+            database.run(Sql.of("SET AUTOCOMMIT TRUE"));
+        }
+    }
+
     // Every version of the table's rows, read from the file the first time
     void keptFrom(final Callable<File> rows) throws Exception {
-        if ("0".equals(database.rows(EXISTS, 1, name()).get(0)[0])) {
-            database.run("CREATE SCHEMA IF NOT EXISTS " + KEPT_IN);
-            database.run("CREATE TABLE " + kept() + " AS SELECT * FROM CSVREAD(" + literal(rows.call()
-                    .getAbsolutePath()) + ", NULL, " + OPTIONS + ")");
+        if ("0".equals(database.rows(Sql.of(EXISTS), 1, name()).get(0)[0])) {
+            database.run(Sql.of("CREATE SCHEMA IF NOT EXISTS {}", KEPT_IN));
+            database.run(Sql.of("CREATE TABLE {} AS SELECT * FROM CSVREAD({}, NULL, {})", kept(),
+                    Sql.text(rows.call().getAbsolutePath()), OPTIONS));
         }
     }
 
@@ -82,7 +98,7 @@ public final class TableCsv {
 
     // Every table the application holds, lowercased
     static List<String> tablesIn(final Database database) throws Exception {
-        return database.rows(TABLES, 1).stream().map(row -> row[0]).collect(Collectors.toList());
+        return database.rows(Sql.of(TABLES), 1).stream().map(row -> row[0]).collect(Collectors.toList());
     }
 
     boolean isMissing() {
@@ -95,52 +111,36 @@ public final class TableCsv {
     }
 
     // Where each version of its rows is kept
-    String kept() {
-        return KEPT_IN + "." + quoted(name());
+    Sql kept() {
+        return Sql.of("{}.{}", KEPT_IN, Sql.name(name()));
+    }
+
+    // Each column's name, as H2 holds it
+    List<String> columnNames() {
+        return columns.stream().map(column -> column[2]).collect(Collectors.toList());
     }
 
     // Each column's name, quoted
-    String names() {
-        return columns.stream().map(column -> quoted(column[2])).collect(Collectors.joining(", "));
+    Sql names() {
+        return Sql.joined(", ", columns.stream().map(column -> Sql.name(column[2])).collect(Collectors.toList()));
     }
 
     // Each column of the kept versions, k, alike the table's, t, nulls too
-    String alike() {
-        return columns.stream().map(column -> "k." + quoted(column[2]) + " IS NOT DISTINCT FROM t."
-                + quoted(column[2])).collect(Collectors.joining(" AND "));
+    Sql alike() {
+        return Sql.joined(" AND ", columns.stream().map(column -> Sql.of("k.{} IS NOT DISTINCT FROM t.{}",
+                Sql.name(column[2]), Sql.name(column[2]))).collect(Collectors.toList()));
     }
 
     // Each column, a binary one as hex: read back from hex when loading, written as hex when writing out
-    String each(final boolean loading) {
-        return columns.stream().map(column -> expression(column, loading)).collect(Collectors.joining(", "));
-    }
-
-    private static String expression(final String[] column, final boolean loading) {
-        final String name = quoted(column[2]);
-        if (!isBinary(column)) {
-            return name;
-        }
-        return loading ? "HEXTORAW(" + name + ")" : "RAWTOHEX(" + name + ") AS " + name;
-    }
-
-    private static boolean isBinary(final String[] column) {
-        final String type = column[3].toUpperCase(Locale.ROOT);
-        return type.startsWith("BINARY") || type.contains("BLOB");
+    Sql each(final boolean loading) {
+        return BinaryAsHex.each(columns, loading);
     }
 
     String schema() {
         return columns.get(0)[0];
     }
 
-    String qualified() {
-        return quoted(columns.get(0)[0]) + "." + quoted(columns.get(0)[1]);
-    }
-
-    private static String quoted(final String name) {
-        return '"' + name.replace("\"", "\"\"") + '"';
-    }
-
-    static String literal(final String text) {
-        return "'" + text.replace("'", "''") + "'";
+    Sql qualified() {
+        return Sql.name(columns.get(0)[0], columns.get(0)[1]);
     }
 }

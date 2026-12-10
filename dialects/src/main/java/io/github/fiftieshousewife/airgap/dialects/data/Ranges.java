@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,16 +29,16 @@ final class Ranges {
     }
 
     // A condition true of a row whose column holds one of the numbers; false of every row if there are none
-    static String condition(final String column, final String ranges) {
-        final List<String> each = new ArrayList<>();
+    static Sql condition(final Sql column, final String ranges) {
+        final List<Sql> each = new ArrayList<>();
         for (final String range : only(ranges).split(",", -1)) {
             if (!range.isEmpty()) {
                 final String[] ends = range.split("-", -1);
-                each.add("CAST(" + column + " AS BIGINT) BETWEEN " + Long.parseLong(ends[0]) + " AND "
-                        + Long.parseLong(ends[ends.length - 1]));
+                each.add(Sql.of("CAST({} AS BIGINT) BETWEEN {} AND {}", column, Sql.number(Long.parseLong(ends[0])),
+                        Sql.number(Long.parseLong(ends[ends.length - 1]))));
             }
         }
-        return each.isEmpty() ? "1 = 0" : "(" + String.join(" OR ", each) + ")";
+        return each.isEmpty() ? Sql.of("1 = 0") : Sql.of("({})", Sql.joined(" OR ", each));
     }
 
     // The ranges, without the next identity value

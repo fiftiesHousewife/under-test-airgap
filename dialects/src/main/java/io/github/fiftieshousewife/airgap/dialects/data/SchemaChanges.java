@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -82,7 +84,8 @@ public final class SchemaChanges {
      * @throws Exception what H2 throws
      */
     public static List<String> scriptOf(final Database database) throws Exception {
-        return database.rows("SCRIPT NODATA", 1).stream().map(row -> row[0]).filter(line -> !line.startsWith("--"))
+        return database.rows(Sql.of("SCRIPT NODATA"), 1).stream().map(row -> row[0])
+                .filter(line -> !line.startsWith("--"))
                 .map(line -> RESTART.matcher(line).replaceAll("")).collect(Collectors.toList());
     }
 
@@ -94,7 +97,7 @@ public final class SchemaChanges {
         before.stream().filter(statement -> !after.contains(statement)).map(SchemaChanges::tableMadeBy)
                 .filter(table -> !table.isEmpty()).forEach(table -> {
                     dropped.add(table);
-                    made.add("DROP TABLE IF EXISTS " + table + " CASCADE");
+                    made.add(Sql.of("DROP TABLE IF EXISTS {} CASCADE", Sql.scripted(table)).toString());
                 });
         after.stream().filter(statement -> !before.contains(statement)
                 || dropped.stream().anyMatch(statement::contains)).forEach(made::add);

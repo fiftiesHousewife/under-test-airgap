@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +27,7 @@ public final class SchemaReplay {
         for (final int number : numbers) {
             final String text = new String(Files.readAllBytes(change.of(number).toPath()), StandardCharsets.UTF_8);
             for (final String statement : text.split(SchemaChanges.SEPARATOR)) {
-                database.run(statement);
+                database.run(Sql.scripted(statement));
             }
         }
         return numbers.length > 0;

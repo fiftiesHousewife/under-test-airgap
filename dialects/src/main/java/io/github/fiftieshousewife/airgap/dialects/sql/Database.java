@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.dialects.data;
+package io.github.fiftieshousewife.airgap.dialects.sql;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
@@ -15,11 +15,11 @@ public interface Database {
      * @return each row it gives, its first columns as text
      * @throws Exception what H2 throws
      */
-    List<String[]> rows(String sql, int columns, String... parameters) throws Exception;
+    List<String[]> rows(Sql sql, int columns, String... parameters) throws Exception;
 
     /**
      * @param sql a statement, H2's own, run past the dialect's rules
      * @throws Exception what H2 throws
      */
-    void run(String sql) throws Exception;
+    void run(Sql sql) throws Exception;
 }

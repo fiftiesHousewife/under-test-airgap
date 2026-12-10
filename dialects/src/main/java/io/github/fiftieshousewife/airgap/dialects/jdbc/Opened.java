@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.Properties;
 
 // How a stand-in database was first opened: the class loader that has H2, and the login the application gave; so it
@@ -38,9 +39,9 @@ final class Opened {
         }
     }
 
-    void run(final String url, final String... commands) throws Exception {
+    void run(final String url, final Sql... commands) throws Exception {
         on(url, database -> {
-            for (final String command : commands) {
+            for (final Sql command : commands) {
                 database.run(command);
             }
             return null;

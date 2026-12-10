@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -61,7 +63,7 @@ public final class ForeignKeys {
      */
     public static Map<String, Set<String>> readFrom(final Database database) throws Exception {
         final Map<String, Set<String>> tied = new HashMap<>();
-        database.rows(KEYS, 2).forEach(key -> {
+        database.rows(Sql.of(KEYS), 2).forEach(key -> {
             tied.computeIfAbsent(key[0].toLowerCase(Locale.ROOT), table -> new HashSet<>()).add(key[1]);
             tied.computeIfAbsent(key[1].toLowerCase(Locale.ROOT), table -> new HashSet<>()).add(key[0]);
         });

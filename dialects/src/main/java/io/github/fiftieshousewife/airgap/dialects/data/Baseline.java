@@ -1,6 +1,9 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,14 +27,14 @@ public final class Baseline {
     private static final String SEQUENCES = "SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME, BASE_VALUE FROM"
             + " INFORMATION_SCHEMA.SEQUENCES WHERE UPPER(SEQUENCE_SCHEMA) NOT IN (?, 'AIRGAP_DATA')";
 
-    private final Map<String, String> changes;
-    private final Map<String, String> sequences;
+    private final Map<List<String>, String> changes;
+    private final Map<List<String>, String> sequences;
     private final List<String[]> identities;
 
     private Baseline(final Database database) throws Exception {
-        this.changes = named(database.rows(TABLES, 3, SCHEMA));
-        this.sequences = named(database.rows(SEQUENCES, 3, SCHEMA));
-        this.identities = database.rows(IDENTITIES, 4, SCHEMA);
+        this.changes = named(database.rows(Sql.of(TABLES), 3, SCHEMA));
+        this.sequences = named(database.rows(Sql.of(SEQUENCES), 3, SCHEMA));
+        this.identities = database.rows(Sql.of(IDENTITIES), 4, SCHEMA);
     }
 
     // Copies each table's rows into the baseline's schema, then reads what H2 says of the tables and sequences
@@ -41,10 +44,10 @@ public final class Baseline {
      * @throws Exception what H2 throws
      */
     public static Baseline keep(final Database database) throws Exception {
-        database.run("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
-        database.run("CREATE SCHEMA " + SCHEMA);
-        for (final String table : named(database.rows(TABLES, 3, SCHEMA)).keySet()) {
-            database.run("CREATE TABLE " + copyOf(table) + " AS SELECT * FROM " + table);
+        database.run(Sql.of("DROP SCHEMA IF EXISTS {} CASCADE", Sql.plain(SCHEMA)));
+        database.run(Sql.of("CREATE SCHEMA {}", Sql.plain(SCHEMA)));
+        for (final List<String> table : named(database.rows(Sql.of(TABLES), 3, SCHEMA)).keySet()) {
+            database.run(Sql.of("CREATE TABLE {} AS SELECT * FROM {}", copyOf(table), name(table)));
         }
         return new Baseline(database);
     }
@@ -56,69 +59,69 @@ public final class Baseline {
      * @throws Exception what H2 throws
      */
     public boolean revert(final Database database) throws Exception {
-        final Map<String, String> now = named(database.rows(TABLES, 3, SCHEMA));
+        final Map<List<String>, String> now = named(database.rows(Sql.of(TABLES), 3, SCHEMA));
         if (!now.keySet().equals(changes.keySet())) {
             return false;
         }
-        final List<String> changed = new ArrayList<>();
+        final List<List<String>> changed = new ArrayList<>();
         now.forEach((table, change) -> {
             if (!change.equals(changes.get(table))) {
                 changed.add(table);
             }
         });
-        database.run("SET REFERENTIAL_INTEGRITY FALSE");
+        database.run(Sql.of("SET REFERENTIAL_INTEGRITY FALSE"));
         try {
             putBack(database, changed);
         } finally {
-            database.run("SET REFERENTIAL_INTEGRITY TRUE");
+            database.run(Sql.of("SET REFERENTIAL_INTEGRITY TRUE"));
         }
-        changes.putAll(named(database.rows(TABLES, 3, SCHEMA)));
+        changes.putAll(named(database.rows(Sql.of(TABLES), 3, SCHEMA)));
         return true;
     }
 
-    private void putBack(final Database database, final List<String> changed) throws Exception {
-        for (final String table : changed) {
-            database.run("DELETE FROM " + table);
-            database.run("INSERT INTO " + table + " OVERRIDING SYSTEM VALUE SELECT * FROM " + copyOf(table));
+    private void putBack(final Database database, final List<List<String>> changed) throws Exception {
+        for (final List<String> table : changed) {
+            database.run(Sql.of("DELETE FROM {}", name(table)));
+            database.run(Sql.of("INSERT INTO {} OVERRIDING SYSTEM VALUE SELECT * FROM {}", name(table), copyOf(table)));
         }
         restartIdentities(database, changed);
         restartSequences(database);
     }
 
-    private void restartIdentities(final Database database, final List<String> changed) throws Exception {
+    private void restartIdentities(final Database database, final List<List<String>> changed) throws Exception {
         for (final String[] identity : identities) {
-            if (changed.contains(name(identity[0], identity[1]))) {
-                database.run("ALTER TABLE " + name(identity[0], identity[1]) + " ALTER COLUMN "
-                        + quoted(identity[2]) + " RESTART WITH " + Long.parseLong(identity[3]));
+            final List<String> table = Arrays.asList(identity[0], identity[1]);
+            if (changed.contains(table)) {
+                database.run(Sql.of("ALTER TABLE {} ALTER COLUMN {} RESTART WITH {}", name(table),
+                        Sql.name(identity[2]), Sql.number(Long.parseLong(identity[3]))));
             }
         }
     }
 
     private void restartSequences(final Database database) throws Exception {
-        for (final Map.Entry<String, String> now : named(database.rows(SEQUENCES, 3, SCHEMA)).entrySet()) {
+        final Map<List<String>, String> held = named(database.rows(Sql.of(SEQUENCES), 3, SCHEMA));
+        for (final Map.Entry<List<String>, String> now : held.entrySet()) {
             final String kept = sequences.get(now.getKey());
             if (kept != null && !kept.equals(now.getValue())) {
-                database.run("ALTER SEQUENCE " + now.getKey() + " RESTART WITH " + Long.parseLong(kept));
+                database.run(Sql.of("ALTER SEQUENCE {} RESTART WITH {}", name(now.getKey()),
+                        Sql.number(Long.parseLong(kept))));
             }
         }
     }
 
-    // Each row's first two columns as a quoted name, and its third
-    private static Map<String, String> named(final List<String[]> rows) {
-        final Map<String, String> named = new LinkedHashMap<>();
-        rows.forEach(row -> named.put(name(row[0], row[1]), String.valueOf(row[2])));
+    // Each row's first two columns, its schema and name, and its third
+    private static Map<List<String>, String> named(final List<String[]> rows) {
+        final Map<List<String>, String> named = new LinkedHashMap<>();
+        rows.forEach(row -> named.put(Arrays.asList(row[0], row[1]), String.valueOf(row[2])));
         return named;
     }
 
-    private static String copyOf(final String table) {
-        return SCHEMA + "." + quoted(table);
+    // The copy of a table, named for its schema and name
+    private static Sql copyOf(final List<String> table) {
+        return Sql.of("{}.{}", Sql.plain(SCHEMA), Sql.name(table.get(0) + "." + table.get(1)));
     }
 
-    private static String name(final String schema, final String table) {
-        return quoted(schema) + "." + quoted(table);
-    }
-
-    private static String quoted(final String name) {
-        return '"' + name.replace("\"", "\"\"") + '"';
+    private static Sql name(final List<String> table) {
+        return Sql.name(table.get(0), table.get(1));
     }
 }

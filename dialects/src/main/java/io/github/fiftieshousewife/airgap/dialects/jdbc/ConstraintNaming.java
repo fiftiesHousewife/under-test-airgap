@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -50,7 +51,7 @@ final class ConstraintNaming {
         }
         final String bare = table.group(1).replace("\"", "");
         final String name = bare.substring(bare.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-        for (final String[] row : database.rows(MADE, 6, name)) {
+        for (final String[] row : database.rows(Sql.of(MADE), 6, name)) {
             named(MadeConstraint.builder().schema(row[0]).table(row[1]).name(row[2]).type(row[3]).index(row[4])
                     .columns(row[5]).build());
         }
@@ -59,16 +60,17 @@ final class ConstraintNaming {
     // The constraint renamed if H2 named it, and a primary key's or unique constraint's index, if H2 named it (as it
     // does again when it rebuilds a table to add a column), given the constraint's name
     private void named(final MadeConstraint constraint) throws Exception {
-        final String schema = quoted(constraint.getSchema());
+        final Sql table = Sql.name(constraint.getSchema(), constraint.getTable());
         String name = constraint.getName();
         if (H2_NAMED.matcher(name).matches()) {
             name = free(constraint);
-            database.run("ALTER TABLE " + schema + "." + quoted(constraint.getTable()) + " RENAME CONSTRAINT "
-                    + quoted(constraint.getName()) + " TO " + quoted(name));
+            database.run(Sql.of("ALTER TABLE {} RENAME CONSTRAINT {} TO {}", table, Sql.name(constraint.getName()),
+                    Sql.name(name)));
         }
         final String index = constraint.getIndex();
         if (index != null && !"FOREIGN KEY".equals(constraint.getType()) && H2_INDEX.matcher(index).find()) {
-            database.run("ALTER INDEX " + schema + "." + quoted(index) + " RENAME TO " + quoted(name));
+            database.run(Sql.of("ALTER INDEX {} RENAME TO {}", Sql.name(constraint.getSchema(), index),
+                    Sql.name(name)));
         }
     }
 
@@ -76,7 +78,7 @@ final class ConstraintNaming {
     private String free(final MadeConstraint constraint) throws Exception {
         final Set<String> taken = new HashSet<>();
         final String schema = constraint.getSchema();
-        database.rows(TAKEN, 1, schema, schema).forEach(row -> taken.add(row[0].toLowerCase(Locale.ROOT)));
+        database.rows(Sql.of(TAKEN), 1, schema, schema).forEach(row -> taken.add(row[0].toLowerCase(Locale.ROOT)));
         final String label = label(constraint.getType());
         final String columns = "PRIMARY KEY".equals(constraint.getType()) ? ""
                 : constraint.getColumns().toLowerCase(Locale.ROOT);
@@ -109,10 +111,6 @@ final class ConstraintNaming {
         }
         return table.substring(0, tableChars) + (columns.isEmpty() ? "" : "_" + columns.substring(0, columnChars))
                 + "_" + label;
-    }
-
-    private static String quoted(final String name) {
-        return "\"" + name.replace("\"", "\"\"") + "\"";
     }
 
     // A primary key, unique constraint or foreign key on a table, as H2's information_schema lists it: its index is

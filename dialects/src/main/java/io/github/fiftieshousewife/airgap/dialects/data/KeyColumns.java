@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -40,7 +42,7 @@ public final class KeyColumns {
      * @throws Exception what H2 throws, or the file system
      */
     public static File loggedBeside(final Database database, final String name, final File log) throws Exception {
-        write(lines(database.rows(KEY_COLUMNS, 5), name), beside(log));
+        write(lines(database.rows(Sql.of(KEY_COLUMNS), 5), name), beside(log));
         return DataFolder.startOf(log);
     }
 

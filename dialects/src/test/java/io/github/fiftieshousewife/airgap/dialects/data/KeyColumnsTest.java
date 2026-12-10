@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.dialects.data;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,10 +24,10 @@ class KeyColumnsTest {
         final File log = folder.resolve("calls-data.jsonl").toFile();
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:key_columns")) {
             final DirectDatabase database = new DirectDatabase(connection);
-            database.run("CREATE TABLE products (id BIGINT PRIMARY KEY)");
-            database.run("CREATE TABLE users (id BIGINT PRIMARY KEY)");
-            database.run("CREATE TABLE loans (id BIGINT PRIMARY KEY, product_id BIGINT REFERENCES products (id),"
-                    + " created_by BIGINT NOT NULL REFERENCES users (id))");
+            database.run(Sql.of("CREATE TABLE products (id BIGINT PRIMARY KEY)"));
+            database.run(Sql.of("CREATE TABLE users (id BIGINT PRIMARY KEY)"));
+            database.run(Sql.of("CREATE TABLE loans (id BIGINT PRIMARY KEY, product_id BIGINT REFERENCES products (id),"
+                    + " created_by BIGINT NOT NULL REFERENCES users (id))"));
             KeyColumns.loggedBeside(database, "tenant", log);
         }
         assertThat(Files.readAllLines(folder.resolve("calls-foreign-keys.jsonl"), StandardCharsets.UTF_8))

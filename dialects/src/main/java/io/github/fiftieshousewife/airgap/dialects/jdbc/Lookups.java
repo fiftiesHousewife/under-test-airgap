@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
-import io.github.fiftieshousewife.airgap.dialects.data.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,7 +23,7 @@ final class Lookups implements Database {
             final Object statement = Calls.call(connection, "createStatement");
             try {
                 final Object rows = Calls.call(statement, "executeQuery",
-                        "SELECT 1 FROM " + table + " FETCH FIRST 1 ROW ONLY");
+                        Sql.of("SELECT 1 FROM {} FETCH FIRST 1 ROW ONLY", Sql.reference(table)).toString());
                 return !(Boolean) Calls.call(rows, "next");
             } finally {
                 Calls.call(statement, "close");
@@ -34,8 +35,8 @@ final class Lookups implements Database {
 
     // Each row a query answers, its first columns as text, the query given its text parameters in order
     @Override
-    public List<String[]> rows(final String sql, final int columns, final String... parameters) throws Exception {
-        final Object statement = Calls.call(connection, "prepareStatement", sql);
+    public List<String[]> rows(final Sql sql, final int columns, final String... parameters) throws Exception {
+        final Object statement = Calls.call(connection, "prepareStatement", sql.toString());
         for (int each = 0; each < parameters.length; each++) {
             Calls.call(statement, "setString", each + 1, parameters[each]);
         }
@@ -53,7 +54,7 @@ final class Lookups implements Database {
 
     // Runs a statement on the stand-in itself, past the rules
     @Override
-    public void run(final String sql) throws Exception {
-        Calls.call(Calls.call(connection, "createStatement"), "execute", sql);
+    public void run(final Sql sql) throws Exception {
+        Calls.call(Calls.call(connection, "createStatement"), "execute", sql.toString());
     }
 }

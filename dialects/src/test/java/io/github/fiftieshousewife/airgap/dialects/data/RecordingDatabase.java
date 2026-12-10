@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,13 +21,13 @@ final class RecordingDatabase implements Database {
     }
 
     @Override
-    public List<String[]> rows(final String sql, final int columns, final String... parameters) {
+    public List<String[]> rows(final Sql sql, final int columns, final String... parameters) {
         return new ArrayList<>(answer);
     }
 
     @Override
-    public void run(final String sql) {
-        statements.add(sql);
+    public void run(final Sql sql) {
+        statements.add(sql.toString());
     }
 
     List<String> ran() {

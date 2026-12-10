@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.dialects.data;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -36,8 +37,8 @@ class DataFolderTest {
     void writesNumbersAsRangesAndRangesAsACondition() {
         assertAll(
                 () -> assertThat(Ranges.of(Arrays.asList(1L, 2L, 3L, 5L, 7L, 8L))).isEqualTo("1-3,5,7-8"),
-                () -> assertThat(Ranges.condition("n", "1-3,5")).isEqualTo(
-                        "(CAST(n AS BIGINT) BETWEEN 1 AND 3 OR CAST(n AS BIGINT) BETWEEN 5 AND 5)"),
-                () -> assertThat(Ranges.condition("n", "")).isEqualTo("1 = 0"));
+                () -> assertThat(Ranges.condition(Sql.plain("N"), "1-3,5")).hasToString(
+                        "(CAST(N AS BIGINT) BETWEEN 1 AND 3 OR CAST(N AS BIGINT) BETWEEN 5 AND 5)"),
+                () -> assertThat(Ranges.condition(Sql.plain("N"), "")).hasToString("1 = 0"));
     }
 }

@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.sql.Database;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
@@ -46,7 +48,7 @@ public final class TableCheck {
         if (table.isMissing()) {
             return "";
         }
-        final String copy = TableCsv.KEPT_IN + ".\"" + table.name().replace("\"", "\"\"") + " as met\"";
+        final Sql copy = Sql.of("{}.{}", TableCsv.KEPT_IN, Sql.name(table.name() + " as met"));
         final String[] rangesAndColumns = state.split(";", -1);
         try {
             madeAs(table, copy);
@@ -54,31 +56,31 @@ public final class TableCheck {
                 table.keptFrom(rows);
                 copied(table, copy, rangesAndColumns[0]);
             }
-            final String compared = namesBut(table.names(), leftOut(copy, state));
+            final List<String> compared = namesBut(table.columnNames(), leftOut(copy, state));
             return compared.isEmpty() ? counted(table.qualified(), copy)
                     : comparedWith(compared, table.qualified(), copy);
         } finally {
-            database.run("DROP TABLE IF EXISTS " + copy);
+            database.run(Sql.of("DROP TABLE IF EXISTS {}", copy));
         }
     }
 
     // An empty copy of the table, with its columns' types, to hold the state's versions
-    private void madeAs(final TableCsv table, final String copy) throws Exception {
-        database.run("CREATE SCHEMA IF NOT EXISTS " + TableCsv.KEPT_IN);
-        database.run("DROP TABLE IF EXISTS " + copy);
-        database.run("CREATE TABLE " + copy + " AS SELECT " + table.names() + " FROM " + table.qualified()
-                + " WITH NO DATA");
+    private void madeAs(final TableCsv table, final Sql copy) throws Exception {
+        database.run(Sql.of("CREATE SCHEMA IF NOT EXISTS {}", TableCsv.KEPT_IN));
+        database.run(Sql.of("DROP TABLE IF EXISTS {}", copy));
+        database.run(Sql.of("CREATE TABLE {} AS SELECT {} FROM {} WITH NO DATA", copy, table.names(),
+                table.qualified()));
     }
 
     // The state's versions of the table's rows, copied from those kept
-    private void copied(final TableCsv table, final String copy, final String ranges) throws Exception {
-        database.run("INSERT INTO " + copy + " SELECT " + table.each(true) + " FROM " + table.kept()
-                + " WHERE " + Ranges.condition(TableCsv.ROW, ranges));
+    private void copied(final TableCsv table, final Sql copy, final String ranges) throws Exception {
+        database.run(Sql.of("INSERT INTO {} SELECT {} FROM {} WHERE {}", copy, table.each(true), table.kept(),
+                Ranges.condition(TableCsv.ROW, ranges)));
     }
 
     // The columns the state names after its ranges, and with ~made among them, the table's made columns, judged
     // with the rows met in the copy
-    private String leftOut(final String copy, final String state) throws Exception {
+    private String leftOut(final Sql copy, final String state) throws Exception {
         final String[] rangesAndColumns = state.split(";", -1);
         final String named = rangesAndColumns.length > 1 ? rangesAndColumns[1] : "";
         return Arrays.asList(named.split(",")).contains(MadeColumns.MARKER)
@@ -86,20 +88,20 @@ public final class TableCheck {
     }
 
     // A table every column of which is left out, such as one joining two others by their keys, by its rows' count
-    private String counted(final String table, final String copy) throws Exception {
-        final long held = Long.parseLong(database.rows("SELECT COUNT(*) FROM " + table, 1).get(0)[0]);
-        final long met = Long.parseLong(database.rows("SELECT COUNT(*) FROM " + copy, 1).get(0)[0]);
+    private String counted(final Sql table, final Sql copy) throws Exception {
+        final long held = Long.parseLong(database.rows(Sql.of("SELECT COUNT(*) FROM {}", table), 1).get(0)[0]);
+        final long met = Long.parseLong(database.rows(Sql.of("SELECT COUNT(*) FROM {}", copy), 1).get(0)[0]);
         return described(Math.max(0, held - met), Math.max(0, met - held));
     }
 
-    // The table's quoted names, but for the columns named, joined by commas, in any case
-    private static String namesBut(final String names, final String left) {
+    // The table's column names, but for those named, joined by commas, in any case
+    private static List<String> namesBut(final List<String> names, final String left) {
         final List<String> out = Arrays.asList(left.toLowerCase(Locale.ROOT).split(","));
-        return Arrays.stream(names.split(", ")).filter(quoted -> !out.contains(quoted.substring(1, quoted.length() - 1)
-                .replace("\"\"", "\"").toLowerCase(Locale.ROOT))).collect(Collectors.joining(", "));
+        return names.stream().filter(name -> !out.contains(name.toLowerCase(Locale.ROOT)))
+                .collect(Collectors.toList());
     }
 
-    private String comparedWith(final String compared, final String table, final String copy) throws Exception {
+    private String comparedWith(final List<String> compared, final Sql table, final Sql copy) throws Exception {
         final long more = count(compared, table, copy);
         final long missing = count(compared, copy, table);
         return more == missing && more > 0 ? described(more, missing) + differingIn(compared, table, copy)
@@ -109,20 +111,21 @@ public final class TableCheck {
     // The one column whose values alone make the rows differ, as ", differing in <column>"; nothing if no one does.
     // Asked only when as many rows differ each way, so a whole extra row, which leaving a column out can merge with
     // another, is never put down to a column
-    private String differingIn(final String compared, final String table, final String copy) throws Exception {
-        for (final String column : compared.split(", ")) {
-            final String rest = namesBut(compared, column.substring(1, column.length() - 1).replace("\"\"", "\""));
+    private String differingIn(final List<String> compared, final Sql table, final Sql copy) throws Exception {
+        for (final String column : compared) {
+            final List<String> rest = namesBut(compared, column);
             if (!rest.isEmpty() && count(rest, table, copy) == 0 && count(rest, copy, table) == 0) {
-                return ", differing in " + column;
+                return ", differing in " + Sql.name(column);
             }
         }
         return "";
     }
 
     // How many rows of one table the other doesn't hold
-    private long count(final String names, final String from, final String less) throws Exception {
-        return Long.parseLong(database.rows("SELECT COUNT(*) FROM (SELECT " + names + " FROM " + from
-                + " EXCEPT SELECT " + names + " FROM " + less + ")", 1).get(0)[0]);
+    private long count(final List<String> names, final Sql from, final Sql less) throws Exception {
+        final Sql columns = Sql.joined(", ", names.stream().map(Sql::name).collect(Collectors.toList()));
+        return Long.parseLong(database.rows(Sql.of("SELECT COUNT(*) FROM (SELECT {} FROM {} EXCEPT SELECT {} FROM {})",
+                columns, from, columns, less), 1).get(0)[0]);
     }
 
     private static String described(final long more, final long missing) {

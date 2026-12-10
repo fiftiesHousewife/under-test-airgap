@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import io.github.fiftieshousewife.airgap.dialects.data.Baseline;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,9 +19,7 @@ import java.util.stream.Collectors;
  */
 public final class StartedCopies {
 
-    private static final String KEEP = "SCRIPT TO '%s'";
-    private static final String CLEAR = "DROP ALL OBJECTS";
-    private static final String RESTORE = "RUNSCRIPT FROM '%s'";
+    private static final Sql CLEAR = Sql.of("DROP ALL OBJECTS");
     private static final Object LOCK = new Object();
     private static final Map<String, Opened> HOW_OPENED = new LinkedHashMap<>();
     private static final Map<String, File> KEPT = new LinkedHashMap<>();
@@ -68,7 +66,7 @@ public final class StartedCopies {
             for (final Map.Entry<String, Opened> each : HOW_OPENED.entrySet()) {
                 final File copy = File.createTempFile("airgap-started-", ".sql");
                 copy.deleteOnExit();
-                each.getValue().run(each.getKey(), String.format(Locale.ROOT, KEEP, copy.getAbsolutePath()));
+                each.getValue().run(each.getKey(), Sql.of("SCRIPT TO {}", Sql.text(copy.getAbsolutePath())));
                 KEPT.put(each.getKey(), copy);
                 BASELINES.put(each.getKey(), each.getValue().on(each.getKey(), Baseline::keep));
             }
@@ -92,7 +90,7 @@ public final class StartedCopies {
                 final Opened opened = HOW_OPENED.get(each.getKey());
                 if (reshaped || !reverted(opened, each.getKey())) {
                     opened.run(each.getKey(), CLEAR,
-                            String.format(Locale.ROOT, RESTORE, each.getValue().getAbsolutePath()));
+                            Sql.of("RUNSCRIPT FROM {}", Sql.text(each.getValue().getAbsolutePath())));
                     BASELINES.put(each.getKey(), opened.on(each.getKey(), Baseline::keep));
                     CHANGES_REPLAYED.remove(Opened.nameOf(each.getKey()));
                 }
