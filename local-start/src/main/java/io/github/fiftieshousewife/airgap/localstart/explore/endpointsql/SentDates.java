@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The days a parameter's text may be, in the formats applications commonly take, each written as ISO (2009-03-04); a
@@ -25,7 +26,7 @@ public final class SentDates {
             .stream().map(pattern -> DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
             .collect(Collectors.toList());
     private static final int ISO_LENGTH = 10;
-    private static final Pattern DATE_PATTERN = Pattern.compile("(?=.*y)(?=.*M)(?=.*d)[yMd]+(?:[ ./,-]+[yMd]+)+");
+    private static final Pattern DATE_PATTERN = Pattern.compile("[yMd][yMd ./,-]{4,30}");
 
     private SentDates() {
     }
@@ -38,11 +39,16 @@ public final class SentDates {
      * @param values the request's values by field, changed in place
      */
     public static void inSentPattern(final Map<String, String> values) {
-        values.values().stream().filter(value -> value != null && DATE_PATTERN.matcher(value).matches()).findFirst()
+        values.values().stream().filter(SentDates::isDatePattern).findFirst()
                 .ifPresent(pattern -> {
                     final DateTimeFormatter format = DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH);
                     values.replaceAll((name, value) -> written(value, format));
                 });
+    }
+
+    private static boolean isDatePattern(final String value) {
+        return value != null && DATE_PATTERN.matcher(value).matches()
+                && Stream.of("y", "M", "d").allMatch(value::contains);
     }
 
     private static String written(final String value, final DateTimeFormatter format) {

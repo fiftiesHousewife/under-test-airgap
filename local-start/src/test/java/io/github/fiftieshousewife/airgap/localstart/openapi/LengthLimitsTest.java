@@ -19,7 +19,7 @@ class LengthLimitsTest {
         return sent;
     }
 
-    // Fineract's, Bean Validation's @Size and Hibernate's @Length, and Rails' wordings of a field's length limit
+    // A Java API's, Bean Validation's @Size and Hibernate's @Length, and Rails' wordings of a field's length limit
     @Test
     void readsTheMostCharactersEachFieldNamedTakes() {
         final String response = "{\"errors\": [{\"parameterName\": \"shortName\", \"defaultUserMessage\":"
