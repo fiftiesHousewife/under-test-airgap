@@ -7,10 +7,10 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
-import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
+import java.net.URL;
 import java.util.Collections;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -24,21 +24,25 @@ class DescribedRoutesTest {
             + " \"properties\": {\"bookingId\": {\"type\": \"integer\"}}}}}}}}}}";
 
     @Test
-    void sendsTheDocumentsOperationWhereTheHandlersWasFoundFirst() throws IOException {
-        assertThat(onlyRoute(false, true).getOperation().isDescribed()).isTrue();
+    void sendsTheDocumentsRouteWhereTheHandlersWasFoundFirst() throws IOException {
+        assertThat(onlyRoute(false).getFields()).containsOnlyKeys("bookingId");
     }
 
     @Test
-    void keepsTheDocumentsOperationWhereTheHandlersIsFoundAfter() throws IOException {
-        assertThat(onlyRoute(true, false).getOperation().isDescribed()).isTrue();
+    void keepsTheDocumentsRouteWholeWhereTheHandlersIsFoundAfter() throws IOException {
+        assertThat(onlyRoute(true).getFields()).containsOnlyKeys("bookingId");
     }
 
-    private static Route onlyRoute(final boolean firstDescribed, final boolean thenDescribed) throws IOException {
-        final Operation operation = ApiDocument.operations(DOCUMENT, Urls.of("http://localhost:8080/")).get(0);
+    // The document's route holds bookingId; the handler's, made without the document's types, holds notes
+    private static Route onlyRoute(final boolean documentFirst) throws IOException {
+        final URL base = Urls.of("http://localhost:8080/");
+        final Route document = Requests.of(ApiDocument.operations(DOCUMENT, base).get(0), Collections.emptySet());
+        final Route handlers = Requests.of(ApiDocument.operations(DOCUMENT.replace("bookingId", "notes"), base).get(0)
+                .toBuilder().described(false).build(), Collections.emptySet());
         final RouteTable table = RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse(
                 "{\"base\": \"http://localhost:8080\", \"start\": [\"/\"]}")), Collections.emptyList(), null);
-        table.add(Requests.of(operation.toBuilder().described(firstDescribed).build(), Collections.emptySet()));
-        table.add(Requests.of(operation.toBuilder().described(thenDescribed).build(), Collections.emptySet()));
+        table.add(documentFirst ? document : handlers);
+        table.add(documentFirst ? handlers : document);
         return table.all().stream().filter(route -> "POST /moves".equals(route.key())).findFirst()
                 .orElseThrow(IllegalStateException::new);
     }

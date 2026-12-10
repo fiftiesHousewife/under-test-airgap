@@ -38,6 +38,17 @@ public final class Requests {
         return route;
     }
 
+    // The same route found twice, merged; but an API document's is kept whole over one only its handler's fields
+    // describe, as it holds their types
+    static Route preferred(final Route kept, final Route other) {
+        final boolean keptDescribed = isDescribed(kept);
+        return keptDescribed == isDescribed(other) ? kept.merge(other) : (keptDescribed ? kept : other);
+    }
+
+    private static boolean isDescribed(final Route route) {
+        return route.getOperation() != null && route.getOperation().isDescribed();
+    }
+
     // The login the settings hold, where no page holds its form: a form of its fields posted to its path
     public static Optional<Route> login(final ExploreSettings settings) throws MalformedURLException {
         if (settings.getLoginPath().isEmpty()) {
