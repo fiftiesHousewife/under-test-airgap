@@ -15,11 +15,14 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 // The request a route's try sends: an operation's, as its API document describes it, with its values in its path,
 // query, headers and body; else a page's form, as a browser sends it, posted, or as a GET's query
 public final class Requests {
 
+    private static final Pattern PARAMETER = Pattern.compile("(?i)%7B[^/]*%7D|\\{[^/]*}");
     private static final Set<String> SENDING_A_BODY = new HashSet<>(Arrays.asList("POST", "PUT", "PATCH"));
 
     private Requests() {
@@ -43,6 +46,23 @@ public final class Requests {
     static Route preferred(final Route kept, final Route other) {
         final boolean keptDescribed = isDescribed(kept);
         return keptDescribed == isDescribed(other) ? kept.merge(other) : (keptDescribed ? kept : other);
+    }
+
+    // Whether an API document's route takes the place of another of its method, not a link, that only a handler's
+    // fields describe and whose path its template matches, as /orders/{id} does /orders/1
+    static boolean replaces(final Route described, final Route other) {
+        final boolean handlers = !isDescribed(other) && !other.isLinked();
+        return handlers && isDescribed(described) && isOnTemplateOf(described, other);
+    }
+
+    private static boolean isOnTemplateOf(final Route described, final Route other) {
+        return described.getMethod().equals(other.getMethod())
+                && templateOf(described).matcher(other.getUrl().getPath()).matches();
+    }
+
+    private static Pattern templateOf(final Route route) {
+        return Pattern.compile(Arrays.stream(route.getUrl().getPath().split("/", -1)).map(part -> PARAMETER.matcher(
+                part).matches() ? "[^/]+" : Pattern.quote(part)).collect(Collectors.joining("/")));
     }
 
     private static boolean isDescribed(final Route route) {

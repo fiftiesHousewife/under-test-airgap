@@ -33,17 +33,34 @@ class DescribedRoutesTest {
         assertThat(onlyRoute(true).getFields()).containsOnlyKeys("bookingId");
     }
 
+    @Test
+    void sendsTheDocumentsRouteInPlaceOfTheHandlersForAPathItsTemplateMatches() throws IOException {
+        final URL base = Urls.of("http://localhost:8080/");
+        final RouteTable table = table();
+        table.add(Requests.of(ApiDocument.operations(DOCUMENT.replace("/moves", "/moves/1"), base).get(0).toBuilder()
+                .described(false).build(), Collections.emptySet()));
+        table.add(Requests.of(ApiDocument.operations(DOCUMENT.replace("/moves", "/moves/{moveId}"), base).get(0),
+                Collections.emptySet()));
+        assertThat(table.all()).extracting(Route::key).containsExactly("GET /start", "POST /moves/%7BmoveId%7D");
+    }
+
     // The document's route holds bookingId; the handler's, made without the document's types, holds notes
     private static Route onlyRoute(final boolean documentFirst) throws IOException {
         final URL base = Urls.of("http://localhost:8080/");
         final Route document = Requests.of(ApiDocument.operations(DOCUMENT, base).get(0), Collections.emptySet());
         final Route handlers = Requests.of(ApiDocument.operations(DOCUMENT.replace("bookingId", "notes"), base).get(0)
                 .toBuilder().described(false).build(), Collections.emptySet());
-        final RouteTable table = RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse(
-                "{\"base\": \"http://localhost:8080\", \"start\": [\"/\"]}")), Collections.emptyList(), null);
+        final RouteTable table = table();
         table.add(documentFirst ? document : handlers);
         table.add(documentFirst ? handlers : document);
         return table.all().stream().filter(route -> "POST /moves".equals(route.key())).findFirst()
                 .orElseThrow(IllegalStateException::new);
+    }
+
+    // A table that starts with only the start page, which the tests leave out
+    private static RouteTable table() throws IOException {
+        final RouteTable table = RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse(
+                "{\"base\": \"http://localhost:8080\", \"start\": [\"/start\"]}")), Collections.emptyList(), null);
+        return table;
     }
 }

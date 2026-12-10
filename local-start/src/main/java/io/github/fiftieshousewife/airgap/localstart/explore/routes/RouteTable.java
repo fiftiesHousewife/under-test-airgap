@@ -137,7 +137,8 @@ public final class RouteTable {
     public void add(final Route route) {
         anyMethod.removeIf(key -> routes.get(key).isUntried() && isOnPathOf(routes.get(key), route)
                 && routes.remove(key) != null);
-        if (settings.allows(route)) {
+        if (settings.allows(route) && routes.values().stream().noneMatch(each -> Requests.replaces(each, route))) {
+            routes.values().removeIf(each -> Requests.replaces(route, each));
             routes.merge(route.key(), route, Requests::preferred);
         }
     }
