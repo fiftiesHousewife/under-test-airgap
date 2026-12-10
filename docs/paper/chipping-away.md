@@ -7,20 +7,26 @@
 ## Abstract
 
 Many old components start only in managed environments: development, system integration testing (SIT), user acceptance
-testing (UAT) and production, each environment kept running by a team of support or environment staff. A team can test
-an old component well only once the [system under test](../../GLOSSARY.md#system-under-test) starts outside those
-environments. Developers get the system under test there by a loop that developers rarely write down. Developers start
-the system under test, watch the startup fail, and read the error. Next, the developers replace the database or service
-whose connection failed the startup with a [stand-in](../../GLOSSARY.md#stand-in): a local replacement that behaves
-enough like the real database or service for the startup to continue. Then the developers start the system under test
-again, chipping away at each call that fails the startup, until the system under test comes up.
+testing (UAT) and production, each environment kept running by a team of support or environment staff. Environments that
+people manage by hand are a problem, because manual processes are unreliable. People make mistakes, and a mistake in an
+environment is costly. While the UAT environment isn't working, several teams can be blocked at once, unable to make
+progress. An environment for testing should be provisioned automatically, checked automatically, and ephemeral, made for
+one run of the tests and removed after it. It should run the tests on every push, which is what continuous integration
+(CI) means.
+
+A team can test an old component well only once the [system under test](../../GLOSSARY.md#system-under-test) starts
+outside those environments. Developers get the system under test there by a loop that developers rarely write down.
+Developers start the system under test, watch the startup fail, and read the error. Next, the developers replace the
+database or service whose connection failed the startup with a [stand-in](../../GLOSSARY.md#stand-in): a local
+replacement that behaves enough like the real database or service for the startup to continue. Then the developers start
+the system under test again, chipping away at each call that fails the startup, until the system under test comes up.
 
 Developers know each step by instinct: a [mock](http://xunitpatterns.com/Mock%20Object.html) here, a
 [fake](http://xunitpatterns.com/Fake%20Object.html) service there, and just enough of the database's schema and
 reference data for the startup to succeed. Done by trial and error, the loop can take weeks for one component.
 
-The aim is to shift the startup left: out of the managed environments and into continuous integration (CI), the server
-that builds and tests each commit. Many old components are older than the idea of CI. The startup of an old component
+The aim is to shift the startup left: out of the managed environments and into CI, the server that builds and tests
+each push. Many old components are older than the idea of CI. The startup of an old component
 has often stayed in a managed environment for the whole life of the component. CI is not far enough. The startup has to
 move further left again, onto the developer's desktop and into the environment where an AI coding assistant works. On
 the desktop, a person or an assistant can test every code change in minutes, with no environment team involved.
