@@ -1,0 +1,6 @@
+assertRowsWritten(
+    updated("shop/orders")
+        .with("status", "cancelled"),
+    deleted("shop/orders")
+        .with("customer", "ada")
+        .with("status", "open"));

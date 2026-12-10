@@ -1,0 +1,65 @@
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.written;
+
+import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.io.File;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * The rows each kept behaviour's request inserted, updated and deleted, which its test checks: each table it wrote,
+ * from the versions of its rows the request met to those the next request to meet it found (see RowsAfter), with the
+ * columns a test's run fills afresh left out (see ColumnsLeftOut). A table whose versions before the request weren't
+ * kept is left unchecked. A behaviour holds them under {@link #KEY}, each with its table, its change and its columns.
+ */
+public final class RowsWritten {
+
+    public static final String KEY = "rows_written";
+    static final String TABLE = "table";
+    static final String CHANGE = "change";
+    static final String COLUMNS = "columns";
+
+    private final ColumnsLeftOut leftOut;
+    private final SavedRows saved;
+
+    private RowsWritten(final File kept) {
+        this.leftOut = ColumnsLeftOut.in(kept);
+        this.saved = new SavedRows(kept);
+    }
+
+    /**
+     * @param grouped the kept behaviours, each holding the states its written tables were in after it, under
+     *     {@code after}
+     * @param kept the loop's folder
+     * @param after the name under which each behaviour holds those states
+     */
+    @SuppressWarnings("unchecked")
+    public static void addTo(final Collection<List<Map<?, ?>>> grouped, final File kept, final String after) {
+        final RowsWritten written = new RowsWritten(kept);
+        grouped.stream().flatMap(List::stream).forEach(behaviour -> ((Map<Object, Object>) behaviour)
+                .put(KEY, written.of(behaviour, Values.texts(behaviour, after))));
+    }
+
+    private List<Map<String, Object>> of(final Map<?, ?> behaviour, final List<String> afterStates) {
+        final List<String> met = Values.texts(behaviour, "data");
+        return afterStates.stream().flatMap(after -> {
+            final String table = after.substring(0, after.indexOf('@'));
+            return met.stream().filter(state -> state.startsWith(table + "@")).findFirst()
+                    .map(before -> new TableChanges(table, saved.of(table), leftOut)
+                            .between(Versions.of(before), Versions.of(after)).stream())
+                    .orElseGet(Stream::empty);
+        }).collect(Collectors.toList());
+    }
+
+    // One row written: its table, inserted, updated or deleted, and its columns
+    static Map<String, Object> row(final String table, final String change, final Map<String, String> columns) {
+        final Map<String, Object> row = new LinkedHashMap<>();
+        row.put(TABLE, table);
+        row.put(CHANGE, change);
+        row.put(COLUMNS, columns);
+        return row;
+    }
+}

@@ -41,6 +41,7 @@ final class RunningType {
                                 Thread.class)
                         .addStatement("standIn(STARTED_COPIES, $S)", "keepEach").build())
                 .addMethod(address()).addMethod(reset(running)).addMethod(load(running)).addMethod(differing())
+                .addMethod(watch()).addMethod(differingRows())
                 .addMethod(standIn()).build();
     }
 
@@ -69,6 +70,19 @@ final class RunningType {
         return MethodSpec.methodBuilder("differing").addModifiers(Modifier.PUBLIC).returns(String[].class).varargs()
                 .addParameter(String[].class, "data", Modifier.FINAL)
                 .addStatement("final Object differing = standIn(TABLE_DATA, $S, (Object) data)", "differing")
+                .addStatement("return differing == null ? new String[0] : (String[]) differing").build();
+    }
+
+    private static MethodSpec watch() {
+        return MethodSpec.methodBuilder("watch").addModifiers(Modifier.PUBLIC).varargs()
+                .addParameter(String[].class, "tables", Modifier.FINAL)
+                .addStatement("standIn(TABLE_DATA, $S, (Object) tables)", "watch").build();
+    }
+
+    private static MethodSpec differingRows() {
+        return MethodSpec.methodBuilder("differingRows").addModifiers(Modifier.PUBLIC).varargs()
+                .returns(String[].class).addParameter(String[][].class, "expected", Modifier.FINAL)
+                .addStatement("final Object differing = standIn(TABLE_DATA, $S, (Object) expected)", "differingRows")
                 .addStatement("return differing == null ? new String[0] : (String[]) differing").build();
     }
 

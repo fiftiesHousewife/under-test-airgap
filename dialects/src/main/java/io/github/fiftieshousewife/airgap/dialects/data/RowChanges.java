@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * The rows a request inserted, updated and deleted in one table of a stand-in database: the table is copied beside the
@@ -93,31 +95,31 @@ public final class RowChanges {
     // The rows of one side not in the other, each column as text, as the kept versions are written
     private List<Map<String, String>> rows(final Sql side, final Sql other) throws Exception {
         final List<String> names = table.columnNames();
-        final List<Map<String, String>> rows = new ArrayList<>();
-        for (final String[] row : database.rows(Sql.of("SELECT {} FROM {} EXCEPT SELECT {} FROM {}",
-                table.each(false), side, table.each(false), other), names.size())) {
-            final Map<String, String> columns = new LinkedHashMap<>();
-            for (int at = 0; at < row.length; at++) {
-                columns.put(names.get(at).toLowerCase(Locale.ROOT), row[at]);
-            }
-            rows.add(columns);
-        }
-        return rows;
+        return database.rows(Sql.of("SELECT {} FROM {} EXCEPT SELECT {} FROM {}", table.each(false), side,
+                table.each(false), other), names.size()).stream()
+                .map(row -> IntStream.range(0, row.length).boxed().collect(LinkedHashMap<String, String>::new,
+                        (columns, at) -> columns.put(names.get(at).toLowerCase(Locale.ROOT), row[at]), Map::putAll))
+                .collect(Collectors.toList());
     }
 
     // Each added row an update when a removed row has its primary key, which it then isn't deleted as
     private static List<Row> paired(final List<Map<String, String>> added, final List<Map<String, String>> removed,
             final List<String> key) {
-        final List<Row> changes = new ArrayList<>();
-        for (final Map<String, String> row : added) {
-            final Optional<Map<String, String>> was = key.isEmpty() ? Optional.empty() : removed.stream()
-                    .filter(old -> key.stream().allMatch(column -> Objects.equals(old.get(column), row.get(column))))
-                    .findFirst();
-            was.ifPresent(removed::remove);
-            changes.add(was.map(old -> differing(row, old)).orElseGet(() -> holding(Row.inserted(), row)));
-        }
+        final List<Row> changes = added.stream().map(row -> sameKey(removed, row, key)
+                .map(was -> differing(row, was)).orElseGet(() -> holding(Row.inserted(), row)))
+                .collect(Collectors.toList());
         removed.forEach(row -> changes.add(holding(Row.deleted(), row)));
         return changes;
+    }
+
+    // The row removed with the added one's primary key, no longer counted as removed
+    private static Optional<Map<String, String>> sameKey(final List<Map<String, String>> removed,
+            final Map<String, String> row, final List<String> key) {
+        final Optional<Map<String, String>> was = key.isEmpty() ? Optional.empty() : removed.stream()
+                .filter(old -> key.stream().allMatch(column -> Objects.equals(old.get(column), row.get(column))))
+                .findFirst();
+        was.ifPresent(removed::remove);
+        return was;
     }
 
     private static Row holding(final Row change, final Map<String, String> columns) {
@@ -128,11 +130,8 @@ public final class RowChanges {
     // The columns an update changed, with their new values
     private static Row differing(final Map<String, String> row, final Map<String, String> was) {
         final Row change = Row.updated();
-        row.forEach((column, value) -> {
-            if (!Objects.equals(value, was.get(column))) {
-                change.with(column, value);
-            }
-        });
+        row.entrySet().stream().filter(column -> !Objects.equals(column.getValue(), was.get(column.getKey())))
+                .forEach(column -> change.with(column.getKey(), column.getValue()));
         return change;
     }
 }

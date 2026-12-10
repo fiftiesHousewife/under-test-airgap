@@ -10,6 +10,7 @@ import com.squareup.javapoet.TypeName;
 import com.squareup.javapoet.TypeSpec;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,7 +50,7 @@ final class SetupType {
                         Modifier.PRIVATE, Modifier.STATIC)
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
                 .addMethod(newSession(forTesting)).addMethod(startedAs()).addMethod(tables())
-                .addMethod(differing(forTesting)).addMethod(tearDown(forTesting))
+                .addMethod(differing(forTesting)).addMethods(rowsWritten(forTesting)).addMethod(tearDown(forTesting))
                 .addMethods(SetupSending.methods(self.peerClass(GivenType.NAME), forTesting)).build();
     }
 
@@ -79,6 +80,16 @@ final class SetupType {
         return MethodSpec.methodBuilder("differing").addModifiers(Modifier.STATIC).varargs().returns(String[].class)
                 .addParameter(String[].class, "states", Modifier.FINAL)
                 .addStatement("return $T.running().differing(states)", forTesting).build();
+    }
+
+    // Keeping the tables a request will write, and the rows it changed that differ from those expected
+    private static List<MethodSpec> rowsWritten(final ClassName forTesting) {
+        return Arrays.asList(MethodSpec.methodBuilder("watch").addModifiers(Modifier.STATIC).varargs()
+                        .addParameter(String[].class, "tables", Modifier.FINAL)
+                        .addStatement("$T.running().watch(tables)", forTesting).build(),
+                MethodSpec.methodBuilder("differingRows").addModifiers(Modifier.STATIC).varargs()
+                        .returns(String[].class).addParameter(String[][].class, "expected", Modifier.FINAL)
+                        .addStatement("return $T.running().differingRows(expected)", forTesting).build());
     }
 
     private static MethodSpec startedAs() {

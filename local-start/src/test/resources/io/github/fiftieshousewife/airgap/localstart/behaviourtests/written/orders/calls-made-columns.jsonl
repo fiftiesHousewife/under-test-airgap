@@ -1,0 +1,2 @@
+{"database":"shop","table":"orders","column":"id","made":"primary-key"}
+{"database":"shop","table":"orders","column":"placed","made":"time"}

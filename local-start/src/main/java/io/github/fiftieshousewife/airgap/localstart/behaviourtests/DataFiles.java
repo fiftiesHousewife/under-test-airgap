@@ -35,10 +35,7 @@ final class DataFiles {
             throws IOException {
         final Set<String> tables = new TreeSet<>();
         final List<String> data = new ArrayList<>(start);
-        kept.forEach(each -> each.forEach(behaviour -> {
-            data.addAll(Values.texts(behaviour, "data"));
-            data.addAll(Values.texts(behaviour, RowsAfter.KEY));
-        }));
+        kept.forEach(each -> each.forEach(behaviour -> data.addAll(Values.texts(behaviour, "data"))));
         data.stream().filter(DataFiles::holdsRows)
                 .forEach(state -> tables.add(state.substring(0, state.indexOf('@'))));
         final File[] written = folder.listFiles(file -> file.isDirectory() && file.getName().endsWith("-data"));

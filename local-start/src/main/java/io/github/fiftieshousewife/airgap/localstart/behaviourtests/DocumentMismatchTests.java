@@ -1,12 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Description;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -102,7 +102,7 @@ final class DocumentMismatchTests {
         request.put("address", withoutParameters(String.valueOf(request.get("address")), fields));
         final Map<Object, Object> test = new LinkedHashMap<>(behaviour);
         test.put("request", request);
-        test.remove(RowsAfter.KEY);
+        test.keySet().removeAll(Arrays.asList(RowsAfter.KEY, RowsWritten.KEY));
         test.put(BehaviourTests.TEST_NAME, nameWithout(fields));
         test.put(BehaviourTests.DISPLAY_NAME, "accepts a body without " + String.join(" and ", fields)
                 + ", which the API document marks optional");

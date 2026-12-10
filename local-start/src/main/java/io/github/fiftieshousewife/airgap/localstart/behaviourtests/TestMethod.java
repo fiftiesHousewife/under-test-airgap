@@ -10,8 +10,8 @@ import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.Tokens;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWrittenCode;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
-import java.util.List;
 import java.util.Map;
 
 // One behaviour as a test method, in RestAssured's given, when and then: the request as the explorer sent it (see
@@ -36,15 +36,8 @@ final class TestMethod {
             method.addAnnotation(AnnotationSpec.builder(ClassName.get(json.packageName(), ExpectedToFailType.NAME))
                     .addMember("value", "$S", fault).build());
         }
-        return method.addCode(given(behaviour, json)).addCode(whenThen(behaviour)).addCode(rowsAfter(behaviour))
-                .build();
-    }
-
-    // Each table the request wrote, checked against the rows it held after the explorer's request (see RowsAfter)
-    private static CodeBlock rowsAfter(final Map<?, ?> behaviour) {
-        final List<String> states = Values.texts(behaviour, RowsAfter.KEY);
-        return states.isEmpty() ? CodeBlock.of("") : CodeBlock.of("assertTablesHold($L);\n", states.stream()
-                .map(state -> CodeBlock.of("$S", state)).collect(CodeBlock.joining(",$W")));
+        return method.addCode(RowsWrittenCode.watching(behaviour)).addCode(given(behaviour, json))
+                .addCode(whenThen(behaviour)).addCode(RowsWrittenCode.expected(behaviour)).build();
     }
 
     private static CodeBlock given(final Map<?, ?> behaviour, final ClassName json) {

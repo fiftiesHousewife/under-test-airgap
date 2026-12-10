@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * The rows a generated test expects a request to change in one table, compared with those it changed: each expected
@@ -36,16 +37,17 @@ public final class ExpectedRows {
     /** @return a sentence for each expected row unmatched and each changed row unexpected; none if they agree */
     public List<String> differencesFrom(final List<Row> changed) {
         final List<Row> left = new ArrayList<>(changed);
-        final List<String> differences = new ArrayList<>();
-        for (final Row row : expected) {
-            final Optional<Row> match = left.stream().filter(change -> change.holds(row)).findFirst();
-            match.ifPresent(left::remove);
-            if (!match.isPresent()) {
-                differences.add(String.format(Locale.ROOT, "%s: expected a row %s", table, row));
-            }
-        }
-        left.forEach(change -> differences.add(String.format(Locale.ROOT,
-                "%s: unexpected row %s", table, change)));
+        final List<String> differences = expected.stream().filter(row -> !matchedIn(left, row))
+                .map(row -> String.format(Locale.ROOT, "%s: expected a row %s", table, row))
+                .collect(Collectors.toList());
+        left.forEach(change -> differences.add(String.format(Locale.ROOT, "%s: unexpected row %s", table, change)));
         return differences;
+    }
+
+    // Whether a row left holds the expected one, which then isn't left for another
+    private static boolean matchedIn(final List<Row> left, final Row expected) {
+        final Optional<Row> match = left.stream().filter(change -> change.holds(expected)).findFirst();
+        match.ifPresent(left::remove);
+        return match.isPresent();
     }
 }

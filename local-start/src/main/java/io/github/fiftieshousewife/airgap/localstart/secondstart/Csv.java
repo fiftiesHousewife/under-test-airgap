@@ -5,14 +5,14 @@ import java.util.List;
 
 // The rows of a CSV file as H2's CSVWRITE writes them: each field quoted, a quote inside doubled, and a null left
 // empty, unquoted, which reads as null
-final class Csv {
+public final class Csv {
 
     private static final char QUOTE = '"';
 
     private Csv() {
     }
 
-    static List<List<String>> rows(final String text) {
+    public static List<List<String>> rows(final String text) {
         final String all = text.replace("\r\n", "\n");
         final List<List<String>> rows = new ArrayList<>();
         List<String> row = new ArrayList<>();

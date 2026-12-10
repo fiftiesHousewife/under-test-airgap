@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Outcom
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Subject;
 import io.github.fiftieshousewife.airgap.localstart.files.JsonLines;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.localstart.secondstart.StartChecks;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
@@ -57,6 +58,7 @@ public final class BehaviourTests {
         final Setups setups = new Setups(explored);
         final File kept = behaviours.getAbsoluteFile().getParentFile();
         final Map<String, List<Map<?, ?>>> grouped = grouped(explored, setups, SchemaStates.of(kept, explored));
+        RowsWritten.addTo(grouped.values(), kept, RowsAfter.KEY);
         final Map<String, String> sources = new LinkedHashMap<>();
         if (grouped.isEmpty()) {
             return sources;

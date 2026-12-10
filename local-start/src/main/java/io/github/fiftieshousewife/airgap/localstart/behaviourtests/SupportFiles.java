@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseC
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.WrittenRowType;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,6 +36,8 @@ final class SupportFiles {
         files.put(BaseClassType.NAME, written(main, BaseClassType.of(setup), "What every test class shares."));
         files.put(SetupType.NAME, written(main, SetupType.of(setup, TestClass.forTesting(main)),
                 "Each test class's session, and the data each test met."));
+        files.put(WrittenRowType.NAME, written(main, WrittenRowType.of(ClassName.get(tests, WrittenRowType.NAME)),
+                "A row a test expects its request changed."));
         files.put(RedirectsType.NAME, written(main, RedirectsType.of(), "Follows each redirect by hand."));
         files.put(GivenType.NAME, written(main, GivenType.of(settings), "What the explore settings hold, read when"
                 + " the tests run, and the\nrequests' values made from them and from the day."));

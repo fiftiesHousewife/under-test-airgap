@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests.support;
 
 import com.squareup.javapoet.AnnotationSpec;
+import com.squareup.javapoet.ArrayTypeName;
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.MethodSpec;
@@ -40,7 +41,7 @@ public final class BaseClassType {
                 .addMethod(lifecycle("newSession", "BeforeAll").addModifiers(Modifier.STATIC)
                         .addStatement("$L = $T.newSession()", SESSION, setup).build())
                 .addMethod(sendFirst(setup))
-                .addMethod(assertTablesHold(setup))
+                .addMethods(rowsWritten(setup))
                 .addMethod(helper(APPLICATION)
                         .returns(RedirectsType.SPECIFICATION).addStatement("return $L", SESSION).build())
                 .addMethods(givenValues(setup.peerClass("Given")))
@@ -57,12 +58,23 @@ public final class BaseClassType {
                 .addStatement("$T.send($L, places)", setup, SESSION).build();
     }
 
-    // The check that each table a request wrote holds the rows it held after the explorer's request
-    private static MethodSpec assertTablesHold(final ClassName setup) {
-        return helper("assertTablesHold").varargs().addParameter(String[].class, "states", Modifier.FINAL)
-                .addStatement("$T.assertEquals($S, String.join($S, $T.differing(states)), $S)",
-                        ClassName.get(JUPITER, "Assertions"), "", "\n", setup, "the rows the request wrote")
-                .build();
+    // Keeping the tables a request will write before it, the rows a test expects it to change, and the check of them
+    private static List<MethodSpec> rowsWritten(final ClassName setup) {
+        final ClassName row = setup.peerClass(WrittenRowType.NAME);
+        return Arrays.asList(helper("watching").varargs().addParameter(String[].class, "tables", Modifier.FINAL)
+                        .addStatement("$T.watch(tables)", setup).build(),
+                changed(row, "inserted"), changed(row, "updated"), changed(row, "deleted"),
+                helper("assertRowsWritten").varargs().addParameter(ArrayTypeName.of(row), "rows", Modifier.FINAL)
+                        .addStatement("final String[] differing = $T.differingRows($T.stream(rows).map($T::parts)"
+                                + ".toArray(String[][]::new))", setup, Arrays.class, row)
+                        .beginControlFlow("if (differing.length > 0)")
+                        .addStatement("$T.fail(String.join($S, differing))", ClassName.get(JUPITER, "Assertions"), "\n")
+                        .endControlFlow().build());
+    }
+
+    private static MethodSpec changed(final ClassName row, final String change) {
+        return helper(change).returns(row).addParameter(String.class, "table", Modifier.FINAL)
+                .addStatement("return new $T(table, $S)", row, change).build();
     }
 
     /** Every class holds one lock, so a run in parallel can't reset the rows another class is using. */
