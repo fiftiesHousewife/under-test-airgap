@@ -52,6 +52,15 @@ class MakersFirstTest {
                 () -> assertThat(makers().goesFirst("POST /clients", making::contains)).isFalse());
     }
 
+    // The loan create's own chain needs products, which the chain under a loan's read, found in a later run, lacks
+    @Test
+    void waitsForTheMakersAMakersOwnChainNeeds() {
+        final MakersFirst makers = MakersFirst.of((Map<?, ?>) JsonText.parse(MAP.replace("}}", ", \"POST /loans\":"
+                + " [{\"table\": \"product\", \"made_by\": [\"POST /products\"], \"needs\": []}]}}")));
+        final Set<String> making = new HashSet<>(Arrays.asList("POST /products", "POST /loans"));
+        assertThat(makers.goesFirst("POST /loans", making::contains)).isFalse();
+    }
+
     @Test
     void readsTheMapAnEarlierRunWroteInTheFolder(@TempDir final Path folder) throws IOException {
         Files.write(folder.resolve(PrerequisiteMap.FILE), MAP.getBytes(StandardCharsets.UTF_8));

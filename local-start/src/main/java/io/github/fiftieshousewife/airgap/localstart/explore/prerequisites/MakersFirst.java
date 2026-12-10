@@ -18,7 +18,7 @@ import java.util.function.Predicate;
  * The creates the explorer sends first, read from the prerequisite map an earlier run wrote: each endpoint named as the
  * maker of a table another endpoint waited on. A maker further down a chain, whose rows other makers need, ranks
  * above them; of makers equally far down, the one more endpoints wait on. A maker's own prerequisites are the makers
- * of the rows its chain needs below its table.
+ * of the rows its chain needs below its table, and of those its own chain needs.
  */
 public final class MakersFirst {
 
@@ -56,9 +56,18 @@ public final class MakersFirst {
      */
     public static MakersFirst of(final Map<?, ?> map) {
         final MakersFirst first = new MakersFirst();
-        Values.map(map, "endpoints").forEach((endpoint, chain) -> ((List<?>) chain)
-                .forEach(need -> first.walk(String.valueOf(endpoint), (Map<?, ?>) need, 1)));
+        Values.map(map, "endpoints").forEach((endpoint, chain) -> ((List<?>) chain).forEach(need -> {
+            first.walk(String.valueOf(endpoint), (Map<?, ?>) need, 1);
+            first.addOwnNeeds(String.valueOf(endpoint), (Map<?, ?>) need);
+        }));
         return first;
+    }
+
+    // The makers of the rows an endpoint's own chain needs first, kept as its needs should it be a maker too: a
+    // chain under another endpoint may hold fewer, found in an earlier run
+    private void addOwnNeeds(final String endpoint, final Map<?, ?> need) {
+        Values.texts(need, "made_by").stream().filter(maker -> !maker.equals(endpoint))
+                .forEach(maker -> needs.computeIfAbsent(endpoint, key -> new HashSet<>()).add(maker));
     }
 
     private void walk(final String endpoint, final Map<?, ?> need, final int down) {
