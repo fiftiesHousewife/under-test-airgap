@@ -57,9 +57,10 @@ final class BodyShapes {
         if ("object".equals(type)) {
             return depth >= MOST_DEPTH ? Collections.emptyMap() : properties(schema);
         }
-        return "array".equals(type) ? Collections.singletonList(deeper(Nodes.map(schema, "items"), name))
+        return "array".equals(type) ? Collections.singletonList(deeper(Nodes.itemsOf(schema), name))
                 : field(schema, type, name);
     }
+
 
     private Object deeper(final Map<?, ?> schema, final String name) {
         depth++;
@@ -115,18 +116,25 @@ final class BodyShapes {
         return shape;
     }
 
-    // A property's shape; a field its object requires is sent every time, unless an object or array holding it isn't
+    // A property's shape; a field its object requires, or the item of an array it requires, is sent every time, unless
+    // an object or array holding it isn't
     private Object property(final String name, final Map<?, ?> schema, final boolean required) {
         final boolean outer = withinOptional;
         withinOptional = outer || !required;
         final Object part = deeper(schema, name);
         withinOptional = outer;
-        if (!required || outer || !(part instanceof Field)) {
+        return required && !outer ? requiredOf(name, part) : part;
+    }
+
+    // The part with its field, or its array's one field, sent every time
+    private Object requiredOf(final String name, final Object part) {
+        final Object item = part instanceof List ? ((List<?>) part).get(0) : part;
+        if (!(item instanceof Field)) {
             return part;
         }
-        final Field sent = ((Field) part).toBuilder().required(true).build();
+        final Field sent = ((Field) item).toBuilder().required(true).build();
         fields.put(name, sent);
-        return sent;
+        return part instanceof List ? Collections.singletonList(sent) : sent;
     }
 
     private Field field(final Map<?, ?> schema, final String type, final String name) {

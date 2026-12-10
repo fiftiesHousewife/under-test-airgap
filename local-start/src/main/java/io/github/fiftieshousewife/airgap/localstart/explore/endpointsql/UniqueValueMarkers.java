@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.zip.CRC32;
@@ -21,7 +22,7 @@ import java.util.zip.CRC32;
  * parameter to the column its value reaches with no other parameter's value alike. The kinds a parameter is given
  * follow its type, from the API document or the page's input, never its name: a whole number, a large prime; a date,
  * a day of its own, written as the parameter's example is if that is a date, else as ISO, at midnight for a date and
- * time; an email address; text, a
+ * time; a UUID, one made from the marker's number; an email address; text, a
  * short distinct pattern. A parameter of no known type is given each kind, a date first if its example is one. A
  * parameter keeps its markers for the run, so a correction can strike one off. Each marker is drawn from a hash of the
  * parameter and its kind, the next free value from there, so a parameter is sent the same markers in every run
@@ -48,6 +49,7 @@ public final class UniqueValueMarkers {
         Arrays.asList("integer", "number", "tel").forEach(type -> BY_TYPE.put(type, Arrays.asList(Kind.NUMBER)));
         BY_TYPE.put("date", Arrays.asList(Kind.DATE));
         BY_TYPE.put("date-time", Arrays.asList(Kind.DATE));
+        BY_TYPE.put("uuid", Arrays.asList(Kind.UUID));
         BY_TYPE.put("email", Arrays.asList(Kind.EMAIL));
         BY_TYPE.put("password", Arrays.asList(Kind.TEXT));
     }
@@ -55,7 +57,7 @@ public final class UniqueValueMarkers {
     private final Map<String, List<String>> fields = new HashMap<>();
     private final Set<String> used = new HashSet<>();
 
-    private enum Kind { TEXT, NUMBER, DATE, EMAIL }
+    private enum Kind { TEXT, NUMBER, DATE, EMAIL, UUID }
 
     /**
      * @param parameter the parameter, named so no other endpoint's parameter of the same name shares it
@@ -102,6 +104,9 @@ public final class UniqueValueMarkers {
         }
         if (kind == Kind.DATE) {
             return format.format(FIRST_DAY.plusDays(at % DAYS_SPREAD));
+        }
+        if (kind == Kind.UUID) {
+            return UUID.nameUUIDFromBytes(("airgap " + at).getBytes(StandardCharsets.UTF_8)).toString();
         }
         final String text = "ag" + Integer.toString(FIRST_TEXT + at % TEXTS_SPREAD, RADIX);
         return kind == Kind.EMAIL ? text + "@example.invalid" : text;

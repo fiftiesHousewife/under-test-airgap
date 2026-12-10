@@ -1,13 +1,17 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 // Reads an API document's parts leniently: a part that is missing, or isn't of the kind asked for, reads as empty, as
 // documents written by hand or by old generators often hold a part of another kind
 final class Nodes {
+
+    private static final List<String> TYPED_BY_FORMAT = Arrays.asList("date", "date-time", "uuid");
 
 
     private Nodes() {
@@ -36,10 +40,10 @@ final class Nodes {
         return part == null || part instanceof Map || part instanceof List ? "" : String.valueOf(part);
     }
 
-    // A value's type, or its format where that says it is a date or a date and time, as a string's often does
+    // A value's type, or its format where that says it is a date, a date and time or a UUID, as a string's often does
     static String typeOf(final Map<?, ?> schema) {
         final String format = text(schema, "format");
-        return "date".equals(format) || "date-time".equals(format) ? format : type(schema);
+        return TYPED_BY_FORMAT.contains(format) ? format : type(schema);
     }
 
     // A schema's type, the first besides null where OpenAPI 3.1 gives a list, as ["boolean", "null"]
@@ -58,5 +62,15 @@ final class Nodes {
         final List<?> allowed = list(schema, "enum");
         return allowed.isEmpty() || allowed.get(0) == null ? "" : text(Collections.singletonMap("first",
                 allowed.get(0)), "first");
+    }
+
+    // An array's item schema, given the array's example where it has none of its own and the array's is one value, as
+    // a generator writes for a list of codes
+    static Map<?, ?> itemsOf(final Map<?, ?> array) {
+        final Map<Object, Object> items = new LinkedHashMap<>(map(array, "items"));
+        if (given(items).isEmpty() && !given(array).isEmpty()) {
+            items.put("example", given(array));
+        }
+        return items;
     }
 }

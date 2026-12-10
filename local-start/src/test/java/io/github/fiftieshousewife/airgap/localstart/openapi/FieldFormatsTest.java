@@ -22,7 +22,7 @@ class FieldFormatsTest {
         assertAll(
                 () -> assertThat(operation.typeOf("on")).isEqualTo("date"),
                 () -> assertThat(operation.typeOf("movedAt")).isEqualTo("date-time"),
-                () -> assertThat(operation.typeOf("reason")).isEqualTo("string"),
+                () -> assertThat(operation.typeOf("reason")).isEqualTo("uuid"),
                 () -> assertThat(operation.typeOf("primary")).isEqualTo("boolean"),
                 () -> assertThat(operation.typeOf("endDate")).isEqualTo("date"));
     }

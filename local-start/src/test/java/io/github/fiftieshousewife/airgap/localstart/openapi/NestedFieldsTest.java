@@ -44,6 +44,18 @@ class NestedFieldsTest {
     }
 
     @Test
+    void sendsARequiredArrayOfValuesEveryTimeWithTheArraysExample() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/addresses\": {\"post\": {\"requestBody\":"
+                + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"required\":"
+                + " [\"usages\"], \"properties\": {\"usages\": {\"type\": \"array\", \"example\": \"HOME\","
+                + " \"items\": {\"type\": \"string\"}}}}}}}}}}}";
+        final Operation operation = ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0);
+        assertAll(
+                () -> assertThat(operation.isOptional("usages")).isFalse(),
+                () -> assertThat(operation.sent(operation.fields()).getBody()).isEqualTo("{\"usages\":[\"HOME\"]}"));
+    }
+
+    @Test
     void sendsAPropertyAnOptionalArrayRequiresOnlyInItsOwnTurn() throws IOException {
         final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/groups\": {\"post\": {\"requestBody\":"
                 + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"required\":"
