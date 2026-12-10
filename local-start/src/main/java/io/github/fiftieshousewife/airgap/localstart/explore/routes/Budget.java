@@ -13,26 +13,24 @@ import java.util.stream.Collectors;
 
 // How the explorer spends its requests. First a route whose OptionalCheck is due; then a create an earlier run's
 // prerequisite map names as a maker (see MakersFirst), with no 2xx yet, once the makers it needs are done, for two
-// rounds of its fields. Then a route with no 2xx whose last try made progress (a new statement or correction), so a
-// create being corrected gets its 2xx before the routes that need its rows; then each route not yet tried; then routes
-// with no 2xx; last, routes with a 2xx, for more SQL. A route is spent once it makes no progress for a round of its
-// fields and the settings' patience. A route's first 2xx wakes the spent, a few times at most; a write to a table in
-// which a route's queries found no row puts that route in front, once a table. A route sent back to a start page again
-// and again, or tried 200 times (three in a foundation run), is spent for good, as is one with no fields once tried.
-// The exploring ends when every route is spent.
+// rounds of its fields. Then a route with no 2xx whose last try made progress (a correction taken from its response,
+// or new SQL on a 2xx), so a create being corrected gets its 2xx before the routes that need its rows; then each
+// route not yet tried; then routes with no 2xx; last, routes with a 2xx, for more SQL. A route is spent once it makes
+// no progress for a round of its fields and the settings' patience; a write to a table in which its queries found no
+// row puts it in front again, once a table. A route sent back to a start page again and again, or tried 20 times
+// (three in a foundation run), the try by which nearly every route that gets a 2xx has had its first, is spent for
+// good, as is one with no fields once tried. The exploring ends when every route is spent.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
     static final int MOST_FOUNDATION_TRIES = 3;
+    static final int MOST_TRIES = 20;
     private static final int STEP = 1_000_000;
     private static final int MOST_BOUNCES = 3;
-    private static final int MOST_TRIES = 200;
-    private static final int MOST_WAKES = 3;
     private final int patience;
     private final int mostTries;
     private final Collection<Route> all;
     private final Map<String, Integer> from = new HashMap<>();
-    private final Map<String, Integer> wakes = new HashMap<>();
     private final Set<String> progressing = new HashSet<>();
     private final Set<String> wokenFor = new HashSet<>();
     private final MakersFirst makers;
@@ -46,16 +44,13 @@ final class Budget {
         this.makers = makers;
     }
 
-    // Notes a try: progress if it found something; a route's first 2xx wakes the spent routes
-    void counted(final Route route, final int found, final boolean firstAnswer) {
+    // Notes a try: progress if it found something
+    void counted(final Route route, final int found) {
         if (found > 0) {
             progressing.add(route.key());
             from.put(route.key(), route.getTries());
         } else {
             progressing.remove(route.key());
-        }
-        if (firstAnswer) {
-            all.stream().filter(each -> each.getAnswered() == 0 && isSpent(each)).forEach(this::wake);
         }
     }
 
@@ -73,11 +68,6 @@ final class Budget {
         }
     }
 
-    private void wake(final Route route) {
-        if (wakes.merge(route.key(), 1, Integer::sum) <= MOST_WAKES) {
-            from.put(route.key(), route.getTries());
-        }
-    }
 
     // Higher first; SPENT for a route not to try again
     int priority(final Route route) {

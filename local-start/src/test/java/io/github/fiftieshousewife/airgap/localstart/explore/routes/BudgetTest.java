@@ -17,15 +17,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-// A route with no 2xx that just made progress goes before one untried, which goes before one with a 2xx; a route making
-// no progress for a round of its fields and the patience is spent, and woken when another route gets its first 2xx
-// A field first sent alone starts the route's round of tries again; the same field again doesn't, or a field an
-// application rejects each time it is sent alone would keep the round at its start. A foundation run sends creates,
-// updates and reads of one row by an id in the path, three tries each at most. A create an earlier run's prerequisite
-// map names as a maker goes before every other route, after the makers it needs.
+// A route with no 2xx that made progress goes first, then one untried, then one with a 2xx. A route is spent after a
+// round with no progress or twenty tries (three in a foundation run); a maker an earlier map names goes first.
 class BudgetTest {
     private static ExploreSettings settings(final boolean foundation) {
         final Map<String, Object> read = new LinkedHashMap<>();
@@ -42,29 +39,30 @@ class BudgetTest {
     }
 
     private static void spend(final Budget budget, final Route route) {
-        for (int at = 0; at < 3; at++) {
-            tried(budget, route, 404);
+        IntStream.range(0, 3).forEach(at -> tried(budget, route, 404));
+    }
+
+    private static void progressed(final Budget budget, final Route route, final int times) {
+        for (int at = 0; at < times; at++) {
+            route.tried(1, 400);
+            budget.counted(route, 1);
         }
     }
 
     private static void tried(final Budget budget, final Route route, final int status) {
-        final boolean unanswered = route.getAnswered() == 0;
         route.tried(0, status);
-        budget.counted(route, 0, unanswered && route.getAnswered() > 0);
+        budget.counted(route, 0);
     }
 
     @Test
-    void spendsOnProgressThenUntriedThenRoutesWithNo2xxAndWakesTheSpentOnAFirst2xx() throws MalformedURLException {
+    void spendsOnProgressThenUntriedThenRoutesWithNo2xx() throws MalformedURLException {
         final Route clients = route("/clients", "name");
         final Route loans = route("/loans", "clientId");
         final Budget budget = new Budget(settings(false), Arrays.asList(clients, loans), MakersFirst.none());
-        for (int at = 0; at < 3; at++) {
-            tried(budget, loans, 400);
-        }
+        spend(budget, loans);
         final boolean spent = budget.isSpent(loans);
         tried(budget, clients, 200);
-        loans.tried(1, 400);
-        budget.counted(loans, 1, false);
+        progressed(budget, loans, 1);
         assertAll(
                 () -> assertThat(spent).isTrue(),
                 () -> assertThat(budget.isSpent(loans)).isFalse(),
@@ -89,14 +87,16 @@ class BudgetTest {
     }
 
     @Test
-    void spendsARouteInAFoundationRunAfterThreeTriesWhateverItFinds() throws MalformedURLException {
+    void spendsARouteAfterTwentyTriesWhateverItFindsAndInAFoundationRunAfterThree() throws MalformedURLException {
         final Route loans = route("/loans", "clientId");
-        final Budget budget = new Budget(settings(true), Collections.singletonList(loans), MakersFirst.none());
-        for (int at = 0; at < Budget.MOST_FOUNDATION_TRIES; at++) {
-            loans.tried(1, 400);
-            budget.counted(loans, 1, false);
-        }
-        assertThat(budget.isSpent(loans)).isTrue();
+        final Route orders = route("/orders", "clientId");
+        final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
+        final Budget foundation = new Budget(settings(true), Collections.singletonList(orders), MakersFirst.none());
+        progressed(budget, loans, Budget.MOST_TRIES);
+        progressed(foundation, orders, Budget.MOST_FOUNDATION_TRIES);
+        assertAll(
+                () -> assertThat(budget.isSpent(loans)).isTrue(),
+                () -> assertThat(foundation.isSpent(orders)).isTrue());
     }
 
     @Test
@@ -146,4 +146,5 @@ class BudgetTest {
                 () -> assertThat(budget.isSpent(loans)).isFalse(),
                 () -> assertThat(budget.priority(loans)).isGreaterThan(budget.priority(route("/groups", "name"))));
     }
+
 }

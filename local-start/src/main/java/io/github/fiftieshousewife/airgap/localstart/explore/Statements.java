@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.EndpointSqlMapping;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RanStatements;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.File;
@@ -123,6 +124,12 @@ final class Statements {
         final List<String> sql = new ArrayList<>();
         lastRan.ofTheRequest().forEach(id -> sql.add(texts.getOrDefault(id, "")));
         return sql;
+    }
+
+    // What a try found: its corrections, and on a 2xx the statements no start sent before, as new SQL on an error's
+    // path is no sign that the next try gets further
+    int foundIn(final Page page, final int corrections) {
+        return corrections + (page.getStatus() / 100 == 2 ? unseen : 0);
     }
 
     // How many of those last gained no start of the loop had sent before

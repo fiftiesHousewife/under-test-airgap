@@ -107,13 +107,12 @@ public final class RouteTable {
     // A try, unless the request was sent back to a start page, such as the login, and what it made of the budget
     public void counted(final Route route, final Page page, final int found) {
         login.sent(route, page);
-        final boolean unanswered = route.getAnswered() == 0;
         if (isBounced(route, page.getUrl().getPath(), found)) {
             route.bounced();
         } else {
             route.tried(found, page.getStatus());
         }
-        budget.counted(route, found, unanswered && route.getAnswered() > 0);
+        budget.counted(route, found);
     }
 
     private boolean isBounced(final Route route, final String ended, final int found) {

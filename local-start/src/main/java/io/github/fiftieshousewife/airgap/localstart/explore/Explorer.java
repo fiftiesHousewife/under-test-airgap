@@ -109,7 +109,7 @@ public final class Explorer implements Exerciser {
             final Page page = browser.answer(route, values);
             final List<String> gained = statements.gained(route.key(), values, page.getStatus());
             out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()));
-            routes.counted(route, page, statements.fresh() + candidates.correctionsIn(route, page, values));
+            routes.counted(route, page, statements.foundIn(page, candidates.correctionsIn(route, page, values)));
             harvested(route, page, candidates).forEach(routes::add);
             out.sent(route, page, statements.fresh());
             sent.add(subjects.about(behaviour, route).answered(page, gained, wrote(routes, statements)));
