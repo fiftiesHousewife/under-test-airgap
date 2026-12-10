@@ -1,0 +1,94 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.servererrors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import java.io.IOException;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// Each server error's exception, as the agent kept it, sorted into its cause by the first rule that matches, and read
+// as the 400 the application should have responded with where the explorer can act on it: a field the application
+// reads unchecked is sent, a value it can't read is struck off, a missing row is trusted; a value in the SQL's text and
+// a statement H2 rejected are only reported; a 2xx is left as it is
+class ServerFaultsTest {
+
+    private static final String DOCUMENT = "{\"openapi\": \"3.0.1\", \"paths\": {\"/cashiers\": {\"post\":"
+            + " {\"requestBody\": {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\","
+            + " \"properties\": {\"staffId\": {\"type\": \"integer\"}, \"isFullDay\": {\"type\": \"boolean\"}}}}}}}}}}";
+
+    @TempDir
+    Path folder;
+
+    private final List<String> seen = new ArrayList<>();
+    private final Map<String, String> sent = Collections.singletonMap("staffId", "airgap");
+    private ServerFaults faults;
+    private Route route;
+
+    @BeforeEach
+    void routeAndFaults() throws IOException {
+        faults = new ServerFaults(folder.toFile());
+        route = Requests.of(ApiDocument.operations(DOCUMENT, Urls.of("http://localhost:8080/")).get(0),
+                Collections.emptySet());
+    }
+
+    @Test
+    void sortsEachServerErrorIntoItsCause() throws IOException {
+        read(500, thrown("java.lang.NullPointerException",
+                "Cannot invoke \"java.lang.Boolean.booleanValue()\" because \"isFullDay\" is null"));
+        read(500, thrown("java.lang.NumberFormatException", "For input string: \"airgap\""));
+        read(500, thrown("org.springframework.dao.EmptyResultDataAccessException", "expected 1, actual 0"));
+        read(500, thrown("org.springframework.jdbc.BadSqlGrammarException", "bad SQL grammar",
+                "org.h2.jdbc.JdbcSQLSyntaxErrorException: Column \"airgap\" not found"));
+        read(500, thrown("org.springframework.jdbc.BadSqlGrammarException", "bad SQL grammar",
+                "org.h2.jdbc.JdbcSQLSyntaxErrorException: Table \"ppi\" not found"));
+        read(200, thrown("java.lang.IllegalStateException", "isFullDay"));
+        assertThat(seen).containsExactly(
+                "{\"errors\":[{\"field\":\"isFullDay\",\"value\":\"\"}]} a field the application needs and"
+                        + " doesn't check for",
+                "{\"errors\":[{\"field\":\"staffId\",\"value\":\"airgap\"}]} a value the application doesn't"
+                        + " check",
+                "{\"errors\":[{\"message\":\"expected 1, actual 0\"}]} a missing row the application doesn't check"
+                        + " for",
+                " a value the explorer sent reached the SQL's text", " a statement H2 rejected", " ");
+    }
+
+    private void read(final int status, final Map<String, Object> thrown) throws IOException {
+        thrown.put("id", faults.nextId());
+        Files.write(folder.resolve(ThrownExceptions.FILE), String.format(Locale.ROOT, "%s%n", JsonWriting.of(thrown))
+                .getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        final URL url = Urls.of("http://localhost:8080/cashiers");
+        final Page page = faults.read(new Page(url, status, "{}"), route, sent);
+        final String shown = page.getThrown();
+        final String cause = shown.isEmpty() ? "" : shown.substring(shown.lastIndexOf(" (") + 2).split(",")[0]
+                .replace(")", "");
+        seen.add(String.format(Locale.ROOT, "%s %s", page.getErrors(), cause));
+    }
+
+    private static Map<String, Object> thrown(final String type, final String message, final String... causes) {
+        final Map<String, Object> thrown = new LinkedHashMap<>();
+        thrown.put("class", type);
+        thrown.put("message", message);
+        thrown.put("at", "org.example.Cashiers.allocate:161");
+        thrown.put("causes", Arrays.asList(causes));
+        return thrown;
+    }
+}

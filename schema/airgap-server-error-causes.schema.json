@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-server-error-causes.schema.json",
+  "title": "The causes the explorer sorts a server error into",
+  "description": "The rules, in order, that sort the exception a request met into a cause, and what the explorer does about each. The first rule that matches decides; an exception no rule matches is the application's own fault, reported. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["rules"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cause", "exceptions", "act"],
+        "additionalProperties": false,
+        "properties": {
+          "cause": {"type": "string", "minLength": 1, "description": "The cause, as the console shows it."},
+          "exceptions": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "minItems": 1,
+            "description": "Exception classes by their simple name; the rule matches when the exception or one of its causes is one."
+          },
+          "message": {
+            "enum": ["holds-a-made-value", "holds-a-sent-value", "names-a-field"],
+            "description": "What the exception's message, or a cause's, must hold too: a value the explorer made up, such as a marker; any value of three characters or more the request sent; or the name of a field the route takes and the request didn't send."
+          },
+          "act": {
+            "enum": ["report", "trust-missing-rows", "strike-the-value", "send-the-field"],
+            "description": "What the explorer does: only report it; trust each lookup in the request's SQL that found no row, as after a 404; send the field's value held in the message no more; or send the field named every time."
+          }
+        }
+      }
+    }
+  }
+}

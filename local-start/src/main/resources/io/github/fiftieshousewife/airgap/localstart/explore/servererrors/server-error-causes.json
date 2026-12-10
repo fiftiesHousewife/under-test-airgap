@@ -1,0 +1,44 @@
+{
+  "$schema": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-server-error-causes.schema.json",
+  "rules": [
+    {
+      "cause": "a value the explorer sent reached the SQL's text, not a bound parameter",
+      "exceptions": ["JdbcSQLSyntaxErrorException", "BadSqlGrammarException", "SQLSyntaxErrorException"],
+      "message": "holds-a-made-value",
+      "act": "report"
+    },
+    {
+      "cause": "a statement H2 rejected",
+      "exceptions": ["JdbcSQLSyntaxErrorException", "BadSqlGrammarException", "SQLSyntaxErrorException",
+        "JdbcSQLFeatureNotSupportedException", "SQLFeatureNotSupportedException"],
+      "act": "report"
+    },
+    {
+      "cause": "a constraint the values sent break",
+      "exceptions": ["JdbcSQLIntegrityConstraintViolationException", "SQLIntegrityConstraintViolationException",
+        "DataIntegrityViolationException", "ConstraintViolationException"],
+      "act": "report"
+    },
+    {
+      "cause": "a missing row the application doesn't check for",
+      "exceptions": ["EmptyResultDataAccessException", "IncorrectResultSizeDataAccessException",
+        "NoSuchElementException", "EntityNotFoundException", "NoResultException", "ObjectRetrievalFailureException",
+        "IndexOutOfBoundsException"],
+      "act": "trust-missing-rows"
+    },
+    {
+      "cause": "a value the application doesn't check, which it should respond to with a 400",
+      "exceptions": ["NumberFormatException", "DateTimeParseException", "ParseException", "JsonParseException",
+        "MismatchedInputException", "InvalidFormatException", "ConversionFailedException", "IllegalArgumentException",
+        "ClassCastException"],
+      "message": "holds-a-sent-value",
+      "act": "strike-the-value"
+    },
+    {
+      "cause": "a field the application needs and doesn't check for, which it should respond to with a 400",
+      "exceptions": ["NullPointerException", "IllegalArgumentException", "IllegalStateException"],
+      "message": "names-a-field",
+      "act": "send-the-field"
+    }
+  ]
+}

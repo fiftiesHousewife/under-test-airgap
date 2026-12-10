@@ -1,0 +1,85 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.servererrors;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Scanner;
+import java.util.stream.Collectors;
+
+/**
+ * Why each request the explorer sends got a server error, from the exception the agent kept for it: the id each
+ * request is sent with, and, for a server error, the first exception it met sorted into a cause by the rules in
+ * {@code server-error-causes.json}, the first that matches deciding. A cause the explorer can act on reads as the 400
+ * the application should have responded with, so the corrections a 400 makes follow: each lookup that found no row is
+ * trusted, a value is struck off, or a field is sent every time.
+ */
+public final class ServerFaults {
+
+    static final String RULES_FILE = "server-error-causes.json";
+    private static final String OWN_FAULT = "the application's own fault";
+
+    private final ThrownExceptions thrown;
+    private final List<CauseRule> rules;
+    private int sent;
+
+    /**
+     * @param folder where the agent's report is
+     * @throws IOException if the agent's record or the rules can't be read
+     */
+    public ServerFaults(final File folder) throws IOException {
+        this.thrown = new ThrownExceptions(folder);
+        this.rules = readRules();
+    }
+
+    /** @return the id the next request is sent with */
+    public String nextId() {
+        return String.valueOf(++sent);
+    }
+
+    /**
+     * @param page the response to the last request
+     * @param route the route sent
+     * @param values the values it was sent
+     * @return the page, with the exception its request met and the cause, if it is a server error the agent kept one
+     *     for
+     * @throws IOException if the agent's record can't be read
+     */
+    public Page read(final Page page, final Route route, final Map<String, String> values) throws IOException {
+        final Optional<Thrown> met = page.getStatus() / 100 == 5 ? thrown.of(String.valueOf(sent)) : Optional.empty();
+        return met.isPresent() ? sorted(page, met.get(), new Sending(route.getFields().keySet(), values)) : page;
+    }
+
+    private Page sorted(final Page page, final Thrown met, final Sending sending) {
+        final Optional<CauseRule> rule = rules.stream().filter(each -> each.matches(met, sending)).findFirst();
+        final List<Map<String, String>> entries = rule.map(each -> each.entries(met, sending))
+                .orElse(Collections.emptyList());
+        return page.threw(String.format(Locale.ROOT, "%s (%s)", met.getShown(),
+                rule.map(CauseRule::getCause).orElse(OWN_FAULT)),
+                entries.isEmpty() ? "" : JsonWriting.of(Collections.singletonMap("errors", entries)));
+    }
+
+    private static List<CauseRule> readRules() throws IOException {
+        try (InputStream in = ServerFaults.class.getResourceAsStream(RULES_FILE)) {
+            if (in == null) {
+                throw new IOException(String.format(Locale.ROOT, "the loop's own %s is missing from its jar",
+                        RULES_FILE));
+            }
+            final Map<?, ?> read = (Map<?, ?>) JsonText.parse(new Scanner(in, "UTF-8").useDelimiter("\\A").next());
+            return Values.list(read, "rules").stream().map(rule -> (Map<?, ?>) rule).map(rule -> CauseRule.builder()
+                    .cause(Values.text(rule, "cause", "")).exceptions(new HashSet<>(Values.texts(rule, "exceptions")))
+                    .message((String) rule.get("message")).act(Values.text(rule, "act", "report")).build())
+                    .collect(Collectors.toList());
+        }
+    }
+}

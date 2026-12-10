@@ -596,6 +596,20 @@ where the request enters the servlet container, and keeps each exception the req
 one a JAX-RS `ExceptionMapper` or Spring MVC turns into a response, or one the container sees thrown. An application
 served another way shows the first stack trace it logged during the request instead.
 
+The explorer sorts each exception into a cause by the rules in
+[`server-error-causes.json`](../../local-start/src/main/resources/io/github/fiftieshousewife/airgap/localstart/explore/servererrors/server-error-causes.json)
+([schema](../../schema/airgap-server-error-causes.schema.json)), the first that matches deciding, and acts on it as on
+the 400 the application should have responded with:
+
+| Cause | What the explorer does |
+|---|---|
+| A field the application needs and doesn't check for, named in the message | Sends the field every time |
+| A value the application doesn't check, held in the message | Sends the value no more |
+| A missing row the application doesn't check for | Trusts each lookup that found no row, as after a 404 |
+| A value the explorer sent reached the SQL's text | Reports it: the application builds SQL from a request's value |
+| A statement H2 rejected, or a constraint the values break | Reports it |
+| Anything else | Reports it as the application's own fault |
+
 The same line lists each field that the API document marks optional and the application requires, as
 `document_mismatches`, and the console shows each one:
 

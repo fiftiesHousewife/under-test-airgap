@@ -64,7 +64,7 @@ public final class Explorer implements Exerciser {
 
     @Override
     public void run() throws IOException, InterruptedException {
-        final Browser browser = new Browser(settings, headers);
+        final Browser browser = new Browser(settings, headers, log.getAbsoluteFile().getParentFile());
         browser.awaitAnswer(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
         browser.logIn(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
         final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);
@@ -108,7 +108,7 @@ public final class Explorer implements Exerciser {
             final Behaviour behaviour = out.sending(Behaviour.sent(route, values, given(settings.getValues())));
             final Page page = browser.answer(route, values);
             final List<String> gained = statements.gained(route.key(), values, page.getStatus());
-            out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()), browser);
+            out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()), page);
             routes.counted(route, page, statements.foundIn(page, candidates.correctionsIn(route, page, values)));
             harvested(route, page, candidates).forEach(routes::add);
             out.sent(route, page, statements.fresh());

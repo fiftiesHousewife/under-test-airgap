@@ -3,11 +3,13 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -35,11 +37,13 @@ final class Browser {
     private final ExploreSettings settings;
     private final Map<String, String> headers = new LinkedHashMap<>();
     private final Cookies cookies = new Cookies();
-    private int sentCount;
+    private final ServerFaults faults;
 
-    // headers: sent with every request before the settings' own, which replace one of the same name: a login's token
-    Browser(final ExploreSettings settings, final Map<String, String> headers) {
+    // headers: sent with every request before the settings' own, which replace one of the same name: a login's token.
+    // Each request is sent with an id, under which the agent keeps the exceptions it meets (see ServerFaults)
+    Browser(final ExploreSettings settings, final Map<String, String> headers, final File folder) throws IOException {
         this.settings = settings;
+        this.faults = new ServerFaults(folder);
         this.headers.putAll(headers);
         this.headers.putAll(settings.getHeaders());
     }
@@ -47,11 +51,6 @@ final class Browser {
     // The cookie of this name the application last set, if any
     Optional<String> cookie(final String name) {
         return cookies.named(name);
-    }
-
-    // The id the last request was sent with, which the agent keeps the exceptions the request met under
-    String lastId() {
-        return String.valueOf(sentCount);
     }
 
     // Posts the login the settings hold, if any, after a request to the start page for the cookies a login needs, such
@@ -85,7 +84,7 @@ final class Browser {
     // The route's answer, or status 0 and no body if it wasn't answered, so one failed request doesn't end the rest
     Page answer(final Route route, final Map<String, String> values) {
         try {
-            return follow(Requests.of(route, values), 0);
+            return faults.read(follow(Requests.of(route, values), 0), route, values);
         } catch (IOException unanswered) {
             return new Page(route.getUrl(), 0, "");
         }
@@ -121,7 +120,7 @@ final class Browser {
         cookies.headers().forEach(connection::setRequestProperty);
         headers.forEach(connection::setRequestProperty);
         sent.getHeaders().forEach(connection::setRequestProperty);
-        connection.setRequestProperty(REQUEST_ID, String.valueOf(++sentCount));
+        connection.setRequestProperty(REQUEST_ID, faults.nextId());
         if (!sent.getContentType().isEmpty()) {
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", sent.getContentType());

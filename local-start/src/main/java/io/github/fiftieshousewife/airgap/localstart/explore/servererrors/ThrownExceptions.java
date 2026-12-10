@@ -3,40 +3,57 @@ package io.github.fiftieshousewife.airgap.localstart.explore.servererrors;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-// The first exception the agent kept for each request the explorer sent, from <report>-requests.jsonl, read as it
-// grows: shown as its class and message, its deepest cause, and the frame that cause was made in
+// The first exception the agent kept for a request the explorer sent, from <report>-requests.jsonl, read as it grows:
+// the lines for earlier requests are passed over, as the agent writes each before the response is sent
 final class ThrownExceptions {
 
     static final String FILE = ReportFiles.REPORT.replace(".jsonl", "-requests.jsonl");
 
     private final GrowingFile requests;
-    private final Map<String, String> byId = new HashMap<>();
 
     ThrownExceptions(final File folder) throws IOException {
         this.requests = new GrowingFile(new File(folder, FILE));
         requests.gained();
     }
 
-    Optional<String> of(final String id) throws IOException {
+    Optional<Thrown> of(final String id) throws IOException {
         for (final String line : requests.gained().split("\n")) {
-            if (!line.trim().isEmpty()) {
+            if (line.contains(id)) {
                 final Map<?, ?> thrown = (Map<?, ?>) JsonText.parse(line);
-                byId.putIfAbsent(String.valueOf(thrown.get("id")), shown(thrown));
+                if (id.equals(String.valueOf(thrown.get("id")))) {
+                    return Optional.of(read(thrown));
+                }
             }
         }
-        return Optional.ofNullable(byId.remove(id));
+        return Optional.empty();
     }
 
-    private static String shown(final Map<?, ?> thrown) {
+    private static Thrown read(final Map<?, ?> thrown) {
         final List<?> causes = (List<?>) thrown.get("causes");
-        final String deepest = causes == null || causes.isEmpty() ? "" : ", caused by " + causes.get(causes.size() - 1);
-        return thrown.get("class") + ": " + thrown.get("message") + deepest + " at " + thrown.get("at");
+        final List<String> classes = new ArrayList<>();
+        classes.add(simple(String.valueOf(thrown.get("class"))));
+        final StringBuilder text = new StringBuilder(Values.text(thrown, "message", ""));
+        causes.forEach(cause -> {
+            final String shown = String.valueOf(cause);
+            classes.add(simple(shown.split(": ", 2)[0]));
+            text.append('\n').append(shown);
+        });
+        final String deepest = causes.isEmpty() ? ""
+                : String.format(Locale.ROOT, ", caused by %s", causes.get(causes.size() - 1));
+        return new Thrown(classes, text.toString(), String.format(Locale.ROOT, "%s: %s%s at %s", thrown.get("class"),
+                Values.text(thrown, "message", ""), deepest, thrown.get("at")));
+    }
+
+    private static String simple(final String name) {
+        return name.substring(name.lastIndexOf('.') + 1);
     }
 }

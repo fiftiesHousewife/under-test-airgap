@@ -65,23 +65,23 @@ final class Corrections {
 
     private int corrected(final Route route, final Page page, final Map<String, String> sent) {
         final int opened = Turns.sentAsJson(route, page.getStatus());
-        if (route.getOperation() == null || !CORRECTING.contains(page.getStatus())) {
+        final String body = page.errorText();
+        if (route.getOperation() == null || !CORRECTING.contains(page.correctedAs())) {
             return opened;
         }
-        final Set<String> notValid = strike(route, Rejections.withValuesNotValid(page.getBody(), sent), sent);
-        final Set<String> alone = Rejections.toSendAlone(page.getBody(), sent);
+        final Set<String> notValid = strike(route, Rejections.withValuesNotValid(body, sent), sent);
+        final Set<String> alone = Rejections.toSendAlone(body, sent);
         alone.removeAll(notValid);
-        final Set<String> notFound = sql.noRowFor(each -> MissingRows.trusted(page.getStatus(), page.getBody(), each));
-        alone.addAll(strike(route, MissingRows.named(page.getBody(), sent, notFound), sent));
-        alone.addAll(MissingRows.holding(page.getBody(), sent, notFound));
+        final Set<String> notFound = sql.noRowFor(each -> MissingRows.trusted(page.correctedAs(), body, each));
+        alone.addAll(strike(route, MissingRows.named(body, sent, notFound), sent));
+        alone.addAll(MissingRows.holding(body, sent, notFound));
         alone.removeIf(name -> route.getOperation().isInPath(name) || isRequired(route, name));
-        keptApart(route, alone, Mentions.of(page.getBody(), sent.keySet()));
-        final Set<String> missing = page.getStatus() == 400
-                ? Rejections.toSend(route.getOperation(), page.getBody(), sent) : new HashSet<>();
+        keptApart(route, alone, Mentions.of(body, sent.keySet()));
+        final Set<String> missing = Rejections.toSend(route.getOperation(), page.isRejection() ? body : "", sent);
         missing.forEach(route::require);
         return opened + (int) (counted(route, "not valid ", notValid) + counted(route, "alone ", alone)
                 + counted(route, "missing ", missing) + counted(route, "offered ",
-                offers.offer(route.key(), OfferedValues.of(page.getBody(), sent))));
+                offers.offer(route.key(), OfferedValues.of(body, sent))));
     }
 
     private void keptApart(final Route route, final Set<String> alone, final Set<String> mentioned) {
