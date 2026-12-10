@@ -1,10 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -27,6 +29,11 @@ public final class Rejections {
             + "|well-formed|must match|must be an? (?:\\w+ )?(?:number|integer|decimal|boolean|date)"
             + "|already[ _-](?:used|exists?|taken|in[ _-]use|registered)",
             Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern TOO_LONG = Pattern.compile("max(?:imum)? length(?: is| of)? (\\d{1,6})"
+            + "|(?:size|length) must be between \\d{1,6} and (\\d{1,6})"
+            + "|(?:must not exceed|at most|no more than|up to|maximum (?:of|is)) (\\d{1,6}) char"
+            + "|must be (\\d{1,6}) char\\w* or (?:fewer|less)", Pattern.CASE_INSENSITIVE);
 
     private Rejections() {
     }
@@ -94,6 +101,33 @@ public final class Rejections {
             }
         });
         return names;
+    }
+
+    /**
+     * The most characters a 400 says each field sent takes, as {@code "exceeds max length of 4"}, Bean Validation's
+     * {@code "size must be between 0 and 4"} or {@code "is too long (maximum is 4 characters)"}.
+     *
+     * @param response the response's body
+     * @param sent the fields the request held, with their values
+     * @return the most characters each field named takes, by its name
+     */
+    public static Map<String, Integer> mostCharacters(final String response, final Map<String, String> sent) {
+        final Map<String, Integer> most = new LinkedHashMap<>();
+        ErrorEntries.of(response).forEach(entry -> {
+            final Matcher limit = TOO_LONG.matcher(entry.getTexts());
+            if (limit.find()) {
+                entry.among(sent.keySet()).ifPresent(name -> most.merge(name, firstNumber(limit), Math::min));
+            }
+        });
+        return most;
+    }
+
+    private static int firstNumber(final Matcher limit) {
+        for (int group = 1;; group++) {
+            if (limit.group(group) != null) {
+                return Integer.parseInt(limit.group(group));
+            }
+        }
     }
 
     /**

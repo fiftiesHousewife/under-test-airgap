@@ -23,10 +23,10 @@ import java.util.Set;
 // that field again (EndpointSqlMapping, MissingRows#trusted). A field named as missing is sent every time; one named as
 // not taken, or one of several holding an id said to name no row, only in its own turn, kept out of the example rounds
 // with the rest of its item (see Mentions), unless required. A value named as not valid isn't sent again; those offered
-// come first. A 415 to an operation sent no body, or a 400 or 5xx to one sent one value, has it sent a JSON object. A
-// 400 making none of these to a route with no 2xx starts a BinaryChop. A try changing one field blames it; another
-// field named is blamed once tries changing two different fields have named it. A value the explore settings give isn't
-// struck off.
+// come first; one longer than an error said a field takes is cut. A 415 to an operation sent no body, or a 400 or 5xx
+// to one sent one value, has it sent a JSON object. A 400 making none of these to a route with no 2xx starts a
+// BinaryChop. A try changing one field blames it; another field named is blamed once tries changing two different
+// fields have named it. A value the explore settings give isn't struck off.
 final class Corrections {
 
     private static final List<Integer> CORRECTING = Arrays.asList(400, 403, 404);
@@ -46,7 +46,8 @@ final class Corrections {
 
     // The corrections the response made, and one for each try of a BinaryChop, which a 400 making none starts
     int newIn(final Route route, final Page page, final Map<String, String> sent) {
-        final int found = corrected(route, page, sent);
+        final int found = corrected(route, page, sent)
+                + struck.limited(Rejections.mostCharacters(page.getBody(), sent), name -> key(route, name));
         final Map.Entry<Integer, String> response = new AbstractMap.SimpleImmutableEntry<>(page.getStatus(),
                 page.getBody());
         final List<String> chopped = chops.after(route.key(), response, field -> apart.contains(key(route, field)));
@@ -117,7 +118,6 @@ final class Corrections {
                 && apart.contains(key(route, field)));
     }
 
-    // The values responses offered the field, in the order offered
     Set<String> offeredTo(final Route route, final String name) {
         return offers.to(route.key(), name);
     }
