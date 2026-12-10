@@ -3,12 +3,14 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Description;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -77,6 +79,16 @@ final class DocumentMismatchTests {
         return parts;
     }
 
+    // The address without the query parameters of the fields' names, as the explorer's check sent it: an application
+    // may read a body's field from a query parameter of another name, and its 400 name the body's field
+    private static String withoutParameters(final String address, final List<String> fields) {
+        final String[] parts = address.split("\\?", 2);
+        final List<String> names = fields.stream().map(FormText::encoded).collect(Collectors.toList());
+        final String kept = parts.length < 2 ? "" : Arrays.stream(parts[1].split("&"))
+                .filter(pair -> !names.contains(pair.split("=", 2)[0])).collect(Collectors.joining("&"));
+        return kept.isEmpty() ? parts[0] : parts[0] + "?" + kept;
+    }
+
     // The behaviour's copy whose JSON object body lacks the fields, named for them; none if its body isn't one
     private static Optional<Map<?, ?>> without(final Map<?, ?> behaviour, final List<String> fields) {
         final Map<Object, Object> request = new LinkedHashMap<>(Values.map(behaviour, "request"));
@@ -87,6 +99,7 @@ final class DocumentMismatchTests {
         final Map<Object, Object> sent = new LinkedHashMap<>((Map<?, ?>) body);
         fields.forEach(sent::remove);
         request.put("body", TemplateBody.written(sent));
+        request.put("address", withoutParameters(String.valueOf(request.get("address")), fields));
         final Map<Object, Object> test = new LinkedHashMap<>(behaviour);
         test.put("request", request);
         test.remove(RowsAfter.KEY);

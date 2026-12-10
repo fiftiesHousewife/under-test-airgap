@@ -45,6 +45,18 @@ class DocumentMismatchTestsTest {
                         .doesNotContain("\"parentId\""));
     }
 
+    // An application may read a body's field from a query parameter of another name, and its 400 name the body's
+    // field: the test leaves out each field the explorer's check left out, in the query too
+    @Test
+    void leavesTheFieldsOutOfTheQueryToo(@TempDir final Path folder) throws IOException {
+        Files.write(folder.resolve("explore.jsonl"), ("{\"summary\":{\"document_mismatches\":{\"POST"
+                + " /api/v1/offices\":[\"parentId\",\"type\"]}}}\n").getBytes(StandardCharsets.UTF_8));
+        final Map<String, String> sources = BehaviourTestsTest.written(folder, CREATED.replace(
+                "\"request\":{\"address\":\"/api/v1/offices\"",
+                "\"request\":{\"address\":\"/api/v1/offices?type=1&page=2\""));
+        assertThat(mismatchTest(sources)).contains(".post(\"/api/v1/offices?page=2\")").doesNotContain("type=1");
+    }
+
     @Test
     void writesNoMismatchTestNorTheAnnotationForARouteWithoutOne(@TempDir final Path folder) throws IOException {
         final Map<String, String> sources = written(folder, "\"POST /api/v1/staff\":[\"officeId\"]");
