@@ -87,7 +87,7 @@ public final class TableRows {
         if (highest(kept) > last) {
             writeOut(table, new File(folder, name + "/" + named + "/" + (last + 1) + ".csv"), last);
         }
-        return name + "/" + named + "@" + Ranges.of(held(table));
+        return name + "/" + named + "@" + Ranges.of(held(table)) + table.nextId();
     }
 
     // The versions after the last kept before, into a file of their own

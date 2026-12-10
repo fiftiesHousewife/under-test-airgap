@@ -50,20 +50,20 @@ public final class TableCsv {
         if (isMissing()) {
             return;
         }
-        if (!state.isEmpty()) {
+        if (!Ranges.only(state).isEmpty()) {
             keptFrom(rows);
         }
         database.run("SET REFERENTIAL_INTEGRITY FALSE");
         try {
             database.run("DELETE FROM " + qualified());
-            if (!state.isEmpty()) {
+            if (!Ranges.only(state).isEmpty()) {
                 database.run("INSERT INTO " + qualified() + " OVERRIDING SYSTEM VALUE SELECT " + each(true) + " FROM "
                         + kept() + " WHERE " + Ranges.condition(ROW, state));
             }
         } finally {
             database.run("SET REFERENTIAL_INTEGRITY TRUE");
         }
-        restartIdentities();
+        new IdentityColumns(database, qualified(), columns).restart(Ranges.nextId(state));
     }
 
     // Every version of the table's rows, read from the file the first time
@@ -75,16 +75,9 @@ public final class TableCsv {
         }
     }
 
-    // Each identity column started past the highest id loaded, so the application's next create takes a new one
-    private void restartIdentities() throws Exception {
-        for (final String[] column : columns) {
-            if ("YES".equals(column[4])) {
-                final String next = database.rows("SELECT COALESCE(MAX(" + quoted(column[2]) + "), 0) + 1 FROM "
-                        + qualified(), 1).get(0)[0];
-                database.run("ALTER TABLE " + qualified() + " ALTER COLUMN " + quoted(column[2]) + " RESTART WITH "
-                        + Long.parseLong(next));
-            }
-        }
+    // The next value of its identity column, as #57, for the end of a state's ranges; nothing if it has none
+    String nextId() throws Exception {
+        return new IdentityColumns(database, qualified(), columns).nextId();
     }
 
     // Every table the application holds, lowercased

@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.EndpointSqlMapping;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.RanStatements;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.File;
 import java.io.IOException;
@@ -10,7 +12,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,7 +26,6 @@ final class Statements {
 
     private static final Pattern STATEMENT = Pattern.compile("\"line\":\"statement\",\"id\":\"([^\"]+)\"");
     private static final Pattern TROUBLE = Pattern.compile("\"line\":\"(?:rejected|failed)\"");
-    private static final Pattern RAN_LINE = Pattern.compile("\"line\":\"ran\",\"id\":\"([^\"]+)\"");
 
     private final File file;
     private final GrowingFile record;
@@ -33,7 +33,7 @@ final class Statements {
     private EndpointSqlMapping map = EndpointSqlMapping.after("");
     private final Set<String> seen = new HashSet<>();
     private final Map<String, String> texts = new HashMap<>();
-    private final Set<String> ranIds = new LinkedHashSet<>();
+    private RanStatements lastRan = new RanStatements();
     private String lines = "";
     private int unseen;
     private boolean trouble;
@@ -88,27 +88,20 @@ final class Statements {
         final List<String> sql = new ArrayList<>();
         unseen = 0;
         trouble = false;
-        ranIds.clear();
+        lastRan = new RanStatements();
         if (states != null) {
             states.gained();
         }
         lines = record.gained();
         for (final String line : lines.split("\n")) {
             trouble |= TROUBLE.matcher(line).find();
-            ranIn(line);
+            lastRan.read(line);
             final Matcher statement = STATEMENT.matcher(line);
             if (statement.find()) {
                 sql.add(sqlOf(statement.group(1), line));
             }
         }
         return sql;
-    }
-
-    private void ranIn(final String line) {
-        final Matcher once = RAN_LINE.matcher(line);
-        if (once.find()) {
-            ranIds.add(once.group(1));
-        }
     }
 
     // The statement's SQL, or its id if the line has none; counted if no start had sent it before
@@ -128,7 +121,7 @@ final class Statements {
     // The SQL of each statement the application ran while the lines last gained were written, once each
     List<String> ran() {
         final List<String> sql = new ArrayList<>();
-        ranIds.forEach(id -> sql.add(texts.getOrDefault(id, "")));
+        lastRan.ofTheRequest().forEach(id -> sql.add(texts.getOrDefault(id, "")));
         return sql;
     }
 

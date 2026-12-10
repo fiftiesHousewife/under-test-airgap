@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ExploredServerErrors;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.Closeable;
@@ -40,14 +41,14 @@ final class ExploreLog implements Closeable {
     private int requests;
     private int foundSoFar;
     private int shown;
-    private final ServerErrors serverErrors;
+    private final ExploredServerErrors serverErrors;
     private final StatusCounts statuses = new StatusCounts();
 
     ExploreLog(final File file, final boolean added) throws IOException {
         Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
         this.out = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                 added ? StandardOpenOption.APPEND : StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
-        this.serverErrors = new ServerErrors(file.getAbsoluteFile().getParentFile());
+        this.serverErrors = new ExploredServerErrors(file.getAbsoluteFile().getParentFile());
     }
 
     // Tells the console how far the explorer has got

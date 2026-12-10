@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.files.Folders;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.File;

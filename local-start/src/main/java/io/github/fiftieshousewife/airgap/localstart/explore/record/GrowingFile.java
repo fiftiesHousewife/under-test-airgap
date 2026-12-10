@@ -1,23 +1,30 @@
-package io.github.fiftieshousewife.airgap.localstart.explore;
+package io.github.fiftieshousewife.airgap.localstart.explore.record;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 
-// A file of lines the application under the agent is still writing, read as it grows: each time, the whole lines
-// written since the last read, up to the last whole line, since the next may be half written; all of them again if
-// the file was started afresh.
-final class GrowingFile {
+/**
+ * A file of lines the application under the agent is still writing, read as it grows: each time, the whole lines
+ * written since the last read, up to the last whole line, since the next may be half written; all of them again if
+ * the file was started afresh.
+ */
+public final class GrowingFile {
 
     private final File file;
     private long read;
 
-    GrowingFile(final File file) {
+    /** @param file the file, which may not exist yet */
+    public GrowingFile(final File file) {
         this.file = file;
     }
 
-    String gained() throws IOException {
+    /**
+     * @return the whole lines written since the last read; all of them if the file was started afresh
+     * @throws IOException if the file can't be read
+     */
+    public String gained() throws IOException {
         if (!file.isFile()) {
             return "";
         }

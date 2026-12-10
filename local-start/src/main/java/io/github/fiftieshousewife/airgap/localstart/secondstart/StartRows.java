@@ -30,7 +30,7 @@ final class StartRows {
         for (final String state : JsonLines.texts(startLog, "data")) {
             final int at = state.indexOf('@');
             final String table = state.substring(0, at);
-            tables.put(table, rowsIn(new File(folder, table), Ranges.of(state.substring(at + 1))));
+            tables.put(table, rowsIn(new File(folder, table), Ranges.of(state.substring(at + 1).split("#", 2)[0])));
         }
         return tables;
     }

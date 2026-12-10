@@ -26,7 +26,7 @@ import lombok.Getter;
  * headers to send with every request, such as an API's login or its tenant's name, never written in a log; and the
  * claims of the token the explorer sends where a login server's signing keys are stood in for; the bodies to send
  * creates the explorer can't make itself, by method and path (see GivenBody); and a login no page holds, the path a
- * form is posted to and its fields, whose values are in values; and whether it is a foundation run (see Foundation).
+ * form is posted to and its fields, whose values are in values; and whether it is a foundation run (see Budget).
  */
 @Getter
 @SuppressFBWarnings(value = "HARD_CODE_PASSWORD", justification = "The passwords setting's name and its two values,"
@@ -130,7 +130,7 @@ public final class ExploreSettings {
     }
 
     private boolean isSentInThisRun(final Route route) {
-        return !foundation || Foundation.sends(route);
+        return !foundation || Budget.isSentInAFoundationRun(route);
     }
 
     private static boolean isAny(final String passwords) {

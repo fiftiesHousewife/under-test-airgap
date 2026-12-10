@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore;
+package io.github.fiftieshousewife.airgap.localstart.explore.servererrors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;

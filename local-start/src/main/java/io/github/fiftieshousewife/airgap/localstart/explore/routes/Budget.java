@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -19,6 +20,7 @@ import java.util.function.Function;
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
+    static final int MOST_FOUNDATION_TRIES = 3;
     private static final int STEP = 1_000_000;
     private static final int MOST_BOUNCES = 3;
     private static final int MOST_TRIES = 200;
@@ -32,7 +34,7 @@ final class Budget {
 
     Budget(final ExploreSettings settings, final Collection<Route> all) {
         this.patience = settings.getPatiencePerRoute();
-        this.mostTries = settings.isFoundation() ? Foundation.MOST_TRIES : MOST_TRIES;
+        this.mostTries = settings.isFoundation() ? MOST_FOUNDATION_TRIES : MOST_TRIES;
         this.all = all;
     }
 
@@ -94,6 +96,15 @@ final class Budget {
 
     boolean isAllSpent() {
         return all.stream().allMatch(this::isSpent);
+    }
+
+    // A foundation run gathers the SQL the prerequisite map is made from: the creates and updates, three tries each at
+    // most, so their checks of the body pass and their lookups run, and each read of one row by an id in its path,
+    // whose lookup pairs its table with the create on its path; no delete, and no list
+    static boolean isSentInAFoundationRun(final Route route) {
+        final String method = route.getMethod();
+        return "POST".equals(method) || "PUT".equals(method)
+                || "GET".equals(method) && !Urls.unfilled(route.getUrl().getPath()).isEmpty();
     }
 
     boolean isSpent(final Route route) {

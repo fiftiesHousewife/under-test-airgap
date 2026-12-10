@@ -11,6 +11,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.PageReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerError;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocuments;
 import io.github.fiftieshousewife.airgap.localstart.openapi.GivenBody;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
@@ -129,8 +130,7 @@ public final class Explorer implements Exerciser {
     }
 
     // Whether another request may be sent: not once the login is lost or every route is spent (see Budget); else the
-    // most requests is worked out again from the routes known now, which grow as responses name more, and the
-    // console's bar is measured against it
+    // most is worked out again from the routes known now, which grow as responses name more, for the console's bar
     private boolean isWithinLimits(final int sentSoFar, final RouteTable routes, final ExploreLog out) {
         final int most = settings.mostRequests(routes.all().size());
         out.limitedTo(most);

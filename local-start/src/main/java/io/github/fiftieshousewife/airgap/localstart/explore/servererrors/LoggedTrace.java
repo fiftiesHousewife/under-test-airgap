@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore;
+package io.github.fiftieshousewife.airgap.localstart.explore.servererrors;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.Arrays;

@@ -69,10 +69,10 @@ final class TableClasses {
         return table;
     }
 
-    // 1-40,42: 41
+    // 1-40,42: 41; a next identity value after the ranges, #57, isn't counted
     static long rowsIn(final String ranges) {
         long rows = 0;
-        for (final String range : ranges.split(",")) {
+        for (final String range : ranges.split("#", 2)[0].split(",")) {
             if (!range.isEmpty()) {
                 final String[] ends = range.split("-");
                 rows += Long.parseLong(ends[ends.length - 1]) - Long.parseLong(ends[0]) + 1;

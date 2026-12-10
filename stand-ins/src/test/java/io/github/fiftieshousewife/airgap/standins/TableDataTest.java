@@ -73,7 +73,7 @@ class TableDataTest {
             assertAll(
                     () -> assertThat(logged(folder)).filteredOn(line -> line.contains("\"table\":\"clients\""))
                             .map(line -> line.split("\"data\":\"clients_written/clients@")[1]
-                            .split("\"")[0]).containsExactly("", "1", "1", "2", "2", "2-3"),
+                            .split("\"")[0]).containsExactly("#1", "1#2", "1#2", "2#2", "2#2", "2-3#3"),
                     () -> assertThat(lowered(folder.resolve("calls-data/clients_written/clients/2.csv")))
                             .containsExactly("\"airgap_row\",\"id\",\"name\"", "\"2\",\"1\",\"bo\""));
         }

@@ -3,19 +3,23 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 // A route with no 2xx that just made progress goes before one untried, which goes before one with a 2xx; a route making
 // no progress for a round of its fields and the patience is spent, and woken when another route gets its first 2xx
 // A field first sent alone starts the route's round of tries again; the same field again doesn't, or a field an
-// application rejects each time it is sent alone would keep the round at its start.
+// application rejects each time it is sent alone would keep the round at its start. A foundation run sends creates,
+// updates and reads of one row by an id in the path, three tries each at most.
 class BudgetTest {
     private static ExploreSettings settings(final boolean foundation) {
         final Map<String, Object> read = new LinkedHashMap<>();
@@ -76,10 +80,22 @@ class BudgetTest {
     void spendsARouteInAFoundationRunAfterThreeTriesWhateverItFinds() throws MalformedURLException {
         final Route loans = route("/loans", "clientId");
         final Budget budget = new Budget(settings(true), Collections.singletonList(loans));
-        for (int at = 0; at < Foundation.MOST_TRIES; at++) {
+        for (int at = 0; at < Budget.MOST_FOUNDATION_TRIES; at++) {
             loans.tried(1, 400);
             budget.counted(loans, 1, false);
         }
         assertThat(budget.isSpent(loans)).isTrue();
+    }
+
+    @Test
+    void sendsCreatesUpdatesAndReadsByAnIdInThePath() throws MalformedURLException {
+        final List<Route> routes = Arrays.asList(sent("POST", "/loans"), sent("PUT", "/loans/%7BloanId%7D"),
+                sent("GET", "/loans/%7BloanId%7D"), sent("GET", "/loans"), sent("DELETE", "/loans/%7BloanId%7D"));
+        assertThat(routes.stream().filter(Budget::isSentInAFoundationRun).map(Route::key).collect(Collectors.toList()))
+                .containsExactly("POST /loans", "PUT /loans/%7BloanId%7D", "GET /loans/%7BloanId%7D");
+    }
+
+    private static Route sent(final String method, final String path) throws MalformedURLException {
+        return new Route(method, Urls.of("http://localhost:8080" + path));
     }
 }

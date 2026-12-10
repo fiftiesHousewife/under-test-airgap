@@ -50,7 +50,7 @@ public final class TableCheck {
         final String[] rangesAndColumns = state.split(";", -1);
         try {
             madeAs(table, copy);
-            if (!rangesAndColumns[0].isEmpty()) {
+            if (!Ranges.only(rangesAndColumns[0]).isEmpty()) {
                 table.keptFrom(rows);
                 copied(table, copy, rangesAndColumns[0]);
             }

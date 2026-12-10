@@ -3,8 +3,11 @@ package io.github.fiftieshousewife.airgap.dialects.data;
 import java.util.ArrayList;
 import java.util.List;
 
-// Row numbers as ranges, 1-40,42, and back as a condition on a column: each number parsed, so only numbers reach SQL
+// Row numbers as ranges, 1-40,42, and back as a condition on a column: each number parsed, so only numbers reach SQL.
+// A state's ranges may end with the next value of the table's identity column as the state was met, 1-40,42#57
 final class Ranges {
+
+    static final char NEXT_ID = '#';
 
     private Ranges() {
     }
@@ -27,7 +30,7 @@ final class Ranges {
     // A condition true of a row whose column holds one of the numbers; false of every row if there are none
     static String condition(final String column, final String ranges) {
         final List<String> each = new ArrayList<>();
-        for (final String range : ranges.split(",", -1)) {
+        for (final String range : only(ranges).split(",", -1)) {
             if (!range.isEmpty()) {
                 final String[] ends = range.split("-", -1);
                 each.add("CAST(" + column + " AS BIGINT) BETWEEN " + Long.parseLong(ends[0]) + " AND "
@@ -35,5 +38,17 @@ final class Ranges {
             }
         }
         return each.isEmpty() ? "1 = 0" : "(" + String.join(" OR ", each) + ")";
+    }
+
+    // The ranges, without the next identity value
+    static String only(final String ranges) {
+        final int next = ranges.indexOf(NEXT_ID);
+        return next < 0 ? ranges : ranges.substring(0, next);
+    }
+
+    // The next identity value the ranges end with; 0 if none
+    static long nextId(final String ranges) {
+        final int next = ranges.indexOf(NEXT_ID);
+        return next < 0 ? 0 : Long.parseLong(ranges.substring(next + 1));
     }
 }
