@@ -51,4 +51,22 @@ class SchemaColumnsTest {
                         "{\"database\":\"tenant\",\"table\":\"loans\",\"column\":\"product_id\","
                         + "\"refers_to\":\"products\",\"refers_to_column\":\"id\",\"nullable\":true}");
     }
+
+    @Test
+    void writesEachPrimaryKeyColumnAndEachDateTimeAndUuidColumn() throws Exception {
+        final File log = folder.resolve("calls-data.jsonl").toFile();
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:made_columns")) {
+            final DirectDatabase database = new DirectDatabase(connection);
+            database.run(Sql.of("CREATE TABLE rates (id BIGINT PRIMARY KEY, name VARCHAR(9), created TIMESTAMP,"
+                    + " token UUID)"));
+            SchemaColumns.loggedBeside(database, "tenant", log);
+        }
+        assertThat(Files.readAllLines(folder.resolve("calls-made-columns.jsonl"), StandardCharsets.UTF_8))
+                .containsExactly("{\"database\":\"tenant\",\"table\":\"rates\",\"column\":\"created\","
+                        + "\"made\":\"time\"}",
+                        "{\"database\":\"tenant\",\"table\":\"rates\",\"column\":\"id\","
+                        + "\"made\":\"primary-key\"}",
+                        "{\"database\":\"tenant\",\"table\":\"rates\",\"column\":\"token\","
+                        + "\"made\":\"time\"}");
+    }
 }

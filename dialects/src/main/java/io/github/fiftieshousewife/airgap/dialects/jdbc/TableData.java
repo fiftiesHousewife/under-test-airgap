@@ -51,7 +51,7 @@ public final class TableData {
     public static void captureInto(final File into) {
         log = into;
         folder = into != null && DataFolder.cleared(DataFolder.beside(into), into, DataFolder.startOf(into),
-                SchemaColumns.beside(into), SchemaColumns.lengthsBeside(into))
+                SchemaColumns.beside(into), SchemaColumns.lengthsBeside(into), SchemaColumns.madeBeside(into))
                 ? DataFolder.beside(into) : null;
         SchemaChanges.forgotten();
         KnownCatalog.forgotten();

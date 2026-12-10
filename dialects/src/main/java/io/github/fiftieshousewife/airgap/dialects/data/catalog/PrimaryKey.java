@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.dialects.data.catalog;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -17,10 +18,12 @@ public final class PrimaryKey {
             + " AND c.CONSTRAINT_NAME = k.CONSTRAINT_NAME WHERE c.CONSTRAINT_TYPE = 'PRIMARY KEY'"
             + " AND k.TABLE_NAME = ? AND k.TABLE_SCHEMA = ? ORDER BY k.ORDINAL_POSITION";
 
+    private final List<String> named;
     private final List<Sql> columns;
 
-    private PrimaryKey(final List<Sql> columns) {
-        this.columns = columns;
+    private PrimaryKey(final List<String> named) {
+        this.named = named;
+        this.columns = named.stream().map(Sql::name).collect(Collectors.toList());
     }
 
     /**
@@ -32,13 +35,18 @@ public final class PrimaryKey {
      */
     public static PrimaryKey of(final Database database, final String schema, final String table) throws Exception {
         return new PrimaryKey(KnownCatalog.rows(database, "primary key of " + schema + "." + table,
-                () -> database.rows(Sql.of(KEY), 1, table, schema)).stream().map(row -> Sql.name(row[0]))
+                () -> database.rows(Sql.of(KEY), 1, table, schema)).stream().map(row -> row[0])
                 .collect(Collectors.toList()));
     }
 
     /** @return whether the table has no primary key */
     public boolean isMissing() {
         return columns.isEmpty();
+    }
+
+    /** @return the key's columns, lowercased, as a row's columns are named when read */
+    public List<String> columnNames() {
+        return named.stream().map(name -> name.toLowerCase(Locale.ROOT)).collect(Collectors.toList());
     }
 
     /** @return the key's columns, quoted, for an index on them */
