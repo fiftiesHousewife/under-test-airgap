@@ -4,7 +4,9 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -19,6 +21,7 @@ final class Words {
             "(?<=\\p{Ll})(?=\\p{Lu})|(?<=\\p{L})(?=\\p{N})|(?<=\\p{N})(?=\\p{L})|[^\\p{L}\\p{N}]+");
     private static final Set<String> DESTROYING = new HashSet<>(Arrays.asList("delete", "del", "remove", "purge",
             "drop", "destroy", "clear", "erase", "wipe"));
+    private static final Map<String, Boolean> SAYS_DESTROYING = new ConcurrentHashMap<>();
     private static final List<String> SECRETS = Arrays.asList("password", "passwd", "pwd");
     private static final Set<String> NOT_FOR_SETTINGS = new HashSet<>(Arrays.asList("delete", "del", "remove", "lock",
             "disable", "ban", "kick", "purge", "drop", "destroy", "create", "add", "new", "insert", "register",
@@ -50,9 +53,10 @@ final class Words {
                 .map(name -> name.toLowerCase(Locale.ROOT)).anyMatch(name -> SECRETS.stream().anyMatch(name::contains));
     }
 
-    // Whether it is a DELETE, or its path or button says it deletes, removes, clears or the like
+    // Whether it is a DELETE, or its path or button says it deletes, removes, clears or the like; each path and
+    // button's words are split once, since the explorer asks of every route each time it chooses one
     static boolean destroys(final Route route) {
-        return "DELETE".equals(route.getMethod())
-                || saysAny(route.getUrl().getPath() + " " + route.getButton(), DESTROYING);
+        return "DELETE".equals(route.getMethod()) || SAYS_DESTROYING.computeIfAbsent(route.getUrl().getPath() + " "
+                + route.getButton(), text -> saysAny(text, DESTROYING));
     }
 }

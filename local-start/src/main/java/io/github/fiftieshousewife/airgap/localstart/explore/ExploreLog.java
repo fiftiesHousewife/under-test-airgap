@@ -40,13 +40,14 @@ final class ExploreLog implements Closeable {
     private int requests;
     private int foundSoFar;
     private int shown;
-    private final Map<String, String> serverErrors = new LinkedHashMap<>();
+    private final ServerErrors serverErrors;
     private final StatusCounts statuses = new StatusCounts();
 
     ExploreLog(final File file, final boolean added) throws IOException {
         Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
         this.out = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                 added ? StandardOpenOption.APPEND : StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+        this.serverErrors = new ServerErrors(file.getAbsoluteFile().getParentFile());
     }
 
     // Tells the console how far the explorer has got
@@ -96,10 +97,8 @@ final class ExploreLog implements Closeable {
     }
 
     // Why the route was first answered with a server error, if it was (see ServerError)
-    void failed(final Route route, final String why) {
-        if (why != null) {
-            serverErrors.putIfAbsent(route.key(), why);
-        }
+    void failed(final Route route, final String why) throws IOException {
+        serverErrors.after(route.key(), why);
     }
 
     void summary(final Collection<Route> routes, final int statements) throws IOException {
@@ -111,8 +110,7 @@ final class ExploreLog implements Closeable {
         summary.put("answered", routes.size() - unanswered.size());
         summary.put("statements", statements);
         summary.put("never_answered", unanswered);
-        summary.put("server_errors", serverErrors.entrySet().stream()
-                .map(error -> Urls.shown(error.getKey()) + ": " + error.getValue()).collect(Collectors.toList()));
+        summary.put("server_errors", serverErrors.shown());
         DocumentMismatches.addTo(summary, routes, progress);
         write(Collections.singletonMap("summary", summary));
         progress.bar("explore", 1, routes.size() + " routes, " + statements + " SQL statements in all, "

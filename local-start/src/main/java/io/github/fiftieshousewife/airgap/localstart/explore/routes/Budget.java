@@ -88,8 +88,8 @@ final class Budget {
     }
 
     private boolean readsFirst(final Route other, final Route destroying) {
-        return !Words.destroys(other) && other.getAnswered() == 0 && !isSpent(other)
-                && other.getUrl().getPath().equals(destroying.getUrl().getPath());
+        return other.getAnswered() == 0 && other.getUrl().getPath().equals(destroying.getUrl().getPath())
+                && !isSpent(other) && !Words.destroys(other);
     }
 
     boolean isAllSpent() {

@@ -1,0 +1,45 @@
+package io.github.fiftieshousewife.airgap.localstart.explore;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// A server error is shown with the stack trace the application logged during its own request: a trace logged before
+// exploring began, or during an earlier request, isn't shown with it
+class ServerErrorsTest {
+
+    @TempDir
+    Path folder;
+
+    private void logs(final String... lines) throws IOException {
+        Files.write(folder.resolve(ServerErrors.APPLICATION_LOG), (String.join("\n", lines) + "\n")
+                .getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    @Test
+    void showsTheTraceLoggedDuringTheRequestOnly() throws IOException {
+        logs("java.lang.IllegalStateException: at startup", "\tat org.example.Start.run(Start.java:1)");
+        final ServerErrors errors = new ServerErrors(folder.toFile());
+        logs("java.lang.IllegalArgumentException: an earlier request", "\tat org.example.A.b(A.java:2)");
+        errors.after("GET /clients", null);
+        logs("java.lang.NumberFormatException: For input string: \"x\"", "\tat org.example.Loans.of(Loans.java:3)");
+        errors.after("POST /loans", "with every field at its best value");
+        assertThat(errors.shown()).containsExactly("POST /loans: with every field at its best value; the application"
+                + " logged java.lang.NumberFormatException: For input string: \"x\""
+                + " at org.example.Loans.of(Loans.java:3)");
+    }
+
+    @Test
+    void showsWhyAloneWhenTheApplicationHasNoLog() throws IOException {
+        final ServerErrors errors = new ServerErrors(new File(folder.toFile(), "none"));
+        errors.after("POST /loans", "why");
+        assertThat(errors.shown()).containsExactly("POST /loans: why");
+    }
+}
