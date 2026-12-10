@@ -280,7 +280,33 @@ The map needs two changes to the mapping. Each endpoint's writes are kept per re
 and an insert is kept only with an update count above 0. Both are tested on recorded lines, as the mapping's other
 tests are.
 
-A creation is checked: the insert ran, no SQLState of class 23 (a constraint) followed, and a later read finds the
+#### The foreign-key map, and where the schema and the application disagree
+
+The foreign-key map holds the schema's view: for each table, the tables its foreign keys point at. Local start reads
+it from H2 once a run ends, from `INFORMATION_SCHEMA`, so it is the schema as the application's own migrations left
+it, with no SQL parsed. It is written as `calls-foreign-keys.json` beside `calls-tables.json`, one entry for each key
+column: the table, the column, the table and column it points at, and whether the column is nullable.
+
+| Use | What it reads |
+|---|---|
+| The order of filling: parents before children | Every foreign key, nullable or not |
+| Breaking a cycle | A nullable key in the cycle: the row is inserted with it null, then updated |
+| A row made by SQL | Every foreign key, filled from the registry, since a row with a null parent is often one the application can't read |
+| The schema mismatches below | Nullability, compared with what the application did |
+
+The prerequisite map holds the application's view, and decides the order of creates. Where the two disagree, the
+report lists a [schema mismatch](../GLOSSARY.md#schema-mismatch):
+
+| Mismatch | How it is found | Example |
+|---|---|---|
+| The schema marks a parent optional, and the application requires it | A create's lookup of the parent found no row and the create failed, while the child's foreign key to that parent is nullable | A loan's product: a nullable foreign key, and the loan's create needs it |
+| The application refers to a table the schema doesn't link | A value a create was sent reached a lookup of a table the created table has no foreign key to | A reference an old schema never declared; a row made by SQL needs it filled too |
+| The schema requires a parent, and the application never sets it | A `NOT NULL` foreign key column no recorded insert bound a value to | A value the database fills, by a default or a trigger |
+
+A mismatch fails nothing. It explains a chain the schema alone wouldn't predict, and it shows a reviewer of the
+generated tests where the application's rules live in its code instead of its schema.
+
+, no SQLState of class 23 (a constraint) followed, and a later read finds the
 row.
 
 Where no endpoint inserts into a table, the row is inserted directly into H2, copied from a row of that table the
