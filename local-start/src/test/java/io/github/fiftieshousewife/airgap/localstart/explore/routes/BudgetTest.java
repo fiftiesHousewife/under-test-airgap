@@ -11,9 +11,12 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
@@ -117,5 +120,27 @@ class BudgetTest {
                 () -> assertThat(clientsFirst).isTrue(),
                 () -> assertThat(loansWait).isTrue(),
                 () -> assertThat(budget.priority(loans)).isGreaterThan(budget.priority(groups)));
+    }
+
+    @Test
+    void wakesASpentRouteOnceForEachTableItLackedThatAnotherRouteWrites() throws MalformedURLException {
+        final Route loans = route("/loans", "productId");
+        final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
+        final Function<String, Set<String>> lacked = key -> new HashSet<>(Arrays.asList("clients", "products"));
+        for (int at = 0; at < 3; at++) {
+            tried(budget, loans, 404);
+        }
+        budget.wrote(Collections.singleton("clients"), lacked);
+        final boolean woken = !budget.isSpent(loans);
+        for (int at = 0; at < 3; at++) {
+            tried(budget, loans, 404);
+        }
+        budget.wrote(Collections.singleton("clients"), lacked);
+        final boolean wokenAgainByClients = !budget.isSpent(loans);
+        budget.wrote(Collections.singleton("products"), lacked);
+        assertAll(
+                () -> assertThat(woken).isTrue(),
+                () -> assertThat(wokenAgainByClients).isFalse(),
+                () -> assertThat(budget.isSpent(loans)).isFalse());
     }
 }

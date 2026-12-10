@@ -7,8 +7,8 @@ import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 // The rows each failing endpoint needs first, from a mapping alone: a loan's read waits on a loan, whose create waits
-// on a product, whose create fails for a reason of its own; a client's create succeeded, so a table it inserted into
-// holds rows; a lookup no field reached starts no chain
+// on a product, whose create fails for a reason of its own; a client's create succeeded, so its table ends a chain,
+// to be made first again from the same starting rows; a lookup no field reached starts no chain
 class PrerequisiteMapTest {
 
     private static PrerequisiteMap loans() {
@@ -29,9 +29,11 @@ class PrerequisiteMapTest {
         assertAll(
                 () -> assertThat(loans().firstRows()).containsExactly(
                         "3 endpoints wait on products: POST /products (paired)",
+                        "2 endpoints wait on clients: POST /clients (made)",
                         "1 endpoint waits on currencies: SQL"),
                 () -> assertThat(loans().chainOf("GET /loans/{loanId}")).containsExactly(
                         "loans, by loanId: POST /loans (paired)",
+                        "  clients, by clientId: POST /clients (made)",
                         "  products, by productId: POST /products (paired)"));
     }
 

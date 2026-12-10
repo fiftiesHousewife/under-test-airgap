@@ -12,14 +12,14 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 // How the explorer spends its requests. A route with no 2xx yet whose last try made progress (a new statement or a new
-// correction) goes first, so a create being corrected gets its 2xx before the routes that need what it makes; then
-// each route not yet tried; then routes with no 2xx yet; last, routes with a 2xx, for more SQL. A route is spent once
-// it makes no progress for a round of its fields and the settings' patience. A spent route with no 2xx is woken, a few
-// times at most, when another route gets its first 2xx or writes a table in which its queries found no row, since
-// that request may have made the row or the id it lacked. A route sent back to a start page again and again, or tried
-// 200 times (three in a foundation run), is spent for good, as is one with no fields once tried, every try of which
-// is the same. The exploring ends when every route is spent. Before all of these, a create an earlier run's
-// prerequisite map names as a maker (see MakersFirst) with no 2xx yet, once the makers it needs are done, for two
+// correction) goes first, so a create being corrected gets its 2xx before the routes that need what it makes; then each
+// route not yet tried; then routes with no 2xx yet; last, routes with a 2xx, for more SQL. A route is spent once it
+// makes no progress for a round of its fields and the settings' patience. A spent route with no 2xx is woken when
+// another route gets its first 2xx, a few times at most, and when one writes a table in which its queries found no row,
+// once for each table, as the request may have made the row it lacked. A route sent back to a start page again and
+// again, or tried 200 times (three in a foundation run), is spent for good, as is one with no fields once tried, every
+// try of which is the same. The exploring ends when every route is spent. Before all of these, a create an earlier
+// run's prerequisite map names as a maker (see MakersFirst) with no 2xx yet, once the makers it needs are done, for two
 // rounds of its fields, so the rows other routes wait on are made first.
 final class Budget {
 
@@ -35,6 +35,7 @@ final class Budget {
     private final Map<String, Integer> from = new HashMap<>();
     private final Map<String, Integer> wakes = new HashMap<>();
     private final Set<String> progressing = new HashSet<>();
+    private final Set<String> wokenFor = new HashSet<>();
     private final MakersFirst makers;
     private Map<String, Route> byKey = Collections.emptyMap();
     private int indexed = -1;
@@ -59,11 +60,17 @@ final class Budget {
         }
     }
 
-    // Wakes each spent route with no 2xx whose queries found no row in one of the tables a try has just written
+    // Wakes each spent route with no 2xx whose queries found no row in one of the tables a try has just written, once
+    // for each such table, however often it was woken before: the row it lacked may be there now
     void wrote(final Set<String> tables, final Function<String, Set<String>> foundEmpty) {
         if (!tables.isEmpty()) {
-            all.stream().filter(each -> each.getAnswered() == 0 && isSpent(each)
-                    && !Collections.disjoint(tables, foundEmpty.apply(each.key()))).forEach(this::wake);
+            all.stream().filter(each -> each.getAnswered() == 0 && isSpent(each)).forEach(each -> {
+                final Set<String> lacked = new HashSet<>(foundEmpty.apply(each.key()));
+                lacked.retainAll(tables);
+                if (lacked.stream().anyMatch(table -> wokenFor.add(each.key() + " " + table))) {
+                    from.put(each.key(), each.getTries());
+                }
+            });
         }
     }
 

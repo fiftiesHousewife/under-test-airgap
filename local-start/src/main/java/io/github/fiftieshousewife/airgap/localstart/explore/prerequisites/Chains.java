@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// The rows an endpoint needs first: each table one of its lookups found empty, unless the table holds rows, with its
-// maker and, through the maker's first create, the rows that create needs in turn; a table already in the chain ends it
+// The rows an endpoint needs first: each table one of its lookups found empty, unless the table held rows at the start,
+// with its maker and, through the maker's first create, the rows that create needs in turn. A table already in the
+// chain ends it, as does one a create made during the run: the next run starts from the same rows, so it is made
+// again, first, but its create needed nothing more
 final class Chains {
 
     private final Map<String, MappedEndpoint> endpoints;
@@ -24,15 +26,12 @@ final class Chains {
     List<Need> of(final MappedEndpoint endpoint, final Set<String> seen) {
         final List<Need> needs = new ArrayList<>();
         endpoint.emptyLookups().forEach((table, fields) -> {
-            if (!holdsRows(table) && !seen.contains(table)) {
-                needs.add(need(table, fields, seen));
+            if (!heldAtStart.contains(table) && !seen.contains(table)) {
+                needs.add(makers.isMade(table) ? Need.builder().table(table).fields(fields).maker(makers.of(table))
+                        .inner(Collections.emptyList()).build() : need(table, fields, seen));
             }
         });
         return needs;
-    }
-
-    private boolean holdsRows(final String table) {
-        return heldAtStart.contains(table) || makers.isMade(table);
     }
 
     private Need need(final String table, final Set<String> fields, final Set<String> seen) {
