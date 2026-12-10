@@ -88,7 +88,7 @@ final class Statements {
         final List<String> sql = new ArrayList<>();
         unseen = 0;
         trouble = false;
-        lastRan = new RanStatements();
+        lastRan = lastRan.next();
         if (states != null) {
             states.gained();
         }

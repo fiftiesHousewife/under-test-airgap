@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.record;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -11,9 +12,10 @@ import java.util.stream.Collectors;
 
 /**
  * The statements that ran in the lines a request gained, and the thread each ran on, as its ran and values lines hold
- * it. The request's own thread is the one that ran the most of them; a statement that ran only on another thread, such
- * as an application's background event handler writing after the response, belongs to background work, not to the
- * request. A statement whose thread the record doesn't hold counts as the request's.
+ * it. A statement that ran only on a thread other than the request's own belongs to background work, such as an
+ * application's event handler writing after the response, not to the request. The request's own thread is the one that
+ * ran the most statements, leaving out the background threads of the request before, whose work can run on into this
+ * request's lines. A statement whose thread the record doesn't hold counts as the request's.
  */
 public final class RanStatements {
 
@@ -24,6 +26,23 @@ public final class RanStatements {
     private final Set<String> ids = new LinkedHashSet<>();
     private final Map<String, Set<String>> threadsOf = new HashMap<>();
     private final Map<String, Integer> runsOn = new HashMap<>();
+    private final Set<String> stillRunning;
+
+    /** Reads the lines of the first request. */
+    public RanStatements() {
+        this(Collections.emptySet());
+    }
+
+    private RanStatements(final Set<String> stillRunning) {
+        this.stillRunning = stillRunning;
+    }
+
+    /** @return a reader for the next request's lines, which leaves out this request's background threads */
+    public RanStatements next() {
+        final String own = ownThread();
+        return new RanStatements(runsOn.keySet().stream().filter(thread -> !thread.equals(own))
+                .collect(Collectors.toSet()));
+    }
 
     /** @param line a line of the SQL record */
     public void read(final String line) {
@@ -40,9 +59,15 @@ public final class RanStatements {
 
     /** @return the ids of the statements that ran on the request's thread, or on a thread the record doesn't hold */
     public List<String> ofTheRequest() {
-        final String own = runsOn.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey)
-                .orElse(null);
+        final String own = ownThread();
         return ids.stream().filter(id -> own == null || !threadsOf.containsKey(id)
                 || threadsOf.get(id).contains(own)).collect(Collectors.toList());
+    }
+
+    private String ownThread() {
+        final Map<String, Integer> candidates = runsOn.keySet().stream().allMatch(stillRunning::contains) ? runsOn
+                : runsOn.entrySet().stream().filter(each -> !stillRunning.contains(each.getKey()))
+                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        return candidates.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
     }
 }
