@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Each route's binary chop, by the route's key: how the explorer finds the optional fields a request needs when a 400
@@ -40,9 +41,13 @@ public final class BinaryChops {
     /**
      * Notes the response to the route's try.
      *
+     * @param response the try's status and body
+     * @param faulted whether the response faults a field, as one it names for a value it can't read
      * @return the fields of the item found, which changed the response alone; none until then
      */
-    public List<String> after(final String route, final int status, final String body) {
-        return chops.containsKey(route) ? chops.get(route).after(status, body) : Collections.<String>emptyList();
+    public List<String> after(final String route, final Map.Entry<Integer, String> response,
+            final Predicate<String> faulted) {
+        return chops.containsKey(route) ? chops.get(route).after(response.getKey(), response.getValue(), faulted)
+                : Collections.<String>emptyList();
     }
 }

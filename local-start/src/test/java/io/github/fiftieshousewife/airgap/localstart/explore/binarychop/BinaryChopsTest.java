@@ -13,11 +13,13 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 // A chop sends half the items left each try, keeps the half that changes the response and drops one that doesn't, and
-// finds the item that changes it alone; a chop no half changes ends with none found. Only a 400 with two items or more
+// finds the item that changes it alone; an item whose field the response faults leaves the chop, and a chop no half
+// changes ends with none found. Only a 400 with two items or more
 // starts one.
 class BinaryChopsTest {
 
     private static final String ROUTE = "POST /clients";
+    private static final String FAULTED = "dateOfBirth";
     private static final String STUCK = "{\"errors\": [{\"field\": \"id\", \"at\": 1702}]}";
 
     private static List<List<String>> items(final String... fields) {
@@ -28,27 +30,35 @@ class BinaryChopsTest {
         return new AbstractMap.SimpleImmutableEntry<>(status, body);
     }
 
-    // The tries until the chop ends, the application responding otherwise only when the try adds the field needed
+    // The tries until the chop ends, the application responding otherwise only when the try adds the field needed, or
+    // the field whose value it can't read, which it faults
     private static List<String> chopFor(final BinaryChops chops, final String needed, final List<String> found) {
         final List<String> tried = new ArrayList<>();
         while (chops.isOn(ROUTE)) {
-            final boolean adds = chops.adds(ROUTE, needed);
-            tried.add(String.valueOf(adds));
-            found.addAll(chops.after(ROUTE, adds ? 201 : 400, adds ? "{\"id\": 7}" : STUCK.replace("1702", "1703")));
+            final Map.Entry<Integer, String> response = responseTo(chops, needed);
+            tried.add(String.valueOf(response.getKey()));
+            found.addAll(chops.after(ROUTE, response, FAULTED::equals));
         }
         return tried;
     }
 
+    private static Map.Entry<Integer, String> responseTo(final BinaryChops chops, final String needed) {
+        if (chops.adds(ROUTE, FAULTED)) {
+            return response(400, "{\"field\": \"dateOfBirth\"}");
+        }
+        return chops.adds(ROUTE, needed) ? response(201, "{\"id\": 7}") : response(400, STUCK.replace("1702", "1703"));
+    }
+
     @Test
-    void findsTheItemThatChangesTheResponseInAboutAsManyTriesAsHalvings() {
+    void findsTheItemThatChangesTheResponseInAboutAsManyTriesAsHalvingsPastAFaultedOne() {
         final BinaryChops chops = new BinaryChops();
-        chops.start(ROUTE, items("active", "dateOfBirth", "externalId", "firstname", "groupId", "mobileNo", "staffId",
+        chops.start(ROUTE, items("active", FAULTED, "externalId", "firstname", "groupId", "mobileNo", "staffId",
                 "savingsProductId"), response(400, STUCK));
         final List<String> found = new ArrayList<>();
         final List<String> tried = chopFor(chops, "firstname", found);
         assertAll(
                 () -> assertThat(found).containsExactly("firstname"),
-                () -> assertThat(tried).hasSizeLessThanOrEqualTo(4));
+                () -> assertThat(tried).hasSizeLessThanOrEqualTo(5));
     }
 
     @Test

@@ -48,11 +48,13 @@ final class Corrections {
     // The corrections the response made, and one for each try of a BinaryChop, which a 400 making none starts
     int newIn(final Route route, final Page page, final Map<String, String> sent) {
         final int found = corrected(route, page, sent);
-        final List<String> chopped = chops.after(route.key(), page.getStatus(), page.getBody());
-        chopped.stream().filter(field -> found == 0).forEach(route::require);
+        final Map.Entry<Integer, String> response = new AbstractMap.SimpleImmutableEntry<>(page.getStatus(),
+                page.getBody());
+        final List<String> chopped = chops.after(route.key(), response, field -> apart.contains(key(route, field)));
+        chopped.forEach(route::require);
         if (found == 0 && route.getAnswered() == 0) {
             chops.start(route.key(), Turns.unsentItems(route, sent, field -> apart.contains(key(route, field))),
-                    new AbstractMap.SimpleImmutableEntry<>(page.getStatus(), page.getBody()));
+                    response);
         }
         return found + (chops.isOn(route.key()) || !chopped.isEmpty() ? 1 : 0);
     }
