@@ -14,10 +14,11 @@ progress. An environment for testing should be provisioned automatically, checke
 one run of the tests and removed after it. It should run the tests on every push, which is what continuous integration
 (CI) means.
 
-A team can test an old component well only once the [system under test](../../GLOSSARY.md#system-under-test) starts
-outside those environments. Developers get the system under test there by a loop that developers rarely write down.
-Developers start the system under test, watch the startup fail, and read the error. Next, the developers replace the
-database or service whose connection failed the startup with a [stand-in](../../GLOSSARY.md#stand-in): a local
+While an old component starts only in a managed environment, a team can test it only as often as that environment
+allows. To test it on every push, the team first has to get the [system under test](../../GLOSSARY.md#system-under-test)
+to start outside those environments. Developers get the system under test there by a loop that developers rarely write
+down. Developers start the system under test, watch the startup fail, and read the error. Next, the developers replace
+the database or service whose connection failed the startup with a [stand-in](../../GLOSSARY.md#stand-in): a local
 replacement that behaves enough like the real database or service for the startup to continue. Then the developers start
 the system under test again, chipping away at each call that fails the startup, until the system under test comes up.
 
