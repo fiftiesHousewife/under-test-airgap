@@ -39,7 +39,7 @@ The paper says "the tool" 20 times and doesn't name the tool. The tool is **Airg
 1. **The abstract** presents Airgap as the paper's contribution: "This paper presents Airgap, ..." Airgap is a Java
    agent, an automated and deterministic startup loop, an explorer, and the characterization tests Airgap writes,
    delivered through Maven and Gradle.
-2. **Section 6**, "The parts of the tool", becomes a section on Airgap. Each part has Airgap's name:
+2. **Section 5**, "Airgap", is the section on Airgap. Each part has Airgap's name:
 
    | Part | Name in the paper | Glossary term kept |
    |---|---|---|
@@ -69,23 +69,37 @@ The abstract and section 1 say this. Other sections follow:
 **Check:** a search of the paper for "production" finds each use about production itself, and none implying that
 production is the only place the system starts.
 
-## 4. Section 6.3, the schema and the data
+## 4. Section 5, Airgap: the database, the explorer and the tests
 
-The new section 6.3, "Just enough database", holds these parts, in order. The text is written. The work left is
-the review against the wording rules and the facts below.
+A review of the paper's structure replaced this section's earlier layout, which held every part below in one
+section, "Just enough database". The review found the paper said many points more than once, and set the order of
+the whole paper, so that each point is made once, in the best place:
+
+Abstract; 1 Why a local start (with 1.1 A software vise, on every build); 2 What a component connects to, and the
+risk; 3 The loop by hand (3.1 Knowing how, but not saying how; 3.2 Why the loop takes so long); 4 Stand-ins for a
+database: the options (4.1 to 4.5); 5 Airgap; 6 The dimensions a general loop must cover; 7 How AI built Airgap; 8 The
+results of the trials so far (8.1 How the explorer is tested); 9 Related work; 10 Measuring the loop; 11 Limits and
+open questions; References; Further reading.
+
+Section 5 opens with one table of Airgap's parts, each against the step it does by hand, and then holds these parts:
 
 | Part | What it says |
 |---|---|
-| Where the schema comes from | A table of sources: migrations (Flyway or Liquibase), trusted most; a SQL dump, trusted little; nothing, so inferred from the SQL |
-| Databases changed by hand | A dump is a sign of a database changed by hand. A developer adds a column to UAT so the home page renders and doesn't commit the change, and the release to production fails. Keep every schema change in the codebase as a migration, and run the migrations in every build and test run, so automated schema changes are tested as often as the code |
-| Inferring the schema | With no trace of the schema in the repository, the agent records each statement with its bound values on H2, and the loop infers tables, columns and types, written as DDL and a Liquibase changelog |
-| The schema the SQL shows, and the data the SQL leaves out | The SQL shows how to make the schema. The SQL doesn't show the reference data. Without reference data few requests succeed, so reference data belongs in the [starting data](../../GLOSSARY.md#starting-data) |
-| Tying each request to its SQL | The [unique value marker](../../GLOSSARY.md#unique-value-marker) in each parameter, matched among the bound values: the endpoint-to-SQL mapping |
-| The order of inserts, from the outside in | The prerequisite map follows lookups that found no row from table to table. The schema adds foreign keys, columns that can't be null and unique columns. Rows are made outermost first, into the starting data with a registry of keys, then through each create, then directly where no create exists |
-| Why holding the database matters | RESTler, EvoMaster and Schemathesis find data by trial and error, close to fuzzing. Airgap holds the database, so the SQL shows the lookup, the table and the parameter behind each failure |
-| Tests that check the database too | Each generated test loads the [data met](../../GLOSSARY.md#data-met), sends the request, checks the response, then checks each table the request wrote, leaving out keys and times each run makes again |
-| Schema mismatches | Old schemas say less than the code requires: 232 of Fineract's 583 foreign keys can be null, a loan's product among them. The three kinds of [schema mismatch](../../GLOSSARY.md#schema-mismatch). A document mismatch in an API description gets a test marked expected to fail |
-| Requests that can't succeed | A create that needs a body no response describes: the report lists the create, its last response and every request waiting for it; a person or an assistant writes the body into the settings |
+| 5.1 The Airgap agent and the startup loop | The agent blocks and reports each call before any connection. The loop replaces each system with a stand-in and starts again |
+| 5.2 Just enough database: the stand-in, tested against the real database | H2 in each dialect, rules as data, the approved ledger, the comparison with real databases in CI, and the ladder of stand-ins |
+| 5.2 Where the schema comes from | A table of sources: migrations (Flyway or Liquibase), trusted most; a SQL dump, trusted little; nothing, so inferred from the SQL. A dump is a sign of a database changed by hand, so keep every schema change as a migration, run in every build. With no trace of the schema, the loop infers tables, columns and types from the recorded SQL, written as DDL and a Liquibase changelog |
+| 5.2 The schema the SQL shows, and the data the SQL leaves out | The SQL doesn't show the reference data, so reference data belongs in the [starting data](../../GLOSSARY.md#starting-data) |
+| 5.3 Tying each request to its SQL | The [unique value marker](../../GLOSSARY.md#unique-value-marker) in each parameter, matched among the bound values: the endpoint-to-SQL mapping |
+| 5.3 The order of inserts, from the outside in | The prerequisite map, and rows made outermost first, into the starting data with a registry of keys, then through each create, then directly |
+| 5.3 Why the SQL makes the explorer exact | The SQL shows the lookup, the table and the parameter behind each failure. The comparison with RESTler, EvoMaster and Schemathesis is in Related work |
+| 5.3 Many optional fields at once | [Coverage chop](../../GLOSSARY.md#coverage-chop), a form of delta debugging |
+| 5.4 Tests that check the database too | Each generated test loads the [data met](../../GLOSSARY.md#data-met), sends the request, checks the response, then checks each table the request wrote. Only successes become tests |
+| 5.4 Schema mismatches and document mismatches | 232 of Fineract's 583 foreign keys can be null. The three kinds of [schema mismatch](../../GLOSSARY.md#schema-mismatch). A document mismatch gets a test marked expected to fail |
+| 5.4 Requests that can't succeed | The report lists the create, its last response and every request waiting for it. A person or an assistant writes the body into the settings |
+| 5.4 Adopting the tests | The team adopts the component written for testing, its fixtures and its tests |
+
+How the explorer itself is tested is in the results, as section 8.1. The paper keeps Fineract's run figures in
+section 8 only.
 
 **Facts to check before the paper is final:**
 
@@ -149,7 +163,8 @@ The plan is [a feedback loop for server errors](../server-errors-plan.md). In sh
 5. The loop's action for each cause, reusing its existing parts: a stand-in, a stub draft, a dialect rule, a row from
    the prerequisite map, another value, a fresh value, or a report.
 
-The paper gains a short part in section 6.3 or 13 on server errors once step 1 has run on the trial applications.
+The paper gains a short part on server errors in section 11, Limits and open questions, once step 1 has run on
+the trial applications.
 The prison-api server errors are stored procedure calls. The causes of Fineract's 45 server error routes are unknown
 until step 1 runs.
 

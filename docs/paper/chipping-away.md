@@ -2,68 +2,106 @@
 
 *Draft.*
 
-
-
 ## Abstract
 
 Many old components start only in managed environments: development, system integration testing (SIT), user acceptance
-testing (UAT) and production, each environment kept running by a team of support or environment staff. Environments that
-people manage by hand are a problem, because manual processes are unreliable. People make mistakes, and a mistake in an
-environment is costly. While the UAT environment isn't working, several teams can be blocked at once, unable to make
-progress. An environment for testing should be provisioned automatically, checked automatically, and ephemeral, made for
-one run of the tests and removed after it. It should run the tests on every push, which is what continuous integration
-(CI) means.
+testing (UAT) and production, each environment kept running by a team of support or environment staff. While a
+component starts only in those environments, a team can test the component only as often as the environments allow.
+Developers get such a component to start on their own machines with a loop they rarely write down. They start the
+[system under test](../../GLOSSARY.md#system-under-test), watch the startup fail, replace the system whose connection
+failed the startup with a [stand-in](../../GLOSSARY.md#stand-in), and start the system under test again, chipping away
+at each call that fails the startup. Done by trial and error, the loop can take weeks for one component. Once the
+component starts in continuous integration (CI) and on the desktop, [characterization
+tests](../../GLOSSARY.md#characterization-test) can clamp the behaviour of the component, so the team can change the
+code safely.
 
-While an old component starts only in a managed environment, a team can test it only as often as that environment
-allows. To test it on every push, the team first has to get the [system under test](../../GLOSSARY.md#system-under-test)
-to start outside those environments. Developers do this with a loop they rarely write down. They start the system
-under test, watch the startup fail, and read the error. Next, they replace the database or service whose connection
-failed the startup with a [stand-in](../../GLOSSARY.md#stand-in): a local replacement that behaves enough like the real
-one for the startup to continue. Then they start it again, chipping away at each call that fails the startup, until it
-comes up.
+This paper describes the loop and the [binary chop](#31-knowing-how-but-not-saying-how) behind much of the loop, and
+argues that almost every step is mechanical. The paper presents **Airgap**, which runs the loop. Airgap is a [Java
+agent](../../GLOSSARY.md#java-agent) that [blocks](../../GLOSSARY.md#block) and reports every attempted call to another
+machine, an automated, deterministic startup loop that replaces each system with a stand-in and infers the database
+schema from the SQL the component sends, an explorer, and generated characterization tests, delivered through Maven and
+Gradle.
 
-Developers know each step by instinct: a [mock](http://xunitpatterns.com/Mock%20Object.html) here, a
-[fake](http://xunitpatterns.com/Fake%20Object.html) service there, and just enough of the database's schema and
-reference data for the startup to succeed. Done by trial and error, the loop can take weeks for one component.
+## 1. Why a local start
+
+Environments that people manage by hand are a problem, because manual processes are unreliable. People make mistakes,
+and a mistake in an environment is costly. While the UAT environment isn't working, several teams can be blocked at
+once, unable to make progress. An environment for testing should be provisioned automatically, checked automatically,
+and ephemeral, made for one run of the tests and removed after the run. The environment should run the tests on every
+push, which is what CI means.
+
+To test an old component on every push, the team first has to get the system under test to start outside the managed
+environments, with each system the component connects to replaced by a **stand-in**. A stand-in is anything the
+component uses in place of a real system that the component connects to in production. An in-memory database in place
+of the company's Oracle server is a stand-in. So is a small local server that responds to the two web requests the
+component sends to a pricing service, or a mock object in place of a client library.
 
 The aim is to shift the startup left: out of the managed environments and into CI, the server that builds and tests
-each push. Many old components are older than the idea of CI. The startup of an old component
-has often stayed in a managed environment for the whole life of the component. CI is not far enough. The startup has to
-move further left again, onto the developer's desktop and into the environment where an AI coding assistant works. On
-the desktop, a person or an assistant can test every code change in minutes, with no environment team involved.
+each push. Many old components are older than the idea of CI, so the startup of an old component has often stayed in a
+managed environment for the whole life of the component. CI is not far enough. The startup has to move further left
+again, onto the developer's desktop and into the environment where an AI coding assistant works. On the desktop, a
+person or an assistant can test every code change in minutes, with no environment team involved.
 
-The reward is large. Once the system under test starts in CI and on the desktop, [characterization
-tests](../../GLOSSARY.md#characterization-test) can record the behaviour of the system under test today, and fail when a
-code change alters that behaviour. Feathers calls characterization tests a [software
-vise](../../GLOSSARY.md#software-vise). The tests clamp the behaviour of the system under test, so the team can change
-the code safely.
+Many teams that own an old component test the component in one place: a shared UAT environment, with a long cycle of
+manual regression testing. The cycle often runs as follows:
 
-This paper describes the loop as developers live the loop, and the [binary chop](#4-knowing-how-but-not-saying-how)
-behind much of the loop. The paper argues that almost every step is mechanical. This paper presents **Airgap**, which
-runs the loop. Airgap is a [Java agent](../../GLOSSARY.md#java-agent) and an automated, deterministic startup loop, with
-an explorer and generated characterization tests, delivered through Maven and Gradle. The Airgap agent
-[blocks](../../GLOSSARY.md#block) and reports every attempted call to another machine. Airgap's startup loop chooses a
-stand-in for each system the component connects to, infers the database schema the component needs from the SQL the
-component sends, and starts the component again, until the component starts with every real system replaced.
+1. The team deploys a release candidate to UAT.
+2. Testers work through the manual regression tests, which take days or weeks.
+3. Meanwhile, the developers, and often several other teams, commit features for the next release.
+4. The tested release goes to production, and UAT moves on to testing the new features.
+5. The first deployment of the next release to UAT shows that the home page no longer renders.
 
-## 1. Getting a component under test
+CI built every one of those commits, ran the unit tests of each commit, and passed each build. The CI server doesn't
+start the application. The application connects to its databases and services at startup, as [What a component
+connects to, and the risk](#2-what-a-component-connects-to-and-the-risk) describes, and teams keep CI away from those
+shared systems for two reasons:
 
-A component that has run in production for fifteen years often starts only in its managed environments, and has tests
-that run only in a shared test environment such as SIT or UAT, or no tests at all. To change the component safely, a
-team first needs the component to run on a developer's machine, or in a build, with every system the component talks to
-replaced by a system the team controls. Then the team can write tests that pin down the behaviour of the component
-today.
+1. **Predictable state.** A test passes or fails predictably only if the starting data of the test is the same each
+   time. A shared test database changes under everyone using the database. Developers who have worked on old systems
+   will know a system whose tests relied on a table someone created by hand, holding values that person chose, until a
+   clean-up removed the table and the tests failed for reasons unrelated to any code change. Tests against a shared
+   system fail now and then, and a team learns to rerun the tests and ignore the failures. A stand-in starts from the
+   same data on every run, so a failing test points at a code change.
+2. **Speed.** A real database on a shared server, and the services behind the database, respond in tens or hundreds of
+   milliseconds, and a test suite makes thousands of calls. An in-memory stand-in responds in microseconds. Tests that
+   take minutes run on every build, and tests that take hours run overnight or not at all.
 
-This paper calls each replacement a **stand-in**: anything the component uses in place of a real system that the
-component connects to in production. An in-memory database in place of the company's Oracle server is a stand-in. So is
-a small local server that responds to the two web requests the component sends to a pricing service, or a mock object in
-place of a client library. Most of the work below is replacing systems with stand-ins.
+So no build could show the broken home page. The team finds out weeks after the commit that broke the home page, with
+the cause buried among many other teams' changes.
+
+### 1.1 A software vise, on every build
+
+A woodworker clamps a piece of wood in a vise, so the wood can't move during the cut. Michael Feathers applies the idea
+to code: a set of tests clamps the current behaviour of a component, so any change that alters that behaviour fails a
+test, and the team can rework the code inside the clamp (Feathers, 2004). Feathers calls these tests characterization
+tests, and the clamp a [software vise](../../GLOSSARY.md#software-vise). Each characterization test records the
+behaviour of the component today, right or wrong, and fails when that behaviour changes. Characterization tests differ
+from tests of the behaviour the component should have: characterization tests check that the behaviour hasn't changed.
+
+![A bench vise: two jaws, labelled characterization tests, clamp a block labelled the component's behaviour today; the screw that tightens the vise is labelled run on every build](software-vise.svg)
+
+*A software vise. The term and the idea are Michael Feathers's, from* Working Effectively with Legacy Code *(2004).*
+
+A characterization test needs the component running, so a component that can't start has no vise. A component that
+starts locally changes the cycle. A build can then start the component, under the same stand-ins, on every commit, and
+run tests against the whole component:
+
+* **The vise on every build.** Characterization tests run on every build, so a change that alters the component's
+  behaviour fails the build on the commit that made the change. Airgap writes these tests ([The tests Airgap
+  writes](#54-the-tests-airgap-writes)).
+* **A startup in every build.** The simplest test of all, "the component starts, and the home page renders", runs on
+  every commit, weeks before UAT would show the same failure.
+
+UAT keeps its place, for the checks that only people and the real systems can make. The regression testing that machines
+can do moves to the build, onto each commit, where a failure has one author and one cause.
+
+## 2. What a component connects to, and the risk
 
 Few components run in isolation. Unplug the network cable from a production server, and most of the services that run on
 the server stop working. A component makes many connections, at startup and during its work: to databases, to the APIs
 of other services, to message queues, to file systems and shared drives, to directory services, and to licence and
 configuration servers. Many of the host names of those systems resolve only inside the company's network. The full list
-of connections is rarely written down in one place.
+of connections is rarely written down in one place. Most of the work below is replacing those systems with stand-ins.
 
 The component makes most of these connections at startup. Any connection the system under test can't make fails the
 startup: the component doesn't come up with a few features missing, the component exits. A Spring application shows why.
@@ -95,7 +133,8 @@ so the list from the agent is often longer than the list the team expected.
 The connections differ in how hard each connection is to replace:
 
 * **Small, well-defined interfaces.** A pricing service with two web requests, an email server, a file the component
-  reads at startup. Each of these systems has a narrow interface and a known contract, so a mock, a fake or a
+  reads at startup. Each of these systems has a narrow interface and a known contract, so a
+  [mock](http://xunitpatterns.com/Mock%20Object.html), a [fake](http://xunitpatterns.com/Fake%20Object.html) or a
   [stub](http://xunitpatterns.com/Test%20Stub.html) server that responds to the requests replaces the system in an
   afternoon.
 * **Databases.** The component and its database work through hundreds of separate statements, each written against the
@@ -106,8 +145,8 @@ The connections differ in how hard each connection is to replace:
 
 Databases are harder for a second reason: databases carry much of the business logic. Stored procedures, triggers,
 constraints, defaults, views and reference data all decide how the application behaves. A team that mocks the database
-has to write that logic again in the mock, and a mock that gets the logic wrong lets the component start and then behave
-differently.
+has to write that logic again in the mock, and [How different the databases
+are](#45-how-different-the-databases-are) shows why a stand-in that gets the logic wrong is worse than a failed startup.
 
 There is a worse outcome than a failed startup: a startup that succeeds against a real system. A developer's machine, or
 a test server, often has a network route to production systems, and the settings of an old component often hold the
@@ -125,69 +164,9 @@ addresses of those production systems. When the component runs on that machine, 
   controls that protect the records.
 
 So developers bringing up an old component work carefully, and care is slow. The Airgap agent removes the risk at its
-source. The agent blocks every attempted call to another machine before any connection is made, so a run on a machine
-with a network route to production connects only to the stand-ins.
+source ([The Airgap agent and the startup loop](#51-the-airgap-agent-and-the-startup-loop)).
 
-### 1.1 A software vise
-
-A woodworker clamps a piece of wood in a vise, so the wood can't move during the cut. Michael Feathers applies the idea
-to code: a set of tests clamps the current behaviour of a component, so any change that alters that behaviour fails a
-test, and the team can rework the code inside the clamp (Feathers, 2004). Feathers calls these tests characterization
-tests. Each characterization test records the behaviour of the component today, right or wrong, and fails when that
-behaviour changes. Characterization tests differ from tests of the behaviour the component should have: characterization
-tests check that the behaviour hasn't changed.
-
-![A bench vise: two jaws, labelled characterization tests, clamp a block labelled the component's behaviour today; the screw that tightens the vise is labelled run on every build](software-vise.svg)
-
-*A software vise. The term and the idea are Michael Feathers's, from* Working Effectively with Legacy Code *(2004).*
-
-A characterization test needs the component running, so a component that can't start has no vise.
-
-## 2. The benefits of a local start
-
-Many teams that own an old component test the component in one place: a shared user acceptance testing (UAT)
-environment, with a long cycle of manual regression testing. The cycle often runs as follows:
-
-1. The team deploys a release candidate to UAT.
-2. Testers work through the manual regression tests, which take days or weeks.
-3. Meanwhile, the developers, and often several other teams, commit features for the next release.
-4. The tested release goes to production, and UAT moves on to testing the new features.
-5. The first deployment of the next release to UAT shows that the home page no longer renders.
-
-CI built every one of those commits, ran the unit tests of each commit, and passed each build. The CI server doesn't
-start the application. The application connects to its databases and services at startup, as [Getting a component under
-test](#1-getting-a-component-under-test) describes, and teams keep CI away from those shared systems for two reasons:
-
-1. **Predictable state.** A test passes or fails predictably only if the starting data of the test is the same each
-   time. A shared test database changes under everyone using the database. Developers who have worked on old systems
-   will know a system whose tests relied on a table someone created by hand, holding values that person chose, until a
-   clean-up removed the table and the tests failed for reasons unrelated to any code change. Tests against a shared
-   system fail now and then, and a team learns to rerun the tests and ignore the failures. A stand-in starts from the
-   same data on every run, so a failing test points at a code change.
-2. **Speed.** A real database on a shared server, and the services behind the database, respond in tens or hundreds of
-   milliseconds, and a test suite makes thousands of calls. An in-memory stand-in responds in microseconds. Tests that
-   take minutes run on every build, and tests that take hours run overnight or not at all.
-
-So no build could show the broken home page. The team finds out weeks after the commit that broke the home page, with
-the cause buried among many other teams' changes.
-
-A component that starts locally changes the cycle. A build can then start the component, under the same stand-ins, on
-every commit, and run tests against the whole component:
-
-* **A software vise.** Characterization tests run on every build, so a change that alters the component's
-  behaviour fails the build on the commit that made the change.
-* **Characterization tests written by Airgap.** Airgap's explorer sends each request the component accepts and keeps
-  each successful request as a behaviour. Airgap then writes a characterization test for each behaviour. In the trial
-  on Apache Fineract ([The results of the trials so far](#10-the-results-of-the-trials-so-far)), Airgap wrote 676 tests, and all
-  676 tests pass. Any later change that alters one of those responses fails the build on the commit that made the
-  change.
-* **A startup in every build.** The simplest test of all, "the component starts, and the home page renders", runs on
-  every commit, weeks before UAT would show the same failure.
-
-UAT keeps its place, for the checks that only people and the real systems can make. The regression testing that machines
-can do moves to the build, onto each commit, where a failure has one author and one cause.
-
-## 3. The loop developers actually run
+## 3. The loop by hand
 
 Developers who have got an old component running locally describe nearly the same loop:
 
@@ -210,7 +189,7 @@ schema often no longer matches production. So the developer builds *just enough*
 touches, with the columns the startup's queries use, and the reference data the component reads before the component is
 ready. Each missing table costs another failed startup.
 
-## 4. Knowing how, but not saying how
+### 3.1 Knowing how, but not saying how
 
 Many developers find this loop hard to explain. Ask one how a component got running, and they may say "trial and
 error", or "I commented things out until it started". Behind that reply there is often a method, binary chop, explained
@@ -225,9 +204,8 @@ Developers report one way of finding faults, and observers see the developers us
 and repeated runs (Beller et al., 2018).
 
 The method under "trial and error" is often **[binary
-chop](https://en.wikipedia.org/wiki/Bisection_(software_engineering))**, also called binary search or bisection: switch
-off half the suspects, try again, keep the half that holds the cause, and halve that half again until one suspect is
-left.[^chop]
+chop](https://en.wikipedia.org/wiki/Bisection_(software_engineering))**, also called binary search or bisection: halve
+the suspects, again and again, until one suspect is left.[^chop]
 
 In the start loop, developers chop when the error message doesn't mention a system, such as a startup that hangs or an
 exception from deep inside a framework. They switch off half the Spring configuration, or half the profiles, and start
@@ -237,11 +215,11 @@ afternoon. The reasoning is rarely written down, because to them it feels like r
 
 Tacit knowledge is the reason the loop is hard to hand over. Knowledge that is hard to put into words often stays
 unwritten, and unwritten work is hard to estimate, share or hand to a program. The first aim of this paper is to write
-the loop down as steps. A list of steps can be checked, and a program can do most of the steps. Airgap, described below,
-also removes most of the chopping. The Airgap agent blocks each attempted call to another machine and reports the setting and
-the line of code that made the call, so the developer reads the cause instead of searching for the cause.
+the loop down as steps. A list of steps can be checked, and a program can do most of the steps. The Airgap agent also
+removes most of the chopping, because the agent reports the setting and the line of code behind each call, so the
+developer reads the cause instead of searching for the cause.
 
-## 5. Why the loop takes so long
+### 3.2 Why the loop takes so long
 
 Each step is easy. The loop is slow because of its shape:
 
@@ -253,54 +231,171 @@ Each step is easy. The loop is slow because of its shape:
   code that made the call. Building a URL in code, or reading a host from a database table, hides the cause further.
 * **The calls that matter come later.** A component sends much of its SQL only when a person uses the component: a
   screen opened, a job run. A component that starts is still some way from a component that can be tested.
-* **The loop is risky.** On a machine with a network route to production, a missed call connects to production.
-  Developers learn to be careful, and care is slow.
+* **The loop is risky.** On a machine with a network route to production, a missed call connects to production ([What
+  a component connects to, and the risk](#2-what-a-component-connects-to-and-the-risk)).
 
-How long the loop takes by hand hasn't been measured. [Measuring the loop](#12-measuring-the-loop) proposes a way to
+How long the loop takes by hand hasn't been measured. [Measuring the loop](#10-measuring-the-loop) proposes a way to
 measure the loop.
 
-## 6. The loop is mechanical, so Airgap can run the loop
+## 4. Stand-ins for a database: the options
 
-Almost every step is mechanical:
+### 4.1 Testcontainers, and why Testcontainers is the default advice
 
-| Step | By hand | By Airgap |
+Testcontainers is a Java library that starts a real database, or another server, in a Docker container for the length of
+a test run.
+
+Testcontainers changed how Java teams test against databases. A test creates `new OracleContainer(...)` or `new
+MSSQLServerContainer(...)`, and gets the real database, at a pinned version, started fresh in a container and thrown
+away afterwards. Each developer gets a database of their own, the environment stays the same, and the database is the
+real engine, with its real parser, optimiser, locking and error codes. Testcontainers' own guide advises teams to stop
+testing against H2, an in-memory database written in Java, and use a real database in a container
+([Testcontainers](https://testcontainers.com/guides/replace-h2-with-real-database-for-testing)). The advice is well
+founded, because an emulation is always less faithful than the real engine.
+
+### 4.2 When you can't run Docker
+
+Testcontainers needs a container runtime the tests can connect to, and many corporate machines lack one:
+
+* **The licence.** Docker Desktop needs a paid subscription in larger organisations
+  ([Docker's terms](https://www.docker.com/pricing/faq/)), so Docker Desktop waits for a purchase before anyone installs
+  Docker Desktop.
+* **Administrator rights and virtualisation.** A container runtime on a laptop needs a virtual machine underneath,
+  and so local administrator rights, and virtualisation the machine allows. A developer on a virtual desktop often
+  has neither, where nested virtualisation is off.
+* **The build agents.** A CI agent may have no Docker socket. Giving a build Docker gives the build, in effect, root on
+  the agent, which a platform team may rightly turn down.
+* **The images.** Images come from a registry the company's proxy may block, and Docker Hub limits pulls. Some
+  vendor images are gigabytes in size, as Oracle's and SQL Server's are, slow to start, built for one processor
+  architecture, and under licences that limit the use of the images.
+
+Where a container runtime does run, the runtime brings its own machinery: a daemon, a socket the tests find through
+environment settings, a clean-up container (Ryuk) that needs privileges of its own, registry credentials, image digests
+to pin, and memory to spare. Each piece is a place a build fails for reasons unrelated to the code under test.
+
+### 4.3 A new way of getting software in
+
+The bigger obstacle is approval. A Java team in a large company already has an approved way of getting software, which
+is Maven. Dependencies come through the company's artifact repository (Nexus or Artifactory), which already scans for
+vulnerabilities and licences, proxies, and audits. Testcontainers itself is a Maven artifact, but Testcontainers pulls
+binaries, as images, through a different channel, with different scanning, a different registry and a different
+approval. Installing a database's free edition on a developer's machine needs more again: a software request, a security
+review, a package built for the company's desktop management, and administrator rights to install the package.
+
+So the most faithful option also needs the most permission, and teams that can't get the permission fall back to the
+least faithful options.
+
+### 4.4 The full range
+
+JDBC is Java's standard interface to a database. The options run from mocks to real engines:
+
+| Option | The stand-in | Works when a framework manages the SQL? | Fidelity | Delivered as | Needs |
+|---|---|---|---|---|---|
+| Mock the data-access class | Mockito returns a set value from each method | No. With JPA, Spring Data or MyBatis, the SQL has no single method to mock, and the SQL doesn't run | None. The SQL doesn't run | Maven | No extra software |
+| Mock JDBC | A fake connection returns a set result for each statement (jOOQ's `MockConnection`, Mockrunner) | Partly. Every statement the framework writes needs a set result | Low. Each result is made up | Maven | No extra software |
+| Recorded results | Service virtualisation replays the real database's results | Partly. The service virtualisation tool replays reads, and breaks once the application writes | Medium for reads | Commercial tool | The real database, to record |
+| An in-memory Java database | H2, HSQLDB or Derby, some in a compatibility mode | Yes | Varies. Right for common SQL, wrong in each database's details ([How different the databases are](#45-how-different-the-databases-are)) | Maven | No extra software |
+| A real engine shipped through Maven | Zonky's embedded Postgres, MariaDB4j: native binaries packed in Maven artifacts | Yes | High | Maven, but native code | An open-source database. Oracle, SQL Server and Sybase have no such build |
+| A real database in a container | Testcontainers | Yes | Highest | Container images | A container runtime, a registry, approval for both |
+| A local install of a free edition | Oracle Database Free, SQL Server Developer or Express | Yes | Highest | An installer | Administrator rights, a security review, packaging |
+| A shared test database | The team's environment | Yes | High, but shared and drifting | A network connection | The network, and the schema kept in step |
+
+The gap is in the middle. The Java databases come through Maven but run a different dialect of SQL. The real engines
+run each statement as production does but arrive some other way. Airgap's stand-in for a database ([Just enough
+database](#52-just-enough-database)) is built for that gap.
+
+### 4.5 How different the databases are
+
+The databases old applications run on differ in ways that decide whether an application works at all:
+
+| | Oracle | SQL Server | Sybase ASE | Postgres | MySQL |
+|---|---|---|---|---|---|
+| Empty string | Is NULL | Empty string | Read as a single space | Empty string | Empty string |
+| Unquoted names | Folded to upper case | Kept, and compared by the collation, usually ignoring case | Kept, and compared exactly by default | Folded to lower case | Tables follow the file system's case |
+| Text comparison | Case matters | Usually ignores case | Case matters by default | Case matters | Usually ignores case |
+| First N rows | `ROWNUM`, `FETCH FIRST` (12c on) | `TOP`, `OFFSET … FETCH` (2012 on) | `TOP`, `SET ROWCOUNT` | `LIMIT` | `LIMIT` |
+| Generated keys | Sequences, identity columns from 12c | `IDENTITY`, sequences from 2012 | `IDENTITY` | Sequences, `serial`, identity | `AUTO_INCREMENT` |
+| Joining text | `\|\|` | `+` | `+` | `\|\|` | `CONCAT` (`\|\|` means OR) |
+| True and false | Boolean columns only from 23ai | `BIT` | `BIT` | `boolean` | `TINYINT(1)` |
+| NULLs, sorted ascending | Last | First | First | Last | First |
+| DDL in a transaction | Commits before and after | Part of the transaction | Blocked, unless the database allows DDL in a transaction | Part of the transaction | Commits |
+| After a failed statement | The transaction goes on | Goes on, unless `XACT_ABORT` is on | Goes on | The whole transaction is aborted | Goes on |
+| Default isolation | Read committed, from versions | Read committed, by locks unless snapshot is on | Read committed, by locks | Read committed, from versions | Repeatable read |
+| Procedures | PL/SQL, packages | Transact-SQL, several result sets per call | Transact-SQL | PL/pgSQL functions | SQL/PSM |
+| Old outer joins | `(+)` | `*=` (removed in 2005) | `*=` | Only `JOIN` | Only `JOIN` |
+| Several statements in one call | One per call, or a PL/SQL block | Batches, split by `GO` in scripts | Batches, split by `go` | Allowed | Only when switched on |
+
+The sources for each cell are in [the research on Oracle, SQL Server and
+Sybase](../oracle-sql-server-and-sybase-research.md).
+
+An emulator that gets the common SQL right and these details wrong lets the application start and then returns wrong
+results, which is worse than a failed startup.
+
+## 5. Airgap
+
+Almost every step of the loop is mechanical, so Airgap runs the loop. Each part of Airgap does a step a developer does
+by hand:
+
+| Part of Airgap | The step by hand | What the part does |
 |---|---|---|
-| Find the systems the component connects to | Read the stack trace, work back to the cause | A Java agent blocks every attempted call to another machine before it is made, and reports the call with its setting and the line of code that made the call |
-| Choose a stand-in | Judgement, case by case | A short list of kinds of stand-in for each kind of system. The person chooses once, in a settings file |
-| Replace a database with a stand-in | Point a setting at H2, an in-memory database written in Java, and build tables by hand | H2 in the database's own dialect, connected to however the code builds its URL. Airgap's startup loop infers the schema from the SQL the component sends |
-| Find the SQL sent only on use | Click through screens | An explorer sends every request the application accepts, and keeps each successful request as a behaviour to replay |
-| Start again | By hand | Airgap's startup loop starts the component again until the component is ready, with every call allowed |
-| Keep the lessons learned | A local settings file | The settings, the inferred schema, the stand-ins' recorded responses, the approved behaviours and the tests written from them, committed with the component |
+| The Airgap agent | Read the stack trace, and work back to the cause | Blocks and reports every attempted call to another machine, with its setting and the line of code that made the call, and records the SQL each database connection sends |
+| Airgap's startup loop ([local start](../../GLOSSARY.md#local-start)) | Choose a stand-in case by case, and start again by hand | Starts the component, replaces each system the component connects to with a stand-in from a short list of kinds the person chooses from once, in a settings file, and starts the component again until the component is ready |
+| Stand-in databases | Point a setting at H2, and build tables by hand | H2 in memory, in each database's dialect, connected to through Airgap's own JDBC driver however the code builds its URL, with a schema from the component's migrations or inferred from its SQL |
+| [Stand-in servers](../../GLOSSARY.md#stand-in-server) | Write a mock, or start a stub server | Local servers in place of the HTTP services the component calls, each responding with recorded responses |
+| Airgap's explorer | Click through screens to make the component send its SQL | Finds every [endpoint](../../GLOSSARY.md#endpoint) the component serves, from each web framework's own list of routes or from an OpenAPI description, sends requests to each endpoint, and keeps each successful request and its response as a behaviour |
+| The [endpoint-to-SQL mapping](../../GLOSSARY.md#endpoint-to-sql-mapping) and the [prerequisite map](../../GLOSSARY.md#prerequisite-map) | Work out which rows a screen needs | For each endpoint, the tables its requests read and write, the column each parameter's value went to, and the rows to make first, so the explorer sends values the database holds |
+| The [component written for testing](../../GLOSSARY.md#component-written-for-testing) | Keep the settings that worked in a local file | `<Application>ForTesting`, a class in the project's tests that starts the component on its own with every stand-in, with no agent attached |
+| The tests Airgap writes: characterization tests | Test by hand in UAT | One test for each behaviour the explorer kept, sent again to the component written for testing |
+| [Fixtures](../../GLOSSARY.md#fixture) | Keep the lessons in a local settings file | The files each stand-in needs, such as a database's schema as a Liquibase changelog and its starting rows, committed with the tests |
 
 The person keeps the judgement: which stand-in for which system, whether an inferred column type is right, and which
 behaviours are correct. Airgap records each choice in a settings file, so the person makes each choice once.
 
-### 6.1 Blocking and reporting every attempted call
+### 5.1 The Airgap agent and the startup loop
 
-Airgap rests on a Java agent, the Airgap agent. The Airgap agent runs inside the component's Java virtual machine (JVM) and blocks every
-attempted call that could connect to another machine or change the machine the component runs on: network connections,
-host lookups, files outside the project, other programs and directory lookups. The agent reports each blocked call with
-its target, the setting the target came from and the component's line of code. The agent blocks the call before any
-connection is made, so a run on a machine with a network route to production makes no connection to another machine. At
-startup, the agent checks that each of its hooks is in place. In Airgap's CI, the operating system's own trace of the
+The Airgap agent runs inside the component's Java virtual machine (JVM) and blocks every attempted call that could
+connect to another machine or change the machine the component runs on: network connections, host lookups, files
+outside the project, other programs and directory lookups. The agent reports each blocked call with its target, the
+setting the target came from and the component's line of code. The agent blocks the call before any connection is made,
+so a run on a machine with a network route to production connects only to the stand-ins. At startup, the agent checks
+that each of its [hooks](../../GLOSSARY.md#hook) is in place. In Airgap's CI, the operating system's own trace of the
 agent's tests, recorded with strace, shows no connection the agent didn't report ([the design](../design.md)).
 
-### 6.2 Airgap's startup loop
+Airgap's startup loop starts the component under the Airgap agent and reads the list of systems the component tried to
+connect to. For each system, the loop writes the setting that replaces the system with a stand-in, then starts the
+component again. When the settings choose no stand-in for a system, the loop stops and asks the person, and shows the
+call and the line that made the call. The loop finishes when a startup completes and the component stays ready with
+every call allowed.
 
-Airgap's startup loop starts the component under the Airgap agent and reads the list of systems the component tried to connect to. For each
-system, the loop writes the setting that replaces the system with a stand-in, then starts the component again. When the
-settings choose no stand-in for a system, the loop stops and asks the person, and shows the call and the line that made
-the call. The loop finishes when a startup completes and the component stays ready with every call allowed.
+### 5.2 Just enough database
 
-### 6.3 Just enough database
+A team behind a corporate firewall wants a stand-in for each database that comes through Maven like any other library,
+needs no container or install, and is *proved* to behave like the real database for the SQL the application sends.
+An empty database is rarely enough. The system under test also needs the database's schema, and the rows of reference
+data the code reads before a request can succeed.
 
-For a database, Airgap's startup loop starts with the cheapest stand-in that works: H2 in memory, in the dialect of the database the
-system under test expects, so frameworks write that database's SQL. When a statement the system under test sends won't
-run in H2, the loop moves up the ladder of stand-ins in [Tested stand-ins, delivered through
-Maven](#96-tested-stand-ins-delivered-through-maven).
+#### The stand-in, tested against the real database
 
-An empty database is rarely enough. The system under test needs the database's schema, and the rows of reference data
-the code reads before a request can succeed. This section describes where the schema and the reference data come from.
+Airgap builds the stand-in in five parts:
+
+1. **One Java engine, in each dialect.** H2 runs in memory, in its mode for the database. The JDBC connection to H2
+   returns the product name, version and metadata of the real database. So Hibernate, Liquibase and the application's
+   own checks write the SQL of the real database, as Hibernate, Liquibase and the checks do in production.
+2. **Rules as data, for each difference.** Rules repair each behaviour where H2 differs. The rules add functions and
+   views H2 lacks, and rewrite statements H2 reads otherwise, such as Oracle's `CONNECT BY`, SQL Server's `DATEPART`
+   and Sybase's `CLUSTERED`. Each rule is a line in a text file, with a case that proves the rule, so a team adds its
+   own rules the same way.
+3. **Held to real SQL.** The build runs each dialect's rules over real migration scripts, such as Spring Batch's and
+   Quartz's schemas for each database, and keeps every outcome in an approved ledger. A change that alters an
+   outcome fails the build.
+4. **Compared with the real database.** The project's CI runs each dialect's cases on the real database in a
+   container, and keeps each difference from the stand-in, approved, in the repository. Oracle's cases run on
+   Oracle Database Free. The containers run in the project's CI, so the teams who use the stand-in don't need Docker.
+5. **A ladder of stand-ins.** The startup loop starts with the cheapest stand-in that works, H2 in memory. Where H2
+   can't run a statement the application sends, the loop reports each statement and moves up: first to a real
+   Postgres shipped through Maven, and only then to a container or a real server.
+
+The stand-in is only as good as its proof, so the limits of the stand-in are published beside its features ([Limits
+and open questions](#11-limits-and-open-questions)).
 
 #### Where the schema comes from
 
@@ -337,22 +432,28 @@ Without reference data, few requests succeed. A request to create a loan fails i
 request to read a client fails if the office table is empty. So the reference data belongs in the
 [starting data](../../GLOSSARY.md#starting-data): the rows every exploration and every generated test start from.
 
+### 5.3 Airgap's explorer
+
+A component that starts is still some way from a component that can be tested, because the component sends much of its
+SQL only when a request arrives. The explorer sends those requests, and uses the SQL each request causes to make the
+rows the next request needs.
+
 #### Tying each request to its SQL
 
 The explorer sends each request the system under test accepts, one at a time. The explorer sends each parameter a
 [unique value marker](../../GLOSSARY.md#unique-value-marker): a value that is used nowhere else in the run, such as a
 large prime number for an id. After each request, the loop reads the statements the request caused, and finds each
 marker among the values bound. A marker can come from one parameter only, so each match is certain. The result is the
-[endpoint-to-SQL mapping](../../GLOSSARY.md#endpoint-to-sql-mapping): for each endpoint, the column each parameter
-reaches, the tables the requests write, and the lookups that found no row.
+endpoint-to-SQL mapping: for each endpoint, the column each parameter reaches, the tables the requests write, and the
+lookups that found no row.
 
 #### The order of inserts, from the outside in
 
 The mapping shows which rows a failing request needed. A request to read a loan looked up the loan table with the marker
 sent as the loan's id, and found no row. The create for loans, `POST /loans`, looked up the product table with the
 marker sent as `productId`, and found no row either. The loop follows these lookups from table to table, until a table
-holds rows. The result is the [prerequisite map](../../GLOSSARY.md#prerequisite-map): for each failing endpoint, the
-rows to make first, in order, and the create that makes each row.
+holds rows. The result is the prerequisite map: for each failing endpoint, the rows to make first, in order, and the
+create that makes each row.
 
 The schema adds the rest. H2 holds the foreign keys that the migrations or the inferred schema declared, the columns
 that can't be null, and the unique columns. The loop makes rows from the outside in:
@@ -363,16 +464,24 @@ that can't be null, and the unique columns. The loop makes rows from the outside
    each unique column given a fresh value.
 3. Rows that no create makes go into the database directly, with the same rules.
 
+#### Why the SQL makes the explorer exact
+
+The loop holds the database, so the loop can be exact. When a request fails, the recorded SQL shows the lookup that
+found no row, the table, and the parameter whose value reached the lookup. The loop makes that row, through the
+application if a create exists, and sends the request once more. A response that says only "not found" can't tell an
+outside tool which of five ids was wrong. The SQL can. [Related work](#9-related-work) compares this with tools that
+explore an API from outside.
+
 #### Many optional fields at once
 
 A create can list dozens of optional fields. Fineract's loan create lists 66 properties, and its description marks
 none of them required. The explorer maps a field to a column only when a request sends the field, so a field the
 explorer never sends leaves its column empty in every row. A request that looks a row up by that column then fails.
-The request to read a loan by its external id failed in this way: every loan the explorer made had no external id.
+For example, a request to read a loan by its external id fails when every loan the explorer made has no external id.
 
 Sending one optional field at a time takes 66 requests for one create. Sending them all at once fails when the code
-rejects one of them. The explorer uses [delta debugging](../../GLOSSARY.md#coverage-chop) (Zeller and Hildebrandt,
-2002), a way to find the part of an input that makes a request fail by halving the input:
+rejects one of them. The explorer uses [coverage chop](../../GLOSSARY.md#coverage-chop), a form of delta debugging
+(Zeller and Hildebrandt, 2002), which finds the part of an input that makes a request fail by halving the input:
 
 1. After a create's first success, the explorer sends every optional field not yet sent, in one request.
 2. A success maps every field in that request.
@@ -384,41 +493,7 @@ Fields that the code accepts together take one request. Each field the code reje
 one for each halving. Two fields that the code takes only apart end up in different halves, and each still reaches a
 success.
 
-#### Why holding the database matters
-
-Most tools that explore an API from outside find their data by trial and error. RESTler (Atlidakis, Godefroid and
-Polishchuk, 2019) learns which request produces a value that another request needs, and sends sequences of requests
-until responses succeed. EvoMaster searches for inputs that reach more code, and adds rows of its own (Arcuri and
-Galeotti, 2020). Schemathesis chains requests from the links an OpenAPI description declares. Each approach is close
-to fuzzing: send many requests, and keep the requests that succeed.
-
-The loop holds the database, so the loop can be exact. When a request fails, the recorded SQL shows the lookup that
-found no row, the table, and the parameter whose value reached the lookup. The loop makes that row, through the
-application if a create exists, and sends the request once more. A response that says only "not found" can't tell an
-outside tool which of five ids was wrong. The SQL can.
-
-#### Testing the explorer itself
-
-The explorer is a program with faults of its own. On one run of Fineract, 494 of 956 routes never had a success,
-although the creates their rows needed had succeeded. Each fault was found the same way:
-
-1. Keep the system under test running on its stand-ins, with the explorer's settings.
-2. Send again, by hand, the requests the explorer's log shows for a failing route, and read the SQL each one caused.
-3. Make the same failure happen in a small application written for the explorer's tests, of three tables and six
-   routes.
-4. Fix the explorer, show the small application passes, and then run the explorer again on the failing routes
-   alone. A run on a few routes, with the creates the [prerequisite map](../../GLOSSARY.md#prerequisite-map) lists
-   for them, takes minutes, where a whole run of Fineract takes about 15.
-
-Three faults showed in this way:
-
-* A route that waited for rows was tried again once, when its table was first written. A loan with an external id
-  was made later, and the route had already given up. The route is now tried again each time a create offers a new
-  value for one of its fields.
-* A delete that had succeeded was sent again for more SQL, and deleted the loans other routes were waiting for. A
-  route that deletes now stops after its first success.
-* Optional fields were tried one at a time, and the loan create ran out of requests before it sent an external id.
-  The explorer now uses delta debugging, as above.
+### 5.4 The tests Airgap writes
 
 #### Tests that check the database too
 
@@ -427,14 +502,15 @@ Each request that succeeds becomes a characterization test. Each test is a round
 1. **Before the request**, the test loads the rows the request read during exploration: the [data
    met](../../GLOSSARY.md#data-met).
 2. **The request**: the test sends the same request to the system under test, and checks the status and the
-   response.
+   response against the approved response.
 3. **After the request**, the test checks each table the request wrote. Each table must hold the rows the table held after
    the explorer's request. Keys, dates and times that each run makes again are left out of the comparison.
 
 A test that only checks the response misses a request that responds correctly and writes the wrong rows. The check of
-the tables after the request finds that fault.
+the tables after the request finds that fault. The loop writes tests only for requests that succeeded. A test of a
+failure would record a fault of the stand-in, and not a behaviour of the system under test.
 
-#### Schema mismatches
+#### Schema mismatches and document mismatches
 
 Old schemas often say less than the code requires. Fineract's schema declares 583 foreign keys, on 224 tables, and 232 of
 the 583 can be null. A loan's product is one of the 232: the schema allows a loan with no product, and the code rejects a loan with
@@ -471,61 +547,20 @@ two fields that only the code knows. The loop stops trying the create, and the r
 response, and every request that waits for the create's rows. A person, or an AI assistant that reads the project's own
 tests, then writes the create's body into the project's settings. The next run sends that body.
 
-The loop writes tests only for requests that succeeded. A test of a failure would record a fault of the stand-in, and
-not a behaviour of the system under test.
-
-### 6.4 The parts of Airgap
-
-Starting the component is the first step. The rest of Airgap turns a component that starts into a component a team can
-test on every build:
-
-| Part | Purpose |
-|---|---|
-| The Airgap agent | Blocks and reports every attempted call to another machine, and records the SQL each database connection sends |
-| Airgap's startup loop ([local start](../../GLOSSARY.md#local-start)) | Starts the component, replaces each system the component connects to with a stand-in, and starts the component again until the component is ready |
-| Stand-in databases | H2 in memory, in each database's dialect, connected to through Airgap's own JDBC driver (JDBC is Java's standard interface to a database). The schema comes from the component's own migrations, or the loop infers the schema from the SQL the component sends |
-| [Stand-in servers](../../GLOSSARY.md#stand-in-server) | Local servers in place of the HTTP services the component calls, each responding with recorded responses |
-| Airgap's explorer | Finds every [endpoint](../../GLOSSARY.md#endpoint) the component serves, from each web framework's own list of routes or from an OpenAPI description, sends requests to each endpoint, and keeps each successful request and its response as a behaviour |
-| The [endpoint-to-SQL mapping](../../GLOSSARY.md#endpoint-to-sql-mapping) | For each endpoint, the tables its requests read and write, and the column each request parameter's value went to, so the explorer sends values the database holds |
-| The [component written for testing](../../GLOSSARY.md#component-written-for-testing) | `<Application>ForTesting`, a class in the project's tests that starts the component on its own with every stand-in, with no agent attached |
-| The tests Airgap writes: characterization tests | One test for each behaviour the explorer kept. Each sends the request again to the component written for testing and compares the response with the approved response |
-| [Fixtures](../../GLOSSARY.md#fixture) | The files each stand-in needs, such as a database's schema as a Liquibase changelog and its starting rows, kept with the tests |
+#### Adopting the tests
 
 The team reviews the files Airgap wrote and [adopts](../../GLOSSARY.md#adopt) the files: the component written for
 testing, its fixtures and its characterization tests move into the project's own source, and run in the project's build
 from then on.
 
-## 7. The changes AI brings
-
-An AI coding assistant can run the start loop the way a developer does. The assistant can read a stack trace, find the
-setting behind the stack trace, write a mock, create a table, and start the component again. The results of the
-assistant vary from run to run and from component to component, and each run costs time and money: a long session of
-reading logs and editing settings, with a person checking the assistant's work. On a machine with a network route to
-production, an assistant that guesses wrong is as risky as a developer who guesses wrong. An assistant that runs the
-loop does the same steps as a developer, faster and less predictably.
-
-AI is better used on a different job: building Airgap, which runs the loop. A general loop has to work across every
-combination in [The dimensions a general loop must cover](#8-the-dimensions-a-general-loop-must-cover), and each
-combination needs its own small piece of knowledge: how one framework registers its routes, how one database rounds a
-date, which class of the JDK (the Java Development Kit) a network call passes through. Written by hand, that matrix of
-features is too large for a small team to reason about, let alone build. With an AI assistant directed by maintainers,
-each piece of knowledge is a short, well-defined task: a dialect rule and the case that proves the rule, a hook and its
-test on every JDK, a reader for one framework's routes. Automated checks test each piece. Each rule has a case, each
-hook has a test on every supported JDK, real migrations and real applications run end to end in the build, and the build
-fails when any rule, hook, migration or application changes. The maintainers built Airgap that way.
-
-The result is a loop with no AI in the loop. The loop runs the same steps the same way on every startup, costs nothing
-per run beyond the machine, and records every choice in files a team reviews and commits. The AI's work is done once, in
-Airgap, and checked by Airgap's tests. Each team then runs the loop as often as the team likes.
-
-## 8. The dimensions a general loop must cover
+## 6. The dimensions a general loop must cover
 
 An old Java application can be built in many ways, and a general loop has to find and start each kind of application.
 Each dimension below multiplies the other dimensions:
 
 | Dimension | Options |
 |---|---|
-| Java version | JDK 8, 11, 17, 21 and 25, each with its own classes for network calls and files |
+| Java version | JDK (Java Development Kit) 8, 11, 17, 21 and 25, each with its own classes for network calls and files |
 | Build tool | Gradle and its versions, Maven and its versions, Ant, a script |
 | Packaging | A jar, Spring Boot's executable jar or war, a deployable war, an ear, a folder of classes |
 | How the application starts | A main class, Spring Boot, a servlet container, an application server, a batch job |
@@ -551,131 +586,33 @@ other options:
 * **Web frameworks:** each framework's routes have one reader, which reads the framework's own registry once the
   framework has started.
 * **Other systems:** each kind of stand-in is one kind of local server or library.
-* **JDKs:** each [hook](../../GLOSSARY.md#hook) lists the JDK classes and methods the hook applies to, for each range
-  of versions.
+* **JDKs:** each hook lists the JDK classes and methods the hook applies to, for each range of versions.
 
 A new cell is added at its seam, with a test, and the trials on real applications show which cells are still
 missing. The full list, with where Airgap meets each dimension, is in
 [what airgap has to cover](../what-airgap-has-to-cover.md).
 
-## 9. Stand-ins for a database: the options
+## 7. How AI built Airgap
 
-### 9.1 Testcontainers, and why Testcontainers is the default advice
+An AI coding assistant can run the start loop the way a developer does: read a stack trace, find the setting behind the
+stack trace, write a mock, create a table, and start the component again. The results of the assistant vary from run to
+run and from component to component. Each run costs time and money, with a person checking the assistant's work. On a
+machine with a network route to production, an assistant that guesses wrong is as risky as a developer who guesses
+wrong.
 
-Testcontainers is a Java library that starts a real database, or another server, in a Docker container for the length of
-a test run.
+AI is better used to build Airgap. Each cell of [the dimensions](#6-the-dimensions-a-general-loop-must-cover) needs its
+own small piece of knowledge: how one framework registers its routes, how one database rounds a date, which JDK class a
+network call passes through. Written by hand, that matrix of features is too large for a small team to reason about,
+let alone build. With an AI assistant directed by maintainers, each piece of knowledge is a short, well-defined task at
+one seam: a dialect rule and the case that proves the rule, a hook and its test on every supported JDK, a reader for one
+framework's routes. Automated checks test each piece, and the build fails when any rule, hook, migration or application
+changes ([Just enough database](#52-just-enough-database)).
 
-Testcontainers changed how Java teams test against databases. A test creates `new OracleContainer(...)` or `new
-MSSQLServerContainer(...)`, and gets the real database, at a pinned version, started fresh in a container and thrown
-away afterwards. Each developer gets a database of their own, the environment stays the same, and the database is the
-real engine, with its real parser, optimiser, locking and error codes. Testcontainers' own guide advises teams to stop
-testing against H2 and use a real database in a container
-([Testcontainers](https://testcontainers.com/guides/replace-h2-with-real-database-for-testing)). The advice is well
-founded, because an emulation is always less faithful than the real engine.
+The result is a loop with no AI in the loop. The loop runs the same steps the same way on every startup, costs nothing
+per run beyond the machine, and records every choice in files a team reviews and commits. The AI's work is done once, in
+Airgap, and checked by Airgap's tests. Each team then runs the loop as often as the team likes.
 
-### 9.2 When you can't run Docker
-
-Testcontainers needs a container runtime the tests can connect to, and many corporate machines lack one:
-
-* **The licence.** Docker Desktop needs a paid subscription in larger organisations
-  ([Docker's terms](https://www.docker.com/pricing/faq/)), so Docker Desktop waits for a purchase before anyone installs
-  Docker Desktop.
-* **Administrator rights and virtualisation.** A container runtime on a laptop needs a virtual machine underneath,
-  and so local administrator rights, and virtualisation the machine allows. A developer on a virtual desktop often
-  has neither, where nested virtualisation is off.
-* **The build agents.** A CI agent may have no Docker socket. Giving a build Docker gives the build, in effect, root on
-  the agent, which a platform team may rightly turn down.
-* **The images.** Images come from a registry the company's proxy may block, and Docker Hub limits pulls. Some
-  vendor images are gigabytes in size, as Oracle's and SQL Server's are, slow to start, built for one processor
-  architecture, and under licences that limit the use of the images.
-
-Where a container runtime does run, the runtime brings its own machinery: a daemon, a socket the tests find through
-environment settings, a clean-up container (Ryuk) that needs privileges of its own, registry credentials, image digests
-to pin, and memory to spare. Each piece is a place a build fails for reasons unrelated to the code under test.
-
-### 9.3 A new way of getting software in
-
-The bigger obstacle is approval. A Java team in a large company already has an approved way of getting software, which
-is Maven. Dependencies come through the company's artifact repository (Nexus or Artifactory), which already scans for
-vulnerabilities and licences, proxies, and audits. Testcontainers itself is a Maven artifact, but Testcontainers pulls
-binaries, as images, through a different channel, with different scanning, a different registry and a different
-approval. Installing a database's free edition on a developer's machine needs more again: a software request, a security
-review, a package built for the company's desktop management, and administrator rights to install the package.
-
-So the most faithful option also needs the most permission, and teams that can't get the permission fall back to the
-least faithful options.
-
-### 9.4 The full range
-
-| Option | The stand-in | Works when a framework manages the SQL? | Fidelity | Delivered as | Needs |
-|---|---|---|---|---|---|
-| Mock the data-access class | Mockito returns a set value from each method | No. With JPA, Spring Data or MyBatis, the SQL has no single method to mock, and the SQL doesn't run | None. The SQL doesn't run | Maven | No extra software |
-| Mock JDBC | A fake connection returns a set result for each statement (jOOQ's `MockConnection`, Mockrunner) | Partly. Every statement the framework writes needs a set result | Low. Each result is made up | Maven | No extra software |
-| Recorded results | Service virtualisation replays the real database's results | Partly. The service virtualisation tool replays reads, and breaks once the application writes | Medium for reads | Commercial tool | The real database, to record |
-| An in-memory Java database | H2, HSQLDB or Derby, some in a compatibility mode | Yes | Varies. Right for common SQL, wrong in each database's details ([How different the databases are](#95-how-different-the-databases-are)) | Maven | No extra software |
-| A real engine shipped through Maven | Zonky's embedded Postgres, MariaDB4j: native binaries packed in Maven artifacts | Yes | High | Maven, but native code | An open-source database. Oracle, SQL Server and Sybase have no such build |
-| A real database in a container | Testcontainers | Yes | Highest | Container images | A container runtime, a registry, approval for both |
-| A local install of a free edition | Oracle Database Free, SQL Server Developer or Express | Yes | Highest | An installer | Administrator rights, a security review, packaging |
-| A shared test database | The team's environment | Yes | High, but shared and drifting | A network connection | The network, and the schema kept in step |
-
-The gap is in the middle. The Java databases come through Maven but run a different dialect of SQL. The real engines
-run each statement as production does but arrive some other way.
-
-### 9.5 How different the databases are
-
-The databases old applications run on differ in ways that decide whether an application works at all:
-
-| | Oracle | SQL Server | Sybase ASE | Postgres | MySQL |
-|---|---|---|---|---|---|
-| Empty string | Is NULL | Empty string | Read as a single space | Empty string | Empty string |
-| Unquoted names | Folded to upper case | Kept, and compared by the collation, usually ignoring case | Kept, and compared exactly by default | Folded to lower case | Tables follow the file system's case |
-| Text comparison | Case matters | Usually ignores case | Case matters by default | Case matters | Usually ignores case |
-| First N rows | `ROWNUM`, `FETCH FIRST` (12c on) | `TOP`, `OFFSET … FETCH` (2012 on) | `TOP`, `SET ROWCOUNT` | `LIMIT` | `LIMIT` |
-| Generated keys | Sequences, identity columns from 12c | `IDENTITY`, sequences from 2012 | `IDENTITY` | Sequences, `serial`, identity | `AUTO_INCREMENT` |
-| Joining text | `\|\|` | `+` | `+` | `\|\|` | `CONCAT` (`\|\|` means OR) |
-| True and false | Boolean columns only from 23ai | `BIT` | `BIT` | `boolean` | `TINYINT(1)` |
-| NULLs, sorted ascending | Last | First | First | Last | First |
-| DDL in a transaction | Commits before and after | Part of the transaction | Blocked, unless the database allows DDL in a transaction | Part of the transaction | Commits |
-| After a failed statement | The transaction goes on | Goes on, unless `XACT_ABORT` is on | Goes on | The whole transaction is aborted | Goes on |
-| Default isolation | Read committed, from versions | Read committed, by locks unless snapshot is on | Read committed, by locks | Read committed, from versions | Repeatable read |
-| Procedures | PL/SQL, packages | Transact-SQL, several result sets per call | Transact-SQL | PL/pgSQL functions | SQL/PSM |
-| Old outer joins | `(+)` | `*=` (removed in 2005) | `*=` | Only `JOIN` | Only `JOIN` |
-| Several statements in one call | One per call, or a PL/SQL block | Batches, split by `GO` in scripts | Batches, split by `go` | Allowed | Only when switched on |
-
-The sources for each cell are in [the research on Oracle, SQL Server and
-Sybase](../oracle-sql-server-and-sybase-research.md).
-
-An emulator that gets the common SQL right and these details wrong lets the application start and then returns wrong
-results, which is worse than a failed startup.
-
-### 9.6 Tested stand-ins, delivered through Maven
-
-A team behind a corporate firewall wants a stand-in for each database that comes through Maven like any other library,
-needs no container or install, and is *proved* to behave like the real database for the SQL the application sends.
-Airgap builds that stand-in in five parts:
-
-1. **One Java engine, in each dialect.** H2 runs in memory, in its mode for the database. The JDBC connection to H2
-   returns the product name, version and metadata of the real database. So Hibernate, Liquibase and the application's
-   own checks write the SQL of the real database, as Hibernate, Liquibase and the checks do in production.
-2. **Rules as data, for each difference.** Rules repair each behaviour where H2 differs. The rules add functions and
-   views H2 lacks, and rewrite statements H2 reads otherwise, such as Oracle's `CONNECT BY`, SQL Server's `DATEPART`
-   and Sybase's `CLUSTERED`. Each rule is a line in a text file, with a case that proves the rule, so a team adds its
-   own rules the same way.
-3. **Held to real SQL.** The build runs each dialect's rules over real migration scripts, such as Spring Batch's and
-   Quartz's schemas for each database, and keeps every outcome in an approved ledger. A change that alters an
-   outcome fails the build.
-4. **Compared with the real database.** The project's CI runs each dialect's cases on the real database in a
-   container, and keeps each difference from the stand-in, approved, in the repository. Oracle's cases run on
-   Oracle Database Free. The containers run in the project's CI, so the teams who use the stand-in don't need Docker.
-5. **A ladder of stand-ins.** Where H2 can't run a statement the application sends, the startup loop reports each
-   statement and moves up: first to a real Postgres shipped through Maven, and only then to a container or a real
-   server.
-
-The stand-in is only as good as its proof, so the limits of the stand-in are published beside its features. A stub
-returns the results of each stored procedure, filled in by a person. The model of each database's transaction rules is
-incomplete. The stand-in reports each statement the stand-in can't run.
-
-## 10. The results of the trials so far
+## 8. The results of the trials so far
 
 *To be filled in from the trial notes, with each project's version and JDK.*
 
@@ -683,11 +620,12 @@ incomplete. The stand-in reports each statement the stand-in can't run.
   schema as DDL and a changelog, and [replays](../../GLOSSARY.md#replay) the approved behaviours on H2 and on a real
   Postgres made from that changelog. **[numbers: startups, requests, tables, time]**
 * **Apache Fineract:** Fineract builds the database URL of each tenant in code from a host and port, so the Airgap agent
-  redirects each JDBC connection however the code builds the URL. The explorer sent requests to Fineract's 968 API
-  routes, and 351 of the routes returned a successful response. A later run, of the whole description, sent 9,650 requests to 956 routes: 462 routes
-  had a success and 494 never did. Of the 494, 349 mostly got a 404, 67 a 400, 44 a 500 and 33 a 403. The faults in
-  the explorer above came from reading those 494. **[numbers: the run after the fixes]** Airgap wrote 676 characterization tests from those
-  behaviours, and all 676 tests pass. **[numbers: startups, time]**
+  redirects each JDBC connection however the code builds the URL. In one run, the explorer sent requests to Fineract's
+  968 API routes, and 351 of the routes returned a successful response. A run of the whole API description sent 9,650
+  requests to 956 routes: 462 routes had a success and 494 never did. Of the 494, 349 mostly got a 404, 67 a 400, 44 a
+  500 and 33 a 403. Each of the 494 routes is a case for the method in [How the explorer is
+  tested](#81-how-the-explorer-is-tested). **[numbers: the run after the fixes]** Airgap wrote 676 characterization
+  tests from the behaviours, and all 676 tests pass. **[numbers: startups, time]**
 * **A small Oracle application:** the application starts on H2 in Oracle mode and replays its approved behaviours.
 * **Openfire:** an XMPP chat server written by others, with hand-written JDBC SQL for Oracle, SQL Server and Sybase,
   which builds its own schema on first startup. Openfire starts on all three stand-ins. The explorer covered the admin
@@ -706,23 +644,53 @@ incomplete. The stand-in reports each statement the stand-in can't run.
   differences are the case for exercising an application as well as starting the application, and for a stand-in that
   reports every statement the stand-in can't run.
 
-## 11. Related work
+### 8.1 How the explorer is tested
 
-* **Service virtualisation** (Broadcom DevTest, Parasoft Virtualize, SmartBear ReadyAPI) replaces a database with
-  recorded results, and needs the real database to record the results.
-* **Testcontainers** runs real databases in containers, and needs the schema and a container runtime.
-* **Hermetic servers** (Google) and **network-blocked sandboxes** (Bazel) block calls, but leave the person to
-  work out which systems need a stand-in, and to build each stand-in.
+The explorer is a program with faults of its own. A route that never gets a success, although the creates its rows
+need have succeeded, points to a fault in the explorer. Each such route is examined in four steps:
+
+1. Keep the system under test running on its stand-ins, with the explorer's settings.
+2. Send again, by hand, the requests the explorer's log shows for the failing route, and read the SQL each request
+   caused.
+3. Make the same failure happen in a small application written for the explorer's tests, of three tables and six
+   routes.
+4. Fix the explorer, show the small application passes, and then run the explorer again on the failing routes
+   alone. A run on a few routes, with the creates the prerequisite map lists for them, takes minutes, where a whole
+   run of Fineract takes about 15.
+
+## 9. Related work
+
+Each of these approaches covers one part of the loop:
+
+* **Blocking calls from tests.** [Hermetic servers](https://testing.googleblog.com/2012/10/hermetic-servers.html)
+  (Google) run a whole server in one box with no network, and [Bazel's sandbox](https://bazel.build/docs/sandboxing)
+  gives build and test actions only the loopback network. Both block calls, but leave the person to work out which
+  systems need a stand-in, and to build each stand-in. [BlockHound](https://github.com/reactor/BlockHound), a Java
+  agent that rewrites JDK methods to detect blocking calls, is the nearest in technique to the Airgap agent.
+  [junit-airgap](https://github.com/garry-jeromson/junit-airgap), unrelated to Airgap despite the similar name, blocks
+  network calls in JUnit tests from a native JVMTI agent, on some platforms only.
+* **Stand-ins for a database.** Service virtualisation (Broadcom DevTest, Parasoft Virtualize, SmartBear ReadyAPI)
+  replays recorded results, and needs the real database to record the results. Testcontainers runs real databases in
+  containers, and needs the schema and a container runtime ([Stand-ins for a database: the
+  options](#4-stand-ins-for-a-database-the-options)).
+* **Inferring a schema from SQL.** [Cleve, Noughi and
+  others](https://api.crossref.org/works/10.1007%2F978-3-642-35992-7_8) recover the keys and references a schema
+  leaves out from SQL execution traces, to reverse engineer a database that exists. Airgap builds a schema the
+  repository lacks, so the component can start.
+* **Exploring an API.** Most tools that explore an API from outside find their data by trial and error. RESTler
+  (Atlidakis, Godefroid and Polishchuk, 2019) learns which request produces a value that another request needs, and
+  sends sequences of requests until responses succeed. [EvoMaster](https://github.com/WebFuzzing/EvoMaster) searches
+  for inputs that reach more code, and adds rows of its own (Arcuri and Galeotti, 2020).
+  [Schemathesis](https://schemathesis.readthedocs.io/en/stable/guides/stateful-testing/) chains requests from the
+  links an OpenAPI description declares. Each approach is close to fuzzing: send many requests, and keep the requests
+  that succeed. Airgap's explorer reads the SQL behind each failure ([Why the SQL makes the explorer
+  exact](#why-the-sql-makes-the-explorer-exact)).
 * **Characterization tests** (Feathers, 2004) and **approval testing** describe the next steps once the component runs.
 
-Each of these approaches covers one part of the loop. [The prior-art research](../prior-art-research.md) found no tool
-that runs the whole loop, or builds a missing schema from the SQL a component sends. Airgap runs the whole loop: the
-Airgap agent finds every system the component connects to, Airgap's startup loop replaces each system with a stand-in
-and infers the schema, and Airgap's explorer and the tests Airgap writes record the behaviour of the component. Airgap
-is unrelated to [junit-airgap](https://github.com/garry-jeromson/junit-airgap), a project with a similar name that
-blocks network calls in JUnit tests, listed under [Further reading](#further-reading).
+[The prior-art research](../prior-art-research.md) found no tool that runs the whole loop, or that builds a missing
+schema from the SQL a component sends so that the component can start. Airgap runs the whole loop.
 
-## 12. Measuring the loop
+## 10. Measuring the loop
 
 A fair comparison takes the same component, brought up by hand by a developer who knows the codebase, and by Airgap's
 startup loop, and records for each way:
@@ -733,11 +701,12 @@ startup loop, and records for each way:
 * the tables and columns in the schema, and how many tables and columns the person corrected;
 * whether the component, once up, sends the SQL the screens of the component send.
 
-## 13. Limits and open questions
+## 11. Limits and open questions
 
 * A component that needs a system's *behaviour*, beyond the system's responses, needs more than a stand-in.
 * Inferred schemas are guesses where the SQL is silent about types, keys and constraints.
-* Stored procedures and each database's transaction rules are only partly covered.
+* Stored procedures are answered by a stub, whose results a person fills in. The model of each database's transaction
+  rules is incomplete.
 * The explorer finds the pages linked from other pages and the operations the API describes. Entry points other than
   web requests, such as queues and schedules, need their own triggers.
 
@@ -745,8 +714,8 @@ startup loop, and records for each way:
 
 * Agans, D. J. (2002). *Debugging: The 9 Indispensable Rules for Finding Even the Most Elusive Software and Hardware
   Problems*. AMACOM.
-* Arcuri, A. and Galeotti, J. P. (2020). Handling SQL Databases in Automated System Test Generation. *ACM Transactions
-  on Software Engineering and Methodology*, 29(4), 22.
+* Arcuri, A. and Galeotti, J. P. (2020). [Handling SQL Databases in Automated System Test
+  Generation](https://doi.org/10.1145/3391533). *ACM Transactions on Software Engineering and Methodology*, 29(4), 22.
 * Atlidakis, V., Godefroid, P. and Polishchuk, M. (2019). RESTler: Stateful REST API Fuzzing. *Proceedings of the
   41st International Conference on Software Engineering (ICSE)*, 748–758.
 * Beller, M., Spruit, N., Spinellis, D. and Zaidman, A. (2018). On the dichotomy of debugging behavior among
@@ -768,6 +737,8 @@ startup loop, and records for each way:
 
 ## Further reading
 
+The works cited in the text, and the tools [Related work](#9-related-work) links to, are not listed again here.
+
 ### Getting legacy code under test
 
 * [ApprovalTests.Java](https://github.com/approvals/ApprovalTests.Java). Approval testing for Java: a test compares
@@ -775,19 +746,6 @@ startup loop, and records for each way:
 * [Diffy](https://github.com/opendiffy/diffy). Sends the same requests to two copies of the old version and to the
   new one, and reports only the differences beyond the noise between the two old copies. The idea suits comparing a
   stand-in with the real database.
-* [Replace H2 with a real database for testing](https://testcontainers.com/guides/replace-h2-with-real-database-for-testing).
-  Testcontainers. The usual advice for database tests, which assumes Docker on the machine.
-
-### Blocking calls from tests
-
-* [Hermetic servers](https://testing.googleblog.com/2012/10/hermetic-servers.html). Google Testing Blog. A whole
-  server run in one box with no network, for testing.
-* [Sandboxing](https://bazel.build/docs/sandboxing). Bazel. Build and test actions run with only the loopback
-  network, so other calls are blocked.
-* [BlockHound](https://github.com/reactor/BlockHound). A Java agent that rewrites JDK methods to detect blocking
-  calls. The nearest in technique to the Airgap agent.
-* [junit-airgap](https://github.com/garry-jeromson/junit-airgap). Unrelated to Airgap, despite the similar name. Blocks network calls in JUnit tests from a native
-  JVMTI agent, on some platforms only.
 
 ### Stand-ins for services
 
@@ -824,9 +782,6 @@ startup loop, and records for each way:
   one query at a time, merging each into a partial schema.
 * [Dynamic analysis of SQL statements in data-intensive programs](https://researchportal.unamur.be/en/publications/dynamic-analysis-of-sql-statements-in-data-intensive-programs/).
   Cleve and Hainaut, WCRE, 2008. Captures the SQL a program sends as it runs, to reverse engineer its database.
-* [Program Analysis for Database Reverse Engineering](https://api.crossref.org/works/10.1007%2F978-3-642-35992-7_8).
-  Cleve, Noughi and others. Heuristics that recover keys and references the schema leaves out from SQL execution
-  traces. The nearest prior art to inferring a schema from SQL.
 * [Meurice, Bermúdez Ruiz and Weber](https://loupmeurice.github.io/publications/ICSME2014.pdf). ICSME, 2014. Finds
   that no single trace technique recovers every implicit reference between tables.
 * [SQLInspect](https://csnagy.github.io/research/pdfs/2018/Nagy-ICSE2018.pdf). Nagy and Cleve, ICSE, 2018. Static
@@ -834,14 +789,10 @@ startup loop, and records for each way:
 
 ### Exploring an application and generating tests
 
-* [EvoMaster](https://github.com/WebFuzzing/EvoMaster). Generates JUnit tests for web APIs by search, watches the
-  SQL each request causes, and adds its own rows.
 * [Advanced White-Box Heuristics for Search-Based Fuzzing of REST APIs](https://arxiv.org/abs/2309.08360). Arcuri,
   Zhang and Galeotti, 2023. How EvoMaster uses the SQL a request causes to guide its search.
 * [Automated Test Generation for REST APIs: No Time to Rest Yet](https://ar5iv.labs.arxiv.org/html/2204.08348).
   Kim, Xin, Sinha and Orso, ISSTA, 2022. Compares ten REST test tools and the reasons they miss code.
-* [Stateful testing](https://schemathesis.readthedocs.io/en/stable/guides/stateful-testing/). Schemathesis. Chains
-  requests, such as create then read then delete, from an OpenAPI description.
 * [OWASP ZAP](https://www.zaproxy.org/). Crawls links and forms to find the pages of a server-rendered application
   that has no API description.
 * [Enemy of the State](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/doupe).
@@ -853,8 +804,6 @@ startup loop, and records for each way:
 * [Efficient Regression Tests for Database Applications](https://www.cidrdb.org/cidr2005/papers/P08.pdf). Haftmann,
   Kossmann and Kreutz, CIDR, 2005. Recorded sessions replayed against a database application, with each response
   compared with the recorded one.
-* [Handling SQL Databases in Automated System Test Generation](https://doi.org/10.1145/3391533). Arcuri and
-  Galeotti, ACM TOSEM, 2020. How EvoMaster reads and writes the database to reach more of an application.
 * [DOMINO: Fast and Effective Test Data Generation for Relational Database Schemas](https://aalshrif90.github.io/publications/files/domino.pdf).
   Alsharif, Kapfhammer and McMinn, ICST, 2018. Builds rows for parent tables first, copying key values across.
 * [Search-Based Test Data Generation for SQL Queries](https://repository.tudelft.nl/record/uuid:90a6431f-f78f-4ac3-bf87-c052cd9cd5d4).
