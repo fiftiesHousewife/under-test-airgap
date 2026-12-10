@@ -69,4 +69,18 @@ class NestedFieldsTest {
                 () -> assertThat(operation.isOptional("owner.id")).isFalse(),
                 () -> assertThat(operation.isOptional("name")).isFalse());
     }
+
+    // An array's item is no deeper than the array, so an array of objects that each hold an array of objects keeps
+    // the innermost fields, as a product's payment allocations, each with its order of rules, need
+    @Test
+    void keepsTheFieldsOfAnArrayOfObjectsInsideAnArrayOfObjects() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/products\": {\"post\": {\"requestBody\":"
+                + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"properties\": {"
+                + "\"allocation\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {"
+                + "\"orders\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {"
+                + "\"rule\": {\"type\": \"string\", \"example\": \"PENALTY\"}}}}}}}}}}}}}}}}";
+        final Operation operation = ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0);
+        assertThat(operation.sent(operation.fields()).getBody())
+                .isEqualTo("{\"allocation\":[{\"orders\":[{\"rule\":\"PENALTY\"}]}]}");
+    }
 }

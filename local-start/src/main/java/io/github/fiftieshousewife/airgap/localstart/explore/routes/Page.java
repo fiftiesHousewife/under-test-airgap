@@ -10,11 +10,13 @@ import lombok.Value;
 
 // What one request got back: the address it ended at, after any redirect, its status, and its body as text; and, for a
 // server error the agent kept an exception for, the exception and its cause, and the errors a 400 would have held for
-// the cause, if the explorer can act on it (see ServerFaults), which the corrections read in place of the body
+// the cause, if the explorer can act on it (see ServerFaults), which the corrections read in place of the body; and
+// whether the request ran any SQL, as a 404 that ran none is from an address the application doesn't serve
 @Value
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Page {
     private static final int CLIENT_ERROR = 400;
+    private static final int NOT_FOUND = 404;
     private static final int KEPT = 4_000;
     private static final Pattern SPACES = Pattern.compile("\\s+");
 
@@ -23,14 +25,24 @@ public class Page {
     String body;
     String thrown;
     String errors;
+    boolean sqlRan;
 
     public Page(final URL url, final int status, final String body) {
-        this(url, status, body, "", "");
+        this(url, status, body, "", "", true);
     }
 
     // This page, with the exception its request met, shown, and the errors it reads as
     public Page threw(final String shown, final String readAs) {
-        return new Page(url, status, body, shown, readAs);
+        return new Page(url, status, body, shown, readAs, sqlRan);
+    }
+
+    public Page withSqlRan(final boolean ran) {
+        return new Page(url, status, body, thrown, errors, ran);
+    }
+
+    // A 404 whose request ran no SQL: the application has no handler at the address, whatever the values
+    boolean isUnserved() {
+        return status == NOT_FOUND && !sqlRan;
     }
 
     // The status the corrections read: 400 for a server error read as one

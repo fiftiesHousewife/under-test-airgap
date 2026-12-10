@@ -36,6 +36,7 @@ final class Statements {
     private final Map<String, String> texts = new HashMap<>();
     private RanStatements lastRan = new RanStatements();
     private String lines = "";
+    private List<String> firstSeen = new ArrayList<>();
     private int unseen;
     private boolean trouble;
 
@@ -56,12 +57,17 @@ final class Statements {
         return this;
     }
 
-    // As gained(), the lines also mapped to the endpoint sent to, with its parameters' values and the status
-    List<String> gained(final String endpoint, final Map<String, String> fields, final int status) throws IOException {
-        final List<String> sql = gained();
+    // As gained(), the lines also mapped to the endpoint sent to, with its parameters' values and the response's
+    // status; the response, marked with whether its request ran any SQL (see lastGained for the SQL first seen)
+    Page gained(final String endpoint, final Map<String, String> fields, final Page page) throws IOException {
+        firstSeen = gained();
         map.sent(endpoint, fields, lines);
-        map.responded(endpoint, status);
-        return sql;
+        map.responded(endpoint, page.getStatus());
+        return page.withSqlRan(!lastRan.ofTheRequest().isEmpty());
+    }
+
+    List<String> lastGained() {
+        return firstSeen;
     }
 
     // What the mapping shows of the SQL requests caused, and the tables the endpoint's queries found empty

@@ -11,7 +11,8 @@ import java.util.Set;
 // Turns a body's schema into its shape: an object's properties, an array's one item, and each value a field named for
 // its property, with its type and the value the schema gives. A $ref is followed into the document, by its path from
 // the root, so OpenAPI 3's components and Swagger 2's definitions are both read; allOf's parts are merged. A schema
-// already being followed, which refers to itself, or an object deeper than MOST_DEPTH, is left out. A field is named
+// already being followed, which refers to itself, or an object more than MOST_DEPTH objects deep, is left out; an
+// array's item is no deeper than the array. A field is named
 // by its path from the body, a nested one by its object's name and its own, shipping.address,
 // so a nested property doesn't take a value meant for one of the same name elsewhere. A property is sent every time if
 // its object requires it, or a response asks for it; any other in its own turn, first with the value the document gives
@@ -57,7 +58,7 @@ final class BodyShapes {
         if ("object".equals(type)) {
             return depth >= MOST_DEPTH ? Collections.emptyMap() : properties(schema);
         }
-        return "array".equals(type) ? Collections.singletonList(deeper(Nodes.itemsOf(schema), name))
+        return "array".equals(type) ? Collections.singletonList(shape(Nodes.itemsOf(schema), name))
                 : field(schema, type, name);
     }
 

@@ -49,7 +49,7 @@ final class Corrections {
         final Map.Entry<Integer, String> response = new AbstractMap.SimpleImmutableEntry<>(page.getStatus(),
                 page.getBody());
         final List<String> chopped = chops.after(route.key(), response, field -> apart.contains(key(route, field)));
-        chopped.forEach(route::require);
+        chopped.stream().flatMap(name -> Turns.fieldsIn(route, name)).forEach(route::require);
         chops.settledLately(route.key()).forEach(each -> route.getCheck().rejected(each, sent, page.errorText()));
         final List<List<String>> unsent = Turns.unsentItems(route, sent, field -> apart.contains(key(route, field)));
         chops.cover(route.key(), unsent, page.getStatus());
@@ -79,7 +79,7 @@ final class Corrections {
         alone.removeIf(name -> route.getOperation().isInPath(name) || isRequired(route, name));
         keptApart(route, alone, Mentions.of(body, sent.keySet()));
         final Set<String> missing = Rejections.toSend(route.getOperation(), page.isRejection() ? body : "", sent);
-        missing.forEach(route::require);
+        missing.stream().flatMap(name -> Turns.fieldsIn(route, name)).forEach(route::require);
         return opened + (int) (counted(route, "not valid ", notValid) + counted(route, "alone ", alone)
                 + counted(route, "missing ", missing) + counted(route, "offered ",
                 offers.offer(route.key(), OfferedValues.of(body, sent))));

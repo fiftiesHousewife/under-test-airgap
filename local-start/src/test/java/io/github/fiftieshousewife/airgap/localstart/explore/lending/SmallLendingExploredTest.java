@@ -30,6 +30,7 @@ class SmallLendingExploredTest {
     static Path folder;
 
     private static final Map<String, List<String>> TRIES = new TreeMap<>();
+    private static final String UNSERVED = "GET /api/internal/loans/{loanId}/audit";
 
     @BeforeAll
     static void explore() throws IOException, InterruptedException {
@@ -42,9 +43,16 @@ class SmallLendingExploredTest {
     }
 
     @Test
-    void everyRouteGetsA2xx() {
+    void everyRouteServedGetsA2xx() {
         assertThat(TRIES.entrySet().stream().filter(route -> route.getValue().stream().noneMatch(Tries::isSuccess))
-                .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES).isEmpty();
+                .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES)
+                .containsExactly(UNSERVED);
+    }
+
+    // The document lists a route the application doesn't serve: each try gets a 404 that runs no SQL
+    @Test
+    void triesARouteNotServedAFewTimesOnly() {
+        assertThat(TRIES.get(UNSERVED)).hasSizeLessThanOrEqualTo(3);
     }
 
     // A delete removes a row other routes may need, so once it has its 2xx it isn't sent again

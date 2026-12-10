@@ -723,6 +723,8 @@ shows no lookup that found no row, such as for a call the application makes to a
 | 400 or 5xx to an operation the document gives a single value as its body, such as `type: string` | `Expected BEGIN_OBJECT but was STRING`, or an empty 500 | Sends it a JSON object in place of the value, as for a 415 |
 | 400 that changes none of the above, to a route with no 2xx | `Validation errors exist`, about a field it wasn't sent | Finds the optional field it needs by [binary chop](../../GLOSSARY.md#binary-chop): sends half the optional fields it left out, keeps the half that changes the response, and halves that again. The field found is sent every time |
 | The first 2xx | | Sends every optional field no try sent by [coverage chop](../../GLOSSARY.md#coverage-chop), so each one's column is mapped: a 2xx covers them all, a 400 naming fields drops them, and a 400 naming none halves the group |
+| 404 whose request ran no SQL | The framework's own 404: the application has no handler at the address, as for a route the document lists but this configuration doesn't serve | Counts it as not reached, as a request sent back to the login is, and stops after three |
+| 400 naming an object or array as missing | `The parameter allocation is mandatory`, for an array of objects | Sends every field inside it from then on, so the array holds an item |
 
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
   replay sends each as the document says.

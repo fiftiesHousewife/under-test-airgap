@@ -104,10 +104,10 @@ public final class RouteTable {
                 : spending + (given && route.isLinked() && route.getTries() == 0 ? FIRST : 0);
     }
 
-    // A try, unless the request was sent back to a start page, such as the login, and what it made of the budget
+    // A try, unless sent back to a start page, such as the login, or not served, and what it used of the budget
     public void counted(final Route route, final Page page, final int found) {
         login.sent(route, page);
-        if (isBounced(route, page.getUrl().getPath(), found)) {
+        if (isBounced(route, page, found)) {
             route.bounced();
         } else {
             route.tried(found, page.getStatus());
@@ -115,8 +115,9 @@ public final class RouteTable {
         budget.counted(route, found);
     }
 
-    private boolean isBounced(final Route route, final String ended, final int found) {
-        return found == 0 && !ended.equals(route.getUrl().getPath()) && starts.contains(ended);
+    private boolean isBounced(final Route route, final Page page, final int found) {
+        final String ended = page.getUrl().getPath();
+        return found == 0 && (!ended.equals(route.getUrl().getPath()) && starts.contains(ended) || page.isUnserved());
     }
 
     // Wakes each spent route whose queries found no row in a table a try has just written (see Budget)

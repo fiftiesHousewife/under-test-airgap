@@ -34,10 +34,9 @@ import lombok.Builder;
  * only when used. It starts from the start pages, the application's own pages (from its war, class path or a web app in
  * the project, each also requested at its own address) and each address its descriptors map; reads every form, button,
  * link and address in a script; and tries each route with values chosen to differ (see Candidates), in the order its
- * budget spends its requests (see Budget). It sends only to the application's host and port, and to no address or
- * button holding a word to avoid. Each request is logged in {@code explore.jsonl} and kept as a behaviour in
- * {@code behaviours.json} (see {@link Behaviour}, RelativeDates); once approved (see {@link #approvedIn}), each start
- * replays them instead of exploring afresh.
+ * budget spends its requests (see Budget): only to its host and port, skipping each address holding a word to avoid.
+ * Each request is logged in {@code explore.jsonl} and kept as a behaviour in {@code behaviours.json} (see
+ * {@link Behaviour}, RelativeDates); once approved (see {@link #approvedIn}), each start replays them.
  */
 @Builder
 public final class Explorer implements Exerciser {
@@ -106,13 +105,13 @@ public final class Explorer implements Exerciser {
             final Route route = new Unfilled(routes, progress).next(candidates::isReady);
             final Map<String, String> values = candidates.forTry(route);
             final Behaviour behaviour = out.sending(Behaviour.sent(route, values, given(settings.getValues())));
-            final Page page = browser.answer(route, values);
-            final List<String> gained = statements.gained(route.key(), values, page.getStatus());
+            final Page page = statements.gained(route.key(), values, browser.answer(route, values));
             out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()), page);
             routes.counted(route, page, statements.foundIn(page, candidates.correctionsIn(route, page, values)));
             harvested(route, page, candidates).forEach(routes::add);
             out.sent(route, page, statements.fresh());
-            sent.add(subjects.about(behaviour, route).answered(page, gained, wrote(routes, statements)));
+            sent.add(subjects.about(behaviour, route).answered(page, statements.lastGained(),
+                    wrote(routes, statements)));
         }
         ended(out, routes, statements);
         return sent;

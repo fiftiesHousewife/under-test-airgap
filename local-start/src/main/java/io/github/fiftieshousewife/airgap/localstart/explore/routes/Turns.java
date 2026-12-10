@@ -59,6 +59,13 @@ public final class Turns {
                 .collect(Collectors.toList());
     }
 
+    // The fields a name a response gave stands for: those in it, if it names an object or array; else itself
+    static Stream<String> fieldsIn(final Route route, final String name) {
+        final List<String> inside = route.getFields().keySet().stream().filter(field -> field.startsWith(name + "."))
+                .collect(Collectors.toList());
+        return inside.isEmpty() ? Stream.of(name) : inside.stream();
+    }
+
     // A response showing the application reads a JSON object it wasn't sent (Operation#opensAfter) has one sent
     static int sentAsJson(final Route route, final int status) {
         final Operation operation = route.getOperation();

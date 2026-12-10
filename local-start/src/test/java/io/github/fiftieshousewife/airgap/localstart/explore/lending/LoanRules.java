@@ -1,10 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-// The loan's rules the API document leaves out, as a real lending API has them: a field it lists that the application
-// doesn't take, and a field it takes only without another, its error naming the one field
+// The rules the API document leaves out, as a real lending API has them: a loan's field it lists that the application
+// doesn't take, and one it takes only without another, its error naming the one field; and a product's allocation,
+// an array the document marks optional, that must hold an item with a transaction type and an order with a rule
 final class LoanRules {
 
     private LoanRules() {
@@ -18,5 +20,18 @@ final class LoanRules {
             return Optional.of(Response.unsupported("fixedLength", " with a fixed share of the principal"));
         }
         return Optional.empty();
+    }
+
+    static Optional<Response> allocationMissing(final Map<?, ?> body) {
+        final Object allocation = body.get("allocation");
+        final boolean held = allocation instanceof List && ((List<?>) allocation).stream()
+                .anyMatch(item -> item instanceof Map && ((Map<?, ?>) item).get("transactionType") != null
+                        && holdsARule(((Map<?, ?>) item).get("orders")));
+        return held ? Optional.empty() : Optional.of(Response.mandatory("allocation"));
+    }
+
+    private static boolean holdsARule(final Object orders) {
+        return orders instanceof List && ((List<?>) orders).stream()
+                .anyMatch(order -> order instanceof Map && ((Map<?, ?>) order).get("rule") != null);
     }
 }

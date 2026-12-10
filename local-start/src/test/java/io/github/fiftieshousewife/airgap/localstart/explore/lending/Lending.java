@@ -34,7 +34,9 @@ final class Lending {
     }
 
     Response createProduct(final Map<?, ?> body) throws IOException {
-        return created("m_product_loan", "INSERT INTO m_product_loan (name) VALUES (?)", body);
+        final Optional<Response> wrong = LoanRules.allocationMissing(body);
+        return wrong.isPresent() ? wrong.get()
+                : created("m_product_loan", "INSERT INTO m_product_loan (name) VALUES (?)", body);
     }
 
     Response createLoan(final Map<?, ?> body) throws IOException {
