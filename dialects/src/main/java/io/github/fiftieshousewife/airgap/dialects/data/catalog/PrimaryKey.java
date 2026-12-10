@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.dialects.data.catalog;
 
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.dialects.sql.SqlFile;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -12,11 +13,6 @@ import java.util.stream.Collectors;
  * the table, not with the table times the versions kept. With H2's own catalog, beneath the dialect
  */
 public final class PrimaryKey {
-
-    private static final String KEY = "SELECT k.COLUMN_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE k"
-            + " JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS c ON c.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA"
-            + " AND c.CONSTRAINT_NAME = k.CONSTRAINT_NAME WHERE c.CONSTRAINT_TYPE = 'PRIMARY KEY'"
-            + " AND k.TABLE_NAME = ? AND k.TABLE_SCHEMA = ? ORDER BY k.ORDINAL_POSITION";
 
     private final List<String> named;
     private final List<Sql> columns;
@@ -35,7 +31,7 @@ public final class PrimaryKey {
      */
     public static PrimaryKey of(final Database database, final String schema, final String table) throws Exception {
         return new PrimaryKey(KnownCatalog.rows(database, "primary key of " + schema + "." + table,
-                () -> database.rows(Sql.of(KEY), 1, table, schema)).stream().map(row -> row[0])
+                () -> database.rows(SqlFile.of("primary-key-key"), 1, table, schema)).stream().map(row -> row[0])
                 .collect(Collectors.toList()));
     }
 

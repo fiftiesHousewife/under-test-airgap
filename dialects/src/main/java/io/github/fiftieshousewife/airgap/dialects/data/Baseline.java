@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.dialects.data;
 
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.dialects.sql.SqlFile;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -19,22 +20,15 @@ import java.util.Map;
 public final class Baseline {
 
     private static final String SCHEMA = "AIRGAP_BASELINE";
-    private static final String TABLES = "SELECT TABLE_SCHEMA, TABLE_NAME, LAST_MODIFICATION FROM INFORMATION_SCHEMA"
-            + ".TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND UPPER(TABLE_SCHEMA) NOT IN ('INFORMATION_SCHEMA',"
-            + " 'PG_CATALOG', ?, 'AIRGAP_DATA')";
-    private static final String IDENTITIES = "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, IDENTITY_BASE FROM"
-            + " INFORMATION_SCHEMA.COLUMNS WHERE IS_IDENTITY = 'YES' AND UPPER(TABLE_SCHEMA) NOT IN (?, 'AIRGAP_DATA')";
-    private static final String SEQUENCES = "SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME, BASE_VALUE FROM"
-            + " INFORMATION_SCHEMA.SEQUENCES WHERE UPPER(SEQUENCE_SCHEMA) NOT IN (?, 'AIRGAP_DATA')";
 
     private final Map<List<String>, String> changes;
     private final Map<List<String>, String> sequences;
     private final List<String[]> identities;
 
     private Baseline(final Database database) throws Exception {
-        this.changes = named(database.rows(Sql.of(TABLES), 3, SCHEMA));
-        this.sequences = named(database.rows(Sql.of(SEQUENCES), 3, SCHEMA));
-        this.identities = database.rows(Sql.of(IDENTITIES), 4, SCHEMA);
+        this.changes = named(database.rows(SqlFile.of("baseline-tables"), 3, SCHEMA));
+        this.sequences = named(database.rows(SqlFile.of("baseline-sequences"), 3, SCHEMA));
+        this.identities = database.rows(SqlFile.of("baseline-identities"), 4, SCHEMA);
     }
 
     // Copies each table's rows into the baseline's schema, then reads what H2 says of the tables and sequences
@@ -46,7 +40,7 @@ public final class Baseline {
     public static Baseline keep(final Database database) throws Exception {
         database.run(Sql.of("DROP SCHEMA IF EXISTS {} CASCADE", Sql.plain(SCHEMA)));
         database.run(Sql.of("CREATE SCHEMA {}", Sql.plain(SCHEMA)));
-        for (final List<String> table : named(database.rows(Sql.of(TABLES), 3, SCHEMA)).keySet()) {
+        for (final List<String> table : named(database.rows(SqlFile.of("baseline-tables"), 3, SCHEMA)).keySet()) {
             database.run(Sql.of("CREATE TABLE {} AS SELECT * FROM {}", copyOf(table), name(table)));
         }
         return new Baseline(database);
@@ -59,7 +53,7 @@ public final class Baseline {
      * @throws Exception what H2 throws
      */
     public boolean revert(final Database database) throws Exception {
-        final Map<List<String>, String> now = named(database.rows(Sql.of(TABLES), 3, SCHEMA));
+        final Map<List<String>, String> now = named(database.rows(SqlFile.of("baseline-tables"), 3, SCHEMA));
         if (!now.keySet().equals(changes.keySet())) {
             return false;
         }
@@ -75,7 +69,7 @@ public final class Baseline {
         } finally {
             database.run(Sql.of("SET REFERENTIAL_INTEGRITY TRUE"));
         }
-        changes.putAll(named(database.rows(Sql.of(TABLES), 3, SCHEMA)));
+        changes.putAll(named(database.rows(SqlFile.of("baseline-tables"), 3, SCHEMA)));
         return true;
     }
 
@@ -99,7 +93,7 @@ public final class Baseline {
     }
 
     private void restartSequences(final Database database) throws Exception {
-        final Map<List<String>, String> held = named(database.rows(Sql.of(SEQUENCES), 3, SCHEMA));
+        final Map<List<String>, String> held = named(database.rows(SqlFile.of("baseline-sequences"), 3, SCHEMA));
         for (final Map.Entry<List<String>, String> now : held.entrySet()) {
             final String kept = sequences.get(now.getKey());
             if (kept != null && !kept.equals(now.getValue())) {

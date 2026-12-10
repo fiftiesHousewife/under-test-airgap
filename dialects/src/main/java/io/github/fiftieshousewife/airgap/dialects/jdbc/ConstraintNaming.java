@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.dialects.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.dialects.sql.SqlFile;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -28,14 +29,6 @@ final class ConstraintNaming {
                     + "\\s+(?:IF\\s+(?:NOT\\s+)?EXISTS\\s+)?(?:ONLY\\s+)?([\\w.\"]+)");
     private static final Pattern H2_NAMED = Pattern.compile("(?i)^constraint_[0-9a-f]+$");
     private static final Pattern H2_INDEX = Pattern.compile("(?i)^primary_key_[0-9a-f]+$|_index_[0-9a-f]+$");
-    private static final String MADE = "SELECT tc.table_schema, tc.table_name, tc.constraint_name, tc.constraint_type,"
-            + " tc.index_name, (SELECT LISTAGG(k.column_name, '_') WITHIN GROUP (ORDER BY k.ordinal_position)"
-            + " FROM information_schema.key_column_usage k WHERE k.constraint_schema = tc.constraint_schema"
-            + " AND k.constraint_name = tc.constraint_name) FROM information_schema.table_constraints tc"
-            + " WHERE LOWER(tc.table_name) = ? AND tc.constraint_type IN ('PRIMARY KEY', 'UNIQUE', 'FOREIGN KEY')";
-    private static final String TAKEN = "SELECT constraint_name FROM information_schema.table_constraints"
-            + " WHERE constraint_schema = ? UNION SELECT index_name FROM information_schema.indexes"
-            + " WHERE index_schema = ?";
 
     private final Lookups database;
 
@@ -51,7 +44,7 @@ final class ConstraintNaming {
         }
         final String bare = table.group(1).replace("\"", "");
         final String name = bare.substring(bare.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-        for (final String[] row : database.rows(Sql.of(MADE), 6, name)) {
+        for (final String[] row : database.rows(SqlFile.of("constraint-naming-made"), 6, name)) {
             named(MadeConstraint.builder().schema(row[0]).table(row[1]).name(row[2]).type(row[3]).index(row[4])
                     .columns(row[5]).build());
         }
@@ -78,7 +71,8 @@ final class ConstraintNaming {
     private String free(final MadeConstraint constraint) throws Exception {
         final Set<String> taken = new HashSet<>();
         final String schema = constraint.getSchema();
-        database.rows(Sql.of(TAKEN), 1, schema, schema).forEach(row -> taken.add(row[0].toLowerCase(Locale.ROOT)));
+        database.rows(SqlFile.of("constraint-naming-taken"), 1, schema, schema)
+                .forEach(row -> taken.add(row[0].toLowerCase(Locale.ROOT)));
         final String label = label(constraint.getType());
         final String columns = "PRIMARY KEY".equals(constraint.getType()) ? ""
                 : constraint.getColumns().toLowerCase(Locale.ROOT);

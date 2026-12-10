@@ -31,7 +31,15 @@ public final class SqlFile {
      * @throws IllegalStateException if the file isn't on the class path
      */
     public static Sql of(final String name, final Sql... parts) {
-        return Sql.of(QUERIES.computeIfAbsent(name, SqlFile::read), parts);
+        return Sql.of(text(name), parts);
+    }
+
+    /**
+     * @param name the file's name without {@code .sql}
+     * @return its statement as text, for a catalog query run with values bound to it
+     */
+    public static String text(final String name) {
+        return QUERIES.computeIfAbsent(name, SqlFile::read);
     }
 
     private static String read(final String name) {

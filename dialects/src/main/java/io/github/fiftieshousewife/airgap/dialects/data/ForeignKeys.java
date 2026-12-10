@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.dialects.data;
 
 import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
-import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.dialects.sql.SqlFile;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,12 +19,6 @@ import java.util.function.Function;
  */
 public final class ForeignKeys {
 
-    private static final String KEYS = "SELECT LOWER(c.TABLE_NAME), LOWER(p.TABLE_NAME)"
-            + " FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS r"
-            + " JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS c ON c.CONSTRAINT_SCHEMA = r.CONSTRAINT_SCHEMA"
-            + " AND c.CONSTRAINT_NAME = r.CONSTRAINT_NAME"
-            + " JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS p ON p.CONSTRAINT_SCHEMA = r.UNIQUE_CONSTRAINT_SCHEMA"
-            + " AND p.CONSTRAINT_NAME = r.UNIQUE_CONSTRAINT_NAME";
     private static final Map<String, Map<String, Set<String>>> KNOWN = new ConcurrentHashMap<>();
 
     private ForeignKeys() {
@@ -66,7 +60,7 @@ public final class ForeignKeys {
      */
     public static Map<String, Set<String>> readFrom(final Database database) throws Exception {
         final Map<String, Set<String>> tied = new HashMap<>();
-        database.rows(Sql.of(KEYS), 2).forEach(key -> {
+        database.rows(SqlFile.of("foreign-keys-keys"), 2).forEach(key -> {
             tied.computeIfAbsent(key[0].toLowerCase(Locale.ROOT), table -> new HashSet<>()).add(key[1]);
             tied.computeIfAbsent(key[1].toLowerCase(Locale.ROOT), table -> new HashSet<>()).add(key[0]);
         });

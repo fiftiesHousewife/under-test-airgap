@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.dialects.data.catalog.CatalogRows;
 import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.dialects.sql.SqlFile;
 import java.io.File;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -21,14 +22,6 @@ public final class TableCsv {
     static final Sql KEPT_IN = Sql.plain("AIRGAP_DATA");
     static final Sql ROW = Sql.name("AIRGAP_ROW");
     static final Sql OPTIONS = Sql.text("charset=UTF-8 caseSensitiveColumnNames=true");
-    private static final String COLUMNS = "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, IS_IDENTITY FROM"
-            + " INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = ? AND UPPER(TABLE_SCHEMA) NOT IN"
-            + " ('INFORMATION_SCHEMA', 'AIRGAP_BASELINE', 'AIRGAP_DATA') ORDER BY TABLE_SCHEMA, ORDINAL_POSITION";
-    private static final String TABLES = "SELECT DISTINCT LOWER(TABLE_NAME) FROM INFORMATION_SCHEMA.TABLES WHERE"
-            + " TABLE_TYPE = 'BASE TABLE' AND UPPER(TABLE_SCHEMA) NOT IN ('INFORMATION_SCHEMA', 'PG_CATALOG',"
-            + " 'AIRGAP_BASELINE', 'AIRGAP_DATA') ORDER BY 1";
-    private static final String EXISTS = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_SCHEMA) ="
-            + " 'AIRGAP_DATA' AND TABLE_NAME = ?";
 
     private final Database database;
     private final List<String[]> columns;
@@ -41,7 +34,7 @@ public final class TableCsv {
     public TableCsv(final Database database, final String table) throws Exception {
         this.database = database;
         final List<String[]> all = KnownCatalog.rows(database, "columns of " + table,
-                () -> new CatalogRows(database, table).of(COLUMNS, 5));
+                () -> new CatalogRows(database, table).of(SqlFile.text("table-csv-columns"), 5));
         this.columns = all.stream().filter(column -> column[0].equals(all.get(0)[0])).collect(Collectors.toList());
     }
 
@@ -84,7 +77,7 @@ public final class TableCsv {
 
     // Every version of the table's rows, read from the file the first time, numbered as BIGINTs with an index
     void keptFrom(final Callable<File> rows) throws Exception {
-        if ("0".equals(database.rows(Sql.of(EXISTS), 1, name()).get(0)[0])) {
+        if ("0".equals(database.rows(SqlFile.of("table-csv-exists"), 1, name()).get(0)[0])) {
             database.run(Sql.of("CREATE SCHEMA IF NOT EXISTS {}", KEPT_IN));
             database.run(Sql.of("CREATE TABLE {} AS SELECT * FROM CSVREAD({}, NULL, {})", kept(),
                     Sql.text(rows.call().getAbsolutePath()), OPTIONS));
@@ -101,7 +94,8 @@ public final class TableCsv {
 
     // Every table the application holds, lowercased
     static List<String> tablesIn(final Database database) throws Exception {
-        return database.rows(Sql.of(TABLES), 1).stream().map(row -> row[0]).collect(Collectors.toList());
+        return database.rows(SqlFile.of("table-csv-tables"), 1).stream().map(row -> row[0])
+                .collect(Collectors.toList());
     }
 
     boolean isMissing() {

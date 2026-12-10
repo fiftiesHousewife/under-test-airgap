@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.dialects.data;
 
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.dialects.sql.SqlFile;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -10,9 +11,6 @@ import java.util.stream.Collectors;
 // takes the id it took while the explorer ran, though an insert that failed then used one up; else past the highest
 // id loaded. With H2's own commands, beneath the dialect
 final class IdentityColumns {
-
-    private static final String NEXT = "SELECT IDENTITY_BASE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ?"
-            + " AND TABLE_NAME = ? AND COLUMN_NAME = ?";
 
     private final Database database;
     private final Sql qualified;
@@ -31,7 +29,8 @@ final class IdentityColumns {
             return "";
         }
         final String[] column = identities.get(0);
-        final List<String[]> next = database.rows(Sql.of(NEXT), 1, column[0], column[1], column[2]);
+        final List<String[]> next = database.rows(SqlFile.of("identity-columns-next"), 1, column[0], column[1],
+                column[2]);
         return next.isEmpty() || next.get(0)[0] == null ? "" : Ranges.NEXT_ID + next.get(0)[0];
     }
 

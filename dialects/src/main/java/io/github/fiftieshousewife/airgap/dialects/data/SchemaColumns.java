@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.dialects.data;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
-import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.dialects.sql.SqlFile;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -20,20 +19,6 @@ import java.util.Locale;
  */
 public final class SchemaColumns {
 
-    private static final String KEY_COLUMNS = "SELECT LOWER(k.TABLE_NAME), LOWER(k.COLUMN_NAME),"
-            + " LOWER(p.TABLE_NAME), LOWER(p.COLUMN_NAME), c.IS_NULLABLE"
-            + " FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS r"
-            + " JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE k ON k.CONSTRAINT_SCHEMA = r.CONSTRAINT_SCHEMA"
-            + " AND k.CONSTRAINT_NAME = r.CONSTRAINT_NAME"
-            + " JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE p ON p.CONSTRAINT_SCHEMA = r.UNIQUE_CONSTRAINT_SCHEMA"
-            + " AND p.CONSTRAINT_NAME = r.UNIQUE_CONSTRAINT_NAME"
-            + " AND p.ORDINAL_POSITION = k.POSITION_IN_UNIQUE_CONSTRAINT"
-            + " JOIN INFORMATION_SCHEMA.COLUMNS c ON c.TABLE_SCHEMA = k.TABLE_SCHEMA AND c.TABLE_NAME = k.TABLE_NAME"
-            + " AND c.COLUMN_NAME = k.COLUMN_NAME ORDER BY 1, 2";
-    private static final String TEXT_COLUMNS = "SELECT LOWER(TABLE_NAME), LOWER(COLUMN_NAME),"
-            + " CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS"
-            + " WHERE DATA_TYPE IN ('CHARACTER VARYING', 'CHARACTER', 'VARCHAR_IGNORECASE')"
-            + " AND TABLE_SCHEMA <> 'INFORMATION_SCHEMA' ORDER BY 1, 2";
     private static final String DATA_LOG_ENDING = "-data.jsonl";
 
     private SchemaColumns() {
@@ -49,8 +34,8 @@ public final class SchemaColumns {
      * @throws Exception what H2 throws, or the file system
      */
     public static File loggedBeside(final Database database, final String name, final File log) throws Exception {
-        write(lines(database.rows(Sql.of(KEY_COLUMNS), 5), name), beside(log));
-        write(lengths(database.rows(Sql.of(TEXT_COLUMNS), 3), name), lengthsBeside(log));
+        write(lines(database.rows(SqlFile.of("schema-columns-key-columns"), 5), name), beside(log));
+        write(lengths(database.rows(SqlFile.of("schema-columns-text-columns"), 3), name), lengthsBeside(log));
         write(made(database.rows(SqlFile.of("made-columns"), 3), name), madeBeside(log));
         return DataFolder.startOf(log);
     }
