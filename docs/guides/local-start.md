@@ -520,6 +520,7 @@ How long it explores grows with the application:
 | Setting | Default | What |
 |---|---|---|
 | `requests_per_route` | 10 | The most requests, for each route it knows |
+| `routes` | every route | The routes to explore alone, such as `GET /v1/loans/{loanId}`, with the creates an earlier run's [prerequisite map](../../GLOSSARY.md#prerequisite-map) names as the makers of the rows they wait on. A run of a few routes takes minutes, so a fix can be tried on the routes it is for |
 | `foundation` | false | A foundation run: only creates, updates and reads of one row by an id in the path, three tries each at most, to gather the SQL for the [prerequisite map](../../GLOSSARY.md#prerequisite-map) |
 | `patience_per_route` | 3 | How many more requests a route may get, beyond one for each of its fields, that make no progress |
 

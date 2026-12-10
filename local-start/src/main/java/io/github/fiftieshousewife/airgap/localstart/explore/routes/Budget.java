@@ -15,11 +15,12 @@ import java.util.stream.Collectors;
 // earlier run's prerequisite map names as a maker (see MakersFirst), with no 2xx yet, once the makers it needs are
 // done, for two rounds of its fields. Then a route with no 2xx whose last try made progress (a correction taken from
 // its response, or new SQL on a 2xx), so a create being corrected gets its 2xx before the routes that need its rows;
-// then each route not yet tried; then routes with no 2xx; last, routes with a 2xx, for more SQL. A route is spent once
-// it makes no progress for a round of its fields and the settings' patience; a write to a table in which its queries
-// found no row puts it in front again, once a table. A route sent back to a start page again and again, or tried 20
-// times (three in a foundation run), the try by which nearly every route that gets a 2xx has had its first, is spent
-// for good, as is one with no fields once tried. The exploring ends when every route is spent.
+// then each route not yet tried; then routes with no 2xx; last, routes with a 2xx that don't destroy, for more SQL.
+// A route is spent once it makes no progress for a round of its fields and the settings' patience; a write to a table
+// in which its queries found no row puts it in front again, each time rows offer its fields a newer value. A route
+// sent back to a start page again and again, or tried 20 times (three in a foundation run), by which nearly every
+// route that gets a 2xx has had it, is spent for good, as is one with no fields once tried, or one that destroys with
+// a 2xx (see Words). The exploring ends when every route is spent.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
@@ -42,7 +43,7 @@ final class Budget {
         this.patience = settings.getPatiencePerRoute();
         this.mostTries = settings.isFoundation() ? MOST_FOUNDATION_TRIES : MOST_TRIES;
         this.all = all;
-        this.makers = makers;
+        this.makers = makers.targeting(settings.getRoutes());
     }
 
     // Notes a try: progress if it found something
@@ -55,13 +56,14 @@ final class Budget {
         }
     }
 
-    // Puts in front each route with no 2xx that found no row in a table just written, once a table
+    // Puts in front each route with no 2xx that found no row in a table just written, once for each newer value
     void wrote(final Set<String> tables, final SqlFacts sql) {
         facts = sql;
         if (!tables.isEmpty()) {
             all.stream().filter(each -> each.getAnswered() == 0).forEach(each -> {
                 if (facts.foundEmpty(each.key()).stream().filter(tables::contains)
-                        .anyMatch(table -> wokenFor.add(each.key() + " " + table))) {
+                        .anyMatch(table -> wokenFor.add(String.join(" ", each.key(), table,
+                                facts.newestOffered(each.key(), each.getFields().keySet()))))) {
                     from.put(each.key(), each.getTries());
                     progressing.add(each.key());
                 }
@@ -69,11 +71,10 @@ final class Budget {
         }
     }
 
-
-    // Whether a route with no 2xx waits for rows: a value it sent reached a query that found no row, in a table in
-    // which none has been seen since, so its tries are kept for once a create makes one
-    boolean waitsForRows(final Route route) {
-        return route.getAnswered() == 0 && !isSpent(route) && !facts.lacking(route.key()).isEmpty();
+    // Whether an unspent route waits: unready, or with no 2xx while a value it sent reached a query that found no row
+    // in a table in which none has been seen since, so its tries are kept for once a create makes one
+    boolean waits(final Route route, final boolean unready) {
+        return !isSpent(route) && (unready || route.getAnswered() == 0 && !facts.lacking(route.key()).isEmpty());
     }
 
     // Higher first; SPENT for a route not to try again
@@ -96,15 +97,13 @@ final class Budget {
     }
 
     private int unansweredTier(final Route route) {
-        if (route.isUntried()) {
-            return 2 * STEP;
-        }
-        return progressing.contains(route.key()) ? 3 * STEP : STEP;
+        return route.isUntried() ? 2 * STEP : (progressing.contains(route.key()) ? 3 * STEP : STEP);
     }
 
-    // A destroying route waits while any route is untried, or one on its path that doesn't destroy is unanswered
+    // An unspent route that destroys waits while a route is untried, or an unanswered one on its path reads
     boolean destroysLater(final Route route, final boolean untriedLeft, final Set<String> readFirst) {
-        return Words.destroys(route) && (untriedLeft || readFirst.contains(route.getUrl().getPath()));
+        return Words.destroys(route) && !isSpent(route)
+                && (untriedLeft || readFirst.contains(route.getUrl().getPath()));
     }
 
     // The paths of the routes still to be answered that don't destroy; worked out once each time the explorer chooses
@@ -138,13 +137,13 @@ final class Budget {
     }
 
     boolean isSpent(final Route route) {
-        if (route.getCheck().isDue()) {
-            return false;
-        }
-        if (route.getBounces() >= MOST_BOUNCES || route.getTries() >= mostTries) {
-            return true;
-        }
         final int allowed = route.getFields().isEmpty() ? 1 : patience + route.getFields().size() + 1;
-        return route.getTries() - from.getOrDefault(route.key(), 0) >= allowed;
+        return !route.getCheck().isDue() && (isSpentForGood(route)
+                || route.getTries() - from.getOrDefault(route.key(), 0) >= allowed);
+    }
+
+    private boolean isSpentForGood(final Route route) {
+        return route.getBounces() >= MOST_BOUNCES || route.getTries() >= mostTries || Words.destroyedOnce(route)
+                || !makers.sends(Urls.shown(route.key()));
     }
 }

@@ -1,0 +1,71 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// The explorer on a small lending API: each route that reads or deletes a loan needs a loan its creates made, and
+// the route by external id needs a loan made with one
+@Tag("no-sandbox")
+class SmallLendingExploredTest {
+
+    @TempDir
+    static Path folder;
+
+    private static final Map<String, List<String>> TRIES = new TreeMap<>();
+
+    @BeforeAll
+    static void explore() throws IOException, InterruptedException {
+        TestApplications.explore(folder, null, new SmallLending());
+        Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8).stream()
+                .map(line -> (Map<?, ?>) JsonText.parse(line)).filter(line -> line.containsKey("status"))
+                .forEach(line -> TRIES.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
+                        line.get("path")), route -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
+                        ((Number) line.get("status")).intValue(), line.get("ended_at"))));
+    }
+
+    @Test
+    void everyRouteGetsA2xx() {
+        assertThat(TRIES.entrySet().stream().filter(route -> route.getValue().stream().noneMatch(Tries::isSuccess))
+                .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES).isEmpty();
+    }
+
+    // A delete removes a row other routes may need, so once it has its 2xx it isn't sent again
+    @Test
+    void sendsADeleteNoMoreOnceItHasA2xx() {
+        assertThat(Tries.afterTheFirstSuccess(TRIES.get("DELETE /api/loans/{loanId}"))).isEmpty();
+    }
+
+    // Each try as its status and address, such as "404 /api/loans/1"
+    private static final class Tries {
+
+        private Tries() {
+        }
+
+        static boolean isSuccess(final String tried) {
+            return tried.startsWith("2");
+        }
+
+        static List<String> afterTheFirstSuccess(final List<String> tries) {
+            final int first = tries.stream().filter(Tries::isSuccess).findFirst().map(tries::indexOf).orElse(-1);
+            return first < 0 ? Collections.emptyList() : tries.subList(first + 1, tries.size());
+        }
+    }
+}

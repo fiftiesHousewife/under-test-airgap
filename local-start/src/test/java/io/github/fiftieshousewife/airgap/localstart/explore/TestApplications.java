@@ -60,6 +60,7 @@ public final class TestApplications {
         try {
             Explorer.builder().settings(ExploreSettings.of((Map<?, ?>) JsonText.parse(application.settings(
                     server.getAddress().getPort())))).record(record.toFile())
+                    .routes(folder.resolve("calls-routes.jsonl").toFile())
                     .log(folder.resolve("explore.jsonl").toFile()).approved(approved).build().run();
         } finally {
             server.stop(0);

@@ -14,7 +14,8 @@ import java.util.stream.Collectors;
 // (line2) and at anything else (confirm_email, /order-delete.jsp), so a word is matched whole: add is not found in
 // address, nor ban in bank. And what a route's words say it does: delete or create, which the settings' values (a
 // login's) are kept from, so the explorer never deletes or locks out the user it logs in as, nor makes it again; and
-// delete, which waits until every other route has been tried.
+// delete, which waits until every other route has been tried and is sent no more once it has a 2xx, as the row it
+// would delete next may be one another route needs.
 final class Words {
 
     private static final Pattern BOUNDARY = Pattern.compile(
@@ -57,6 +58,10 @@ final class Words {
 
     // Whether it is a DELETE, or its path or button says it deletes, removes, clears or the like; each path and
     // button's words are split once, since the explorer asks of every route each time it chooses one
+    static boolean destroyedOnce(final Route route) {
+        return route.getAnswered() > 0 && destroys(route);
+    }
+
     static boolean destroys(final Route route) {
         return "DELETE".equals(route.getMethod()) || SAYS_DESTROYING.computeIfAbsent(route.getUrl().getPath() + " "
                 + route.getButton(), text -> saysAny(text, DESTROYING));

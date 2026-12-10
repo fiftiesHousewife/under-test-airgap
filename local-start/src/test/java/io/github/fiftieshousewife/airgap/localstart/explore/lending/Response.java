@@ -1,0 +1,52 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+// A status and a JSON body, the errors in the form a lending application's API writes them
+final class Response {
+
+    private final int status;
+    private final String body;
+
+    private Response(final int status, final String body) {
+        this.status = status;
+        this.body = body;
+    }
+
+    static Response ok(final long id) {
+        return new Response(200, JsonWriting.of(Collections.singletonMap("resourceId", id)));
+    }
+
+    static Response mandatory(final String field) {
+        return error(400, field, String.format(Locale.ROOT, "The parameter `%s` is mandatory.", field));
+    }
+
+    static Response missing(final String what, final Object id) {
+        return error(404, "id", String.format(Locale.ROOT, "%s with identifier %s does not exist", what, id));
+    }
+
+    static Response notFound() {
+        return new Response(404, "");
+    }
+
+    private static Response error(final int status, final String field, final String message) {
+        final Map<String, Object> error = new LinkedHashMap<>();
+        error.put("parameterName", field);
+        error.put("developerMessage", message);
+        return new Response(status, JsonWriting.of(Collections.singletonMap("errors",
+                Collections.singletonList(error))));
+    }
+
+    int getStatus() {
+        return status;
+    }
+
+    String getBody() {
+        return body;
+    }
+}

@@ -63,6 +63,16 @@ public interface SqlFacts extends BiFunction<String, String, Optional<List<Strin
 
     /**
      * @param endpoint the endpoint, as the explorer names it
+     * @param fields its parameters
+     * @return the newest value rows offer each field, so a change shows a row it could not reach before
+     */
+    default String newestOffered(final String endpoint, final Collection<String> fields) {
+        return fields.stream().map(field -> apply(endpoint, field).filter(values -> !values.isEmpty())
+                .map(values -> values.get(0)).orElse("")).collect(Collectors.joining("\u0000"));
+    }
+
+    /**
+     * @param endpoint the endpoint, as the explorer names it
      * @return the tables in which its requests' queries found no row
      */
     default Set<String> foundEmpty(final String endpoint) {

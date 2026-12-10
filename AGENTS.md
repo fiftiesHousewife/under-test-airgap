@@ -65,6 +65,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [write-a-decision-record](.github/skills/write-a-decision-record/SKILL.md) | Record a decision settled in conversation |
 | [write-plain-english](.github/skills/write-plain-english/SKILL.md) | Write docs, comments, commit messages and replies that read like a careful person wrote them |
 | [try-on-a-real-project](.github/skills/try-on-a-real-project/SKILL.md) | Run a real project's tests with and without the agent, compare, and record what was found |
+| [test-the-explorer-interactively](.github/skills/test-the-explorer-interactively/SKILL.md) | Find why the explorer gets no 2xx from a route: replay its tries against the application kept running, recreate the failure on the small lending API in the tests, and fix it there first |
 | [adopt-airgap](.github/skills/adopt-airgap/SKILL.md) (shipped) | Add the agent to a project's Gradle or Maven build, with its `testing/airgap.yaml` |
 | [triage-airgap-refusals](.github/skills/triage-airgap-refusals/SKILL.md) (shipped) | Decide what to do about each call in a run's reports: stand in, allow, keep refused, or fix the test |
 | [make-the-application-start-locally](.github/skills/make-the-application-start-locally/SKILL.md) (shipped) | Write the local-start loop's settings from a start's report, run it, and act on why it stopped |

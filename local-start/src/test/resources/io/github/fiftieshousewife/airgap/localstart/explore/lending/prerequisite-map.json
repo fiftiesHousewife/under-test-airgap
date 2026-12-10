@@ -1,0 +1,18 @@
+{
+  "first_rows": [],
+  "endpoints": {
+    "GET /api/loans/external-id/{loanExternalId}": [
+      {
+        "table": "m_loan",
+        "fields": ["loanExternalId"],
+        "made_by": ["POST /api/loans"],
+        "found": "made",
+        "needs": [
+          {"table": "m_client", "fields": ["clientId"], "made_by": ["POST /api/clients"], "found": "made", "needs": []},
+          {"table": "m_product_loan", "fields": ["productId"], "made_by": ["POST /api/loanproducts"], "found": "made",
+            "needs": []}
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "openapi": "3.0.3",
+  "servers": [{"url": "/api"}],
+  "paths": {
+    "/clients": {
+      "post": {
+        "tags": ["Clients"],
+        "summary": "Create a client",
+        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Client"}}}}
+      }
+    },
+    "/loanproducts": {
+      "post": {
+        "tags": ["Loan products"],
+        "summary": "Create a loan product",
+        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Product"}}}}
+      }
+    },
+    "/loans": {
+      "post": {
+        "tags": ["Loans"],
+        "summary": "Submit a loan application",
+        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Loan"}}}}
+      }
+    },
+    "/loans/{loanId}": {
+      "parameters": [{"$ref": "#/components/parameters/LoanId"}],
+      "get": {"tags": ["Loans"], "summary": "Retrieve a loan"},
+      "delete": {"tags": ["Loans"], "summary": "Delete a loan application"}
+    },
+    "/loans/{loanId}/approved-amount": {
+      "parameters": [{"$ref": "#/components/parameters/LoanId"}],
+      "get": {"tags": ["Loans"], "summary": "Retrieve a loan's approved amount"}
+    },
+    "/loans/external-id/{loanExternalId}": {
+      "parameters": [{"in": "path", "name": "loanExternalId", "required": true, "schema": {"type": "string"}}],
+      "get": {"tags": ["Loans"], "summary": "Retrieve a loan by its external id"}
+    }
+  },
+  "components": {
+    "parameters": {
+      "LoanId": {"in": "path", "name": "loanId", "required": true, "schema": {"type": "integer"}}
+    },
+    "schemas": {
+      "Client": {
+        "type": "object",
+        "required": ["firstname"],
+        "properties": {"firstname": {"type": "string"}}
+      },
+      "Product": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {"name": {"type": "string"}}
+      },
+      "Loan": {
+        "type": "object",
+        "required": ["clientId", "productId"],
+        "properties": {
+          "clientId": {"type": "integer"},
+          "productId": {"type": "integer"},
+          "externalId": {"type": "string"}
+        }
+      }
+    }
+  }
+}

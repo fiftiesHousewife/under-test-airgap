@@ -87,10 +87,9 @@ public final class RouteTable {
                 .orElseThrow(IllegalStateException::new);
     }
 
-    // An untried route with no values for its fields waits while one that has them is untried, and a route waits for
-    // the rows it found missing (see Budget#waitsForRows), each until no other route is left to try
+    // An unspent route waits: untried with no values while one with them is untried, or for rows (see Budget)
     private boolean waits(final Route route, final Predicate<Route> ready, final boolean readyLeft) {
-        return readyLeft && route.isUntried() && !ready.test(route) || budget.waitsForRows(route);
+        return budget.waits(route, readyLeft && route.isUntried() && !ready.test(route));
     }
 
     public Collection<Route> all() {
