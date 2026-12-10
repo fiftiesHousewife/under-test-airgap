@@ -51,9 +51,10 @@ final class Corrections {
                 page.getBody());
         final List<String> chopped = chops.after(route.key(), response, field -> apart.contains(key(route, field)));
         chopped.forEach(route::require);
+        final List<List<String>> unsent = Turns.unsentItems(route, sent, field -> apart.contains(key(route, field)));
+        chops.cover(route.key(), unsent, page.getStatus());
         if (found == 0 && route.getAnswered() == 0) {
-            chops.start(route.key(), Turns.unsentItems(route, sent, field -> apart.contains(key(route, field))),
-                    response);
+            chops.start(route.key(), unsent, response);
         }
         return found + (chops.isOn(route.key()) || !chopped.isEmpty() ? 1 : 0);
     }

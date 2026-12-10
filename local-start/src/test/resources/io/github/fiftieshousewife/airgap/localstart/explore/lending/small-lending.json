@@ -1,64 +1,223 @@
 {
   "openapi": "3.0.3",
-  "servers": [{"url": "/api"}],
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
   "paths": {
     "/clients": {
       "post": {
-        "tags": ["Clients"],
+        "tags": [
+          "Clients"
+        ],
         "summary": "Create a client",
-        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Client"}}}}
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Client"
+              }
+            }
+          }
+        }
       }
     },
     "/loanproducts": {
       "post": {
-        "tags": ["Loan products"],
+        "tags": [
+          "Loan products"
+        ],
         "summary": "Create a loan product",
-        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Product"}}}}
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Product"
+              }
+            }
+          }
+        }
       }
     },
     "/loans": {
       "post": {
-        "tags": ["Loans"],
+        "tags": [
+          "Loans"
+        ],
         "summary": "Submit a loan application",
-        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Loan"}}}}
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Loan"
+              }
+            }
+          }
+        }
       }
     },
     "/loans/{loanId}": {
-      "parameters": [{"$ref": "#/components/parameters/LoanId"}],
-      "get": {"tags": ["Loans"], "summary": "Retrieve a loan"},
-      "delete": {"tags": ["Loans"], "summary": "Delete a loan application"}
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/LoanId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Loans"
+        ],
+        "summary": "Retrieve a loan"
+      },
+      "delete": {
+        "tags": [
+          "Loans"
+        ],
+        "summary": "Delete a loan application"
+      }
     },
     "/loans/{loanId}/approved-amount": {
-      "parameters": [{"$ref": "#/components/parameters/LoanId"}],
-      "get": {"tags": ["Loans"], "summary": "Retrieve a loan's approved amount"}
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/LoanId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Loans"
+        ],
+        "summary": "Retrieve a loan's approved amount"
+      }
     },
     "/loans/external-id/{loanExternalId}": {
-      "parameters": [{"in": "path", "name": "loanExternalId", "required": true, "schema": {"type": "string"}}],
-      "get": {"tags": ["Loans"], "summary": "Retrieve a loan by its external id"}
+      "parameters": [
+        {
+          "in": "path",
+          "name": "loanExternalId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Loans"
+        ],
+        "summary": "Retrieve a loan by its external id"
+      }
     }
   },
   "components": {
     "parameters": {
-      "LoanId": {"in": "path", "name": "loanId", "required": true, "schema": {"type": "integer"}}
+      "LoanId": {
+        "in": "path",
+        "name": "loanId",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      }
     },
     "schemas": {
       "Client": {
         "type": "object",
-        "required": ["firstname"],
-        "properties": {"firstname": {"type": "string"}}
+        "required": [
+          "firstname"
+        ],
+        "properties": {
+          "firstname": {
+            "type": "string"
+          }
+        }
       },
       "Product": {
         "type": "object",
-        "required": ["name"],
-        "properties": {"name": {"type": "string"}}
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
       },
       "Loan": {
         "type": "object",
-        "required": ["clientId", "productId"],
+        "required": [
+          "clientId",
+          "productId"
+        ],
         "properties": {
-          "clientId": {"type": "integer"},
-          "productId": {"type": "integer"},
-          "externalId": {"type": "string"}
+          "clientId": {
+            "type": "integer"
+          },
+          "productId": {
+            "type": "integer"
+          },
+          "allowPartialPeriod": {
+            "type": "boolean"
+          },
+          "amortizationType": {
+            "type": "integer"
+          },
+          "buyDownFeeType": {
+            "type": "string"
+          },
+          "capitalizedIncome": {
+            "type": "boolean"
+          },
+          "daysInYearType": {
+            "type": "integer"
+          },
+          "disbursedOn": {
+            "type": "string"
+          },
+          "enableDownPayment": {
+            "type": "boolean"
+          },
+          "fixedLength": {
+            "type": "integer"
+          },
+          "fixedPrincipalPercentage": {
+            "type": "number"
+          },
+          "graceOnPrincipal": {
+            "type": "integer"
+          },
+          "graceOnInterest": {
+            "type": "integer"
+          },
+          "inArrearsTolerance": {
+            "type": "number"
+          },
+          "interestRate": {
+            "type": "number"
+          },
+          "isEqualAmortization": {
+            "type": "boolean"
+          },
+          "linkAccountId": {
+            "type": "integer"
+          },
+          "loanPurpose": {
+            "type": "string"
+          },
+          "maxOutstanding": {
+            "type": "integer"
+          },
+          "multiDisburse": {
+            "type": "boolean"
+          },
+          "noteText": {
+            "type": "string"
+          },
+          "overdueDays": {
+            "type": "integer"
+          },
+          "externalId": {
+            "type": "string"
+          }
         }
       }
     }

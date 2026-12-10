@@ -38,7 +38,8 @@ final class Lending {
     }
 
     Response createLoan(final Map<?, ?> body) throws IOException {
-        final Optional<Response> wrong = mandatoryNumber(body, "clientId")
+        final Optional<Response> wrong = LoanRules.broken(body).map(Optional::of)
+                .orElseGet(() -> mandatoryNumber(body, "clientId"))
                 .map(Optional::of).orElseGet(() -> mandatoryNumber(body, "productId"));
         if (wrong.isPresent()) {
             return wrong.get();

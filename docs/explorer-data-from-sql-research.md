@@ -211,6 +211,56 @@ A harness for this explorer should run each application in a small fixed set fro
 | Time taken | It has to stay fast |
 | Line and branch coverage, less often | The measure others report |
 
+## The starting point, and what a real schema showed
+
+### What the research led us to expect
+
+The plan started from what the tools and the literature do: order the rows by the schema's declared foreign keys,
+parents first, as Jailer, DbUnit and DOMINO do; read the API document for each request's required fields; and link a
+field to a column by the value it carries. The same literature warns that a schema and a document describe less than
+the code does:
+
+* Database reverse engineering has assumed for thirty years that declared keys are incomplete. Premerlani and Blaha
+  (1993) recovered references from the joins in queries, and Hainaut et al. (2002) and Cleve et al. (2011) from the SQL
+  that programs send, because the schema leaves them out (see [Discovering undeclared references](#discovering-undeclared-references)).
+* A survey of the schemas of 512 open-source projects on MySQL and Postgres found referential integrity rarely used
+  ([Coelho et al.](https://hal.archives-ouvertes.fr/hal-00742605), search snippet).
+* API documents diverge from their code as well. A study of OpenAPI documents' quality reports earlier work by Hosono
+  et al. finding that about half of published documents disagree with their implementation; the paper gives the
+  figure both as "more than half" and as "nearly half" ([OASQuali, ICWE 2026](https://pure.unamur.be/ws/portalfiles/portal/117930359/icwe26-oasquali-accepted.pdf),
+  search snippet). A paper on faults in OpenAPI documents reports a 40% error rate when a correct client called the
+  real APIs of 91 documents ([Fault injection in OpenAPI specifications](https://arxiv.org/pdf/2607.12101), search
+  snippet).
+
+So the plan expected gaps. A real application showed which gaps stop the explorer, and how often.
+
+### What one real application showed
+
+Fineract is a lending platform of 224 tables, with a generated OpenAPI document of 948 operations.
+
+| What the plan relied on | What the application has | What stopped, and what the explorer does now |
+|---|---|---|
+| Declared foreign keys give the order of creates | 583 foreign keys, 232 of them nullable. A loan's product is nullable, and the code rejects a loan without one | Creates are ordered by the lookups the SQL shows a request needed: the prerequisite map |
+| The SQL a request causes shows every table it depends on | A center's delete was blocked by a foreign key from a table that no statement in the run named, so the explorer never knew the table | Listed in the report with the blocked request; not yet ordered for |
+| The document lists each request's required fields | 59 of 1,559 schemas mark any field required. The loan create lists 66 properties and no `required` list | A 400 naming a field as missing makes it required. Each such field gets a test expected to fail |
+| The document lists the fields a request takes | It lists fields the code rejects: "The parameter buyDownFeeCalculationType is not supported." | The field is dropped from the route's tries, and gets a test expected to fail |
+| Rules between fields are in the document | The document uses none of `oneOf`, `anyOf`, `not`, `dependentRequired` or `discriminator`. Rules between fields are in the code only | Found by halving the fields sent; a test expected to fail for each pair confirmed |
+| A row in the table is enough | A read by external id needs a loan whose external id is set. The column is filled only by an optional field no try had sent | A [coverage chop](../GLOSSARY.md#coverage-chop) sends every optional field after a create's first 2xx, so each field's column is mapped |
+| Rows made stay made | Deletes the explorer sent again for more SQL removed the rows other routes waited on | A route that deletes stops after its first 2xx |
+
+On a whole run of the API document, 462 of 956 routes reached a 2xx and 494 never did. Most of the 494 got a 404:
+the row they named was never made. Reading their requests against the application kept running, and recreating each
+failure in a small application of three tables in the explorer's own tests, found the faults in the explorer that the
+last three rows of the table describe.
+
+### What follows for the technique
+
+* The schema and the document are where the explorer starts, and the SQL each request causes is what it trusts. Where
+  the two disagree, the SQL decides the order, and the disagreement is reported.
+* Each disagreement is a finding for the team, kept in the build as a test expected to fail, and not a reason to stop.
+* An explorer that only follows the declared schema would have stopped on most of the 494 routes. The measure of the
+  technique on a real application is how many of those it reaches once the SQL leads.
+
 ## Revised plan
 
 1. **Record.** In local-start runs only, airgap's driver records per request: each statement, its typed bound values, generated keys, update counts, row counts per result set, result-set values read, SQLState and constraint name on failure, and the thread. The window runs from request start to response end, including view rendering and commit. Requests go one at a time with a quiet gap. Second-level and query caches are off.

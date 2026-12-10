@@ -363,6 +363,27 @@ that can't be null, and the unique columns. The loop makes rows from the outside
    each unique column given a fresh value.
 3. Rows that no create makes go into the database directly, with the same rules.
 
+#### Many optional fields at once
+
+A create can list dozens of optional fields. Fineract's loan create lists 66 properties, and its description marks
+none of them required. The explorer maps a field to a column only when a request sends the field, so a field the
+explorer never sends leaves its column empty in every row. A request that looks a row up by that column then fails.
+The request to read a loan by its external id failed in this way: every loan the explorer made had no external id.
+
+Sending one optional field at a time takes 66 requests for one create. Sending them all at once fails when the code
+rejects one of them. The explorer uses [delta debugging](../../GLOSSARY.md#coverage-chop) (Zeller and Hildebrandt,
+2002), a way to find the part of an input that makes a request fail by halving the input:
+
+1. After a create's first success, the explorer sends every optional field not yet sent, in one request.
+2. A success maps every field in that request.
+3. A 400 that names fields drops those fields, and the next request sends the rest.
+4. A 400 that names no field halves the group. When one half succeeds, the other half holds the fault, and is halved
+   in turn. A field that fails on its own is dropped.
+
+Fields that the code accepts together take one request. Each field the code rejects costs a few requests more, about
+one for each halving. Two fields that the code takes only apart end up in different halves, and each still reaches a
+success.
+
 #### Why holding the database matters
 
 Most tools that explore an API from outside find their data by trial and error. RESTler (Atlidakis, Godefroid and
@@ -375,6 +396,29 @@ The loop holds the database, so the loop can be exact. When a request fails, the
 found no row, the table, and the parameter whose value reached the lookup. The loop makes that row, through the
 application if a create exists, and sends the request once more. A response that says only "not found" can't tell an
 outside tool which of five ids was wrong. The SQL can.
+
+#### Testing the explorer itself
+
+The explorer is a program with faults of its own. On one run of Fineract, 494 of 956 routes never had a success,
+although the creates their rows needed had succeeded. Each fault was found the same way:
+
+1. Keep the system under test running on its stand-ins, with the explorer's settings.
+2. Send again, by hand, the requests the explorer's log shows for a failing route, and read the SQL each one caused.
+3. Make the same failure happen in a small application written for the explorer's tests, of three tables and six
+   routes.
+4. Fix the explorer, show the small application passes, and then run the explorer again on the failing routes
+   alone. A run on a few routes, with the creates the [prerequisite map](../../GLOSSARY.md#prerequisite-map) lists
+   for them, takes minutes, where a whole run of Fineract takes about 15.
+
+Three faults showed in this way:
+
+* A route that waited for rows was tried again once, when its table was first written. A loan with an external id
+  was made later, and the route had already given up. The route is now tried again each time a create offers a new
+  value for one of its fields.
+* A delete that had succeeded was sent again for more SQL, and deleted the loans other routes were waiting for. A
+  route that deletes now stops after its first success.
+* Optional fields were tried one at a time, and the loan create ran out of requests before it sent an external id.
+  The explorer now uses delta debugging, as above.
 
 #### Tests that check the database too
 
@@ -404,9 +448,21 @@ mismatch](../../GLOSSARY.md#schema-mismatch):
 The loop orders the creates by the order the code needed, so a mismatch doesn't stop the work. The list of mismatches
 shows a reviewer where the rules of the system under test are in the code, and not in the schema.
 
-An API description can disagree with the code in the same way. Fineract's description marks fields such as a client's
-office optional, and the code responds with a 400 that says the field is missing. For each field of this kind, the loop
-writes a test marked as expected to fail. The test passes once the description or the code changes to agree.
+An API description can disagree with the code in the same way. These are [document
+mismatches](../../GLOSSARY.md#document-mismatch):
+
+| The description says | The code does | What the description could say |
+|---|---|---|
+| A field is optional | Requires it: a client's office | `required` |
+| A field is in the request | Rejects it: "The parameter buyDownFeeCalculationType is not supported." | Leave it out |
+| Two fields are optional | Rejects them together | `not` or `oneOf` |
+| Two fields are optional | Requires one when the other is sent | `dependentRequired` |
+| A field is optional | Requires one of several | `anyOf` |
+
+Fineract's description uses none of `oneOf`, `anyOf`, `not` or `dependentRequired`, and most of its request schemas
+have no `required` list. Each rule between fields is in the code only. For each mismatch the explorer confirms, the
+loop writes a test marked as expected to fail. The test passes once the description or the code changes to agree,
+and the build then fails until a person removes the marker.
 
 #### Requests that can't succeed
 
@@ -628,7 +684,9 @@ incomplete. The stand-in reports each statement the stand-in can't run.
   Postgres made from that changelog. **[numbers: startups, requests, tables, time]**
 * **Apache Fineract:** Fineract builds the database URL of each tenant in code from a host and port, so the Airgap agent
   redirects each JDBC connection however the code builds the URL. The explorer sent requests to Fineract's 968 API
-  routes, and 351 of the routes returned a successful response. Airgap wrote 676 characterization tests from those
+  routes, and 351 of the routes returned a successful response. A later run, of the whole description, sent 9,650 requests to 956 routes: 462 routes
+  had a success and 494 never did. Of the 494, 349 mostly got a 404, 67 a 400, 44 a 500 and 33 a 403. The faults in
+  the explorer above came from reading those 494. **[numbers: the run after the fixes]** Airgap wrote 676 characterization tests from those
   behaviours, and all 676 tests pass. **[numbers: startups, time]**
 * **A small Oracle application:** the application starts on H2 in Oracle mode and replays its approved behaviours.
 * **Openfire:** an XMPP chat server written by others, with hand-written JDBC SQL for Oracle, SQL Server and Sybase,

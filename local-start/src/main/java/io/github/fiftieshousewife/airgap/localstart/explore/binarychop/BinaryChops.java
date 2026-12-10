@@ -15,6 +15,7 @@ public final class BinaryChops {
 
     private static final int BAD_REQUEST = 400;
     private final Map<String, BinaryChop> chops = new HashMap<>();
+    private final Map<String, CoverageChop> covering = new HashMap<>();
 
     /**
      * Starts a chop for the route after a 400, unless one is on; two items at least.
@@ -28,14 +29,33 @@ public final class BinaryChops {
         }
     }
 
-    /** @return whether the route's tries are a chop's, which change no field from its best */
-    public boolean isOn(final String route) {
-        return chops.containsKey(route) && chops.get(route).isOn();
+    /**
+     * Starts the route's coverage chop after its first 2xx, once a route: each try adds a group of the optional fields
+     * no try sent, so the request's SQL shows the column each fills.
+     *
+     * @param items the optional fields the try didn't send, each with the rest of its item of an array or object
+     * @param status the try's status: only a 2xx starts the chop
+     */
+    public void cover(final String route, final List<List<String>> items, final int status) {
+        if (status / 100 == 2) {
+            covering.computeIfAbsent(route, key -> new CoverageChop(items));
+        }
     }
 
-    /** @return whether the route's next try adds the field, as part of a chop's half */
+    /** @return whether the route's tries are a chop's, which change no field from its best */
+    public boolean isOn(final String route) {
+        return chops.containsKey(route) && chops.get(route).isOn() || isCovering(route);
+    }
+
+    /** @return whether the route's next try adds the field, as part of a chop's half or group */
     public boolean adds(final String route, final String field) {
-        return isOn(route) && chops.get(route).adding().contains(field);
+        return chops.containsKey(route) && chops.get(route).isOn() ? chops.get(route).adding().contains(field)
+                : isCovering(route) && covering.get(route).adding().contains(field);
+    }
+
+    /** @return the items a 400 rejected in the route's coverage chop, each with the rest of its item */
+    public List<List<String>> rejected(final String route) {
+        return covering.containsKey(route) ? covering.get(route).getRejected() : Collections.emptyList();
     }
 
     /**
@@ -47,7 +67,14 @@ public final class BinaryChops {
      */
     public List<String> after(final String route, final Map.Entry<Integer, String> response,
             final Predicate<String> faulted) {
+        if (isCovering(route) && !(chops.containsKey(route) && chops.get(route).isOn())) {
+            covering.get(route).after(response.getKey(), faulted);
+        }
         return chops.containsKey(route) ? chops.get(route).after(response.getKey(), response.getValue(), faulted)
                 : Collections.<String>emptyList();
+    }
+
+    private boolean isCovering(final String route) {
+        return covering.containsKey(route) && covering.get(route).isOn();
     }
 }
