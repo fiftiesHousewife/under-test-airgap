@@ -2,15 +2,12 @@ package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.RecordReader.Recorded;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 // Reads the record lines one request caused into its endpoint's mapping. Only a unique value marker the explorer sent
@@ -18,8 +15,9 @@ import java.util.stream.Collectors;
 // placeholder is mapped to the parameter whose marker explains it by the best rule, if just one does; else traced to
 // where it came from, a read that a parameter's marker drove mapping that parameter to the column too. A query that
 // found no row is kept with the parameters whose values it was given, and so is each field sent a value it found no row
-// for by a column the field is mapped to; as are the keys inserts generated. Runs and results are matched by thread
-// and SQL.
+// for by a column the field is mapped to; as are the keys inserts generated. A parameter mapped to a foreign key's
+// column is looked up by the column the key refers to; one sent a value the key refused is kept, and a failed
+// statement's values are not rows' values. Runs and results are matched by thread and SQL.
 final class RequestReading {
 
     private final Map<String, String> sent;
@@ -28,6 +26,7 @@ final class RequestReading {
     private final Map<String, Ran> lastRan = new HashMap<>();
     private final Map<String, List<String>> fieldsGiven = new HashMap<>();
     private final Set<String> notFound = new LinkedHashSet<>();
+    private final Set<String> refusedFields = new LinkedHashSet<>();
     private final Set<String> generated = new LinkedHashSet<>();
 
     RequestReading(final Map<String, String> sent, final Endpoint into, final EndpointSqlMapping run) {
@@ -56,17 +55,34 @@ final class RequestReading {
         for (final BoundValue each : ran.getBound()) {
             final Optional<Column> column = run.columns().of(ran.getSql(), each.getPosition());
             if (column.isPresent() && each.getText() != null) {
-                run.rows().inserted(ran.getThread(), column.get(), each.getText());
-                bound(key(ran), column.get(), each.getText());
+                boundIn(ran, column.get(), each.getText());
             }
         }
     }
 
+    private void boundIn(final Ran ran, final Column column, final String value) {
+        if (ran.getFailed() == 0) {
+            run.rows().inserted(ran.getThread(), column, value);
+        }
+        bound(key(ran), column, value);
+        refused(ran, column, value);
+    }
+
+    // The fields sent a value a foreign key's column refused as referring to no row: its marker, or mapped to the key
+    private void refused(final Ran ran, final Column column, final String value) {
+        if (ran.isKeyRefused()) {
+            run.keys().of(column.getName()).ifPresent(referred -> refusedFields.addAll(sentLookedUp(value,
+                    new Column(referred, "=", "select"), fieldsGiven.get(key(ran)))));
+        }
+    }
+
     private void bound(final String key, final Column column, final String value) {
-        final Map<String, Rule> fields = explaining(value);
+        final Map<String, Rule> fields = Rule.explainingAny(sent, value);
         if (fields.size() == 1) {
             final Map.Entry<String, Rule> field = fields.entrySet().iterator().next();
             into.linked(new ParameterColumn(field.getKey(), column, field.getValue().named()));
+            run.keys().of(column.getName()).ifPresent(referred -> into.linked(new ParameterColumn(field.getKey(),
+                    new Column(referred, "=", "select"), "foreign key of " + column.getName())));
             fieldsGiven.get(key).add(field.getKey());
         } else if (fields.isEmpty()) {
             traced(key, column, run.origins().of(value));
@@ -84,32 +100,16 @@ final class RequestReading {
         fieldsGiven.get(key).add(origin.getField());
     }
 
-    // The parameters whose unique value marker explains the bound value by the best rule any of them matches
-    private Map<String, Rule> explaining(final String value) {
-        final Map<String, Rule> matched = new TreeMap<>();
-        sent.entrySet().stream().filter(field -> UniqueValueMarkers.isMarker(field.getValue())).forEach(field -> Rule
-                .explaining(field.getValue(), value).ifPresent(rule -> matched.put(field.getKey(), rule)));
-        final Optional<Rule> best = matched.values().stream().min(Comparator.naturalOrder());
-        matched.values().removeIf(rule -> !rule.equals(best.orElse(rule)));
-        return matched;
-    }
-
     private void got(final Got got) {
         final String key = key(got);
         final List<String> given = fieldsGiven.getOrDefault(key, new ArrayList<>());
         final String written = run.columns().written(got.getSql()).orElse("");
-        keptKeys(got, written);
+        run.rows().keysIn(got, written).forEach(generated::add);
         run.origins().noted(got, written, given.size() == 1 ? given.get(0) : null);
         run.rows().noted(got, written);
         final Ran ran = lastRan.get(key);
         if (got.isEmpty() && ran != null && !got.isGeneratedKeys()) {
             foundNoRow(ran, given);
-        }
-    }
-
-    private void keptKeys(final Got got, final String written) {
-        if (got.isGeneratedKeys() || run.rows().isKeyRead(got, written)) {
-            got.getValues().stream().map(ReadValue::getText).filter(Objects::nonNull).forEach(generated::add);
         }
     }
 
@@ -129,6 +129,10 @@ final class RequestReading {
 
     Set<String> fieldsNotFound() {
         return notFound;
+    }
+
+    Set<String> fieldsRefused() {
+        return refusedFields;
     }
 
     Set<String> keysGenerated() {

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.keys.ReferencedColumns;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
@@ -29,6 +30,7 @@ public final class EndpointSqlMapping implements SqlFacts {
     private final ValueOrigins valueFlow = new ValueOrigins();
     private final RowValues rowValues = new RowValues();
     private final Map<String, Endpoint> endpoints = new TreeMap<>();
+    private ReferencedColumns referred = ReferencedColumns.read("");
     private RequestReading last;
 
     /**
@@ -46,11 +48,14 @@ public final class EndpointSqlMapping implements SqlFacts {
 
     /**
      * @param record the SQL record, or a file that isn't there yet
-     * @return a mapping that has seen what it holds now
+     * @return a mapping that has seen what it holds now, and knows the foreign keys logged beside it
      * @throws IOException if it can't be read
      */
     public static EndpointSqlMapping after(final File record) throws IOException {
-        return after(record.isFile() ? new String(Files.readAllBytes(record.toPath()), StandardCharsets.UTF_8) : "");
+        final EndpointSqlMapping map = after(record.isFile()
+                ? new String(Files.readAllBytes(record.toPath()), StandardCharsets.UTF_8) : "");
+        map.referred = ReferencedColumns.beside(record);
+        return map;
     }
 
     /**
@@ -66,6 +71,11 @@ public final class EndpointSqlMapping implements SqlFacts {
     @Override
     public Set<String> lastNotFound() {
         return last == null ? Collections.emptySet() : Collections.unmodifiableSet(last.fieldsNotFound());
+    }
+
+    @Override
+    public Set<String> lastKeysRefused() {
+        return last == null ? Collections.emptySet() : Collections.unmodifiableSet(last.fieldsRefused());
     }
 
     @Override
@@ -122,6 +132,10 @@ public final class EndpointSqlMapping implements SqlFacts {
 
     PlaceholderColumns columns() {
         return placeholders;
+    }
+
+    ReferencedColumns keys() {
+        return referred;
     }
 
     RowValues rows() {

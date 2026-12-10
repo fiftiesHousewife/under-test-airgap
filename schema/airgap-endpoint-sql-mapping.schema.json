@@ -104,7 +104,7 @@
         },
         "rule": {
           "type": "string",
-          "description": "The rule that matched the value sent to the value bound: exact, numeric, case and trimming, date, wrapped for like, spread into a list, true or false, or hash; or looked up in table.column, when a query the parameter's value drove read the value bound."
+          "description": "The rule that matched the value sent to the value bound: exact, numeric, case and trimming, date, wrapped for like, spread into a list, true or false, or hash; looked up in table.column, when a query the parameter's value drove read the value bound; or foreign key of table.column, when the value reached that column, mapping the parameter to the column the key refers to."
         }
       }
     },

@@ -6,7 +6,8 @@ import lombok.Value;
 
 /**
  * A statement a stand-in ran for the application: its SQL as the application sent it, the method that ran it, the
- * values bound to its placeholders, and the rows it changed, or -1 where the method gave no count.
+ * values bound to its placeholders, the rows it changed, or -1 where the method gave no count, and the error code it
+ * failed with, 0 if it ran.
  */
 @Value
 @Builder
@@ -16,4 +17,5 @@ public class Execution {
     String how;
     List<BoundValue> values;
     long updated;
+    int failed;
 }

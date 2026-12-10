@@ -20,13 +20,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 // The corrections a 400, 403 or 404 to an operation makes to what the explorer sends it, each counted once, for that
-// operation only. A value whose lookup the request's SQL shows found no row isn't sent for that field again
-// (EndpointSqlMapping, MissingRows#trusted). A field named as missing is sent every time; one named as not taken, or
-// one of several holding an id said to name no row, only in its own turn, kept out of the example rounds with the rest
-// of its item (see Mentions), unless required. A value named as not valid isn't sent again; those offered come first.
-// A 415 to an operation sent no body, or a 400 or 5xx to one sent one value, has it sent a JSON object. A 400 making
-// none of these to a route with no 2xx starts a BinaryChop. A try changing one field blames it; another field named is
-// blamed once tries changing two different fields have named it. A value the explore settings give isn't struck off.
+// operation only. A value the request's SQL shows a lookup found no row for, or a foreign key refused, isn't sent for
+// that field again (EndpointSqlMapping, MissingRows#trusted). A field named as missing is sent every time; one named as
+// not taken, or one of several holding an id said to name no row, only in its own turn, kept out of the example rounds
+// with the rest of its item (see Mentions), unless required. A value named as not valid isn't sent again; those offered
+// come first. A 415 to an operation sent no body, or a 400 or 5xx to one sent one value, has it sent a JSON object. A
+// 400 making none of these to a route with no 2xx starts a BinaryChop. A try changing one field blames it; another
+// field named is blamed once tries changing two different fields have named it. A value the explore settings give isn't
+// struck off.
 final class Corrections {
 
     private static final List<Integer> CORRECTING = Arrays.asList(400, 403, 404);
@@ -39,7 +40,6 @@ final class Corrections {
     private final Map<String, String> settings;
     private final SqlFacts sql;
 
-    // settings: the values the explore settings give, by field; sql: what the requests' SQL shows
     Corrections(final Map<String, String> settings, final SqlFacts sql) {
         this.settings = settings;
         this.sql = sql;
@@ -72,7 +72,7 @@ final class Corrections {
         final Set<String> notValid = strike(route, Rejections.withValuesNotValid(page.getBody(), sent), sent);
         final Set<String> alone = Rejections.toSendAlone(page.getBody(), sent);
         alone.removeAll(notValid);
-        final Set<String> notFound = MissingRows.trusted(page.getStatus(), page.getBody(), sql.lastNotFound());
+        final Set<String> notFound = sql.noRowFor(each -> MissingRows.trusted(page.getStatus(), page.getBody(), each));
         alone.addAll(strike(route, MissingRows.named(page.getBody(), sent, notFound), sent));
         alone.addAll(MissingRows.holding(page.getBody(), sent, notFound));
         alone.removeIf(name -> route.getOperation().isInPath(name) || isRequired(route, name));

@@ -28,12 +28,23 @@ final class RecordLines {
 
     // Values bound to the statement, by position from 1
     RecordLines values(final String id, final String... bound) {
+        return line(line("values", id).with("how", "executeQuery").with("thread", THREAD).with("values",
+                byPosition(bound)));
+    }
+
+    private static List<Object> byPosition(final String... bound) {
         final List<Object> values = new ArrayList<>();
         for (int position = 1; position <= bound.length; position++) {
             values.add(new Line().with("position", position).with("type", "String")
                     .with("value", bound[position - 1]).fields);
         }
-        return line(line("values", id).with("how", "executeQuery").with("thread", THREAD).with("values", values));
+        return values;
+    }
+
+    // An update, insert or delete that failed with the error code, run with the values bound, by position from 1
+    RecordLines failed(final String id, final int code, final String... bound) {
+        return line(line("values", id).with("how", "executeUpdate").with("thread", THREAD).with("failed", code)
+                .with("values", byPosition(bound)));
     }
 
     // An update, insert or delete run with no values bound, which changed this many rows

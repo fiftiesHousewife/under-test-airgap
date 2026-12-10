@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.dialects.data.catalog;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.List;
@@ -13,8 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * ForeignKeys#ran): a table's keys and columns are read for each table saved or checked, and a catalog query costs more
  * than the work it serves.
  */
-@SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
-        justification = "Database throws what H2 throws, as it is")
 public final class KnownCatalog {
 
     private static final Map<String, List<String[]>> KNOWN = new ConcurrentHashMap<>();

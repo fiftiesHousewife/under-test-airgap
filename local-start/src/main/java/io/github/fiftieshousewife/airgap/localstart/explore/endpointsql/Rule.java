@@ -4,10 +4,13 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 // How a value a parameter sent reached SQL: the ladder of rules, cheapest first, the first that explains a bound value
@@ -78,6 +81,16 @@ enum Rule {
             "NO", "FALSE")));
 
     abstract boolean explains(String sent, String bound);
+
+    // The parameters whose unique value marker explains the bound value by the best rule any of them matches
+    static Map<String, Rule> explainingAny(final Map<String, String> sent, final String value) {
+        final Map<String, Rule> matched = new TreeMap<>();
+        sent.entrySet().stream().filter(field -> UniqueValueMarkers.isMarker(field.getValue())).forEach(field ->
+                explaining(field.getValue(), value).ifPresent(rule -> matched.put(field.getKey(), rule)));
+        final Optional<Rule> best = matched.values().stream().min(Comparator.naturalOrder());
+        matched.values().removeIf(rule -> !rule.equals(best.orElse(rule)));
+        return matched;
+    }
 
     // The first rule that explains the bound value as the sent one, if any; an empty text explains nothing
     static Optional<Rule> explaining(final String sent, final String bound) {

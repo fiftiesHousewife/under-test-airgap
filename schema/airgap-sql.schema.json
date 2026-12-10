@@ -150,6 +150,10 @@
       "type": "integer",
       "description": "On values: the rows the run changed, where the method that ran it returned a count; left out otherwise."
     },
+    "failed": {
+      "type": "integer",
+      "description": "On values: the error code the run failed with, such as 23506 for a value a foreign key refused; left out when it ran."
+    },
     "withheld": {
       "type": "boolean",
       "description": "On values and rows: true where the statement's text names a secret, such as a password, a token or a key, so no value bound or read is written."

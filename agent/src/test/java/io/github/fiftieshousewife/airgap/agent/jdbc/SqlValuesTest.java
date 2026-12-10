@@ -47,6 +47,14 @@ class SqlValuesTest {
     }
 
     @Test
+    void writesAFailedRunsValuesWithItsErrorCodeAndNoCount(@TempDir final Path folder) throws IOException {
+        final Execution failed = Execution.builder().sql(CLIENT_INSERT).how("executeUpdate").updated(-1).failed(23506)
+                .values(Arrays.asList(new BoundValue(1, "Long", "7919"))).build();
+        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, failed)))
+                .contains("\"failed\":23506", "\"value\":\"7919\"").doesNotContain("\"updated\"");
+    }
+
+    @Test
     void writesNoValuesInAnyOtherRun(@TempDir final Path folder) throws IOException {
         assertThat(last(folder, "test", (sql, id) -> SqlValues.executed(sql, id, insert(CLIENT_INSERT))))
                 .doesNotContain("\"values\"");

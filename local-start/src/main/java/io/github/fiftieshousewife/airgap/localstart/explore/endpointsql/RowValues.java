@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -41,6 +42,12 @@ final class RowValues {
     boolean isKeyRead(final Got got, final String written) {
         return written.isEmpty() && insertedBy.containsKey(got.getThread())
                 && IDENTITY_READ.matcher(got.getSql()).matches();
+    }
+
+    // The keys the result holds, if it is generated keys or a key read after an insert
+    List<String> keysIn(final Got got, final String written) {
+        return got.isGeneratedKeys() || isKeyRead(got, written) ? got.getValues().stream().map(ReadValue::getText)
+                .filter(Objects::nonNull).collect(Collectors.toList()) : Collections.emptyList();
     }
 
     // A value an insert on the thread bound into the column

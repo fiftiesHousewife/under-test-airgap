@@ -1,9 +1,12 @@
 package io.github.fiftieshousewife.airgap.dialects.recorded;
 
+import io.github.fiftieshousewife.airgap.dialects.calls.Errors;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 /**
  * What one statement on a stand-in was bound and ran, for a listener that records values: the values set on its
@@ -44,16 +47,32 @@ public final class StatementValues {
     }
 
     /**
-     * @param method the name of the method that ran
-     * @param answer what it gave: a count of rows changed, or anything else for none
+     * Runs an execute, or any other call, and tells each set of values it ran with: with the rows it changed, or with
+     * the error code it failed with, a run whose values reached no row.
+     *
+     * @param method the name of the method called
+     * @param call the method's own call, run here
+     * @return what it gave: a count of rows changed, or anything else for none
+     * @throws Exception what the call throws
      */
-    public void executed(final String method, final Object answer) {
+    public Object executed(final String method, final Callable<Object> call) throws Exception {
+        final Object answer;
+        try {
+            answer = call.call();
+        } catch (Exception failed) {
+            tellEach(method, set -> Execution.builder().updated(-1).failed(Errors.codeOf(failed)));
+            throw failed;
+        }
+        tellEach(method, set -> Execution.builder().updated(updatedBy(answer, set)));
+        return answer;
+    }
+
+    private void tellEach(final String method, final IntFunction<Execution.ExecutionBuilder> made) {
         if (told == null || !isExecute(method)) {
             return;
         }
         for (int set = 0; set < running.size(); set++) {
-            told.accept(Execution.builder().sql(ran).how(method).values(running.get(set))
-                    .updated(updatedBy(answer, set)).build());
+            told.accept(made.apply(set).sql(ran).how(method).values(running.get(set)).build());
         }
         running = Collections.emptyList();
     }

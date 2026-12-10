@@ -57,9 +57,8 @@ final class ListenedCall {
         final String runs = sql == null ? prepared : sql;
         ranIfExecuted(method, runs);
         values.called(method.getName(), arguments, runs);
-        final Object answer = sql == null ? called(method, arguments, call) : told(sql, method.getName(), call);
-        values.executed(method.getName(), answer);
-        return answer;
+        return values.executed(method.getName(), () -> sql == null ? called(method, arguments, call)
+                : told(sql, method.getName(), call));
     }
 
     private Object called(final Method method, final Object[] arguments, final Callable<Object> call) throws Exception {

@@ -9,11 +9,11 @@ import io.github.fiftieshousewife.airgap.shared.text.SecretNames;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// In a local start, a line of the SQL record for each run of a statement on a stand-in, with the values bound to it
-// and the rows it changed, and one for each result read, with its rows and the values the application read; so the
-// explorer can tell which field reached which column, and which lookup found nothing. Never in any other run, whose
-// data may be real. A statement whose text names a secret (see SecretNames) has none of its values written, bound or
-// read, and a column so named none of its own.
+// In a local start, a line of the SQL record for each run of a statement on a stand-in, with the values bound to it and
+// the rows it changed or the error code it failed with, and one for each result read, with its rows and the values the
+// application read; so the explorer can tell which field reached which column, and which lookup found nothing. Never in
+// any other run, whose data may be real. A statement whose text names a secret (see SecretNames) has none of its values
+// written, bound or read, and a column so named none of its own.
 final class SqlValues {
 
     private SqlValues() {
@@ -27,7 +27,15 @@ final class SqlValues {
         final Json line = new Json().field("line", "values").field("id", id).field("how", execution.getHow())
                 .field("thread", Thread.currentThread().getName()).flag("withheld", secret)
                 .objects("values", secret ? null : bound(execution.getValues()));
-        into.append((execution.getUpdated() < 0 ? line : line.number("updated", execution.getUpdated())).toString());
+        into.append(ended(line, execution).toString());
+    }
+
+    // The rows the run changed, where it gave a count, or the error code it failed with
+    private static Json ended(final Json line, final Execution execution) {
+        if (execution.getUpdated() >= 0) {
+            line.number("updated", execution.getUpdated());
+        }
+        return execution.getFailed() == 0 ? line : line.number("failed", execution.getFailed());
     }
 
     static void read(final SqlFile into, final String id, final ResultRead read) {

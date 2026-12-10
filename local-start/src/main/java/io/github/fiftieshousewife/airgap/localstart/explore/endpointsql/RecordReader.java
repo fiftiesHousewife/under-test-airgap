@@ -50,6 +50,7 @@ final class RecordReader {
         if ("values".equals(kind)) {
             return Optional.of(Ran.builder().sql(sql.getOrDefault(id, "")).thread(Values.text(line, "thread", ""))
                     .updated(line.containsKey("updated") ? Values.number(line, "updated", 0) : null)
+                    .failed(Values.number(line, "failed", 0))
                     .bound(inShape(id, each(line, "values", value -> new BoundValue(Values.number(value,
                             "position", 0), Values.text(value, "value", null))))).build());
         }

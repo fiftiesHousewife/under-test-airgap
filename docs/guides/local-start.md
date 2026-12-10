@@ -654,7 +654,7 @@ How it calls each operation:
 | Body | JSON, or a form, built from the schema: each property the schema requires or gives an example for, each time; any other in its own turn. A file's upload is sent with no body |
 | Your `headers` | On every request. Like your `values`, they stay out of every log and behaviour |
 | Unique value markers | Each parameter's second value is its unique value marker, made for its type: a large prime, a day of its own, an email address or a short distinct text. The try that changes that parameter alone is a marker probe, so the SQL shows which column it reaches. An optional parameter's own turn, and a path part's, sends its unique value marker first |
-| Values in rows | The explorer keeps the last 16 values each column of a named table held: each value the application read and each key the stand-in generated. A parameter whose marker probe reached a lookup (`=` or `in`) is sent, after any value in your settings, the values that column holds, newest first, so it names a row that exists. A path part looked up by a column, and not in your settings, waits until a row holds a value |
+| Values in rows | The explorer keeps the last 16 values each column of a named table held: each value the application read and each key the stand-in generated. A parameter whose marker probe reached a lookup (`=` or `in`), or a foreign key's column, is sent, after any value in your settings, the values that column holds, or the column the key refers to, newest first, so it names a row that exists. A path part looked up by a column, and not in your settings, waits until a row holds a value |
 
 - A DELETE goes last, as other routes that delete do: after every route is tried, and after every other route on its
   path has a 2xx or has used its tries, so a row the explorer made is read and updated before it is deleted.
@@ -669,6 +669,7 @@ application:
 | The SQL shows | The explorer then |
 |---|---|
 | A lookup by the column a field is mapped to found no row for the value sent | Stops sending that value for that field, and sends the field only in its own turn |
+| An insert or update failed because the value sent in a foreign key's column names no row, whatever the response | Stops sending that value for that field, and sends it the values the column the key refers to holds, so it names a row that exists |
 | An insert generated a key, and the response holds it | Keeps it as the id the request made, under any key the response holds it in |
 
 The explorer reads the field an error is about in these formats:
