@@ -1,10 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -55,5 +57,21 @@ class OfferedValuesTest {
                 () -> assertThat(OfferedValues.of(MANDATORY, sent("name", ""))).isEmpty(),
                 () -> assertThat(OfferedValues.of(LISTED, sent("other", "x"))).isEmpty(),
                 () -> assertThat(OfferedValues.of("Bad Request", sent("amount", "0"))).isEmpty());
+    }
+
+    // A pattern quoted in backticks, as an API's message does, or in quotes, as Spring's conversion failure does
+    @Test
+    void readsTheDatePatternAnErrorQuotesForEachFieldItNames() {
+        final String response = "{\"errors\": [{\"parameterName\": \"fromDate\", \"defaultUserMessage\": \"The"
+                + " parameter `fromDate` is invalid based on the dateFormat: `dd MMMM yyyy` and locale: `en`\"},"
+                + " {\"field\": \"dueOn\", \"message\": \"Failed to convert value;"
+                + " @DateTimeFormat(pattern='dd/MM/yyyy')\"},"
+                + " {\"field\": \"name\", \"message\": \"must not be blank\"}]}";
+        final Map<String, String> sent = new LinkedHashMap<>();
+        sent.put("fromDate", "2025-01-28");
+        sent.put("dueOn", "2025-01-28");
+        sent.put("name", "x");
+        assertThat(OfferedValues.datePatterns(response, sent)).containsExactly(entry("fromDate", "dd MMMM yyyy"),
+                entry("dueOn", "dd/MM/yyyy"));
     }
 }

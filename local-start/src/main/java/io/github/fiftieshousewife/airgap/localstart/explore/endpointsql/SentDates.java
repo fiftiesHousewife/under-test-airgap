@@ -21,9 +21,9 @@ import java.util.stream.Stream;
  */
 public final class SentDates {
 
-    private static final List<DateTimeFormatter> FORMATS = Arrays.asList("yyyy-MM-dd", "dd MMMM yyyy", "d MMMM yyyy",
-            "dd MMM yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "yyyyMMdd", "yyyy/MM/dd")
-            .stream().map(pattern -> DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
+    private static final List<String> COMMON_PATTERNS = Arrays.asList("yyyy-MM-dd", "dd MMMM yyyy", "d MMMM yyyy",
+            "dd MMM yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "dd-MM-yyyy", "dd.MM.yyyy", "yyyyMMdd", "yyyy/MM/dd");
+    private static final List<DateTimeFormatter> FORMATS = COMMON_PATTERNS.stream().map(SentDates::formatter)
             .collect(Collectors.toList());
     private static final int ISO_LENGTH = 10;
     private static final Pattern DATE_PATTERN = Pattern.compile("[yMd][yMd ./,-]{4,30}");
@@ -52,8 +52,37 @@ public final class SentDates {
     }
 
     private static String written(final String value, final DateTimeFormatter format) {
-        final Set<String> days = value == null || !formatOf(value).isPresent() ? Collections.emptySet() : of(value);
-        return days.size() == 1 ? LocalDate.parse(days.iterator().next()).format(format) : value;
+        return patternOf(value).isPresent() ? LocalDate.parse(of(value).iterator().next()).format(format) : value;
+    }
+
+    /**
+     * @param text a value sent
+     * @return the pattern of the first format it is written in, if it is a date with no time that names one day
+     */
+    public static Optional<String> patternOf(final String text) {
+        final String day = text == null ? "" : text.trim();
+        if (day.isEmpty() || of(day).size() != 1) {
+            return Optional.empty();
+        }
+        return COMMON_PATTERNS.stream().filter(pattern -> parsed(day, formatter(pattern)) != null).findFirst();
+    }
+
+    /**
+     * @param text a date with no time that names one day
+     * @param pattern a date pattern
+     * @return the day written in the pattern; the text as it is if it isn't such a date
+     */
+    public static String rewritten(final String text, final String pattern) {
+        return written(text, formatter(pattern));
+    }
+
+    /** @return the patterns of the formats applications commonly take dates in, the most common first */
+    public static List<String> patterns() {
+        return Collections.unmodifiableList(COMMON_PATTERNS);
+    }
+
+    private static DateTimeFormatter formatter(final String pattern) {
+        return DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH);
     }
 
     // The format of the first kind a text is written in, if it is a date

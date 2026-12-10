@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * The values a 400 offers a field it names, in an error that says which values the field takes (see {@link
@@ -33,6 +34,7 @@ public final class OfferedValues {
             "must be ('[^']{1,40}'(?:\\s*(?:,|or)\\s*'[^']{1,40}')+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern A_VALUE = Pattern.compile("[\\w.:-]{1,40}");
     private static final Pattern QUOTES = Pattern.compile("^[`'\"]|[`'\"]$");
+    private static final Pattern QUOTED_DATE_PATTERN = Pattern.compile("[`'\"]([yMdE][yMdE ./,-]{4,30})[`'\"]");
     private static final Map<Pattern, BigInteger> BOUNDS = new LinkedHashMap<>();
 
     static {
@@ -69,6 +71,28 @@ public final class OfferedValues {
                     }
                 }));
         return offered;
+    }
+
+    /**
+     * The date pattern an error quotes for each field it names, as {@code "invalid based on the dateFormat: `dd MMMM
+     * yyyy`"} or {@code "Failed to convert ... @DateTimeFormat(pattern='dd/MM/yyyy')"}.
+     *
+     * @param response the response's body
+     * @param sent the fields the request held, by name, with their values
+     * @return the pattern for each field named, by its name
+     */
+    public static Map<String, String> datePatterns(final String response, final Map<String, String> sent) {
+        final Map<String, String> patterns = new LinkedHashMap<>();
+        ErrorEntries.of(response).forEach(entry -> {
+            final Matcher quoted = QUOTED_DATE_PATTERN.matcher(entry.getTexts());
+            while (quoted.find()) {
+                final String pattern = quoted.group(1);
+                if (Stream.of("y", "M", "d").allMatch(pattern::contains)) {
+                    entry.among(sent.keySet()).ifPresent(name -> patterns.putIfAbsent(name, pattern.trim()));
+                }
+            }
+        });
+        return patterns;
     }
 
     private static Set<String> offeredIn(final ErrorEntry entry) {

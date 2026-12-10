@@ -46,8 +46,7 @@ final class Corrections {
 
     // The corrections the response made, and one for each try of a BinaryChop, which a 400 making none starts
     int newIn(final Route route, final Page page, final Map<String, String> sent) {
-        final int found = corrected(route, page, sent)
-                + struck.limited(Rejections.mostCharacters(page.getBody(), sent), name -> key(route, name));
+        final int found = corrected(route, page, sent) + struck.read(page.answer(), sent, name -> key(route, name));
         final Map.Entry<Integer, String> response = new AbstractMap.SimpleImmutableEntry<>(page.getStatus(),
                 page.getBody());
         final List<String> chopped = chops.after(route.key(), response, field -> apart.contains(key(route, field)));
