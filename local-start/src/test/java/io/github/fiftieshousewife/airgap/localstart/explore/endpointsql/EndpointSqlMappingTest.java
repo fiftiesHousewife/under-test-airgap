@@ -62,6 +62,7 @@ class EndpointSqlMappingTest {
                 .statement("i", "insert into clients (name, joined_on, office_id) values (?, ?, ?)")
                 .values("i", name.toUpperCase(Locale.ROOT), SentDates.of(joined).iterator().next(), office + ".0")
                 .text());
+        mapping.responded(POST, 201);
         assertThat(mapping.json()).contains("\"joined\":[{\"column\":\"clients.joined_on\",\"how\":\"value\","
                 + "\"statement\":\"insert\",\"rule\":\"date\"}]", "\"rule\":\"case and trimming\"",
                 "\"office\":[{\"column\":\"clients.office_id\",\"how\":\"value\",\"statement\":\"insert\","

@@ -36,6 +36,11 @@ final class RecordLines {
         return line(line("values", id).with("how", "executeQuery").with("thread", THREAD).with("values", values));
     }
 
+    // An update, insert or delete run with no values bound, which changed this many rows
+    RecordLines changed(final String id, final int rows) {
+        return line(line("values", id).with("how", "executeUpdate").with("thread", THREAD).with("updated", rows));
+    }
+
     // A result the statement gave: each read given as table.column then its value
     RecordLines rows(final String id, final String made, final String... read) {
         final List<Object> values = new ArrayList<>();

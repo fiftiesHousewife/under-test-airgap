@@ -20,6 +20,7 @@ final class Endpoint {
     private final Map<String, Set<String>> ambiguous = new TreeMap<>();
     private final Map<String, Set<String>> traced = new TreeMap<>();
     private final Set<String> writes = new TreeSet<>();
+    private final Set<String> writing = new TreeSet<>();
     private final Set<EmptyLookup> empty = new LinkedHashSet<>();
     private final Map<String, Integer> statuses = new TreeMap<>();
     private int requests;
@@ -28,8 +29,13 @@ final class Endpoint {
         requests++;
     }
 
+    // The response's status; the tables the request changed count as its writes only with a 2xx
     void responded(final int status) {
         statuses.merge(Integer.toString(status), 1, Integer::sum);
+        if (status / 100 == 2) {
+            writes.addAll(writing);
+        }
+        writing.clear();
     }
 
     void linked(final ParameterColumn link) {
@@ -51,7 +57,7 @@ final class Endpoint {
     }
 
     void wrote(final String table) {
-        writes.add(table);
+        writing.add(table);
     }
 
     void foundNoRow(final EmptyLookup lookup) {

@@ -50,7 +50,9 @@ final class RequestReading {
     private void ran(final Ran ran) {
         lastRan.put(key(ran), ran);
         fieldsGiven.put(key(ran), new ArrayList<>());
-        run.columns().written(ran.getSql()).ifPresent(into::wrote);
+        if (ran.isChanging()) {
+            run.columns().written(ran.getSql()).ifPresent(into::wrote);
+        }
         for (final BoundValue each : ran.getBound()) {
             final Optional<Column> column = run.columns().of(ran.getSql(), each.getPosition());
             if (column.isPresent() && each.getText() != null) {
