@@ -69,30 +69,36 @@ class TokensTest {
                 () -> assertThat(tokens.latest("version")).isEmpty());
     }
 
-    // request: its method and the status it got, such as "DELETE 200"
+    // request: its method, the status it got, such as "DELETE 200", and whether its route had a 2xx before
     private static void sent(final LostLogin login, final String request, final int times) throws IOException {
         final URL url = URI.create("http://localhost:8080/api/users/1").toURL();
-        final String[] methodAndStatus = request.split(" ");
+        final String[] parts = request.split(" ");
         for (int each = 0; each < times; each++) {
-            login.sent(new Route(methodAndStatus[0], url), new Page(url, Integer.parseInt(methodAndStatus[1]), ""));
+            final Route route = new Route(parts[0], url);
+            route.tried(0, parts.length > 2 ? 200 : 404);
+            login.sent(route, new Page(url, Integer.parseInt(parts[1]), ""));
         }
     }
 
     @Test
     void isLostAfterARunOfRefusalsThatFollowsAResponse() throws IOException {
         final LostLogin fromTheStart = new LostLogin();
-        sent(fromTheStart, "GET 401", 30);
+        sent(fromTheStart, "GET 401 before", 30);
         final LostLogin broken = new LostLogin();
         sent(broken, "GET 200", 1);
-        sent(broken, "GET 401", 20);
+        sent(broken, "GET 401 before", 20);
         sent(broken, "GET 404", 1);
-        sent(broken, "GET 401", 20);
+        sent(broken, "GET 401 before", 20);
+        final LostLogin neverAnswered = new LostLogin();
+        sent(neverAnswered, "GET 200", 1);
+        sent(neverAnswered, "GET 403", 40);
         final LostLogin lost = new LostLogin();
         sent(lost, "DELETE 200", 1);
-        sent(lost, "GET 401", 25);
+        sent(lost, "GET 401 before", 25);
         assertAll(
                 () -> assertThat(fromTheStart.isLost()).isFalse(),
                 () -> assertThat(broken.isLost()).isFalse(),
+                () -> assertThat(neverAnswered.isLost()).isFalse(),
                 () -> assertThat(lost.isLost()).isTrue());
     }
 }

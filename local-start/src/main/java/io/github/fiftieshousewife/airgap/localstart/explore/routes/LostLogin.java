@@ -3,9 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 
-// Whether the explorer has lost its login: after a 2xx, a run of requests that each got 401 or 403 means a request
-// before them deleted, locked or changed the user it signs in as. The explore stops there and says which request got
-// the last 2xx, rather than sending thousands more that can only be refused.
+// Whether the explorer has lost its login: after a 2xx, a run of requests to routes that had a 2xx before, each now
+// getting 401 or 403, means a request before them deleted, locked or changed the user it signs in as. The explore stops
+// there and says which request got the last 2xx, rather than sending thousands more that can only be refused. A 401 or
+// 403 to a route that never had a 2xx, such as a file the application serves to no user, neither counts nor breaks it.
 public final class LostLogin {
 
     private static final int IN_A_ROW = 25;
@@ -15,7 +16,7 @@ public final class LostLogin {
     void sent(final Route route, final Page page) {
         final int status = page.getStatus();
         if (status == 401 || status == 403) {
-            refusedInARow++;
+            refusedInARow += route.getAnswered() > 0 ? 1 : 0;
             return;
         }
         refusedInARow = 0;
