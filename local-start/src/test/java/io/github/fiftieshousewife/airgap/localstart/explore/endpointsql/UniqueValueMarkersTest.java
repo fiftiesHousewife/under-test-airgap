@@ -15,6 +15,8 @@ class UniqueValueMarkersTest {
         assertAll(
                 () -> assertThat(markers.forField("a", "integer", "").get(0)).matches("\\d{7}"),
                 () -> assertThat(markers.forField("b", "date", "").get(0)).matches("20[23]\\d-\\d\\d-\\d\\d"),
+                () -> assertThat(markers.forField("t", "date-time", "")).singleElement().asString()
+                        .matches("20[23]\\d-\\d\\d-\\d\\dT00:00:00"),
                 () -> assertThat(markers.forField("c", "email", "").get(0)).matches("ag[0-9a-z]{4}@example\\.invalid"),
                 () -> assertThat(markers.forField("d", "boolean", "")).isEmpty(),
                 () -> assertThat(markers.forField("e", "hidden", "")).isEmpty());

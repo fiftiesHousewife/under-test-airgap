@@ -83,7 +83,8 @@ public final class Explorer implements Exerciser {
     // The operations the application's API document describes, told to the console; none if it has none
     private List<Operation> operations(final Browser browser) throws IOException {
         final List<Operation> operations = GivenBody.applied(ApiDocuments.builder().named(settings.getOpenapi())
-                .project(project).onClassPath(documents).base(settings.getBase()).fetch(browser::text).build()
+                .project(project).onClassPath(documents).base(settings.getBase()).fetch(browser::text)
+                .keptAs(new File(log.getAbsoluteFile().getParentFile(), "api-document.json")).build()
                 .operations(), settings.getBodies());
         if (!operations.isEmpty()) {
             progress.row("explore: " + operations.size() + " operations in the API document");

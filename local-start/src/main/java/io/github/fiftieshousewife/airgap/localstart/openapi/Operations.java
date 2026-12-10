@@ -92,7 +92,7 @@ final class Operations {
         final Map<?, ?> schema = Nodes.map(parameter, "schema");
         final String name = Nodes.text(parameter, "name");
         return Field.builder().name(name).place(place)
-                .type(Nodes.text(schema.isEmpty() ? parameter : schema, "type"))
+                .type(Nodes.typeOf(schema.isEmpty() ? parameter : schema))
                 .required(isRequired(parameter, place)).given(given(parameter, schema, ProseValues.of(prose, name)))
                 .build();
     }

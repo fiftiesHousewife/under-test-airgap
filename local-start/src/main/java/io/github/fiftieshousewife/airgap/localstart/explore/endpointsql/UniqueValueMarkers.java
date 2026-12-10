@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -19,7 +20,8 @@ import java.util.zip.CRC32;
  * Values unique in a run, for the parameters nothing better is known for, so the endpoint-to-SQL mapping maps each
  * parameter to the column its value reaches with no other parameter's value alike. The kinds a parameter is given
  * follow its type, from the API document or the page's input, never its name: a whole number, a large prime; a date,
- * a day of its own, written as the parameter's example is if that is a date, else as ISO; an email address; text, a
+ * a day of its own, written as the parameter's example is if that is a date, else as ISO, at midnight for a date and
+ * time; an email address; text, a
  * short distinct pattern. A parameter of no known type is given each kind, a date first if its example is one. A
  * parameter keeps its markers for the run, so a correction can strike one off. Each marker is drawn from a hash of the
  * parameter and its kind, the next free value from there, so a parameter is sent the same markers in every run
@@ -34,6 +36,7 @@ public final class UniqueValueMarkers {
     private static final int RADIX = 36;
     private static final LocalDate FIRST_DAY = LocalDate.of(2021, 2, 13);
     private static final int DAYS_SPREAD = 3650;
+    private static final DateTimeFormatter MIDNIGHT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'00:00:00", Locale.ROOT);
     private static final Set<String> ISSUED = ConcurrentHashMap.newKeySet();
     private static final Map<String, List<Kind>> BY_TYPE = new HashMap<>();
     private static final List<Kind> ANY = Arrays.asList(Kind.TEXT, Kind.NUMBER, Kind.DATE, Kind.EMAIL);
@@ -44,6 +47,7 @@ public final class UniqueValueMarkers {
                 Collections.emptyList()));
         Arrays.asList("integer", "number", "tel").forEach(type -> BY_TYPE.put(type, Arrays.asList(Kind.NUMBER)));
         BY_TYPE.put("date", Arrays.asList(Kind.DATE));
+        BY_TYPE.put("date-time", Arrays.asList(Kind.DATE));
         BY_TYPE.put("email", Arrays.asList(Kind.EMAIL));
         BY_TYPE.put("password", Arrays.asList(Kind.TEXT));
     }
@@ -72,7 +76,8 @@ public final class UniqueValueMarkers {
         final Optional<DateTimeFormatter> format = SentDates.formatOf(example);
         final List<Kind> kinds = BY_TYPE.getOrDefault(type, format.isPresent() ? DATE_FIRST : ANY);
         return kinds.stream().map(kind -> marker(kind, hashOf(parameter + " " + kind),
-                format.orElse(DateTimeFormatter.ISO_LOCAL_DATE))).collect(Collectors.toList());
+                format.orElse("date-time".equals(type) ? MIDNIGHT : DateTimeFormatter.ISO_LOCAL_DATE)))
+                .collect(Collectors.toList());
     }
 
     private static int hashOf(final String text) {

@@ -55,6 +55,13 @@ class ApiDocumentsTest {
     }
 
     @Test
+    void keepsTheDocumentItFoundAsAFile(@TempDir final Path project) throws IOException {
+        final Path kept = project.resolve("api-document.json");
+        finder(project).keptAs(kept.toFile()).build().operations();
+        assertThat(kept).hasContent(DOCUMENT);
+    }
+
+    @Test
     void findsNothingWhereThereIsNone(@TempDir final Path project) throws IOException {
         final ApiDocuments none = ApiDocuments.builder().project(project.toFile()).base(Urls.of("http://localhost/"))
                 .fetch(url -> "").build();

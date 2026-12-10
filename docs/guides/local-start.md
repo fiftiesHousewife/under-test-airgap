@@ -924,6 +924,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
+| `api-document.json` | The API document the explorer read its operations from |
 | `endpoint-sql-mapping.json` | For each endpoint, the columns each parameter's value reached, the tables its requests wrote, and the lookups that found no row ([schema](../../schema/airgap-endpoint-sql-mapping.schema.json)) |
 | `calls-data/`, `calls-data.jsonl` | Each version of each table's rows the explorer's requests met, as CSV, and a line for each state of a table they met, naming its versions, while the explorer ran. They hold the stand-in's rows: seed rows and what the explorer made |
 | `calls-data-start.jsonl` | Each table's state as the explorer started, its versions in `calls-data/` |

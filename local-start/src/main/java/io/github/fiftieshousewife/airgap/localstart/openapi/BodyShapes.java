@@ -132,6 +132,6 @@ final class BodyShapes {
     private Field field(final Map<?, ?> schema, final String type, final String name) {
         final String given = Nodes.given(schema);
         return fields.computeIfAbsent(name, each -> Field.builder().name(name).place(Field.Place.BODY)
-                .type(type.isEmpty() ? "string" : type).required(false).given(given).build());
+                .type(type.isEmpty() ? "string" : Nodes.typeOf(schema)).required(false).given(given).build());
     }
 }

@@ -36,6 +36,12 @@ final class Nodes {
         return part == null || part instanceof Map || part instanceof List ? "" : String.valueOf(part);
     }
 
+    // A value's type, or its format where that says it is a date or a date and time, as a string's often does
+    static String typeOf(final Map<?, ?> schema) {
+        final String format = text(schema, "format");
+        return "date".equals(format) || "date-time".equals(format) ? format : text(schema, "type");
+    }
+
     // The example, default or first allowed value a schema or parameter gives, as text; empty if none
     static String given(final Map<?, ?> schema) {
         for (final String key : new String[] {"example", "default", "x-example"}) {
