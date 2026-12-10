@@ -18,9 +18,9 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Getter;
 
-// The routes the explorer knows, each once by its method, path and button, their sightings' fields merged; which to
-// try next (see priorityOf, Budget and waits); each try counted unless sent back to a start page; whether all are
-// spent.
+// The routes the explorer knows, each once by its method, path and button, their sightings' fields merged, but an API
+// document's operation replaces a route its handler's fields alone describe, since it holds their types; which to try
+// next (see priorityOf, Budget and waits); each try counted unless sent back to a start page; whether all are spent.
 public final class RouteTable {
 
     private static final int FIRST = 10_000_000;
@@ -59,6 +59,12 @@ public final class RouteTable {
         if (registered.isAnyMethod() && routes.containsKey(route.key())) {
             anyMethod.add(route.key());
         }
+    }
+
+    private static Route either(final Route kept, final Route other) {
+        final boolean replaced = other.getOperation() != null && other.getOperation().isDescribed()
+                && (kept.getOperation() == null || !kept.getOperation().isDescribed());
+        return replaced ? other : kept.merge(other);
     }
 
     private static boolean isOnPathOf(final Route route, final Route other) {
@@ -138,10 +144,7 @@ public final class RouteTable {
         anyMethod.removeIf(key -> routes.get(key).isUntried() && isOnPathOf(routes.get(key), route)
                 && routes.remove(key) != null);
         if (settings.allows(route)) {
-            routes.merge(route.key(), route, (kept, other) -> {
-                kept.merge(other);
-                return kept;
-            });
+            routes.merge(route.key(), route, RouteTable::either);
         }
     }
 }

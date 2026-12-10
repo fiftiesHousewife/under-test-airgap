@@ -111,7 +111,7 @@ public final class Route {
     }
 
     // Takes the same route's fields found elsewhere; a GET's field only one of two links gives is sent only partly
-    void merge(final Route other) {
+    Route merge(final Route other) {
         if ("GET".equals(method) && linked && other.linked) {
             fields.keySet().stream().filter(name -> !other.fields.containsKey(name)).forEach(partly::add);
             other.fields.keySet().stream().filter(name -> !fields.containsKey(name)).forEach(partly::add);
@@ -125,6 +125,7 @@ public final class Route {
             }
         });
         inputs.putAll(other.inputs);
+        return this;
     }
 
     void tried(final int newStatements, final int status) {
