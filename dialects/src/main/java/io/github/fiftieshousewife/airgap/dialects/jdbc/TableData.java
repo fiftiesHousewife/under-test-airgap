@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.dialects.data.FolderWatch;
 import io.github.fiftieshousewife.airgap.dialects.data.ForeignKeys;
 import io.github.fiftieshousewife.airgap.dialects.data.KeyColumns;
 import io.github.fiftieshousewife.airgap.dialects.data.SchemaChanges;
+import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
 import io.github.fiftieshousewife.airgap.dialects.data.TableRows;
 import io.github.fiftieshousewife.airgap.dialects.data.Transaction;
 import io.github.fiftieshousewife.airgap.dialects.data.WrittenTables;
@@ -53,6 +54,7 @@ public final class TableData {
                 KeyColumns.beside(into))
                 ? DataFolder.beside(into) : null;
         SchemaChanges.forgotten();
+        KnownCatalog.forgotten();
         EVER_WRITTEN.clear();
         if (folder != null) {
             FolderWatch.whenMade(folder, TableData::startedEach);

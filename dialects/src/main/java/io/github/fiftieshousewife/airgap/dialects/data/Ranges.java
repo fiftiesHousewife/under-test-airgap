@@ -28,17 +28,33 @@ final class Ranges {
         return String.join(",", ranges);
     }
 
-    // A condition true of a row whose column holds one of the numbers; false of every row if there are none
+    // A condition true of a row whose column holds one of the numbers, a number apart from a range among the others in
+    // one list, so a state of many such costs H2 little to parse; false of every row if there are none. The column is
+    // a BIGINT, as a table of kept versions holds it (see TableCsv#keptFrom)
     static Sql condition(final Sql column, final String ranges) {
+        final List<Sql> apart = new ArrayList<>();
         final List<Sql> each = new ArrayList<>();
         for (final String range : only(ranges).split(",", -1)) {
-            if (!range.isEmpty()) {
-                final String[] ends = range.split("-", -1);
-                each.add(Sql.of("CAST({} AS BIGINT) BETWEEN {} AND {}", column, Sql.number(Long.parseLong(ends[0])),
-                        Sql.number(Long.parseLong(ends[ends.length - 1]))));
-            }
+            sorted(column, range, range.contains("-") ? each : apart);
+        }
+        if (!apart.isEmpty()) {
+            each.add(Sql.of("{} IN ({})", column, Sql.joined(", ", apart)));
         }
         return each.isEmpty() ? Sql.of("1 = 0") : Sql.of("({})", Sql.joined(" OR ", each));
+    }
+
+    // A range as its condition, or a number apart as itself
+    private static void sorted(final Sql column, final String range, final List<Sql> into) {
+        final String[] ends = range.split("-", -1);
+        if (ends.length > 1) {
+            into.add(Sql.of("{} BETWEEN {} AND {}", column, number(ends[0]), number(ends[1])));
+        } else if (!range.isEmpty()) {
+            into.add(number(range));
+        }
+    }
+
+    private static Sql number(final String text) {
+        return Sql.number(Long.parseLong(text));
     }
 
     // The ranges, without the next identity value

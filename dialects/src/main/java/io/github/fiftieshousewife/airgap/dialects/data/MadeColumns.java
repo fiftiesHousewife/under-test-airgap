@@ -1,9 +1,11 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
 import io.github.fiftieshousewife.airgap.dialects.data.catalog.CatalogRows;
+import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -40,14 +42,19 @@ final class MadeColumns {
     static String of(final Database database, final String table, final Sql met) throws Exception {
         final Set<String> made = new LinkedHashSet<>();
         for (final String query : new String[] {KEYS, TIMES}) {
-            new CatalogRows(database, table).of(query, 1).forEach(row -> made.add(row[0]));
+            catalog(database, table, query).forEach(row -> made.add(row[0]));
         }
-        for (final String[] text : new CatalogRows(database, table).of(TEXTS, 1)) {
+        for (final String[] text : catalog(database, table, TEXTS)) {
             if (holdsRandomValues(database, met, Sql.name(text[0]))) {
                 made.add(text[0].toLowerCase(Locale.ROOT));
             }
         }
         return String.join(",", made);
+    }
+
+    private static List<String[]> catalog(final Database database, final String table, final String query)
+            throws Exception {
+        return KnownCatalog.rows(database, table + " " + query, () -> new CatalogRows(database, table).of(query, 1));
     }
 
     // Whether the column holds a value in some row met and every value it holds there is a UUID, or some value is a

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
+import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.util.Collections;
@@ -46,13 +47,15 @@ public final class ForeignKeys {
     }
 
     /**
-     * Forgets every database's keys after a statement that may change a schema, so they are read again.
+     * Forgets every database's keys, and what KnownCatalog keeps, after a statement that may change a schema, so they
+     * are read again.
      *
      * @param sql a statement run on a stand-in database
      */
     public static void ran(final String sql) {
         if (SchemaChanges.changes(sql)) {
             KNOWN.clear();
+            KnownCatalog.forgotten();
         }
     }
 

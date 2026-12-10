@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
 import io.github.fiftieshousewife.airgap.dialects.data.catalog.CatalogRows;
+import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
 import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.io.File;
@@ -39,7 +40,8 @@ public final class TableCsv {
      */
     public TableCsv(final Database database, final String table) throws Exception {
         this.database = database;
-        final List<String[]> all = new CatalogRows(database, table).of(COLUMNS, 5);
+        final List<String[]> all = KnownCatalog.rows(database, "columns of " + table,
+                () -> new CatalogRows(database, table).of(COLUMNS, 5));
         this.columns = all.stream().filter(column -> column[0].equals(all.get(0)[0])).collect(Collectors.toList());
     }
 
@@ -80,12 +82,15 @@ public final class TableCsv {
         }
     }
 
-    // Every version of the table's rows, read from the file the first time
+    // Every version of the table's rows, read from the file the first time, numbered as BIGINTs with an index
     void keptFrom(final Callable<File> rows) throws Exception {
         if ("0".equals(database.rows(Sql.of(EXISTS), 1, name()).get(0)[0])) {
             database.run(Sql.of("CREATE SCHEMA IF NOT EXISTS {}", KEPT_IN));
             database.run(Sql.of("CREATE TABLE {} AS SELECT * FROM CSVREAD({}, NULL, {})", kept(),
                     Sql.text(rows.call().getAbsolutePath()), OPTIONS));
+            database.run(Sql.of("ALTER TABLE {} ALTER COLUMN {} SET DATA TYPE BIGINT", kept(), ROW));
+            database.run(Sql.of("CREATE INDEX {}.{} ON {} ({})", KEPT_IN, Sql.name(name() + "_airgap_row"), kept(),
+                    ROW));
         }
     }
 

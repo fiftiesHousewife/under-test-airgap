@@ -38,7 +38,7 @@ class DataFolderTest {
         assertAll(
                 () -> assertThat(Ranges.of(Arrays.asList(1L, 2L, 3L, 5L, 7L, 8L))).isEqualTo("1-3,5,7-8"),
                 () -> assertThat(Ranges.condition(Sql.plain("N"), "1-3,5")).hasToString(
-                        "(CAST(N AS BIGINT) BETWEEN 1 AND 3 OR CAST(N AS BIGINT) BETWEEN 5 AND 5)"),
+                        "(N BETWEEN 1 AND 3 OR N IN (5))"),
                 () -> assertThat(Ranges.condition(Sql.plain("N"), "")).hasToString("1 = 0"));
     }
 }

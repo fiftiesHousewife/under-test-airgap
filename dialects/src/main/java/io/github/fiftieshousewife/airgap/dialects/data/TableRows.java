@@ -24,6 +24,11 @@ import java.util.stream.Collectors;
 public final class TableRows {
 
     private static final Object SAVING = new Object();
+    private static final Sql MATCH = Sql.name("AIRGAP_MATCH");
+    private static final String NEW_ROWS = "INSERT INTO {} ({}) SELECT {} FROM {} WHERE {} IS NULL";
+    private static final String NEW_ROWS_ONCE = "INSERT INTO {} ({}) SELECT DISTINCT {} FROM {} WHERE {} IS NULL";
+    private static final String HELD = "SELECT {} FROM {} WHERE {} IS NOT NULL"
+            + " UNION ALL SELECT {} FROM {} WHERE {} > {} ORDER BY 1";
 
     private final Database database;
     private final String named;
@@ -86,25 +91,34 @@ public final class TableRows {
                 TableCsv.ROW));
         final PrimaryKey key = PrimaryKey.of(database, table.schema(), table.name());
         final long last = highest(kept);
-        keepNew(table, key);
+        final List<Long> held = keptAndHeld(table, key, last);
         if (highest(kept) > last) {
             writeOut(table, new File(folder, name + "/" + named + "/" + (last + 1) + ".csv"), last);
         }
-        return name + "/" + named + "@" + Ranges.of(held(table, key)) + table.nextId();
+        return name + "/" + named + "@" + Ranges.of(held) + table.nextId();
     }
 
-    // Keeps each version of a row not kept yet: by its key, through an index on the copy, if the table has one
-    private void keepNew(final TableCsv table, final PrimaryKey key) throws Exception {
+    // Keeps each version of a row not kept yet, and returns the numbers of the versions the table holds now, ascending.
+    // Each row is matched with the kept versions once, by its key through an index on the copy if the table has one,
+    // into a table of matches: a match compares every column, the costliest part of a save
+    private List<Long> keptAndHeld(final TableCsv table, final PrimaryKey key, final long last) throws Exception {
         final Sql kept = table.kept();
-        if (key.isMissing()) {
-            database.run(Sql.of("INSERT INTO {} ({}) SELECT {} FROM {} EXCEPT SELECT {} FROM {}", kept, table.names(),
-                    table.names(), table.qualified(), table.names(), kept));
-            return;
+        final Sql matches = Sql.of("{}.{}", TableCsv.KEPT_IN, Sql.name(table.name() + "_airgap_matches"));
+        if (!key.isMissing()) {
+            database.run(Sql.of("CREATE INDEX IF NOT EXISTS {}.{} ON {} ({})", TableCsv.KEPT_IN,
+                    Sql.name(table.name() + "_airgap_key"), kept, key.names()));
         }
-        database.run(Sql.of("CREATE INDEX IF NOT EXISTS {}.{} ON {} ({})", TableCsv.KEPT_IN,
-                Sql.name(table.name() + "_airgap_key"), kept, key.names()));
-        database.run(Sql.of("INSERT INTO {} ({}) SELECT {} FROM {} t WHERE NOT EXISTS (SELECT 1 FROM {} k WHERE {})",
-                kept, table.names(), table.names(), table.qualified(), kept, key.matched(table.alike())));
+        database.run(Sql.of("DROP TABLE IF EXISTS {}", matches));
+        try {
+            database.run(Sql.of("CREATE TABLE {} AS SELECT (SELECT MIN(k.{}) FROM {} k WHERE {}) AS {}, {} FROM {} t",
+                    matches, TableCsv.ROW, kept, key.matched(table.alike()), MATCH, table.names(), table.qualified()));
+            database.run(Sql.of(key.isMissing() ? NEW_ROWS_ONCE : NEW_ROWS, kept, table.names(), table.names(), matches,
+                    MATCH));
+            return database.rows(Sql.of(HELD, MATCH, matches, MATCH, TableCsv.ROW, kept, TableCsv.ROW,
+                    Sql.number(last)), 1).stream().map(row -> Long.parseLong(row[0])).collect(Collectors.toList());
+        } finally {
+            database.run(Sql.of("DROP TABLE IF EXISTS {}", matches));
+        }
     }
 
     // The versions after the last kept before, into a file of their own
@@ -119,12 +133,5 @@ public final class TableRows {
     private long highest(final Sql kept) throws Exception {
         return Long.parseLong(database.rows(Sql.of("SELECT COALESCE(MAX({}), 0) FROM {}", TableCsv.ROW, kept), 1)
                 .get(0)[0]);
-    }
-
-    // The numbers of the versions the table holds now, ascending
-    private List<Long> held(final TableCsv table, final PrimaryKey key) throws Exception {
-        return database.rows(Sql.of("SELECT k.{} FROM {} k JOIN {} t ON {} ORDER BY 1", TableCsv.ROW, table.kept(),
-                table.qualified(), key.matched(table.alike())), 1).stream()
-                .map(row -> Long.parseLong(row[0])).collect(Collectors.toList());
     }
 }

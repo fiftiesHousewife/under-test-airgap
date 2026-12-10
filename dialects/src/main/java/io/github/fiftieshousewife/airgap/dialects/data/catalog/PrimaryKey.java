@@ -31,7 +31,8 @@ public final class PrimaryKey {
      * @throws Exception what H2 throws
      */
     public static PrimaryKey of(final Database database, final String schema, final String table) throws Exception {
-        return new PrimaryKey(database.rows(Sql.of(KEY), 1, table, schema).stream().map(row -> Sql.name(row[0]))
+        return new PrimaryKey(KnownCatalog.rows(database, "primary key of " + schema + "." + table,
+                () -> database.rows(Sql.of(KEY), 1, table, schema)).stream().map(row -> Sql.name(row[0]))
                 .collect(Collectors.toList()));
     }
 
