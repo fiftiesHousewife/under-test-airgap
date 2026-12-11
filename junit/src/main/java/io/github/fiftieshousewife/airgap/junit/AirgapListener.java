@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import org.junit.platform.commons.JUnitException;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.TestSource;
 import org.junit.platform.engine.support.descriptor.ClassSource;
@@ -113,7 +114,7 @@ public final class AirgapListener implements TestExecutionListener {
     private static Class<?> load(final String className) {
         try {
             return ClassSource.from(className).getJavaClass();
-        } catch (RuntimeException | LinkageError notHere) {
+        } catch (JUnitException | LinkageError notHere) {
             return null;
         }
     }

@@ -128,6 +128,7 @@ public final class StartedCopies {
     }
 
     // False where a table's rows can't be put back as they were kept, such as after a column was added
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     private static boolean reverted(final Opened opened, final String url) {
         try {
             return opened.on(url, BASELINES.get(url)::revert);

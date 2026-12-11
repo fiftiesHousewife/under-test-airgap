@@ -48,6 +48,7 @@ final class JpaEntities {
         return resource.getText().contains(PERSISTENCE[0]) || resource.getText().contains(PERSISTENCE[1]);
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // a class file of any shape is read
     private static void read(final Resource resource, final Map<String, ClassFile> mapped) {
         try {
             final ClassFile file = ClassFile.of(resource.getText().getBytes(StandardCharsets.ISO_8859_1));

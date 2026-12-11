@@ -77,6 +77,7 @@ public final class RegisteredRoutes {
         keep(servlet, Struts1Routes::of);
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // nothing the agent writes may fail the application
     private static void keep(final Object source, final Function<Object, List<Route>> routes) {
         final File into = file;
         if (into == null || Gate.isDeciding()) {

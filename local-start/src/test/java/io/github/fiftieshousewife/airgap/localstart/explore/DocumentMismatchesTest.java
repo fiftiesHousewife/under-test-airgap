@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Candidates;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
@@ -50,7 +51,7 @@ class DocumentMismatchesTest {
         final Route route = Requests.of(operations.get(0).toBuilder().described(described).build(),
                 Collections.emptySet());
         final Candidates candidates = new Candidates(Collections.emptyMap(), ignoredName -> Optional.empty(),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+                SqlFacts.NONE);
         final Map<String, String> sent = candidates.forTry(route);
         candidates.correctionsIn(route, new Page(base, 400, body), sent);
         return route;

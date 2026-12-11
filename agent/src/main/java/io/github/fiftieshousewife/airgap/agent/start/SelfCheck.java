@@ -70,6 +70,7 @@ final class SelfCheck {
                 : !without.contains(hook.id()) && isThereToRewrite(hook);
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // a probe that fails in any way has not reached its hook
     private static boolean reaches(final Hook hook, final Probe probe) {
         Gate.setProbing(hook.kind());
         try {

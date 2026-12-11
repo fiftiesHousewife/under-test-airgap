@@ -32,6 +32,7 @@ final class Jackson3Samples extends TreeSamples<JavaType, JsonNode> {
     }
 
     @Override
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the library's own exceptions vary by version
     boolean readsBack(final JsonNode json, final JavaType type) {
         try {
             mapper.readerFor(type).readValue(json);
@@ -53,6 +54,7 @@ final class Jackson3Samples extends TreeSamples<JavaType, JsonNode> {
 
     // As the mapper writes an example, or as text if it can't, as with a type it has no module for
     @Override
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the library's own exceptions vary by version
     JsonNode simple(final Class<?> type, final String name) {
         final Object example = Examples.of(type, name);
         try {

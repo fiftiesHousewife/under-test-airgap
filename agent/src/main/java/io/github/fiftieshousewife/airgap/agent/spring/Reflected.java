@@ -37,6 +37,7 @@ final class Reflected {
     }
 
     @SuppressForbidden("Reads a field of a client the application made, to tell what it sends; the agent's own work")
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the application's code may throw anything
     private static Object read(final Field field, final Object owner) {
         try {
             field.setAccessible(true);
@@ -49,6 +50,7 @@ final class Reflected {
     @SuppressFBWarnings(value = "DP_DO_INSIDE_DO_PRIVILEGED",
             justification = "The agent reads a client's own objects; no security manager is involved since Java 17")
     @SuppressForbidden("Calls a getter of a client the application made, to tell what it sends; the agent's own work")
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the application's code may throw anything
     static Object call(final Object owner, final String name) {
         if (owner == null) {
             return null;

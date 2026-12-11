@@ -69,8 +69,7 @@ final class Hooks {
             if (!without.contains(hook.id()) && hook.appliesHere()) {
                 final Advice advice = Advice.to(hook.getAdvice(), adviceFiles);
                 builder = builder.type(named(hook.getTypeName()))
-                        .transform((type, ignoredDescription, ignoredLoader, ignoredModule, ignoredDomain) ->
-                                type.visit(advice.on(hook.getMethods())));
+                        .transform(Visits.of(advice.on(hook.getMethods())));
             }
         }
         return builder;

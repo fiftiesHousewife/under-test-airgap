@@ -59,6 +59,7 @@ final class StrutsActions {
                 && HandlerFields.isApplicationClass(method.getDeclaringClass());
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the application's code may throw anything
     private Class<?> load(final String name) {
         try {
             return Class.forName(name, false, loader);

@@ -38,7 +38,7 @@ class FileWritesTest {
     void refusesAWriteOutsideTheProjectAsAnUnwritableFolderWould(final String name, final FileWrites.Write write) {
         final File file = new File(OUTSIDE, NOT_A_LETTER.matcher(name).replaceAll("-"));
 
-        final Throwable thrown = catchThrowable(() -> write.make(file, file.toPath()));
+        final Throwable thrown = catchThrowable(() -> write.make(file));
 
         assertAll(
                 () -> assertThat(thrown).isInstanceOf(IOException.class).hasMessageContaining(Refusals.REFUSED),

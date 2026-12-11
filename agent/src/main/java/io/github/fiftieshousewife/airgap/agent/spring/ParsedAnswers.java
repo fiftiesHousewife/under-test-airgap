@@ -116,6 +116,7 @@ public final class ParsedAnswers {
         return true;
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // nothing the agent writes may fail the application
     private static void note(final String[] request) {
         final File into = file;
         if (request.length == 0 || into == null) {

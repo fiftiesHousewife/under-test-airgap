@@ -102,6 +102,7 @@ final class JacksonSamples extends TreeSamples<JavaType, JsonNode> {
     }
 
     @Override
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the library's own exceptions vary by version
     boolean readsBack(final JsonNode json, final JavaType type) {
         try {
             mapper.readerFor(type).readValue(json);

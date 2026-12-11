@@ -16,6 +16,7 @@ import java.util.concurrent.Callable;
 // that fails told as that SQL failing when run; to one that records values, values bound and read (see Reading).
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "What H2 throws is thrown to the application as it is, as a driver would")
+@SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
 final class ListenedCall {
 
     private final StatementListener listener;

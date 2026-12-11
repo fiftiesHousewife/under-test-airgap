@@ -10,7 +10,6 @@ import java.nio.channels.AsynchronousFileChannel;
 import java.nio.channels.FileChannel;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.stream.Stream;
@@ -31,7 +30,7 @@ final class FileWrites {
 
     // A write that fails, by throwing or answering false.
     interface Write {
-        Object make(File file, Path path) throws IOException, ReflectiveOperationException;
+        Object make(File file) throws IOException, ReflectiveOperationException;
     }
 
     private static Arguments write(final String name, final Write write) {
@@ -41,34 +40,34 @@ final class FileWrites {
     // Writes through streams, files that open for writing, and channels
     static Stream<Arguments> streamWrites() {
         return Stream.of(
-                write("FileOutputStream", (file, ignoredPath) -> new FileOutputStream(file)),
-                write("FileOutputStream, appending", (file, ignoredPath) -> new FileOutputStream(file, true)),
+                write("FileOutputStream", file -> new FileOutputStream(file)),
+                write("FileOutputStream, appending", file -> new FileOutputStream(file, true)),
                 // By reflection: FileWriter(File) uses the default character set, which the forbidden-API check
                 // refuses, and it's one of the writes the agent must catch.
-                write("FileWriter", (file, ignoredPath) -> newFileWriter(file)),
-                write("RandomAccessFile, to write", (file, ignoredPath) -> new RandomAccessFile(file, "rw")),
-                write("Files.write", (ignoredFile, path) -> Files.write(path, new byte[] {1})),
-                write("Files.newOutputStream", (ignoredFile, path) -> Files.newOutputStream(path)),
-                write("Files.newBufferedWriter", (ignoredFile, path) -> Files.newBufferedWriter(path)),
-                write("FileChannel.open", (ignoredFile, path) -> FileChannel.open(path, StandardOpenOption.WRITE,
+                write("FileWriter", file -> newFileWriter(file)),
+                write("RandomAccessFile, to write", file -> new RandomAccessFile(file, "rw")),
+                write("Files.write", file -> Files.write(file.toPath(), new byte[] {1})),
+                write("Files.newOutputStream", file -> Files.newOutputStream(file.toPath())),
+                write("Files.newBufferedWriter", file -> Files.newBufferedWriter(file.toPath())),
+                write("FileChannel.open", file -> FileChannel.open(file.toPath(), StandardOpenOption.WRITE,
                         StandardOpenOption.CREATE)),
                 write("AsynchronousFileChannel.open",
-                        (ignoredFile, path) -> AsynchronousFileChannel.open(path, StandardOpenOption.WRITE)));
+                        file -> AsynchronousFileChannel.open(file.toPath(), StandardOpenOption.WRITE)));
     }
 
     // Writes that make, delete or link a file or folder
     static Stream<Arguments> fileSystemWrites() {
         return Stream.of(
-                write("File.createNewFile", (file, ignoredPath) -> file.createNewFile()),
-                write("File.createTempFile", (file, ignoredPath) -> File.createTempFile("airgap", ".tmp", file)),
-                write("Files.createDirectory", (ignoredFile, path) -> Files.createDirectory(path)),
-                write("Files.delete", (ignoredFile, path) -> {
-                    Files.delete(path);
+                write("File.createNewFile", file -> file.createNewFile()),
+                write("File.createTempFile", file -> File.createTempFile("airgap", ".tmp", file)),
+                write("Files.createDirectory", file -> Files.createDirectory(file.toPath())),
+                write("Files.delete", file -> {
+                    Files.delete(file.toPath());
                     return null;
                 }),
-                write("Files.deleteIfExists", (ignoredFile, path) -> Files.deleteIfExists(path)),
-                write("Files.createSymbolicLink", (ignored, path) -> Files.createSymbolicLink(path, Paths.get("x"))),
-                write("Files.createLink", (ignoredFile, path) -> Files.createLink(path, Paths.get("x"))));
+                write("Files.deleteIfExists", file -> Files.deleteIfExists(file.toPath())),
+                write("Files.createSymbolicLink", file -> Files.createSymbolicLink(file.toPath(), Paths.get("x"))),
+                write("Files.createLink", file -> Files.createLink(file.toPath(), Paths.get("x"))));
     }
 
     // FileWriter(File), made by reflection: it uses the default character set, which the forbidden-API check refuses,

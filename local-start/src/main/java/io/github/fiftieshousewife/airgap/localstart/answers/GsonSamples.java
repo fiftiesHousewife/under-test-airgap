@@ -125,6 +125,7 @@ final class GsonSamples {
     }
 
     // As Gson writes it, or as text if it can't, as with java.time on newer JDKs without an adapter
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the library's own exceptions vary by version
     private JsonElement written(final Object value) {
         try {
             return gson.toJsonTree(value);
@@ -133,7 +134,8 @@ final class GsonSamples {
         }
     }
 
-    @SuppressWarnings("CheckReturnValue") // read only to see whether Gson can
+    // Read only to see whether Gson can; the library throws its own unchecked exceptions, which differ by version.
+    @SuppressWarnings({"CheckReturnValue", "PMD.AvoidCatchingGenericException"})
     private boolean readsBack(final JsonElement json, final Type type) {
         try {
             gson.fromJson(json, type);

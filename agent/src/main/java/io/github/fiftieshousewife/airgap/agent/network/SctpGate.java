@@ -18,6 +18,7 @@ public final class SctpGate {
      *
      * @param messageInfo the message's {@code MessageInfo}
      */
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the application's code may throw anything
     public static void sctpSend(final Object messageInfo) {
         Gate.stopIfProbing(Kind.TCP);
         if (messageInfo == null || Gate.isDeciding()) {

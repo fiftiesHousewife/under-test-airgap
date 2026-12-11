@@ -21,12 +21,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The rows of each table of a stand-in database as a generated test needs them, kept while the explorer runs (see
- * TestData for loading and checking them). Once the explorer has made the data folder, a table a statement writes to
- * is marked, and its state kept the first time a statement names it after, before it runs: the data that request
- * met. Each version of a row is kept once (see TableRows); each state, a line in the folder's log naming the
- * versions it held. A database's first statement once the folder is made keeps every table first, in a log of its
- * own: the explorer's start.
+ * The rows of each table of a stand-in database as a generated test needs them, kept as the explorer runs (see TestData
+ * for loading and checking them). Once the explorer has made the data folder, a table a statement writes to is marked,
+ * and its state kept the first time a statement names it after, before it runs: the data that request met. Each version
+ * of a row is kept once (see TableRows); each state, a line in the folder's log naming the versions it held. A
+ * database's first statement once the folder is made keeps every table in a log of its own: the explorer's start.
  */
 public final class TableData {
 
@@ -128,6 +127,7 @@ public final class TableData {
     }
 
     // A table that can't be written out is left out: the application's own statement runs as it would
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     private static void writeOut(final File into, final String marked, final StatementListener listener) {
         try {
             listener.unrecorded(() -> {

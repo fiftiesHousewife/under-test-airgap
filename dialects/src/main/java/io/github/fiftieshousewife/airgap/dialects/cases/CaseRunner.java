@@ -76,6 +76,7 @@ public final class CaseRunner {
      * @param contract the case, run on a new H2 database of its own
      * @return why the case doesn't hold, or null if it does
      */
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // any failure of a case is its result
     public static String check(final Dialect dialect, final ContractCase contract) {
         try (Connection standIn = (Connection) new H2StandIns(CaseRunner.class.getClassLoader(), dialect)
                 .connect("case_" + DATABASES.incrementAndGet(), new Properties())) {

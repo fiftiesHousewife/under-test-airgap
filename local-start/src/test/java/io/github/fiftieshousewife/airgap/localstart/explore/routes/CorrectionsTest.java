@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
@@ -11,7 +12,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 // A 400 to an operation corrects a missing field, one not taken, and a value not valid, and says how many corrections
@@ -39,8 +39,7 @@ class CorrectionsTest {
         final Route route = firstRoute();
         final Page page = new Page(URI.create("http://localhost:8080/products").toURL(), 400, RESPONSE);
         final Map<String, String> sent = sent();
-        final Corrections corrections = new Corrections(Collections.emptyMap(),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+        final Corrections corrections = new Corrections(Collections.emptyMap(), SqlFacts.NONE);
         final int made = corrections.newIn(route, page, sent);
         final int again = corrections.newIn(route, page, sent);
         final int fromAPage = corrections.newIn(new Route("POST", page.getUrl()), page, sent);
@@ -63,8 +62,7 @@ class CorrectionsTest {
                 + " \"developerMessage\": \"command has an unsupported value of: airgap\","
                 + " \"code\": \"error.msg.command.unsupported\"}]}");
         final Page missing = new Page(route.getUrl(), 400, "{\"errors\": [{\"parameterName\": \"command\"}]}");
-        final Corrections corrections = new Corrections(Collections.emptyMap(),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+        final Corrections corrections = new Corrections(Collections.emptyMap(), SqlFacts.NONE);
         final int first = corrections.newIn(route, badValue, Collections.singletonMap("command", "airgap"))
                 + corrections.newIn(route, missing, Collections.emptyMap());
         final int later = corrections.newIn(route, badValue, Collections.singletonMap("command", "approve"))
@@ -81,8 +79,7 @@ class CorrectionsTest {
         route.addField("groupId", "1");
         final Page page = new Page(route.getUrl(), 404, "{\"errors\": [{\"developerMessage\": \"Group with"
                 + " identifier 1 does not exist\"}]}");
-        final Corrections corrections = new Corrections(Collections.emptyMap(),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+        final Corrections corrections = new Corrections(Collections.emptyMap(), SqlFacts.NONE);
         final int made = corrections.newIn(route, page, Collections.singletonMap("groupId", "1"));
         assertAll(
                 () -> assertThat(made).isEqualTo(1),
@@ -98,8 +95,7 @@ class CorrectionsTest {
                 + " \"required\": true}]}}}}", Urls.of("http://localhost:8080/")).get(0), Collections.emptySet());
         final Page page = new Page(route.getUrl(), 404, "{\"errors\": [{\"developerMessage\": \"Group with"
                 + " identifier 1 does not exist\"}]}");
-        final Corrections corrections = new Corrections(Collections.emptyMap(),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+        final Corrections corrections = new Corrections(Collections.emptyMap(), SqlFacts.NONE);
         corrections.newIn(route, page, Collections.singletonMap("groupId", "1"));
         assertAll(
                 () -> assertThat(route.isOptional("groupId")).isFalse(),
@@ -112,8 +108,7 @@ class CorrectionsTest {
         final Route route = firstRoute();
         final Page page = new Page(route.getUrl(), 400, "{\"errors\": [{\"field\": \"accountType\", \"message\":"
                 + " \"accountType must be one of [ 1, 2 ]\"}]}");
-        final Corrections corrections = new Corrections(Collections.emptyMap(),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+        final Corrections corrections = new Corrections(Collections.emptyMap(), SqlFacts.NONE);
         final Map<String, String> sent = Collections.singletonMap("accountType", "made-up");
         final int made = corrections.newIn(route, page, sent);
         assertAll(
@@ -127,8 +122,7 @@ class CorrectionsTest {
     void sendsAnEmptyJsonObjectAfterA415ToAnOperationWithNoBody() throws IOException {
         final Route route = firstRoute();
         final Page page = new Page(route.getUrl(), 415, "Unsupported Media Type");
-        final Corrections corrections = new Corrections(Collections.emptyMap(),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+        final Corrections corrections = new Corrections(Collections.emptyMap(), SqlFacts.NONE);
         final String before = Requests.of(route, Collections.emptyMap()).getContentType();
         final int made = corrections.newIn(route, page, Collections.emptyMap());
         final int again = corrections.newIn(route, page, Collections.emptyMap());

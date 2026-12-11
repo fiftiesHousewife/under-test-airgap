@@ -55,6 +55,7 @@ public final class StatementValues {
      * @return what it gave: a count of rows changed, or anything else for none
      * @throws Exception what the call throws
      */
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     public Object executed(final String method, final Callable<Object> call) throws Exception {
         final Object answer;
         try {

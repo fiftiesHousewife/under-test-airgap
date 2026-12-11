@@ -10,6 +10,7 @@ final class Annotations {
     }
 
     // The attribute as text, or an empty string where it is missing, unset or not text
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the application's code may throw anything
     static String text(final Annotation annotation, final String attribute) {
         try {
             final Method read = annotation.annotationType().getMethod(attribute);

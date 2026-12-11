@@ -24,6 +24,7 @@ final class KeyClashes {
         retried(replacement, 1);
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the replacement declares Exception
     private static void retried(final Replacement replacement, final int tries) throws Exception {
         try {
             replacement.run();

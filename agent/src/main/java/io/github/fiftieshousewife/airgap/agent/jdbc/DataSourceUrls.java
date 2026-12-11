@@ -48,6 +48,7 @@ final class DataSourceUrls {
     }
 
     // What a public getter taking nothing answers, as text, or null if there is none or it can't say
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the application's code may throw anything
     private static String text(final Object source, final String getter) {
         try {
             final Method method = source.getClass().getMethod(getter);

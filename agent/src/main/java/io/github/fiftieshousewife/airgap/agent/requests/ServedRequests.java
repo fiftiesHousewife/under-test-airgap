@@ -65,6 +65,7 @@ public final class ServedRequests {
         }
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // nothing the agent writes may fail the application
     private static void record(final Throwable thrown) {
         final File into = file;
         final Served served = SERVED.get();
@@ -93,6 +94,7 @@ public final class ServedRequests {
     }
 
     // The header's value, read through the request's public getHeader; null if it has none or can't be read
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the application's code may throw anything
     private static String idSent(final Object request) {
         try {
             final Object id = request.getClass().getMethod("getHeader", String.class).invoke(request, ID_HEADER);

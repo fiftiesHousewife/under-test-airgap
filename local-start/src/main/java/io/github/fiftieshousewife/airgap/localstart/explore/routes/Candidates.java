@@ -30,7 +30,7 @@ public final class Candidates {
     private final Map<String, Integer> ownTurns = new HashMap<>();
 
     Candidates(final Map<String, String> known) {
-        this(known, ignoredName -> Optional.empty(), (ignoredEndpoint, ignoredField) -> Optional.empty());
+        this(known, ignoredName -> Optional.empty(), SqlFacts.NONE);
     }
 
     public Candidates(final Map<String, String> known, final Function<String, Optional<String>> cookies,

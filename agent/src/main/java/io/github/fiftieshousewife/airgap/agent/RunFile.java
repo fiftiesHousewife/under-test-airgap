@@ -19,6 +19,7 @@ public final class RunFile {
     }
 
     /** @param settings the settings the JVM starts with */
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // nothing the agent writes may fail the application
     public static void write(final Settings settings) {
         final Path file = fileFor(settings.getReport());
         try {

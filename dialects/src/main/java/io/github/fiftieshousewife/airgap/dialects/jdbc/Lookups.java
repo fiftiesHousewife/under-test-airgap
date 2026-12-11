@@ -18,6 +18,7 @@ final class Lookups implements Database {
     // Whether the table has no rows; false if it can't be read, so a statement on it runs and says why itself. Asked
     // on the application's own session, so rows its open transaction wrote count; and with FETCH FIRST, which H2
     // reads in every mode, where LIMIT is refused in its Oracle and SQL Server modes
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     boolean isEmpty(final String table) {
         try {
             final Object statement = Calls.call(connection, "createStatement");

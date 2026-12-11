@@ -57,6 +57,7 @@ final class Members {
         }
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // the application's code may throw anything
     private static Object invoke(final Object owner, final Method method, final Object... arguments) {
         try {
             return method.invoke(owner, arguments);

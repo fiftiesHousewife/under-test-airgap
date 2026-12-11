@@ -39,6 +39,7 @@ final class Replay implements AutoCloseable {
         return replayed(corpus, connection, new Ledger());
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // closes on any failure, then throws it on
     private static Replay replayed(final Corpus corpus, final Connection connection, final Ledger ledger)
             throws Exception {
         try {

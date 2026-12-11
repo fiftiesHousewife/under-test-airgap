@@ -40,6 +40,7 @@ public final class LoopFailure {
      * @throws IOException if the loop's files can't be read or written
      * @throws InterruptedException if the build is stopped
      */
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // a fault anywhere in the loop is kept with its run
     public static Outcome kept(final File folder, final Loop loop) throws IOException, InterruptedException {
         try {
             return loop.run();

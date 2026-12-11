@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
@@ -10,7 +11,6 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +27,7 @@ class CorrectionScopeTest {
         transfers.addField("dateFormat", "");
         final Route other = route("/loans");
         final Corrections corrections = new Corrections(Collections.singletonMap("transferDate", "01 January 2024"),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+                SqlFacts.NONE);
         corrections.newIn(transfers, invalidDate(transfers), Collections.singletonMap("transferDate", "2000-01-01"));
         corrections.newIn(transfers, invalidDate(transfers), Collections.singletonMap("transferDate",
                 "01 January 2024"));
@@ -47,8 +47,7 @@ class CorrectionScopeTest {
         products.addField("taxGroupId", "");
         products.addField("name", "");
         products.addField("currencyCode", "");
-        final Corrections corrections = new Corrections(Collections.emptyMap(),
-                (ignoredEndpoint, ignoredField) -> Optional.empty());
+        final Corrections corrections = new Corrections(Collections.emptyMap(), SqlFacts.NONE);
         products.tried(0, 400);
         products.tried(0, 400);
         corrections.newIn(products, noTaxGroup(products), Collections.singletonMap("taxGroupId", "1"));

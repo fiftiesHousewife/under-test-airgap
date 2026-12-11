@@ -105,8 +105,8 @@ final class StandInConnection {
         return applied == null ? SKIP : Calls.with(arguments, applied);
     }
 
-    // The call, made scrollable where the dialect says, its SQL tried again for each error whose rules rewrite it, up
-    // to MOST_RETRIES times, as one statement may need two errors' rules; the last error if no rule changes it
+    // The call, scrollable where the dialect says, retried while an error's rules rewrite its SQL, MOST_RETRIES at most
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     private Object retried(final Method method, final Object on, final Object[] arguments) throws Exception {
         Object[] tried = arguments;
         for (int retry = 0;; retry++) {

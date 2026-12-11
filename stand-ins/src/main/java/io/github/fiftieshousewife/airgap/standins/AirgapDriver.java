@@ -61,6 +61,7 @@ public final class AirgapDriver implements Driver {
         return acceptsURL(url) ? opened(url, info) : null;
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     private static Connection opened(final String url, final Properties info) throws SQLException {
         try {
             return open(StandInUrl.of(url), info);

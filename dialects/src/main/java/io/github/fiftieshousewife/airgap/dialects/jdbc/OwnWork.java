@@ -26,6 +26,7 @@ final class OwnWork {
     // The change to the schema an earlier statement made, kept, and the state of the schema met by one that may change
     // it (see SchemaChanges); a change that can't be kept is left out, and the tests replay none of its database's
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The data folder, and a database's name")
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     static void schemaChanged(final String sql, final ListenedCall call, final File log) {
         final String name = Opened.nameOf(call.getDatabase());
         try {
@@ -37,6 +38,7 @@ final class OwnWork {
     }
 
     // Work on one database as the stand-in's own, unrecorded; null if it fails
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     private static <T> T ownWorkOn(final String database, final StatementListener listener, final Opened.Work<T> work) {
         final Kept<T> kept = new Kept<>(work);
         try {

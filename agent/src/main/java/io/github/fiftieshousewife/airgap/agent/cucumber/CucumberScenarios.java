@@ -19,6 +19,7 @@ import java.util.List;
  * on the class path loses its {@code classpath:} prefix; one in the folder the JVM started in is named from there.
  * Loaded by the bootstrap class loader, like the gates.
  */
+@SuppressWarnings("PMD.AvoidCatchingGenericException") // Cucumber's code, by reflection, may throw anything
 public final class CucumberScenarios {
 
     private static final String UNKNOWN = "(a Cucumber scenario)";
@@ -52,8 +53,7 @@ public final class CucumberScenarios {
 
     /**
      * @param scenario a {@code Pickle} or a {@code PickleEvent}
-     * @return its tags, the feature's among them, without their {@code @}, as the JUnit Platform names them; empty if
-     *     they can't be read
+     * @return its tags, the feature's among them, without their {@code @}, as the JUnit Platform names them, or none
      */
     public static List<String> tags(final Object scenario) {
         try {

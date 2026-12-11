@@ -90,6 +90,7 @@ public final class Stubs {
         return byName.isEmpty();
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // each way a line can be wrong is one error
     private void add(final String line, final String source) throws IOException {
         if (line.isEmpty()) {
             return;

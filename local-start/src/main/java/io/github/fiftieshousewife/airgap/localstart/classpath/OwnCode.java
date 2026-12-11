@@ -4,6 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.net.URISyntaxException;
+import java.security.CodeSource;
 
 /**
  * The class path of the loop's own code, for the programs it starts in JVMs of their own (the answers' generator, the
@@ -12,6 +13,8 @@ import java.net.URISyntaxException;
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own classes' location, from the JVM")
 public final class OwnCode {
+
+    private static final String UNKNOWN = "airgap: can't tell where the local-start loop's own code is";
 
     private OwnCode() {
     }
@@ -24,10 +27,14 @@ public final class OwnCode {
     }
 
     private static String codeOf(final Class<?> type) {
+        final CodeSource source = type.getProtectionDomain().getCodeSource();
+        if (source == null) {
+            throw new IllegalStateException(UNKNOWN);
+        }
         try {
-            return new File(type.getProtectionDomain().getCodeSource().getLocation().toURI()).getAbsolutePath();
-        } catch (URISyntaxException | RuntimeException unknown) {
-            throw new IllegalStateException("airgap: can't tell where the local-start loop's own code is", unknown);
+            return new File(source.getLocation().toURI()).getAbsolutePath();
+        } catch (URISyntaxException | IllegalArgumentException unknown) {
+            throw new IllegalStateException(UNKNOWN, unknown);
         }
     }
 }

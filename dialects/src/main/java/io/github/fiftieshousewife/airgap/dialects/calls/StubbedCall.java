@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.Callable;
 
 /** A stubbed procedure's call as the application's callable statement, answered by the first case it matches. */
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
@@ -39,15 +40,15 @@ public final class StubbedCall {
     }
 
     private void addRunningSteps() {
-        steps.put("wasNull", ignoredArguments -> outs.wasNull());
-        steps.put("execute", ignoredArguments -> runMatchingCase() != null);
-        steps.put("executeQuery", ignoredArguments -> resultOf(runMatchingCase()));
-        steps.put("executeUpdate", ignoredArguments -> {
+        takingNothing("wasNull", () -> outs.wasNull());
+        takingNothing("execute", () -> runMatchingCase() != null);
+        takingNothing("executeQuery", () -> resultOf(runMatchingCase()));
+        takingNothing("executeUpdate", () -> {
             runMatchingCase();
             return 0;
         });
-        steps.put("getResultSet", ignoredArguments -> current);
-        steps.put("getUpdateCount", ignoredArguments -> -1);
+        takingNothing("getResultSet", () -> current);
+        takingNothing("getUpdateCount", () -> -1);
         steps.put("getMoreResults", arguments -> {
             if (arguments.length == 0 || !Integer.valueOf(KEEP_CURRENT_RESULT).equals(arguments[0])) {
                 closeCurrent();
@@ -56,27 +57,28 @@ public final class StubbedCall {
         });
     }
 
+    private void takingNothing(final String method, final Callable<Object> step) {
+        steps.put(method, ignoredArguments -> step.call());
+    }
+
     private void addStatementLifeSteps() {
-        steps.put("clearParameters", ignoredArguments -> {
+        takingNothing("clearParameters", () -> {
             given.clear();
             return null;
         });
-        steps.put("close", ignoredArguments -> {
+        takingNothing("close", () -> {
             closeCurrent();
             return closed = true;
         });
-        steps.put("isClosed", ignoredArguments -> closed);
-        steps.put("getWarnings", ignoredArguments -> null);
-        steps.put("clearWarnings", ignoredArguments -> null);
+        takingNothing("isClosed", () -> closed);
+        takingNothing("getWarnings", () -> null);
+        takingNothing("clearWarnings", () -> null);
         steps.put("registerOutParameter", arguments -> database.bound(arguments[0], "registerOutParameter"));
     }
 
     /**
-     * @param method the name of the callable statement's method called
-     * @param returns the type it returns
-     * @param arguments the arguments it was called with, or {@code null} for none
-     * @return what it returns
-     * @throws Exception what the stub's answer throws, or what a driver lacking the feature throws
+     * Returns what the callable statement's method of that name returns, as the type it returns, for the arguments it
+     * was called with, or {@code null} for none; throws what the stub's answer throws, or a driver lacking the feature.
      */
     public Object answer(final String method, final Class<?> returns, final Object[] arguments) throws Exception {
         final Object[] passed = arguments == null ? new Object[0] : arguments;

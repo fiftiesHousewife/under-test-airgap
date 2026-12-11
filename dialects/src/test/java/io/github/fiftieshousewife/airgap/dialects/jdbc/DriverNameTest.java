@@ -28,6 +28,7 @@ class DriverNameTest {
         }
     }
 
+    @SuppressWarnings("PMD.AvoidCatchingGenericException") // JDBC by reflection declares Exception
     private static Connection connected(final String dialect, final Object driver) throws IOException, SQLException {
         try {
             return (Connection) new H2StandIns(DriverNameTest.class.getClassLoader(), Dialect.named(dialect, null))
