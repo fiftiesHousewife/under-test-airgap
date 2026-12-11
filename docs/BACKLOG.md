@@ -99,6 +99,7 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 | #197 | [The module names say what each holds: junit, stand-ins and shared are reviewed, with the published jars' names, before version 1.0](https://github.com/fiftiesHousewife/under-test-airgap/issues/197) | decision | Technical Architect | person | – |
 | #249 | [The tests tagged no-sandbox pass in an AI assistant's sandbox, so the tag can go](https://github.com/fiftiesHousewife/under-test-airgap/issues/249) | deliverable | Technical Architect | ai | – |
 | #256 | [Each shipped skill's eval case runs the steps the skill describes, so a skill can't describe a command or a file that doesn't exist](https://github.com/fiftiesHousewife/under-test-airgap/issues/256) | deliverable | Technical Architect | ai | – |
+| #314 | [No method leaves more than two of its paths untested, java-conventions' limit](https://github.com/fiftiesHousewife/under-test-airgap/issues/314) | deliverable | Toolkit Owner | ai | – |
 | #298 | [The duplications the copy-paste detector advises on are worked through, and its limit lowered so they don't come back](https://github.com/fiftiesHousewife/under-test-airgap/issues/298) | deliverable | Toolkit Owner | ai | – |
 | #78 | [The Maven try-it script keeps the jars it fetches in a folder only the engineer can write, and checks their checksums](https://github.com/fiftiesHousewife/under-test-airgap/issues/78) | task | Toolkit Owner | ai | – |
 
