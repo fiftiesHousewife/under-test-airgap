@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.servererrors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
@@ -69,6 +70,23 @@ class ServerFaultsTest {
                 "{\"errors\":[{\"message\":\"expected 1, actual 0\"}]} a missing row the application doesn't check"
                         + " for",
                 " a value the explorer sent reached the SQL's text", " a statement H2 rejected", " ");
+    }
+
+    // An application's own "not found" throws, and the agent keeps the exception; a framework's 404 for an address
+    // with no handler throws nothing the agent keeps
+    @Test
+    void marksA404WhoseRequestMetAnException() throws IOException {
+        final Map<String, Object> notFound = thrown("org.example.CashierNotFoundException", "Cashier 7 not found");
+        notFound.put("id", faults.nextId());
+        Files.write(folder.resolve(ThrownExceptions.FILE), String.format(Locale.ROOT, "%s%n",
+                JsonWriting.of(notFound)).getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE);
+        final URL url = Urls.of("http://localhost:8080/cashiers");
+        final boolean applications = faults.read(new Page(url, 404, "{}"), route, sent).isHandled();
+        faults.nextId();
+        final boolean frameworks = faults.read(new Page(url, 404, "{}"), route, sent).isHandled();
+        assertAll(
+                () -> assertThat(applications).isTrue(),
+                () -> assertThat(frameworks).isFalse());
     }
 
     private void read(final int status, final Map<String, Object> thrown) throws IOException {

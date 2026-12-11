@@ -26,23 +26,30 @@ public class Page {
     String thrown;
     String errors;
     boolean sqlRan;
+    boolean handled;
 
     public Page(final URL url, final int status, final String body) {
-        this(url, status, body, "", "", true);
+        this(url, status, body, "", "", true, false);
     }
 
     // This page, with the exception its request met, shown, and the errors it reads as
     public Page threw(final String shown, final String readAs) {
-        return new Page(url, status, body, shown, readAs, sqlRan);
+        return new Page(url, status, body, shown, readAs, sqlRan, handled);
     }
 
     public Page withSqlRan(final boolean ran) {
-        return new Page(url, status, body, thrown, errors, ran);
+        return new Page(url, status, body, thrown, errors, ran, handled);
     }
 
-    // A 404 whose request ran no SQL: the application has no handler at the address, whatever the values
+    // This page, its request having met an exception the agent kept, so the application handled it
+    public Page metAnException() {
+        return new Page(url, status, body, thrown, errors, sqlRan, true);
+    }
+
+    // A 404 whose request ran no SQL and met no exception: the application has no handler at the address, whatever
+    // the values, as a framework responds; an application's own "not found" runs a query or throws
     boolean isUnserved() {
-        return status == NOT_FOUND && !sqlRan;
+        return status == NOT_FOUND && !sqlRan && !handled;
     }
 
     // The status the corrections read: 400 for a server error read as one

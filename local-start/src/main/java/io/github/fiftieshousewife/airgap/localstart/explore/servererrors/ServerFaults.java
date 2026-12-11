@@ -28,6 +28,7 @@ public final class ServerFaults {
 
     static final String RULES_FILE = "server-error-causes.json";
     private static final String OWN_FAULT = "the application's own fault";
+    private static final int NOT_FOUND = 404;
 
     private final ThrownExceptions thrown;
     private final List<CauseRule> rules;
@@ -52,10 +53,13 @@ public final class ServerFaults {
      * @param route the route sent
      * @param values the values it was sent
      * @return the page, with the exception its request met and the cause, if it is a server error the agent kept one
-     *     for
+     *     for; a 404 marked if its request met one
      * @throws IOException if the agent's record can't be read
      */
     public Page read(final Page page, final Route route, final Map<String, String> values) throws IOException {
+        if (page.getStatus() == NOT_FOUND) {
+            return thrown.of(String.valueOf(sent)).isPresent() ? page.metAnException() : page;
+        }
         final Optional<Thrown> met = page.getStatus() / 100 == 5 ? thrown.of(String.valueOf(sent)) : Optional.empty();
         return met.isPresent() ? sorted(page, met.get(), new Sending(route.getFields().keySet(), values)) : page;
     }
