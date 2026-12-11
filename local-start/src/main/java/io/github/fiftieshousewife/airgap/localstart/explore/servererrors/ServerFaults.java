@@ -26,6 +26,8 @@ import java.util.stream.Collectors;
  */
 public final class ServerFaults {
 
+    public static final String ID_HEADER = "X-Airgap-Request";
+
     static final String RULES_FILE = "server-error-causes.json";
     private static final String OWN_FAULT = "the application's own fault";
     private static final int NOT_FOUND = 404;
@@ -46,6 +48,14 @@ public final class ServerFaults {
     /** @return the id the next request is sent with */
     public String nextId() {
         return String.valueOf(++sent);
+    }
+
+    /**
+     * @return the messages of the first exception the last request met, and of its causes, if the agent kept one
+     * @throws IOException if the agent's record can't be read
+     */
+    public Optional<String> lastThrown() throws IOException {
+        return thrown.of(String.valueOf(sent)).map(Thrown::getText);
     }
 
     /**

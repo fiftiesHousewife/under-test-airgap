@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabase;
@@ -60,7 +61,8 @@ public final class CreatesRun {
             reading.readBefore(lines.gained());
             final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);
             final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
-                    .reading(reading).sender(sender).record(lines).build();
+                    .reading(reading).sender(sender).record(lines)
+                    .faults(new ServerFaults(record.getParentFile())).build();
             return new CreateWorkList(TableLevels.of(catalog.names(), catalog.foreignKeys())::levelOf,
                     lookup -> madeWithSql(rows, lookup)).run(creates.stream()
                     .map(made::of).collect(Collectors.toList()));

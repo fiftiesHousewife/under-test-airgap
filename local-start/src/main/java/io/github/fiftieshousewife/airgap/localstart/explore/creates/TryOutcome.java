@@ -7,7 +7,7 @@ import lombok.Singular;
 import lombok.Value;
 
 /**
- * What one try of a create showed: its status, the text of its response and of the exceptions the request met, the
+ * What one try of a create showed: its status, the text of its response, the messages of the exceptions it met, the
  * lookups the SQL it caused made of the values it sent, and the table its INSERT made a row in, if it made one.
  */
 @Value
@@ -16,6 +16,7 @@ public class TryOutcome {
 
     int status;
     String text;
+    String thrown;
     @Singular
     List<Lookup> lookups;
     @Singular

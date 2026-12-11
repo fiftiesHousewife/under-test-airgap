@@ -71,7 +71,7 @@ public final class CreateTries {
                 return waiting;
             }
         }
-        return changes.fromText(outcome.getText());
+        return changes.fromText(outcome);
     }
 
     // The lookup a required field waits on, if it is of a marker no row meets the conditions of

@@ -57,7 +57,7 @@ public final class TryReading {
      */
     public TryOutcome of(final TrySent sent, final Collection<String> markers) {
         final TryOutcome.TryOutcomeBuilder outcome = TryOutcome.builder().status(sent.getStatus())
-                .text(sent.getText());
+                .text(sent.getText()).thrown(sent.getThrown());
         final Map<String, Ran> last = new HashMap<>();
         final Inserts inserts = new Inserts(markers);
         for (final Recorded each : reader.read(sent.getLines())) {

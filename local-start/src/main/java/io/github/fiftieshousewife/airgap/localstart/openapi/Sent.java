@@ -9,7 +9,7 @@ import lombok.Getter;
  * One request made from an operation and the values given its fields: its method, its address with the path's values
  * and the query in it, its headers, and its body, as JSON or a form, or empty with no content type if it has none.
  */
-@Builder
+@Builder(toBuilder = true)
 @Getter
 public final class Sent {
     private final String method;

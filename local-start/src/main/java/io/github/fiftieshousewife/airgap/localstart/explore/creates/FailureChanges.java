@@ -26,10 +26,13 @@ final class FailureChanges {
         this.referenced = referenced;
     }
 
-    // The lookup a field the failure names waits on, if one does
-    Optional<Lookup> fromText(final String text) {
+    // The lookup a field the failure names waits on, if one does. The values offered are read from the response; the
+    // sentences from it and the messages of the exceptions the request met
+    Optional<Lookup> fromText(final TryOutcome outcome) {
         waitingOn = null;
-        OfferedValues.of(text, sent.values()).forEach(this::offered);
+        OfferedValues.of(outcome.getText(), sent.values()).forEach(this::offered);
+        final String text = outcome.getThrown() == null ? outcome.getText()
+                : outcome.getText() + "\n" + outcome.getThrown();
         final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet());
         quoted.removeAll(sent.changed());

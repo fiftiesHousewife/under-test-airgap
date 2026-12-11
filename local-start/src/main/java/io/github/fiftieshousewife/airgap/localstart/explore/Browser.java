@@ -32,7 +32,6 @@ final class Browser {
     private static final int REDIRECTS = 5;
     private static final int TIMEOUT_MILLIS = 30_000;
     private static final int AWAIT_SECONDS = 120;
-    private static final String REQUEST_ID = "X-Airgap-Request";
 
     private final ExploreSettings settings;
     private final Map<String, String> headers = new LinkedHashMap<>();
@@ -120,7 +119,7 @@ final class Browser {
         cookies.headers().forEach(connection::setRequestProperty);
         headers.forEach(connection::setRequestProperty);
         sent.getHeaders().forEach(connection::setRequestProperty);
-        connection.setRequestProperty(REQUEST_ID, faults.nextId());
+        connection.setRequestProperty(ServerFaults.ID_HEADER, faults.nextId());
         if (!sent.getContentType().isEmpty()) {
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", sent.getContentType());
