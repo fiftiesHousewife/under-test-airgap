@@ -12,6 +12,7 @@ import java.net.SocketAddress;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
+import java.util.regex.Pattern;
 
 /**
  * Where the network hooks send their calls: host lookups, TCP, and JNDI names; UDP goes through {@link UdpGate}.
@@ -20,6 +21,7 @@ import java.util.concurrent.Future;
  */
 public final class NetworkGate {
 
+    private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final ThreadLocal<Boolean> OWN_NAME = new ThreadLocal<>();
     private static final int TCP_ECHO_PORT_ISREACHABLE_TRIES = 7;
 
@@ -105,7 +107,7 @@ public final class NetworkGate {
     public static void jndiProvider(final Map<?, ?> environment) {
         final Object urls = environment == null ? null : environment.get("java.naming.provider.url");
         if (urls instanceof String) {
-            for (final String url : ((String) urls).trim().split("\\s+")) {
+            for (final String url : SPACES.split(((String) urls).trim())) {
                 jndi(url);
             }
         }

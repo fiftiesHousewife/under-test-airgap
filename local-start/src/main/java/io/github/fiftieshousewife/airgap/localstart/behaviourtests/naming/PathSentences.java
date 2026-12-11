@@ -34,7 +34,8 @@ final class PathSentences {
         if (last < 1 || !ACTS.contains(words.get(last))) {
             return verbOf(method) + Words.ofPathWithoutNumbers(path);
         }
-        return act(method, words.get(last), Words.of(PathWords.singular(words.get(last - 1))));
+        final String acted = words.get(last);
+        return act(method, acted, Words.of(PathWords.singular(words.get(last - 1))));
     }
 
     private static String act(final String method, final String act, final String thing) {

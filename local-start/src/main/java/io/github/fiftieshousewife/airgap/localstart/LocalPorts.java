@@ -50,8 +50,9 @@ public final class LocalPorts {
      */
     public String stopFor(final File report) throws IOException {
         for (final Map<?, ?> line : RefusedCall.lines(report)) {
-            if (isToThisMachine(line) && !allowed.contains(portOf(String.valueOf(line.get("target"))))) {
-                return "stopped: the start connected to " + line.get("target") + " on this machine, a port the loop"
+            final String target = String.valueOf(line.get("target"));
+            if (isToThisMachine(line) && !allowed.contains(portOf(target))) {
+                return "stopped: the start connected to " + target + " on this machine, a port the loop"
                         + " didn't open: another program, or a tunnel that may lead anywhere, production included."
                         + " Close it, or list the port in local_ports if it's a local service the application needs.";
             }

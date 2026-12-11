@@ -138,6 +138,7 @@ public final class TableCsv {
     }
 
     Sql qualified() {
-        return Sql.name(columns.get(0)[0], columns.get(0)[1]);
+        final String[] first = columns.get(0);
+        return Sql.name(first[0], first[1]);
     }
 }

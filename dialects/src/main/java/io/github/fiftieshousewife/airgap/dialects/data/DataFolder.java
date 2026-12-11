@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -19,6 +20,7 @@ import java.util.stream.Stream;
  */
 public final class DataFolder {
 
+    private static final Pattern STATE_PARTS = Pattern.compile("[/@]");
     private static final String LOG_ENDING = ".jsonl";
 
     private DataFolder() {
@@ -45,6 +47,14 @@ public final class DataFolder {
     }
 
     /**
+     * @param state a table's state, {@code <database>/<table>@<ranges>}
+     * @return its database, table and ranges
+     */
+    public static String[] partsOf(final String state) {
+        return STATE_PARTS.split(state, -1);
+    }
+
+    /**
      * Adds each state to a log, a line each, {@code {"table":"<table>","data":"<state>"}}.
      *
      * @param states each as {@code <database>/<table>@<ranges>}
@@ -55,7 +65,7 @@ public final class DataFolder {
     public static Void logged(final List<String> states, final File log) throws IOException {
         try (OutputStream out = new FileOutputStream(log, true)) {
             for (final String data : states) {
-                out.write(("{\"table\":\"" + data.split("[/@]", -1)[1] + "\",\"data\":\"" + data + "\"}\n")
+                out.write(("{\"table\":\"" + partsOf(data)[1] + "\",\"data\":\"" + data + "\"}\n")
                         .getBytes(StandardCharsets.UTF_8));
             }
         }

@@ -6,9 +6,12 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.regex.Pattern;
 
 /** A generated test's replay of the schema changes its request met, kept as SchemaChanges writes them. */
 public final class SchemaReplay {
+
+    private static final Pattern SEPARATOR = Pattern.compile(Pattern.quote(SchemaChanges.SEPARATOR));
 
     private SchemaReplay() {
     }
@@ -26,7 +29,7 @@ public final class SchemaReplay {
             throws Exception {
         for (final int number : numbers) {
             final String text = new String(Files.readAllBytes(change.of(number).toPath()), StandardCharsets.UTF_8);
-            for (final String statement : text.split(SchemaChanges.SEPARATOR)) {
+            for (final String statement : SEPARATOR.split(text)) {
                 database.run(Sql.scripted(statement));
             }
         }

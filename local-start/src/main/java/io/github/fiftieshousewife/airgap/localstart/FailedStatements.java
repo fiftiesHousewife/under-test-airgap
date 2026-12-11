@@ -64,8 +64,9 @@ final class FailedStatements {
             statements.put(id, line);
         }
         final StringBuilder kind = said.get(kindOfLine);
-        if (kind != null && !isMigrationToolsOwn(line, statements.get(id))) {
-            kind.append(saying(line, statements.get(id)));
+        final Map<?, ?> statement = statements.get(id);
+        if (kind != null && !isMigrationToolsOwn(line, statement)) {
+            kind.append(saying(line, statement));
         }
     }
 

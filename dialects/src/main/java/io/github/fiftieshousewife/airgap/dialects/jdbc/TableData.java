@@ -5,12 +5,12 @@ import io.github.fiftieshousewife.airgap.dialects.data.DataFolder;
 import io.github.fiftieshousewife.airgap.dialects.data.DatabaseNames;
 import io.github.fiftieshousewife.airgap.dialects.data.FolderWatch;
 import io.github.fiftieshousewife.airgap.dialects.data.ForeignKeys;
-import io.github.fiftieshousewife.airgap.dialects.data.SchemaColumns;
 import io.github.fiftieshousewife.airgap.dialects.data.SchemaChanges;
-import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
+import io.github.fiftieshousewife.airgap.dialects.data.SchemaColumns;
 import io.github.fiftieshousewife.airgap.dialects.data.TableRows;
 import io.github.fiftieshousewife.airgap.dialects.data.Transaction;
 import io.github.fiftieshousewife.airgap.dialects.data.WrittenTables;
+import io.github.fiftieshousewife.airgap.dialects.data.catalog.KnownCatalog;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -72,7 +72,7 @@ public final class TableData {
     // database the application started has the state's name, or the name DatabaseNames maps it to, rather than load
     // nothing
     static void onTableIn(final String state, final Function<String[], Opened.Work<?>> work) throws Exception {
-        final String[] parts = state.split("[/@]", -1);
+        final String[] parts = DataFolder.partsOf(state);
         final List<String> started = StartedCopies.names();
         final String database = DatabaseNames.startedAs(parts[0], started);
         if (!started.contains(database)) {

@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
  */
 public final class Mentions {
 
+    private static final Pattern WORD_BREAK = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|[_-]");
+
     private Mentions() {
     }
 
@@ -42,7 +44,7 @@ public final class Mentions {
     // A name as a pattern of its words, which a text may join or part with a space, an underscore or a hyphen:
     // deliveryDate matches deliveryDate, Delivery Date and delivery_date
     private static String inWords(final String name) {
-        return Arrays.stream(name.split("(?<=[a-z0-9])(?=[A-Z])|[_-]")).map(word -> Pattern.quote(word
+        return Arrays.stream(WORD_BREAK.split(name)).map(word -> Pattern.quote(word
                 .toLowerCase(Locale.ROOT))).collect(Collectors.joining("[\\s_-]?"));
     }
 }

@@ -24,6 +24,7 @@ import java.util.stream.Stream;
  */
 public final class OfferedValues {
 
+    private static final Pattern LISTED_APART = Pattern.compile("[,|]");
     private static final Pattern OFFERING = Pattern.compile("unsupported value|one of|(?:allowed|supported|possible"
             + "|valid|expected) values?|greater than|less than|at least|at most|minimum|maximum|between"
             + "|must be '", Pattern.CASE_INSENSITIVE);
@@ -126,7 +127,7 @@ public final class OfferedValues {
     private static void fromText(final String text, final Set<String> values) {
         final Matcher listed = LISTED.matcher(text);
         if (listed.find()) {
-            Arrays.stream(listed.group(1).split("[,|]")).map(each -> QUOTES.matcher(each.trim()).replaceAll(""))
+            Arrays.stream(LISTED_APART.split(listed.group(1))).map(each -> QUOTES.matcher(each.trim()).replaceAll(""))
                     .filter(each -> A_VALUE.matcher(each).matches()).forEach(values::add);
         }
         final Matcher quotedList = QUOTED_LIST.matcher(text);

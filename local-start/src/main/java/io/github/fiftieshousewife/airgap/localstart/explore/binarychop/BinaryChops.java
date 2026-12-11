@@ -50,7 +50,8 @@ public final class BinaryChops {
 
     /** @return whether the route's next try adds the field, as part of a chop's half or group */
     public boolean adds(final String route, final String field) {
-        return chops.containsKey(route) && chops.get(route).isOn() ? chops.get(route).adding().contains(field)
+        final BinaryChop chop = chops.get(route);
+        return chop != null && chop.isOn() ? chop.adding().contains(field)
                 : isCovering(route) && covering.get(route).adding().contains(field);
     }
 
@@ -86,10 +87,11 @@ public final class BinaryChops {
      */
     public List<String> after(final String route, final Map.Entry<Integer, String> response,
             final Predicate<String> faulted) {
-        if (isCovering(route) && !(chops.containsKey(route) && chops.get(route).isOn())) {
+        final BinaryChop chop = chops.get(route);
+        if (isCovering(route) && !(chop != null && chop.isOn())) {
             covering.get(route).after(response.getKey(), faulted);
         }
-        return chops.containsKey(route) ? chops.get(route).after(response.getKey(), response.getValue(), faulted)
+        return chop != null ? chop.after(response.getKey(), response.getValue(), faulted)
                 : Collections.<String>emptyList();
     }
 

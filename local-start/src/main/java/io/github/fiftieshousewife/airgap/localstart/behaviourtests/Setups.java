@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The requests a test class sends before its tests, each by its place in the order the explorer sent them: the
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 final class Setups {
 
     static final String GIVEN_TOKEN = "{given.";
+    private static final Pattern NOT_IN_A_WORD = Pattern.compile("[^A-Za-z0-9]+");
     private static final int FIRST_TAKEN = 200;
     private static final int FIRST_REJECTED = 400;
     private static final String SETS_COOKIE = "sets_cookie";
@@ -48,7 +50,7 @@ final class Setups {
     }
 
     private String nameOf(final int place) {
-        final String words = Arrays.stream(Values.text(at(place), "operation", "").split("[^A-Za-z0-9]+"))
+        final String words = Arrays.stream(NOT_IN_A_WORD.split(Values.text(at(place), "operation", "")))
                 .filter(word -> !word.isEmpty()).map(word -> word.toUpperCase(Locale.ROOT))
                 .collect(Collectors.joining("_"));
         final String name = words.isEmpty() || Character.isDigit(words.charAt(0)) ? "SIGN_IN" : words;

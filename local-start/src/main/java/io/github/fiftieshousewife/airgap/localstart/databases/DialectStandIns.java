@@ -127,11 +127,12 @@ public final class DialectStandIns {
     public static List<String> withH2(final List<String> command, final ServerLibraries libraries)
             throws IOException {
         final int classPath = H2Jars.classPathAt(command);
-        if (classPath < 0 || !H2Jars.onClassPath(command.get(classPath)).isEmpty()) {
+        final String given = classPath < 0 ? null : command.get(classPath);
+        if (given == null || !H2Jars.onClassPath(given).isEmpty()) {
             return command;
         }
         final List<String> changed = new ArrayList<>(command);
-        final StringBuilder path = new StringBuilder(command.get(classPath));
+        final StringBuilder path = new StringBuilder(given);
         H2Jars.fetched(libraries).forEach(jar -> path.append(File.pathSeparator).append(jar.getAbsolutePath()));
         changed.set(classPath, path.toString());
         return changed;

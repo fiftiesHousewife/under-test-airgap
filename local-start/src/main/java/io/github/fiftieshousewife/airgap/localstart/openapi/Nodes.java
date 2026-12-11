@@ -63,8 +63,8 @@ final class Nodes {
             }
         }
         final List<?> allowed = list(schema, "enum");
-        return allowed.isEmpty() || allowed.get(0) == null ? "" : text(Collections.singletonMap("first",
-                allowed.get(0)), "first");
+        final Object first = allowed.isEmpty() ? null : allowed.get(0);
+        return first == null ? "" : text(Collections.singletonMap("first", first), "first");
     }
 
     // The values a schema's enum allows, as text

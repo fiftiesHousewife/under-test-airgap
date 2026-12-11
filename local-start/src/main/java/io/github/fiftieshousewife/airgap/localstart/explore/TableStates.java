@@ -60,8 +60,9 @@ final class TableStates {
             if (!line.isEmpty()) {
                 final Map<?, ?> json = (Map<?, ?>) JsonText.parse(line);
                 final String data = String.valueOf(json.get("data"));
-                final String table = SCHEMA.equals(json.get("table")) ? data.substring(0, data.indexOf('@'))
-                        : String.valueOf(json.get("table"));
+                final Object named = json.get("table");
+                final String table = SCHEMA.equals(named) ? data.substring(0, data.indexOf('@'))
+                        : String.valueOf(named);
                 metNow.putIfAbsent(table, data);
                 current.put(table, data);
                 writtenSince.remove(table);

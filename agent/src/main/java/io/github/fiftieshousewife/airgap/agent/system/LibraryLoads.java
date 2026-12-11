@@ -7,11 +7,13 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Works out which class asked for a native library, and whether that class is the JDK's own. A call may pass through
 // reflection and method handles on its way to the load, which don't count as asking.
 final class LibraryLoads {
 
+    private static final Pattern PATH_SEPARATOR = Pattern.compile(Pattern.quote(File.pathSeparator));
     private static final List<String> REFLECTION_AND_METHOD_HANDLES = Collections.unmodifiableList(Arrays.asList(
             "java.lang.reflect.", "jdk.internal.reflect.", "sun.reflect.", "java.lang.invoke."));
 
@@ -84,9 +86,10 @@ final class LibraryLoads {
     // library: the library's name, or its path
     // byName: true for a name, which the JVM looks for in the JDK's folder first; false for a path
     // Returns true if the file is in the JDK's own library folder
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The JDK's own library folders, from its settings")
     static boolean isJdksFile(final String library, final boolean byName) {
         final String folders = System.getProperty("sun.boot.library.path", "");
-        for (final String folder : folders.split(File.pathSeparator)) {
+        for (final String folder : PATH_SEPARATOR.split(folders)) {
             if (!folder.isEmpty() && isIn(new File(folder), library, byName)) {
                 return true;
             }

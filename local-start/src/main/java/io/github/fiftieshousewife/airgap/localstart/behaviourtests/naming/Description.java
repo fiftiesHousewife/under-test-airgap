@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // A behaviour's test in words: what it does, its operation of two words or more with its verb as the -ing form
@@ -15,7 +16,7 @@ import java.util.stream.Collectors;
 public final class Description {
 
     private static final int REDIRECT = 300;
-    private static final String NOT_IN_A_NAME = "[^A-Za-z0-9]+";
+    private static final Pattern NOT_IN_A_NAME = Pattern.compile("[^A-Za-z0-9]+");
 
     private Description() {
     }
@@ -29,15 +30,16 @@ public final class Description {
 
     static String named(final Map<?, ?> behaviour, final Optional<Map<String, String>> reference,
             final String path) {
-        final String[] words = (action(behaviour, path) + new Differences(behaviour, false).from(reference) + " "
-                + outcome(Values.number(behaviour, "status", 0))).replace("n't", " not").split(NOT_IN_A_NAME);
+        final String said = action(behaviour, path) + new Differences(behaviour, false).from(reference) + " "
+                + outcome(Values.number(behaviour, "status", 0));
+        final String[] words = NOT_IN_A_NAME.split(said.replace("n't", " not"));
         return words[0] + capitalised(String.join(" ", Arrays.copyOfRange(words, 1, words.length)));
     }
 
     // Text as a Java name can hold it, each run of letters and digits a word starting with a capital: first-name gives
     // FirstName
     public static String capitalised(final String text) {
-        return Arrays.stream(text.split(NOT_IN_A_NAME)).filter(word -> !word.isEmpty())
+        return Arrays.stream(NOT_IN_A_NAME.split(text)).filter(word -> !word.isEmpty())
                 .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1))
                 .collect(Collectors.joining());
     }

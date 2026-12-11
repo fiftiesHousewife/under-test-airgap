@@ -31,7 +31,8 @@ final class IdentityColumns {
         final String[] column = identities.get(0);
         final List<String[]> next = database.rows(SqlFile.of("identity-columns-next"), 1, column[0], column[1],
                 column[2]);
-        return next.isEmpty() || next.get(0)[0] == null ? "" : Ranges.NEXT_ID + next.get(0)[0];
+        final String first = next.isEmpty() ? null : next.get(0)[0];
+        return first == null ? "" : Ranges.NEXT_ID + first;
     }
 
     // met: the next value the state held, 0 if none

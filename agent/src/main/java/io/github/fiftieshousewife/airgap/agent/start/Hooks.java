@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.dynamic.ClassFileLocator;
@@ -24,6 +25,8 @@ import net.bytebuddy.dynamic.Nexus;
 // calls Gate before it does anything else. Any class that can't be rewritten is kept, with why, for the
 // self-check's message.
 final class Hooks {
+
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
 
     private Hooks() {
     }
@@ -75,7 +78,7 @@ final class Hooks {
 
     private static List<String> errorLines(final String text) {
         final List<String> lines = new ArrayList<>();
-        for (final String line : text.split("\\R")) {
+        for (final String line : LINE_BREAK.split(text)) {
             if (line.startsWith("[Byte Buddy] ERROR")) {
                 lines.add(line);
             }

@@ -48,13 +48,17 @@ final class RecordReader {
             bindable.put(id, boundAt(Values.list(line, "placeholders")));
         }
         if ("values".equals(kind)) {
-            return Optional.of(Ran.builder().sql(sql.getOrDefault(id, "")).thread(Values.text(line, "thread", ""))
+            return Optional.of(Ran.builder().sql(sqlOf(id)).thread(Values.text(line, "thread", ""))
                     .updated(line.containsKey("updated") ? Values.number(line, "updated", 0) : null)
                     .failed(Values.number(line, "failed", 0))
                     .bound(inShape(id, each(line, "values", value -> new BoundValue(Values.number(value,
                             "position", 0), Values.text(value, "value", null))))).build());
         }
-        return "rows".equals(kind) ? Optional.of(got(line, sql.getOrDefault(id, ""))) : Optional.empty();
+        return "rows".equals(kind) ? Optional.of(got(line, sqlOf(id))) : Optional.empty();
+    }
+
+    private String sqlOf(final String id) {
+        return sql.getOrDefault(id, "");
     }
 
     // The position in the shape of each ? the application bound, from 1

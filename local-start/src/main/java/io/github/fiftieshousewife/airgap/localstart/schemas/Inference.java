@@ -113,8 +113,9 @@ public final class Inference {
         final List<String> tables = read.getTables();
         tables.removeAll(made);
         tables.forEach(table -> resolver.getSchema().table(table).sentBy(recorded.getStatements().get(id).getCaller()));
-        if (WRITES.contains(read.getKind()) && !tables.isEmpty() && tables.get(0).equals(read.getTables().get(0))) {
-            resolver.getSchema().table(tables.get(0)).setWritten();
+        final String first = tables.isEmpty() ? null : tables.get(0);
+        if (WRITES.contains(read.getKind()) && first != null && first.equals(read.getTables().get(0))) {
+            resolver.getSchema().table(first).setWritten();
         }
     }
 

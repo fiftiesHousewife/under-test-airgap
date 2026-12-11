@@ -38,14 +38,15 @@ public final class Approved {
      * @throws IOException if a file can't be read or written
      */
     public String check(final String name, final List<String> lines) throws IOException {
-        write(made.resolve(name), lines);
+        final Path madeNow = made.resolve(name);
+        write(madeNow, lines);
         final Path file = approved.resolve(name);
         if (approving) {
             write(file, lines);
             return null;
         }
         if (!Files.isRegularFile(file)) {
-            return "nothing approved at " + file + ": read " + made.resolve(name)
+            return "nothing approved at " + file + ": read " + madeNow
                     + ", then run with -PapproveDialectContracts";
         }
         final List<String> expected = Files.readAllLines(file, StandardCharsets.UTF_8);

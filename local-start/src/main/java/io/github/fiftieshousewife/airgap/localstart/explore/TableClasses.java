@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 // The class of each table the application holds, by what the explorer's run did to it: reference, rows at the start
 // and written by no request; configuration, rows at the start and written by some; transactional, none at the start
@@ -21,6 +22,7 @@ import java.util.Map;
 // the explorer started, <report>-data-start.jsonl. Reads and writes are counted by the table's name.
 final class TableClasses {
 
+    private static final Pattern STATE_PARTS = Pattern.compile("[/@]");
     private static final String RECORD_ENDING = "-sql.jsonl";
 
     private TableClasses() {
@@ -55,7 +57,7 @@ final class TableClasses {
 
     private static Map<String, Object> classed(final String state, final Map<String, Integer> reads,
             final Map<String, Integer> writes) {
-        final String[] parts = state.split("[/@]", -1);
+        final String[] parts = STATE_PARTS.split(state, -1);
         final long rows = rowsIn(parts[2]);
         final int written = writes.getOrDefault(parts[1], 0);
         final Map<String, Object> table = new LinkedHashMap<>();

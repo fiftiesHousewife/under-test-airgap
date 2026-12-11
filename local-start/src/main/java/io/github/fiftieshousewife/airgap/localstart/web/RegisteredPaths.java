@@ -71,8 +71,9 @@ public final class RegisteredPaths {
      *     isn't a static file's
      */
     public boolean serves(final String path) {
-        if (kept.contains(path) || patterns.isEmpty()) {
-            return kept.contains(path) || !STATIC_FILE.matcher(path).find();
+        final boolean isKept = kept.contains(path);
+        if (isKept || patterns.isEmpty()) {
+            return isKept || !STATIC_FILE.matcher(path).find();
         }
         final String under = path.startsWith(root) ? path.substring(root.length()) : path;
         return patterns.stream().anyMatch(pattern -> pattern.matcher(under).matches());

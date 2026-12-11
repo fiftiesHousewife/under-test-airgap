@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
  */
 public final class H2Jars {
 
+    private static final Pattern PATH_SEPARATOR = Pattern.compile(Pattern.quote(File.pathSeparator));
     private static final Pattern H2_JAR = Pattern.compile("h2-\\d[\\w.-]*\\.jar");
 
     private H2Jars() {
@@ -38,7 +39,7 @@ public final class H2Jars {
 
     // H2's jars on the class path, by their file names: h2-<version>.jar, not one merely holding "h2-"
     static List<File> onClassPath(final String classPath) {
-        return Arrays.stream(classPath.split(File.pathSeparator)).map(File::new)
+        return Arrays.stream(PATH_SEPARATOR.split(classPath)).map(File::new)
                 .filter(jar -> H2_JAR.matcher(jar.getName()).matches()).collect(Collectors.toList());
     }
 

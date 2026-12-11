@@ -25,12 +25,13 @@ final class Collapsing {
         if (!isBracketAfter(tokens, at)) {
             return at + 1;
         }
-        if (tokens.get(at).isWord("IN") && isPlaceholders(tokens, at + 1)) {
+        final Token token = tokens.get(at);
+        if (token.isWord("IN") && isPlaceholders(tokens, at + 1)) {
             collapsed.add(tokens.get(at + 1));
             collapsed.add(tokens.get(at + 2));
             return Brackets.close(tokens, at + 1);
         }
-        return tokens.get(at).isWord("VALUES") ? firstRow(tokens, at + 1, collapsed) : at + 1;
+        return token.isWord("VALUES") ? firstRow(tokens, at + 1, collapsed) : at + 1;
     }
 
     private static boolean isBracketAfter(final List<Token> tokens, final int at) {

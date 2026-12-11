@@ -22,7 +22,8 @@ final class Ranges {
             while (end + 1 < numbers.size() && numbers.get(end + 1) == numbers.get(end) + 1) {
                 end++;
             }
-            ranges.add(end == at ? String.valueOf(numbers.get(at)) : numbers.get(at) + "-" + numbers.get(end));
+            final long from = numbers.get(at);
+            ranges.add(end == at ? String.valueOf(from) : from + "-" + numbers.get(end));
             at = end + 1;
         }
         return String.join(",", ranges);

@@ -124,10 +124,11 @@ final class StubLines {
     }
 
     private void addError(final Map<?, ?> error) {
-        if (!(error.get("code") instanceof Number)) {
+        final Object code = error.get("code");
+        if (!(code instanceof Number)) {
             throw new IllegalArgumentException("an error's code should be a number");
         }
-        add("error", StubFields.text(error.get("code")), StubFields.required(error, "message"));
+        add("error", StubFields.text(code), StubFields.required(error, "message"));
     }
 
     private void addRow(final List<?> row, final int columns) {

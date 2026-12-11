@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 // The first exception the agent kept for a request the explorer sent, from <report>-requests.jsonl, read as it grows:
 // the lines for earlier requests are passed over, as the agent writes each before the response is sent. A line has
@@ -20,6 +21,7 @@ final class ThrownExceptions {
 
     static final String FILE = ReportFiles.REPORT.replace(".jsonl", "-requests.jsonl");
 
+    private static final Pattern CLASS_END = Pattern.compile(": ", Pattern.LITERAL);
     private final GrowingFile requests;
 
     ThrownExceptions(final File folder) throws IOException {
@@ -40,19 +42,20 @@ final class ThrownExceptions {
     }
 
     private static Thrown read(final Map<?, ?> thrown) {
-        final List<?> causes = thrown.get("causes") instanceof List ? (List<?>) thrown.get("causes")
-                : Collections.emptyList();
+        final Object listed = thrown.get("causes");
+        final List<?> causes = listed instanceof List ? (List<?>) listed : Collections.emptyList();
         final List<String> classes = new ArrayList<>();
-        classes.add(simple(String.valueOf(thrown.get("class"))));
+        final Object thrownClass = thrown.get("class");
+        classes.add(simple(String.valueOf(thrownClass)));
         final StringBuilder text = new StringBuilder(Values.text(thrown, "message", ""));
         causes.forEach(cause -> {
             final String shown = String.valueOf(cause);
-            classes.add(simple(shown.split(": ", 2)[0]));
+            classes.add(simple(CLASS_END.split(shown, 2)[0]));
             text.append('\n').append(shown);
         });
         final String deepest = causes.isEmpty() ? ""
                 : String.format(Locale.ROOT, ", caused by %s", causes.get(causes.size() - 1));
-        return new Thrown(classes, text.toString(), String.format(Locale.ROOT, "%s: %s%s at %s", thrown.get("class"),
+        return new Thrown(classes, text.toString(), String.format(Locale.ROOT, "%s: %s%s at %s", thrownClass,
                 Values.text(thrown, "message", ""), deepest, thrown.get("at")));
     }
 

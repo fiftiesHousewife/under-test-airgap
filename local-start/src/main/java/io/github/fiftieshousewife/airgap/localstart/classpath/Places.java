@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Where an application's classes and settings come from, read from the command that starts it: each entry of its class
@@ -15,6 +16,7 @@ import java.util.List;
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The start's own command and the build's root")
 public final class Places {
 
+    private static final Pattern PATH_SEPARATOR = Pattern.compile(Pattern.quote(File.pathSeparator));
     private static final List<String> CLASS_PATH = Arrays.asList("-cp", "-classpath", "--class-path");
 
     private Places() {
@@ -31,7 +33,7 @@ public final class Places {
         for (int at = 1; at < command.size(); at++) {
             final String argument = command.get(at);
             if (CLASS_PATH.contains(command.get(at - 1))) {
-                Arrays.stream(argument.split(File.pathSeparator)).map(File::new).forEach(places::add);
+                Arrays.stream(PATH_SEPARATOR.split(argument)).map(File::new).forEach(places::add);
             } else if (isArchive(argument)) {
                 places.add(new File(argument));
             }

@@ -56,11 +56,12 @@ public final class FrameworkNames {
         if (steps.isEmpty()) {
             return node instanceof String ? Arrays.asList((String) node) : new ArrayList<>();
         }
-        if ("~".equals(steps.get(0))) {
+        final String step = steps.get(0);
+        if ("~".equals(step)) {
             return keysOf(node);
         }
         final List<String> found = new ArrayList<>();
-        within(node, steps.get(0)).forEach(inner -> found.addAll(walk(inner, steps.subList(1, steps.size()))));
+        within(node, step).forEach(inner -> found.addAll(walk(inner, steps.subList(1, steps.size()))));
         return found;
     }
 

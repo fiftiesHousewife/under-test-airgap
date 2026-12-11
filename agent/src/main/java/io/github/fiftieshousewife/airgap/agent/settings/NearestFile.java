@@ -28,8 +28,9 @@ public final class NearestFile {
         final Path top = real(Paths.get(root));
         Path folder = real(Paths.get(start));
         while (folder != null) {
-            if (Files.isRegularFile(folder.resolve(file))) {
-                return folder.resolve(file);
+            final Path found = folder.resolve(file);
+            if (Files.isRegularFile(found)) {
+                return found;
             }
             folder = folder.startsWith(top) && !folder.equals(top) ? folder.getParent() : null;
         }

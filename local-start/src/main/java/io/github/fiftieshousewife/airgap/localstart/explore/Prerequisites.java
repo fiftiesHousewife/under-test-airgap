@@ -12,12 +12,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The prerequisite map, made from the endpoint-to-SQL mapping once the explorer's run ends and written beside it, with
 // the tables that held rows as the run started, keeping the needs the map an earlier run wrote there found
 final class Prerequisites {
 
+    private static final Pattern STATE_PARTS = Pattern.compile("[/@]");
     private static final int MOST_LINES = 10;
 
     private Prerequisites() {
@@ -42,7 +44,7 @@ final class Prerequisites {
     static Set<String> heldAtStart(final File record) throws IOException {
         final Set<String> held = new TreeSet<>();
         JsonLines.texts(StartSnapshot.startLogOf(record), "data").forEach(state -> {
-            final String[] parts = state.split("[/@]", -1);
+            final String[] parts = STATE_PARTS.split(state, -1);
             if (TableClasses.rowsIn(parts[2]) > 0) {
                 held.add(parts[1]);
             }
