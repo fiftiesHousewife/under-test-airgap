@@ -10,7 +10,7 @@ log4j = "2.26.1"
 jackson3 = "3.3.0"
 # The local-start loop's Postgres stand-in: Zonky's embedded Postgres, and the Postgres its binaries hold.
 zonky-embedded-postgres = "2.2.3"
-postgres-binaries = "17.12.0"
+postgres-binaries = "19.0.0"
 # The logger Zonky's SLF4J 1.7 writes through, so a Postgres stand-in that fails says why in its log.
 zonky-slf4j = "1.7.36"
 # The database stand-ins: H2, which the dialect flippers stand in with, and jOOQ, which translates statements.
