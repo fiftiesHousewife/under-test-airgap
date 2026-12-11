@@ -57,6 +57,7 @@ final class Behaviour {
     @Builder.Default
     private final String reason = "";
     private final RequestSent request;
+    private final boolean cookieSet;
 
     // What was sent: the route and its values, those that are the settings' own only named, and the request as it was
     // sent, with a token for each of those (see ValueTokens, RequestSent)
@@ -82,7 +83,7 @@ final class Behaviour {
     Behaviour answered(final Page page, final List<String> sent, final TableUse used) {
         return toBuilder().status(page.getStatus()).endedAt(plain(page.getUrl().getFile())).statements(sent)
                 .reads(new ArrayList<>(used.getReads())).writes(new ArrayList<>(used.getWrites()))
-                .data(new ArrayList<>(used.getData()))
+                .data(new ArrayList<>(used.getData())).cookieSet(page.isCookieSet())
                 .reason(page.getStatus() / 100 == 4 ? Rejections.firstNamed(page.getBody()) : "").build();
     }
 

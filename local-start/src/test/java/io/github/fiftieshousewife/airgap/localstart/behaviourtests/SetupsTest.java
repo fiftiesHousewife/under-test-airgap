@@ -11,9 +11,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A test class sends the sign-in before its tests, and a test loads the data its request met, as the explorer met it,
-// before sending it; the setup's fixture holds only the sign-in, and each table's state at the explorer's start, which
-// the first class's setup checks the tables against.
+// A test class sends the sign-in, a request that sent a settings value and set a cookie, before its tests, and a test
+// loads the data its request met, as the explorer met it, before sending it; the setup's fixture holds only the
+// sign-in, and each table's state at the explorer's start, which the first class's setup checks the tables against.
 class SetupsTest {
 
     private static final String JAVA = "java/org/example/behaviours/";
@@ -45,11 +45,15 @@ class SetupsTest {
         return behaviour.substring(0, behaviour.length() - 1) + ",\"data\":[\"shop/orders@2-3\", \"" + data + "\"]}";
     }
 
+    private static String settingACookie(final String behaviour) {
+        return behaviour.substring(0, behaviour.length() - 1) + ",\"sets_cookie\":true}";
+    }
+
     private static Map<String, String> signedInAndOrdering(final Path folder) throws IOException {
         writtenInTwoFiles(folder);
         return BehaviourTestsTest.written(folder,
-                sent("POST /login", 302, "\"address\":\"/login\",\"content_type\":"
-                        + "\"application/x-www-form-urlencoded\",\"body\":\"password={given.password}\""),
+                settingACookie(sent("POST /login", 302, "\"address\":\"/login\",\"content_type\":"
+                        + "\"application/x-www-form-urlencoded\",\"body\":\"password={given.password}\"")),
                 sent("POST /api/v1/orders", 201, "\"address\":\"/api/v1/orders\",\"content_type\":"
                         + "\"application/json\",\"body\":\"{}\""),
                 meeting(sent("GET /api/v1/orders/7", 200, "\"address\":\"/api/v1/orders/7\""), "shop/clients@"));
@@ -93,5 +97,14 @@ class SetupsTest {
                         .endsWith("\"start\": [\"shop/orders@1\",\"shop/clients@\"]}\n"),
                 () -> assertThat(sources.get("resources/airgap/data/shop/orders.csv"))
                         .isEqualTo("\"AIRGAP_ROW\",\"id\"\n\"1\",\"5\"\n"));
+    }
+
+    @Test
+    void sendsNothingFirstWhenNoRequestThatSentASettingsValueSetACookie(@TempDir final Path folder) throws IOException {
+        final Map<String, String> sources = BehaviourTestsTest.written(folder,
+                sent("POST /api/v1/clients", 200, "\"address\":\"/api/v1/clients\",\"content_type\":"
+                        + "\"application/json\",\"body\":\"{\\\"officeId\\\":{given.officeId}}\""),
+                sent("GET /api/v1/orders", 200, "\"address\":\"/api/v1/orders\""));
+        assertThat(sources.get(JAVA + "orders/GetOrdersTest.java")).doesNotContain("sendFirst");
     }
 }

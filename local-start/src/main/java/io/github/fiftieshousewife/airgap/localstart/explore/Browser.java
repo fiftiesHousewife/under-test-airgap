@@ -97,12 +97,12 @@ final class Browser {
         }
         final HttpURLConnection connection = open(sent);
         final int status = connection.getResponseCode();
-        cookies.keepFrom(connection);
+        final boolean set = cookies.keepFrom(connection);
         final String location = connection.getHeaderField("Location");
         if (status / 100 == 3 && location != null && redirects < REDIRECTS) {
-            return follow(Requests.get(Urls.resolve(sent.getUrl(), location)), redirects + 1);
+            return follow(Requests.get(Urls.resolve(sent.getUrl(), location)), redirects + 1).withCookieSet(set);
         }
-        return new Page(sent.getUrl(), status, body(connection, status));
+        return new Page(sent.getUrl(), status, body(connection, status)).withCookieSet(set);
     }
 
     private boolean isSendable(final URL url) {

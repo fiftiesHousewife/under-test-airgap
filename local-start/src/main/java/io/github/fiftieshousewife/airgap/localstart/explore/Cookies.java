@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 // The cookies the application set, as a browser keeps them, and the headers that go back with them: the Cookie header,
 // and a CSRF token kept in a cookie named XSRF-TOKEN sent back as X-XSRF-TOKEN, as Spring Security's
@@ -17,6 +18,8 @@ import java.util.Optional;
 final class Cookies {
 
     private static final String TOKEN_COOKIE = "XSRF-TOKEN";
+    private static final Pattern DELETING = Pattern.compile(";\\s*max-age\\s*=\\s*(?:0|-\\d+)\\s*(?:;|$)",
+            Pattern.CASE_INSENSITIVE);
 
     private final Map<String, String> kept = new LinkedHashMap<>();
 
@@ -24,13 +27,17 @@ final class Cookies {
         return Optional.ofNullable(kept.get(name));
     }
 
-    // Keeps each cookie the response sets, by its header named in any case, as header names are
-    void keepFrom(final HttpURLConnection connection) {
+    // Keeps each cookie the response sets, by its header named in any case, as header names are, and drops each it
+    // deletes; whether it set any
+    boolean keepFrom(final HttpURLConnection connection) {
+        final List<String> set = new ArrayList<>();
         connection.getHeaderFields().forEach((name, values) -> {
             if ("set-cookie".equalsIgnoreCase(name)) {
-                values.forEach(this::keep);
+                set.addAll(values);
             }
         });
+        set.forEach(this::keep);
+        return set.stream().anyMatch(cookie -> !isDeleting(cookie));
     }
 
     Map<String, String> headers() {
@@ -49,8 +56,15 @@ final class Cookies {
     private void keep(final String cookie) {
         final String pair = cookie.split(";", 2)[0];
         final int equals = pair.indexOf('=');
-        if (equals > 0) {
+        if (equals > 0 && isDeleting(cookie)) {
+            kept.remove(pair.substring(0, equals).trim());
+        } else if (equals > 0) {
             kept.put(pair.substring(0, equals).trim(), pair.substring(equals + 1).trim());
         }
+    }
+
+    // A cookie set with no time left to live, as a server deletes one at a logout
+    private static boolean isDeleting(final String cookie) {
+        return DELETING.matcher(cookie).find();
     }
 }

@@ -256,7 +256,8 @@ a second class where one would pass this repo's limit on a file's lines, which t
 [Generated tests are named for their operation and outcome](decisions/0089-generated-tests-are-named-for-their-operation-and-outcome-and-each-sends-the-request-the-explorer-kept-exactly.md)).
 A package of them may hold more than twenty classes, the one limit the generated code is excused (see
 [A package of generated tests may hold more than twenty classes](decisions/0093-a-package-of-generated-tests-may-hold-more-than-twenty-classes.md)).
-Each test class starts from the application's reference data, the rows it has once started, and signs in. Each test
+Each test class starts from the application's reference data, the rows it has once started, and signs in, if the
+explorer signed in by a request that set a cookie. Each test
 loads the rows of each table its request read, as the explorer's request met them: the stand-in kept each version of
 a row once, as CSV, while the explorer ran, and a state as the versions a table held, the first time a statement
 named it after a write. It then sends the explorer's own

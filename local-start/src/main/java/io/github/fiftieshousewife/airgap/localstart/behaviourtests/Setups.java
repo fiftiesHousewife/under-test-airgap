@@ -12,13 +12,15 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 // The requests a test class sends before its tests, each by its place in the order the explorer sent them: the
-// sign-in, the first POST with a value the explore settings give that the application took, for a test whose own
-// request sends none, so it has the session the explorer had. The data each test met it loads itself (see TestMethod).
+// sign-in, the first POST with a value the explore settings give that the application took and whose response set a
+// cookie, for a test whose own request sends none, so it has the session the explorer had. An application signed in
+// to by a header the settings hold has none. The data each test met it loads itself (see TestMethod).
 final class Setups {
 
     static final String GIVEN_TOKEN = "{given.";
     private static final int FIRST_TAKEN = 200;
     private static final int FIRST_REJECTED = 400;
+    private static final String SETS_COOKIE = "sets_cookie";
 
     private final List<?> behaviours;
     private final int signIn;
@@ -72,11 +74,16 @@ final class Setups {
     private static int signInOf(final List<?> behaviours) {
         for (int at = 0; at < behaviours.size(); at++) {
             final Map<?, ?> each = (Map<?, ?>) behaviours.get(at);
-            if ("POST".equals(RecordedRequest.methodOf(each)) && isTaken(each) && textOf(each).contains(GIVEN_TOKEN)) {
+            if ("POST".equals(RecordedRequest.methodOf(each)) && isTaken(each) && isSigningIn(each)) {
                 return at;
             }
         }
         return -1;
+    }
+
+    // Sent a value the settings give, and set a cookie, as a sign-in sets the session's
+    private static boolean isSigningIn(final Map<?, ?> behaviour) {
+        return textOf(behaviour).contains(GIVEN_TOKEN) && Boolean.TRUE.equals(behaviour.get(SETS_COOKIE));
     }
 
     // Responded with a 2xx, or a redirect followed to one

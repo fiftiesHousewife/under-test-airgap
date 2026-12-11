@@ -872,7 +872,8 @@ void retrievesAClient() {
 ```
 
 - `setUp` signs in: it sends the first POST the application took that sends a value the explore settings give, such
-  as a password, unless each test's own request sends one. A comment names it. It must be taken, a 2xx or a redirect
+  as a password, and whose response set a cookie, unless each test's own request sends one. A comment names it. An
+  application signed in to by a header the explore settings hold, such as `Authorization`, has no sign-in. It must be taken, a 2xx or a redirect
   followed to one, or the class fails saying what the application responded.
 - `meeting` loads each table's rows, as the explorer's request met them, in place of the rows the table holds:
   `bank/clients@1-11,14` is the versions numbered 1 to 11 and 14 in `airgap/data/bank/clients.csv`. Each identity

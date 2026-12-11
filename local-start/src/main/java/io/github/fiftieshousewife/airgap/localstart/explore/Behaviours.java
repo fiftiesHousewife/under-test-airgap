@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 // A start's behaviours as a file (schema/airgap-behaviours.schema.json), one behaviour a line so a person can read and
@@ -20,6 +21,7 @@ final class Behaviours {
 
     static final String FILE = "behaviours.json";
     static final String APPROVED = "testing/airgap-behaviours.json";
+    private static final String SETS_COOKIE = "sets_cookie";
 
     private Behaviours() {
     }
@@ -66,9 +68,8 @@ final class Behaviours {
         putUnlessEmpty(json, "group", behaviour.getGroup());
         putUnlessEmpty(json, "operation", behaviour.getOperation());
         putUnlessEmpty(json, "reason", behaviour.getReason());
-        if (behaviour.getRequest() != null) {
-            json.put("request", request(behaviour.getRequest()));
-        }
+        Optional.ofNullable(behaviour.getRequest()).ifPresent(sent -> json.put("request", request(sent)));
+        Optional.of(behaviour).filter(Behaviour::isCookieSet).ifPresent(set -> json.put(SETS_COOKIE, true));
         return json;
     }
 
@@ -104,7 +105,8 @@ final class Behaviours {
                 .reads(Values.texts(json, "reads")).writes(Values.texts(json, "writes"))
                 .data(Values.texts(json, "data"))
                 .group(Values.text(json, "group", "")).operation(Values.text(json, "operation", ""))
-                .reason(Values.text(json, "reason", "")).request(requestOf(json.get("request"))).build();
+                .reason(Values.text(json, "reason", "")).request(requestOf(json.get("request")))
+                .cookieSet(Boolean.TRUE.equals(json.get(SETS_COOKIE))).build();
     }
 
     private static RequestSent requestOf(final Object json) {

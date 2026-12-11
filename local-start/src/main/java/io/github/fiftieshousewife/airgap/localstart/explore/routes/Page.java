@@ -11,7 +11,8 @@ import lombok.Value;
 // What one request got back: the address it ended at, after any redirect, its status, and its body as text; and, for a
 // server error the agent kept an exception for, the exception and its cause, and the errors a 400 would have held for
 // the cause, if the explorer can act on it (see ServerFaults), which the corrections read in place of the body; and
-// whether the request ran any SQL, as a 404 that ran none is from an address the application doesn't serve
+// whether the request ran any SQL, as a 404 that ran none is from an address the application doesn't serve; and
+// whether a response on the way set a cookie
 @Value
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Page {
@@ -27,23 +28,29 @@ public class Page {
     String errors;
     boolean sqlRan;
     boolean handled;
+    boolean cookieSet;
 
     public Page(final URL url, final int status, final String body) {
-        this(url, status, body, "", "", true, false);
+        this(url, status, body, "", "", true, false, false);
     }
 
     // This page, with the exception its request met, shown, and the errors it reads as
     public Page threw(final String shown, final String readAs) {
-        return new Page(url, status, body, shown, readAs, sqlRan, handled);
+        return new Page(url, status, body, shown, readAs, sqlRan, handled, cookieSet);
     }
 
     public Page withSqlRan(final boolean ran) {
-        return new Page(url, status, body, thrown, errors, ran, handled);
+        return new Page(url, status, body, thrown, errors, ran, handled, cookieSet);
     }
 
     // This page, its request having met an exception the agent kept, so the application handled it
     public Page metAnException() {
-        return new Page(url, status, body, thrown, errors, sqlRan, true);
+        return new Page(url, status, body, thrown, errors, sqlRan, true, cookieSet);
+    }
+
+    // This page, a cookie having been set on the way to it, as a sign-in sets the session's
+    public Page withCookieSet(final boolean set) {
+        return new Page(url, status, body, thrown, errors, sqlRan, handled, cookieSet || set);
     }
 
     // A 404 whose request ran no SQL and met no exception: the application has no handler at the address, whatever

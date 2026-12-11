@@ -102,6 +102,10 @@
             "type": "string",
             "description": "The field a 4xx response named, if it named one, for the name of its test."
           },
+          "sets_cookie": {
+            "type": "boolean",
+            "description": "Whether a response to the request, or to a redirect it was sent to, set a cookie. A test class sends the first request that sent a value the settings hold and set a cookie, as a sign-in, before its tests."
+          },
           "request": {
             "type": "object",
             "required": [
