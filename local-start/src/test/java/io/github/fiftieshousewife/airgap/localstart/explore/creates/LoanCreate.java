@@ -1,0 +1,49 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+// A lending application's loan create, its fields as its API document lists them, and the outcomes of its tries
+final class LoanCreate {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 11);
+    private static final Map<String, String> ROWS = Collections.singletonMap("m_product_loan", "1");
+
+    private LoanCreate() {
+    }
+
+    static Field field(final String name, final String type, final String example) {
+        return Field.builder().name(name).type(type).example(example).build();
+    }
+
+    static Map<String, Field> fields(final Field... extra) {
+        final List<Field> all = Arrays.asList(field("productId", "integer", null), field("groupId", "integer", null),
+                field("externalId", "string", null), field("locale", "string", "en_GB"),
+                field("dateFormat", "string", "dd MMMM yyyy"), field("submittedOnDate", "string", "20 September 2011"),
+                field("enableDownPayment", "boolean", "false"));
+        final Map<String, Field> byName = new LinkedHashMap<>();
+        all.forEach(each -> byName.put(each.getName(), each));
+        Arrays.stream(extra).forEach(each -> byName.put(each.getName(), each));
+        return byName;
+    }
+
+    static CreateTries tries(final Map<String, Field> fields) {
+        return new CreateTries(fields, lookup -> Optional.ofNullable(ROWS.get(lookup.getTable())),
+                new FirstBodies(new UniqueValueMarkers(), TODAY).of("POST /loans", fields.values()));
+    }
+
+    static TryOutcome failed(final int status, final String text, final Lookup... lookups) {
+        return TryOutcome.builder().status(status).text(text).lookups(Arrays.asList(lookups)).build();
+    }
+
+    static Lookup reference(final String table, final String value) {
+        return Lookup.builder().table(table).column("id").value(value).referred(true).build();
+    }
+
+}

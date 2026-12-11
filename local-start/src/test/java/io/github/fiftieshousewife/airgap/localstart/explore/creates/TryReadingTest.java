@@ -47,6 +47,16 @@ class TryReadingTest {
     }
 
     @Test
+    void readsALookupWhoseStatementTheRecordHeldBeforeTheTry() throws IOException {
+        final String[] lines = sent(404, "office-lookup.jsonl").getLines().split("\n", 2);
+        final TryReading reading = new TryReading(KEYS);
+        reading.readBefore(lines[0]);
+
+        assertThat(reading.of(TrySent.builder().status(404).text("").lines(lines[1]).build(),
+                Collections.singleton("1000003")).getLookups()).hasSize(1);
+    }
+
+    @Test
     void readsTheTableOfTheInsertThatWroteAMarkerNotTheOneThatRecordedTheCommand() throws IOException {
         assertThat(new TryReading(KEYS).of(sent(200, "client-made.jsonl"), Collections.singleton("a3k9"))
                 .getMadeIn()).isEqualTo("m_client");

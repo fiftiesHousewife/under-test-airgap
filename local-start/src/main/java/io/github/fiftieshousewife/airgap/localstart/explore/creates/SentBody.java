@@ -3,11 +3,12 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-// The body a create sends next: each field's value, the markers it still holds, and the states each field has been
-// in, so a field goes through each state once at most
+// The body a create sends next: each field's value, the markers it still holds, the states each field has been in,
+// so a field goes through each state once at most, and the fields the try being chosen changed
 final class SentBody {
 
     enum State { MARKER, EXAMPLE, ROW, LEFT_OUT }
@@ -15,11 +16,16 @@ final class SentBody {
     private final Map<String, String> sending;
     private final Map<String, String> markers = new HashMap<>();
     private final Map<String, Set<State>> visited = new HashMap<>();
+    private final Map<String, State> current = new HashMap<>();
+    private final Set<String> changedInTry = new LinkedHashSet<>();
 
     SentBody(final FirstBody first) {
         this.sending = new LinkedHashMap<>(first.values());
         markers.putAll(first.markers());
-        first.markers().keySet().forEach(name -> visited.put(name, EnumSet.of(State.MARKER)));
+        first.markers().keySet().forEach(name -> {
+            visited.put(name, EnumSet.of(State.MARKER));
+            current.put(name, State.MARKER);
+        });
     }
 
     Map<String, String> values() {
@@ -28,6 +34,20 @@ final class SentBody {
 
     boolean sends(final String field) {
         return sending.containsKey(field);
+    }
+
+    // Starts a try's changes afresh
+    void startTry() {
+        changedInTry.clear();
+    }
+
+    // The fields changed since the try started
+    Set<String> changed() {
+        return changedInTry;
+    }
+
+    boolean isIn(final String field, final State state) {
+        return current.get(field) == state;
     }
 
     Map<String, String> heldMarkers() {
@@ -46,6 +66,8 @@ final class SentBody {
             return false;
         }
         markers.remove(field);
+        current.put(field, state);
+        changedInTry.add(field);
         if (value == null) {
             sending.remove(field);
         } else {

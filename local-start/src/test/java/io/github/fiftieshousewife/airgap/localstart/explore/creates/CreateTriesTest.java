@@ -1,51 +1,19 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.failed;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.field;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.fields;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.reference;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.tries;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
-import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 // Each rule of a create's tries, on the failures a lending application's loan create gives
 class CreateTriesTest {
-
-    private static final LocalDate TODAY = LocalDate.of(2026, 12, 11);
-    private static final Map<String, String> ROWS = Collections.singletonMap("m_product_loan", "1");
-
-    private static Field field(final String name, final String type, final String example) {
-        return Field.builder().name(name).type(type).example(example).build();
-    }
-
-    private static Map<String, Field> fields(final Field... extra) {
-        final List<Field> all = Arrays.asList(field("productId", "integer", null), field("groupId", "integer", null),
-                field("externalId", "string", null), field("locale", "string", "en_GB"),
-                field("dateFormat", "string", "dd MMMM yyyy"), field("submittedOnDate", "string", "20 September 2011"),
-                field("enableDownPayment", "boolean", "false"));
-        final Map<String, Field> byName = new LinkedHashMap<>();
-        all.forEach(each -> byName.put(each.getName(), each));
-        Arrays.stream(extra).forEach(each -> byName.put(each.getName(), each));
-        return byName;
-    }
-
-    private static CreateTries tries(final Map<String, Field> fields) {
-        return new CreateTries(fields, lookup -> Optional.ofNullable(ROWS.get(lookup.getTable())),
-                new FirstBodies(new UniqueValueMarkers(), TODAY).of("POST /loans", fields.values()));
-    }
-
-    private static TryOutcome failed(final int status, final String text, final Lookup... lookups) {
-        return TryOutcome.builder().status(status).text(text).lookups(Arrays.asList(lookups)).build();
-    }
-
-    private static Lookup reference(final String table, final String value) {
-        return Lookup.builder().table(table).column("id").value(value).referred(true).build();
-    }
 
     @Test
     void sendsEachTextOrNumberFieldItsMarkerFirstAndEachDateTheRunsDateWrittenAsItsExample() {
@@ -111,6 +79,36 @@ class CreateTriesTest {
         assertAll(
                 () -> assertThat(example.getBody()).containsEntry("locale", "en_GB"),
                 () -> assertThat(leftOut.getBody()).doesNotContainKey("locale"));
+    }
+
+    @Test
+    void changesOnlyTheFieldASentenceIsAboutAndTheMarkersItQuotes() {
+        final CreateTries tries = tries(fields());
+        final Next next = tries.after(failed(400, "The parameter `submittedOnDate` is invalid based on the dateFormat:"
+                + " `" + tries.body().get("dateFormat") + "` and locale: `en` provided"));
+
+        assertThat(next.getBody()).containsEntry("dateFormat", "dd MMMM yyyy")
+                .containsEntry("submittedOnDate", "11 December 2026").containsKey("locale");
+    }
+
+    @Test
+    void changesTheFirstOfTwoFieldsASentenceNames() {
+        final CreateTries tries = tries(fields(field("fullname", "string", "Client of group"),
+                field("firstname", "string", "Client_FirstName")));
+        final String firstname = tries.body().get("firstname");
+        final Next next = tries.after(failed(400, "{\"developerMessage\": \"The parameter `fullname` cannot also be"
+                + " provided when `firstname` is populated.\", \"code\": \"fullname.not.with.firstname\","
+                + " \"args\": [{\"value\": \"" + firstname + "\"}]}"));
+
+        assertThat(next.getBody()).containsEntry("fullname", "Client of group").containsEntry("firstname", firstname);
+    }
+
+    @Test
+    void changesEachFieldAWordNamesTheTopOf() {
+        final CreateTries tries = tries(fields(field("datatables.registeredTableName", "string", null)));
+
+        assertThat(tries.after(failed(400, "registeredTableName and data parameters must be present in each list items"
+                + " in datatables")).getBody()).doesNotContainKey("datatables.registeredTableName");
     }
 
     @Test

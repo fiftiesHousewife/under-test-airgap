@@ -26,7 +26,8 @@ import java.util.Set;
  * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, and
  * whether it found a row; and the table the try made a row in, the table of the first INSERT that wrote a marker, or
  * of the last INSERT if none did, as an application that also records each command it serves inserts that row too.
- * The SQL record holds each statement's text once a run, so one reading reads each try's lines in turn.
+ * The SQL record holds each statement's text once a run, so one reading reads the record's lines before the first try,
+ * then each try's lines in turn.
  */
 public final class TryReading {
 
@@ -36,6 +37,11 @@ public final class TryReading {
     /** @param keys the stand-in schema's foreign keys, so a lookup by a column one refers to is a reference */
     public TryReading(final Collection<ForeignKey> keys) {
         keys.forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
+    }
+
+    /** @param lines the record's lines before the first try, for the text of the statements they record */
+    public void readBefore(final String lines) {
+        reader.read(lines);
     }
 
     /**
