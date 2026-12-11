@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.record.Got;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.keys.ColumnFacts;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;

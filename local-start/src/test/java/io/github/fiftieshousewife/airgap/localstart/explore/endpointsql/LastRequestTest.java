@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.record.Got;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 

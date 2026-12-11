@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;

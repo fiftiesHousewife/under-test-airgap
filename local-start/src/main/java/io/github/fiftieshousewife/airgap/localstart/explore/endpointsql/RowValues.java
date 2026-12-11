@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.record.Got;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.ReadValue;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;

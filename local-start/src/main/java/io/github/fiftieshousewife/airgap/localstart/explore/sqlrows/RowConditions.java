@@ -7,14 +7,16 @@ import lombok.Builder;
 import lombok.Value;
 
 /**
- * The conditions a row must meet for a lookup to find it (see {@link LookupConditions}): the values its own columns
- * are compared with, and, for each column a join compares with another table's, the conditions on that table's row.
+ * The conditions a row must meet for a lookup to find it (see {@link LookupConditions}): the column the lookup's
+ * value was compared with, the values its other columns are compared with, and, for each column a join compares with
+ * another table's, the conditions on that table's row.
  */
 @Value
 @Builder
 public class RowConditions {
 
     String table;
+    String lookedUpBy;
     @Builder.Default
     Map<String, String> own = Collections.emptyMap();
     @Builder.Default

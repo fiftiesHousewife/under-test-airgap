@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
+package io.github.fiftieshousewife.airgap.localstart.explore.record;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
@@ -12,15 +12,19 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// Reads the lines of the SQL record (calls-sql.jsonl) for the mapping: each statement's SQL, kept across reads since
-// the record holds it once a run; each run with its bound values; and each result read. Other lines are left out.
-// A statement's SQL is its shape, each literal a ? too, so a value bound at a position is moved to the ? the
-// application bound it to; a shape that holds fewer of those than were bound, as when an IN list is made one ?, maps
-// none of its values.
-final class RecordReader {
+/**
+ * Reads the lines of the SQL record (calls-sql.jsonl) for the mapping: each statement's SQL, kept across reads since
+ * the record holds it once a run; each run with its bound values; and each result read. Other lines are left out.
+ * A statement's SQL is its shape, each literal a ? too, so a value bound at a position is moved to the ? the
+ * application bound it to; a shape that holds fewer of those than were bound, as when an IN list is made one ?, maps
+ * none of its values.
+ */
+public final class RecordReader {
 
-    // A line of the SQL record the mapping reads: a statement run with the values bound to it, or a result it read
-    interface Recorded {
+    /**
+     * A line of the SQL record the mapping reads: a statement run with the values bound to it, or a result it read.
+     */
+    public interface Recorded {
 
         String getSql();
 
@@ -30,8 +34,8 @@ final class RecordReader {
     private final Map<String, String> sql = new HashMap<>();
     private final Map<String, List<Integer>> bindable = new HashMap<>();
 
-    // The runs and results among the lines, in order
-    List<Recorded> read(final String lines) {
+    /** @param lines lines of the record @return the runs and results among them, in order */
+    public List<Recorded> read(final String lines) {
         return Arrays.stream(lines.split("\n"))
                 .filter(line -> !line.trim().isEmpty())
                 .map(line -> recorded((Map<?, ?>) JsonText.parse(line)))

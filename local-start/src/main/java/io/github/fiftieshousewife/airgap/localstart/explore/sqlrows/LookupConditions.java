@@ -22,7 +22,7 @@ public final class LookupConditions {
 
     private final ReadStatement read;
     private final Map<String, Map<String, String>> byTable = new LinkedHashMap<>();
-    private String looked;
+    private Reference looked;
 
     private LookupConditions(final String sql) {
         this.read = StatementReader.read(sql);
@@ -39,7 +39,8 @@ public final class LookupConditions {
         final LookupConditions conditions = new LookupConditions(sql);
         conditions.read.getComparisons().forEach(each -> conditions.add(each, values.get(each.getPlaceholder() + 1),
                 marker));
-        return Optional.ofNullable(conditions.looked).map(table -> conditions.of(table));
+        return Optional.ofNullable(conditions.looked).map(column -> conditions.of(conditions.tableOf(column),
+                plain(column.getColumn())));
     }
 
     private void add(final Comparison comparison, final String value, final String marker) {
@@ -48,18 +49,18 @@ public final class LookupConditions {
             return;
         }
         if (value.equals(marker)) {
-            looked = table;
+            looked = comparison.getColumn();
         } else {
             byTable.computeIfAbsent(table, ignored -> new LinkedHashMap<>()).put(plain(comparison.getColumn()
                     .getColumn()), value);
         }
     }
 
-    private RowConditions of(final String table) {
+    private RowConditions of(final String table, final String column) {
         final List<JoinedRow> joined = new ArrayList<>();
         read.getJoins().forEach(join -> joined(table, join, joined));
-        return RowConditions.builder().table(table).own(byTable.getOrDefault(table, new HashMap<>())).joined(joined)
-                .build();
+        return RowConditions.builder().table(table).lookedUpBy(column).own(byTable.getOrDefault(table,
+                new HashMap<>())).joined(joined).build();
     }
 
     // A join between the row's table and another the lookup put conditions on
@@ -86,7 +87,8 @@ public final class LookupConditions {
         return read.getTables().size() == 1 ? plain(read.getTables().get(0)) : null;
     }
 
-    private static String plain(final String name) {
+    /** @param name a table or column as a statement names it @return the name lowercased, without quotes */
+    public static String plain(final String name) {
         return name.replace("\"", "").replace("`", "").toLowerCase(Locale.ROOT);
     }
 }

@@ -1,0 +1,10 @@
+{"line":"statement","id":"51f294f39b8f9b71","sql":"SELECT \"id\", \"external_id\", \"hierarchy\", \"name\", \"opening_date\", \"parent_id\" FROM \"m_office\" WHERE(\"id\" = ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param"],"via":"eclipselink","run":"local-start"}
+{"line":"ran","id":"51f294f39b8f9b71","thread":"http-nio-8080-exec-2","request":true}
+{"line":"values","id":"51f294f39b8f9b71","how":"executeQuery","thread":"http-nio-8080-exec-2","values":[{"position":1,"type":"Long","value":"1000003"}]}
+{"line":"rows","id":"51f294f39b8f9b71","made":"executeQuery","thread":"http-nio-8080-exec-2","rows":0,"whole":true}
+{"line":"ran","id":"51f294f39b8f9b71","thread":"http-nio-8080-exec-2","request":true}
+{"line":"values","id":"51f294f39b8f9b71","how":"executeQuery","thread":"http-nio-8080-exec-2","values":[{"position":1,"type":"Long","value":"1"}]}
+{"line":"rows","id":"51f294f39b8f9b71","made":"executeQuery","thread":"http-nio-8080-exec-2","rows":1,"whole":true,"read":[{"column":"m_office.id","type":"Long","value":"1"},{"column":"m_office.external_id","type":"String","value":"1"},{"column":"m_office.hierarchy","type":"String","value":"."},{"column":"m_office.name","type":"String","value":"Head Office"},{"column":"m_office.opening_date","type":"Date","value":"2009-01-01"},{"column":"m_office.parent_id","type":"Long","value":"0"}]}
+{"line":"ran","id":"51f294f39b8f9b71","thread":"http-nio-8080-exec-2","request":true}
+{"line":"values","id":"51f294f39b8f9b71","how":"executeQuery","thread":"http-nio-8080-exec-2","values":[{"position":1,"type":"Long","value":"1"}]}
+{"line":"rows","id":"51f294f39b8f9b71","made":"executeQuery","thread":"http-nio-8080-exec-2","rows":1,"whole":true,"read":[{"column":"m_office.id","type":"Long","value":"1"},{"column":"m_office.external_id","type":"String","value":"1"},{"column":"m_office.hierarchy","type":"String","value":"."},{"column":"m_office.name","type":"String","value":"Head Office"},{"column":"m_office.opening_date","type":"Date","value":"2009-01-01"},{"column":"m_office.parent_id","type":"Long","value":"0"}]}

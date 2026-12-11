@@ -1,6 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.RecordReader.Recorded;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.BoundValue;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.Got;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.Ran;
+import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader.Recorded;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;

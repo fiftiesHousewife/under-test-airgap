@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.SentBody.State;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -43,6 +44,11 @@ public final class CreateTries {
     /** @return the body of the next try */
     public Map<String, String> body() {
         return sent.values();
+    }
+
+    /** @return the markers the next try sends */
+    public Collection<String> markers() {
+        return sent.heldMarkers().values();
     }
 
     /**

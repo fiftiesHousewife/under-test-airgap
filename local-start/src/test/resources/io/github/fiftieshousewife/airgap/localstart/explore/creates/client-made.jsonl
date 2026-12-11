@@ -1,0 +1,6 @@
+{"line":"statement","id":"c0","sql":"INSERT INTO m_portfolio_command_source (action_name, command_as_json) VALUES (?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param"],"run":"local-start"}
+{"line":"statement","id":"c1","sql":"INSERT INTO m_client (office_id, account_no) VALUES (?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param"],"run":"local-start"}
+{"line":"ran","id":"c0","thread":"http-nio-8080-exec-4","request":true}
+{"line":"values","id":"c0","how":"executeUpdate","thread":"http-nio-8080-exec-4","values":[{"position":1,"type":"String","value":"CREATE"},{"position":2,"type":"String","value":"{\"accountNo\":\"a3k9\"}"}],"updated":1}
+{"line":"ran","id":"c1","thread":"http-nio-8080-exec-4","request":true}
+{"line":"values","id":"c1","how":"executeUpdate","thread":"http-nio-8080-exec-4","values":[{"position":1,"type":"Long","value":"1"},{"position":2,"type":"String","value":"a3k9"}],"updated":1}
