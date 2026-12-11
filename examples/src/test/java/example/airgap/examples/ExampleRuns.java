@@ -66,7 +66,10 @@ final class ExampleRuns {
         final List<String> all = new ArrayList<>(Arrays.asList(arguments));
         all.addAll(Arrays.asList("--stacktrace", "-PairgapRepository=" + System.getProperty("airgap.examples.repo"),
                 "-PairgapVersion=" + System.getProperty("airgap.examples.version")));
-        GradleRunner.create().withProjectDir(build.toFile()).forwardOutput().withArguments(all).build();
+        final String testKit = System.getProperty("airgap.testKit");
+        final GradleRunner runner = testKit == null ? GradleRunner.create()
+                : GradleRunner.create().withTestKitDir(new File(testKit));
+        runner.withProjectDir(build.toFile()).forwardOutput().withArguments(all).build();
     }
 
     static String maven(final Path build) throws IOException, InterruptedException {

@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import org.gradle.testkit.runner.GradleRunner;
 
 // Writes the sample build: one class that makes a host lookup, and one JUnit 4 test that makes another; with the
 // plugin, or without it, for the try-it init script.
@@ -103,6 +104,24 @@ final class SampleBuild {
             junit.append(junit.length() == 0 ? "" : ", ").append('\'').append(jar.replace("\\", "/")).append('\'');
         }
         return junit.toString();
+    }
+
+    // A runner of the sample on that Gradle, or the one running these tests for "current": a distribution from the
+    // folder airgap.it.distributions names if it holds one, and in the TestKit folder airgap.testKit names, if any
+    static GradleRunner runner(final Path sample, final String gradle) {
+        final GradleRunner runner = inTestKit().withProjectDir(sample.toFile()).forwardOutput();
+        if ("current".equals(gradle)) {
+            return runner;
+        }
+        final String distributions = System.getProperty("airgap.it.distributions");
+        final File local = distributions == null ? null : new File(distributions, "gradle-" + gradle + "-bin.zip");
+        return local != null && local.isFile() ? runner.withGradleDistribution(local.toURI())
+                : runner.withGradleVersion(gradle);
+    }
+
+    private static GradleRunner inTestKit() {
+        final String testKit = System.getProperty("airgap.testKit");
+        return testKit == null ? GradleRunner.create() : GradleRunner.create().withTestKitDir(new File(testKit));
     }
 
     static String repo() {

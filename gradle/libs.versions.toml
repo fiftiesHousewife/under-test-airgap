@@ -19,7 +19,8 @@ h2 = "2.5.252"
 h2forjava8 = "2.1.214"
 jooq = "3.21.10"
 # The dialect flippers' contract tests replay real migrations: Fineract's with the Liquibase it pins, and the schemas
-# Spring Batch and Quartz publish for Postgres, read from their jars.
+# Spring Batch and Quartz publish for Postgres, read from their jars. Liquibase stays on 4: from 5.0 it is under the
+# Functional Source License, not an open-source one.
 liquibase = "4.33.0"
 # The RestAssured the tests local start writes send with, by the Groovy line a build pins, since RestAssured runs only
 # on its own: on Groovy 5, which Spring Boot 4 pins, and needs Java 17; and the last on Groovy 4, which runs on Java 8.
@@ -29,7 +30,8 @@ javapoet = "1.13.0"
 restassured-groovy4 = "5.5.7"
 spring-batch = "5.2.6"
 quartz = "2.5.2"
-# The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own.
+# The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own,
+# so it is compiled against an older Jackson 2, to use nothing an older application's lacks.
 jackson2 = "2.18.12"
 spring-web = "5.3.39"
 mybatis = "3.6.0"

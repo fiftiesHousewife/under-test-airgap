@@ -286,9 +286,11 @@ tests: some tasks, such as the dialects' probes, ask for JDK 11 while Gradle con
 
 While working, run `./gradlew check -Pquick`: everything but the examples, the dialect contracts, the integration
 tests and the test classes tagged `slow` (one that starts a whole application or build), with the
-agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`, as CI does. It must pass. Neither
-runs mutation testing: run `./gradlew :agent:mutationTests` or `:dialects:mutationTests` after changing the code it
-covers, and read the weekly run's result. After the push, start the next piece of work by acting
+agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`, as CI does. It must pass. Its
+slowest task is `:examples:test`, which starts each example's application under the local-start loop, then the Gradle
+plugin's integration tests, 20 builds on five Gradle versions; CI runs each as a job of its own, beside the rest of
+`check`. Neither runs mutation testing: run `./gradlew :agent:mutationTests` or `:dialects:mutationTests` after
+changing the code it covers, and read the weekly run's result. After the push, start the next piece of work by acting
 on the advice that check reported, which never fails the build: `pmdAdvice` (a for-each loop that would read better
 as a stream, and the like) and, from java-conventions 0.8.0, `packagePrivacyAdvice` (public code nothing outside its
 own package uses, which should be package-private). Fix what the push changed, and what lies near it; the fixes go

@@ -3,8 +3,6 @@ package io.github.fiftieshousewife.airgap.gradle;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,7 +20,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 // Runs a sample build under the plugin on the latest release of each supported major Gradle version, each on a JDK
 // that Gradle supports, and checks the tests and an application start both ran with the agent. The sample build
 // resolves everything from a local repository that this build publishes, so it needs no network.
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Test code: the paths come from this build")
 class SampleBuildTest {
 
     @TempDir
@@ -134,14 +131,7 @@ class SampleBuildTest {
     }
 
     private GradleRunner runner(final String gradle) {
-        final GradleRunner runner = GradleRunner.create().withProjectDir(sample.toFile()).forwardOutput();
-        if ("current".equals(gradle)) {
-            return runner;
-        }
-        final String distributions = System.getProperty("airgap.it.distributions");
-        final File local = distributions == null ? null : new File(distributions, "gradle-" + gradle + "-bin.zip");
-        return local != null && local.isFile() ? runner.withGradleDistribution(local.toURI())
-                : runner.withGradleVersion(gradle);
+        return SampleBuild.runner(sample, gradle);
     }
 
     private String read(final String path) throws IOException {

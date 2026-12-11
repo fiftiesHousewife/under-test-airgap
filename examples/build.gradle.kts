@@ -35,8 +35,10 @@ tasks.test {
     val mavenRepo = project(":maven-extension").layout.buildDirectory.dir("maven-it-repo").get().asFile.absolutePath
     val version = project.version.toString()
     val approve = providers.gradleProperty("approveExamples").isPresent
+    val testKit = providers.gradleProperty("airgap.testKit").orNull
     jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf(
+        listOfNotNull(
+            testKit?.let { "-Dairgap.testKit=$it" },
             "-Dairgap.examples=$examples",
             "-Dairgap.examples.repo=$repo",
             "-Dairgap.examples.version=$version",

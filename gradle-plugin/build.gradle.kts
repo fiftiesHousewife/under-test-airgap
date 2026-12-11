@@ -134,8 +134,10 @@ val integrationTestTask = tasks.named<Test>("integrationTest") {
     val distributions = providers.gradleProperty("airgap.gradleDistributions")
     val initScript = rootProject.file("tools/try-it/airgap.init.gradle")
     inputs.file(initScript).withPropertyName("initScript")
+    val testKit = providers.gradleProperty("airgap.testKit").orNull
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOfNotNull(
+            testKit?.let { "-Dairgap.testKit=$it" },
             "-Dairgap.it.gradleVersions=${homes.joinToString(",") { it.get() }}",
             "-Dairgap.it.currentJdk=${currentJdk.get()}",
             "-Dairgap.it.repo=${repo.get().asFile.absolutePath}",
