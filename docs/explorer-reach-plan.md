@@ -255,7 +255,7 @@ JDK 8 and 11, and CI jobs side by side. Measure each slow test task with Flight 
 | Copy-paste advice | 500 near-duplicates under the 50-token rule, 253 in local-start and 150 in the agent | Read the largest first; most are short |
 | Package privacy | java-conventions is pinned at 0.7.2; `packagePrivacyAdvice` comes with 0.8.0 | Raise java-conventions to 0.8.0 or later, run `check`, and make package-private what nothing outside its package uses |
 | Stale dependencies | The versions report lists 38, among them Jackson 2.18 (2.23 out), H2 2.1.214 (2.5.252), Checkstyle 14.4, PMD 7.29, Mockito 4.11, Liquibase 4.33, embedded Postgres 17 (19 out), Spring 5.3 and Spring Boot 2.7 | Raise each in `gradle/libs.versions.toml` after checking why it is pinned. Many are old on purpose: Spring 5.3, Boot 2.7, Struts 2.3, Tomcat 9 and Mockito 4 stand for old applications or run on JDK 8. H2 is the stand-in itself, and raising it means running the dialect contracts again |
-| The 7 Postgres integration tests | Fail on this Mac with "could not create shared memory segment: Operation not permitted", with the segments freed; they pass in CI | Find what denies the segment in the integration test task's JVM |
+| The Postgres tests | Fail in the sandbox with "could not create shared memory segment: Operation not permitted", and 7 of local-start's integration tests failed so even from a bare check with the segments freed; they pass in CI | Tag each test that starts a Postgres `no-sandbox`. Settings can't avoid it: Postgres always makes a small System V segment as an interlock (the failing call was `shmget` of 56 bytes), even with `shared_memory_type=mmap`. Then find why the bare check's integration tests got the same error |
 | The Real databases workflow | The first round of 12 differences is approved; the fixes it agreed are open | Work the item `the-stand-in-matches-oracle-free-on-the-reviewed-differences`, as [below](#reviewing-the-real-databases-differences) |
 
 ## Reviewing the real databases' differences
@@ -309,7 +309,8 @@ Then the work, in this order, as the person set it:
 | 1 | Oracle Free's 10 unapproved differences: the 4 dialect gaps, the 2 cases to mark as counting the installation, and the 6 cases to rewrite. The Real databases workflow fails until they are done | [Reviewing the real databases' differences](#reviewing-the-real-databases-differences); `the-stand-in-matches-oracle-free-on-the-reviewed-differences` |
 | 2 | The build's speed: `./gradlew check` and CI's Build run, each slow test task measured with Flight Recorder first | [Speed](#speed); `the-build-and-ci-take-a-quarter-of-an-hour` |
 | 3 | PMD's advice, package privacy (java-conventions 0.8.0) and the stale dependencies | [Housekeeping waiting](#housekeeping-waiting) |
-| 4 | The explorer's fixes, 1 then 2 and on down, each through the three steps of the way of working | [The fixes, by routes expected](#the-fixes-by-routes-expected) |
+| 4 | The Postgres tests: tag them `no-sandbox`, or make them work in the sandbox. Seven of local-start's integration tests and others start an embedded Postgres, which can't make System V shared memory inside the sandbox ("could not create shared memory segment: Operation not permitted") | [Housekeeping waiting](#housekeeping-waiting) |
+| 5 | Back to the explorer's fixes, 1 then 2 and on down, each through the three steps of the way of working | [The fixes, by routes expected](#the-fixes-by-routes-expected) |
 
 Check CI's Build run after each push, and fix a failure first.
 
