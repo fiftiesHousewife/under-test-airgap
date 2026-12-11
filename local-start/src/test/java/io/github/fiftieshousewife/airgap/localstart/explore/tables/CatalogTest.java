@@ -1,0 +1,54 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.tables;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+
+@SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD"},
+        justification = "An in-memory H2 with its own user")
+class CatalogTest {
+
+    private static final String URL = "jdbc:h2:mem:catalog;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
+            + "INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/airgap/localstart/explore/tables/catalog.sql'";
+
+    private static Catalog read() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(URL, "sa", "")) {
+            return Catalog.read(connection);
+        }
+    }
+
+    @Test
+    void readsEachTableAndItsForeignKeysWithWhetherEachMayBeNull() throws SQLException {
+        final Catalog catalog = read();
+
+        assertAll(
+                () -> assertThat(catalog.names()).containsExactlyInAnyOrder("office", "loan_group", "client"),
+                () -> assertThat(catalog.foreignKeys()).extracting(ForeignKey::toString, ForeignKey::isNullable)
+                        .containsExactlyInAnyOrder(
+                                tuple("client.office_id -> office", false),
+                                tuple("client.group_id -> loan_group", true)));
+    }
+
+    @Test
+    void readsWhetherEachColumnIsAnIdentityHasADefaultOrIsUnique() throws SQLException {
+        final Map<String, Column> client = read().tables().stream().filter(table -> "client".equals(table.getName()))
+                .findFirst().orElseThrow(IllegalStateException::new).getColumns().stream()
+                .collect(Collectors.toMap(Column::getName, Function.identity()));
+
+        assertAll(
+                () -> assertThat(client.get("id").isIdentity()).isTrue(),
+                () -> assertThat(client.get("status").isDefaulted()).isTrue(),
+                () -> assertThat(client.get("status").isNullable()).isFalse(),
+                () -> assertThat(client.get("external_id").isUnique()).isTrue(),
+                () -> assertThat(client.get("office_id").isUnique()).isFalse());
+    }
+}

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import example.airgap.jdbc.JdbcEntryPoints;
+import example.airgap.jdbc.StandInServing;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,6 +13,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,6 +22,8 @@ import org.junit.jupiter.api.io.TempDir;
 // connect, with its own form of URL, and its data source, set up by setters as a server or a pool does, which reaches
 // the network by a way of its own (Oracle's through a connect taking three arguments, Microsoft's and jTDS's past
 // their drivers altogether) and so is hooked at its getConnection.
+// In a local start, each database standing in is served by an H2 TCP server, which accepts only the key made for the
+// run as the database's name, so the explorer can read and make rows from its own JVM; a test run starts none.
 // Measured in a JVM of its own under the agent, every address 192.0.2.1, so a connection not redirected is refused.
 @Timeout(value = 120, unit = TimeUnit.SECONDS)
 class JdbcEntryPointsTest {
@@ -79,5 +83,35 @@ class JdbcEntryPointsTest {
             throws IOException, InterruptedException {
         assertThat(run(folder, "jtds")).contains("sqlServerDriver\tredirected", "sybaseDriver\tredirected",
                 "dataSource\tredirected");
+    }
+
+    private static String served(final Path folder, final String run) throws IOException, InterruptedException {
+        Files.write(folder.resolve("jdbc-redirects.txt"), Collections.singletonList("192.0.2.1 5432 postgresql"),
+                StandardCharsets.UTF_8);
+        final String agent = System.getProperty("airgap.test.agent");
+        return JavaRuns.run(JavaRuns.java(), "-Xbootclasspath/a:" + agent, "-javaagent:" + agent + "=report="
+                + folder.resolve("calls.jsonl") + ";run=" + run + ";root=" + folder + ";project=example.airgap.",
+                "-cp", System.getProperty("java.class.path"), StandInServing.class.getName(),
+                folder.resolve("calls-h2-servers.jsonl").toString()).output;
+    }
+
+    @Test
+    @Tag("no-sandbox")
+    void aLocalStartServesEachStandInDatabaseUnderItsKeyAlone(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        final String output = served(folder, "local-start");
+        assertAll(
+                () -> assertThat(output).contains("by key\trows 0", "by name\terror 28000"),
+                () -> assertThat(new String(Files.readAllBytes(folder.resolve("calls-h2-servers.jsonl")),
+                        StandardCharsets.UTF_8)).containsPattern("\"h2_jar\":\"[^\"]*h2-[^\"]*\\.jar\""));
+    }
+
+    @Test
+    @Tag("no-sandbox")
+    void aTestRunStartsNoServer(@TempDir final Path folder) throws IOException, InterruptedException {
+        final String output = served(folder, "test");
+        assertAll(
+                () -> assertThat(folder.resolve("calls-h2-servers.jsonl")).doesNotExist(),
+                () -> assertThat(output).doesNotContain("rows"));
     }
 }

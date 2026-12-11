@@ -1,5 +1,6 @@
 package example.airgap.jdbc;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agent.SuppressForbidden;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +18,8 @@ import java.util.regex.Pattern;
 // Run in a JVM of its own under the agent: connects to the stand-in for a Postgres at 192.0.2.1 and makes a table,
 // then connects to the stand-in's H2 server, by the URL in the servers' file and by the database's own name, and
 // prints, a line each, the rows each connection counted in the table or the error code it got.
+@SuppressFBWarnings(value = {"DMI_CONSTANT_DB_PASSWORD", "DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD",
+        "PATH_TRAVERSAL_IN"}, justification = "A test program: the stand-in's login, and the file the test names")
 public final class StandInServing {
 
     private static final Pattern URL = Pattern.compile("\"url\":\"([^\"]*)\"");
@@ -37,7 +40,8 @@ public final class StandInServing {
 
     private static String counted(final String url) {
         try (Connection server = DriverManager.getConnection(url, "sa", "");
-                ResultSet rows = server.createStatement().executeQuery("select count(*) from served")) {
+                Statement statement = server.createStatement();
+                ResultSet rows = statement.executeQuery("select count(*) from served")) {
             rows.next();
             return "rows " + rows.getInt(1);
         } catch (SQLException failed) {

@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.Candidates;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.SchemaRows;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocuments;
 import io.github.fiftieshousewife.airgap.localstart.openapi.GivenBody;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
@@ -64,6 +65,7 @@ public final class Explorer implements Exerciser {
         final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);
         final RelativeDates dates = new RelativeDates(clock);
         final List<Operation> operations = operations(browser);
+        SchemaRows.of(record).forEach(progress::row);
         try (ExploreLog out = new ExploreLog(log, logged.getAndSet(true)).showing(progress)) {
             if (approved != null && approved.isFile()) {
                 new Replay(settings, record, behaviours).relativeTo(dates).describedBy(operations)

@@ -30,6 +30,8 @@ dependencies {
     testImplementation(libs.jackson3.databind)
     testImplementation(libs.jackson2.jsr310)
     testImplementation(libs.jackson2.jdk8)
+    // The explorer's catalog reader is tested on an H2 database, as the stand-in serves one.
+    testImplementation(libs.h2)
     testCompileOnly(libs.spotbugs.annotations)
     // The inferred schema's changelog is run by Liquibase itself in a test, on a real Postgres.
     testImplementation(libs.liquibase.core)
