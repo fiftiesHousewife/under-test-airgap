@@ -68,14 +68,17 @@ public final class ServedRequests {
     private static void record(final Throwable thrown) {
         final File into = file;
         final Served served = SERVED.get();
-        if (into == null || Gate.isDeciding() || !served.keeps(thrown)) {
+        if (into == null || Gate.isDeciding()) {
             return;
         }
         OWN_WORK.starts();
         try {
-            append(into, ThrownLines.line(served.getId(), thrown));
+            if (served.keeps(thrown)) {
+                append(into, ThrownLines.line(served.getId(), thrown));
+            }
         } catch (IOException | RuntimeException unwritable) {
-            // An exception the agent can't keep is left out: the explorer still has the response's status.
+            // An exception the agent can't keep, or whose own message throws, is left out: the explorer still has the
+            // response's status, and the application's handler goes on as if the agent weren't there.
         } finally {
             OWN_WORK.ends();
         }

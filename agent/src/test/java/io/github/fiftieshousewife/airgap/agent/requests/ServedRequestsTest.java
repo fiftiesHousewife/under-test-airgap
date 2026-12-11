@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // Each exception a request with an id meets is kept once, under its id, with its deepest cause's frame and its causes;
-// an exception met with no request entered, or in a request the explorer didn't send, isn't kept
+// an exception met with no request entered, or in a request the explorer didn't send, isn't kept; nor is one whose
+// message throws, which goes no further than the agent
 class ServedRequestsTest {
 
     @TempDir
@@ -35,6 +36,23 @@ class ServedRequestsTest {
         assertThat(lines).singleElement().asString().startsWith("{\"id\":\"412\",\"class\":\"java.lang"
                 + ".IllegalStateException\",\"message\":\"no row\",\"at\":\"" + ServedRequestsTest.class.getName())
                 .endsWith("\"causes\":[\"java.lang.IllegalArgumentException: id 7\"]}");
+    }
+
+    @Test
+    void leavesTheApplicationsHandlerAloneWhenAnExceptionsMessageThrows() throws IOException {
+        ServedRequests.open(folder.resolve("calls.jsonl"), "local-start");
+        final IllegalStateException unreadable = new IllegalStateException() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public String getMessage() {
+                throw new UnsupportedOperationException("a message read from a closed session");
+            }
+        };
+        ServedRequests.entered(new Request("413"));
+        ServedRequests.caught(unreadable);
+        ServedRequests.left(null);
+        assertThat(folder.resolve("calls-requests.jsonl")).doesNotExist();
     }
 
     public static final class Request {
