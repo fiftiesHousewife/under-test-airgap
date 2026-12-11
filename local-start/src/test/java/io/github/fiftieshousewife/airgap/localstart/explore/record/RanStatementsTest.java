@@ -44,4 +44,17 @@ class RanStatementsTest {
                 .forEach(lines -> Arrays.asList(lines.split("\n")).forEach(statements::read));
         assertThat(statements.ofTheRequest()).containsExactly("select");
     }
+
+    // Once the agent has marked a request's statements, a request with none marked ran none of its own: a scheduled
+    // job's statements while it was served are all background work
+    @Test
+    void takesNoStatementForARequestThatRanNoneOnceTheAgentMarksThem() {
+        final RanStatements first = new RanStatements();
+        Arrays.asList("{\"line\":\"ran\",\"id\":\"select\",\"thread\":\"http-1\",\"request\":true}")
+                .forEach(first::read);
+        final RanStatements next = first.next();
+        Arrays.asList(ran("insert-job", "Scheduler-1"), ran("insert-params", "Scheduler-1"))
+                .forEach(lines -> Arrays.asList(lines.split("\n")).forEach(next::read));
+        assertThat(next.ofTheRequest()).isEmpty();
+    }
 }
