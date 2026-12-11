@@ -16,6 +16,7 @@ create table m_client (
     office_id bigint not null references m_office (id),
     gender_cv_id bigint references m_code_value (id),
     account_no varchar(20) not null unique,
+    short_name varchar(4) not null,
     activation_date timestamp
 );
 insert into m_code (code_name) values ('Gender'), ('ClientType');

@@ -14,8 +14,8 @@ import java.util.Optional;
 
 // The values a row made with SQL starts from: a row of its table, copied, with a fresh value in each unique column;
 // or, for an empty table, a filler in each column that may not be NULL: a foreign key the lowest value of the column
-// it refers to, a number 1, a date the run's, a true-or-false false, text a short word. A column the database fills,
-// an identity, is left to it.
+// it refers to, a number 1, a date the run's, a true-or-false false, text a short word cut to the column's size. A
+// column the database fills, an identity, is left to it.
 final class RowValues {
 
     private static final List<String> NUMBERS = Arrays.asList("NUMERIC", "DECIMAL", "DOUBLE", "REAL");
@@ -59,7 +59,7 @@ final class RowValues {
             return queries.value(Sql.of("SELECT MIN({}) FROM {}", Sql.name(key.get().getReferredColumn()),
                     Sql.name(key.get().getRefersTo()))).orElse(null);
         }
-        return byType(column.getType().toUpperCase(Locale.ROOT));
+        return fit(byType(column.getType().toUpperCase(Locale.ROOT)), column.getSize());
     }
 
     private String byType(final String type) {
@@ -73,14 +73,23 @@ final class RowValues {
         return "BOOLEAN".equals(type) ? "FALSE" : "airgap";
     }
 
-    // A value no row of the table holds in the column: one above the highest number, or text with the count of rows
+    // A value no row of the table holds in the column: one above the highest number, or text holding the count of rows,
+    // cut to the column's size
     private String fresh(final Table table, final Column column) throws SQLException {
         final Sql name = Sql.name(column.getName());
         final Sql from = Sql.name(table.getName());
         if (isNumber(column.getType().toUpperCase(Locale.ROOT))) {
             return queries.value(Sql.of("SELECT COALESCE(MAX({}), 0) + 1 FROM {}", name, from)).orElse("1");
         }
-        return queries.value(Sql.of("SELECT CONCAT('airgap-', COUNT(*) + 1) FROM {}", from)).orElse("airgap-1");
+        final long count = Long.parseLong(queries.value(Sql.of("SELECT COUNT(*) + 1 FROM {}", from)).orElse("1"));
+        final String fresh = "a" + Long.toString(count, Character.MAX_RADIX);
+        return column.getSize() > 0 && fresh.length() > column.getSize()
+                ? fresh.substring(fresh.length() - column.getSize()) : fresh;
+    }
+
+    // The text, cut to the column's size if it has one
+    private static String fit(final String text, final int size) {
+        return size > 0 && text.length() > size ? text.substring(0, size) : text;
     }
 
     private static boolean isNumber(final String type) {

@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +13,12 @@ import java.util.Optional;
 final class LoanCreate {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 11);
-    private static final Map<String, String> ROWS = Collections.singletonMap("m_product_loan", "1");
+    private static final Map<String, String> ROWS = new HashMap<>();
+
+    static {
+        ROWS.put("m_product_loan", "1");
+        ROWS.put("acc_gl_account", "1");
+    }
 
     private LoanCreate() {
     }

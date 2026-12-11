@@ -37,10 +37,22 @@ final class FailureText {
         return subjects;
     }
 
+    // Every field the sentences of the text name, wherever in a sentence
+    static Set<String> named(final String text, final Collection<String> names) {
+        final Set<String> named = new LinkedHashSet<>();
+        for (final String sentence : SENTENCE.split(text)) {
+            final Matcher word = WORD.matcher(sentence);
+            while (SPACE.matcher(sentence.trim()).find() && word.find()) {
+                named.addAll(namedBy(word.group(), names));
+            }
+        }
+        return named;
+    }
+
     private static Set<String> firstNamed(final String sentence, final Collection<String> names) {
         final Matcher word = WORD.matcher(sentence);
         while (word.find()) {
-            final Set<String> named = named(word.group(), names);
+            final Set<String> named = namedBy(word.group(), names);
             if (!named.isEmpty()) {
                 return named;
             }
@@ -48,7 +60,7 @@ final class FailureText {
         return Collections.emptySet();
     }
 
-    private static Set<String> named(final String word, final Collection<String> names) {
+    private static Set<String> namedBy(final String word, final Collection<String> names) {
         return names.stream().filter(name -> name.equals(word) || name.startsWith(word + ".")
                 || name.startsWith(word + "[")).collect(Collectors.toCollection(LinkedHashSet::new));
     }

@@ -13,6 +13,7 @@ public class Column {
 
     String name;
     String type;
+    int size;
     boolean nullable;
     boolean defaulted;
     boolean identity;

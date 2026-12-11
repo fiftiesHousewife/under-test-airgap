@@ -78,6 +78,7 @@ public final class Catalog {
             while (rows.next()) {
                 final String name = rows.getString("COLUMN_NAME");
                 columns.put(name, Column.builder().name(name).type(rows.getString("TYPE_NAME"))
+                        .size(rows.getInt("COLUMN_SIZE"))
                         .nullable(rows.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls)
                         .defaulted(rows.getString("COLUMN_DEF") != null)
                         .identity("YES".equals(rows.getString("IS_AUTOINCREMENT"))).unique(unique.contains(name))

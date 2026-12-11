@@ -66,7 +66,7 @@ class ConditionRowsTest {
     }
 
     @Test
-    void fillsARowOfAnEmptyTableWithTheLowestRowOfEachTableItRefersToAndAFreshUniqueValue() throws SQLException {
+    void fillsARowOfAnEmptyTableWithTheLowestRowOfEachTableItRefersToAndValuesThatFitItsColumns() throws SQLException {
         try (Connection connection = database("empty")) {
             final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
             final String made = rows.make(RowConditions.builder().table("m_client").build(), "id");
@@ -75,7 +75,8 @@ class ConditionRowsTest {
             assertAll(
                     () -> assertThat(made).isEqualTo("1"),
                     () -> assertThat(rows.find(client, "office_id")).contains("1"),
-                    () -> assertThat(rows.find(client, "account_no")).contains("airgap-1"),
+                    () -> assertThat(rows.find(client, "account_no")).contains("a1"),
+                    () -> assertThat(rows.find(client, "short_name")).contains("airg"),
                     () -> assertThat(rows.find(client, "gender_cv_id")).isEmpty());
         }
     }

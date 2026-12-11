@@ -1,0 +1,23 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.Arrays;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+// The fields a lending application's failures are about, and the fields they name
+class FailureTextTest {
+
+    private static final List<String> FIELDS = Arrays.asList("startDate", "dateFormat", "locale");
+    private static final String NEEDS_FORMAT = "{\"developerMessage\": \"The parameter `startDate` requires a"
+            + " `dateFormat` parameter to be passed with it.\", \"code\": \"startDate.requires.dateFormat\"}";
+
+    @Test
+    void readsTheFirstFieldASentenceNamesAsItsSubjectAndEveryFieldItNames() {
+        assertAll(
+                () -> assertThat(FailureText.subjects(NEEDS_FORMAT, FIELDS)).containsExactly("startDate"),
+                () -> assertThat(FailureText.named(NEEDS_FORMAT, FIELDS)).containsExactly("startDate", "dateFormat"));
+    }
+}
