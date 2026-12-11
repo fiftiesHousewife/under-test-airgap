@@ -1,0 +1,55 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.guards;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+class GuardReaderTest {
+
+    private static final String FIXTURE = "io.github.fiftieshousewife.airgap.localstart.explore.guards.fixture.";
+
+    private static Optional<byte[]> classFile(final String path) {
+        try (InputStream in = GuardReaderTest.class.getClassLoader().getResourceAsStream(path)) {
+            return in == null ? Optional.empty() : Optional.of(readAll(in));
+        } catch (IOException unreadable) {
+            return Optional.empty();
+        }
+    }
+
+    private static byte[] readAll(final InputStream in) throws IOException {
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        final byte[] buffer = new byte[8192];
+        for (int read = in.read(buffer); read > 0; read = in.read(buffer)) {
+            out.write(buffer, 0, read);
+        }
+        return out.toByteArray();
+    }
+
+    private static Optional<Guard> guardOf(final String frame) {
+        return new GuardReader(GuardReaderTest::classFile).of(ThrownAt.of(frame), FIXTURE + "MemberNotActiveException");
+    }
+
+    @Test
+    void readsTheCheckBeforeAThrowBackToTheColumnItReadsAndTheValuesItComparesWith() {
+        final Guard guard = guardOf(FIXTURE + "MemberValidator.lambda$validate$0:15").orElseThrow(AssertionError::new);
+
+        assertAll(
+                () -> assertThat(guard.getEntity()).isEqualTo(FIXTURE + "Member"),
+                () -> assertThat(guard.getMethod()).isEqualTo("isNotActive"),
+                () -> assertThat(guard.isPasses()).isFalse(),
+                () -> assertThat(guard.getColumns()).containsOnly(entry("status",
+                        "status_enum")),
+                () -> assertThat(guard.getCandidates()).contains(100, 300, 600));
+    }
+
+    @Test
+    void readsNothingWhenTheFrameIsNotOnTheClassPath() {
+        assertThat(guardOf("com.example.Missing.check:3")).isEmpty();
+    }
+}

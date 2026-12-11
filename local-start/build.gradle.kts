@@ -20,6 +20,7 @@ dependencies {
     // Rows the explorer makes with SQL are written with the dialects' Sql, which quotes every name and value.
     implementation(project(":dialects"))
     implementation(libs.javapoet)
+    implementation(libs.asm.analysis)
     compileOnly(libs.spotbugs.annotations)
     // The stand-in answers' generator runs on the application's class path, with the application's own Jackson.
     compileOnly(libs.jackson2.databind)
@@ -35,6 +36,7 @@ dependencies {
     // The explorer's catalog reader is tested on an H2 database, as the stand-in serves one.
     testImplementation(libs.h2)
     testCompileOnly(libs.spotbugs.annotations)
+    testImplementation(libs.jakarta.persistence.api)
     // The inferred schema's changelog is run by Liquibase itself in a test, on a real Postgres.
     testImplementation(libs.liquibase.core)
     // The Postgres stand-in's test starts a real one, with the binaries for the machine the build runs on.

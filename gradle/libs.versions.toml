@@ -27,6 +27,8 @@ liquibase = "4.33.0"
 restassured-groovy5 = "7.0.0"
 # Builds the Java local start generates: Square's last JavaPoet, which runs on Java 8 as local start does.
 javapoet = "1.13.0"
+asm = "9.9"
+jakarta-persistence = "3.2.0"
 restassured-groovy4 = "5.5.7"
 spring-batch = "6.1.0"
 quartz = "2.5.2"
@@ -81,6 +83,10 @@ gradle-plugin-publish = "2.2.1"
 
 [libraries]
 javapoet = { module = "com.squareup:javapoet", version.ref = "javapoet" }
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
+asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
+asm-analysis = { module = "org.ow2.asm:asm-analysis", version.ref = "asm" }
+jakarta-persistence-api = { module = "jakarta.persistence:jakarta.persistence-api", version.ref = "jakarta-persistence" }
 jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson2" }
 jackson2-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson2" }
 jackson2-jdk8 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jdk8", version.ref = "jackson2" }

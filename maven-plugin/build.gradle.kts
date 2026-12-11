@@ -44,6 +44,9 @@ dependencies {
     bundled(project(":local-start"))
     bundled(project(":dialects"))
     bundled(libs.javapoet)
+    bundled(libs.asm.analysis)
+    bundled(libs.asm.tree)
+    bundled(libs.asm)
     // Maven provides its own API to every plugin.
     compileOnly(libs.maven.core)
     compileOnly(libs.spotbugs.annotations)
