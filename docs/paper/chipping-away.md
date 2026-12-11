@@ -466,8 +466,8 @@ that can't be null, and the unique columns. The loop makes rows from the outside
 
 A route under another, such as `/loans/{loanId}/charges/{chargeId}`, needs two ids that belong together, as the
 application checks that the charge is the loan's. The explorer keeps the path values each create was sent with the id
-it made, and sends a charge's id with the loan it was made under. A delete of the loan waits until each route under
-its path has a 2xx, and the ids made under a deleted loan are no longer offered.
+it made, and sends a charge's id with the loan it was made under. A delete of the loan waits until each route on or
+under its path has a 2xx or has used its tries, and the ids made under a deleted loan are no longer offered.
 
 #### Why the SQL makes the explorer exact
 
@@ -506,8 +506,8 @@ Each request that succeeds becomes a characterization test. Each test is a round
 
 1. **Before the request**, the test loads the rows the request read during exploration: the [data
    met](../../GLOSSARY.md#data-met).
-2. **The request**: the test sends the same request to the system under test, and checks the status and the
-   response against the approved response.
+2. **The request**: the test sends the same request to the system under test, and checks its status and the
+   address it ended at.
 3. **After the request**, the test checks each table the request wrote. Each table must hold the rows the table held after
    the explorer's request. Keys, dates and times that each run makes again are left out of the comparison.
 
@@ -542,8 +542,8 @@ mismatches](../../GLOSSARY.md#document-mismatch):
 
 Fineract's description uses none of `oneOf`, `anyOf`, `not` or `dependentRequired`, and most of its request schemas
 have no `required` list. Each rule between fields is in the code only. For each mismatch the explorer confirms, the
-loop writes a test marked as expected to fail. The test passes once the description or the code changes to agree,
-and the build then fails until a person removes the marker.
+loop writes a test marked as expected to fail. Once they agree, the request succeeds, so the test marked as expected
+to fail fails, and says to remove the marker.
 
 #### Requests that can't succeed
 

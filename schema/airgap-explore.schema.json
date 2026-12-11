@@ -14,7 +14,7 @@
         "fields": {"type": "array", "items": {"type": "string"}, "description": "The names of the fields given, in the query or the form."},
         "values": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The value each field was sent; ~withheld for a field whose name says it holds a secret, and for a value the explore settings give, as a login's."},
         "button": {"type": "string", "description": "The name of the form's button pressed, sent with its value, as a browser sends the button pressed; absent if the form has no named button."},
-        "status": {"type": "integer", "description": "The HTTP status, after any redirects; 0 if it wasn't answered, or the address was off the application's host and port."},
+        "status": {"type": "integer", "description": "The HTTP status, after any redirects; 0 if it got no response, or the address was off the application's host and port."},
         "ended_at": {"type": "string", "description": "The path it ended at, after any redirects."},
         "new_statements": {"type": "integer", "minimum": 0, "description": "How many statements the application sent for the first time, by the agent's record of its SQL."},
         "response": {"type": "string", "description": "For a 4xx or 5xx status, the start of the response's body on one line, up to 4,000 characters, which says why the application rejected or failed the request."}
@@ -32,10 +32,10 @@
           "properties": {
             "routes": {"type": "integer", "description": "The routes found: a method and a path."},
             "tried": {"type": "integer", "description": "The routes sent at least once."},
-            "answered": {"type": "integer", "description": "The routes answered with a 2xx at least once."},
+            "answered": {"type": "integer", "description": "The routes that got a 2xx at least once."},
             "statements": {"type": "integer", "description": "The distinct statements the agent recorded the application sending, by the end."},
-            "never_answered": {"type": "array", "items": {"type": "string"}, "description": "Each route never answered with a 2xx, as its method and path, and its button in brackets: a page behind a check the explorer didn't pass, or one that failed."},
-            "server_errors": {"type": "array", "items": {"type": "string"}, "description": "Each route answered with a server error (5xx), as its method, path and button, then why, from the first time: a statement the stand-in refused or failed in the same request; only with one field changed from its best value, which the application doesn't handle; or with every field at its best, so a row it needs may be missing or a field needs a value given in the settings. If the application's log (start.log) gained a stack trace while the request ran, \"; the application logged\" follows, with the trace's root cause, its message and the first frame of the application's own code."},
+            "never_answered": {"type": "array", "items": {"type": "string"}, "description": "Each route that got no 2xx, as its method and path, and its button in brackets: a page behind a check the explorer didn't pass, or one that failed."},
+            "server_errors": {"type": "array", "items": {"type": "string"}, "description": "Each route that got a server error (5xx), as its method, path and button, then why, from the first time: a statement the stand-in blocked or failed in the same request; only with one field changed from its best value, which the application doesn't handle; or with every field at its best, so a row it needs may be missing or a field needs a value given in the settings. Then the first exception the request met, from calls-requests.jsonl, with its deepest cause and the line it came from; for an application served another way, the first stack trace start.log gained during the request."},
             "document_rejections": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "object", "required": ["fields", "beside", "message"], "properties": {"fields": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The fields the API document lists that the application rejected, each with the value sent."}, "beside": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The fields they were rejected beside, each with the value sent; empty if rejected alone."}, "message": {"type": "string", "description": "The application's error, as the generated test's reason quotes it."}}}}, "description": "Each operation from the API document, as its method and path, with the fields the document lists that the application rejects, alone or beside another, which a coverage chop confirmed: a fault in the document or in the application."},
             "document_mismatches": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}, "description": "Each operation from the API document, as its method and path, with the fields the document marks optional that a 400 from the application named as missing: a fault in the document or in the application."}
           }
@@ -54,7 +54,7 @@
           "description": "Written instead of a start's requests and summary when testing/airgap-behaviours.json holds approved behaviours, which the start sent again in order.",
           "properties": {
             "replayed": {"type": "integer", "description": "The approved behaviours sent again."},
-            "as_approved": {"type": "integer", "description": "Those answered with the approved status, at the approved address, sending the approved SQL."},
+            "as_approved": {"type": "integer", "description": "Those that got the approved status, at the approved address, sending the approved SQL."},
             "differed": {"type": "array", "items": {"type": "string"}, "description": "Each other, as its method and address and how it differed."}
           }
         }

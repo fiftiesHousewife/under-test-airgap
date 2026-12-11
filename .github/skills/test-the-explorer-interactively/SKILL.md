@@ -16,9 +16,9 @@ minutes instead, against the application kept running, and fixed against a small
 2. **Read the prerequisite map** (`prerequisite-map.json`) for each of those routes: the table it waits on, the
    create that makes its rows, and whether that create got a 2xx in the run. A route whose maker got a 2xx and that
    still failed points at the explorer, not the application.
-3. **Read the explorer's tries in order.** `ended_at` holds the address sent and `values` the values, by field. Look
-   for a route tried only before its rows existed, a value taken from the wrong column, and a delete that removed
-   rows other routes needed.
+3. **Read the explorer's tries in order.** `path` holds the address sent, `ended_at` where it ended after redirects,
+   and `values` the values by field. A value from your settings shows as `~withheld`. Look for a route tried only
+   before its rows existed, a value taken from the wrong column, and a delete that removed rows other routes needed.
 4. **Replay the tries against the application**, kept running on its stand-ins (below), with curl. A replay that
    gets the same response shows the application behaves as the run showed, and the cause is in what the explorer
    chose to send.

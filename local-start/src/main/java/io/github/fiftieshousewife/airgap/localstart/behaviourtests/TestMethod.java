@@ -17,7 +17,6 @@ import java.util.Map;
 // One behaviour as a test method, in RestAssured's given, when and then: the request as the explorer sent it (see
 // RecordedRequest), with the class's session, its operation's headers, and its body, JSON written field by field;
 // then its status, and where it ended if that wasn't where it was sent. The data it met the base class loads first.
-// One that failed with a server error is written disabled, with why, so the gap is counted while the run passes.
 final class TestMethod {
 
     static final ClassName REST_ASSURED = RedirectsType.REST_ASSURED;

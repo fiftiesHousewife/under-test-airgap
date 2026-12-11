@@ -211,7 +211,7 @@ H2 can't run your database's procedures. Keep a stub for each one your applicati
 | An Oracle block of several calls and nothing else, such as one setting an audit context on each connection | `BEGIN ctx.set_module(?); ctx.set_user(?, ?); END;` |
 | Transact-SQL's `EXEC`, for SQL Server and Sybase | `EXEC billing.post @customer_id = ?, @invoice_id = ? OUTPUT` |
 
-A call in any of these forms is answered whether your code prepares it with `prepareCall` or `prepareStatement`. A block
+A call in any of these forms gets its stub's result whether your code prepares it with `prepareCall` or `prepareStatement`. A block
 of several calls runs each call's stub in turn, each given the values set at its own placeholders. It returns no rows,
 and it fails if any of its calls has no stub.
 
@@ -520,7 +520,7 @@ How long it explores grows with the application:
 | Setting | Default | What |
 |---|---|---|
 | `requests_per_route` | 10 | The most requests, for each route it knows |
-| `routes` | every route | The routes to explore alone, such as `GET /v1/loans/{loanId}`, with the creates an earlier run's [prerequisite map](../../GLOSSARY.md#prerequisite-map) names as the makers of the rows they wait on. A run of a few routes takes minutes, so a fix can be tried on the routes it is for |
+| `routes` | every route | The routes to explore alone, such as `GET /v1/loans/{loanId}`, with the creates an earlier run's [prerequisite map](../../GLOSSARY.md#prerequisite-map) lists as the makers of the rows they wait on. A run of a few routes takes minutes, so a fix can be tried on the routes it is for |
 | `foundation` | false | A foundation run: only creates, updates and reads of one row by an id in the path, three tries each at most, to gather the SQL for the [prerequisite map](../../GLOSSARY.md#prerequisite-map) |
 | `patience_per_route` | 3 | How many more requests a route may get, beyond one for each of its fields, that make no progress |
 
@@ -531,14 +531,17 @@ A request makes progress when the response corrects what the explorer sends, suc
 when a 2xx comes with SQL the application hadn't sent before. New SQL on an error's path isn't progress. The explorer
 spends its requests in this order:
 
-1. A route with no 2xx yet whose last request made progress, such as a create being corrected.
-2. Each route not yet tried.
-3. Routes with no 2xx yet.
-4. Routes with a 2xx, for more SQL.
+1. A route whose optional fields are being sent in groups, by [coverage chop](../../GLOSSARY.md#coverage-chop).
+2. A create the prerequisite map lists as a maker, with no 2xx yet, for two rounds of its fields.
+3. A route with no 2xx yet whose last request made progress, such as a create being corrected.
+4. Each route not yet tried.
+5. Routes with no 2xx yet.
+6. Routes with a 2xx, for more SQL.
 
-A route is spent once it has used its patience, or after 20 requests, whatever they found. Nearly every route that
-gets a 2xx gets its first within 20. A spent route with no 2xx gets its patience again when another route writes a
-table in which its queries found no row, once for each such table. The explorer stops when every route is spent, or
+A route is spent once it has used its patience, or after 20 requests, whatever they found. It is also spent after 3
+bounces, to a start page or to an address the application doesn't serve; after one try, if it has no fields; and once
+it destroys and has had a 2xx. A spent route with no 2xx gets its patience again when another route writes a table in
+which its queries found no row, once for each table and each newer value it offers. The explorer stops when every route is spent, or
 at the most requests.
 
 How it behaves:
@@ -549,7 +552,7 @@ How it behaves:
 | A token against forged requests gets the latest value, or its cookie | So the form is accepted |
 | A route with no 2xx that made progress is tried again first | It is the closest to a 2xx |
 | A route waits until a page has shown values for its fields | An order's page needs an order's id |
-| Routes that delete, remove or lock go last, after the other routes on their path, and don't get your values | So it doesn't delete or lock out its own user |
+| Routes that delete or remove go last, after the other routes on their path. Routes that delete, lock, disable or create don't get your values | So it doesn't delete, lock out or make again its own user |
 | It stops when every route has used its patience, or at the most requests | So a run ends |
 
 It doesn't request:
@@ -599,14 +602,14 @@ served another way shows the first stack trace it logged during the request inst
 
 The explorer sorts each exception into a cause by the rules in
 [`server-error-causes.json`](../../local-start/src/main/resources/io/github/fiftieshousewife/airgap/localstart/explore/servererrors/server-error-causes.json)
-([schema](../../schema/airgap-server-error-causes.schema.json)), the first that matches deciding, and acts on it as on
-the 400 the application should have responded with:
+([schema](../../schema/airgap-server-error-causes.schema.json)), the first that matches deciding. The application
+should have responded with a 400, and the explorer acts as if it had:
 
 | Cause | What the explorer does |
 |---|---|
 | A field the application needs and doesn't check for, named in the message | Sends the field every time |
 | A value the application doesn't check, held in the message | Sends the value no more |
-| A missing row the application doesn't check for | Trusts each lookup that found no row, as after a 404 |
+| A missing row the application doesn't check for | Treats each lookup that found no row as the cause, as after a 404 |
 | A value the explorer sent reached the SQL's text | Reports it: the application builds SQL from a request's value |
 | A statement H2 rejected, or a constraint the values break | Reports it |
 | Anything else | Reports it as the application's own fault |
@@ -721,13 +724,13 @@ shows no lookup that found no row, such as for a call the application makes to a
 | 400, 403 or 404 naming a value it can't read | `quantity has value: true which is invalid` | Stops sending that value for that field |
 | 400, 403 or 404 that lists or bounds the values a field takes | `must be one of [ 1, 2 ]`, `must be greater than 0`, or the accepted values among the error's arguments | Tries those values first: `1` and `2`, or `1` |
 | 404 for an id that isn't in the table, when the SQL shows no lookup that found no row | `Store with identifier 1 does not exist` | Stops sending that id for the field named for the row's kind, and sends that field only in its own turn; with no such field, sends each field holding that id only in its own turn |
-| 415 to an operation the document gives no body | `Unsupported Media Type` | Sends it a JSON object holding the values of the fields a 400 named, `{}` at first |
-| 400 or 5xx to an operation the document gives a single value as its body, such as `type: string` | `Expected BEGIN_OBJECT but was STRING`, or an empty 500 | Sends it a JSON object in place of the value, as for a 415 |
+| 415 to an operation the document lists no body for | `Unsupported Media Type` | Sends it a JSON object holding the values of the fields a 400 named, `{}` at first |
+| 400 or 5xx to an operation the document lists a single value as the body of, such as `type: string` | `Expected BEGIN_OBJECT but was STRING`, or an empty 500 | Sends it a JSON object in place of the value, as for a 415 |
 | 400 that changes none of the above, to a route with no 2xx | `Validation errors exist`, about a field it wasn't sent | Finds the optional field it needs by [binary chop](../../GLOSSARY.md#binary-chop): sends half the optional fields it left out, keeps the half that changes the response, and halves that again. The field found is sent every time |
 | The first 2xx | | Sends every optional field no try sent by [coverage chop](../../GLOSSARY.md#coverage-chop), so each one's column is mapped: a 2xx covers them all, a 400 naming fields drops them, and a 400 naming none halves the group |
 | 404 whose request ran no SQL and met no exception | The framework's own 404: the application has no handler at the address, as for a route the document lists but this configuration doesn't serve. An application's own "not found" throws an exception, which the agent records | Counts it as not reached, as a request sent back to the login is, and stops after three |
 | 400 naming an object or array as missing | `The parameter allocation is mandatory`, for an array of objects | Sends every field inside it from then on, so the array holds an item |
-| 2xx to a POST under a parent, such as `/loans/11/charges` | The id made belongs to loan 11 | Sends that id with loan 11 in later paths, such as `/loans/11/charges/7`, and stops offering it once loan 11 is deleted. A delete waits while a route under its path has no 2xx |
+| 2xx to a POST under a parent, such as `/loans/11/charges` | The id made belongs to loan 11 | Sends that id with loan 11 in later paths, such as `/loans/11/charges/7`, and stops offering it once loan 11 is deleted. A delete waits until each route on or under its path has a 2xx or has used its tries |
 | 400 or 403 to a value the API document allows | The document lists `command=pay` and `command=waive`, and `pay` gets a 403 | Tries the next value the schema's `enum` or the operation's description lists |
 
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
@@ -837,13 +840,12 @@ status, where it ended, and the rows it wrote. Before it sends the request, it l
 met in each table it read. Each class starts from the application's reference data, the rows it has once started,
 from its migrations, its own start and the seed rows, and puts the databases back to it after.
 
-Each test ends in one of four ways:
+Each test ends in one of three ways:
 
 | JUnit shows | It means | What to do |
 |---|---|---|
 | Passed | The application responded as the explorer recorded, and wrote the same rows | Nothing |
 | Aborted, tagged `document-mismatch` | The API document marks a field optional that the application requires, or lists a field the application rejects, alone or beside another. The reason names each field, and quotes the application's message for a rejected one | Fix the document or the application. The test then fails, saying to take `@ExpectedToFail` off |
-| Skipped | The explorer's request got a server error, so the test is `@Disabled`, with why | Fix the application or its data, then take `@Disabled` off |
 | Failed | The application now responds or writes otherwise than the explorer recorded, or a mismatch was fixed | Read the message: it names the request, and how the response or the rows differ |
 
 A test that passes shows the application still behaves as recorded. It doesn't check a response against the API
@@ -953,12 +955,12 @@ changelog leaves them out (see
   `showsTheFormForANewPet`, a POST to it `addsAPet`, `GET /owners/1/edit` `showsTheFormToEditTheOwner`, and any other
   path its words, such as `getsOwners` or `postsToLogin`.
 - A check that fails names the request, and shows the start of what the application responded.
-- Its display name is the exact request sent and its status; its order in the class is the order the explorer sent
-  them.
+- Its display name says in words what the request does and how it went, such as `creating a client succeeds`; its
+  order in the class is the order the explorer sent them.
 - Every class holds one lock, `airgap-application`, so JUnit runs one at a time, even when your build runs tests
   in parallel.
 - Cookies, such as a login's session, carry from one test to the next in a class.
-- A behaviour that failed with a server error is written `@Disabled`, with why, so the run passes and the gap shows.
+- A behaviour that got a server error gets no test. The explore summary's `server_errors` lists it, with why.
 - A test of a request that inserted, updated or deleted rows then checks each table it wrote holds the rows it held
   after the explorer's request, with `assertTablesHold("<database>/<table>@<rows>;~made")`. `~made` leaves out each
   primary key, foreign key, date and time, since a sequence or the clock makes them afresh in each run. A table of
