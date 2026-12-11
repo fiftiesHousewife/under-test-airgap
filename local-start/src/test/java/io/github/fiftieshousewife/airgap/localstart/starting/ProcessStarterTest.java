@@ -61,7 +61,7 @@ class ProcessStarterTest {
 
     @Test
     void waitsForTheReadyLineThenStopsTheApplication() throws IOException, InterruptedException {
-        final StartResult ready = start("echo \"$GREETING Orders in 1.5 seconds\"; sleep 30");
+        final StartResult ready = start("echo \"$GREETING Orders in 1.5 seconds\"; exec sleep 30");
         final StartResult ended = start("echo failing; exit 3");
 
         assertAll(
@@ -97,10 +97,11 @@ class ProcessStarterTest {
                         .isLessThan(6));
     }
 
-    // An application that says it is ready at once, then runs until stopped
+    // An application that says it is ready at once, then runs until stopped: exec, so stopping the shell stops the
+    // sleep too, where some shells leave it running, holding the output open for its 30 s
     private static ProcessStarter.ProcessStarterBuilder readyAtOnce(final Path folder) {
         return ProcessStarter.builder().command(Arrays.asList("sh", "-c",
-                "echo 'Started Orders in 1.5 seconds'; sleep 30")).directory(folder.toFile()).readyLog(Pattern.compile(
-                "Started \\S+ in [0-9.]+ seconds")).timeLimitSeconds(10);
+                "echo 'Started Orders in 1.5 seconds'; exec sleep 30")).directory(folder.toFile())
+                .readyLog(Pattern.compile("Started \\S+ in [0-9.]+ seconds")).timeLimitSeconds(10);
     }
 }
