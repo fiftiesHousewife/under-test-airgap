@@ -65,8 +65,8 @@ public final class BaseClassType {
                         .addStatement("$T.watch(tables)", setup).build(),
                 changed(row, "inserted"), changed(row, "updated"), changed(row, "deleted"),
                 helper("assertRowsWritten").varargs().addParameter(ArrayTypeName.of(row), "rows", Modifier.FINAL)
-                        .addStatement("final String[] differing = $T.differingRows($T.stream(rows).map($T::parts)"
-                                + ".toArray(String[][]::new))", setup, Arrays.class, row)
+                        .addStatement("final String[] differing = $T.differingRows($T.stream(rows).map($T::asArray)"
+                                + "$W.toArray(String[][]::new))", setup, Arrays.class, row)
                         .beginControlFlow("if (differing.length > 0)")
                         .addStatement("$T.fail(String.join($S, differing))", ClassName.get(JUPITER, "Assertions"), "\n")
                         .endControlFlow().build());

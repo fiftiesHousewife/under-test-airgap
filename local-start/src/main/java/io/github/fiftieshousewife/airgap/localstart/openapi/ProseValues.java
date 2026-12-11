@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 final class ProseValues {
 
     private static final String VALUE = "\\s*=\\s*[`'\"]?([\\w.,:-]+)";
+    private static final Pattern TRAILING_STOPS = Pattern.compile("[.,:]+$");
 
     private ProseValues() {
     }
@@ -27,7 +28,7 @@ final class ProseValues {
         if (!name.isEmpty()) {
             final Matcher value = Pattern.compile("(?<![\\w.])" + Pattern.quote(name) + VALUE).matcher(prose);
             while (value.find()) {
-                values.add(value.group(1).replaceAll("[.,:]+$", ""));
+                values.add(TRAILING_STOPS.matcher(value.group(1)).replaceAll(""));
             }
         }
         return new ArrayList<>(values);

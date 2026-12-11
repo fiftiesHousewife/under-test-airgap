@@ -7,8 +7,6 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -49,11 +47,12 @@ final class SmallLending implements TestApplications.Application {
         }
         final String path = exchange.getRequestURI().getPath();
         if ("/v3/api-docs".equals(path)) {
-            respond(exchange, 200, document());
+            TestApplications.respond(exchange, 200,
+                    TestApplications.resource(SmallLending.class, "small-lending.json"));
             return;
         }
         final Response response = handled(exchange.getRequestMethod(), path, exchange);
-        respond(exchange, response.getStatus(), response.getBody());
+        TestApplications.respond(exchange, response.getStatus(), response.getBody());
     }
 
     private Response handled(final String method, final String path, final HttpExchange exchange) throws IOException {
@@ -113,19 +112,6 @@ final class SmallLending implements TestApplications.Application {
         return parsed instanceof Map ? (Map<?, ?>) parsed : Collections.emptyMap();
     }
 
-    private static String document() throws IOException {
-        try (InputStream in = SmallLending.class.getResourceAsStream("small-lending.json")) {
-            return new String(TestApplications.readAll(in), StandardCharsets.UTF_8);
-        }
-    }
-
-    private static void respond(final HttpExchange exchange, final int status, final String text) throws IOException {
-        final byte[] body = text.getBytes(StandardCharsets.UTF_8);
-        exchange.sendResponseHeaders(status, body.length == 0 ? -1 : body.length);
-        try (OutputStream out = exchange.getResponseBody()) {
-            out.write(body);
-        }
-    }
 
     @Override
     public String settings(final int port) {

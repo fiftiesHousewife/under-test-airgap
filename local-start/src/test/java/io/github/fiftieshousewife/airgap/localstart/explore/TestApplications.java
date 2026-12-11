@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +17,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Small applications for the explorer's tests, served on this machine by the JDK's own HTTP server: each statement one
@@ -89,5 +92,42 @@ public final class TestApplications {
     public static void sent(final Path record, final String id) throws IOException {
         Files.write(record, Collections.singletonList("{\"line\":\"statement\",\"id\":\"" + id + "\"}"),
                 StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    /**
+     * @param folder where the explorer ran
+     * @return each request its log holds, in the order sent
+     * @throws IOException if the log can't be read
+     */
+    public static List<Map<?, ?>> tries(final Path folder) throws IOException {
+        return Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8).stream()
+                .map(line -> (Map<?, ?>) JsonText.parse(line)).filter(line -> line.containsKey("status"))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * @param exchange the request to respond to
+     * @param status the response's status
+     * @param text its body, none if empty
+     * @throws IOException if the response can't be written
+     */
+    public static void respond(final HttpExchange exchange, final int status, final String text) throws IOException {
+        final byte[] body = text.getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(status, body.length == 0 ? -1 : body.length);
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(body);
+        }
+    }
+
+    /**
+     * @param near a class beside the resource
+     * @param name the resource's name relative to it
+     * @return its text
+     * @throws IOException if it can't be read
+     */
+    public static String resource(final Class<?> near, final String name) throws IOException {
+        try (InputStream in = near.getResourceAsStream(name)) {
+            return new String(readAll(in), StandardCharsets.UTF_8);
+        }
     }
 }

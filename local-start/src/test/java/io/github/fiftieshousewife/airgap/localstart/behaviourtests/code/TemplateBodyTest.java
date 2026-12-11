@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
+package io.github.fiftieshousewife.airgap.localstart.behaviourtests.code;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

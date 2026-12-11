@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.TemplateBody;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Description;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
@@ -104,12 +105,12 @@ final class DocumentMismatchTests {
 
     // The behaviour's copy whose JSON object body lacks the fields, named for them; none if its body isn't one
     private static Optional<Map<?, ?>> without(final Map<?, ?> behaviour, final List<String> fields) {
-        final Map<Object, Object> request = new LinkedHashMap<>(Values.map(behaviour, "request"));
-        final Object body = TemplateBody.parsed(String.valueOf(request.getOrDefault("body", "null")));
-        if (!(body instanceof Map) || Collections.disjoint(((Map<?, ?>) body).keySet(), fields)) {
+        final Optional<Map<?, ?>> body = TemplateBody.objectIn(behaviour);
+        if (!body.isPresent() || Collections.disjoint(body.get().keySet(), fields)) {
             return Optional.empty();
         }
-        final Map<Object, Object> sent = new LinkedHashMap<>((Map<?, ?>) body);
+        final Map<Object, Object> request = new LinkedHashMap<>(Values.map(behaviour, "request"));
+        final Map<Object, Object> sent = new LinkedHashMap<>(body.get());
         fields.forEach(sent::remove);
         request.put("body", TemplateBody.written(sent));
         request.put("address", withoutParameters(String.valueOf(request.get("address")), fields));

@@ -17,10 +17,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.regex.Pattern;
 
 // The lines the agent writes in its SQL record as a request's statements run: each statement once, then for each run
 // the values bound and the rows read, or the count updated and the key an insert generated
 final class LendingRecord {
+    private static final Pattern ONE_COLUMN = Pattern.compile(".*\\((\\w+)\\).*");
+    private static final Pattern LOOKED_UP_BY = Pattern.compile(".*WHERE (\\w+) = \\?");
+    private static final Pattern INSERTED = Pattern.compile("INSERT INTO (\\w+) .*");
 
     private final Path record;
     private final Set<String> written = new HashSet<>();
@@ -47,7 +51,7 @@ final class LendingRecord {
 
     // The key column is the table's id, the table being the one the insert names
     void insert(final String sql, final List<Object> values, final long key) throws IOException {
-        final String keyColumn = sql.replaceAll("INSERT INTO (\\w+) .*", "$1.id");
+        final String keyColumn = INSERTED.matcher(sql).replaceAll("$1.id");
         update(sql, values, 1);
         final Map<String, Object> rows = line("rows", sql, "made", "getGeneratedKeys", "rows", 1);
         rows.put("whole", true);
@@ -105,5 +109,15 @@ final class LendingRecord {
     private void write(final Map<String, Object> line) throws IOException {
         Files.write(record, String.format(Locale.ROOT, "%s%n", JsonWriting.of(line)).getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    // The one column an insert names
+    static String insertedColumn(final String sql) {
+        return ONE_COLUMN.matcher(sql).replaceAll("$1");
+    }
+
+    // The column a query looks its row up by
+    static String lookedUpBy(final String sql) {
+        return LOOKED_UP_BY.matcher(sql).replaceAll("$1");
     }
 }

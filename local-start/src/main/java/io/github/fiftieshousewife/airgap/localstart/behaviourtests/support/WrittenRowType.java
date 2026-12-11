@@ -36,7 +36,7 @@ public final class WrittenRowType {
                         .addStatement("parts.add(column)")
                         .addStatement("parts.add(value == null ? null : String.valueOf(value))")
                         .addStatement("return this").build())
-                .addMethod(MethodSpec.methodBuilder("parts").returns(String[].class)
+                .addMethod(MethodSpec.methodBuilder("asArray").returns(String[].class)
                         .addStatement("return parts.toArray(new String[0])").build())
                 .build();
     }

@@ -54,8 +54,13 @@ final class TableChanges {
     private Optional<Map<String, String>> sameKey(final List<Map<String, String>> removed,
             final Map<String, String> row) {
         final List<String> key = leftOut.primaryKey(table);
-        return key.isEmpty() ? Optional.empty() : removed.stream().filter(old -> key.stream()
-                .allMatch(column -> Objects.equals(old.get(column), row.get(column)))).findFirst();
+        final List<String> wanted = keyOf(row, key);
+        return key.isEmpty() ? Optional.empty() : removed.stream().filter(old -> keyOf(old, key).equals(wanted))
+                .findFirst();
+    }
+
+    private static List<String> keyOf(final Map<String, String> row, final List<String> key) {
+        return key.stream().map(row::get).collect(Collectors.toList());
     }
 
     private Map<String, String> compared(final Map<String, String> columns) {

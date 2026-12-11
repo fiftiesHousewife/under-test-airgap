@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.TemplateBody;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Description;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.regex.Pattern;
 
 // The tests of the fields the explorer found an API document lists that the application rejects, alone or beside
 // another: each sends its operation's first success's JSON body with those fields added, as the explorer sent them,
@@ -19,20 +21,21 @@ import java.util.stream.Stream;
 final class DocumentRejectionTests {
 
     private static final int MOST_QUOTED = 200;
+    private static final Pattern SPACES = Pattern.compile("\\s+");
 
     private DocumentRejectionTests() {
     }
 
     // rejection: one of the summary's document_rejections, its fields, those beside and the message
     static Optional<Map<?, ?>> with(final Map<?, ?> behaviour, final Map<?, ?> rejection) {
-        final Map<Object, Object> request = new LinkedHashMap<>(Values.map(behaviour, "request"));
-        final Object body = TemplateBody.parsed(String.valueOf(request.getOrDefault("body", "null")));
-        if (!(body instanceof Map)) {
+        final Optional<Map<?, ?>> body = TemplateBody.objectIn(behaviour);
+        if (!body.isPresent()) {
             return Optional.empty();
         }
+        final Map<Object, Object> request = new LinkedHashMap<>(Values.map(behaviour, "request"));
         final Map<?, ?> fields = Values.map(rejection, "fields");
         final Map<?, ?> beside = Values.map(rejection, "beside");
-        final Map<Object, Object> sent = new LinkedHashMap<>((Map<?, ?>) body);
+        final Map<Object, Object> sent = new LinkedHashMap<>(body.get());
         sent.putAll(fields);
         sent.putAll(beside);
         request.put("body", TemplateBody.written(sent));
@@ -60,7 +63,7 @@ final class DocumentRejectionTests {
     }
 
     private static String quoted(final String message) {
-        final String line = message.replaceAll("\\s+", " ").trim();
+        final String line = SPACES.matcher(message).replaceAll(" ").trim();
         return line.length() <= MOST_QUOTED ? line : line.substring(0, MOST_QUOTED) + "...";
     }
 }

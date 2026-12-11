@@ -481,7 +481,7 @@ explore an API from outside.
 
 A create can list dozens of optional fields. Fineract's loan create lists 66 properties, and its description marks
 none of them required. The explorer maps a field to a column only when a request sends the field, so a field the
-explorer never sends leaves its column empty in every row. A request that looks a row up by that column then fails.
+explorer doesn't send leaves its column empty in every row. A request that looks a row up by that column then fails.
 For example, a request to read a loan by its external id fails when every loan the explorer made has no external id.
 
 Sending one optional field at a time takes 66 requests for one create. Sending them all at once fails when the code
@@ -627,7 +627,7 @@ Airgap, and checked by Airgap's tests. Each team then runs the loop as often as 
 * **Apache Fineract:** Fineract builds the database URL of each tenant in code from a host and port, so the Airgap agent
   redirects each JDBC connection however the code builds the URL. In one run, the explorer sent requests to Fineract's
   968 API routes, and 351 of the routes returned a successful response. A run of the whole API description sent 9,650
-  requests to 956 routes: 462 routes had a success and 494 never did. Of the 494, 349 mostly got a 404, 67 a 400, 44 a
+  requests to 956 routes: 462 routes had a success and 494 didn't. Of the 494, 349 mostly got a 404, 67 a 400, 44 a
   500 and 33 a 403. Each of the 494 routes is a case for the method in [How the explorer is
   tested](#81-how-the-explorer-is-tested). **[numbers: the run after the fixes]** Airgap wrote 676 characterization
   tests from the behaviours, and all 676 tests pass. **[numbers: startups, time]**
@@ -651,7 +651,7 @@ Airgap, and checked by Airgap's tests. Each team then runs the loop as often as 
 
 ### 8.1 How the explorer is tested
 
-The explorer is a program with faults of its own. A route that never gets a success, although the creates its rows
+The explorer is a program with faults of its own. A route with no success, although the creates its rows
 need have succeeded, points to a fault in the explorer. Each such route is examined in four steps:
 
 1. Keep the system under test running on its stand-ins, with the explorer's settings.

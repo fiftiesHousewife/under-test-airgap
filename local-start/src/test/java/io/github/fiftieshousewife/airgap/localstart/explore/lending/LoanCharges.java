@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 // A loan's charges: each made for a loan that exists, and read by the loan's id and its own together, as an
 // application checks that the charge in the path belongs to the loan in the path. A command on one, named in the
@@ -19,6 +20,8 @@ final class LoanCharges {
 
     private static final String SELECT_CHARGE =
             "SELECT id, loan_id, amount FROM m_loan_charge WHERE id = ? AND loan_id = ?";
+    private static final Pattern COMMAND_IN_QUERY = Pattern.compile("^(?:.*&)?command=([^&]*).*$");
+    private static final Pattern WHOLE = Pattern.compile("\\d+");
     private final Map<Long, Map<String, Object>> rows = new TreeMap<>();
     private final Lending lending;
     private final LendingRecord record;
@@ -65,7 +68,7 @@ final class LoanCharges {
     Response command(final Matcher path, final String query) throws IOException {
         final Response found = read(path);
         return found.getStatus() == 200 ? commanded(path, query == null ? ""
-                : query.replaceFirst("^(?:.*&)?command=([^&]*).*$", "$1"), found) : found;
+                : COMMAND_IN_QUERY.matcher(query).replaceFirst("$1"), found) : found;
     }
 
     private Response commanded(final Matcher path, final String command, final Response found) throws IOException {
@@ -88,6 +91,6 @@ final class LoanCharges {
 
     // A path's value as the application binds it: a number if it reads as one
     private static Object bound(final String value) {
-        return value.matches("\\d+") ? (Object) Long.parseLong(value) : value;
+        return WHOLE.matcher(value).matches() ? (Object) Long.parseLong(value) : value;
     }
 }

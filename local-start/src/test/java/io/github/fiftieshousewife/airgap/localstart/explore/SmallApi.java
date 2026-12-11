@@ -5,8 +5,6 @@ import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -27,20 +25,20 @@ final class SmallApi implements TestApplications.Application {
 
     private static void reply(final HttpExchange exchange, final Path record) throws IOException {
         if ("/v3/api-docs".equals(exchange.getRequestURI().getPath())) {
-            respond(exchange, 200, document());
+            TestApplications.respond(exchange, 200, TestApplications.resource(SmallApi.class, "small-api.json"));
             return;
         }
         if (!"default".equals(exchange.getRequestHeaders().getFirst("X-Tenant"))) {
-            respond(exchange, 401, "");
+            TestApplications.respond(exchange, 401, "");
             return;
         }
         final String done = done(exchange);
         if (done.isEmpty()) {
-            respond(exchange, 404, "");
+            TestApplications.respond(exchange, 404, "");
             return;
         }
         TestApplications.sent(record, done);
-        respond(exchange, 200, "client-created".equals(done) ? "{\"clientId\":7}" : "{}");
+        TestApplications.respond(exchange, 200, "client-created".equals(done) ? "{\"clientId\":7}" : "{}");
     }
 
     // The statement the request makes the application send, or empty if it found nothing to act on
@@ -54,19 +52,6 @@ final class SmallApi implements TestApplications.Application {
         return name instanceof String && !((String) name).isEmpty() ? "client-created" : "";
     }
 
-    private static String document() throws IOException {
-        try (InputStream in = SmallApi.class.getResourceAsStream("small-api.json")) {
-            return new String(TestApplications.readAll(in), StandardCharsets.UTF_8);
-        }
-    }
-
-    private static void respond(final HttpExchange exchange, final int status, final String text) throws IOException {
-        final byte[] body = text.getBytes(StandardCharsets.UTF_8);
-        exchange.sendResponseHeaders(status, body.length == 0 ? -1 : body.length);
-        try (OutputStream out = exchange.getResponseBody()) {
-            out.write(body);
-        }
-    }
 
     // Explores the API with the tenant's header the settings give, or replays the behaviours approved
     static void explore(final Path folder, final File approved) throws IOException, InterruptedException {

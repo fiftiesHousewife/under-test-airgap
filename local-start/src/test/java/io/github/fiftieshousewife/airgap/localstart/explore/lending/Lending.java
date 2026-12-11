@@ -100,7 +100,7 @@ final class Lending {
 
     // A row of one column, the field of the same name, which must hold something
     private Response created(final String table, final String sql, final Map<?, ?> body) throws IOException {
-        final String field = sql.replaceAll(".*\\((\\w+)\\).*", "$1");
+        final String field = LendingRecord.insertedColumn(sql);
         final Object value = body.get(field);
         if (value == null || String.valueOf(value).isEmpty()) {
             return Response.mandatory(field);
@@ -134,7 +134,7 @@ final class Lending {
 
     private List<Map<String, Object>> found(final String sql, final String table, final Object value)
             throws IOException {
-        final String column = sql.replaceAll(".*WHERE (\\w+) = \\?", "$1");
+        final String column = LendingRecord.lookedUpBy(sql);
         final List<Map<String, Object>> rows = new ArrayList<>();
         tables.get(table).values().stream().filter(row -> String.valueOf(value).equals(String.valueOf(row.get(column))))
                 .forEach(row -> rows.add(qualified(table, row)));

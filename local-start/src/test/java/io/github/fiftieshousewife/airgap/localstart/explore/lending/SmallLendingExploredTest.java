@@ -38,16 +38,13 @@ class SmallLendingExploredTest {
     @BeforeAll
     static void explore() throws IOException, InterruptedException {
         TestApplications.explore(folder, null, new SmallLending());
-        Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8).stream()
-                .map(line -> (Map<?, ?>) JsonText.parse(line)).filter(line -> line.containsKey("status"))
-                .forEach(line -> TRIES.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
-                        line.get("path")), route -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
-                        ((Number) line.get("status")).intValue(), line.get("ended_at"))));
-        final List<String> order = Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8);
-        order.stream().map(line -> (Map<?, ?>) JsonText.parse(line)).filter(line -> line.containsKey("status"))
-                .forEach(line -> SENT_AT.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
-                        line.get("path")), route -> new ArrayList<>()).add(SENT_AT.values().stream()
-                        .mapToInt(List::size).sum()));
+        final List<Map<?, ?>> tries = TestApplications.tries(folder);
+        tries.forEach(line -> TRIES.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
+                line.get("path")), route -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
+                ((Number) line.get("status")).intValue(), line.get("ended_at"))));
+        tries.forEach(line -> SENT_AT.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
+                line.get("path")), route -> new ArrayList<>()).add(SENT_AT.values().stream()
+                .mapToInt(List::size).sum()));
     }
 
     @Test

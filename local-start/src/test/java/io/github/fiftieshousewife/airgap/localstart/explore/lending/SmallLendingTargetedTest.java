@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -9,14 +8,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -35,9 +32,7 @@ class SmallLendingTargetedTest {
             Files.copy(Objects.requireNonNull(map), folder.resolve("prerequisite-map.json"));
         }
         TestApplications.explore(folder, null, new SmallLending("GET /loans/external-id/{loanExternalId}"));
-        final List<Map<?, ?>> tries = Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8)
-                .stream().map(line -> (Map<?, ?>) JsonText.parse(line)).filter(line -> line.containsKey("status"))
-                .collect(Collectors.toList());
+        final List<Map<?, ?>> tries = TestApplications.tries(folder);
         assertAll(
                 () -> assertThat(tries.stream().map(SmallLendingTargetedTest::route).distinct())
                         .containsExactlyInAnyOrder("POST /api/clients", "POST /api/loanproducts", "POST /api/loans",
