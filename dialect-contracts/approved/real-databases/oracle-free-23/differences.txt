@@ -1,2 +1,0 @@
-objects-a-stand-in-lacks: gives [0|0|3|0|0|0] where the stand-in gives [0|0|0|0|0|0]
-privileges: gives [3699|29|3] where the stand-in gives [0|0|0]

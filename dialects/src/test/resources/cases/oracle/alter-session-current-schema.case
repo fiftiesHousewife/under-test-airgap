@@ -1,10 +1,13 @@
 # ALTER SESSION SET CURRENT_SCHEMA, which Flyway sends to work in the schema it read from SYS_CONTEXT, becomes H2's
-# SET SCHEMA (42001 without the rule).
+# SET SCHEMA (42001 without the rule), and SYS_CONTEXT then holds the new schema.
+-- given
+CREATE USER airgap_other IDENTIFIED BY airgap
+/
 -- run
-ALTER SESSION SET CURRENT_SCHEMA = "PUBLIC"
+ALTER SESSION SET CURRENT_SCHEMA = airgap_other
 -- after error 42001 becomes
-SET SCHEMA "PUBLIC"
+SET SCHEMA airgap_other
 -- then
 SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') FROM DUAL
 -- gives
-PUBLIC
+AIRGAP_OTHER

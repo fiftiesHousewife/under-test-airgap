@@ -25,6 +25,8 @@ the statement in `-- run`, what the rule makes of it in `-- becomes` (or `-- aft
 that applies only after H2 rejects), and the value the real database gives in `-- gives`. The first lines say what
 the database does, what H2 does with its code, and where it was found, without naming the application ("Found in a
 real application's queries."). Name it only in the commit message and the backlog's notes.
+A case whose answer only the stand-in can give, such as a count of what a real database's installation made, says
+`-- stand-in only`, with why on the line below, and the comparison with a real database leaves it out.
 See [the Postgres cases](../../../dialects/src/test/resources/cases/postgresql/).
 
 ## 3. Fix it in the dialect's rules

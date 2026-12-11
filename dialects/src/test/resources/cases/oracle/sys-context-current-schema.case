@@ -1,8 +1,12 @@
-# SYS_CONTEXT's CURRENT_SCHEMA, which Flyway asks for before it makes its history table, and stops without: the pack's
-# function answers PUBLIC, the schema each stand-in connection starts in.
+# SYS_CONTEXT's CURRENT_SCHEMA, which Flyway asks for before it makes its history table, and stops without; H2 has no
+# SYS_CONTEXT (90022). H2's CURRENT_SCHEMA, the schema the connection's tables are made in, PUBLIC until ALTER SESSION SET CURRENT_SCHEMA
+# changes it. Compared with the owner of a table the case makes, as the schema's name differs on a real database.
+-- given
+CREATE TABLE AIRGAP_CASE_T(ID NUMBER(38))
+/
 -- run
-SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') || '|' || SYS_CONTEXT('userenv', 'current_schema') FROM DUAL
--- becomes
-SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') || '|' || SYS_CONTEXT('userenv', 'current_schema') FROM DUAL
+SELECT COUNT(*) FROM ALL_OBJECTS WHERE OBJECT_NAME = 'AIRGAP_CASE_T' AND OWNER = SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') AND OWNER = SYS_CONTEXT('userenv', 'current_schema')
+-- after error 90022 becomes
+SELECT COUNT(*) FROM ALL_OBJECTS WHERE OBJECT_NAME = 'AIRGAP_CASE_T' AND OWNER = CURRENT_SCHEMA AND OWNER = CURRENT_SCHEMA
 -- gives
-PUBLIC|PUBLIC
+1

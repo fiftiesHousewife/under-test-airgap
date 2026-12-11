@@ -134,6 +134,7 @@ a real Oracle there.
 |---|---|
 | `MODE=Oracle` | Oracle's syntax and behaviour where H2 has them: `DUAL`, `ROWNUM`, a sequence's `NEXTVAL`, `NVL`, `DECODE`, `MINUS`, `''` as NULL, `DATE` with its time |
 | `DEFAULT_NULL_ORDERING=HIGH` | Nulls sort last ascending, as in Oracle |
+| `SCHEMA_SEARCH_PATH=PUBLIC` | The pack's functions and views, made in `PUBLIC`, are still found once `ALTER SESSION SET CURRENT_SCHEMA` has changed the connection's schema |
 | product `Oracle`, version 19.0 | Tools write Oracle's SQL, and those that write it by version (Hibernate, `OFFSET ... FETCH` from 12 on) write 19c's |
 
 Unquoted names are upper-cased, as Oracle folds them, which is H2's own default. Oracle names a constraint it is given
@@ -141,7 +142,8 @@ no name for `SYS_C<number>`, which no migration can know, so constraints aren't 
 
 **The pack:** `TO_NUMBER` of text written as a plain number, or with a format's group separators, currency sign and
 `MI` or `PR` sign, `TO_NCHAR` as the text it is given, and `MONTHS_BETWEEN` as Oracle counts it (whole months on
-the same day or both last days, otherwise the rest as a fraction of 31 days), each a method of a class naming only
+the same day or both last days, otherwise the rest as a fraction of 31 days), each a number with no trailing zeros, as
+Oracle's NUMBER holds it, and each a method of a class naming only
 `java.base` types, since H2 makes functions of the bootstrap class path's classes only so.
 
 **Rewrites:** `SEGMENT CREATION IMMEDIATE` or `DEFERRED` is left out: it only says when Oracle allocates a table's
@@ -150,10 +152,13 @@ can't defer a check to commit, so it checks each statement, and an application t
 refers to, in one transaction, is refused where Oracle would accept it. `INTEGER`, `INT` and `SMALLINT` become
 `NUMBER(38)`, as Oracle reads them: H2 makes them 32 bits, which refuses a time in milliseconds that Oracle keeps.
 `LONG` and `LONG RAW`, as a column's type, become `CLOB` and `BLOB`: they are Oracle's old long text and binary, and
-H2 reads `LONG` as a 64-bit number. A string in Oracle's alternative quoting, `q'[it's]'` with any delimiter, becomes an
+H2 reads `LONG` as a 64-bit number. `CREATE USER` becomes `CREATE SCHEMA`, as Oracle's users are its schemas; H2
+would make a login with no schema. A string in Oracle's alternative quoting, `q'[it's]'` with any delimiter, becomes an
 ordinary one, `'it''s'`, before any rule runs, since H2 reads only the ordinary form. After H2 rejects a statement: `ROUND` of a
 date, to a day or the unit its format names, goes to the pack's `AIRGAP_ROUND_DATE`, as H2's `ROUND` takes no date;
-`UID` becomes a fixed number, the stand-in's one user's; and `ROWID` becomes H2's own row address, `_ROWID_`.
+`UID` becomes a fixed number, the stand-in's one user's; `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` becomes H2's
+`CURRENT_SCHEMA`, which follows `ALTER SESSION SET CURRENT_SCHEMA`, and any other `SYS_CONTEXT` goes to the pack's
+`AIRGAP_SYS_CONTEXT`; and `ROWID` becomes H2's own row address, `_ROWID_`.
 `CONNECT BY LEVEL <= n`, or `ROWNUM < n`, from `DUAL` takes its rows from H2's `SYSTEM_RANGE`. A hierarchical
 query over one table, `START WITH` its roots and `CONNECT BY PRIOR` the parent's key equal to the child's reference,
 becomes a recursive `WITH` that numbers each row's `LEVEL`: only the whole statement, with no `WHERE`, and the rows

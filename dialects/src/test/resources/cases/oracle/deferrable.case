@@ -10,6 +10,6 @@ ALTER TABLE ofRosterGroups ADD CONSTRAINT ofRosterGroups_rosterID_fk FOREIGN KEY
 -- becomes
 ALTER TABLE ofRosterGroups ADD CONSTRAINT ofRosterGroups_rosterID_fk FOREIGN KEY (rosterID) REFERENCES ofRoster
 -- then
-SELECT COUNT(*) FROM information_schema.table_constraints WHERE LOWER(table_name) = 'ofrostergroups' AND constraint_type = 'FOREIGN KEY'
+SELECT COUNT(*) FROM USER_CONSTRAINTS WHERE TABLE_NAME = 'OFROSTERGROUPS' AND CONSTRAINT_TYPE = 'R'
 -- gives
 1

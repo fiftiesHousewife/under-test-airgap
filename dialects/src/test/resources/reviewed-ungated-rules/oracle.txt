@@ -10,3 +10,4 @@
 (?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*GETLENGTH\s*\( => LENGTH(
 (?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*SUBSTR\s*\(\s*([^(),]+?)\s*,\s*([^(),]+?)\s*,\s*([^(),]+?)\s*\) => SUBSTR($1, $3, $2)
 (?i)\b(?:SYS\s*\.\s*)?DBMS_LOB\s*\.\s*SUBSTR\s*\(\s*([^(),]+?)\s*,\s*([^(),]+?)\s*\) => SUBSTR($1, 1, $2)
+(?is)^\s*CREATE\s+USER\s+(\w+|"[^"]+")\s+IDENTIFIED\b.*$ => CREATE SCHEMA $1

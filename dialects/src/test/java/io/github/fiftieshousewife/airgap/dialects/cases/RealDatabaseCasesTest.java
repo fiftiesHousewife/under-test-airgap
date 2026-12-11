@@ -15,7 +15,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * On a database standing for the real one, plain H2 here: a case it gives as said has no difference, one it gives
- * otherwise or rejects is named with what it gave or why, and what each case made is cleared before the next.
+ * otherwise or rejects is named with what it gave or why, one that checks the stand-in only is left out, and what each
+ * case made is cleared before the next.
  */
 class RealDatabaseCasesTest {
 
@@ -46,6 +47,15 @@ class RealDatabaseCasesTest {
                     () -> assertThat(second).isEqualTo("differs: gives [2] where the stand-in gives [3]"),
                     () -> assertThat(third).startsWith("rejected: rejected it, Syntax error"),
                     () -> assertThat(fourth).as("the table the first case made was cleared").isNull());
+        }
+    }
+
+    @Test
+    void leavesOutACaseThatChecksTheStandInOnly() throws IOException, SQLException {
+        final Path standInOnly = write("installation.case", "-- stand-in only\nCounts what an installation made.\n"
+                + "-- run\nSELECT 2\n-- gives\n3\n");
+        try (Connection real = DriverManager.getConnection("jdbc:h2:mem:real_database_stand_in_only")) {
+            assertThat(RealDatabaseCases.differenceOn(real, standInOnly, CLEARING)).isNull();
         }
     }
 }

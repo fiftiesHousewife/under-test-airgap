@@ -293,7 +293,9 @@ A company running the comparison on its own licensed database keeps everything i
 
 **Built so far:** a first piece of this step. `compareWithRealDatabases` runs each of Oracle's dialect cases on Oracle
 Database Free 23 in a container, sends each statement as written, and holds the cases where Oracle gives other than
-the case's `-- gives`, or rejects a statement, to `approved/real-databases/oracle-free-23/differences.txt`. It runs in
+the case's `-- gives`, or rejects a statement, to `approved/real-databases/oracle-free-23/differences.txt`. A case
+marked `-- stand-in only`, such as one counting what a real database's installation made, is left out. The case's user
+may make users, and each user a case made is dropped after it. It runs in
 [the real databases workflow](../.github/workflows/real-databases.yml). Aspects, claims, the stale-case hashes,
 `settings.txt`, XE 21, XE 11 and SQL Server are still to come.
 

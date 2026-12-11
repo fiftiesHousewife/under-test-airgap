@@ -24,13 +24,17 @@ public final class RealDatabaseCases {
      * @param real a connection to the real database
      * @param file the case
      * @param clearing a statement that removes what the case made, run after it whatever happened
-     * @return how the real database differs from what the case says, as one line, or null if it gives the same
+     * @return how the real database differs from what the case says, as one line, or null if it gives the same or
+     *     the case checks the stand-in only
      * @throws IOException if the case can't be read
      * @throws SQLException if what the case made can't be cleared
      */
     public static String differenceOn(final Connection real, final Path file, final String clearing)
             throws IOException, SQLException {
         final ContractCase contract = ContractCase.read(file);
+        if (contract.isStandInOnly()) {
+            return null;
+        }
         try {
             return difference(real, contract);
         } finally {

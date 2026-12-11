@@ -1,0 +1,10 @@
+# CREATE USER makes a schema on Oracle, whose users are its schemas; H2 takes the statement but makes a login with no
+# schema, so a later ALTER SESSION SET CURRENT_SCHEMA finds none. The rule makes the schema instead.
+-- run
+CREATE USER airgap_other IDENTIFIED BY airgap
+-- becomes
+CREATE SCHEMA airgap_other
+-- then
+SELECT COUNT(*) FROM ALL_USERS WHERE USERNAME = 'AIRGAP_OTHER'
+-- gives
+1

@@ -288,10 +288,15 @@ The person accepted every recommended answer in this round, and chose to approve
 
 | Done | What |
 |---|---|
-| Yes | 5 and 6 approved, in `dialect-contracts/approved/real-databases/oracle-free-23/differences.txt`: they count what the installation holds, so they differ on any real Oracle. The other 10 are not approved, so the workflow fails until they are fixed |
-| No | The dialect gaps, 1 to 4: numbers keep no trailing zeros, and `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` returns the connected user's schema. Through the fix-a-dialect-gap skill |
-| No | The cases that count what the installation holds, 5 and 6, marked so the comparison leaves them out; then their rows leave the approved file |
-| No | The cases Oracle rejects as written, 7 to 12, rewritten so Oracle accepts them: the user created in 7's setup, one LONG column, a table the case owns to lock, the form of `UID` Oracle 23 accepts, `USER_CONSTRAINTS` in place of H2's catalog, a shorter concatenation. Each rewrite runs in the workflow |
+| Yes | The dialect gaps, 1 to 3: `TO_NUMBER` and `MONTHS_BETWEEN` return numbers with no trailing zeros, as Oracle's NUMBER holds them |
+| Yes | 4: `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` becomes H2's `CURRENT_SCHEMA`, the schema the connection's tables are made in, which follows `ALTER SESSION SET CURRENT_SCHEMA`. The schema's name differs on a real database (`TEST` there, `PUBLIC` on the stand-in), so the case now checks that the schema owns the table the case made |
+| Yes | 5 and 6 are marked `-- stand-in only`, which the comparison leaves out, and their rows are off the approved file, which is now empty |
+| Yes | 7 to 12 rewritten: 7 makes its user first (the comparison grants the case's user `CREATE USER` and drops each user a case made), one LONG column (LONG RAW in a case of its own), a table the case owns to lock, `"UID"` quoted as Oracle 23 needs, `USER_CONSTRAINTS` (now in the pack) in place of H2's catalog, and the concatenation of the connection's own schema only |
+| Waiting | The Real databases workflow's run on the push that made these changes |
+
+Two stand-in fixes came out of 7: `CREATE USER` now makes a schema, as Oracle's users are its schemas, and PUBLIC is on
+the stand-in's schema search path, so the pack's functions and views are still found after `ALTER SESSION SET
+CURRENT_SCHEMA`. Without the second, Flyway's own switch of schema would lose every function the pack makes.
 
 The backlog item `the-stand-in-matches-oracle-free-on-the-reviewed-differences` holds this work. Review each later
 run's new differences the same way, one round at a time.

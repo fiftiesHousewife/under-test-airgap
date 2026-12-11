@@ -1,5 +1,7 @@
 # ALL_TAB_PRIVS, SESSION_PRIVS and SESSION_ROLES, from the pack, which Flyway reads to choose its dictionary views: no
 # rows, as for a user granted nothing beyond its own schema.
+-- stand-in only
+What a real database holds here depends on its installation, so the comparison with one leaves the case out.
 -- run
 SELECT (SELECT COUNT(*) FROM ALL_TAB_PRIVS WHERE TABLE_SCHEMA = 'SYS') || '|' || (SELECT COUNT(*) FROM SESSION_PRIVS) || '|' || (SELECT COUNT(*) FROM SESSION_ROLES) FROM DUAL
 -- becomes

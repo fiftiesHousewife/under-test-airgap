@@ -1,0 +1,12 @@
+# Oracle's LONG RAW is long binary, which H2 lacks. The rule makes it a BLOB. Found in an application's Oracle schema,
+# whose profiles' pictures are kept in a LONG RAW.
+-- run
+CREATE TABLE ofAvatar (username VARCHAR2(64) NOT NULL, picture LONG RAW)
+-- becomes
+CREATE TABLE ofAvatar (username VARCHAR2(64) NOT NULL, picture BLOB)
+-- then
+INSERT INTO ofAvatar (username) VALUES ('bob')
+/
+SELECT username FROM ofAvatar
+-- gives
+bob

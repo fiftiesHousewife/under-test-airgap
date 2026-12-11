@@ -4,7 +4,9 @@ CREATE ALIAS IF NOT EXISTS TO_NUMBER FOR 'io.github.fiftieshousewife.airgap.dial
 /
 CREATE ALIAS IF NOT EXISTS MONTHS_BETWEEN FOR 'io.github.fiftieshousewife.airgap.dialects.functions.OracleFunctions.monthsBetween'
 /
-CREATE ALIAS IF NOT EXISTS SYS_CONTEXT FOR 'io.github.fiftieshousewife.airgap.dialects.functions.OracleFunctions.sysContext'
+# AIRGAP_SYS_CONTEXT: Oracle's SYS_CONTEXT, which the rules send here once H2 has rejected the call (90022), as
+# CURRENT_SCHEMA goes to H2's own instead.
+CREATE ALIAS IF NOT EXISTS AIRGAP_SYS_CONTEXT FOR 'io.github.fiftieshousewife.airgap.dialects.functions.OracleFunctions.sysContext'
 /
 # AIRGAP_ROUND_DATE: Oracle's ROUND of a date, to a day or the unit its format names, which the rewrites send here
 # because H2's ROUND takes no date. Found by the function census.
@@ -32,9 +34,17 @@ FROM INFORMATION_SCHEMA.TABLES
 WHERE TABLE_SCHEMA <> 'INFORMATION_SCHEMA'
 AND TABLE_NAME NOT IN ('DATABASE_PROPERTIES', 'GLOBAL_NAME', 'ALL_USERS', 'ALL_OBJECTS', 'ALL_TAB_PRIVS',
     'SESSION_PRIVS', 'SESSION_ROLES', 'ALL_MVIEW_LOGS', 'ALL_DIMENSIONS', 'ALL_QUEUE_TABLES', 'ALL_DB_LINKS', 'ALL_CONTEXT',
-    'ALL_CREDENTIALS')
+    'ALL_CREDENTIALS', 'USER_CONSTRAINTS')
 UNION ALL
 SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME, 'SEQUENCE', 'VALID' FROM INFORMATION_SCHEMA.SEQUENCES
+/
+# USER_CONSTRAINTS, which tools read to find a table's keys: each constraint in the connection's schema, its type as
+# Oracle writes it, P a primary key, R a foreign key, U a unique key and C a check.
+CREATE VIEW IF NOT EXISTS USER_CONSTRAINTS(OWNER, CONSTRAINT_NAME, CONSTRAINT_TYPE, TABLE_NAME, STATUS) AS
+SELECT CONSTRAINT_SCHEMA, CONSTRAINT_NAME,
+    CASE CONSTRAINT_TYPE WHEN 'PRIMARY KEY' THEN 'P' WHEN 'FOREIGN KEY' THEN 'R' WHEN 'UNIQUE' THEN 'U' ELSE 'C' END,
+    TABLE_NAME, 'ENABLED'
+FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = CURRENT_SCHEMA
 /
 # ALL_TAB_PRIVS, SESSION_PRIVS and SESSION_ROLES, which Flyway reads to choose between the DBA_ and ALL_ views: no
 # rows, as for a user granted nothing beyond its own schema, so it reads the ALL_ views.

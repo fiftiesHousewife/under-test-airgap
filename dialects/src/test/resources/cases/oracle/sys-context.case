@@ -1,9 +1,9 @@
-# SYS_CONTEXT, from the pack, which Hibernate's Oracle dialect asks as it starts (USERENV's CLOUD_SERVICE): nothing,
+# SYS_CONTEXT, the pack's AIRGAP_SYS_CONTEXT, which Hibernate's Oracle dialect asks as it starts (USERENV's CLOUD_SERVICE): nothing,
 # as an on-premises database answers. Found starting examples/oracle-hr, where H2 had no such function (90022).
 -- run
 SELECT COALESCE(SYS_CONTEXT('USERENV', 'CLOUD_SERVICE'), 'none') FROM DUAL
--- becomes
-SELECT COALESCE(SYS_CONTEXT('USERENV', 'CLOUD_SERVICE'), 'none') FROM DUAL
+-- after error 90022 becomes
+SELECT COALESCE(AIRGAP_SYS_CONTEXT('USERENV', 'CLOUD_SERVICE'), 'none') FROM DUAL
 -- then
 SELECT COALESCE(SYS_CONTEXT('USERENV', 'CLOUD_SERVICE'), 'none') FROM DUAL
 -- gives

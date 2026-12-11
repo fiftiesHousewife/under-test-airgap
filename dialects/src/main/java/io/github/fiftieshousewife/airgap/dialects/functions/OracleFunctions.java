@@ -39,7 +39,7 @@ public final class OracleFunctions {
      * @return the number, or null for null
      */
     public static BigDecimal toNumber(final String text) {
-        return text == null ? null : new BigDecimal(text.trim());
+        return text == null ? null : number(new BigDecimal(text.trim()));
     }
 
     /**
@@ -63,8 +63,8 @@ public final class OracleFunctions {
     private static BigDecimal signed(final String digits, final String model) {
         final Pattern sign = SIGNS.get(model.substring(Math.max(0, model.length() - 2)));
         final Matcher negative = sign == null ? null : sign.matcher(digits);
-        return negative != null && negative.matches() ? new BigDecimal(negative.group(1)).negate()
-                : new BigDecimal(digits);
+        return number(negative != null && negative.matches() ? new BigDecimal(negative.group(1)).negate()
+                : new BigDecimal(digits));
     }
 
     /**
@@ -75,17 +75,24 @@ public final class OracleFunctions {
      * @param earlier the date counted from
      * @return the months between them, negative if the first is earlier; null if either is null
      */
-    public static Double monthsBetween(final LocalDateTime later, final LocalDateTime earlier) {
+    public static BigDecimal monthsBetween(final LocalDateTime later, final LocalDateTime earlier) {
         if (later == null || earlier == null) {
             return null;
         }
         final double months = (later.getYear() - earlier.getYear()) * 12 + later.getMonthValue()
                 - earlier.getMonthValue();
         if (isSameDay(later, earlier)) {
-            return months;
+            return number(BigDecimal.valueOf(months));
         }
         final LocalDateTime sameMonth = earlier.plusMonths((long) months);
-        return months + ChronoUnit.SECONDS.between(sameMonth, later) / SECONDS_IN_A_DAY / DAYS_IN_A_MONTH;
+        return number(BigDecimal.valueOf(
+                months + ChronoUnit.SECONDS.between(sameMonth, later) / SECONDS_IN_A_DAY / DAYS_IN_A_MONTH));
+    }
+
+    // As Oracle's NUMBER holds a value: no trailing zeros after the point, so 13.50 is 13.5 and 1.0 is 1
+    private static BigDecimal number(final BigDecimal value) {
+        final BigDecimal stripped = value.stripTrailingZeros();
+        return stripped.scale() < 0 ? stripped.setScale(0) : stripped;
     }
 
     /**
@@ -96,7 +103,8 @@ public final class OracleFunctions {
      * @param namespace the namespace, such as USERENV
      * @param parameter the parameter asked about
      * @return USERENV's LANGUAGE, as a database made by default has it, and its CURRENT_SCHEMA, PUBLIC, the schema
-     *     each stand-in connection starts in; null for any other, as an on-premises database has it
+     *     each stand-in connection starts in, where the rules can't send the call to H2's CURRENT_SCHEMA, as when the
+     *     names are bound parameters; null for any other, as an on-premises database has it
      */
     @SuppressFBWarnings(value = "IMPROPER_UNICODE",
             justification = "Oracle's namespaces and parameters are ASCII names, upper-cased in the root locale")

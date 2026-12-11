@@ -18,8 +18,9 @@ import lombok.Getter;
 // One contract case for a dialect's rule, read from a .case file (see CaseRunner): what the stand-in database has
 // first (-- given), the statement as the application sends it (-- run), what the rules make of it (-- becomes, or
 // -- after error <code> becomes; SKIPPED for a statement skipped), and what a query then answers (-- then, its last
-// statement the query; -- gives, one value of the first column a line). Statements in a section end with a line
-// holding only /.
+// statement the query; -- gives, one value of the first column a line). A case that checks what only the stand-in
+// holds, such as counts of what a real database's installation made, says -- stand-in only, with why below it, and
+// the comparison with a real database leaves it out. Statements in a section end with a line holding only /.
 @Getter
 final class ContractCase {
 
@@ -33,6 +34,7 @@ final class ContractCase {
     private final int afterError;
     private final List<String> then;
     private final List<String> gives;
+    private final boolean standInOnly;
 
     private ContractCase(final String name, final Map<String, String> sections) {
         this.name = name;
@@ -44,6 +46,7 @@ final class ContractCase {
         this.becomes = trimmed(sections.get(error == null ? "becomes" : error.group()));
         this.then = RuleFiles.statements(withLastEnded(sections.getOrDefault("then", "")));
         this.gives = lines(sections.getOrDefault("gives", ""));
+        this.standInOnly = sections.containsKey("stand-in only");
     }
 
     static ContractCase read(final Path file) throws IOException {

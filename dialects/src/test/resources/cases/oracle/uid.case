@@ -1,7 +1,8 @@
 # UID is the number Oracle knows the session's user by. H2 has no such column (42122); the rule gives the stand-in's
-# one user a fixed number, leaving a table's column of that name alone. Found by the function census.
+# one user a fixed number, leaving a table's column of that name alone. Oracle 23 reserves UID, so the column is quoted
+# there; the stand-in also takes it unquoted, as Oracle before 23 does. Found by the function census.
 -- given
-CREATE TABLE logins (uid NUMBER(9), name VARCHAR2(20))
+CREATE TABLE logins ("UID" NUMBER(9), name VARCHAR2(20))
 /
 INSERT INTO logins VALUES (7, 'ann')
 /
@@ -10,6 +11,6 @@ SELECT UID FROM DUAL
 -- after error 42122 becomes
 SELECT 100 FROM DUAL
 -- then
-SELECT l.uid FROM logins l
+SELECT l."UID" FROM logins l
 -- gives
 7
