@@ -21,6 +21,7 @@ final class HeldMarkers {
         held.remove(field);
     }
 
+    // A field whose marker a lookup checked was unique: kept when the fields not shown to work are left out
     void keepUnique(final String field) {
         unique.add(field);
     }

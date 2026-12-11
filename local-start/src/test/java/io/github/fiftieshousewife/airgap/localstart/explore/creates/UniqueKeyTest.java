@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.field;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.fields;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -9,7 +10,8 @@ import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueVa
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// A value an INSERT bound that broke a unique key, as a marker an earlier run sent to a database that kept its row
+// A value already held where it must be unique, as a marker or an example an earlier run sent to a database that kept
+// its row
 class UniqueKeyTest {
 
     @Test
@@ -31,5 +33,14 @@ class UniqueKeyTest {
 
         assertThat(UniqueValueMarkers.isMarker(tries.after(TryOutcome.builder().status(403).text("")
                 .clash("en_GB").build()).getBody().get("locale"))).isTrue();
+    }
+
+    @Test
+    void sendsAFieldWhoseExampleAFailureSaidExistsANewMarkerOnceItIsMandatory() {
+        final CreateTries tries = tries(fields(field("accountNo", "string", "EXT-001")));
+        tries.after(TryOutcome.builder().status(403).text("Loan with account no 'EXT-001' already exists").build());
+
+        assertThat(UniqueValueMarkers.isMarker(tries.after(TryOutcome.builder().status(400)
+                .text("The parameter `accountNo` is mandatory.").build()).getBody().get("accountNo"))).isTrue();
     }
 }

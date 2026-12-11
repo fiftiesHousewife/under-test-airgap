@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -30,6 +31,10 @@ final class SentBody {
         this.first = first;
     }
 
+    HeldMarkers held() {
+        return markers;
+    }
+
     Map<String, String> values() {
         return new LinkedHashMap<>(sending);
     }
@@ -40,15 +45,6 @@ final class SentBody {
 
     void require(final String field) {
         states.require(field);
-    }
-
-    // A field whose marker a lookup checked was unique: kept when the fields not shown to work are left out
-    void keepUnique(final String field) {
-        markers.keepUnique(field);
-    }
-
-    Map<String, String> doubtedMarkers() {
-        return markers.doubted();
     }
 
     // The field's example, or, if it has none or was sent it once, the field left out
@@ -75,10 +71,11 @@ final class SentBody {
         return states.lookupLeftOutFor(field);
     }
 
-    // The field's first marker sent again, as a failure says it is needed after it was left out; whether it was
+    // Whether the field was sent its first marker again, or a new one if it had none, as it's needed after all
     boolean markerAgain(final String field) {
         final String marker = first.markers().get(field);
-        return marker != null && marked(field, State.MARKER_AGAIN, marker);
+        return marker == null ? first.fresh(field).map(made -> marked(field, State.FRESH, made)).orElse(false)
+                : marked(field, State.MARKER_AGAIN, marker);
     }
 
     // A new marker for the field holding the value, as an INSERT of it broke a unique key
@@ -124,7 +121,7 @@ final class SentBody {
     // The values whose lookups a try's SQL is read for: each field's marker or example
     Collection<String> traced() {
         return states.in(EnumSet.complementOf(EnumSet.of(State.ROW, State.LEFT_OUT))).stream().map(sending::get)
-                .collect(Collectors.toList());
+                .filter(Objects::nonNull).collect(Collectors.toList());
     }
 
     // Whether the field went to the state, sent the value, or left out for none; a state it was in once is skipped

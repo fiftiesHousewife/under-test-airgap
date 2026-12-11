@@ -55,7 +55,7 @@ public final class CreatesRun {
         try (Connection connection = largest(StandInDatabases.beside(record))) {
             final Catalog catalog = Catalog.read(connection);
             final ConditionRows rows = new ConditionRows(connection, catalog, today);
-            final TryReading reading = new TryReading(catalog.foreignKeys());
+            final TryReading reading = new TryReading(catalog.tables());
             final GrowingFile lines = new GrowingFile(record);
             reading.readBefore(lines.gained());
             final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);

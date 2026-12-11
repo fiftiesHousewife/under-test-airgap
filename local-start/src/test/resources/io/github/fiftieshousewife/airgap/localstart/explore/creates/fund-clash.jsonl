@@ -1,4 +1,4 @@
-{"line":"statement","id":"3a4682d65c5c93b8","sql":"INSERT INTO \"m_fund\"(\"external_id\", \"name\") VALUES(?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param"],"via":"eclipselink","run":"local-start"}
+{"line":"statement","id":"3a4682d65c5c93b8","sql":"INSERT INTO \"m_fund\"(\"external_id\", \"name\", \"description\") VALUES(?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param"],"via":"eclipselink","run":"local-start"}
 {"line":"ran","id":"3a4682d65c5c93b8","thread":"http-nio-8080-exec-1","request":true}
 {"line":"failed","id":"3a4682d65c5c93b8","code":23505}
-{"line":"values","id":"3a4682d65c5c93b8","how":"executeUpdate","thread":"http-nio-8080-exec-1","values":[{"position":1,"type":"String","value":"agf3hh"},{"position":2,"type":"String","value":"agzrsm"}],"failed":23505}
+{"line":"values","id":"3a4682d65c5c93b8","how":"executeUpdate","thread":"http-nio-8080-exec-1","values":[{"position":1,"type":"String","value":"agf3hh"},{"position":2,"type":"String","value":"agzrsm"},{"position":3,"type":"String"}],"failed":23505}

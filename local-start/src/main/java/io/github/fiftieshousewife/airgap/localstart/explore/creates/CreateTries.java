@@ -81,7 +81,7 @@ public final class CreateTries {
         if (field == null || lookup.isFound() || sent.changed().contains(field)) {
             return Optional.empty();
         } else if (!lookup.isReferred()) {
-            sent.keepUnique(field);
+            sent.held().keepUnique(field);
             return Optional.empty();
         }
         return referenced(field, lookup);
@@ -101,7 +101,7 @@ public final class CreateTries {
     }
 
     private void fromText(final String text) {
-        final Set<String> quoted = FailureText.quoting(text, sent.doubtedMarkers());
+        final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet());
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());

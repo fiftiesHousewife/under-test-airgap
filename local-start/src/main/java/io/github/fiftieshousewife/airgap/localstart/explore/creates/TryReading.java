@@ -7,7 +7,8 @@ import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
-import io.github.fiftieshousewife.airgap.localstart.explore.tables.ForeignKey;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import java.util.ArrayList;
@@ -17,11 +18,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, and
@@ -34,10 +34,18 @@ public final class TryReading {
 
     private final RecordReader reader = new RecordReader();
     private final Set<List<String>> referred = new HashSet<>();
+    private final Set<List<String>> unique = new HashSet<>();
 
-    /** @param keys the stand-in schema's foreign keys, so a lookup by a column one refers to is a reference */
-    public TryReading(final Collection<ForeignKey> keys) {
-        keys.forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
+    /**
+     * @param tables the stand-in schema's tables, so a lookup by a column a foreign key refers to is a reference, and
+     *     a value an INSERT that broke a unique key wrote to a unique column is a clash
+     */
+    public TryReading(final Collection<Table> tables) {
+        for (final Table table : tables) {
+            table.getKeys().forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
+            table.getColumns().stream().filter(Column::isUnique).forEach(column -> unique.add(pair(table.getName(),
+                    column.getName())));
+        }
     }
 
     /** @param lines the record's lines before the first try, for the text of the statements they record */
@@ -68,16 +76,28 @@ public final class TryReading {
         return outcome.madeIn(inserts.madeIn()).build();
     }
 
-    // The traced values a statement bound that broke a unique key
-    private static List<String> clashes(final Ran ran, final Collection<String> traced) {
-        return ran.isUniqueKeyBroken() ? ran.getBound().stream().map(BoundValue::getText).filter(traced::contains)
-                .collect(Collectors.toList()) : Collections.<String>emptyList();
+    // The traced values an INSERT that broke a unique key wrote to a column a unique key holds
+    private List<String> clashes(final Ran ran, final Collection<String> traced) {
+        final ReadStatement read = StatementReader.read(ran.getSql());
+        if (!ran.isUniqueKeyBroken() || !Inserts.isInsert(read)) {
+            return Collections.emptyList();
+        }
+        final Map<Integer, String> bound = bound(ran);
+        final String table = read.getTables().get(0);
+        return read.getComparisons().stream().filter(each -> unique.contains(pair(table, each.getColumn()
+                .getColumn()))).map(each -> bound.get(each.getPlaceholder() + 1))
+                .filter(value -> value != null && traced.contains(value)).collect(Collectors.toList());
     }
 
-    private List<Lookup> lookups(final Ran ran, final Got got, final Collection<String> markers) {
+    private static Map<Integer, String> bound(final Ran ran) {
         final Map<Integer, String> bound = new HashMap<>();
         ran.getBound().stream().filter(each -> each.getText() != null).forEach(each -> bound.put(each.getPosition(),
                 each.getText()));
+        return bound;
+    }
+
+    private List<Lookup> lookups(final Ran ran, final Got got, final Collection<String> markers) {
+        final Map<Integer, String> bound = bound(ran);
         final List<Lookup> lookups = new ArrayList<>();
         bound.values().stream().filter(markers::contains).distinct().forEach(marker -> LookupConditions.of(
                 ran.getSql(), bound, marker).ifPresent(conditions -> lookups.add(lookup(conditions, marker, got))));
@@ -91,7 +111,7 @@ public final class TryReading {
     }
 
     private static List<String> pair(final String table, final String column) {
-        return Arrays.asList(table.toLowerCase(Locale.ROOT), column.toLowerCase(Locale.ROOT));
+        return Arrays.asList(LookupConditions.plain(table), LookupConditions.plain(column));
     }
 
     // The INSERTs a try ran: the table of the first that wrote a marker, else of the last
@@ -116,7 +136,7 @@ public final class TryReading {
             }
         }
 
-        private static boolean isInsert(final ReadStatement read) {
+        static boolean isInsert(final ReadStatement read) {
             return "insert".equals(read.getKind()) && !read.getTables().isEmpty();
         }
 

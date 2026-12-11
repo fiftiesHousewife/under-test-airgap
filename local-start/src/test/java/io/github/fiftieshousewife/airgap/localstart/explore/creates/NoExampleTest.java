@@ -1,0 +1,23 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.field;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.fields;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.tries;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+// A field the document gives no example of, as a group's active flag or an office's opening date
+class NoExampleTest {
+
+    @Test
+    void sendsATrueOrFalseFieldWithNoExampleTrue() {
+        assertThat(tries(fields(field("active", "boolean", null))).body()).containsEntry("active", "true");
+    }
+
+    @Test
+    void sendsADateFieldWithNoExampleTheRunsDateInThePatternTheBodyHolds() {
+        assertThat(tries(fields(field("openingDate", "date", null))).body())
+                .containsEntry("openingDate", "11 December 2026");
+    }
+}

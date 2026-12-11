@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
  */
 public final class FirstBodies {
 
+    private static final String ISO_DATE = "yyyy-MM-dd";
     private static final List<String> MARKED_TYPES = Arrays.asList("string", "integer", "number");
 
     private final UniqueValueMarkers markers;
@@ -57,19 +58,26 @@ public final class FirstBodies {
                 marked(first, create, field);
             }
         }
+        first.inSentPattern();
         return first;
     }
 
+    // A field whose example is a date, or whose type is a date and has none: the run's date, written as its example
     private boolean dated(final FirstBody first, final Field field) {
-        final Optional<String> pattern = SentDates.patternOf(field.getExample());
+        final Optional<String> pattern = field.getExample() == null && "date".equals(field.getType())
+                ? Optional.of(ISO_DATE) : SentDates.patternOf(field.getExample());
         pattern.ifPresent(written -> first.dated(field.getName(), today, written));
         return pattern.isPresent();
     }
 
+    // A field's example; true for a true-or-false field with none, as a flag an application requires is most often
+    // required to be set
     private static boolean given(final FirstBody first, final Field field, final Set<String> shared) {
-        final boolean given = field.getExample() != null && !shared.contains(field.getExample());
+        final String example = field.getExample() == null && "boolean".equals(field.getType()) ? "true"
+                : field.getExample();
+        final boolean given = example != null && !shared.contains(example);
         if (given) {
-            first.example(field.getName(), field.getExample());
+            first.example(field.getName(), example);
         }
         return given;
     }

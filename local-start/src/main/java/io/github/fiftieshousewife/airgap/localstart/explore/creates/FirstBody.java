@@ -51,6 +51,12 @@ public final class FirstBody {
         given.put(field, example);
     }
 
+    // Each date written in the date pattern the body holds, if it holds one, as an application taking a pattern reads
+    // every date by it
+    void inSentPattern() {
+        SentDates.inSentPattern(sent);
+    }
+
     // The run's date, written in the pattern of the field's example
     void dated(final String field, final LocalDate today, final String pattern) {
         sent.put(field, SentDates.rewritten(today.toString(), pattern));

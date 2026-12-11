@@ -3,7 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.ForeignKey;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,8 +18,14 @@ import org.junit.jupiter.api.Test;
 // What a lending application's client create showed in the SQL it caused, as the agent recorded it
 class TryReadingTest {
 
-    private static final List<ForeignKey> KEYS = Collections.singletonList(ForeignKey.builder().table("m_client")
-            .column("office_id").refersTo("m_office").referredColumn("id").build());
+    private static final List<Table> KEYS = Arrays.asList(new Table("m_client", Collections.emptyList(),
+            Collections.singletonList(ForeignKey.builder().table("m_client").column("office_id").refersTo("m_office")
+                    .referredColumn("id").build())), new Table("m_fund", Arrays.asList(column("external_id", false),
+            column("name", true)), Collections.emptyList()));
+
+    private static Column column(final String name, final boolean unique) {
+        return Column.builder().name(name).type("VARCHAR").unique(unique).build();
+    }
 
     private static TrySent sent(final int status, final String record) throws IOException {
         try (InputStream lines = TryReadingTest.class.getResourceAsStream(record)) {
@@ -64,8 +72,8 @@ class TryReadingTest {
     }
 
     @Test
-    void readsTheTracedValuesAnInsertBoundThatBrokeAUniqueKey() throws IOException {
-        assertThat(new TryReading(KEYS).of(sent(403, "fund-clash.jsonl"), Arrays.asList("agzrsm", "en_GB"))
+    void readsTheTracedValueAnInsertThatBrokeAUniqueKeyWroteToAUniqueColumn() throws IOException {
+        assertThat(new TryReading(KEYS).of(sent(403, "fund-clash.jsonl"), Arrays.asList("agzrsm", "agf3hh", null))
                 .getClashes()).containsExactly("agzrsm");
     }
 }
