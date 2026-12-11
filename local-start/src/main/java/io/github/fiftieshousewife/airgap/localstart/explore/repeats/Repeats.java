@@ -30,15 +30,19 @@ public final class Repeats {
     /**
      * @param routes the routes, each counted a try when answered from here
      * @param candidates the values to choose from
-     * @param chosen the next route to try, chosen from the routes
+     * @param chosen the next route to try, chosen from the routes; none if none is left to try
      * @return the next route and the values to send it; a request the same as one this kept a response for, with
      *     nothing written since, is counted as a try with that response and the next is chosen; none once every route
      *     is spent
      */
     public Optional<Map.Entry<Route, Map<String, String>>> next(final RouteTable routes, final Candidates candidates,
-            final Supplier<Route> chosen) {
+            final Supplier<Optional<Route>> chosen) {
         while (!routes.isSpent()) {
-            final Route route = chosen.get();
+            final Optional<Route> next = chosen.get();
+            if (!next.isPresent()) {
+                return Optional.empty();
+            }
+            final Route route = next.get();
             final Map<String, String> values = candidates.forTry(route);
             final Optional<Page> before = unchanged(route.key(), values);
             if (!before.isPresent()) {

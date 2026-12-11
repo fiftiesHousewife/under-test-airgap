@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -23,15 +24,19 @@ final class Unfilled {
         this.progress = progress;
     }
 
-    Route next(final Predicate<Route> ready) {
+    // The next route whose path can be filled; none once every route left is spent
+    Optional<Route> next(final Predicate<Route> ready) {
         Route route = routes.next(ready);
         for (List<String> left = leftIn(route); !left.isEmpty(); left = leftIn(route)) {
             routes.all().remove(route);
             progress.row("[!] explore: skipped " + Urls.shown(route.key()) + ", with no value for its path's "
                     + String.join(", ", left));
+            if (routes.all().isEmpty() || routes.isSpent()) {
+                return Optional.empty();
+            }
             route = routes.next(ready);
         }
-        return route;
+        return Optional.of(route);
     }
 
     static List<String> leftIn(final Route route) {
