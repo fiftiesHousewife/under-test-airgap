@@ -1,146 +1,211 @@
-# The explorer's reach: where it stands and the next fixes
+# The explorer in the order of the tables: the plan
 
-The plan for raising how many routes the local-start explorer brings to a 2xx on the three trial applications:
-Apache Fineract, prison-api and the JHipster Gradle sample. It is written so a fresh session can start from it. It
-holds:
+The plan for the local-start explorer, which sends requests to an application and keeps each request with a 2xx as a
+behaviour for the generated tests. The explorer works through the application's tables in the order their foreign
+keys set. Each create runs a fixed sequence of tries, each try changing what the last failure showed. Rows the
+application can't make through a request are made with SQL. A read, an update or a delete touches only a row a create
+made. This plan replaces the explorer's priorities, caps and retries. It is written so a fresh session can start
+from it, and holds:
 
-- the numbers each application reaches now;
-- how the explore flow is meant to work, end to end;
-- the fixes, ranked by the routes each is expected to bring to a 2xx;
-- the way of working: fast tests first, then the application kept running, then a real run;
-- where each run's results are kept, so they can become test fixtures;
-- what the recordings show about speed, and the plan to make runs and the build faster;
-- the housekeeping waiting: PMD's advice, package privacy and stale dependencies.
+- the numbers each trial application reaches now;
+- the approach, phase by phase;
+- the rules for a create's tries, each with the evidence from Fineract kept running;
+- what the console shows and what each run keeps;
+- the steps of the build, each proved on the small lending API first;
+- the way of working, where each run's results are kept, speed and the housekeeping waiting.
 
-The design behind the explorer's data is in [the plan for the explorer's data from SQL](explorer-data-from-sql-plan.md),
-and the API work in [the API end-to-end plan](api-end-to-end-plan.md).
+The explorer's data, each parameter mapped to a column by the SQL, is designed in
+[the plan for the explorer's data from SQL](explorer-data-from-sql-plan.md). The API work is in
+[the API end-to-end plan](api-end-to-end-plan.md).
 
 ## Where it stands
 
-| Application | Routes | With a 2xx | Run | How the run ended |
-|---|---|---|---|---|
-| Fineract | 941 | 478 (51%) | 24 | 836 generated tests ran: 1 failed, 72 skipped |
-| prison-api | 301 | 203 (67%) | 23 | Explored; no tests written: its two Oracle databases and its login keys need stand-in beans the generated component doesn't make yet |
-| JHipster sample | 116 | 49 (42%) | 22 | Stopped for a person: creating a user sends mail to a server the settings don't list |
+| Application | Routes | With a 2xx | How the run ended |
+|---|---|---|---|
+| Fineract | 941 | 478 (51%) | 836 generated tests ran: 1 failed, 72 skipped |
+| prison-api | 301 | 203 (67%) | Explored. No tests were written: its two Oracle databases and its login keys need stand-in beans the generated component doesn't make yet |
+| JHipster sample | 116 | 49 (42%) | Stopped for a person: creating a user sends mail to a server the settings don't list |
 
-Fineract's count by run: 438, 452, 455, 479, 478 (runs 20 to 24). The last round of fixes made runs and the generated
-tests correct (failing tests went from 8 to 1), and none of it changed which values a request sends. So the count
-stayed flat. The target set by the person is 90% on the test databases; on Fineract that is 847 routes.
+The person's target is 90% of routes with a 2xx on the test databases. On Fineract that is 847 routes.
 
-## How the explore flow is meant to work
+## The approach, in short
 
-The local-start loop starts the application on stand-ins, with the agent attached, and the explorer drives it from
-outside. In order:
+1. **Order the tables.** The stand-in's schema holds every foreign key. Tables with no foreign key come first. Each
+   other table comes after every table its keys refer to.
+2. **Make rows through the creates.** Each create gets the same sequence of tries. The SQL each try caused shows the
+   table and column each value reached, so the explorer learns each table's create, and the INSERTs that make its row.
+3. **Make with SQL only the rows the application can't make through a request.** A create that needs a row of a table
+   no create made gets that row through SQL, built to meet the conditions the failed lookup's SQL shows.
+4. **Read, update and delete only rows the creates made.** A GET reads a row a create made. A PUT and a DELETE each get
+   a row of their own: the table's create is sent again just before the request.
+5. **Keep the rows each test needs.** The rows made with SQL, and the rows made by creates that later requests relied
+   on, become the generated tests' seed rows.
 
-1. **Start.** The loop reads `testing/airgap-local-start.json`, starts a stand-in for each system, and launches the
-   application under the agent. Every JDBC connection to a stand-in's address goes to H2 in that database's dialect,
-   through airgap's driver, and every statement is written to the SQL record (`calls-sql.jsonl`) with its bound
-   values. Bound values are recorded only in a local-start run.
-2. **Routes.** The agent reads the routes the application registers from each framework's registry
-   (`calls-routes.jsonl`). The explorer adds the API document's operations (`api-document.json`) and every page,
-   form and link it reads.
-3. **Values.** For each field, the explorer's candidates are, best first: the settings' value; an id the explorer
-   made in that path's collection; values rows hold in the column the field is looked up by; a token's; values a 400
-   offered or the document allows; the page's own; unique value markers; then fillers for the type
-   (`explore/routes/Candidates`). A marker is a value no row holds, such as `2028667`. It is sent on purpose: the
-   SQL record shows which column it reached, and that maps the field to a column
-   (`endpointsql/UniqueValueMarkers`, `EndpointSqlMapping`).
-4. **Order.** The budget spends requests (`explore/routes/Budget`):
-   1. routes whose optional-field check is due;
-   2. the creates an earlier run's prerequisite map names as makers;
-   3. routes with no 2xx whose last try made progress;
-   4. routes not yet tried;
-   5. other routes with no 2xx;
-   6. routes with a 2xx that don't destroy, for more SQL.
+The run uses only its own data. Each create's tries end at a 2xx, or at a failure that mentions only a rule, and a
+create waits only on a table it needs. The explorer caps the tries of a create only by its fields.
 
-   A route is spent after a round of its fields with no progress, or 20 tries. Deletes and locks name only ids the
-   explorer made, and come after the reads.
-5. **Corrections.** A 400 that names a missing field adds it; one that names a rejected field removes it
-   (`Corrections`). A POST's 2xx keeps the ids it made, under the collection and the field's name (`Made`).
-6. **Repeats.** A request sent again with nothing written since gets the earlier response from a cache, except for
-   5xx, 401, 403, 408 and 429 responses (`explore/repeats`).
-7. **Maps written when the run ends.**
-   - `endpoint-sql-mapping.json`: for each endpoint, the tables it read and wrote, and each field's column.
-   - `prerequisite-map.json`: for each endpoint with no 2xx, the rows it waited on and the create that makes them.
-     The next run sends those makers first (`prerequisites/MakersFirst`). The map orders requests. It makes no rows
-     itself.
-8. **Behaviours and tests.** Each request with a 2xx is kept in `behaviours.json`. Local start writes a suite of
-   RestAssured characterization tests from them, one class per route. A generated component (`<Main>ForTesting`)
-   starts the application on its stand-ins for the tests. Each test checks it starts from the data the explorer
-   started from, then checks the response and the rows it wrote.
+## The phases
 
-What the design adds and the code doesn't do yet: filling the outermost tables in the baseline, with a registry of
-keys by table; and making a row directly in H2 when its create can't reach a 2xx. See
-[The outermost tables are filled in the baseline, and their keys kept in a registry by table](decisions/0100-the-outermost-tables-are-filled-in-the-baseline-and-their-keys-kept-in-a-registry-by-table.md).
+### 1. The schema
 
-## Why routes get no 2xx on Fineract
+The explorer connects to each stand-in database through an H2 TCP server, which the stand-in starts only in a
+local-start run, on the loopback address, with a password made for the run (see [Security](#security)). From H2's
+catalog it reads:
 
-Run 24's 462 routes with no 2xx, each counted once under the cause it most needs fixed:
+- each table's columns, their types, whether each may be NULL, its default and whether it is an identity;
+- every foreign key, nullable keys included, so the order links every table a row can refer to;
+- each unique constraint, so a value sent to a unique column is unique in the run.
 
-| Routes | Cause | Example |
+The tables go into [levels](../GLOSSARY.md#table-level). Level 0 holds tables with no foreign key, and level n tables whose keys refer only to
+lower levels. A cycle of keys is broken at a nullable key. Fineract's default tenant has 284 tables and 583 foreign
+keys in 9 levels. 42 tables hold rows at the start.
+
+### 2. The creates
+
+A create is a POST that inserts a row. The explorer sends every POST once with a
+[unique value marker](../GLOSSARY.md#unique-value-marker) in each field: the
+[marker try](../GLOSSARY.md#marker-try). The response and the SQL that try caused
+show, for each POST:
+
+- with a 2xx, the table its INSERT made a row in, and the column each marker went to;
+- with a 404, the table and column a marker was looked up by, where the lookup came back empty.
+
+Creates then run as a work list:
+
+1. Each create runs [its tries](#the-rules-for-a-creates-tries) until a 2xx, or until a required field needs a row
+   of an empty table.
+2. A create waiting on a table runs again when a create makes a row in that table.
+3. When every create is done or waiting, the lowest-level table a create waits on gets a row made with SQL, and the
+   creates waiting on that table run again. Rows of tables at lower levels are made first, so a row made with SQL
+   always has the rows its keys refer to.
+
+A POST under a row, such as a loan's charges at `POST /loans/{loanId}/charges`, is a create too. Its path value is a
+row a create made, looked up by the column its marker try showed.
+
+### 3. Rows made with SQL
+
+A [row made with SQL](../GLOSSARY.md#row-made-with-sql) is a dependency only: the explorer reads, updates and deletes only rows that creates made. The
+explorer makes a row with SQL when a required field's lookup came back empty and the table's creates didn't make a
+row. The row is built from three sources:
+
+1. **The lookup's conditions.** The SQL of the failed lookup shows every condition the row must meet, and the joins
+   it must pass. For a client's gender, Fineract looks the value up with
+   `... from m_code_value t1 left join m_code t0 on t0.id = t1.code_id where t0.code_name = ? and t1.id = ?`, bound to
+   `Gender`. The row made points `code_id` at the `Gender` code.
+2. **A row of the same table, if there is one.** The new row copies it, and changes only its identity, its unique
+   columns and the lookup's conditions. Its other values are ones the application already accepts.
+3. **Fillers, for an empty table.** A column that may not be NULL gets a filler for its type, a foreign key the
+   lowest id of the table it refers to, and a unique column a marker.
+
+### 4. Reads, updates and deletes
+
+| Request | Row it is sent | How its path value is found |
 |---|---|---|
-| 86 | A lookup by external id: the creates send no `externalId`, so the made rows have none, and the lookup sends a made-up one | `GET /clients/external-id/{clientExternalId}/transactions/{transactionId}` |
-| 66 | The working-capital loan product's create gets a 400, "each payment allocation must contain exactly 6 allocation rules, but 1 were…". The explorer sends the document's array of one item, so no product, loan or loan action exists | `POST /working-capital-loan-products` and every working-capital route |
-| 58 | A 404 with no SQL: a module switched off, or no such route | `POST /provisioningentries` |
-| 45 | A path name from a fixed set | `{type}`, `{entityType}`, `{datatable}`, `{configName}` |
-| 39 | Server errors, not analysed | `POST /templates`, `POST /taxes/group` |
-| 39 | A row looked up isn't found though its create got a 2xx: see below | `GET /charges/{chargeId}` |
-| 39 | Its parent's create failed | `GET /accountingrules/{accountingRuleId}` |
-| 34 | A `command` value the explorer doesn't know | `POST /loans/{loanId}/transactions?command=…` |
-| 26 | A 400 on the body that names a rule rather than a field, retried with the same error | `POST /fixeddepositproducts`: "chart.slabs.range.start.incorrect", 16 times |
-| 19 | A business rule (403) | `POST /journalentries` |
-| 7 | Not an API route | `GET /login` |
-| 4 | A code value, or a row in the wrong state | `POST /loans/{loanId}/guarantors` |
+| GET | A row a create made | Its marker try shows the table and column the path value is looked up by, such as `m_loan.external_id`. The request is sent the value the create's INSERT wrote there |
+| PUT | A row made just before it, by sending the table's create again with new markers | The same |
+| DELETE | A row made just before it, in the same way | The same |
 
-**Rows looked up but not found.** `POST /charges` made charge 1, and `PUT /charges/1` and `DELETE /charges/1` both
-got a 200. `GET /charges/1` got "Charge with identifier 1 does not exist". Its SELECT is
-`from m_charge c join m_organisation_currency oc on c.currency_code = oc.code … where c.id = ?`. The create sent the
-document's `currencyCode: "XOF"`, which isn't an organisation currency, so the inner join drops the row. The schema
-holds no foreign key for this link; only the application's SELECT shows it. Code values work the same way:
-`clientTypeId` must be the id of an `m_code_value` row in the `ClientType` list.
+GETs go first, then PUTs, then DELETEs. A route whose path needs a row of a table without a create is left
+unsent, and the results list the route with that table. A PUT runs the same tries as a create.
 
-**Values that look wrong are mostly markers.** Ids such as `2028667` in the log are the explorer's markers, sent on
-purpose. A route's last try is often a marker, so read every try before calling an id wrong.
+### 5. The seed rows
 
-**The three steps work in the order expected.** Creates go first: 49 of the 91 top-level creates reach a 2xx. The
-other 144 POSTs act on a row that exists, and 19 of them reach a 2xx. Under a create that worked, GETs reach a 2xx
-on 87 of 118 routes, PUTs on 39 of 60 and DELETEs on 26 of 43. Under a create that failed: 14 of 62, 0 of 31 and
-0 of 12. The first DELETE went at request 2,101, after every route's first GET or PUT.
+Each generated test starts from the [reference data](../GLOSSARY.md#reference-data). At the end of the run the
+explorer reads back, over the H2 server, the rows each kept behaviour relied on and didn't make itself: the rows made
+with SQL, and the rows creates made for later requests. These go into the seed rows of the component written for
+testing. A test of a GET still makes its own row, through the create, so the test checks the create too.
 
-## The fixes, by routes expected
+## The rules for a create's tries
 
-The gain is an estimate of routes that would then reach a 2xx. It is lower than the routes blocked, because some
-then meet the next check, such as a loan's state.
+The first try sends every field a marker. Each later try changes what the failure before showed:
 
-| # | Fix | Routes blocked | Expected gain | Backlog item |
-|---|---|---|---|---|
-| 1 | Send a unique value for each field a create's SQL writes to a unique column, such as an external id, keep it with the made row, and use it in lookups by that column | 86 | 45–65 | `a-create-sets-each-unique-column-and-lookups-use-the-value` |
-| 2 | Send an array as long as the application asks | 66 | 30–50 | `the-explorer-sends-an-array-of-as-many-items-as-the-application-asks` |
-| 3 | When a read of a made row finds none, take the read's inner joins on columns the create set, and send a value the joined table holds; with none, make one | 41, plus some of the 39 under failed creates | 25–45 | `a-create-sends-values-the-tables-its-reads-join-hold` |
-| 4 | Path names from a fixed set | 45 | 25–35 | `the-explorer-fills-a-path-part-that-names-one-of-a-fixed-set` |
-| 5 | `command` values, read from the document's description text | 34 | 15–25 | `the-explorer-sends-the-command-values-an-api-accepts` |
-| 6 | An error that names a rule rather than a field changes a value it names, and a route stops retrying an error that repeats | 45, plus failed creates | 15–30 | `an-error-naming-a-rule-changes-a-value-and-a-repeated-error-stops-the-route` |
-| 7 | An action that failed on a row's state is tried again after another action updates a column the failed action's SQL read on that row | few directly, more after 1–3 | 5–20 | `an-action-failing-on-a-rows-state-waits-for-an-update-of-that-row` |
-| 8 | Server errors: sort each by its cause | 39 | 0–15 | [The server errors plan](server-errors-plan.md) |
-| — | Modules switched off, no such route, not an API route | 65 | 0 | |
+| The failure | What it shows | The next try |
+|---|---|---|
+| A 404, where the SQL shows a marker looked up by a column a foreign key refers to, such as `m_product_loan.id` | A row of another table | Sends the id of a row of that table. An optional field whose table is empty is left out; a required field waits on that table |
+| A marker looked up by another column of the table the create inserts into, such as `m_loan.external_id` | A check that the value is unique | Keeps the marker. Its INSERT maps the field to that column |
+| A 400 or 500 whose response, or the exception the request met, quotes a marker | That marker's field | Sends the field the API document's example. If that fails too, leaves the field out |
+| A 400 that mentions a field not sent, such as "The parameter `transactionProcessingStrategyCode` is mandatory" | A required field | Adds the field with the document's example. One 400 may list several |
+| A failure that mentions only a rule, such as Fineract's 403 "The Loan can not override the downpayment properties" | A rule across fields | Sends only the fields shown to work, then adds what "mandatory" failures list |
 
-**Together:** about 175–300 more routes, from 478 to about 650–780 of 941 (69–83%). The 65 routes that can't be
-reached leave a ceiling of about 93%, so 90% needs nearly every fix at the top of its range and the server errors
-fixed too. Do the fixes in the order of the table: 1 and 2 are small and bring the most routes.
+The run fixes two more choices before any try:
 
-Fix 7 is a general rule, not Fineract's order of create, approve and disburse. The SQL shows the link: the failed
-action read `m_loan.loan_status_id`, and another action's UPDATE set it on the same row.
+- **Dates.** Every date field gets the run's date, in the example's format. Each row's date is then the same as, or
+  later than, the date of a row made before it, which avoids failures such as a loan submitted before its client
+  was activated.
+- **Markers.** A field is tracked by its marker only while the field holds one. An id sent from a made row, such as
+  `1`, isn't a marker, and the same value turns up in unrelated statements.
 
-**prison-api.** Fix 3 covers its caseload failures ("Unauthorised access to booking", 81 responses), unrecognised
-code values and prisoner numbers: about 40–60 of its 98 routes with no 2xx. Two Oracle dialect gaps cause 6 server
-errors: a `WITH` inside a subquery ("Table LOCATION_SUBQUERY not found") and an untyped parameter ("Unknown data
-type ?4"); fix them with the fix-a-dialect-gap skill. Transfers fail because the document's example movement date is
-older than the offender's last movement. Its generated tests need stand-in beans for `nomis-db`, `nomis-replica` and
-the login keys.
+Each create's tries are bounded by its fields: each field is changed at most twice. Fineract's loan create reached a
+200 in about 20 tries from 49 fields, with each value traced to its column.
 
-**JHipster.** No gain is possible until local start stands in for a mail server (backlog item
-`local-start-stands-in-for-a-mail-server`). The run also listed 10 mismatches between the API document and the
-application, such as `id` listed on creates and rejected by the application.
+**What a blind fill of every table misses.** Rows made with SQL ahead of need were tried on Fineract, and fail far from
+where they are made:
+
+- a group made with SQL works for a loan only once a second row puts the client in the group;
+- a savings account made with SQL serves a loan's lookup, but every read of the account gets a 404, as the reads
+  filter on columns the fill left NULL;
+- a code value made at the first code fails the lookup, which needs the `Gender` code;
+- a savings account made through the API, on a product made with SQL, can't be read, because the product's made-up
+  currency fails an inner join on a column with no foreign key.
+
+So the explorer makes rows with SQL only where a lookup needs one, and builds each from that lookup's SQL.
+
+## The console and the results
+
+The console shows a header for each phase and level, and a line for each endpoint as it ends:
+
+```
+schema: 284 tables, 583 foreign keys, 9 levels; 42 tables hold rows at the start
+creates, level 4: m_loan, m_loan_charge, ...
+  200 POST /loans                          20 tries  made m_loan  (with SQL: m_code_value)
+  404 POST /provisioningentries             1 try    no SQL ran
+reads
+  200 GET  /loans/external-id/{loanExternalId}       2 tries
+  --- GET  /accountingrules/{accountingRuleId}       waits: m_acc_accounting_rule, without a create
+```
+
+The run keeps `explore-results.jsonl` in the loop's folder, a line for each endpoint: its status, its tries, the table
+it made a row in, the rows made with SQL for it, and the table it waited on. A summary for each table follows the
+endpoints.
+
+## Security
+
+The H2 TCP server lets the explorer read and write the stand-in's data from outside the application's JVM. It runs only
+in a local-start run, where every database is a stand-in holding test data. It listens on the loopback address alone,
+on a port chosen at start, with a user and password made for the run and written only to the loop's folder.
+
+## What the plan replaces
+
+| Replaced | By |
+|---|---|
+| The budget's priorities and the route table's scores | The order of the tables, then reads, updates and deletes |
+| The caps on tries (`MOST_TRIES`, patience) and routes set aside to wake on writes | A create's tries, bounded by its fields; waiting only on a named table |
+| The binary and coverage chops | The marker try, and the rules above |
+| The prerequisite map read from an earlier run | The schema's foreign keys and the run's own SQL |
+| Deletes of rows other routes read | A fresh row for each update and delete |
+
+The repeat cache, the corrections a 400 lists, the endpoint-to-SQL mapping and the generated tests stay.
+
+The plan doesn't yet cover: arrays as long as the application asks, path parts from a fixed set (`{entityType}`),
+`command` values, server errors (in [the server errors plan](server-errors-plan.md)) and modules the settings switch
+off.
+
+## The steps
+
+Each step is proved on the small lending API first, with a case that recreates the Fineract failure, before any run.
+
+| Step | What | Proved by |
+|---|---|---|
+| 1 | The stand-in starts an H2 TCP server in a local-start run; the explorer connects with the run's password | A test that the server is up only in a local-start run, and only on the loopback address |
+| 2 | The schema reader: columns, foreign keys, unique constraints, levels; the console's first line | The lending API's tables in their levels, a cycle broken at a nullable key |
+| 3 | The marker try and the rules for a create's tries, one rule at a time | A lending case for each row of the rules' table |
+| 4 | The work list of creates, and rows made with SQL from a failed lookup's conditions | A lending create that needs a row of a table without a create |
+| 5 | Reads of made rows, by the column the marker try showed | A GET by external id |
+| 6 | Updates and deletes on fresh rows | A delete that leaves other routes' rows in place |
+| 7 | The console lines and `explore-results.jsonl` | The lending run's console and results |
+| 8 | The seed rows | A generated test passing from the seed rows alone |
+| 9 | The replaced code removed | `./gradlew check -Pquick` |
+| 10 | Fineract kept running by hand, then one full run of each trial application | The counts in [Where it stands](#where-it-stands) |
 
 ## The way of working
 
@@ -175,14 +240,15 @@ It starts the generated `ServerApplicationForTesting` through an init script tha
 
 | What | Value |
 |---|---|
-| Start | `runForTesting` in `~/evaluation/airgap-trials/fineract`, as the skill shows, with JDK 25, `FINERACT_HIKARI_JDBC_URL=jdbc:postgresql://db.prd.example.invalid:5432/fineract_tenants`, `FINERACT_DEFAULT_TENANTDB_HOSTNAME=db.prd.example.invalid` and `-x :fineract-querydsl:querydslCodegen`. It serves after about 2 minutes, on port 8080 |
+| Start | Once, a task in the init script writes the `characterizationTest` task's JVM arguments, class path and working folder to a JSON file. Then the application starts with plain `java` from that file, with JDK 25, `FINERACT_HIKARI_JDBC_URL=jdbc:postgresql://db.prd.example.invalid:5432/fineract_tenants` and `FINERACT_DEFAULT_TENANTDB_HOSTNAME=db.prd.example.invalid`. It serves after about 42 seconds, on port 8080; through Gradle it takes 90 |
+| Its SQL | Only the tests' airgap agent is kept, with `run=test` changed to `run=local-start`, so the SQL record keeps bound values: `fineract-provider/build/airgap/characterizationTest/calls-sql.jsonl`. A statement's text is written once for each shape, so read it from the whole file. A second Java agent starts H2's TCP server on port 9092, until the stand-in starts the server itself; connect with `jdbc:h2:tcp://localhost:9092/mem:fineract_default`, user `sa` |
 | Ready | `curl http://localhost:8080/fineract-provider/actuator/health` responds 200 |
 | Requests | Base `http://localhost:8080/fineract-provider/api/v1`, basic login `mifos` with the demo password, header `Fineract-Platform-TenantId: default`, JSON bodies |
 | Its data | Starts without the explorer's rows: make what a replay needs first. A loan needs an active client (`active: true`, `activationDate`), a loan product (the body in `testing/airgap-local-start.json`) and `principal` |
 | Stop it | Before a local-start run, which needs the same port |
 
-A replay that gets the same response as the run shows the cause is in what the explorer sent. A run kept running in
-test mode withholds bound values from its SQL record: only a local-start run maps a field to a column.
+A replay that gets the same response as the run shows the cause is in what the explorer sent. The agent writes bound
+values to the SQL record only in a local-start run, so the agent kept running needs `run=local-start`.
 
 ### 3. A real run, recorded
 
@@ -315,7 +381,7 @@ Then the work, in this order, as the person set it:
 | 2 | The build's speed: `./gradlew check` and CI's Build run, each slow test task measured with Flight Recorder first | [Speed](#speed); `the-build-and-ci-take-a-quarter-of-an-hour` |
 | 3 | PMD's advice, package privacy (java-conventions 0.8.0) and the stale dependencies | [Housekeeping waiting](#housekeeping-waiting) |
 | 4 | The Postgres tests: done, each is tagged `no-sandbox`. What is left is java-conventions' test summary reporting an earlier run's results after an `onlyIf` skipped its test task | [Housekeeping waiting](#housekeeping-waiting) |
-| 5 | Back to the explorer's fixes, 1 then 2 and on down, each through the three steps of the way of working | [The fixes, by routes expected](#the-fixes-by-routes-expected) |
+| 5 | The explorer in the order of the tables, step by step, each step through the three steps of the way of working | [The steps](#the-steps) |
 
 Check CI's Build run after each push, and fix a failure first.
 
