@@ -8,6 +8,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -59,6 +60,22 @@ public final class DataFolder {
             }
         }
         return null;
+    }
+
+    /**
+     * Makes the log of the states at the run's start, empty if no table was written to it, so the loop's second
+     * start, which waits for it, sees the stand-in is done. If it can't be made, that start waits its longest.
+     *
+     * @param log the data's log, {@code <report>-data.jsonl}
+     * @return whether the log is there
+     */
+    public static boolean startWritten(final File log) {
+        try {
+            logged(Collections.<String>emptyList(), startOf(log));
+            return true;
+        } catch (IOException unwritten) {
+            return false;
+        }
     }
 
     /**

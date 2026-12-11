@@ -88,12 +88,13 @@ class ProcessStarterTest {
     void countsTheExercisesTimeTowardTheSettleTime(@TempDir final Path folder) throws IOException,
             InterruptedException {
         final long began = System.nanoTime();
-        final StartResult ready = readyAtOnce(folder).settleSeconds(3).exercise(() -> Thread.sleep(2000)).build()
+        final StartResult ready = readyAtOnce(folder).settleSeconds(4).exercise(() -> Thread.sleep(3000)).build()
                 .start();
         final long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - began);
         assertAll(
                 () -> assertThat(ready.isReady()).isTrue(),
-                () -> assertThat(seconds).as("the 2 s exercise and the 3 s settle time overlap").isLessThan(4));
+                () -> assertThat(seconds).as("the 3 s exercise and the 4 s settle time overlap, not 7 s in a row")
+                        .isLessThan(6));
     }
 
     // An application that says it is ready at once, then runs until stopped

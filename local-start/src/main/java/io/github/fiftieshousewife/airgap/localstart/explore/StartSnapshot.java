@@ -9,7 +9,8 @@ import java.nio.file.Files;
 /**
  * What the loop's second start runs once the application is ready, in place of the explorer: it makes the data folder
  * afresh, as the explorer does, so the stand-in keeps every table as it is then, and waits until the stand-in has
- * written each table's state, its log growing no more for a second, or for a minute at most.
+ * written each table's state, its log there and growing no more for a second, or for a minute at most. The stand-in
+ * makes the log, empty, when it had no table to write.
  */
 public final class StartSnapshot implements Exerciser {
 
@@ -28,18 +29,19 @@ public final class StartSnapshot implements Exerciser {
     public void run() throws IOException, InterruptedException {
         TableStates.fromNow(record);
         final File log = startLogOf(record);
-        long size = -1;
+        long size = -2;
         int still = 0;
         for (int pause = 0; pause < MOST_PAUSES && still < STILL_PAUSES; pause++) {
             Thread.sleep(PAUSE_MILLIS);
             final long now = sizeOf(log);
-            still = now > 0 && now == size ? still + 1 : 0;
+            still = now >= 0 && now == size ? still + 1 : 0;
             size = now;
         }
     }
 
+    // The log's size, or -1 while it isn't there
     private static long sizeOf(final File log) throws IOException {
-        return log.isFile() ? Files.size(log.toPath()) : 0;
+        return log.isFile() ? Files.size(log.toPath()) : -1;
     }
 
     /**

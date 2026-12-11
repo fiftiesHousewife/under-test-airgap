@@ -65,6 +65,7 @@ public final class TableData {
     private static void startedEach() {
         StartedCopies.names().stream().filter(STARTED::add)
                 .forEach(name -> writeOut(folder, name + "/" + EVERY_TABLE, StatementListener.NONE));
+        DataFolder.startWritten(log);
     }
 
     // Work on the database a state names, given the state's parts: database, table and ranges. Fails if no stand-in
@@ -80,7 +81,6 @@ public final class TableData {
         }
         StartedCopies.onEach(each -> each.equals(database) ? work.apply(parts) : lookups -> null);
     }
-
 
     // Before a statement runs: each marked table it names is written out, as the stand-in's own work, unrecorded, so
     // what is written out is the data before it; then a write marks its table, in the database it is on, written out

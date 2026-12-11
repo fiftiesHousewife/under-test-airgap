@@ -24,7 +24,8 @@ import org.junit.jupiter.api.io.TempDir;
 // Once the explorer's data folder is there, a table a statement writes to has its state kept before that write and the
 // first time a statement names it after: each version of a row written out once, the state the versions it held; a
 // test loads a state in place of the table's rows (see TableLoadingTest). The first statement once the folder is there
-// keeps every table first, the explorer's starting data.
+// keeps every table first, the explorer's starting data. The start's log is there once the stand-in has written it, if
+// empty, so the loop's second start knows it is done.
 class TableDataTest {
 
     @AfterEach
@@ -130,5 +131,17 @@ class TableDataTest {
             assertThat(started(folder, "clients@1"))
                     .contains("{\"table\":\"clients\",\"data\":\"clients_watched/clients@1\"}");
         }
+    }
+
+    @Test
+    void makesTheStartsLogOnceTheFolderIsMadeThoughThereIsNothingToKeep(@TempDir final Path folder)
+            throws IOException, InterruptedException {
+        TableData.captureInto(folder.resolve("calls-data.jsonl").toFile());
+        Files.createDirectories(folder.resolve("calls-data"));
+        final Path start = folder.resolve("calls-data-start.jsonl");
+        for (int waited = 0; waited < 100 && !Files.isRegularFile(start); waited++) {
+            Thread.sleep(50);
+        }
+        assertThat(start).isRegularFile();
     }
 }
