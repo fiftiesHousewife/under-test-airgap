@@ -12,13 +12,14 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 // A hidden field is a token when a word of its name says so, when a cookie has its name, or when the same page shown
 // again gives it another value that looks issued; it is sent with the cookie's value, else the latest a page gave. A
 // row's key or id that differs from page to page, or a page whose rows changed, makes no token, and a field never seen
 // hidden never takes a cookie's value.
-// A run of 401s after a 2xx is a lost login; one from the start, or broken by any other status, isn't.
+// A run of 401s after a 2xx is a lost login; one from the start, broken by any other status, or one route's, isn't.
 class TokensTest {
     private final Map<String, String> jar = new HashMap<>();
     private final Tokens tokens = new Tokens(name -> Optional.ofNullable(jar.get(name)));
@@ -71,9 +72,9 @@ class TokensTest {
 
     // request: its method, the status it got, such as "DELETE 200", and whether its route had a 2xx before
     private static void sent(final LostLogin login, final String request, final int times) throws IOException {
-        final URL url = URI.create("http://localhost:8080/api/users/1").toURL();
         final String[] parts = request.split(" ");
         for (int each = 0; each < times; each++) {
+            final URL url = URI.create("http://localhost:8080/api/users/" + each).toURL();
             final Route route = new Route(parts[0], url);
             route.tried(0, parts.length > 2 ? 200 : 404);
             login.sent(route, new Page(url, Integer.parseInt(parts[1]), ""));
@@ -100,5 +101,15 @@ class TokensTest {
                 () -> assertThat(broken.isLost()).isFalse(),
                 () -> assertThat(neverAnswered.isLost()).isFalse(),
                 () -> assertThat(lost.isLost()).isTrue());
+    }
+
+    @Test
+    void isNotLostForOneRoutesRefusalsAgainAndAgain() throws IOException {
+        final LostLogin login = new LostLogin();
+        sent(login, "GET 200", 1);
+        final Route loans = new Route("POST", URI.create("http://localhost:8080/api/loans").toURL());
+        loans.tried(0, 200);
+        IntStream.range(0, 30).forEach(ignoredAt -> login.sent(loans, new Page(loans.getUrl(), 403, "")));
+        assertThat(login.isLost()).isFalse();
     }
 }

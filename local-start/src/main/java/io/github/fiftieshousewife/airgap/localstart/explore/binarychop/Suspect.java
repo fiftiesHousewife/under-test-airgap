@@ -10,11 +10,11 @@ import java.util.stream.Stream;
 // An item a 400 named while it was sent with others. Sent alone, a 400 confirms the application rejects it. A 2xx
 // shows it was rejected only beside another: the items it was sent with are halved, each half sent with it, and the
 // half that gets a 400 halved again, until one item is left that gets a 400 with it alone. A 2xx to every half settles
-// it with no other item found. Any other response sends the same items again
+// it with no other item found. Any other failing status counts as a 400 once it comes again (FailingStatuses)
 final class Suspect {
 
-    private static final int BAD_REQUEST = 400;
     private final List<String> item;
+    private final FailingStatuses failing = new FailingStatuses();
     private List<List<String>> others;
     private List<List<String>> trying = Collections.emptyList();
     private boolean alone = true;
@@ -33,13 +33,14 @@ final class Suspect {
     }
 
     void after(final int status) {
-        if (status / 100 != 2 && status != BAD_REQUEST) {
+        final boolean rejectedNow = failing.rejects(status);
+        if (status / 100 != 2 && !rejectedNow) {
             return;
         }
         if (alone) {
-            sentAlone(status == BAD_REQUEST);
+            sentAlone(rejectedNow);
         } else {
-            sentBeside(status == BAD_REQUEST);
+            sentBeside(rejectedNow);
         }
     }
 
