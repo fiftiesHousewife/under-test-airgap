@@ -3,11 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
 import java.time.LocalDate;
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -22,17 +21,23 @@ public final class FirstBody {
 
     private final Function<String, Optional<String>> freshMarkers;
     private final LocalDate today;
-    private final Set<String> textFields;
+    private final Map<String, String> types;
 
-    FirstBody(final Function<String, Optional<String>> fresh, final LocalDate today, final Set<String> textFields) {
+    FirstBody(final Function<String, Optional<String>> fresh, final LocalDate today, final Map<String, String> types) {
         this.freshMarkers = fresh;
         this.today = today;
-        this.textFields = new HashSet<>(textFields);
+        this.types = new HashMap<>(types);
     }
 
-    // For a text field, the run's date written in the date pattern the body holds, if it holds one, else as ISO
-    Optional<String> date(final String field) {
-        if (!textFields.contains(field)) {
+    // A plain value of the field's type: for a number, 1, where codes and an enum's numbers most often start; for text,
+    // the run's date written in the date pattern the body holds, if it holds one, else as ISO, as a text field with no
+    // example most often holds a date
+    Optional<String> plain(final String field) {
+        final String type = types.get(field);
+        if ("integer".equals(type) || "number".equals(type)) {
+            return Optional.of("1");
+        }
+        if (!"string".equals(type)) {
             return Optional.empty();
         }
         final Map<String, String> dated = new LinkedHashMap<>(sent);

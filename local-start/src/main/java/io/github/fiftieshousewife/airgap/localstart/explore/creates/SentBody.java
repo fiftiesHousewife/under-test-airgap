@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 // so a field goes through each state once at most, and the fields the try being chosen changed
 final class SentBody {
 
-    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED, DATE, OFFERED }
+    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED, PLAIN, OFFERED }
 
     private final Map<String, String> sending;
     private final HeldMarkers markers = new HeldMarkers();
@@ -47,9 +47,9 @@ final class SentBody {
         states.require(field);
     }
 
-    // For a text field, the run's date written as the body writes dates
-    Optional<String> dateFor(final String field) {
-        return first.date(field);
+    // A plain value of the field's type (see FirstBody)
+    Optional<String> plainFor(final String field) {
+        return first.plain(field);
     }
 
     // The field left out, if it is sent and not required

@@ -12,7 +12,7 @@ import java.util.function.BiFunction;
 // is about, the markers it quotes, and the fields it names that weren't sent
 final class FailureChanges {
 
-    private static final Set<State> TRIED = EnumSet.of(State.DATE, State.MARKER_AGAIN, State.FRESH);
+    private static final Set<State> TRIED = EnumSet.of(State.PLAIN, State.MARKER_AGAIN, State.FRESH);
 
     private final Map<String, Field> fields;
     private final SentBody sent;
@@ -94,16 +94,17 @@ final class FailureChanges {
         }
     }
 
-    // The field's example; if it has none or was sent it once, the run's date if it held a text marker; else left out
+    // The field's example; if it has none or was sent it once, a plain value of its type if it held its marker; else
+    // left out
     private void exampleOrOut(final String field, final String example) {
-        if ((example == null || !sent.moveTo(field, State.EXAMPLE, example)) && !datedMarker(field)) {
+        if ((example == null || !sent.moveTo(field, State.EXAMPLE, example)) && !plainMarker(field)) {
             sent.leaveOut(field);
         }
     }
 
-    // Whether a text field blamed while it held its marker, with no example to send, was sent the run's date
-    private boolean datedMarker(final String field) {
-        final Optional<String> date = sent.dateFor(field);
-        return sent.isIn(field, State.MARKER) && date.isPresent() && sent.moveTo(field, State.DATE, date.get());
+    // Whether a field blamed while it held its marker, with no example to send, was sent a plain value of its type
+    private boolean plainMarker(final String field) {
+        final Optional<String> plain = sent.plainFor(field);
+        return sent.isIn(field, State.MARKER) && plain.isPresent() && sent.moveTo(field, State.PLAIN, plain.get());
     }
 }

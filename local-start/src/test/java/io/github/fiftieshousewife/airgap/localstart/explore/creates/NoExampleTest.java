@@ -57,4 +57,12 @@ class NoExampleTest {
         assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
                 .doesNotContainKey("reportSubType");
     }
+
+    @Test
+    void sendsANumberFieldWithNoExampleOneWhenASentenceIsAboutItsMarker() {
+        final CreateTries tries = tries(fields(field("chargeAppliesTo", "integer", null)));
+
+        assertThat(tries.after(failed(400, "The parameter 'chargeAppliesTo' is not one of the supported values"))
+                .getBody()).containsEntry("chargeAppliesTo", "1");
+    }
 }
