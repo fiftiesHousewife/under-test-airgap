@@ -23,6 +23,8 @@ import org.gradle.api.tasks.testing.Test;
  *   <li>javac runs in a process of its own, so Lombok's access to javac's internals can be declared to a JDK from 23
  *       on (see {@link LombokOnNewJdks}).</li>
  *   <li>PMD's advice goes only to its report: printed, it buries the build's own output.</li>
+ *   <li>{@code -PflightRecordings=<folder>}: every test JVM, and each JVM it starts, records itself with JDK Flight
+ *       Recorder (see {@link FlightRecordings}), to find where a slow test task spends its time.</li>
  * </ul>
  */
 public final class AirgapBuildPlugin implements Plugin<Project> {
@@ -38,6 +40,10 @@ public final class AirgapBuildPlugin implements Plugin<Project> {
         if (project.getProviders().gradleProperty("sandbox").isPresent()) {
             project.getTasks().withType(Test.class).configureEach(test -> test.useJUnitPlatform(platform -> platform
                     .excludeTags("no-sandbox")));
+        }
+        final String recordings = project.getProviders().gradleProperty("flightRecordings").getOrNull();
+        if (recordings != null) {
+            FlightRecordings.recordEachTestJvm(project, recordings);
         }
         project.getTasks().withType(JavaCompile.class).configureEach(compile -> {
             compile.getOptions().setFork(true);

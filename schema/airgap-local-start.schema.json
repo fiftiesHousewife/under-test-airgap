@@ -44,7 +44,7 @@
       "type": "integer",
       "minimum": 0,
       "default": 15,
-      "description": "Seconds to keep a ready application running, for work that starts later (scheduled jobs, clients that connect on first use), before stopping it."
+      "description": "Seconds to keep a ready application running, for work that starts later (scheduled jobs, clients that connect on first use), before stopping it. The explorer's or the exercise's own time counts toward it."
     },
     "max_starts": {
       "type": "integer",

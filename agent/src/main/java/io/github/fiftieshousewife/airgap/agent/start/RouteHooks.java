@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.agent.start;
 
-import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.isInterface;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
@@ -55,8 +54,8 @@ final class RouteHooks {
     static AgentBuilder served(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final Advice served = Advice.to(RequestServedAdvice.class, adviceFiles);
         final Advice caught = Advice.to(ExceptionCaughtAdvice.class, adviceFiles);
-        return builder.type(hasSuperType(namedOneOf("javax.ws.rs.ext.ExceptionMapper",
-                        "jakarta.ws.rs.ext.ExceptionMapper")).and(not(isInterface())))
+        return builder.type(not(isInterface()).and(SuperTypes.named("javax.ws.rs.ext.ExceptionMapper",
+                        "jakarta.ws.rs.ext.ExceptionMapper")))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(caught.on(named("toResponse").and(takesArguments(1)))))
                 .type(named("org.springframework.web.servlet.DispatcherServlet"))

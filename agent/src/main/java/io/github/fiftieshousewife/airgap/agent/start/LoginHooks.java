@@ -1,9 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.start;
 
-import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.isAbstract;
 import static net.bytebuddy.matcher.ElementMatchers.named;
-import static net.bytebuddy.matcher.ElementMatchers.namedOneOf;
 import static net.bytebuddy.matcher.ElementMatchers.not;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
@@ -22,9 +20,9 @@ final class LoginHooks {
 
     static AgentBuilder addTo(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final Advice password = Advice.to(SpringPasswordAdvice.class, adviceFiles);
-        return builder.type(hasSuperType(namedOneOf(
+        return builder.type(SuperTypes.named(
                         "org.springframework.security.authentication.dao.DaoAuthenticationProvider",
-                        "org.springframework.security.providers.dao.DaoAuthenticationProvider")))
+                        "org.springframework.security.providers.dao.DaoAuthenticationProvider"))
                 .transform((type, description, loader, module, domain) -> type.visit(password.on(
                         named("additionalAuthenticationChecks").and(takesArguments(2)).and(not(isAbstract())))));
     }

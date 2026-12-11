@@ -1,5 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-local-start.schema.json",
+  "settle": 1,
   "time_limit": 600,
   "automatic": "apply",
   "arguments": ["--spring.profiles.active=postgres", "--server.port=@airgap.port@"],

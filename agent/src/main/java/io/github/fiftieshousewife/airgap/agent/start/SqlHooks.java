@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.agent.start;
 
-import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.isAbstract;
 import static net.bytebuddy.matcher.ElementMatchers.isInterface;
 import static net.bytebuddy.matcher.ElementMatchers.isPublic;
@@ -70,8 +69,8 @@ final class SqlHooks {
     }
 
     private static ElementMatcher.Junction<TypeDescription> jdbc(final String type) {
-        return hasSuperType(named(type)).and(not(isInterface()))
-                .and(not(nameStartsWith("io.github.fiftieshousewife.airgap.")))
-                .and(not(nameStartsWith("com.sun.proxy."))).and(not(nameStartsWith("jdk.proxy")));
+        return not(isInterface()).and(not(nameStartsWith("io.github.fiftieshousewife.airgap.")))
+                .and(not(nameStartsWith("com.sun.proxy."))).and(not(nameStartsWith("jdk.proxy")))
+                .and(SuperTypes.named(type));
     }
 }

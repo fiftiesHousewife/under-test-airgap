@@ -107,7 +107,7 @@ for the SQL they send, and writes what it finds as schemas and tests you can kee
 | `task` | `bootRun` | Gradle only: the task whose command starts the application |
 | `ready_log` | Spring Boot's "Started ... in ... seconds" | A regular expression for the log line that says the application is ready |
 | `time_limit` | `180` | Seconds to wait for that line |
-| `settle` | `15` | Seconds to keep a ready application running, for work that starts later |
+| `settle` | `15` | Seconds to keep a ready application running, for work that starts later; the explorer's time counts toward it |
 | `max_starts` | `30` | The most launches local start tries |
 | `exercise` | none | A program to run once a launch is ready: `["sh", "testing/call-pages.sh"]` |
 | `explore` | none | Explore the application's pages once a launch is ready (see [Exploring](#exploring)) |

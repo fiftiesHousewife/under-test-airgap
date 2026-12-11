@@ -11,12 +11,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// A start is ready when its log says so, and is stopped after the waiting period; one that ends first isn't ready. The
-// project's exercise runs once it is ready, and is stopped at the time limit.
+// A start is ready when its log says so, and is stopped after the waiting period, which the exercise's own time counts
+// toward; one that ends first isn't ready. The project's exercise runs once it is ready, and is stopped at the time
+// limit.
 class ProcessStarterTest {
 
     private static StartResult start(final String script) throws IOException, InterruptedException {
@@ -76,12 +78,28 @@ class ProcessStarterTest {
         final Path log = folder.resolve("exercise.log");
         final Exercise exercise = Exercise.builder().command(Arrays.asList("sh", "-c", "echo called; sleep 30"))
                 .directory(folder.toFile()).timeLimitSeconds(1).log(log.toFile()).build();
-        final StartResult ready = ProcessStarter.builder().command(Arrays.asList("sh", "-c",
-                "echo 'Started Orders in 1.5 seconds'; sleep 30")).directory(folder.toFile()).readyLog(Pattern.compile(
-                "Started \\S+ in [0-9.]+ seconds")).timeLimitSeconds(10).settleSeconds(0).exercise(exercise).build()
-                .start();
+        final StartResult ready = readyAtOnce(folder).settleSeconds(0).exercise(exercise).build().start();
         assertAll(
                 () -> assertThat(ready.isReady()).isTrue(),
                 () -> assertThat(Files.readAllLines(log, StandardCharsets.UTF_8)).containsExactly("called"));
+    }
+
+    @Test
+    void countsTheExercisesTimeTowardTheSettleTime(@TempDir final Path folder) throws IOException,
+            InterruptedException {
+        final long began = System.nanoTime();
+        final StartResult ready = readyAtOnce(folder).settleSeconds(3).exercise(() -> Thread.sleep(2000)).build()
+                .start();
+        final long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - began);
+        assertAll(
+                () -> assertThat(ready.isReady()).isTrue(),
+                () -> assertThat(seconds).as("the 2 s exercise and the 3 s settle time overlap").isLessThan(4));
+    }
+
+    // An application that says it is ready at once, then runs until stopped
+    private static ProcessStarter.ProcessStarterBuilder readyAtOnce(final Path folder) {
+        return ProcessStarter.builder().command(Arrays.asList("sh", "-c",
+                "echo 'Started Orders in 1.5 seconds'; sleep 30")).directory(folder.toFile()).readyLog(Pattern.compile(
+                "Started \\S+ in [0-9.]+ seconds")).timeLimitSeconds(10);
     }
 }

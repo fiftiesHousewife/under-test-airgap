@@ -19,8 +19,9 @@ import lombok.Builder;
 /**
  * Starts the application as a program, after what must come first, if anything (a database made fresh): waits for
  * the log line that says it is ready, or for it to end, or for the time limit; once ready, runs the project's
- * exercise, if it has one (see {@link Exercise}), then waits a while longer for work that starts later (scheduled
- * jobs, clients that connect on first use); then stops it. Its whole output goes to the log file given, if one is.
+ * exercise, if it has one (see {@link Exercise}), then waits for work that starts later (scheduled jobs, clients that
+ * connect on first use) until the settle time has passed since it was ready, the exercise's time included; then stops
+ * it. Its whole output goes to the log file given, if one is.
  */
 @Builder(toBuilder = true)
 public final class ProcessStarter implements Starter {
@@ -88,12 +89,17 @@ public final class ProcessStarter implements Starter {
         return new StartResult(wasReady && status == null, status, Failures.shown(all, log));
     }
 
-    // Runs the project's exercise, if it has one, then waits for work that starts later
+    // Runs the project's exercise, if it has one, then waits for work that starts later, for what is left of the settle
+    // time once the exercise has taken its share: work that starts later has had the exercise's time to start
     private void exercised(final Process process) throws IOException, InterruptedException {
+        final long began = System.nanoTime();
         if (exercise != null) {
             exercise.run();
         }
-        process.waitFor(settleSeconds, TimeUnit.SECONDS);
+        final long left = TimeUnit.SECONDS.toNanos(settleSeconds) - (System.nanoTime() - began);
+        if (left > 0) {
+            process.waitFor(left, TimeUnit.NANOSECONDS);
+        }
     }
 
     // Ready first, or the program ended, or the time ran out.

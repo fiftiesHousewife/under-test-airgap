@@ -292,7 +292,7 @@ The person accepted every recommended answer in this round, and chose to approve
 | Yes | 4: `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` becomes H2's `CURRENT_SCHEMA`, the schema the connection's tables are made in, which follows `ALTER SESSION SET CURRENT_SCHEMA`. The schema's name differs on a real database (`TEST` there, `PUBLIC` on the stand-in), so the case now checks that the schema owns the table the case made |
 | Yes | 5 and 6 are marked `-- stand-in only`, which the comparison leaves out, and their rows are off the approved file, which is now empty |
 | Yes | 7 to 12 rewritten: 7 makes its user first (the comparison grants the case's user `CREATE USER` and drops each user a case made), one LONG column (LONG RAW in a case of its own), a table the case owns to lock, `"UID"` quoted as Oracle 23 needs, `USER_CONSTRAINTS` (now in the pack) in place of H2's catalog, and the concatenation of the connection's own schema only |
-| Waiting | The Real databases workflow's run on the push that made these changes |
+| Yes | The Real databases workflow passed on the push that made these changes, with no differences |
 
 Two stand-in fixes came out of 7: `CREATE USER` now makes a schema, as Oracle's users are its schemas, and PUBLIC is on
 the stand-in's schema search path, so the pack's functions and views are still found after `ALTER SESSION SET
@@ -311,7 +311,7 @@ Then the work, in this order, as the person set it:
 
 | Order | Work | Where it is described |
 |---|---|---|
-| 1 | Oracle Free's 10 unapproved differences: the 4 dialect gaps, the 2 cases to mark as counting the installation, and the 6 cases to rewrite. The Real databases workflow fails until they are done | [Reviewing the real databases' differences](#reviewing-the-real-databases-differences); `the-stand-in-matches-oracle-free-on-the-reviewed-differences` |
+| 1 | Done: Oracle Free's 10 unapproved differences. The Real databases workflow passes | [Reviewing the real databases' differences](#reviewing-the-real-databases-differences); `the-stand-in-matches-oracle-free-on-the-reviewed-differences` |
 | 2 | The build's speed: `./gradlew check` and CI's Build run, each slow test task measured with Flight Recorder first | [Speed](#speed); `the-build-and-ci-take-a-quarter-of-an-hour` |
 | 3 | PMD's advice, package privacy (java-conventions 0.8.0) and the stale dependencies | [Housekeeping waiting](#housekeeping-waiting) |
 | 4 | The Postgres tests: tag them `no-sandbox`, or make them work in the sandbox. Seven of local-start's integration tests and others start an embedded Postgres, which can't make System V shared memory inside the sandbox ("could not create shared memory segment: Operation not permitted") | [Housekeeping waiting](#housekeeping-waiting) |

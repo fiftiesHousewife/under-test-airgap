@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.agent.start;
 
-import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.isAbstract;
 import static net.bytebuddy.matcher.ElementMatchers.isConstructor;
 import static net.bytebuddy.matcher.ElementMatchers.isInterface;
@@ -64,13 +63,13 @@ final class ApplicationHooks {
     private static AgentBuilder withJdbc(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final Advice connect = Advice.to(DriverConnectAdvice.class, adviceFiles);
         final Advice dataSource = Advice.to(DataSourceConnectAdvice.class, adviceFiles);
-        return builder.type(hasSuperType(named("java.sql.Driver")).and(not(isInterface()))
-                        .and(not(nameStartsWith("org.h2."))))
+        return builder.type(not(isInterface()).and(not(nameStartsWith("org.h2.")))
+                        .and(SuperTypes.named("java.sql.Driver")))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(connect.on(named("connect").and(takesArguments(2)).and(not(isAbstract())))))
-                .type(hasSuperType(named("javax.sql.DataSource")).and(not(isInterface())).and(nameStartsWith(
-                        "oracle.jdbc.").or(nameStartsWith("com.microsoft.sqlserver.")).or(nameStartsWith(
-                        "net.sourceforge.jtds."))))
+                .type(nameStartsWith("oracle.jdbc.").or(nameStartsWith("com.microsoft.sqlserver."))
+                        .or(nameStartsWith("net.sourceforge.jtds.")).and(not(isInterface()))
+                        .and(SuperTypes.named("javax.sql.DataSource")))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(dataSource.on(named("getConnection").and(not(isAbstract())))));
     }
@@ -114,7 +113,7 @@ final class ApplicationHooks {
                 .transform((type, description, loader, module, domain) -> type.visit(webClient.on(
                         namedOneOf("bodyToMono", "bodyToFlux", "toEntity", "toEntityList", "toEntityFlux")
                                 .and(takesArguments(1)))))
-                .type(nameContains("Decoder").and(not(isInterface())).and(hasSuperType(named("feign.codec.Decoder"))))
+                .type(nameContains("Decoder").and(not(isInterface())).and(SuperTypes.named("feign.codec.Decoder")))
                 .transform((type, description, loader, module, domain) -> type
                         .visit(feign.on(named("decode").and(takesArguments(2)).and(not(isAbstract())))));
     }
@@ -134,7 +133,7 @@ final class ApplicationHooks {
         return builder
                 .type(named(RENDEZVOUS + "TibrvRvdTransport"))
                 .transform((type, description, loader, module, domain) -> type.visit(transport.on(isConstructor())))
-                .type(nameStartsWith(RENDEZVOUS).and(hasSuperType(named(RENDEZVOUS + "TibrvTransport"))))
+                .type(nameStartsWith(RENDEZVOUS).and(SuperTypes.named(RENDEZVOUS + "TibrvTransport")))
                 .transform((type, description, loader, module, domain) -> type.visit(send.on(
                         namedOneOf("send", "sendReply", "sendRequest").and(not(isAbstract())).and(not(isNative())))))
                 .type(named(RENDEZVOUS + "TibrvListener"))

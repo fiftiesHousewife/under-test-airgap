@@ -51,6 +51,7 @@ final class Hooks {
         System.setProperty(Nexus.PROPERTY, Boolean.TRUE.toString());
         return new AgentBuilder.Default()
                 .disableClassFormatChanges()
+                .with(new TypeCaches())
                 .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)
                 .with(new AgentBuilder.Listener.StreamWriting(new PrintStream(errorText, true, "UTF-8"))
                         .withErrorsOnly())
