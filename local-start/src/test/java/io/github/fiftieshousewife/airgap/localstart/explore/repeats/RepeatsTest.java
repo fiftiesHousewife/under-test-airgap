@@ -11,7 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // A request sent again with the same values is answered with the response it got, until a request writes to the
-// database; the same route with other values is sent
+// database; the same route with other values is sent, as is a request whose response can change with no write
 class RepeatsTest {
 
     private static final String ROUTE = "GET /api/deposits/calculate";
@@ -29,6 +29,18 @@ class RepeatsTest {
         assertAll(
                 () -> assertThat(beforeAWrite).isTrue(),
                 () -> assertThat(otherValues).isFalse(),
+                () -> assertThat(repeats.unchanged(ROUTE, TERM)).isEmpty());
+    }
+
+    @Test
+    void sendsAgainARequestWhoseResponseCanChangeWithNoWrite() throws MalformedURLException {
+        final Repeats repeats = new Repeats();
+        final URI address = URI.create("http://localhost:8080/api/deposits/calculate");
+        repeats.kept(ROUTE, TERM, new Page(address.toURL(), 401, ""));
+        final boolean signedOut = repeats.unchanged(ROUTE, TERM).isPresent();
+        repeats.kept(ROUTE, TERM, new Page(address.toURL(), 503, ""));
+        assertAll(
+                () -> assertThat(signedOut).isFalse(),
                 () -> assertThat(repeats.unchanged(ROUTE, TERM)).isEmpty());
     }
 }

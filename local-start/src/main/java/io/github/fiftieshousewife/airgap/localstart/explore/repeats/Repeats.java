@@ -5,21 +5,27 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
 import java.util.AbstractMap;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 
 /**
  * The response each request got, by its route and values, kept so a request sent again with the same values while no
  * request has written to the database since is answered from here, not sent: the application would respond the same,
- * and a slow route would cost its time again. A request that wrote makes every request worth sending again.
+ * and a slow route would cost its time again. A request that wrote makes every request worth sending again. A response
+ * that can change with no write, as a lost session's 401 or 403, a timeout's 408, a 429 or a server error, isn't kept.
  */
 public final class Repeats {
 
-    private final Map<String, Map.Entry<Page, Integer>> responses = new HashMap<>();
-    private int writes;
+    private static final Set<Integer> PASSING = new HashSet<>(Arrays.asList(0, 401, 403, 408, 429));
+    private static final int SERVER_ERROR = 500;
+
+    private final Map<String, Page> responses = new HashMap<>();
 
     /**
      * @param routes the routes, each counted a try when answered from here
@@ -49,8 +55,7 @@ public final class Repeats {
      * @return the response the same request got, if nothing was written since; empty if it should be sent
      */
     public Optional<Page> unchanged(final String route, final Map<String, String> values) {
-        final Map.Entry<Page, Integer> before = responses.get(key(route, values));
-        return before != null && before.getValue() == writes ? Optional.of(before.getKey()) : Optional.empty();
+        return Optional.ofNullable(responses.get(key(route, values)));
     }
 
     /**
@@ -60,13 +65,17 @@ public final class Repeats {
      * @return the response
      */
     public Page kept(final String route, final Map<String, String> values, final Page page) {
-        responses.put(key(route, values), new AbstractMap.SimpleImmutableEntry<>(page, writes));
+        if (page.getStatus() < SERVER_ERROR && !PASSING.contains(page.getStatus())) {
+            responses.put(key(route, values), page);
+        }
         return page;
     }
 
     /** @param wrote whether the last request sent wrote to the database */
     public void wrote(final boolean wrote) {
-        writes += wrote ? 1 : 0;
+        if (wrote) {
+            responses.clear();
+        }
     }
 
     private static String key(final String route, final Map<String, String> values) {

@@ -733,7 +733,8 @@ shows no lookup that found no row, such as for a call the application makes to a
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
   replay sends each as the document says.
 - A request the same as one already sent, with no request having written since, isn't sent again: the explorer
-  counts it as a try with the earlier response.
+  counts it as a try with the earlier response. A 401, 403, 408, 429 or 5xx response can change with no write, so
+  that request is sent again.
 - PATCH isn't sent: the JDK's HTTP client the explorer uses can't send it, so the request gets status 0.
 
 ### Behaviours
