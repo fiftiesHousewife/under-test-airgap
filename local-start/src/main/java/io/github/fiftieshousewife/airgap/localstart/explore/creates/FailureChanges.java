@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.SentBody.State;
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -9,6 +10,8 @@ import java.util.function.BiFunction;
 // What a failure's text changes in the body (see CreateTries): the field each sentence is about, the markers it quotes,
 // and the fields it names that weren't sent
 final class FailureChanges {
+
+    private static final Set<State> TRIED = EnumSet.of(State.DATE, State.MARKER_AGAIN, State.FRESH);
 
     private final Map<String, Field> fields;
     private final SentBody sent;
@@ -38,19 +41,22 @@ final class FailureChanges {
     }
 
     // A field a sentence of the failure is about: added if it wasn't sent, as a required field; its example if it
-    // holds its marker; the other value if it is true or false; else left out. A row's id or the run's date is kept.
+    // holds its marker; the other value if it is true or false; else left out. A row's id, or the run's date the
+    // first try sent, is kept.
     private void fromSubject(final String field) {
         if (!sent.sends(field)) {
             added(field);
         } else if (sent.isIn(field, State.MARKER)) {
             exampleOrOut(field, fields.get(field).getExample());
-        } else if (sent.isIn(field, State.EXAMPLE) || sent.isIn(field, State.FLIPPED)) {
+        } else {
             flippedOrOut(field);
         }
     }
 
+    // A field sent its example, flipped, or left out; one sent its last value tried, left out
     private void flippedOrOut(final String field) {
-        if (!flipped(field)) {
+        final boolean example = sent.isIn(field, State.EXAMPLE) || sent.isIn(field, State.FLIPPED);
+        if (example && !flipped(field) || TRIED.stream().anyMatch(state -> sent.isIn(field, state))) {
             sent.leaveOut(field);
         }
     }

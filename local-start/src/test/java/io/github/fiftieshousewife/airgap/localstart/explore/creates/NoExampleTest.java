@@ -47,4 +47,14 @@ class NoExampleTest {
         assertThat(tries.after(failed(400, "registeredTableName and data parameters must be present in each list items"
                 + " in datatables")).getBody()).doesNotContainEntry("datatables.registeredTableName", marker);
     }
+
+    @Test
+    void leavesOutATextFieldSentTheRunsDateWhenASentenceIsAboutItAgain() {
+        final CreateTries tries = tries(fields(field("reportSubType", "string", null)));
+        final String text = "The parameter `reportSubType` cannot also be provided when `reportType` is Table";
+        tries.after(TryOutcome.builder().status(400).text(text).build());
+
+        assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
+                .doesNotContainKey("reportSubType");
+    }
 }
