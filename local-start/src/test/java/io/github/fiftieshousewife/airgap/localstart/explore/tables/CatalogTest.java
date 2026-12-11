@@ -39,7 +39,7 @@ class CatalogTest {
     }
 
     @Test
-    void readsWhetherEachColumnIsAnIdentityHasADefaultOrIsUnique() throws SQLException {
+    void readsWhetherEachColumnIsAnIdentityHasADefaultIsUniqueOrIsInAUniqueKey() throws SQLException {
         final Map<String, Column> client = read().tables().stream().filter(table -> "client".equals(table.getName()))
                 .findFirst().orElseThrow(IllegalStateException::new).getColumns().stream()
                 .collect(Collectors.toMap(Column::getName, Function.identity()));
@@ -49,6 +49,8 @@ class CatalogTest {
                 () -> assertThat(client.get("status").isDefaulted()).isTrue(),
                 () -> assertThat(client.get("status").isNullable()).isFalse(),
                 () -> assertThat(client.get("external_id").isUnique()).isTrue(),
-                () -> assertThat(client.get("office_id").isUnique()).isFalse());
+                () -> assertThat(client.get("display_name").isUnique()).isFalse(),
+                () -> assertThat(client.get("display_name").isInUniqueKey()).isTrue(),
+                () -> assertThat(client.get("status").isInUniqueKey()).isFalse());
     }
 }

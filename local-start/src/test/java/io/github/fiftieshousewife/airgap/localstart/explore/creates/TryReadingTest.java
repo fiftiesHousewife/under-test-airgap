@@ -24,7 +24,7 @@ class TryReadingTest {
             column("name", true)), Collections.emptyList()));
 
     private static Column column(final String name, final boolean unique) {
-        return Column.builder().name(name).type("VARCHAR").unique(unique).build();
+        return Column.builder().name(name).type("VARCHAR").inUniqueKey(unique).build();
     }
 
     private static TrySent sent(final int status, final String record) throws IOException {

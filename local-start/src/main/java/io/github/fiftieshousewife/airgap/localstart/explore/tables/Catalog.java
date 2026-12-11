@@ -73,6 +73,7 @@ public final class Catalog {
     private static List<Column> columns(final DatabaseMetaData metadata, final String schema, final CatalogKeys keys)
             throws SQLException {
         final Set<String> unique = keys.uniqueColumns();
+        final Set<String> keyed = keys.keyedColumns();
         final Map<String, Column> columns = new LinkedHashMap<>();
         try (ResultSet rows = metadata.getColumns(null, schema, keys.tableName(), "%")) {
             while (rows.next()) {
@@ -82,7 +83,7 @@ public final class Catalog {
                         .nullable(rows.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls)
                         .defaulted(rows.getString("COLUMN_DEF") != null)
                         .identity("YES".equals(rows.getString("IS_AUTOINCREMENT"))).unique(unique.contains(name))
-                        .build());
+                        .inUniqueKey(keyed.contains(name)).build());
             }
         }
         return new ArrayList<>(columns.values());

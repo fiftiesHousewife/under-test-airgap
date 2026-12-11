@@ -5,22 +5,23 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// A table's keys, from the metadata: each foreign key column and the table it refers to, and each column a unique
-// index holds on its own, the primary key's included
+// A table's keys, from the metadata: each foreign key column and the table it refers to, and the columns of each
+// unique index, the primary key's included
 final class CatalogKeys {
 
     private final String table;
     private final Map<String, Map.Entry<String, String>> referred;
-    private final Set<String> unique;
+    private final Collection<List<String>> unique;
 
     private CatalogKeys(final String table, final Map<String, Map.Entry<String, String>> referred,
-            final Set<String> unique) {
+            final Collection<List<String>> unique) {
         this.table = table;
         this.referred = referred;
         this.unique = unique;
@@ -35,15 +36,22 @@ final class CatalogKeys {
                         rows.getString("PKCOLUMN_NAME")));
             }
         }
-        return new CatalogKeys(table, referred, uniqueColumns(metadata, schema, table));
+        return new CatalogKeys(table, referred, uniqueIndexes(metadata, schema, table));
     }
 
     String tableName() {
         return table;
     }
 
+    // The columns a unique index holds on its own
     Set<String> uniqueColumns() {
-        return unique;
+        return unique.stream().filter(columns -> columns.size() == 1).map(columns -> columns.get(0))
+                .collect(Collectors.toSet());
+    }
+
+    // The columns any unique index holds, alone or with others
+    Set<String> keyedColumns() {
+        return unique.stream().flatMap(List::stream).collect(Collectors.toSet());
     }
 
     List<ForeignKey> foreignKeys(final List<Column> columns) {
@@ -56,8 +64,7 @@ final class CatalogKeys {
         return keys;
     }
 
-    // The columns of each unique index that holds one column alone
-    private static Set<String> uniqueColumns(final DatabaseMetaData metadata, final String schema,
+    private static Collection<List<String>> uniqueIndexes(final DatabaseMetaData metadata, final String schema,
             final String table) throws SQLException {
         final Map<String, List<String>> byIndex = new HashMap<>();
         try (ResultSet rows = metadata.getIndexInfo(null, schema, table, true, false)) {
@@ -66,7 +73,6 @@ final class CatalogKeys {
                         .add(rows.getString("COLUMN_NAME"));
             }
         }
-        return byIndex.values().stream().filter(columns -> columns.size() == 1).map(columns -> columns.get(0))
-                .collect(Collectors.toSet());
+        return byIndex.values();
     }
 }

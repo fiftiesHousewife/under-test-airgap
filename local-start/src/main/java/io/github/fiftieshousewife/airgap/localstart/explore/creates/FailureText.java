@@ -71,12 +71,19 @@ final class FailureText {
     }
 
     // The fields the words from this one on name: by name, as `officeId`; by a name that holds others, as
-    // `datatables` holds `datatables.data`; or by the words of a name, as "Office ID" names officeId
+    // `datatables` holds `datatables.data`; by a nested name's last part; or by the words of a name, as "Office ID"
+    // names officeId
     private static Set<String> namedAt(final List<String> words, final int at, final Collection<String> names) {
         final String word = words.get(at);
-        return names.stream().filter(name -> name.equals(word) || name.startsWith(word + ".")
-                || name.startsWith(word + "[") || spelledOut(name, words, at))
+        return names.stream().filter(name -> namedBy(name, word) || spelledOut(name, words, at))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    // Whether the word is the name, the top of it, or the last part of a nested name, as `fromDate` names
+    // ratePeriods.fromDate
+    private static boolean namedBy(final String name, final String word) {
+        return name.equals(word) || name.startsWith(word + ".") || name.startsWith(word + "[")
+                || name.endsWith("." + word);
     }
 
     private static boolean spelledOut(final String name, final List<String> words, final int at) {

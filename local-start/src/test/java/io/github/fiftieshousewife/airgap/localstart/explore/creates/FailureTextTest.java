@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +15,12 @@ class FailureTextTest {
             "active");
     private static final String NEEDS_FORMAT = "{\"developerMessage\": \"The parameter `startDate` requires a"
             + " `dateFormat` parameter to be passed with it.\", \"code\": \"startDate.requires.dateFormat\"}";
+
+    @Test
+    void readsANestedFieldNamedByItsLastPart() {
+        assertThat(FailureText.named("The parameter 'fromDate' is mandatory",
+                Collections.singletonList("ratePeriods.fromDate"))).containsExactly("ratePeriods.fromDate");
+    }
 
     @Test
     void readsAFieldNamedByItsWords() {

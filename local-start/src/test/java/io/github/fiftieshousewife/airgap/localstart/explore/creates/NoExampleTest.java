@@ -20,4 +20,12 @@ class NoExampleTest {
         assertThat(tries(fields(field("openingDate", "date", null))).body())
                 .containsEntry("openingDate", "11 December 2026");
     }
+
+    @Test
+    void sendsATrueOrFalseFieldASentenceIsAboutTheOtherValue() {
+        final CreateTries tries = tries(fields(field("isBaseLendingRate", "boolean", null)));
+
+        assertThat(tries.after(TryOutcome.builder().status(400).text("The parameter `isBaseLendingRate` cannot be"
+                + " true when no rate is").build()).getBody()).containsEntry("isBaseLendingRate", "false");
+    }
 }

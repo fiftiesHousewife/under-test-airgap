@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 // so a field goes through each state once at most, and the fields the try being chosen changed
 final class SentBody {
 
-    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH }
+    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED }
 
     private final Map<String, String> sending;
     private final HeldMarkers markers = new HeldMarkers();

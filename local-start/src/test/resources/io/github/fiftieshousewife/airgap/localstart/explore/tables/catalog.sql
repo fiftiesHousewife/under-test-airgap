@@ -6,5 +6,7 @@ create table client (
     office_id bigint not null references office (id),
     group_id bigint references loan_group (id),
     external_id varchar(100) unique,
-    status smallint default 100 not null
+    status smallint default 100 not null,
+    display_name varchar(100),
+    unique (display_name, office_id)
 );

@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -20,7 +19,7 @@ public final class CreateTries {
     private final Map<String, Field> fields;
     private final Function<Lookup, Optional<String>> rows;
     private final SentBody sent;
-    private Lookup waitingOn;
+    private final FailureChanges changes;
     private boolean fellBack;
 
     /**
@@ -34,6 +33,7 @@ public final class CreateTries {
         this.rows = rows;
         this.sent = new SentBody(first);
         fields.values().stream().filter(Field::isRequired).map(Field::getName).forEach(sent::require);
+        this.changes = new FailureChanges(this.fields, sent, this::referenced);
     }
 
     /** @return the body of the next try */
@@ -56,23 +56,22 @@ public final class CreateTries {
         }
         sent.startTry();
         outcome.getClashes().forEach(sent::fresh);
+        final Optional<Lookup> waiting = waitingOn(outcome);
+        if (waiting.isPresent()) {
+            return Next.waitOn(waiting.get());
+        }
+        return sent.changed().isEmpty() ? fallBackOrStop(outcome.getText()) : Next.send(body());
+    }
+
+    // The lookup the create waits on: the first a field's lookup needs, else one a field the failure names needs
+    private Optional<Lookup> waitingOn(final TryOutcome outcome) {
         for (final Lookup lookup : outcome.getLookups()) {
             final Optional<Lookup> waiting = fromLookup(lookup);
             if (waiting.isPresent()) {
-                return Next.waitOn(waiting.get());
+                return waiting;
             }
         }
-        fromText(outcome.getText());
-        return afterText(outcome.getText());
-    }
-
-    private Next afterText(final String text) {
-        if (waitingOn != null) {
-            final Lookup lookup = waitingOn;
-            waitingOn = null;
-            return Next.waitOn(lookup);
-        }
-        return sent.changed().isEmpty() ? fallBackOrStop(text) : Next.send(body());
+        return changes.fromText(outcome.getText());
     }
 
     // The lookup a required field waits on, if it is of a marker no row meets the conditions of
@@ -98,44 +97,6 @@ public final class CreateTries {
             sent.leaveOut(field, lookup);
         }
         return Optional.empty();
-    }
-
-    private void fromText(final String text) {
-        final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
-        final Set<String> subjects = FailureText.subjects(text, fields.keySet());
-        quoted.removeAll(sent.changed());
-        subjects.removeAll(sent.changed());
-        subjects.removeAll(quoted);
-        quoted.forEach(field -> sent.exampleOrOut(field, fields.get(field).getExample()));
-        subjects.forEach(this::fromSubject);
-        FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
-                && !sent.changed().contains(field)).forEach(this::added);
-    }
-
-    // A field a sentence of the failure is about: added if it wasn't sent, as a required field; its example if it
-    // holds its marker; left out if it holds its example. A field holding a row's id or the run's date is kept.
-    private void fromSubject(final String field) {
-        if (!sent.sends(field)) {
-            added(field);
-        } else if (sent.isIn(field, State.MARKER)) {
-            sent.exampleOrOut(field, fields.get(field).getExample());
-        } else if (sent.isIn(field, State.EXAMPLE)) {
-            sent.leaveOut(field);
-        }
-    }
-
-    // A required field not sent: a row for the lookup it was left out after, else its example, else its marker again
-    private void added(final String field) {
-        sent.require(field);
-        final Optional<Lookup> lookup = sent.lookupLeftOutFor(field);
-        if (lookup.isPresent()) {
-            waitingOn = referenced(field, lookup.get()).orElse(null);
-        } else {
-            final String example = fields.get(field).getExample();
-            if (example == null || !sent.moveTo(field, State.EXAMPLE, example)) {
-                sent.markerAgain(field);
-            }
-        }
     }
 
     // After a failure that changed nothing: once, only the fields shown to work, then the failure ends the tries

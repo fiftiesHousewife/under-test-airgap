@@ -1,0 +1,78 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.SentBody.State;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.BiFunction;
+
+// What a failure's text changes in the body (see CreateTries): the field each sentence is about, the markers it quotes,
+// and the fields it names that weren't sent
+final class FailureChanges {
+
+    private final Map<String, Field> fields;
+    private final SentBody sent;
+    private final BiFunction<String, Lookup, Optional<Lookup>> referenced;
+    private Lookup waitingOn;
+
+    FailureChanges(final Map<String, Field> fields, final SentBody sent,
+            final BiFunction<String, Lookup, Optional<Lookup>> referenced) {
+        this.fields = fields;
+        this.sent = sent;
+        this.referenced = referenced;
+    }
+
+    // The lookup a field the failure names waits on, if one does
+    Optional<Lookup> fromText(final String text) {
+        waitingOn = null;
+        final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
+        final Set<String> subjects = FailureText.subjects(text, fields.keySet());
+        quoted.removeAll(sent.changed());
+        subjects.removeAll(sent.changed());
+        subjects.removeAll(quoted);
+        quoted.forEach(field -> sent.exampleOrOut(field, fields.get(field).getExample()));
+        subjects.forEach(this::fromSubject);
+        FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
+                && !sent.changed().contains(field)).forEach(this::added);
+        return Optional.ofNullable(waitingOn);
+    }
+
+    // A field a sentence of the failure is about: added if it wasn't sent, as a required field; its example if it
+    // holds its marker; the other value if it is true or false; else left out. A row's id or the run's date is kept.
+    private void fromSubject(final String field) {
+        if (!sent.sends(field)) {
+            added(field);
+        } else if (sent.isIn(field, State.MARKER)) {
+            sent.exampleOrOut(field, fields.get(field).getExample());
+        } else if (sent.isIn(field, State.EXAMPLE) || sent.isIn(field, State.FLIPPED)) {
+            flippedOrOut(field);
+        }
+    }
+
+    private void flippedOrOut(final String field) {
+        if (!flipped(field)) {
+            sent.leaveOut(field);
+        }
+    }
+
+    // Whether the field, true or false and not flipped before, was sent the other value
+    private boolean flipped(final String field) {
+        final String value = sent.values().get(field);
+        return "boolean".equals(fields.get(field).getType()) && sent.moveTo(field, State.FLIPPED,
+                String.valueOf(!Boolean.parseBoolean(value)));
+    }
+
+    // A required field not sent: a row for the lookup it was left out after, else its example, else its marker again
+    private void added(final String field) {
+        sent.require(field);
+        final Optional<Lookup> lookup = sent.lookupLeftOutFor(field);
+        if (lookup.isPresent()) {
+            waitingOn = referenced.apply(field, lookup.get()).orElse(null);
+        } else {
+            final String example = fields.get(field).getExample();
+            if (example == null || !sent.moveTo(field, State.EXAMPLE, example)) {
+                sent.markerAgain(field);
+            }
+        }
+    }
+}

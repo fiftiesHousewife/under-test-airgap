@@ -43,7 +43,7 @@ public final class TryReading {
     public TryReading(final Collection<Table> tables) {
         for (final Table table : tables) {
             table.getKeys().forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
-            table.getColumns().stream().filter(Column::isUnique).forEach(column -> unique.add(pair(table.getName(),
+            table.getColumns().stream().filter(Column::isInUniqueKey).forEach(column -> unique.add(pair(table.getName(),
                     column.getName())));
         }
     }
@@ -76,7 +76,7 @@ public final class TryReading {
         return outcome.madeIn(inserts.madeIn()).build();
     }
 
-    // The traced values an INSERT that broke a unique key wrote to a column a unique key holds
+    // The traced values an INSERT that broke a unique key wrote to a column a unique key holds, alone or with others
     private List<String> clashes(final Ran ran, final Collection<String> traced) {
         final ReadStatement read = StatementReader.read(ran.getSql());
         if (!ran.isUniqueKeyBroken() || !Inserts.isInsert(read)) {
