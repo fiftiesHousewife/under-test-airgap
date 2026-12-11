@@ -19,7 +19,8 @@ import java.util.function.Predicate;
  * The creates the explorer sends first, read from the prerequisite map an earlier run wrote: each endpoint named as the
  * maker of a table another endpoint waited on. A maker further down a chain, whose rows other makers need, ranks
  * above them; of makers equally far down, the one more endpoints wait on. A maker's own prerequisites are the makers
- * of the rows its chain needs below its table, and of those its own chain needs.
+ * of the rows its own chain needs, if it waited itself; else of the rows the chains through it need below its table.
+ * Its own chain shows what it needs: a chain through it may hold a row only some of its requests need.
  */
 public final class MakersFirst {
 
@@ -27,6 +28,7 @@ public final class MakersFirst {
     private final Map<String, Integer> depth = new HashMap<>();
     private final Map<String, Set<String>> waiting = new HashMap<>();
     private final Map<String, Set<String>> needs = new HashMap<>();
+    private final Map<String, Set<String>> ownNeeds = new HashMap<>();
     private List<String> targets = Collections.emptyList();
     private Set<String> sent;
 
@@ -66,11 +68,10 @@ public final class MakersFirst {
         return first;
     }
 
-    // The makers of the rows an endpoint's own chain needs first, kept as its needs should it be a maker too: a
-    // chain under another endpoint may hold fewer, found in an earlier run
+    // The makers of the rows an endpoint's own chain needs first, kept as its needs should it be a maker too
     private void addOwnNeeds(final String endpoint, final Map<?, ?> need) {
         Values.texts(need, "made_by").stream().filter(maker -> !maker.equals(endpoint))
-                .forEach(maker -> needs.computeIfAbsent(endpoint, key -> new HashSet<>()).add(maker));
+                .forEach(maker -> ownNeeds.computeIfAbsent(endpoint, key -> new HashSet<>()).add(maker));
     }
 
     private void walk(final String endpoint, final Map<?, ?> need, final int down) {
@@ -101,7 +102,7 @@ public final class MakersFirst {
      */
     public boolean goesFirst(final String endpoint, final Predicate<String> making) {
         return rank(endpoint) > 0 && making.test(endpoint)
-                && needs.getOrDefault(endpoint, Collections.emptySet()).stream().noneMatch(making);
+                && needsOf(endpoint).stream().noneMatch(making);
     }
 
     /**
@@ -133,12 +134,16 @@ public final class MakersFirst {
 
     private void addWithNeeds(final String maker) {
         if (!maker.isEmpty() && sent.add(maker)) {
-            needs.getOrDefault(maker, Collections.emptySet()).forEach(this::addWithNeeds);
+            needsOf(maker).forEach(this::addWithNeeds);
         }
     }
 
     private boolean isTarget(final String endpoint) {
         return targets.stream().map(target -> target.split(" ", 2)).anyMatch(target -> target.length == 2
                 && endpoint.startsWith(target[0] + " ") && endpoint.endsWith(target[1]));
+    }
+
+    private Set<String> needsOf(final String maker) {
+        return ownNeeds.containsKey(maker) ? ownNeeds.get(maker) : needs.getOrDefault(maker, Collections.emptySet());
     }
 }

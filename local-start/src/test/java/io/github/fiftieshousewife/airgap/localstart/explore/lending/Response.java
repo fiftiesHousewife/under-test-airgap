@@ -34,6 +34,15 @@ final class Response {
         return error(404, "id", String.format(Locale.ROOT, "%s with identifier %s does not exist", what, id));
     }
 
+    static Response unsupportedValue(final String field, final String value) {
+        return error(400, field, String.format(Locale.ROOT, "The query parameter %s has an unsupported value of: %s",
+                field, value));
+    }
+
+    static Response ruleBroken(final String message) {
+        return error(403, "", message);
+    }
+
     static Response notFound() {
         return new Response(404, "");
     }

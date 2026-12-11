@@ -32,7 +32,7 @@ public final class Rejections {
 
     private static final Pattern TOO_LONG = Pattern.compile("max(?:imum)? length(?: is| of)? (\\d{1,6})"
             + "|(?:size|length) must be between \\d{1,6} and (\\d{1,6})"
-            + "|(?:must not exceed|at most|no more than|up to|maximum (?:of|is)) (\\d{1,6}) char"
+            + "|(?:must not exceed|at most|no more than|up to|maximum (?:size )?(?:of|is)) (\\d{1,6}) char"
             + "|must be (\\d{1,6}) char\\w* or (?:fewer|less)", Pattern.CASE_INSENSITIVE);
 
     private Rejections() {

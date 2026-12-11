@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -12,7 +13,8 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 
 // A loan's charges: each made for a loan that exists, and read by the loan's id and its own together, as an
-// application checks that the charge in the path belongs to the loan in the path
+// application checks that the charge in the path belongs to the loan in the path. A command on one, named in the
+// query, waives it; pay, which the document lists first, needs a savings account no loan here has.
 final class LoanCharges {
 
     private static final String SELECT_CHARGE =
@@ -58,6 +60,24 @@ final class LoanCharges {
         record.query(SELECT_CHARGE, Arrays.asList(bound(charge), bound(loan)), found);
         return found.isEmpty() ? Response.missing(String.format(Locale.ROOT, "Charge for loan %s", loan), charge)
                 : Response.ok((Long) found.get(0).get("m_loan_charge.id"));
+    }
+
+    Response command(final Matcher path, final String query) throws IOException {
+        final Response found = read(path);
+        return found.getStatus() == 200 ? commanded(path, query == null ? ""
+                : query.replaceFirst("^(?:.*&)?command=([^&]*).*$", "$1"), found) : found;
+    }
+
+    private Response commanded(final Matcher path, final String command, final Response found) throws IOException {
+        if ("pay".equals(command)) {
+            return Response.ruleBroken("Loan Charge can be paid only if the loan is linked with a savings account");
+        }
+        if (!"waive".equals(command)) {
+            return Response.unsupportedValue("command", command);
+        }
+        record.update("UPDATE m_loan_charge SET waived = TRUE WHERE id = ?",
+                Collections.singletonList(bound(path.group(2))), 1);
+        return found;
     }
 
     private static Map<String, Object> qualified(final Map<String, Object> row) {

@@ -161,6 +161,22 @@
           "Loans"
         ],
         "summary": "Retrieve a loan's charge"
+      },
+      "post": {
+        "tags": [
+          "Loans"
+        ],
+        "summary": "Pay or waive a loan's charge",
+        "description": "Pays the charge from the loan's savings account: command=pay. Waives it: command=waive",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "command",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     }
   },

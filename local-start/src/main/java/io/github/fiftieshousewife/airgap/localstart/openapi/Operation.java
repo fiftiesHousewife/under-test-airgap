@@ -53,18 +53,12 @@ public final class Operation {
         return fields;
     }
 
-    /**
-     * @param name a value's name
-     * @return whether it is sent only in its own turn: a parameter or a body's property the document doesn't require
-     */
+    // Whether the named value is sent only in its own turn: a parameter or property the document doesn't require
     public boolean isOptional(final String name) {
         return all().stream().noneMatch(field -> field.getName().equals(name) && field.isRequired());
     }
 
-    /**
-     * @param name a value's name
-     * @return whether the address holds it, so the operation can't be sent until it has a value
-     */
+    // Whether the address holds the named value, so the operation can't be sent until it has one
     public boolean isInPath(final String name) {
         return parameters.stream().anyMatch(field -> field.getName().equals(name)
                 && field.getPlace() == Field.Place.PATH);
@@ -81,6 +75,12 @@ public final class Operation {
     // 400 or 5xx to a single value
     public boolean opensAfter(final int status) {
         return body == null ? status == 415 : body instanceof Field && (status == 400 || status >= 500);
+    }
+
+    // The values the document allows a field, from its schema's enum or its operation's prose; none if it lists none
+    public List<String> allowedOf(final String name) {
+        return all().stream().filter(field -> field.getName().equals(name))
+                .flatMap(field -> field.getAllowed().stream()).distinct().collect(Collectors.toList());
     }
 
     // The type the document gives a field, such as integer; empty for a field it doesn't describe

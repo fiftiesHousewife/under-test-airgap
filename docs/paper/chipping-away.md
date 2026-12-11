@@ -464,6 +464,11 @@ that can't be null, and the unique columns. The loop makes rows from the outside
    each unique column given a fresh value.
 3. Rows that no create makes go into the database directly, with the same rules.
 
+A route under another, such as `/loans/{loanId}/charges/{chargeId}`, needs two ids that belong together, as the
+application checks that the charge is the loan's. The explorer keeps the path values each create was sent with the id
+it made, and sends a charge's id with the loan it was made under. A delete of the loan waits until each route under
+its path has a 2xx, and the ids made under a deleted loan are no longer offered.
+
 #### Why the SQL makes the explorer exact
 
 The loop holds the database, so the loop can be exact. When a request fails, the recorded SQL shows the lookup that

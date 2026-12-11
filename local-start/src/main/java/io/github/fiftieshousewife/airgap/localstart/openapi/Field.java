@@ -1,12 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.regex.Pattern;
 import lombok.Builder;
 import lombok.Getter;
 
 // One value an operation takes: a parameter in its path, query or headers, or a property of its body, by its name,
 // with its schema's type and the value the document gives, if any. A required one is sent every time; any other only
-// in its own turn.
+// in its own turn. The values its schema's enum or its operation's prose allow are kept too.
 @Builder(toBuilder = true)
 @Getter
 final class Field {
@@ -22,6 +24,7 @@ final class Field {
     private final String type;
     private final boolean required;
     private final String given;
+    @Builder.Default private final List<String> allowed = Collections.emptyList();
 
     // The value as its type is written in JSON: a number or true or false when it reads as one, else text, so a value
     // chosen to be wrong is still sent

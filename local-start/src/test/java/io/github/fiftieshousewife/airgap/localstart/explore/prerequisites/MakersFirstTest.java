@@ -61,6 +61,18 @@ class MakersFirstTest {
         assertThat(makers.goesFirst("POST /loans", making::contains)).isFalse();
     }
 
+    // A group's loan needs a calendar, but the loan create's own chain shows only a client: a calendar's create,
+    // which may never be sendable, doesn't hold back every loan
+    @Test
+    void waitsOnlyForTheMakersItsOwnChainNeedsWhenItHasOne() {
+        final MakersFirst makers = MakersFirst.of((Map<?, ?>) JsonText.parse(MAP.replace("\"needs\": ["
+                + "{\"table\": \"client\"", "\"needs\": [{\"table\": \"calendar\", \"made_by\": [\"POST /calendars\"],"
+                + " \"needs\": []}, {\"table\": \"client\"").replace("}}", ", \"POST /loans\": [{\"table\":"
+                + " \"client\", \"made_by\": [\"POST /clients\"], \"needs\": []}]}}")));
+        final Set<String> making = new HashSet<>(Arrays.asList("POST /calendars", "POST /loans"));
+        assertThat(makers.goesFirst("POST /loans", making::contains)).isTrue();
+    }
+
     @Test
     void readsTheMapAnEarlierRunWroteInTheFolder(@TempDir final Path folder) throws IOException {
         Files.write(folder.resolve(PrerequisiteMap.FILE), MAP.getBytes(StandardCharsets.UTF_8));

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -94,7 +95,14 @@ final class Operations {
         return Field.builder().name(name).place(place)
                 .type(Nodes.typeOf(schema.isEmpty() ? parameter : schema))
                 .required(isRequired(parameter, place)).given(given(parameter, schema, ProseValues.of(prose, name)))
-                .build();
+                .allowed(allowed(schema.isEmpty() ? parameter : schema, prose, name)).build();
+    }
+
+    // The values the schema's enum allows, then those the prose gives
+    private static List<String> allowed(final Map<?, ?> schema, final String prose, final String name) {
+        final Set<String> values = new LinkedHashSet<>(Nodes.allowed(schema));
+        values.addAll(ProseValues.all(prose, name));
+        return new ArrayList<>(values);
     }
 
     // The value the parameter's own example gives, else its schema's, else its operation's prose

@@ -13,11 +13,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
-// A field's values, best first: the settings'; those rows hold in the columns it was looked up by (EndpointSqlMapping);
-// a token's; those a 400 offered it; the page's own or the first the application gave under a name like it; its
-// markers (UniqueValueMarkers), so the try changing it alone is a marker probe; other values and fillers for its type.
-// A path part waits for a value (isReady). Tries go in rounds, started again when the route gains a field: every field
-// at its best, then each changed alone (see Turns). A form's button is pressed; its password inputs get one value.
+// A field's values, best first: the settings'; those rows hold in its lookup's columns (EndpointSqlMapping); a token's;
+// those a 400 offered or the document allows; the page's own or one given under a name like it; its markers
+// (UniqueValueMarkers), so its own try is a marker probe; fillers for its type. A path part waits for a value
+// (isReady). Tries go in rounds, restarted when the route gains a field: each field at its best, then each changed
+// alone (see Turns). A form's button is pressed; its password inputs get one value.
 public final class Candidates {
 
     private final Map<String, String> known;
@@ -54,8 +54,8 @@ public final class Candidates {
         return made.answered(route, page, sent) + corrections.newIn(route, page, sent);
     }
 
-    // Whether a GET's fields each have a value the application gave or its name suggests, as a list page's row name; a
-    // form and a route given values in the settings never wait; a documented operation waits for its path's values
+    // Whether it can be sent: an operation once its path has values; a form, a settings' route or any but a GET at
+    // once; a GET once each field has a value the application gave or its name suggests, as a list page's row name
     public boolean isReady(final Route route) {
         return route.getOperation() != null ? hasEachPathValue(route) : !"GET".equals(route.getMethod())
                 || route.getFields().keySet().stream().anyMatch(known::containsKey)
@@ -137,14 +137,14 @@ public final class Candidates {
         return corrections.valid(route, field, FieldNames.fitting(route, field, values));
     }
 
-    // The settings' value, the ids made in a path part's collection, those in rows, a token's, and those a 400 offered
+    // The settings' value, ids made in a path part's collection, those in rows, a token's, a 400's, the document's
     private Set<String> firstFor(final Route route, final String field) {
         final Set<String> values = new LinkedHashSet<>();
         FieldNames.setFor(known, field).ifPresent(values::add);
         values.addAll(made.inCollection(route, field));
         rows.apply(route.key(), field).ifPresent(values::addAll);
         tokens.latest(field).ifPresent(values::add);
-        values.addAll(corrections.offeredTo(route, field));
+        values.addAll(FieldNames.allowed(route, field, corrections.offeredTo(route, field)));
         return values;
     }
 }

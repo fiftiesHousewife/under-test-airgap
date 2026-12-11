@@ -25,8 +25,10 @@ class LengthLimitsTest {
         final String response = "{\"errors\": [{\"parameterName\": \"shortName\", \"defaultUserMessage\":"
                 + " \"The parameter `shortName` exceeds max length of 4.\"}, {\"field\": \"code\", \"message\":"
                 + " \"size must be between 0 and 2\"}, {\"field\": \"name\", \"message\": \"is too long (maximum is"
-                + " 30 characters)\"}, {\"field\": \"note\", \"message\": \"must not be blank\"}]}";
-        assertThat(Rejections.mostCharacters(response, sent("shortName", "code", "name", "note")))
-                .containsExactly(entry("shortName", 4), entry("code", 2), entry("name", 30));
+                + " 30 characters)\"}, {\"field\": \"note\", \"message\": \"must not be blank\"},"
+                + " {\"parameterName\": \"currencyCode\", \"defaultUserMessage\": \"The parameter 'currencyCode'"
+                + " exceeds the maximum size of 3 characters\"}]}";
+        assertThat(Rejections.mostCharacters(response, sent("shortName", "code", "name", "note", "currencyCode")))
+                .containsExactly(entry("shortName", 4), entry("code", 2), entry("name", 30), entry("currencyCode", 3));
     }
 }

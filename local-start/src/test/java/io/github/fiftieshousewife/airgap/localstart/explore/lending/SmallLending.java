@@ -56,13 +56,19 @@ final class SmallLending implements TestApplications.Application {
 
     private Response handled(final String method, final String path, final HttpExchange exchange) throws IOException {
         if ("POST".equals(method)) {
-            return created(path, body(exchange));
+            return posted(path, exchange);
         }
         if ("GET".equals(method)) {
             return read(path);
         }
         final Matcher loan = LOAN.matcher(path);
         return "DELETE".equals(method) && loan.matches() ? lending.deleteLoan(loan) : Response.notFound();
+    }
+
+    private Response posted(final String path, final HttpExchange exchange) throws IOException {
+        final Matcher charge = CHARGE.matcher(path);
+        return charge.matches() ? charges.command(charge, exchange.getRequestURI().getQuery())
+                : created(path, body(exchange));
     }
 
     private Response read(final String path) throws IOException {

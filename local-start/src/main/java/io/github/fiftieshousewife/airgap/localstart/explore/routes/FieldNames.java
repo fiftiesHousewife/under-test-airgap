@@ -8,10 +8,12 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -59,6 +61,13 @@ public final class FieldNames {
         final List<String> fillers = new ArrayList<>(markersOf(route, name, markers));
         fillers.addAll(fillersFor(typeOf(route, name)));
         return fillers;
+    }
+
+    // The values offered the field, then those the API document allows it, if it describes the route
+    static Set<String> allowed(final Route route, final String name, final Set<String> offered) {
+        final Set<String> values = new LinkedHashSet<>(offered);
+        values.addAll(route.getOperation() == null ? Collections.emptyList() : route.getOperation().allowedOf(name));
+        return values;
     }
 
     // Whether the field is a part of the path of an operation an API document describes

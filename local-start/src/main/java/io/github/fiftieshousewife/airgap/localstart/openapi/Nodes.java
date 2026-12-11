@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 // Reads an API document's parts leniently: a part that is missing, or isn't of the kind asked for, reads as empty, as
 // documents written by hand or by old generators often hold a part of another kind
@@ -63,6 +65,12 @@ final class Nodes {
         final List<?> allowed = list(schema, "enum");
         return allowed.isEmpty() || allowed.get(0) == null ? "" : text(Collections.singletonMap("first",
                 allowed.get(0)), "first");
+    }
+
+    // The values a schema's enum allows, as text
+    static List<String> allowed(final Map<?, ?> schema) {
+        return list(schema, "enum").stream().filter(Objects::nonNull)
+                .map(value -> text(Collections.singletonMap("value", value), "value")).collect(Collectors.toList());
     }
 
     // An array's item schema, given the array's example where it has none of its own and the array's is one value, as
