@@ -1,14 +1,15 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.SentBody.State;
+import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 
-// What a failure's text changes in the body (see CreateTries): the field each sentence is about, the markers it quotes,
-// and the fields it names that weren't sent
+// What a failure's text changes in the body (see CreateTries): the values it offers a field, the field each sentence
+// is about, the markers it quotes, and the fields it names that weren't sent
 final class FailureChanges {
 
     private static final Set<State> TRIED = EnumSet.of(State.DATE, State.MARKER_AGAIN, State.FRESH);
@@ -28,6 +29,7 @@ final class FailureChanges {
     // The lookup a field the failure names waits on, if one does
     Optional<Lookup> fromText(final String text) {
         waitingOn = null;
+        OfferedValues.of(text, sent.values()).forEach(this::offered);
         final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet());
         quoted.removeAll(sent.changed());
@@ -38,6 +40,13 @@ final class FailureChanges {
         FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
                 && !sent.changed().contains(field)).forEach(this::added);
         return Optional.ofNullable(waitingOn);
+    }
+
+    // A field a failure offers values: the first of them, once
+    private void offered(final String field, final Set<String> values) {
+        if (fields.containsKey(field) && !sent.changed().contains(field)) {
+            values.stream().findFirst().ifPresent(value -> sent.moveTo(field, State.OFFERED, value));
+        }
     }
 
     // A field a sentence of the failure is about: added if it wasn't sent, as a required field; its example if it
