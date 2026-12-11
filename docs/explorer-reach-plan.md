@@ -208,6 +208,29 @@ Each step is proved on the small lending API first, with a case that recreates t
 | 9 | The replaced code removed | `./gradlew check -Pquick` |
 | 10 | Fineract kept running by hand, then one full run of each trial application | The counts in [Where it stands](#where-it-stands) |
 
+### How far the steps are
+
+Steps 1 to 4 are built, in the packages `explore.tables`, `explore.creates` and `explore.sqlrows`, each with its
+offline tests. The explorer doesn't run them yet: that waits on steps 5 to 9. Step 4's lending case became
+`ConditionRowsTest` and the recorded lines in `TryReadingTest`, as the small lending API records made-up SQL with
+no database behind it.
+
+The creates were also driven against Fineract kept running, through the new code and nothing else:
+
+| Create | Tries | How it ended |
+|---|---|---|
+| `POST /clients` | 16 | 200: the office found by its id, the client type a code value found through its join to `m_code`, the group and savings product left out as optional |
+| `POST /loanproducts` | 24 | 403: one account row made with SQL served all eight account lookups, but the application wants an account of type INCOME for interest |
+| `POST /loans` | 10 | 403: it waited on the loan product, which the work list made with SQL, then found it and a client; the application wants the client active |
+
+What the drives showed next:
+
+| Finding | What it needs |
+|---|---|
+| A row that meets a lookup's SQL can still break a rule in the application's code: a client must be active, an account must be of the right type | The failure names the row (`The Client with id 4 is not active`), but no SQL shows the rule. The row is better made through its own create with the fields that set its state, such as `active`, which the first try leaves out today as it sends no true-or-false field |
+| An example sent to a unique column fails a later run's create, as the first client holds the documented mobile number | A failed INSERT that broke a unique key shows the column, and the field that sent it should get a fresh marker |
+| A rule that names no field, such as `Fixed Length configuration is only allowed with advanced-payment-allocation-strategy`, falls back to sending only the fields shown to work | Words joined in a field's name (`fixedLength`) could be matched to the words of the sentence |
+
 ## The way of working
 
 A real run of Fineract takes about 21 minutes, and a fix that only a real run shows costs a run each try. Work in
