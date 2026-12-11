@@ -24,6 +24,7 @@ final class OperationCreates {
     private final CreatesRun.Sender sender;
     private final GrowingFile record;
     private final ServerFaults faults;
+    private final DocumentExamples examples;
 
     CreateRun of(final Operation operation) {
         final Map<String, Field> fields = fieldsOf(operation);
@@ -32,12 +33,13 @@ final class OperationCreates {
                 .sender(body -> sent(operation, body)).reading(reading).build();
     }
 
-    static Map<String, Field> fieldsOf(final Operation operation) {
+    // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere
+    private Map<String, Field> fieldsOf(final Operation operation) {
         final Map<String, Field> fields = new LinkedHashMap<>();
         operation.fields().forEach((name, given) -> {
             if (!operation.isInPath(name)) {
                 fields.put(name, Field.builder().name(name).type(operation.typeOf(name))
-                        .example(given == null || given.isEmpty() ? null : given)
+                        .example(given == null || given.isEmpty() ? examples.of(name).orElse(null) : given)
                         .allowed(operation.allowedOf(name)).required(!operation.isOptional(name)).build());
             }
         });

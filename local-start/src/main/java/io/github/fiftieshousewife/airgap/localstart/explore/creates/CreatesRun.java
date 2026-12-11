@@ -62,7 +62,8 @@ public final class CreatesRun {
             final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);
             final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
                     .reading(reading).sender(sender).record(lines)
-                    .faults(new ServerFaults(record.getParentFile())).build();
+                    .faults(new ServerFaults(record.getParentFile())).examples(new DocumentExamples(creates.stream()
+                            .map(Operation::fields).collect(Collectors.toList()))).build();
             return new CreateWorkList(TableLevels.of(catalog.names(), catalog.foreignKeys())::levelOf,
                     lookup -> madeWithSql(rows, lookup)).run(creates.stream()
                     .map(made::of).collect(Collectors.toList()));
