@@ -53,7 +53,7 @@ primary key batch_job_instance (job_instance_id)
 primary key batch_step_execution (step_execution_id)
 primary key batch_step_execution_context (step_execution_id)
 sequence batch_job_execution_seq start 1 by 1
-sequence batch_job_seq start 1 by 1
+sequence batch_job_instance_seq start 1 by 1
 sequence batch_step_execution_seq start 1 by 1
 table batch_job_execution
 table batch_job_execution_context

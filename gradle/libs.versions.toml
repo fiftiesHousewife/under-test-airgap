@@ -28,7 +28,7 @@ restassured-groovy5 = "7.0.0"
 # Builds the Java local start generates: Square's last JavaPoet, which runs on Java 8 as local start does.
 javapoet = "1.13.0"
 restassured-groovy4 = "5.5.7"
-spring-batch = "5.2.6"
+spring-batch = "6.1.0"
 quartz = "2.5.2"
 # The stand-in answers' generator reads types the way an application's Jackson 2 does; the application brings its own,
 # so it is compiled against an older Jackson 2, to use nothing an older application's lacks.
