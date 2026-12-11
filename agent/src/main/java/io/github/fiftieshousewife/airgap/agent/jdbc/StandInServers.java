@@ -5,10 +5,12 @@ import io.github.fiftieshousewife.airgap.agent.Json;
 import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
 import java.io.File;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.CodeSource;
 import java.security.SecureRandom;
 import java.util.HashSet;
 import java.util.Set;
@@ -18,8 +20,8 @@ import java.util.Set;
  * stand-in's rows, and make rows, from outside the application's JVM. Each server serves one database under a key
  * made for the run, which is the only database name the server accepts, and accepts connections only from this
  * machine. Its threads are daemons, so the server ends with the application. A line of
- * {@code <report>-h2-servers.jsonl} holds each database's H2 URL, as the application's connections open it, and the URL that reaches
- * the database through its server.
+ * {@code <report>-h2-servers.jsonl} holds each database's H2 URL, as the application's connections open it, the URL
+ * that reaches the database through its server, and the jar H2 was loaded from.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The file beside the agent's own report")
 public final class StandInServers {
@@ -51,10 +53,11 @@ public final class StandInServers {
         }
         synchronized (DATABASES_SERVED) {
             if (DATABASES_SERVED.add(url)) {
+                final Class<?> server = Class.forName("org.h2.tools.Server", true, loader);
                 final String key = key();
-                final int port = start(loader, key, databaseOf(url));
-                append(into, new Json().field("database", url)
-                        .field("url", H2 + "tcp://localhost:" + port + "/" + key).field("user", "sa").toString());
+                final int port = start(server, key, databaseOf(url));
+                append(into, new Json().field("database", url).field("url", H2 + "tcp://localhost:" + port + "/"
+                        + key).field("user", "sa").field("h2_jar", jarOf(server)).toString());
             }
         }
         return connection;
@@ -67,13 +70,22 @@ public final class StandInServers {
         return settings < 0 ? path : path.substring(0, settings);
     }
 
-    private static int start(final ClassLoader loader, final String key, final String database)
+    private static int start(final Class<?> server, final String key, final String database)
             throws ReflectiveOperationException {
-        final Class<?> server = Class.forName("org.h2.tools.Server", true, loader);
         final Object tcp = server.getMethod("createTcpServer", String[].class).invoke(null,
                 (Object) new String[] {"-tcpPort", "0", "-tcpDaemon", "-ifExists", "-key", key, database});
         server.getMethod("start").invoke(tcp);
         return (Integer) server.getMethod("getPort").invoke(tcp);
+    }
+
+    // The jar H2 was loaded from, so the explorer loads the same H2; empty where its class loader doesn't say
+    private static String jarOf(final Class<?> server) {
+        final CodeSource source = server.getProtectionDomain().getCodeSource();
+        try {
+            return source == null ? "" : new File(source.getLocation().toURI()).getPath();
+        } catch (URISyntaxException | IllegalArgumentException unreadable) {
+            return "";
+        }
     }
 
     private static String key() {

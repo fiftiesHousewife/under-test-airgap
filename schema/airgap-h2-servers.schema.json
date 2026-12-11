@@ -4,7 +4,7 @@
   "title": "A stand-in database's H2 server (<report>-h2-servers.jsonl)",
   "description": "One JSON line for each database standing in, written by the agent beside its report in a start by the local-start loop, when the application first connects to the database. The agent starts an H2 TCP server for the database, so the explorer can read the stand-in's rows and make rows from outside the application's JVM. The server accepts connections only from this machine, and only for the key in the URL, made for the run. Words follow GLOSSARY.md.",
   "type": "object",
-  "required": ["database", "url", "user"],
+  "required": ["database", "url", "user", "h2_jar"],
   "additionalProperties": false,
   "properties": {
     "database": {
@@ -20,6 +20,10 @@
     "user": {
       "type": "string",
       "description": "The user to connect as, with no password: the stand-in's own."
+    },
+    "h2_jar": {
+      "type": "string",
+      "description": "The jar the application's H2 was loaded from, so the explorer connects with the same H2 as the server. Empty where H2's class loader doesn't say."
     }
   }
 }

@@ -35,7 +35,11 @@ class StandInServersTest {
     @Test
     void aLocalStartServesEachStandInDatabaseUnderItsKeyAlone(@TempDir final Path folder)
             throws IOException, InterruptedException {
-        assertThat(run(folder, "local-start")).contains("by key\trows 0", "by name\terror 28000");
+        final String output = run(folder, "local-start");
+        assertAll(
+                () -> assertThat(output).contains("by key\trows 0", "by name\terror 28000"),
+                () -> assertThat(new String(Files.readAllBytes(folder.resolve("calls-h2-servers.jsonl")),
+                        StandardCharsets.UTF_8)).containsPattern("\"h2_jar\":\"[^\"]*h2-[^\"]*\\.jar\""));
     }
 
     @Test
