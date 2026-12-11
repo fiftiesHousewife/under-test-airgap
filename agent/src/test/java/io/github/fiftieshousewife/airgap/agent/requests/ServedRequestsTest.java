@@ -41,18 +41,19 @@ class ServedRequestsTest {
     @Test
     void leavesTheApplicationsHandlerAloneWhenAnExceptionsMessageThrows() throws IOException {
         ServedRequests.open(folder.resolve("calls.jsonl"), "local-start");
-        final IllegalStateException unreadable = new IllegalStateException() {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            public String getMessage() {
-                throw new UnsupportedOperationException("a message read from a closed session");
-            }
-        };
         ServedRequests.entered(new Request("413"));
-        ServedRequests.caught(unreadable);
+        ServedRequests.caught(new Unreadable());
         ServedRequests.left(null);
         assertThat(folder.resolve("calls-requests.jsonl")).doesNotExist();
+    }
+
+    private static final class Unreadable extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public String getMessage() {
+            throw new UnsupportedOperationException("a message read from a closed session");
+        }
     }
 
     public static final class Request {
