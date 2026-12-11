@@ -24,6 +24,11 @@ public class Ran implements Recorded {
         return failed == 0 && (updated == null || updated > 0);
     }
 
+    /** @return whether it failed as a value it bound was already in a column kept unique: 23505 in H2 */
+    public boolean isUniqueKeyBroken() {
+        return failed == 23505;
+    }
+
     /** @return whether it failed as a value in a foreign key's column referred to no row: 23506 in H2 */
     public boolean isKeyRefused() {
         return failed == 23506;

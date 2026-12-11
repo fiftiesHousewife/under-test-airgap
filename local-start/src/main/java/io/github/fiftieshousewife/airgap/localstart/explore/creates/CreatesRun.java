@@ -23,7 +23,8 @@ import lombok.Builder;
 /**
  * An API document's creates, run as a work list (see {@link CreateWorkList}) against the application under local
  * start. Rows are found and made with SQL in the stand-in database with the most tables, over its H2 server; each
- * try's SQL is read from the lines the record gained while it ran.
+ * try's SQL is read from the lines the record gained while it ran. The salt, a value of the run's own, makes the
+ * markers sent where the database already holds a field's usual marker.
  */
 @Builder
 public final class CreatesRun {
@@ -32,6 +33,7 @@ public final class CreatesRun {
     private final File record;
     private final Sender sender;
     private final LocalDate today;
+    private final String salt;
 
     /** Sends a request to the application. */
     public interface Sender {
@@ -56,8 +58,9 @@ public final class CreatesRun {
             final TryReading reading = new TryReading(catalog.foreignKeys());
             final GrowingFile lines = new GrowingFile(record);
             reading.readBefore(lines.gained());
-            final OperationCreates made = OperationCreates.builder().firsts(new FirstBodies(new UniqueValueMarkers(),
-                    today)).rows(lookup -> found(rows, lookup)).reading(reading).sender(sender).record(lines).build();
+            final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);
+            final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
+                    .reading(reading).sender(sender).record(lines).build();
             return new CreateWorkList(TableLevels.of(catalog.names(), catalog.foreignKeys())::levelOf,
                     lookup -> madeWithSql(rows, lookup)).run(creates.stream()
                     .map(made::of).collect(Collectors.toList()));

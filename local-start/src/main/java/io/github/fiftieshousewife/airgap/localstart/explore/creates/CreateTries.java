@@ -10,11 +10,10 @@ import java.util.function.Function;
 
 /**
  * A create's tries. The first sends each field its example or its marker (see {@link FirstBodies}); each later try
- * changes what the failure before showed. A value looked up as a row by a column a foreign key refers to gets the id
- * of a row that meets the lookup, or waits on it if required, or is left out. A field a sentence of the failure is
- * about, or whose marker it quotes, gets its example, then is left out; a field it names that isn't sent is added and
- * required. A failure that changes nothing sends only the fields shown to work, once. Each field goes through each of
- * its states once at most, so the tries end.
+ * changes what the failure before showed. A value an INSERT bound that broke a unique key gets a new marker; one looked
+ * up by a column a foreign key refers to, a row meeting the lookup, a wait if required, or is left out. A field the
+ * failure is about, or whose marker it quotes, gets its example, then is left out; one it names that isn't sent is
+ * added. A failure changing nothing sends the fields shown to work, once. Each field enters each state once at most.
  */
 public final class CreateTries {
 
@@ -56,6 +55,7 @@ public final class CreateTries {
             return Next.made(outcome.getMadeIn());
         }
         sent.startTry();
+        outcome.getClashes().forEach(sent::fresh);
         for (final Lookup lookup : outcome.getLookups()) {
             final Optional<Lookup> waiting = fromLookup(lookup);
             if (waiting.isPresent()) {

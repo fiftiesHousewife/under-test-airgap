@@ -5,7 +5,9 @@ import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueVa
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,14 +27,18 @@ public final class FirstBodies {
 
     private final UniqueValueMarkers markers;
     private final LocalDate today;
+    private final String salt;
 
     /**
      * @param markers the run's markers, so each field's marker is unique in the run
      * @param today the run's date
+     * @param salt a value of the run's own, from which a field gets a marker no earlier run sent, when the database
+     *     already holds the one it was sent
      */
-    public FirstBodies(final UniqueValueMarkers markers, final LocalDate today) {
+    public FirstBodies(final UniqueValueMarkers markers, final LocalDate today, final String salt) {
         this.markers = markers;
         this.today = today;
+        this.salt = salt;
     }
 
     /**
@@ -42,7 +48,10 @@ public final class FirstBodies {
      */
     public FirstBody of(final String create, final Collection<Field> fields) {
         final Set<String> shared = shared(fields);
-        final FirstBody first = new FirstBody();
+        final Map<String, String> types = new HashMap<>();
+        fields.forEach(field -> types.put(field.getName(), field.getType()));
+        final FirstBody first = new FirstBody(name -> markers.forField(String.join(" ", create, name, salt),
+                types.get(name), "").stream().findFirst());
         for (final Field field : fields) {
             if (!dated(first, field) && !given(first, field, shared)) {
                 marked(first, create, field);

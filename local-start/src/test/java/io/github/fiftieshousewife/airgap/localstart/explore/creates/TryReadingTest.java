@@ -8,6 +8,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -60,5 +61,11 @@ class TryReadingTest {
     void readsTheTableOfTheInsertThatWroteAMarkerNotTheOneThatRecordedTheCommand() throws IOException {
         assertThat(new TryReading(KEYS).of(sent(200, "client-made.jsonl"), Collections.singleton("a3k9"))
                 .getMadeIn()).isEqualTo("m_client");
+    }
+
+    @Test
+    void readsTheTracedValuesAnInsertBoundThatBrokeAUniqueKey() throws IOException {
+        assertThat(new TryReading(KEYS).of(sent(403, "fund-clash.jsonl"), Arrays.asList("agzrsm", "en_GB"))
+                .getClashes()).containsExactly("agzrsm");
     }
 }

@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * A create's first try (see {@link FirstBodies}): each field its example, the run's date written as its example, or
@@ -16,7 +18,15 @@ public final class FirstBody {
     private final Map<String, String> marked = new LinkedHashMap<>();
     private final Map<String, String> given = new LinkedHashMap<>();
 
-    FirstBody() {
+    private final Function<String, Optional<String>> freshMarkers;
+
+    FirstBody(final Function<String, Optional<String>> fresh) {
+        this.freshMarkers = fresh;
+    }
+
+    // A new marker for the field, none of the run's markers and none of an earlier run's
+    Optional<String> fresh(final String field) {
+        return freshMarkers.apply(field);
     }
 
     Map<String, String> values() {

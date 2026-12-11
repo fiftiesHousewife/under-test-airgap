@@ -4,16 +4,21 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.SentBody.Sta
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// The state each field of a create's body is in, and the states it has been in, so it goes through each once at most
+// The state each field of a create's body is in, and the states it has been in, so it goes through each once at most;
+// whether it is required, and the lookup it was left out after, if it was
 final class FieldStates {
 
     private final Map<String, Set<State>> visited = new HashMap<>();
     private final Map<String, State> current = new HashMap<>();
+    private final Set<String> required = new HashSet<>();
+    private final Map<String, Lookup> leftOutFor = new HashMap<>();
 
     void start(final Collection<String> fields, final State state) {
         fields.forEach(field -> {
@@ -29,6 +34,23 @@ final class FieldStates {
         }
         current.put(field, state);
         return true;
+    }
+
+    void require(final String field) {
+        required.add(field);
+    }
+
+    boolean isRequired(final String field) {
+        return required.contains(field);
+    }
+
+    // The lookup of its marker that found no row, as the field was left out after it
+    void leftOutAfter(final String field, final Lookup lookup) {
+        leftOutFor.put(field, lookup);
+    }
+
+    Optional<Lookup> lookupLeftOutFor(final String field) {
+        return Optional.ofNullable(leftOutFor.get(field));
     }
 
     boolean isIn(final String field, final State state) {

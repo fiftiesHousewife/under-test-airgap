@@ -2,8 +2,6 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import java.util.Collection;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,23 +14,20 @@ import java.util.stream.Collectors;
 // so a field goes through each state once at most, and the fields the try being chosen changed
 final class SentBody {
 
-    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN }
+    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH }
 
     private final Map<String, String> sending;
-    private final Map<String, String> markers = new HashMap<>();
-    private final Map<String, String> originalMarkers = new HashMap<>();
+    private final HeldMarkers markers = new HeldMarkers();
+    private final FirstBody first;
     private final FieldStates states = new FieldStates();
     private final Set<String> changedInTry = new LinkedHashSet<>();
-    private final Set<String> required = new HashSet<>();
-    private final Set<String> unique = new HashSet<>();
-    private final Map<String, Lookup> leftOutFor = new HashMap<>();
 
     SentBody(final FirstBody first) {
         this.sending = new LinkedHashMap<>(first.values());
-        markers.putAll(first.markers());
+        first.markers().forEach(markers::hold);
         states.start(first.markers().keySet(), State.MARKER);
         states.start(first.examples().keySet(), State.EXAMPLE);
-        originalMarkers.putAll(first.markers());
+        this.first = first;
     }
 
     Map<String, String> values() {
@@ -44,19 +39,16 @@ final class SentBody {
     }
 
     void require(final String field) {
-        required.add(field);
+        states.require(field);
     }
 
     // A field whose marker a lookup checked was unique: kept when the fields not shown to work are left out
     void keepUnique(final String field) {
-        unique.add(field);
+        markers.keepUnique(field);
     }
 
-    // The markers held, but for those kept as unique
     Map<String, String> doubtedMarkers() {
-        final Map<String, String> doubted = new HashMap<>(markers);
-        unique.forEach(doubted::remove);
-        return doubted;
+        return markers.doubted();
     }
 
     // The field's example, or, if it has none or was sent it once, the field left out
@@ -68,7 +60,7 @@ final class SentBody {
 
     // The field left out, if it is sent and not required
     void leaveOut(final String field) {
-        if (sends(field) && !required.contains(field)) {
+        if (sends(field) && !states.isRequired(field)) {
             moveTo(field, State.LEFT_OUT, null);
         }
     }
@@ -76,33 +68,43 @@ final class SentBody {
     // The field left out as no row met the lookup of its marker, which it waits on if it turns out to be required
     void leaveOut(final String field, final Lookup lookup) {
         moveTo(field, State.LEFT_OUT, null);
-        leftOutFor.put(field, lookup);
+        states.leftOutAfter(field, lookup);
     }
 
     Optional<Lookup> lookupLeftOutFor(final String field) {
-        return Optional.ofNullable(leftOutFor.get(field));
+        return states.lookupLeftOutFor(field);
     }
 
     // The field's first marker sent again, as a failure says it is needed after it was left out; whether it was
     boolean markerAgain(final String field) {
-        final String marker = originalMarkers.get(field);
-        final boolean sent = marker != null && moveTo(field, State.MARKER_AGAIN, marker);
+        final String marker = first.markers().get(field);
+        return marker != null && marked(field, State.MARKER_AGAIN, marker);
+    }
+
+    // A new marker for the field holding the value, as an INSERT of it broke a unique key
+    void fresh(final String value) {
+        final String field = fieldHolding(value);
+        if (field != null) {
+            first.fresh(field).ifPresent(marker -> marked(field, State.FRESH, marker));
+        }
+    }
+
+    private boolean marked(final String field, final State state, final String marker) {
+        final boolean sent = moveTo(field, state, marker);
         if (sent) {
-            markers.put(field, marker);
+            markers.hold(field, marker);
         }
         return sent;
     }
 
     boolean isRequired(final String field) {
-        return required.contains(field);
+        return states.isRequired(field);
     }
 
-    // Starts a try's changes afresh
     void startTry() {
         changedInTry.clear();
     }
 
-    // The fields changed since the try started
     Set<String> changed() {
         return changedInTry;
     }
@@ -113,8 +115,7 @@ final class SentBody {
 
     // The one field holding the value as its marker or its example; null if none or several do
     String fieldHolding(final String value) {
-        final List<String> holding = markers.entrySet().stream().filter(marker -> marker.getValue().equals(value))
-                .map(Map.Entry::getKey).collect(Collectors.toList());
+        final List<String> holding = markers.holding(value);
         states.in(EnumSet.of(State.EXAMPLE)).stream().filter(field -> value.equals(sending.get(field)))
                 .forEach(holding::add);
         return holding.size() == 1 ? holding.get(0) : null;
@@ -122,7 +123,7 @@ final class SentBody {
 
     // The values whose lookups a try's SQL is read for: each field's marker or example
     Collection<String> traced() {
-        return states.in(EnumSet.of(State.MARKER, State.EXAMPLE, State.MARKER_AGAIN)).stream().map(sending::get)
+        return states.in(EnumSet.complementOf(EnumSet.of(State.ROW, State.LEFT_OUT))).stream().map(sending::get)
                 .collect(Collectors.toList());
     }
 
@@ -131,7 +132,7 @@ final class SentBody {
         if (!states.enter(field, state)) {
             return false;
         }
-        markers.remove(field);
+        markers.release(field);
         changedInTry.add(field);
         if (value == null) {
             sending.remove(field);
@@ -143,7 +144,6 @@ final class SentBody {
 
     // Leaves out every field that holds a marker, but those kept as unique
     void keepUniqueMarkers() {
-        markers.keySet().stream().filter(field -> !unique.contains(field)).forEach(sending::remove);
-        markers.keySet().retainAll(unique);
+        markers.releaseDoubted().forEach(sending::remove);
     }
 }

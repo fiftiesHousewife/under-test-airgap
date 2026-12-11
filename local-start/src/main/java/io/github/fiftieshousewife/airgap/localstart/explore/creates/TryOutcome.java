@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import java.util.List;
+import java.util.Set;
 import lombok.Builder;
 import lombok.Singular;
 import lombok.Value;
@@ -17,5 +18,7 @@ public class TryOutcome {
     String text;
     @Singular
     List<Lookup> lookups;
+    @Singular
+    Set<String> clashes;
     String madeIn;
 }

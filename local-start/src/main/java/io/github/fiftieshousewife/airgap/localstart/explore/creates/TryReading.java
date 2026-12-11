@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Optional;
 import java.util.Set;
 
@@ -58,12 +59,19 @@ public final class TryReading {
             if (each instanceof Ran) {
                 last.put(each.getThread() + each.getSql(), (Ran) each);
                 inserts.read((Ran) each);
+                clashes((Ran) each, markers).forEach(outcome::clash);
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql()))
                         .ifPresent(ran -> lookups(ran, (Got) each, markers).forEach(outcome::lookup));
             }
         }
         return outcome.madeIn(inserts.madeIn()).build();
+    }
+
+    // The traced values a statement bound that broke a unique key
+    private static List<String> clashes(final Ran ran, final Collection<String> traced) {
+        return ran.isUniqueKeyBroken() ? ran.getBound().stream().map(BoundValue::getText).filter(traced::contains)
+                .collect(Collectors.toList()) : Collections.<String>emptyList();
     }
 
     private List<Lookup> lookups(final Ran ran, final Got got, final Collection<String> markers) {
