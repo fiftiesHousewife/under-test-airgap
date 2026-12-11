@@ -40,9 +40,9 @@ final class DocumentMismatches {
     static void addTo(final Map<String, Object> summary, final Collection<Route> routes, final Progress progress) {
         final Map<String, List<String>> found = in(routes);
         summary.put("document_mismatches", found);
-        found.forEach((key, fields) -> progress.row("[!] " + key + ": the API document marks " + String.join(", ",
-                fields) + " optional, and the application rejects a request without "
-                + (fields.size() == 1 ? "it" : "them")));
+        found.forEach((key, fields) -> progress.row(String.format(Locale.ROOT, "[!] %s: the API document marks %s"
+                + " optional, and the application rejects a request without %s", key, String.join(", ", fields),
+                fields.size() == 1 ? "it" : "them")));
         summary.put("document_rejections", rejectedIn(routes));
         routes.forEach(route -> route.getCheck().getRejections()
                 .forEach(rejection -> progress.row(shown(route, rejection))));

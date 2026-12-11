@@ -32,10 +32,14 @@ class UnfilledTest {
         };
     }
 
+    private static RouteTable seeded() throws IOException {
+        return RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse(
+                "{\"base\": \"http://localhost:8080\", \"start\": [\"/\"]}")), Collections.emptyList(), null);
+    }
+
     @Test
     void passesOverARouteWhosePathPartNothingFills() throws IOException {
-        final RouteTable routes = RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse(
-                "{\"base\": \"http://localhost:8080\", \"start\": [\"/\"]}")), Collections.emptyList(), null);
+        final RouteTable routes = seeded();
         final Route start = routes.all().iterator().next();
         routes.counted(start, new Page(Urls.of("http://localhost:8080/"), 200, ""), 0);
         routes.add(Route.mapped("GET", Urls.of("http://localhost:8080/clients/%7BclientId%7D")));
@@ -52,8 +56,7 @@ class UnfilledTest {
 
     @Test
     void choosesNoneWhenEveryRouteLeftIsSpent() throws IOException {
-        final RouteTable routes = RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse(
-                "{\"base\": \"http://localhost:8080\", \"start\": [\"/\"]}")), Collections.emptyList(), null);
+        final RouteTable routes = seeded();
         final Route start = routes.all().iterator().next();
         IntStream.range(0, 30).forEach(each -> routes.counted(start, new Page(start.getUrl(), 404, ""), 0));
         routes.add(Route.mapped("GET", Urls.of("http://localhost:8080/clients/%7BclientId%7D")));

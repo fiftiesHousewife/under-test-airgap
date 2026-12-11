@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -31,6 +32,7 @@ final class DocumentMismatchTests {
 
     static final String EXPECTED_TO_FAIL = "expected_to_fail";
     static final String SUFFIX = "DocumentMismatch";
+    private static final int MOST_NAMED = 3;
     private static final Pattern PARAMETER = Pattern.compile("(?i)%7B[^/]*%7D|\\{[^/]*}");
 
     private DocumentMismatchTests() {
@@ -118,15 +120,21 @@ final class DocumentMismatchTests {
         test.put("request", request);
         test.keySet().removeAll(Arrays.asList(RowsAfter.KEY, RowsWritten.KEY));
         test.put(BehaviourTests.TEST_NAME, nameWithout(fields));
-        test.put(BehaviourTests.DISPLAY_NAME, "accepts a body without " + String.join(" and ", fields)
-                + ", which the API document marks optional");
-        test.put(EXPECTED_TO_FAIL, "the API document marks " + String.join(", ", fields) + " optional, and the"
-                + " application rejects a request without " + (fields.size() == 1 ? "it" : "them"));
+        test.put(BehaviourTests.DISPLAY_NAME, String.format(Locale.ROOT,
+                "accepts a body without %s, which the API document marks optional", shortList(fields, " and ")));
+        test.put(EXPECTED_TO_FAIL, String.format(Locale.ROOT, "the API document marks %s optional, and the application"
+                + " rejects a request without %s", String.join(", ", fields), fields.size() == 1 ? "it" : "them"));
         return Optional.of(test);
     }
 
-    // The test's method name, each field's name as a Java name can hold it, as first-name gives FirstName
+    // The test's method name, each field's name as a Java name can hold it, as first-name gives FirstName; past three
+    // fields, the first and how many others
     static String nameWithout(final List<String> fields) {
-        return "acceptsABodyWithout" + fields.stream().map(Description::capitalised).collect(Collectors.joining("And"));
+        return "acceptsABodyWithout" + Description.capitalised(shortList(fields, " and "));
+    }
+
+    private static String shortList(final List<String> fields, final String and) {
+        return fields.size() <= MOST_NAMED ? String.join(and, fields)
+                : String.format(Locale.ROOT, "%s%s%d other fields", fields.get(0), and, fields.size() - 1);
     }
 }

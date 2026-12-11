@@ -135,7 +135,7 @@ final class ExploreLog implements Closeable {
         summary.put("as_approved", same);
         summary.put("differed", differed);
         write(Collections.singletonMap("replay", summary));
-        progress.row("[=] replayed " + answered.size() + " behaviours, " + same + " as approved");
+        progress.row(String.format(Locale.ROOT, "[=] replayed %d behaviours, %d as approved", answered.size(), same));
     }
 
     private void write(final Map<String, ?> line) throws IOException {
