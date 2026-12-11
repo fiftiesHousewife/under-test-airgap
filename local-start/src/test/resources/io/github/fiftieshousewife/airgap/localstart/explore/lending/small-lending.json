@@ -178,6 +178,23 @@
           }
         ]
       }
+    },
+    "/originators": {
+      "post": {
+        "tags": [
+          "Loan originators"
+        ],
+        "summary": "Create a loan originator",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Originator"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -339,6 +356,34 @@
           "amount": {
             "type": "integer",
             "example": 100
+          }
+        }
+      },
+      "Originator": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "channelTypeId": {
+            "type": "integer",
+            "example": 1
+          },
+          "externalId": {
+            "type": "string",
+            "example": "EXT-001"
+          },
+          "name": {
+            "type": "string",
+            "example": "Main Branch Originator"
+          },
+          "originatorTypeId": {
+            "type": "integer",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
           }
         }
       }

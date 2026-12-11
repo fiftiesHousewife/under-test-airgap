@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import io.github.fiftieshousewife.airgap.localstart.explore.binarychop.BinaryChops;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.offers.Offers;
+import io.github.fiftieshousewife.airgap.localstart.explore.struck.Blame;
 import io.github.fiftieshousewife.airgap.localstart.explore.struck.StruckValues;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Mentions;
 import io.github.fiftieshousewife.airgap.localstart.openapi.MissingRows;
@@ -11,7 +12,6 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
 import java.util.AbstractMap;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -20,18 +20,19 @@ import java.util.Set;
 
 // The corrections a 400, 403 or 404 to an operation makes to what the explorer sends it, each counted once, for that
 // operation only. A value the request's SQL shows a lookup found no row for, or a foreign key refused, isn't sent for
-// that field again (EndpointSqlMapping, MissingRows#trusted). A field named as missing is sent every time; one named as
-// not taken, or one of several holding an id said to name no row, only in its own turn, kept out of the example rounds
-// with the rest of its item (see Mentions), unless required. A value named as not valid isn't sent again; those offered
-// come first; one longer than an error said a field takes is cut, and one the settings give is kept. A 415, or a 400 or
-// 5xx to a try of one value, has a JSON object sent. A 400 making none of these to a route with no 2xx starts a binary
-// chop, and a 2xx a coverage chop (BinaryChops). A field named is blamed if the try changed it, or two tries did.
+// that field again, whatever else the try changed (EndpointSqlMapping, MissingRows#trusted). A field named as missing
+// is sent every time; one named as not taken, or one of several holding an id said to name no row, only in its own
+// turn, kept out of the example rounds with the rest of its item (see Mentions), unless required. A value named as not
+// valid isn't sent again; those offered come first; one longer than an error said a field takes is cut, and one the
+// settings give is kept. A 415, or a 400 or 5xx to a try of one value, has a JSON object sent. A 400 making none of
+// these to a route with no 2xx starts a binary chop, and a 2xx a coverage chop (BinaryChops). A field an error's
+// wording names is blamed if the try changed it, or two tries did.
 final class Corrections {
 
     private static final List<Integer> CORRECTING = Arrays.asList(400, 403, 404);
     private final StruckValues struck = new StruckValues();
     private final Offers offers = new Offers();
-    private final Map<String, Set<String>> namedWhen = new HashMap<>();
+    private final Blame blame = new Blame();
     private final Set<String> apart = new HashSet<>();
     private final Set<String> made = new HashSet<>();
     private final BinaryChops chops = new BinaryChops();
@@ -70,12 +71,10 @@ final class Corrections {
         if (route.getOperation() == null || !CORRECTING.contains(page.correctedAs())) {
             return opened;
         }
-        final Set<String> notValid = strike(route, Rejections.withValuesNotValid(body, sent), sent);
+        final Set<String> notValid = strike(route, blamed(route, Rejections.withValuesNotValid(body, sent)), sent);
         final Set<String> alone = Rejections.toSendAlone(body, sent);
         alone.removeAll(notValid);
-        final Set<String> notFound = sql.noRowFor(each -> MissingRows.trusted(page.correctedAs(), body, each));
-        alone.addAll(strike(route, MissingRows.named(body, sent, notFound), sent));
-        alone.addAll(MissingRows.holding(body, sent, notFound));
+        alone.addAll(missingRows(route, page, sent));
         alone.removeIf(name -> route.getOperation().isInPath(name) || isRequired(route, name));
         keptApart(route, alone, Mentions.of(body, sent.keySet()));
         final Set<String> missing = Rejections.toSend(route.getOperation(), page.isRejection() ? body : "", sent);
@@ -83,6 +82,18 @@ final class Corrections {
         return opened + (int) (counted(route, "not valid ", notValid) + counted(route, "alone ", alone)
                 + counted(route, "missing ", missing) + counted(route, "offered ",
                 offers.offer(route.key(), OfferedValues.of(body, sent))));
+    }
+
+    // The fields naming a row that isn't there, their values struck: those the SQL shows, and those the wording names
+    // that the try is to blame for; or, if neither, each holding the id the wording names
+    private Set<String> missingRows(final Route route, final Page page, final Map<String, String> sent) {
+        final String body = page.errorText();
+        final Set<String> notFound = sql.noRowFor(each -> MissingRows.trusted(page.correctedAs(), body, each));
+        final Set<String> named = blamed(route, MissingRows.named(body, sent));
+        notFound.stream().filter(sent::containsKey).forEach(named::add);
+        final Set<String> fields = strike(route, named, sent);
+        fields.addAll(MissingRows.holding(body, sent, notFound));
+        return fields;
     }
 
     private void keptApart(final Route route, final Set<String> alone, final Set<String> mentioned) {
@@ -97,17 +108,7 @@ final class Corrections {
     }
 
     private Set<String> blamed(final Route route, final Set<String> named) {
-        final String changed = Turns.changed(route);
-        if (changed != null) {
-            named.removeIf(name -> !name.equals(changed) && namedBeside(route, name, changed) < 2);
-        }
-        return named;
-    }
-
-    private int namedBeside(final Route route, final String name, final String changed) {
-        final Set<String> beside = namedWhen.computeIfAbsent(key(route, name), each -> new HashSet<>());
-        beside.add(changed);
-        return beside.size();
+        return blame.blamed(route.key(), named, Turns.changed(route));
     }
 
     // Whether the try sends the field: one a BinaryChop adds, or one Turns#sends names but not one kept out of the
@@ -122,9 +123,8 @@ final class Corrections {
         return offers.to(route.key(), name);
     }
 
-    // Strikes off the value sent in each named field the try is to blame for (see blamed), and returns those fields
-    private Set<String> strike(final Route route, final Set<String> named, final Map<String, String> sent) {
-        final Set<String> names = blamed(route, named);
+    // Strikes off the value sent in each field, and returns them
+    private Set<String> strike(final Route route, final Set<String> names, final Map<String, String> sent) {
         names.stream().filter(name -> !FieldNames.setFor(settings, name).filter(sent.get(name)::equals).isPresent())
                 .forEach(name -> struck.strike(key(route, name), sent.get(name)));
         return names;

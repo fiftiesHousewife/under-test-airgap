@@ -69,6 +69,18 @@ class SqlFirstCorrectionsTest {
                 () -> assertThat(fromWords.valid(byWords, "productId", values)).containsExactly("3", "4"));
     }
 
+    // The SQL shows which field's value found no row, so the field is struck whichever field the try changed; a field
+    // only the wording names is struck when the try changed it
+    @Test
+    void strikesTheValueTheSqlShowsWhicheverFieldTheTryChanged() throws IOException {
+        final Route route = route();
+        route.tried(0, 400);
+        route.tried(0, 400);
+        final Corrections corrections = new Corrections(Collections.emptyMap(), notFound("productId"));
+        corrections.newIn(route, new Page(route.getUrl(), 404, "{}"), sent());
+        assertThat(corrections.valid(route, "productId", Arrays.asList("3", "4"))).containsExactly("4");
+    }
+
     // A lookup that found no row may be the good outcome, as a check that an email isn't taken is, so a 400 naming
     // another field strikes nothing the SQL shows
     @Test

@@ -15,12 +15,14 @@ import java.util.stream.Collectors;
 // earlier run's prerequisite map names as a maker (see MakersFirst), with no 2xx yet, once the makers it needs are
 // done, for two rounds of its fields. Then a route with no 2xx whose last try made progress (a correction taken from
 // its response, or new SQL on a 2xx), so a create being corrected gets its 2xx before the routes that need its rows;
-// then each route not yet tried; then routes with no 2xx; last, routes with a 2xx that don't destroy, for more SQL.
-// A route is spent once it makes no progress for a round of its fields and the settings' patience; a write to a table
-// in which its queries found no row puts it in front again, each time rows offer its fields a newer value. A route
-// sent back to a start page again and again, or tried 20 times (three in a foundation run), by which nearly every
-// route that gets a 2xx has had it, is spent for good, as is one with no fields once tried, or one that destroys with
-// a 2xx (see Words). The exploring ends when every route is spent.
+// then each route not yet tried; then routes with no 2xx; last, routes with a 2xx that don't destroy, for more SQL. A
+// route is spent once it makes no progress for a round of its fields and the settings' patience; a write to a table in
+// which its queries found no row puts it in front again, each time rows offer its fields a newer value. A route sent
+// back to a start page again and again, or tried 20 times (three in a foundation run, and most routes with a 2xx have
+// had it by then), is spent for good, as is one with no fields once tried, or one that destroys with a 2xx (see Words).
+// One with no 2xx waits while a value it sent found no row in a still empty table, unless its last try made progress:
+// it may leave the value out, and the lookup may be a create's check on its own table. The exploring ends when every
+// route is spent.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
@@ -48,11 +50,10 @@ final class Budget {
 
     // Notes a try: progress if it found something
     void counted(final Route route, final int found) {
+        progressing.remove(route.key());
         if (found > 0) {
             progressing.add(route.key());
             from.put(route.key(), route.getTries());
-        } else {
-            progressing.remove(route.key());
         }
     }
 
@@ -71,10 +72,13 @@ final class Budget {
         }
     }
 
-    // Whether an unspent route waits: unready, or with no 2xx while a value it sent reached a query that found no row
-    // in a table in which none has been seen since, so its tries are kept for once a create makes one
+    // Whether an unspent route waits: unready, or for a row (see the class comment)
     boolean waits(final Route route, final boolean unready) {
-        return !isSpent(route) && (unready || route.getAnswered() == 0 && !facts.lacking(route.key()).isEmpty());
+        return !isSpent(route) && (unready || waitsForARow(route));
+    }
+
+    private boolean waitsForARow(final Route route) {
+        return route.getAnswered() == 0 && !progressing.contains(route.key()) && !facts.lacking(route.key()).isEmpty();
     }
 
     // Higher first; SPENT for a route not to try again
@@ -115,14 +119,6 @@ final class Budget {
 
     boolean isAllSpent() {
         return all.stream().allMatch(this::isSpent);
-    }
-
-    // A foundation run gathers the SQL for the prerequisite map: creates and updates, three tries each at most, and
-    // reads of one row by an id in the path, whose lookup pairs its table with the create on its path
-    static boolean isSentInAFoundationRun(final Route route) {
-        final String method = route.getMethod();
-        return "POST".equals(method) || "PUT".equals(method)
-                || "GET".equals(method) && !Urls.unfilled(route.getUrl().getPath()).isEmpty();
     }
 
     // Whether a maker is still to be sent first: no 2xx, two rounds of its fields not yet tried, and not spent

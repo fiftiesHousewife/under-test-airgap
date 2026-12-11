@@ -101,7 +101,7 @@ class BudgetTest {
     void sendsCreatesUpdatesAndReadsByAnIdInThePath() throws MalformedURLException {
         final List<Route> routes = Arrays.asList(sent("POST", "/loans"), sent("PUT", "/loans/%7BloanId%7D"),
                 sent("GET", "/loans/%7BloanId%7D"), sent("GET", "/loans"), sent("DELETE", "/loans/%7BloanId%7D"));
-        assertThat(routes.stream().filter(Budget::isSentInAFoundationRun).map(Route::key).collect(Collectors.toList()))
+        assertThat(routes.stream().filter(Words::isSentInAFoundationRun).map(Route::key).collect(Collectors.toList()))
                 .containsExactly("POST /loans", "PUT /loans/%7BloanId%7D", "GET /loans/%7BloanId%7D");
     }
 

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -65,5 +66,13 @@ final class Words {
     static boolean destroys(final Route route) {
         return "DELETE".equals(route.getMethod()) || SAYS_DESTROYING.computeIfAbsent(route.getUrl().getPath() + " "
                 + route.getButton(), text -> saysAny(text, DESTROYING));
+    }
+
+    // A foundation run gathers the SQL for the prerequisite map: creates and updates, three tries each at most, and
+    // reads of one row by an id in the path, whose lookup pairs its table with the create on its path
+    static boolean isSentInAFoundationRun(final Route route) {
+        final String method = route.getMethod();
+        return "POST".equals(method) || "PUT".equals(method)
+                || "GET".equals(method) && !Urls.unfilled(route.getUrl().getPath()).isEmpty();
     }
 }

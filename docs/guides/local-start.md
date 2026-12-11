@@ -681,7 +681,9 @@ How it calls each operation:
 
 - A route with no 2xx whose value reached a query that found no row, in a table no row of which has been seen
   in the run, waits: other routes go first, and its tries are kept for once a create makes the row. With no
-  other route left, it goes anyway.
+  other route left, it goes anyway. A route whose last try made a correction doesn't wait: its next try may leave
+  that value out, and the query may be a create checking that its own table holds no row with that value yet, as a
+  check that an external id is unused does.
 - A DELETE goes last, as other routes that delete do: after every route is tried, and after every other route on its
   path has a 2xx or has used its tries, so a row the explorer made is read and updated before it is deleted.
 - A DELETE names only a row the explorer made, newest first. After a 2xx, that row is offered to no route again. After
@@ -723,13 +725,15 @@ shows no lookup that found no row, such as for a call the application makes to a
 | 400 or 5xx to an operation the document gives a single value as its body, such as `type: string` | `Expected BEGIN_OBJECT but was STRING`, or an empty 500 | Sends it a JSON object in place of the value, as for a 415 |
 | 400 that changes none of the above, to a route with no 2xx | `Validation errors exist`, about a field it wasn't sent | Finds the optional field it needs by [binary chop](../../GLOSSARY.md#binary-chop): sends half the optional fields it left out, keeps the half that changes the response, and halves that again. The field found is sent every time |
 | The first 2xx | | Sends every optional field no try sent by [coverage chop](../../GLOSSARY.md#coverage-chop), so each one's column is mapped: a 2xx covers them all, a 400 naming fields drops them, and a 400 naming none halves the group |
-| 404 whose request ran no SQL | The framework's own 404: the application has no handler at the address, as for a route the document lists but this configuration doesn't serve | Counts it as not reached, as a request sent back to the login is, and stops after three |
+| 404 whose request ran no SQL and met no exception | The framework's own 404: the application has no handler at the address, as for a route the document lists but this configuration doesn't serve. An application's own "not found" throws an exception, which the agent records | Counts it as not reached, as a request sent back to the login is, and stops after three |
 | 400 naming an object or array as missing | `The parameter allocation is mandatory`, for an array of objects | Sends every field inside it from then on, so the array holds an item |
 | 2xx to a POST under a parent, such as `/loans/11/charges` | The id made belongs to loan 11 | Sends that id with loan 11 in later paths, such as `/loans/11/charges/7`, and stops offering it once loan 11 is deleted. A delete waits while a route under its path has no 2xx |
 | 400 or 403 to a value the API document allows | The document lists `command=pay` and `command=waive`, and `pay` gets a 403 | Tries the next value the schema's `enum` or the operation's description lists |
 
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
   replay sends each as the document says.
+- A request the same as one already sent, with no request having written since, isn't sent again: the explorer
+  counts it as a try with the earlier response.
 - PATCH isn't sent: the JDK's HTTP client the explorer uses can't send it, so the request gets status 0.
 
 ### Behaviours

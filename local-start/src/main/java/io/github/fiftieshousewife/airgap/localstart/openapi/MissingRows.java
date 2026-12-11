@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * he fields a response says name a row that isn't there, such as {@code "Store with identifier 1 does not exist"} to
@@ -43,20 +42,6 @@ public final class MissingRows {
         missingIn(response).forEach(row -> sent.forEach((name, value) -> addIf(names, name,
                 row.getValue().equals(value) && isOfKind(name, row.getKey()))));
         return names;
-    }
-
-    /**
-     * @param response the response's body
-     * @param sent the fields the request held, by name, with their values
-     * @param foundNoRow the fields whose value a lookup in the request's SQL found no row for
-     * @return those of them that name a row that isn't there: those the SQL shows and those the response names
-     */
-    public static Set<String> named(final String response, final Map<String, String> sent,
-            final Set<String> foundNoRow) {
-        final Set<String> shown = foundNoRow.stream().filter(sent::containsKey)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        shown.addAll(named(response, sent));
-        return shown;
     }
 
     /**

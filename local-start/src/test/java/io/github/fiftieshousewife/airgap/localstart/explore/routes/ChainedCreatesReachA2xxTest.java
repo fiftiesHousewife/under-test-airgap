@@ -77,7 +77,9 @@ class ChainedCreatesReachA2xxTest {
     }
 
     // A route with no 2xx whose value reached a query that found no row, in a table in which none has been seen,
-    // waits: other routes go first, so its tries are kept for once a create makes the row; with none left, it goes
+    // waits once its tries stop making progress: other routes go first, so its tries are kept for once a create makes
+    // the row; with none left, it goes. While its tries make progress it doesn't wait, as the next may leave the value
+    // out, or the lookup may be the create's own check on its table
     @Test
     void sendsOtherRoutesBeforeOneWaitingForRowsAndItOnceNoneIsLeft() throws IOException {
         final RouteTable routes = RouteTable.seeded(ExploreSettings.of((Map<?, ?>) JsonText.parse(
@@ -87,12 +89,13 @@ class ChainedCreatesReachA2xxTest {
         routes.add(loans);
         routes.add(clients);
         routes.counted(loans, new Page(loans.getUrl(), 404, ""), 1);
-        final Route progressingFirst = routes.next(route -> true);
         routes.wrote(Collections.emptySet(), Facts.lacking("POST /loans", "client"));
+        final Route whileProgressing = routes.next(route -> true);
+        routes.counted(loans, new Page(loans.getUrl(), 404, ""), 0);
         final Route whileWaiting = routes.next(route -> true);
         routes.all().remove(clients);
         assertAll(
-                () -> assertThat(progressingFirst).isSameAs(loans),
+                () -> assertThat(whileProgressing).isSameAs(loans),
                 () -> assertThat(whileWaiting).isSameAs(clients),
                 () -> assertThat(routes.next(route -> true)).isSameAs(loans));
     }

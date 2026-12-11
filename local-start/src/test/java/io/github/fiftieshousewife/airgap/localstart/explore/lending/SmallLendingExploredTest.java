@@ -32,6 +32,7 @@ class SmallLendingExploredTest {
     static Path folder;
 
     private static final Map<String, List<String>> TRIES = new TreeMap<>();
+    private static final Map<String, List<Integer>> SENT_AT = new TreeMap<>();
     private static final String UNSERVED = "GET /api/internal/loans/{loanId}/audit";
 
     @BeforeAll
@@ -42,6 +43,11 @@ class SmallLendingExploredTest {
                 .forEach(line -> TRIES.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
                         line.get("path")), route -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
                         ((Number) line.get("status")).intValue(), line.get("ended_at"))));
+        final List<String> order = Files.readAllLines(folder.resolve("explore.jsonl"), StandardCharsets.UTF_8);
+        order.stream().map(line -> (Map<?, ?>) JsonText.parse(line)).filter(line -> line.containsKey("status"))
+                .forEach(line -> SENT_AT.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
+                        line.get("path")), route -> new ArrayList<>()).add(SENT_AT.values().stream()
+                        .mapToInt(List::size).sum()));
     }
 
     @Test
@@ -55,6 +61,17 @@ class SmallLendingExploredTest {
     @Test
     void triesARouteNotServedAFewTimesOnly() {
         assertThat(TRIES.get(UNSERVED)).hasSizeLessThanOrEqualTo(3);
+    }
+
+    // The originator's lookup of the channel it was sent finds no row, and no route makes one; the 404 has it sent
+    // without that field next, so it doesn't wait for a row
+    @Test
+    void sendsACreateWithoutAFieldWhoseLookupFoundNoRowWithoutWaiting() {
+        final List<String> tries = TRIES.get("POST /api/originators");
+        final int first = tries.indexOf(tries.stream().filter(Tries::isSuccess).findFirst().orElse(""));
+        final List<Integer> at = SENT_AT.get("POST /api/originators");
+        assertThat(first < 0 ? Integer.MAX_VALUE : at.get(first) - at.get(0)).as("sent at %s: %s", at, tries)
+                .isLessThan(10);
     }
 
     // A delete removes a row other routes may need, so once it has its 2xx it isn't sent again

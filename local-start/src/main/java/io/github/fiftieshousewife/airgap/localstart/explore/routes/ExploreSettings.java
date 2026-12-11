@@ -130,7 +130,7 @@ public final class ExploreSettings {
     }
 
     private boolean isSentInThisRun(final Route route) {
-        return !foundation || Budget.isSentInAFoundationRun(route);
+        return !foundation || Words.isSentInAFoundationRun(route);
     }
 
     private static boolean isAny(final String passwords) {
