@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.failed;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.field;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.fields;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.tries;
@@ -27,5 +28,23 @@ class NoExampleTest {
 
         assertThat(tries.after(TryOutcome.builder().status(400).text("The parameter `isBaseLendingRate` cannot be"
                 + " true when no rate is").build()).getBody()).containsEntry("isBaseLendingRate", "false");
+    }
+
+    @Test
+    void sendsATextFieldWithNoExampleTheRunsDateWhenAFailureQuotesItsMarker() {
+        final CreateTries tries = tries(fields(field("activationDate", "string", null)));
+        final String text = "The parameter date (" + tries.body().get("activationDate") + ") format is invalid";
+
+        assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
+                .containsEntry("activationDate", "11 December 2026");
+    }
+
+    @Test
+    void changesEachFieldAWordNamesTheTopOf() {
+        final CreateTries tries = tries(fields(field("datatables.registeredTableName", "string", null)));
+        final String marker = tries.body().get("datatables.registeredTableName");
+
+        assertThat(tries.after(failed(400, "registeredTableName and data parameters must be present in each list items"
+                + " in datatables")).getBody()).doesNotContainEntry("datatables.registeredTableName", marker);
     }
 }

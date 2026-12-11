@@ -30,7 +30,7 @@ final class FailureChanges {
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
         subjects.removeAll(quoted);
-        quoted.forEach(field -> sent.exampleOrOut(field, fields.get(field).getExample()));
+        quoted.forEach(field -> exampleOrOut(field, fields.get(field).getExample()));
         subjects.forEach(this::fromSubject);
         FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
                 && !sent.changed().contains(field)).forEach(this::added);
@@ -43,7 +43,7 @@ final class FailureChanges {
         if (!sent.sends(field)) {
             added(field);
         } else if (sent.isIn(field, State.MARKER)) {
-            sent.exampleOrOut(field, fields.get(field).getExample());
+            exampleOrOut(field, fields.get(field).getExample());
         } else if (sent.isIn(field, State.EXAMPLE) || sent.isIn(field, State.FLIPPED)) {
             flippedOrOut(field);
         }
@@ -74,5 +74,18 @@ final class FailureChanges {
                 sent.markerAgain(field);
             }
         }
+    }
+
+    // The field's example; if it has none or was sent it once, the run's date if it held a text marker; else left out
+    private void exampleOrOut(final String field, final String example) {
+        if ((example == null || !sent.moveTo(field, State.EXAMPLE, example)) && !datedMarker(field)) {
+            sent.leaveOut(field);
+        }
+    }
+
+    // Whether a text field blamed while it held its marker, with no example to send, was sent the run's date
+    private boolean datedMarker(final String field) {
+        final Optional<String> date = sent.dateFor(field);
+        return sent.isIn(field, State.MARKER) && date.isPresent() && sent.moveTo(field, State.DATE, date.get());
     }
 }

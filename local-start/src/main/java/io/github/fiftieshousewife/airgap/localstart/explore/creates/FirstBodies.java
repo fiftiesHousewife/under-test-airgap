@@ -52,7 +52,8 @@ public final class FirstBodies {
         final Map<String, String> types = new HashMap<>();
         fields.forEach(field -> types.put(field.getName(), field.getType()));
         final FirstBody first = new FirstBody(name -> markers.forField(String.join(" ", create, name, salt),
-                types.get(name), "").stream().findFirst());
+                types.get(name), "").stream().findFirst(), today, fields.stream().filter(field -> "string".equals(
+                field.getType())).map(Field::getName).collect(Collectors.toSet()));
         for (final Field field : fields) {
             if (!dated(first, field) && !given(first, field, shared)) {
                 marked(first, create, field);

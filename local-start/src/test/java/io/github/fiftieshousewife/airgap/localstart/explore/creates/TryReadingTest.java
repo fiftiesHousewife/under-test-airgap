@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.ForeignKey;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
@@ -21,7 +22,8 @@ class TryReadingTest {
     private static final List<Table> KEYS = Arrays.asList(new Table("m_client", Collections.emptyList(),
             Collections.singletonList(ForeignKey.builder().table("m_client").column("office_id").refersTo("m_office")
                     .referredColumn("id").build())), new Table("m_fund", Arrays.asList(column("external_id", false),
-            column("name", true)), Collections.emptyList()));
+            column("name", true)), Collections.emptyList()), new Table("m_staff", Arrays.asList(
+            column("display_name", true), column("office_id", true)), Collections.emptyList()));
 
     private static Column column(final String name, final boolean unique) {
         return Column.builder().name(name).type("VARCHAR").inUniqueKey(unique).build();
@@ -75,5 +77,20 @@ class TryReadingTest {
     void readsTheTracedValueAnInsertThatBrokeAUniqueKeyWroteToAUniqueColumn() throws IOException {
         assertThat(new TryReading(KEYS).of(sent(403, "fund-clash.jsonl"), Arrays.asList("agzrsm", "agf3hh", null))
                 .getClashes()).containsExactly("agzrsm");
+    }
+
+    @Test
+    void readsEachMarkerWithinAValueAnInsertThatBrokeAUniqueKeyWroteToAUniqueColumn() throws IOException {
+        final UniqueValueMarkers markers = new UniqueValueMarkers();
+        final List<String> traced = Arrays.asList(marker(markers, "lastname"), marker(markers, "firstname"), "en");
+        final TrySent sent = sent(403, "staff-clash.jsonl");
+        final String lines = sent.getLines().replace("LASTNAME", traced.get(0)).replace("FIRSTNAME", traced.get(1));
+
+        assertThat(new TryReading(KEYS).of(sent.toBuilder().lines(lines).build(), traced).getClashes())
+                .containsExactlyInAnyOrderElementsOf(traced.subList(0, 2));
+    }
+
+    private static String marker(final UniqueValueMarkers markers, final String field) {
+        return markers.forField("POST /staff " + field, "string", "").get(0);
     }
 }

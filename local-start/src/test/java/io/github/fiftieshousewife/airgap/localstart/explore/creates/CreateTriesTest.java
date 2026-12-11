@@ -77,13 +77,14 @@ class CreateTriesTest {
     }
 
     @Test
-    void leavesOutAFieldWhoseMarkerAFailureQuotesOrWhoseExampleASentenceIsAbout() {
+    void changesAFieldWhoseMarkerAFailureQuotesAndLeavesOutOneWhoseExampleASentenceIsAbout() {
         final CreateTries tries = tries(fields());
-        final Next quoted = tries.after(failed(400, "The value " + tries.body().get("externalId") + " is not valid"));
+        final String marker = tries.body().get("externalId");
+        final Next quoted = tries.after(failed(400, "The value " + marker + " is not valid"));
         final Next leftOut = tries.after(failed(400, "The parameter `locale` has an invalid language value en_GB"));
 
         assertAll(
-                () -> assertThat(quoted.getBody()).doesNotContainKey("externalId"),
+                () -> assertThat(quoted.getBody()).doesNotContainEntry("externalId", marker),
                 () -> assertThat(leftOut.getBody()).doesNotContainKey("locale"));
     }
 
@@ -106,14 +107,6 @@ class CreateTriesTest {
                 + " \"args\": [{\"value\": \"Client_FirstName\"}]}"));
 
         assertThat(next.getBody()).doesNotContainKey("fullname").containsEntry("firstname", "Client_FirstName");
-    }
-
-    @Test
-    void changesEachFieldAWordNamesTheTopOf() {
-        final CreateTries tries = tries(fields(field("datatables.registeredTableName", "string", null)));
-
-        assertThat(tries.after(failed(400, "registeredTableName and data parameters must be present in each list items"
-                + " in datatables")).getBody()).doesNotContainKey("datatables.registeredTableName");
     }
 
     @Test

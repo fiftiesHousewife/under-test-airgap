@@ -1,0 +1,4 @@
+{"line":"statement","id":"s1","sql":"INSERT INTO \"m_staff\"(\"display_name\", \"office_id\") VALUES(?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param"],"via":"eclipselink","run":"local-start"}
+{"line":"ran","id":"s1","thread":"http-nio-8080-exec-1","request":true}
+{"line":"failed","id":"s1","code":23505}
+{"line":"values","id":"s1","how":"executeUpdate","thread":"http-nio-8080-exec-1","values":[{"position":1,"type":"String","value":"LASTNAME, FIRSTNAME"},{"position":2,"type":"Long","value":"1"}],"failed":23505}

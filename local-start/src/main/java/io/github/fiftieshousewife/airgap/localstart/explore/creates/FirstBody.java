@@ -3,9 +3,11 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -19,9 +21,24 @@ public final class FirstBody {
     private final Map<String, String> given = new LinkedHashMap<>();
 
     private final Function<String, Optional<String>> freshMarkers;
+    private final LocalDate today;
+    private final Set<String> textFields;
 
-    FirstBody(final Function<String, Optional<String>> fresh) {
+    FirstBody(final Function<String, Optional<String>> fresh, final LocalDate today, final Set<String> textFields) {
         this.freshMarkers = fresh;
+        this.today = today;
+        this.textFields = new HashSet<>(textFields);
+    }
+
+    // For a text field, the run's date written in the date pattern the body holds, if it holds one, else as ISO
+    Optional<String> date(final String field) {
+        if (!textFields.contains(field)) {
+            return Optional.empty();
+        }
+        final Map<String, String> dated = new LinkedHashMap<>(sent);
+        dated.put(field, today.toString());
+        SentDates.inSentPattern(dated);
+        return Optional.of(dated.get(field));
     }
 
     // A new marker for the field, none of the run's markers and none of an earlier run's

@@ -7,7 +7,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
-import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
@@ -21,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, and
@@ -34,17 +32,16 @@ public final class TryReading {
 
     private final RecordReader reader = new RecordReader();
     private final Set<List<String>> referred = new HashSet<>();
-    private final Set<List<String>> unique = new HashSet<>();
+    private final Clashes clashes;
 
     /**
      * @param tables the stand-in schema's tables, so a lookup by a column a foreign key refers to is a reference, and
      *     a value an INSERT that broke a unique key wrote to a unique column is a clash
      */
     public TryReading(final Collection<Table> tables) {
+        clashes = new Clashes(tables);
         for (final Table table : tables) {
             table.getKeys().forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
-            table.getColumns().stream().filter(Column::isInUniqueKey).forEach(column -> unique.add(pair(table.getName(),
-                    column.getName())));
         }
     }
 
@@ -67,7 +64,7 @@ public final class TryReading {
             if (each instanceof Ran) {
                 last.put(each.getThread() + each.getSql(), (Ran) each);
                 inserts.read((Ran) each);
-                clashes((Ran) each, markers).forEach(outcome::clash);
+                clashes.of((Ran) each, markers).forEach(outcome::clash);
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql()))
                         .ifPresent(ran -> lookups(ran, (Got) each, markers).forEach(outcome::lookup));
@@ -76,20 +73,7 @@ public final class TryReading {
         return outcome.madeIn(inserts.madeIn()).build();
     }
 
-    // The traced values an INSERT that broke a unique key wrote to a column a unique key holds, alone or with others
-    private List<String> clashes(final Ran ran, final Collection<String> traced) {
-        final ReadStatement read = StatementReader.read(ran.getSql());
-        if (!ran.isUniqueKeyBroken() || !Inserts.isInsert(read)) {
-            return Collections.emptyList();
-        }
-        final Map<Integer, String> bound = bound(ran);
-        final String table = read.getTables().get(0);
-        return read.getComparisons().stream().filter(each -> unique.contains(pair(table, each.getColumn()
-                .getColumn()))).map(each -> bound.get(each.getPlaceholder() + 1))
-                .filter(value -> value != null && traced.contains(value)).collect(Collectors.toList());
-    }
-
-    private static Map<Integer, String> bound(final Ran ran) {
+    static Map<Integer, String> bound(final Ran ran) {
         final Map<Integer, String> bound = new HashMap<>();
         ran.getBound().stream().filter(each -> each.getText() != null).forEach(each -> bound.put(each.getPosition(),
                 each.getText()));
@@ -110,12 +94,12 @@ public final class TryReading {
                         conditions.getLookedUpBy()))).conditions(conditions).build();
     }
 
-    private static List<String> pair(final String table, final String column) {
+    static List<String> pair(final String table, final String column) {
         return Arrays.asList(LookupConditions.plain(table), LookupConditions.plain(column));
     }
 
     // The INSERTs a try ran: the table of the first that wrote a marker, else of the last
-    private static final class Inserts {
+    static final class Inserts {
 
         private final Collection<String> markers;
         private String marked;
