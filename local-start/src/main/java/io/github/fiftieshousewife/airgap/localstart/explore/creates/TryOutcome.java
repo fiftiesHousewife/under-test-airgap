@@ -1,0 +1,20 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import java.util.List;
+import lombok.Builder;
+import lombok.Singular;
+import lombok.Value;
+
+/**
+ * What one try of a create showed: its status, the text of its response and of the exceptions the request met, and
+ * the lookups the SQL it caused made of the values it sent.
+ */
+@Value
+@Builder
+public class TryOutcome {
+
+    int status;
+    String text;
+    @Singular
+    List<Lookup> lookups;
+}

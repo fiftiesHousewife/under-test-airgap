@@ -135,8 +135,9 @@ The run fixes two more choices before any try:
 - **Markers.** A field is tracked by its marker only while the field holds one. An id sent from a made row, such as
   `1`, isn't a marker, and the same value turns up in unrelated statements.
 
-Each create's tries are bounded by its fields: each field is changed at most twice. Fineract's loan create reached a
-200 in about 20 tries from 49 fields, with each value traced to its column.
+Each create's tries are bounded by its fields: each field goes through each of its states (its marker, its example,
+the id of a row, left out) once at most. Fineract's loan create reached a 200 in about 20 tries from 49 fields,
+with each value traced to its column.
 
 **What a blind fill of every table misses.** Rows made with SQL ahead of need were tried on Fineract, and fail far from
 where they are made:
