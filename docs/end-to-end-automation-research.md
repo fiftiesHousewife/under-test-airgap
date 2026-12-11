@@ -191,10 +191,10 @@ The earlier research lists each registry and trigger. Two additions:
 | PIT mutation testing | Apache-2.0 | A test that kills no mutant adds nothing. | **LEARN-ONLY** for behaviours (too slow per run); fine as a periodic check. |
 | Speedscale's responder match rate; ZAP's auth report ("No indication found of being logged in") | — | Quantified run quality. | **BORROW** as stop criteria. |
 
-**A "good enough" run, automatically.** Borrowing from these and from fuzzing's saturation criteria: the run is good
+**A "good enough" run, automatically.** Borrowing from these: the run is good
 when (1) the application started and stayed up; (2) login was verified by the logged-in indicator; (3) every outbound
 call was answered or deliberately refused (stand-in miss rate 0, like Speedscale's 100% responder rate); (4) the
-explorer saw no new route, SQL shape or table in its last N actions (a plateau); (5) every accepted behaviour agreed
+explorer sent every endpoint in the order of the tables it needs, and recorded each one's outcome; (5) every accepted behaviour agreed
 across two replays after scrubbing. The report says which of the five failed, and that becomes the only question for a
 person.
 

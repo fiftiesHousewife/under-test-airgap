@@ -301,18 +301,21 @@ cost more than all three pieces together.
    trigger now, drop a file in a watched folder.
 3. **A spider for old server-rendered UIs** that understands Struts tokens and JSF's view state.
 4. **A differ for stand-in against real database** that measures noise, usable under adopters' licences.
-5. **A new SQL shape as a reward** for any fuzzer, and each generated test tied to the statements it caused.
+5. **Each generated test tied to the statements it caused**, and to the tables whose rows it needed.
 6. **Proof that EvoMaster's instrumentation and the airgap agent work in one JVM**: unknown until tried.
 
-## A sketch of a component fuzzer under the agent
+## A sketch of exploring a component under the agent
 
 1. **Routes, from inside and outside.** Agent hooks note each mapping as it registers; a headless ZAP crawl finds
    what a user can reach. A route the crawl never reached is itself a finding.
-2. **Inputs.** EvoMaster white-box for HTTP and AsyncAPI, Schemathesis as a second opinion, Jazzer for payloads that
-   are parsed. A fixed test user in the stand-in's reference data.
-3. **Oracles.** Approved answers (status and body, scrubbed); the SQL shapes each test sent, from `calls-sql.jsonl`,
+2. **The tables, in order.** The stand-in's schema gives every table's foreign keys. Tables with none come first,
+   then each table after the tables it refers to.
+3. **Requests, in that order.** Each create is sent once its table's turn comes, and the SQL it caused shows the table
+   it made a row in, or the lookup that found no row. A create's INSERTs become the way to make that table's rows,
+   so the rows another endpoint depends on are made with SQL before it is sent. A GET, PUT or DELETE reads or changes
+   only rows a create made. A fixed test user in the stand-in's reference data.
+4. **Oracles.** Approved answers (status and body, scrubbed); the SQL shapes each test sent, from `calls-sql.jsonl`,
    and the rows it changed; what the service stand-ins were sent; any new refused call.
-4. **Reward.** New code covered, and a new statement shape, table or column, which is what finds the schema.
 5. **The flush-out run.** The approved suite on two stand-ins (to measure noise) and on the real database; a difference
    beyond the noise is an edge case for the dialect rules or the schema guess.
 
