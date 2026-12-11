@@ -37,6 +37,15 @@ public final class MethodNames {
         return name + String.join("", Collections.nCopies(times, "Again"));
     }
 
+    // The words a display name adds for a method name this class gave with Again, once for each
+    public static String againIn(final String name) {
+        int times = 0;
+        while (name.endsWith(again("", times + 1))) {
+            times++;
+        }
+        return String.join("", Collections.nCopies(times, " again"));
+    }
+
     // A verb in the third person: get as gets, search as searches, apply as applies
     static String verbOf(final String verb) {
         final String lower = verb.toLowerCase(Locale.ROOT);

@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 // Each test's method name and display name in a class, told apart from the class's first test by the values that
-// differ from its request's (see Description)
+// differ from its request's (see Description), and from an earlier test with the same request by "again"
 final class TestNames {
 
     private TestNames() {
@@ -21,8 +21,10 @@ final class TestNames {
         tests.forEach(test -> {
             final String path = Values.text(test, BehaviourTests.GROUPED_PATH, "/");
             @SuppressWarnings("unchecked") final Map<Object, Object> named = (Map<Object, Object>) test;
-            named.put(BehaviourTests.TEST_NAME, names.of(test, path));
-            named.put(BehaviourTests.DISPLAY_NAME, Description.displayed(test, reference, path));
+            final String method = names.of(test, path);
+            named.put(BehaviourTests.TEST_NAME, method);
+            named.put(BehaviourTests.DISPLAY_NAME, Description.displayed(test, reference, path)
+                    + MethodNames.againIn(method));
         });
     }
 }
