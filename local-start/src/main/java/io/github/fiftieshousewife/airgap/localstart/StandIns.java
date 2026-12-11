@@ -31,8 +31,8 @@ public final class StandIns {
     private final DatabaseServers databases;
     private final Set<String> standingIn = new HashSet<>();
 
-    /** @param settings the loop's settings: its systems, and the value each approach gives each kind */
-    public StandIns(final LocalStartSettings settings) {
+    // Takes settings, the loop's settings: its systems, and the value each approach gives each kind.
+    StandIns(final LocalStartSettings settings) {
         this(settings, StandInServers.none(), DatabaseServers.none());
     }
 
@@ -56,16 +56,14 @@ public final class StandIns {
         return served != null ? served : databases.address(system);
     }
 
-    /** @return each request a stand-in server had no recorded answer for, as "system: METHOD path" */
-    public List<String> unanswered() {
+    // Returns each request a stand-in server had no recorded answer for, as "system: METHOD path".
+    List<String> unanswered() {
         return servers.unanswered();
     }
 
-    /**
-     * @param call a call a start refused
-     * @return the settings that stand in for what it reached, or why the loop must stop
-     */
-    public Decision decide(final RefusedCall call) {
+    // Takes call, a call a start refused. Returns the settings that stand in for what it reached, or why the loop must
+    // stop.
+    Decision decide(final RefusedCall call) {
         final String fetcher = SettingNames.offSwitch(call.getSetting());
         if (fetcher != null) {
             return Decision.write(Collections.singletonMap(fetcher, new StandIn("false",
@@ -120,11 +118,9 @@ public final class StandIns {
         return bySettings ? settingsFor(system, system.getSettings(), value) : Collections.emptyMap();
     }
 
-    /**
-     * @param call a call a start refused
-     * @return whether the first pass already stood in for the system it reached, so its stand-in didn't take
-     */
-    public boolean isStoodInFor(final RefusedCall call) {
+    // Takes call, a call a start refused. Returns whether the first pass already stood in for the system it reached, so
+    // its stand-in didn't take.
+    boolean isStoodInFor(final RefusedCall call) {
         final ExternalSystem system = find(call.getTarget());
         return system != null && standingIn.contains(system.getId());
     }

@@ -32,8 +32,8 @@ public final class Values {
         return Collections.unmodifiableList(nulls);
     }
 
-    /** @param position a value's position, from 0 @return the placeholder that gives it, from 0, or null */
-    public Integer placeholderAt(final int position) {
+    // Takes position, a value's position, from 0 @return the placeholder that gives it, from 0, or null.
+    Integer placeholderAt(final int position) {
         return placeholders.get(position);
     }
 

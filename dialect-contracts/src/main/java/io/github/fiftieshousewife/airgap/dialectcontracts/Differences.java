@@ -7,17 +7,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** The lines of two snapshots that only one has, each marked by which, in the order of the line. */
-public final class Differences {
+// The lines of two snapshots that only one has, each marked by which, in the order of the line.
+final class Differences {
 
     private Differences() {
     }
 
-    /**
-     * @param real what the migrations left in the real database
-     * @param standIn what they left in H2 standing in for it
-     * @return each line only the real database has, begun {@code - }, and each only H2 has, begun {@code + }
-     */
+    // Takes real, what the migrations left in the real database; and standIn, what they left in H2 standing in for it.
+    // Returns each line only the real database has, begun - , and each only H2 has, begun +.
     public static List<String> between(final List<String> real, final List<String> standIn) {
         final List<String> lines = new ArrayList<>();
         onlyIn(real, standIn).forEach(line -> lines.add("- " + line));

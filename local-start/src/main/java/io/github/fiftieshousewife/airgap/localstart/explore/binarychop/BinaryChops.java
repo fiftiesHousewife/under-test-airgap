@@ -55,14 +55,14 @@ public final class BinaryChops {
                 : isCovering(route) && covering.get(route).adding().contains(field);
     }
 
-    /** @return the items the route's coverage chop found rejected alone, each with the rest of its item */
-    public List<List<String>> rejected(final String route) {
+    // Returns the items the route's coverage chop found rejected alone, each with the rest of its item.
+    List<List<String>> rejected(final String route) {
         return settled(route).stream().filter(each -> each.getValue().isEmpty()).map(Map.Entry::getKey)
                 .collect(Collectors.toList());
     }
 
-    /** @return the pairs of items the route's coverage chop found each taken alone and rejected together */
-    public List<Map.Entry<List<String>, List<String>>> apart(final String route) {
+    // Returns the pairs of items the route's coverage chop found each taken alone and rejected together.
+    List<Map.Entry<List<String>, List<String>>> apart(final String route) {
         return settled(route).stream().filter(each -> !each.getValue().isEmpty()).collect(Collectors.toList());
     }
 

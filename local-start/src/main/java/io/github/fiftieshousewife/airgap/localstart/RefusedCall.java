@@ -16,12 +16,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.Getter;
 
-/**
- * A call the agent refused in a start, as its report names it: kind, target, the setting behind it, the caller and its
- * stack, innermost first.
- */
+// A call the agent refused in a start, as its report names it: kind, target, the setting behind it, the caller and its
+// stack, innermost first.
 @Getter
-public final class RefusedCall {
+final class RefusedCall {
 
     private static final Pattern ENVIRONMENT_VARIABLE = Pattern.compile("[A-Z][A-Z0-9_]*");
 
@@ -39,12 +37,9 @@ public final class RefusedCall {
         this.stack = Collections.unmodifiableList(Values.texts(line, "stack"));
     }
 
-    /**
-     * @param report the agent's report
-     * @return each distinct refused kind and target once, with the first line that named it, in the summary's order
-     *     (kind, then target), so the order threads ran in doesn't change what the loop does
-     * @throws IOException if the report can't be read
-     */
+    // Takes report, the agent's report. Returns each distinct refused kind and target once, with the first line that
+    // named it, in the summary's order (kind, then target), so the order threads ran in doesn't change what the loop
+    // does. Throws IOException if the report can't be read.
     public static List<RefusedCall> in(final File report) throws IOException {
         final Map<String, RefusedCall> calls = new TreeMap<>();
         lines(report).forEach(line -> add(calls, line));
@@ -79,15 +74,13 @@ public final class RefusedCall {
         }
     }
 
-    /**
-     * @param readyWithout whether the start was ready with it refused
-     * @return the call, for the loop to choose a stand-in for when its address isn't in the settings
-     */
+    // Takes readyWithout, whether the start was ready with it refused. Returns the call, for the loop to choose a
+    // stand-in for when its address isn't in the settings.
     public CallToUnknownSystem toUnknownSystemCall(final boolean readyWithout) {
         return new CallToUnknownSystem(kind, target, stack, setting, readyWithout);
     }
 
-    /** @return the kind and target, which say whether two calls are the same */
+    // Returns the kind and target, which say whether two calls are the same.
     public String key() {
         return kind + " " + target;
     }
@@ -97,10 +90,8 @@ public final class RefusedCall {
         return key() + " (from " + caller + ")";
     }
 
-    /**
-     * @return what the call says about why a stand-in written for it didn't take: the setting the report names is an
-     *     environment variable, such as the one inside {@code ${POSTGRES_URL:...}}, which no settings file outranks
-     */
+    // Returns what the call says about why a stand-in written for it didn't take: the setting the report names is an
+    // environment variable, such as the one inside ${POSTGRES_URL:...}, which no settings file outranks.
     public String whyNotTaken() {
         return setting != null && ENVIRONMENT_VARIABLE.matcher(setting).matches()
                 ? toString() + ": its setting, " + setting + ", is an environment variable, which outranks the local"

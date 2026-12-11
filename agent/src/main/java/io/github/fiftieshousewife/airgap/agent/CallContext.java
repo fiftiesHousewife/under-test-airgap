@@ -13,7 +13,7 @@ import lombok.Getter;
  * as a cluster's, a cache's or a virtual thread is: then that test and the thread it ran on are known, and so are the
  * tests running elsewhere at the time of the call. {@link #NONE} is no test running, with nothing extra allowed.
  */
-@Getter
+@Getter(AccessLevel.PACKAGE)
 @Builder
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CallContext {
@@ -30,13 +30,10 @@ public final class CallContext {
     private final List<String> testsRunning = Collections.emptyList();
     private final Allowlist allowances;
 
-    /**
-     * A context with a test, or none, and what it allows.
-     *
-     * @param test the running test, as {@code class.method}, or {@code null}
-     * @param allowances what the test allows, through {@code @AllowCalls}
-     */
-    public CallContext(final String test, final Allowlist allowances) {
+    // A context with a test, or none, and what it allows.
+    // Takes test, the running test, as class.method, or null; and allowances, what the test allows, through
+    // @AllowCalls.
+    CallContext(final String test, final Allowlist allowances) {
         this(test, Collections.<String>emptyList(), null, null, null, Collections.<String>emptyList(), allowances);
     }
 }

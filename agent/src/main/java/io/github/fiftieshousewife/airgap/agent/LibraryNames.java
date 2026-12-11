@@ -2,24 +2,19 @@ package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.text.FileNames;
 
-/**
- * How a native: entry matches a library: by its name, the file name without its folder, its library extension
- * and a leading lib, compared exactly, or with each * in the entry standing for any run of characters.
- * Dots inside the name are kept, so a library extracted to sqlite-3.45.1.0-<id>-libsqlitejdbc.so is named
- * sqlite-3.45.1.0-<id>-libsqlitejdbc, which *sqlitejdbc matches.
- */
-public final class LibraryNames {
+// How a native: entry matches a library: by its name, the file name without its folder, its library extension
+// and a leading lib, compared exactly, or with each * in the entry standing for any run of characters.
+// Dots inside the name are kept, so a library extracted to sqlite-3.45.1.0-<id>-libsqlitejdbc.so is named
+// sqlite-3.45.1.0-<id>-libsqlitejdbc, which *sqlitejdbc matches.
+final class LibraryNames {
 
     private static final String[] EXTENSIONS = {".dll", ".dylib", ".jnilib", ".so"};
 
     private LibraryNames() {
     }
 
-    /**
-     * @param pattern the entry, after {@code native:}
-     * @param library the library as given to {@code loadLibrary} or {@code load}, in lower case
-     * @return whether the entry allows it
-     */
+    // Takes pattern, the entry, after native:; and library, the library as given to loadLibrary or load, in lower case.
+    // Returns whether the entry allows it.
     public static boolean matches(final String pattern, final String library) {
         return wildcardMatch(pattern, nameOf(library));
     }

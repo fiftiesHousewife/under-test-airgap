@@ -38,14 +38,9 @@ public final class Json {
         return this;
     }
 
-    /**
-     * Adds an object field; {@code null} leaves the field out.
-     *
-     * @param name the field's name
-     * @param value the nested object, or {@code null}
-     * @return this object
-     */
-    public Json object(final String name, final Json value) {
+    // Adds an object field; null leaves the field out.
+    // Takes name, the field's name; and value, the nested object, or null. Returns this object.
+    Json object(final String name, final Json value) {
         if (value != null) {
             name(name).append(value);
         }
@@ -98,13 +93,10 @@ public final class Json {
         return out.append(out.length() > 1 ? "," : "").append(quote(name)).append(':');
     }
 
-    /**
-     * Quotes a text value for JSON.
-     *
-     * @param value the text
-     * @return the text in double quotes, with quotes, backslashes and control characters escaped
-     */
-    public static String quote(final String value) {
+    // Quotes a text value for JSON.
+    // Takes value, the text. Returns the text in double quotes, with quotes, backslashes and control characters
+    // escaped.
+    static String quote(final String value) {
         final StringBuilder quoted = new StringBuilder(value.length() + 2).append('"');
         for (int i = 0; i < value.length(); i++) {
             quoted.append(escape(value.charAt(i)));

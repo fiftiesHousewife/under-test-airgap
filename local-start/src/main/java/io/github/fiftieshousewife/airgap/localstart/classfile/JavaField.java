@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.classfile;
 
 import java.util.Map;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Value;
 
 /**
@@ -8,6 +10,7 @@ import lombok.Value;
  * access flags, and its annotations.
  */
 @Value
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 public class JavaField {
     private static final int ENUM = 0x4000;
 

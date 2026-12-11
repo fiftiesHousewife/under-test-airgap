@@ -40,13 +40,11 @@ public final class AnswerRound implements Round {
         return "built responses, from the types the application reads them into, for:";
     }
 
-    /**
-     * @return each request it built an answer for, as {@code system: METHOD path (type)}, or
-     *     {@code (parser: type)} if the agent named the JSON library that reads it; empty if none was new
-     * @throws IOException if the parsed requests can't be read, or the answers built can't be written
-     * @throws InterruptedException if the build is stopped while answers are built
-     */
-    public List<String> build() throws IOException, InterruptedException {
+    // Returns each request it built an answer for, as system: METHOD path (type), or (parser: type) if the agent named
+    // the JSON library that reads it; empty if none was new. Throws IOException if the parsed requests can't be read,
+    // or the answers built can't be written. Throws InterruptedException if the build is stopped while answers are
+    // built.
+    List<String> build() throws IOException, InterruptedException {
         final Map<String, List<String[]>> wanted = servers.wanted(ParsedRequest.read(parsed));
         wanted.keySet().removeAll(tried);
         if (wanted.isEmpty()) {

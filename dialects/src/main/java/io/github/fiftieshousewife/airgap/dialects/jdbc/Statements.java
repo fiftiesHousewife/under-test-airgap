@@ -36,11 +36,8 @@ public final class Statements {
         this.naming = dialect.isNamingConstraints() ? new ConstraintNaming(database) : null;
     }
 
-    /**
-     * @param told told what the rules do to each statement they change or skip
-     * @return these statements, telling it
-     */
-    public Statements recordingTo(final Outcomes told) {
+    // Takes told, told what the rules do to each statement they change or skip. Returns these statements, telling it.
+    Statements recordingTo(final Outcomes told) {
         this.outcomes = told;
         return this;
     }
@@ -54,11 +51,9 @@ public final class Statements {
         return skips.isSkippedByRule(sql, outcomes) || skips.changesNoRows(sql, outcomes) ? null : rewritten(sql);
     }
 
-    /**
-     * @param sql a statement the application prepares, which may run once the database has changed
-     * @return the statement for H2, or null to skip it: a skip finds it; what the database holds now doesn't count
-     */
-    public String applyRules(final String sql) {
+    // Takes sql, a statement the application prepares, which may run once the database has changed. Returns the
+    // statement for H2, or null to skip it: a skip finds it; what the database holds now doesn't count.
+    String applyRules(final String sql) {
         return skips.isSkippedByRule(sql, outcomes) ? null : rewritten(sql);
     }
 
@@ -78,11 +73,9 @@ public final class Statements {
         return changed;
     }
 
-    /**
-     * @param sql a statement H2 has run
-     * @throws Exception if the stand-in can't be asked about itself, or a constraint it named itself can't be renamed
-     */
-    public void ran(final String sql) throws Exception {
+    // Takes sql, a statement H2 has run. Throws Exception if the stand-in can't be asked about itself, or a constraint
+    // it named itself can't be renamed.
+    void ran(final String sql) throws Exception {
         if (naming != null && sql != null) {
             naming.after(sql);
         }
@@ -103,20 +96,15 @@ public final class Statements {
         return rewritten.equals(sql) ? null : rewritten;
     }
 
-    /**
-     * @param sql a statement H2 rejected
-     * @return whether it can be skipped all the same, since it changes nothing as the database is: what it would
-     *     insert is surely nothing, or the table it updates or deletes from has no rows
-     */
-    public boolean isNoOpAfterAll(final String sql) {
+    // Takes sql, a statement H2 rejected. Returns whether it can be skipped all the same, since it changes nothing as
+    // the database is: what it would insert is surely nothing, or the table it updates or deletes from has no rows.
+    boolean isNoOpAfterAll(final String sql) {
         return skips.isNoOpAfterAll(sql, outcomes);
     }
 
-    /**
-     * @param sql a statement skipped after H2 rejected it
-     * @return whether it still changes nothing, as the database is now
-     */
-    public boolean isNothingNow(final String sql) {
+    // Takes sql, a statement skipped after H2 rejected it. Returns whether it still changes nothing, as the database is
+    // now.
+    boolean isNothingNow(final String sql) {
         return skips.isNothingNow(sql);
     }
 }

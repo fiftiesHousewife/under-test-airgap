@@ -92,12 +92,9 @@ public final class SqlFile {
                 .field("column", column).field("read_as", getter), false);
     }
 
-    /**
-     * @param id the shape of the prepared statement it was bound to
-     * @param position the placeholder's position, from 1
-     * @param setter the setter its value was bound by, such as {@code setInt}
-     */
-    public void bound(final String id, final int position, final String setter) {
+    // Takes id, the shape of the prepared statement it was bound to; position, the placeholder's position, from 1; and
+    // setter, the setter its value was bound by, such as setInt.
+    void bound(final String id, final int position, final String setter) {
         write(id + " " + position + " " + setter, new Json().field("line", "bound").field("id", id)
                 .number("position", position).field("set_as", setter), false);
     }

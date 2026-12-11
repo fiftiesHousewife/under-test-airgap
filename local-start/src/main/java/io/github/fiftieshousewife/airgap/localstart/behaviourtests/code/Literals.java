@@ -5,7 +5,7 @@ import com.squareup.javapoet.CodeBlock;
 // A string literal in generated code: whole if it is short, else cut after a form's &, a path's / or a space into
 // pieces, each on a line of its own after a +, so the line stays within the length this repo's checks allow; each
 // piece indented to the argument it continues
-public final class Literals {
+final class Literals {
 
     private static final int PIECE = 70;
 

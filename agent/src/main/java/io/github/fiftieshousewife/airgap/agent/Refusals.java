@@ -19,27 +19,17 @@ public final class Refusals {
     private Refusals() {
     }
 
-    /**
-     * The exception for a refused call. A TCP connection to an address that was never looked up fails as the
-     * lookup would, with {@link UnknownHostException}; a UDP one as the JDK refuses it, with {@link SocketException}.
-     *
-     * @param kind the kind of call
-     * @param target what it tried to reach
-     * @return the exception to throw
-     */
-    public static Throwable forCall(final Kind kind, final Target target) {
+    // The exception for a refused call. A TCP connection to an address that was never looked up fails as the
+    // lookup would, with UnknownHostException; a UDP one as the JDK refuses it, with SocketException.
+    // Takes kind, the kind of call; and target, what it tried to reach. Returns the exception to throw.
+    static Throwable forCall(final Kind kind, final Target target) {
         return forCall(kind, target, "");
     }
 
-    /**
-     * The exception for a call refused because it couldn't be written to the report.
-     *
-     * @param kind the kind of call
-     * @param target what it tried to reach
-     * @param why why the report couldn't be written
-     * @return the exception to throw
-     */
-    public static Throwable forUnreportedCall(final Kind kind, final Target target, final IOException why) {
+    // The exception for a call refused because it couldn't be written to the report.
+    // Takes kind, the kind of call; target, what it tried to reach; and why, why the report couldn't be written.
+    // Returns the exception to throw.
+    static Throwable forUnreportedCall(final Kind kind, final Target target, final IOException why) {
         return forCall(kind, target, ", which couldn't write it to its report (" + why + ")");
     }
 

@@ -4,14 +4,12 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * The corpora the dialect rules are held to. Fineract's tenant changelogs (corpora/fineract, Apache 2.0, with its
- * licence and notice), run as Fineract runs them for a new tenant: first with its initial_switch context, then
- * without, each time with the contexts it always gives, postgresql among them; with the one skip Fineract needs of
- * its own, a PL/pgSQL backfill. Spring Batch's and Quartz's schemas for Postgres, Oracle, SQL Server and Sybase,
- * read from their jars.
- */
-public final class Corpora {
+// The corpora the dialect rules are held to. Fineract's tenant changelogs (corpora/fineract, Apache 2.0, with its
+// licence and notice), run as Fineract runs them for a new tenant: first with its initial_switch context, then
+// without, each time with the contexts it always gives, postgresql among them; with the one skip Fineract needs of
+// its own, a PL/pgSQL backfill. Spring Batch's and Quartz's schemas for Postgres, Oracle, SQL Server and Sybase,
+// read from their jars.
+final class Corpora {
 
     private static final String ORACLE = "oracle";
     private static final String SQL_SERVER = "sqlserver";
@@ -21,10 +19,7 @@ public final class Corpora {
     private Corpora() {
     }
 
-    /**
-     * @param folder the folder of vendored corpora
-     * @return every corpus
-     */
+    // Takes folder, the folder of vendored corpora. Returns every corpus.
     public static List<Corpus> all(final File folder) {
         final File fineract = new File(folder, "fineract");
         return Arrays.asList(

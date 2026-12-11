@@ -46,8 +46,8 @@ public final class SchemaFiles {
         return kept;
     }
 
-    /** @return the build's root, under which a project keeps its schemas and its procedures' stubs */
-    public File root() {
+    // Returns the build's root, under which a project keeps its schemas and its procedures' stubs.
+    File root() {
         return buildRoot;
     }
 
@@ -68,18 +68,18 @@ public final class SchemaFiles {
         return system.isInferringSchema() && inferred(system).equals(of(system));
     }
 
-    /** @param system a system @return the rows the project keeps for its inferred schema, if it keeps any */
-    public File rows(final ExternalSystem system) {
+    // Takes system, a system @return the rows the project keeps for its inferred schema, if it keeps any.
+    File rows(final ExternalSystem system) {
         return kept.rows(system.getId());
     }
 
-    /** @param system a system @return the file the loop writes its inferred schema to */
-    public File inferred(final ExternalSystem system) {
+    // Takes system, a system @return the file the loop writes its inferred schema to.
+    File inferred(final ExternalSystem system) {
         return new File(folder, "schemas/" + system.getId() + ".sql");
     }
 
-    /** @param system a system @return the file the loop writes every piece of evidence for its inferred schema to */
-    public File evidence(final ExternalSystem system) {
+    // Takes system, a system @return the file the loop writes every piece of evidence for its inferred schema to.
+    File evidence(final ExternalSystem system) {
         return new File(folder, "schemas/" + system.getId() + ".evidence.json");
     }
 

@@ -23,7 +23,7 @@ public final class JndiUrls {
         return colon > 0 && SCHEMES_REACHING_OTHER_MACHINES.contains(Ascii.lowerCase(name.substring(0, colon)));
     }
 
-    public static boolean isDns(final String url) {
+    static boolean isDns(final String url) {
         return Ascii.equalsIgnoringCase("dns", url.substring(0, Math.max(url.indexOf(':'), 0)));
     }
 

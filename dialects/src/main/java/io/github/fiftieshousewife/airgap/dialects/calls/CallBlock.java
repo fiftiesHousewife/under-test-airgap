@@ -81,11 +81,9 @@ public final class CallBlock {
         return calls;
     }
 
-    /**
-     * @param call a call's position in the block, from 0
-     * @return how many placeholders the calls before it hold, so its first is the next index the application sets
-     */
-    public int placeholdersBefore(final int call) {
+    // Takes call, a call's position in the block, from 0. Returns how many placeholders the calls before it hold, so
+    // its first is the next index the application sets.
+    int placeholdersBefore(final int call) {
         int count = 0;
         for (int each = 0; each < call; each++) {
             count += Collections.frequency(calls.get(each).getArguments(), "?");

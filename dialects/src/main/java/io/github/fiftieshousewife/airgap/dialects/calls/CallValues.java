@@ -2,20 +2,15 @@ package io.github.fiftieshousewife.airgap.dialects.calls;
 
 import java.math.BigDecimal;
 
-/**
- * A call's argument as a stub's value is written, so the two compare: a number without a decimal point if it has no
- * fraction, a boolean as true or false, anything else as its text; a null as null. Two values are the same when both
- * are null, both are numbers of equal value, or their texts are equal.
- */
-public final class CallValues {
+// A call's argument as a stub's value is written, so the two compare: a number without a decimal point if it has no
+// fraction, a boolean as true or false, anything else as its text; a null as null. Two values are the same when both
+// are null, both are numbers of equal value, or their texts are equal.
+final class CallValues {
 
     private CallValues() {
     }
 
-    /**
-     * @param argument what the application gave a parameter
-     * @return it as a stub's value is written; null for a null
-     */
+    // Takes argument, what the application gave a parameter. Returns it as a stub's value is written; null for a null.
     public static String text(final Object argument) {
         if (argument instanceof Number) {
             return new BigDecimal(argument.toString()).stripTrailingZeros().toPlainString();

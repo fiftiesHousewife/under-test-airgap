@@ -43,7 +43,7 @@ public final class TableRows {
     }
 
     /**
-     * The same as {@link #write}, for this table, or for every table the application holds if it was named {@code *}.
+     * The same as {@code write}, for this table, or for every table the application holds if it was named {@code *}.
      *
      * @param folder the data folder
      * @param name the database's name
@@ -62,16 +62,11 @@ public final class TableRows {
         return states;
     }
 
-    /**
-     * Keeps the versions of the table's rows not kept before, writes them out into the folder, as
-     * {@code <database>/<table>/<first number>.csv}, and names the table's state.
-     *
-     * @param folder the data folder
-     * @param name the database's name
-     * @return the state, {@code <database>/<table>@<ranges>}; null if the database has no such table
-     * @throws Exception what H2 throws, or the file system
-     */
-    public String write(final File folder, final String name) throws Exception {
+    // Keeps the versions of the table's rows not kept before, writes them out into the folder, as
+    // <database>/<table>/<first number>.csv, and names the table's state.
+    // Takes folder, the data folder; and name, the database's name. Returns the state, <database>/<table>@<ranges>;
+    // null if the database has no such table. Throws what H2 throws, or the file system.
+    String write(final File folder, final String name) throws Exception {
         synchronized (SAVING) {
             return saved(folder, name);
         }

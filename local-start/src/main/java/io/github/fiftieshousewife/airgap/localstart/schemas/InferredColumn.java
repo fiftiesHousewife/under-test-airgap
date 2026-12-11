@@ -9,8 +9,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** A column of an inferred table: its name, every piece of evidence of its type, and what a person should know. */
-public final class InferredColumn {
+// A column of an inferred table: its name, every piece of evidence of its type, and what a person should know.
+final class InferredColumn {
 
     private final String name;
     private final List<Evidence> evidence = new ArrayList<>();
@@ -22,12 +22,11 @@ public final class InferredColumn {
         this.name = name;
     }
 
-    /** @return its name */
     public String getName() {
         return name;
     }
 
-    /** @return the type chosen from its evidence, with its name's suggestion as the last resort */
+    // Returns the type chosen from its evidence, with its name's suggestion as the last resort.
     public TypeChoice getType() {
         final List<Evidence> all = new ArrayList<>(evidence);
         final String named = SqlTypes.ofName(name);
@@ -37,24 +36,24 @@ public final class InferredColumn {
         return TypeChoice.of(all);
     }
 
-    /** @return what was seen of it, each once, in the order seen */
+    // Returns what was seen of it, each once, in the order seen.
     public List<String> getSeen() {
         final Set<String> seen = new LinkedHashSet<>();
         evidence.forEach(each -> seen.add(each.getWhat()));
         return new ArrayList<>(seen);
     }
 
-    /** @return what a person should know of it, such as the tables it might be in instead */
+    // Returns what a person should know of it, such as the tables it might be in instead.
     public Set<String> getNotes() {
         return Collections.unmodifiableSet(notes);
     }
 
-    /** @return why it is taken as its table's key, or null if it isn't */
+    // Returns why it is taken as its table's key, or null if it isn't.
     public String getKey() {
         return key;
     }
 
-    /** @return whether the database gives it a value when an INSERT leaves it out or gives it NULL */
+    // Returns whether the database gives it a value when an INSERT leaves it out or gives it NULL.
     public boolean isIdentity() {
         return identity;
     }

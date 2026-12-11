@@ -29,14 +29,14 @@ public final class Route {
     @Getter(AccessLevel.NONE) private final Map<String, String> inputs = new HashMap<>();
     @Getter(AccessLevel.NONE) private final Set<String> partly = new HashSet<>();
     private final Set<String> required = new TreeSet<>();
-    private boolean linked = true;
+    @Getter(AccessLevel.PACKAGE) private boolean linked = true;
     private final String button;
-    private final Map<String, String> pressed;
+    @Getter(AccessLevel.PACKAGE) private final Map<String, String> pressed;
     @Setter(AccessLevel.PACKAGE) private Operation operation;
     private int tries;
-    private int found;
+    @Getter(AccessLevel.PACKAGE) private int found;
     private int answered;
-    private int bounces;
+    @Getter(AccessLevel.PACKAGE) private int bounces;
     @Getter(AccessLevel.NONE) private int roundFrom;
     private final OptionalCheck check = new OptionalCheck();
 

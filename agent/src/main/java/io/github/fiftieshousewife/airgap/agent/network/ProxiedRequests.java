@@ -11,12 +11,10 @@ import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Requests the JDK's own HTTP clients send through an HTTP proxy, whose destination is judged as well as the proxy (see
- * the decision "Behind an HTTP proxy, the JDK's own HTTP clients are judged by their real destination as well as the
- * proxy"). The JDK 11 client is read through its public API, by reflection, since the agent is built for Java 8.
- */
-public final class ProxiedRequests {
+// Requests the JDK's own HTTP clients send through an HTTP proxy, whose destination is judged as well as the proxy (see
+// the decision "Behind an HTTP proxy, the JDK's own HTTP clients are judged by their real destination as well as the
+// proxy"). The JDK 11 client is read through its public API, by reflection, since the agent is built for Java 8.
+final class ProxiedRequests {
 
     private static final int HTTP_PORT = 80;
     private static final int HTTPS_PORT = 443;

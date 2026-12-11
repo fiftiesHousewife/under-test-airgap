@@ -10,20 +10,15 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The ports on this machine a start may connect to: those the loop opened, for its stand-in servers and database
- * servers, and those the settings' {@code local_ports} list. Any other port here may be another program, or a tunnel
- * or port-forward that leads anywhere, production included, so a start that connected to one, which the agent allowed
- * as this machine's, stops the loop.
- */
-public final class LocalPorts {
+// The ports on this machine a start may connect to: those the loop opened, for its stand-in servers and database
+// servers, and those the settings' local_ports list. Any other port here may be another program, or a tunnel
+// or port-forward that leads anywhere, production included, so a start that connected to one, which the agent allowed
+// as this machine's, stops the loop.
+final class LocalPorts {
 
     private final Set<Integer> allowed = new HashSet<>();
 
-    /**
-     * @param opened the ports the loop's own servers listen on
-     * @param listed the ports the settings' {@code local_ports} list
-     */
+    // Takes opened, the ports the loop's own servers listen on; and listed, the ports the settings' local_ports list.
     public LocalPorts(final Collection<Integer> opened, final Collection<Integer> listed) {
         allowed.addAll(opened);
         allowed.addAll(listed);
@@ -38,16 +33,13 @@ public final class LocalPorts {
         return new LocalPorts(opened, listed);
     }
 
-    /** @return no port allowed: any connection to a port on this machine stops the loop */
+    // Returns no port allowed: any connection to a port on this machine stops the loop.
     public static LocalPorts none() {
         return new LocalPorts(Collections.<Integer>emptySet(), Collections.<Integer>emptySet());
     }
 
-    /**
-     * @param report the agent's report of a start
-     * @return why the loop stops, for the first connection to a port on this machine not allowed, or null for none
-     * @throws IOException if the report can't be read
-     */
+    // Takes report, the agent's report of a start. Returns why the loop stops, for the first connection to a port on
+    // this machine not allowed, or null for none. Throws IOException if the report can't be read.
     public String stopFor(final File report) throws IOException {
         for (final Map<?, ?> line : RefusedCall.lines(report)) {
             final String target = String.valueOf(line.get("target"));

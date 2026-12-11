@@ -18,7 +18,7 @@ public final class TemplateBody {
     private TemplateBody() {
     }
 
-    public static Object parsed(final String body) {
+    static Object parsed(final String body) {
         return JsonText.parse(UNQUOTED.matcher(body).replaceAll("\"airgap-unquoted:$1\""));
     }
 

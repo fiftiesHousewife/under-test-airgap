@@ -1,13 +1,11 @@
 package io.github.fiftieshousewife.airgap.localstart.schemas;
 
-/**
- * Writes an inferred schema as a Liquibase changelog in formatted SQL, for a team to review and commit as the start of
- * its database's migrations: a changeset for each schema and each table, each with the statement that undoes it,
- * the tables written as {@link SchemaDdl} writes them, and the made-up rows in a changeset of their own, marked for a
- * person to remove and given a context, {@value #ROWS_CONTEXT}, a run can leave out. Its text is also plain SQL, so
- * a database can be made from it with or without Liquibase.
- */
-public final class SchemaChangelog {
+// Writes an inferred schema as a Liquibase changelog in formatted SQL, for a team to review and commit as the start of
+// its database's migrations: a changeset for each schema and each table, each with the statement that undoes it,
+// the tables written as SchemaDdl writes them, and the made-up rows in a changeset of their own, marked for a
+// person to remove and given a context, airgap-made-up-rows, a run can leave out. Its text is also plain SQL, so
+// a database can be made from it with or without Liquibase.
+final class SchemaChangelog {
 
     public static final String ROWS_CONTEXT = "airgap-made-up-rows";
 
@@ -16,12 +14,8 @@ public final class SchemaChangelog {
     private SchemaChangelog() {
     }
 
-    /**
-     * @param schema the tables and columns inferred from the recorded SQL
-     * @param dialect the database's dialect, such as mysql or postgresql
-     * @param rows the rows written after the tables, as {@code INSERT}s, or empty
-     * @return the changelog
-     */
+    // Takes schema, the tables and columns inferred from the recorded SQL; dialect, the database's dialect, such as
+    // mysql or postgresql; and rows, the rows written after the tables, as INSERTs, or empty. Returns the changelog.
     public static String of(final InferredSchema schema, final String dialect, final String rows) {
         final StringBuilder log = new StringBuilder("-- liquibase formatted sql\n-- airgap-schema: dialect=")
                 .append(dialect).append("\n-- Inferred by the airgap agent from the SQL the application was recorded")

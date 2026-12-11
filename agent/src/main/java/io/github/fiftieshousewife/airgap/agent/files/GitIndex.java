@@ -4,12 +4,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Reads the paths a git index lists: the files in source control, as git itself last saw them, staged ones included.
- * Read from the index file's bytes, so no git program is started. Versions 2, 3 and 4 of the format are read; in
- * version 4 each path is written as how much of the one before it to keep, and the rest.
- */
-public final class GitIndex {
+// Reads the paths a git index lists: the files in source control, as git itself last saw them, staged ones included.
+// Read from the index file's bytes, so no git program is started. Versions 2, 3 and 4 of the format are read; in
+// version 4 each path is written as how much of the one before it to keep, and the rest.
+final class GitIndex {
 
     private static final int HEADER = 12;
     private static final int VERSION_AT = 4;
@@ -36,11 +34,8 @@ public final class GitIndex {
         this.version = number(VERSION_AT);
     }
 
-    /**
-     * @param index the index file's bytes
-     * @return each path it lists, relative to the top of the working tree with {@code /} between folders; or
-     *     {@code null} if the bytes aren't an index this can read
-     */
+    // Takes index, the index file's bytes. Returns each path it lists, relative to the top of the working tree with /
+    // between folders; or null if the bytes aren't an index this can read.
     public static Set<String> paths(final byte[] index) {
         if (!isIndex(index)) {
             return null;

@@ -9,12 +9,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * What a fresh machine has besides the project: code (classes, jars and native libraries, by their names), the
- * operating system's own files (devices, time zones, fonts, shared libraries and a few files in {@code /etc}), and the
- * folders of the JDK, the build tool's downloads and the class path.
- */
-public final class FreshMachine {
+// What a fresh machine has besides the project: code (classes, jars and native libraries, by their names), the
+// operating system's own files (devices, time zones, fonts, shared libraries and a few files in /etc), and the
+// folders of the JDK, the build tool's downloads and the class path.
+final class FreshMachine {
 
     private static final Pattern PATH_SEPARATOR = Pattern.compile(Pattern.quote(File.pathSeparator));
     private static final String[] CODE = {".class", ".jar", ".jmod", ".so", ".dylib", ".dll", ".jnilib"};
@@ -30,7 +28,7 @@ public final class FreshMachine {
     private FreshMachine() {
     }
 
-    /** @return the JDK's folder, the build tool's downloads and home, and the class path's folders */
+    // Returns the JDK's folder, the build tool's downloads and home, and the class path's folders.
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The JVM's own class path, from its settings")
     public static List<String> installedFolders() {
         final List<String> folders = new ArrayList<>();
@@ -48,18 +46,13 @@ public final class FreshMachine {
         return folders;
     }
 
-    /**
-     * @param absolute a file's absolute path
-     * @return whether it's the operating system's own
-     */
+    // Takes absolute, a file's absolute path. Returns whether it's the operating system's own.
     public static boolean isSystems(final String absolute) {
         return Prefixes.startsWithAny(Ascii.lowerCase(absolute.replace('\\', '/')), SYSTEM);
     }
 
-    /**
-     * @param path a file's path
-     * @return whether it's code, by its name: never a secret, and among the JVM's busiest reads
-     */
+    // Takes path, a file's path. Returns whether it's code, by its name: never a secret, and among the JVM's busiest
+    // reads.
     public static boolean isCode(final String path) {
         final String lower = Ascii.lowerCase(path);
         for (final String extension : CODE) {

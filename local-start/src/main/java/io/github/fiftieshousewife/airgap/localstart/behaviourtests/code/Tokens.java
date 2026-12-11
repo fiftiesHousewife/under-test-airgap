@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  */
 public final class Tokens {
 
-    public static final Pattern TOKEN = Pattern.compile("\\{(given\\.[^}]+|today(?:[+-]\\d+)?)}");
+    static final Pattern TOKEN = Pattern.compile("\\{(given\\.[^}]+|today(?:[+-]\\d+)?)}");
     private static final String GIVEN = "given.";
     private static final String TODAY = "today";
 
@@ -47,12 +47,9 @@ public final class Tokens {
         }
     }
 
-    /**
-     * The call that fills a token.
-     *
-     * @param token its name, inside the braces: {@code given.shop}, {@code today-2}
-     */
-    public static CodeBlock valueOf(final String token) {
+    // The call that fills a token.
+    // Takes token, its name, inside the braces: given.shop, today-2.
+    static CodeBlock valueOf(final String token) {
         if (token.startsWith(GIVEN)) {
             return CodeBlock.of("givenValue($S)", token.substring(GIVEN.length()));
         }

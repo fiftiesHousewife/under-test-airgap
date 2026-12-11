@@ -3,24 +3,19 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Writes an inferred schema as DDL for a person to review and the stand-in to run: a CREATE TABLE for each table,
- * each column with a comment saying what it was inferred from, every guess a person should check marked
- * {@code airgap:}, and what the schema as a whole suggests (foreign keys) as comments. In the database's own dialect
- * where they differ: a key the database gives values to is AUTO_INCREMENT for MySQL, an identity elsewhere.
- */
-public final class SchemaDdl {
+// Writes an inferred schema as DDL for a person to review and the stand-in to run: a CREATE TABLE for each table,
+// each column with a comment saying what it was inferred from, every guess a person should check marked
+// airgap:, and what the schema as a whole suggests (foreign keys) as comments. In the database's own dialect
+// where they differ: a key the database gives values to is AUTO_INCREMENT for MySQL, an identity elsewhere.
+final class SchemaDdl {
 
     private static final int SEEN_SHOWN = 3;
 
     private SchemaDdl() {
     }
 
-    /**
-     * @param schema the tables and columns inferred from the recorded SQL
-     * @param dialect the database's dialect, such as mysql or postgresql
-     * @return its DDL, statements ending in ; at the end of a line
-     */
+    // Takes schema, the tables and columns inferred from the recorded SQL; and dialect, the database's dialect, such as
+    // mysql or postgresql. Returns its DDL, statements ending in ; at the end of a line.
     public static String of(final InferredSchema schema, final String dialect) {
         final StringBuilder ddl = new StringBuilder("-- airgap-schema: dialect=" + dialect + "\n")
                 .append("-- Inferred by the airgap agent from the SQL the application was recorded sending. Review")

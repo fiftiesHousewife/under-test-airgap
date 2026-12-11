@@ -45,8 +45,8 @@ public final class Exchanges {
         return new Exchanges(file, clock);
     }
 
-    /** @return a log that writes nothing */
-    public static Exchanges none() {
+    // Returns a log that writes nothing.
+    static Exchanges none() {
         return new Exchanges(null, Clock.systemUTC());
     }
 

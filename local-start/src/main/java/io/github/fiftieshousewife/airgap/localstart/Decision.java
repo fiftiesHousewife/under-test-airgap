@@ -6,10 +6,10 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-/** For one refused call: the settings to write, or why the loop has to stop and ask a person. */
+// For one refused call: the settings to write, or why the loop has to stop and ask a person.
 @Getter
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public final class Decision {
+final class Decision {
 
     private final Map<String, StandIn> settings;
     private final String stopReason;
@@ -27,7 +27,7 @@ public final class Decision {
         return new Decision(Collections.<String, StandIn>emptyMap(), why, true);
     }
 
-    /** @return whether the loop must stop for this call */
+    // Returns whether the loop must stop for this call.
     public boolean isStop() {
         return stopReason != null;
     }

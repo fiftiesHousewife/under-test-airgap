@@ -25,8 +25,8 @@ public final class JsonLinesReport implements Report {
     private final Path file;
     private final Baseline baseline;
 
-    /** @param file the report's file, with the build's root the folder the JVM started in */
-    public JsonLinesReport(final Path file) {
+    // Takes file, the report's file, with the build's root the folder the JVM started in.
+    JsonLinesReport(final Path file) {
         this(file, System.getProperty("user.dir", "."));
     }
 

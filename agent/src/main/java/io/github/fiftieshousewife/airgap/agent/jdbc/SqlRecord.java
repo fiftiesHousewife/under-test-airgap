@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  */
 public final class SqlRecord {
 
-    public static final StatementListener LISTENER = new StandInListener();
+    static final StatementListener LISTENER = new StandInListener();
 
     private static final OwnWork OWN_WORK = Gate.ownWork();
     private static final int PASSED = 0;

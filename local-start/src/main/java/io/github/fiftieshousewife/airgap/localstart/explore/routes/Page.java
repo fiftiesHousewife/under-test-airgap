@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
 import lombok.Value;
 
 // What one request got back: the address it ended at, after any redirect, its status, and its body as text; and, for a
@@ -26,7 +27,7 @@ public class Page {
     String body;
     String thrown;
     String errors;
-    boolean sqlRan;
+    @Getter(AccessLevel.PACKAGE) boolean sqlRan;
     boolean handled;
     boolean cookieSet;
 

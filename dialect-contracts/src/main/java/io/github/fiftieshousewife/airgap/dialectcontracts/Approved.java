@@ -7,12 +7,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A run's result held against the approved one, a file of lines. What the run made is always written beside the build
- * for a person to read; approving copies it over the approved file. A difference names the lines each has that the
- * other hasn't.
- */
-public final class Approved {
+// A run's result held against the approved one, a file of lines. What the run made is always written beside the build
+// for a person to read; approving copies it over the approved file. A difference names the lines each has that the
+// other hasn't.
+final class Approved {
 
     private static final int SHOWN = 40;
 
@@ -20,23 +18,16 @@ public final class Approved {
     private final Path made;
     private final boolean approving;
 
-    /**
-     * @param approved the folder of approved files
-     * @param made the folder each run's files are written to
-     * @param approving whether this run's files are approved
-     */
+    // Takes approved, the folder of approved files; made, the folder each run's files are written to; and approving,
+    // whether this run's files are approved.
     public Approved(final Path approved, final Path made, final boolean approving) {
         this.approved = approved;
         this.made = made;
         this.approving = approving;
     }
 
-    /**
-     * @param name the file's path in each folder
-     * @param lines what the run made
-     * @return why it differs from the approved file, or null if it doesn't
-     * @throws IOException if a file can't be read or written
-     */
+    // Takes name, the file's path in each folder; and lines, what the run made. Returns why it differs from the
+    // approved file, or null if it doesn't. Throws IOException if a file can't be read or written.
     public String check(final String name, final List<String> lines) throws IOException {
         final Path madeNow = made.resolve(name);
         write(madeNow, lines);
@@ -54,20 +45,14 @@ public final class Approved {
                 + made.resolve(name) + ":\n" + difference(expected, lines);
     }
 
-    /**
-     * @param name the file's path in the approved folder
-     * @param lines what to keep there, as a recording, approved by being written
-     * @throws IOException if it can't be written
-     */
+    // Takes name, the file's path in the approved folder; and lines, what to keep there, as a recording, approved by
+    // being written. Throws IOException if it can't be written.
     public void record(final String name, final List<String> lines) throws IOException {
         write(approved.resolve(name), lines);
     }
 
-    /**
-     * @param name the file's path in the approved folder
-     * @return its lines, or null if there is none
-     * @throws IOException if it can't be read
-     */
+    // Takes name, the file's path in the approved folder. Returns its lines, or null if there is none. Throws
+    // IOException if it can't be read.
     public List<String> recorded(final String name) throws IOException {
         final Path file = approved.resolve(name);
         return Files.isRegularFile(file) ? Files.readAllLines(file, StandardCharsets.UTF_8) : null;

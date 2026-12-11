@@ -124,8 +124,8 @@ public final class Allowlist {
         return !Prefixes.startsWithAny(entry, NOT_HOSTS);
     }
 
-    /** @return the entries, in lower case */
-    public List<String> getEntries() {
+    // Returns the entries, in lower case.
+    List<String> getEntries() {
         return entries;
     }
 }

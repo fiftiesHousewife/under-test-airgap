@@ -3,13 +3,14 @@ package io.github.fiftieshousewife.airgap.dialects.calls;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 /**
  * What a stand-in answers a call to one stored procedure with: its name as the application calls it, its parameters'
  * names and directions in order, and its cases, tried in order.
  */
-@Getter
+@Getter(AccessLevel.PACKAGE)
 public final class Stub {
 
     private final String procedure;
@@ -43,11 +44,9 @@ public final class Stub {
                 + " one after the start";
     }
 
-    /**
-     * @param given each in parameter's value the call gave, by name, as text
-     * @return the first case that answers it; null if none does
-     */
-    public StubCase caseFor(final Map<String, String> given) {
+    // Takes given, each in parameter's value the call gave, by name, as text. Returns the first case that answers it;
+    // null if none does.
+    StubCase caseFor(final Map<String, String> given) {
         return cases.stream().filter(each -> each.matches(given)).findFirst().orElse(null);
     }
 

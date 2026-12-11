@@ -103,7 +103,7 @@ public final class Settings {
     }
 
     // Whether a kind is refused: file writes and native libraries only if the file says so, others always
-    public boolean refuses(final Kind kind) {
+    boolean refuses(final Kind kind) {
         return kind == Kind.FILE_WRITE ? file.isOn("file_writes")
                 : kind != Kind.NATIVE_LIBRARY || file.isOn("native_libraries");
     }
@@ -118,8 +118,8 @@ public final class Settings {
         return file.getProductionHosts();
     }
 
-    /** @return the Spring profiles that mean production: a context started with one active fails to start */
-    public List<String> getProductionProfiles() {
+    // Returns the Spring profiles that mean production: a context started with one active fails to start.
+    List<String> getProductionProfiles() {
         return file.getProductionProfiles();
     }
 
@@ -128,8 +128,8 @@ public final class Settings {
         return LOCAL_START.equals(run) || file.isOn("sql");
     }
 
-    /** @return what the {@code never} lists name, the file's and the command line's: refused in every mode */
-    public Allowlist getNever() {
+    // Returns what the never lists name, the file's and the command line's: refused in every mode.
+    Allowlist getNever() {
         return new Allowlist(SettingsSources.plus(file.getNever(), never));
     }
 

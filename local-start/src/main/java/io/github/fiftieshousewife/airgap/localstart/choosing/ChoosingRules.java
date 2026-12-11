@@ -13,11 +13,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * The rules the loop chooses a stand-in by: a project's own, in {@link #PROJECT}, then those the loop ships; the
- * first that matches a call wins (schema/airgap-choosing-rules.schema.json).
- */
-public final class ChoosingRules {
+// The rules the loop chooses a stand-in by: a project's own, in PROJECT, then those the loop ships; the
+// first that matches a call wins (schema/airgap-choosing-rules.schema.json).
+final class ChoosingRules {
 
     public static final String PROJECT = "testing/airgap-choosing-rules.json";
     static final String SHIPPED = "choosing-rules.json";
@@ -28,11 +26,8 @@ public final class ChoosingRules {
         this.rules = Collections.unmodifiableList(rules);
     }
 
-    /**
-     * @param root the build's root, which a project's rules are under
-     * @return the project's rules, then the loop's own
-     * @throws IOException if either can't be read, or isn't as its schema says
-     */
+    // Takes root, the build's root, which a project's rules are under. Returns the project's rules, then the loop's
+    // own. Throws IOException if either can't be read, or isn't as its schema says.
     public static ChoosingRules read(final File root) throws IOException {
         final List<ChoosingRule> rules = new ArrayList<>(parsed(TextFiles.readOr(new File(root, PROJECT), "{}"),
                 PROJECT));

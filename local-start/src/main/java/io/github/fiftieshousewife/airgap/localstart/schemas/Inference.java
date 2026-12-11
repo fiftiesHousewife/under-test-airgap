@@ -17,18 +17,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Infers the schema a database must have for an application, from the SQL the agent recorded it sending (see the
- * schema discovery plan), one statement at a time into one partial schema, as Namur's work did. In order: the tables
- * each statement names, but for those the application makes itself; the columns read by name from one table's
- * results, or by the name a result was given ({@code SELECT b.title AS title2_0_}, as Hibernate reads), in the order
- * read, since an application reads a row's columns in the order its table has them, mostly;
- * then each statement's columns and the evidence of their types, statements on fewer tables first, so a column named
- * without its table is placed where one-table statements put it; the columns read from several tables' results; and
- * last, keys, unnamed columns and joins (see {@link KeysAndJoins}). Never complete: a table no code names is never
- * found, and every guess is marked for a person to review.
- */
-public final class Inference {
+// Infers the schema a database must have for an application, from the SQL the agent recorded it sending (see the
+// schema discovery plan), one statement at a time into one partial schema, as Namur's work did. In order: the tables
+// each statement names, but for those the application makes itself; the columns read by name from one table's
+// results, or by the name a result was given (SELECT b.title AS title2_0_, as Hibernate reads), in the order
+// read, since an application reads a row's columns in the order its table has them, mostly;
+// then each statement's columns and the evidence of their types, statements on fewer tables first, so a column named
+// without its table is placed where one-table statements put it; the columns read from several tables' results; and
+// last, keys, unnamed columns and joins (see KeysAndJoins). Never complete: a table no code names is never
+// found, and every guess is marked for a person to review.
+final class Inference {
 
     private static final Set<String> WRITES = new HashSet<>(Arrays.asList("insert", "update", "delete", "merge"));
 
@@ -42,19 +40,13 @@ public final class Inference {
         this.resolver = new Resolver(new InferredSchema(), made);
     }
 
-    /**
-     * @param recorded what the agent recorded
-     * @return the schema inferred from it
-     */
+    // Takes recorded, what the agent recorded. Returns the schema inferred from it.
     public static InferredSchema of(final Recorded recorded) {
         return of(recorded, Collections.emptyList());
     }
 
-    /**
-     * @param recorded what the agent recorded
-     * @param mapped the tables the application's ORM mapping files name, which come first, as the strongest evidence
-     * @return the schema inferred from them
-     */
+    // Takes recorded, what the agent recorded; and mapped, the tables the application's ORM mapping files name, which
+    // come first, as the strongest evidence. Returns the schema inferred from them.
     public static InferredSchema of(final Recorded recorded, final List<MappedTable> mapped) {
         final Inference inference = new Inference(recorded);
         mapped.forEach(inference::mapped);

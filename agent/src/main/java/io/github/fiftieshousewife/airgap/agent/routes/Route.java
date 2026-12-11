@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.agent.routes;
 
 import io.github.fiftieshousewife.airgap.agent.Json;
 import java.util.List;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Singular;
@@ -13,7 +14,7 @@ import lombok.Singular;
  * JSON body, with that body's properties.
  */
 @Builder
-@Getter
+@Getter(AccessLevel.PACKAGE)
 public final class Route {
 
     private final String framework;

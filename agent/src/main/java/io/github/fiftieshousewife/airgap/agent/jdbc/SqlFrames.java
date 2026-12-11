@@ -5,13 +5,11 @@ import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Who sent a statement, from the stack: the library it went through ({@code hibernate}, {@code spring-jdbc},
- * {@code mybatis}, {@code liquibase} and the like, or {@code jdbc} for none), the nearest to the driver; and the
- * project's code that sent it, the first frame of the project's packages where they are given, otherwise the first
- * that belongs to no JDK, test runner, driver, pool or data library.
- */
-public final class SqlFrames {
+// Who sent a statement, from the stack: the library it went through (hibernate, spring-jdbc,
+// mybatis, liquibase and the like, or jdbc for none), the nearest to the driver; and the
+// project's code that sent it, the first frame of the project's packages where they are given, otherwise the first
+// that belongs to no JDK, test runner, driver, pool or data library.
+final class SqlFrames {
 
     private static final String[][] LIBRARIES = {
         {"org.hibernate.", "hibernate"}, {"org.eclipse.persistence.", "eclipselink"},
@@ -41,10 +39,8 @@ public final class SqlFrames {
                 || frame.getClassName().startsWith("io.github.fiftieshousewife.airgap.agent.advice.");
     }
 
-    /**
-     * @param frames the stack, innermost first
-     * @return the library nearest the driver that the statement went through, or {@code jdbc} for none
-     */
+    // Takes frames, the stack, innermost first. Returns the library nearest the driver that the statement went through,
+    // or jdbc for none.
     public static String via(final StackTraceElement... frames) {
         for (final StackTraceElement frame : frames) {
             final String library = library(frame.getClassName());
@@ -64,11 +60,8 @@ public final class SqlFrames {
         return null;
     }
 
-    /**
-     * @param project the project's package prefixes, or none
-     * @param frames the stack, innermost first
-     * @return the frame that sent the statement, as {@code class.method(File.java:line)}, or {@code (unknown)}
-     */
+    // Takes project, the project's package prefixes, or none; and frames, the stack, innermost first. Returns the frame
+    // that sent the statement, as class.method(File.java:line), or (unknown).
     public static String caller(final List<String> project, final StackTraceElement... frames) {
         if (!project.isEmpty()) {
             return new Callers(project).caller(Arrays.stream(frames).filter(frame -> !isRecording(frame))

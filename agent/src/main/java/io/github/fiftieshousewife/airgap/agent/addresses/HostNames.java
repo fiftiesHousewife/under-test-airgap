@@ -35,7 +35,7 @@ public final class HostNames {
         return isIpv4(host) || host.indexOf(':') >= 0 && onlyIpv6Characters(host);
     }
 
-    public static boolean isLocalAddress(final InetAddress address) {
+    static boolean isLocalAddress(final InetAddress address) {
         return address.isLoopbackAddress() || address.isAnyLocalAddress();
     }
 
@@ -54,7 +54,7 @@ public final class HostNames {
         }
     }
 
-    public static boolean isIpv4(final String host) {
+    static boolean isIpv4(final String host) {
         final String[] parts = host.split("\\.", -1);
         if (parts.length != 4) {
             return false;
@@ -72,7 +72,7 @@ public final class HostNames {
                 && Integer.parseInt(part) <= HIGHEST_OCTET;
     }
 
-    public static boolean onlyDigits(final String text) {
+    static boolean onlyDigits(final String text) {
         for (int i = 0; i < text.length(); i++) {
             final char c = text.charAt(i);
             if (c < '0' || c > '9') {

@@ -27,7 +27,7 @@ public final class Target {
 
     @Getter
     private final String name;
-    @Getter
+    @Getter(AccessLevel.PACKAGE)
     @Builder.Default
     private final int port = NO_PORT;
     private final Reach reach;
@@ -130,8 +130,8 @@ public final class Target {
         return reach == Reach.LOCAL;
     }
 
-    /** @return whether the target is another program on the machine, and so allowed but always reported */
-    public boolean isOnThisMachine() {
+    // Returns whether the target is another program on the machine, and so allowed but always reported.
+    boolean isOnThisMachine() {
         return reach == Reach.MACHINE;
     }
 

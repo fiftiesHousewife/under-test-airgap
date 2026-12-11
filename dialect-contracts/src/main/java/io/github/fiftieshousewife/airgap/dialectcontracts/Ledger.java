@@ -7,12 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * What happened to a replayed corpus: each change and how it ran, and under it each statement the rules changed or
- * skipped, with what did it and the statement's start. A statement told outside any change the corpus lists, such as
- * the migration tool's own, is listed at the end under the change it came in.
- */
-public final class Ledger implements Outcomes {
+// What happened to a replayed corpus: each change and how it ran, and under it each statement the rules changed or
+// skipped, with what did it and the statement's start. A statement told outside any change the corpus lists, such as
+// the migration tool's own, is listed at the end under the change it came in.
+final class Ledger implements Outcomes {
 
     private static final int HEAD_LENGTH = 100;
     private static final Pattern SPACES = Pattern.compile("\\s+");
@@ -20,7 +18,7 @@ public final class Ledger implements Outcomes {
     private final Map<String, List<String>> outcomes = new LinkedHashMap<>();
     private String change = "(before any change)";
 
-    /** @param starting the change whose statements come next */
+    // Takes starting, the change whose statements come next.
     public synchronized void starts(final String starting) {
         this.change = starting;
     }
@@ -30,10 +28,7 @@ public final class Ledger implements Outcomes {
         outcomes.computeIfAbsent(change, key -> new ArrayList<>()).add("    " + outcome + " | " + head(sql));
     }
 
-    /**
-     * @param changes each change and how it ran, as {@code <change> <how>}, in the order run
-     * @return the ledger, a line each
-     */
+    // Takes changes, each change and how it ran, as <change> <how>, in the order run. Returns the ledger, a line each.
     public synchronized List<String> lines(final List<String> changes) {
         final Map<String, List<String>> left = new LinkedHashMap<>(outcomes);
         final List<String> lines = new ArrayList<>();

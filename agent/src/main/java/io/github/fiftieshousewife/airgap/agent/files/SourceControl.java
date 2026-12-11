@@ -11,14 +11,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Whether a file inside the project would be there on a fresh checkout: git tracks it, or the build makes it (anything
- * under a {@code build}, {@code target}, {@code out}, {@code bin}, {@code .gradle} or {@code node_modules} folder), or
- * it's git's own. The working tree's top is the nearest folder at or above the build's root with a {@code .git}
- * folder, or a {@code .git} file naming one, as a worktree has. With no git, or an index this can't read, every file
- * inside the root counts as there, since nothing tells which aren't. The index is read once, when first needed.
- */
-public final class SourceControl {
+// Whether a file inside the project would be there on a fresh checkout: git tracks it, or the build makes it (anything
+// under a build, target, out, bin, .gradle or node_modules folder), or
+// it's git's own. The working tree's top is the nearest folder at or above the build's root with a .git
+// folder, or a .git file naming one, as a worktree has. With no git, or an index this can't read, every file
+// inside the root counts as there, since nothing tells which aren't. The index is read once, when first needed.
+final class SourceControl {
 
     private static final List<String> MADE_OR_KEPT_BY_TOOLS = Collections.unmodifiableList(Arrays.asList(
             "build", "target", "out", "bin", ".gradle", "node_modules", ".git"));
@@ -34,10 +32,8 @@ public final class SourceControl {
         this.index = index;
     }
 
-    /**
-     * @param root the build's root folder
-     * @return the source control of the working tree the root is in, or of the root alone if it's in none
-     */
+    // Takes root, the build's root folder. Returns the source control of the working tree the root is in, or of the
+    // root alone if it's in none.
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's root, on the engineer's own machine")
     public static SourceControl around(final String root) {
         final File start = new File(root).getAbsoluteFile();
@@ -67,10 +63,8 @@ public final class SourceControl {
         }
     }
 
-    /**
-     * @param absolute a file's absolute path
-     * @return whether the file is inside the working tree and would be there on a fresh checkout
-     */
+    // Takes absolute, a file's absolute path. Returns whether the file is inside the working tree and would be there on
+    // a fresh checkout.
     public boolean has(final String absolute) {
         final String relative = relative(absolute.replace('\\', '/'));
         if (relative == null) {
@@ -80,10 +74,7 @@ public final class SourceControl {
         return paths == null || isMadeOrKeptByTools(relative) || paths.contains(relative);
     }
 
-    /**
-     * @param absolute a file's absolute path
-     * @return whether the file is inside the working tree, there or not
-     */
+    // Takes absolute, a file's absolute path. Returns whether the file is inside the working tree, there or not.
     public boolean contains(final String absolute) {
         return relative(absolute.replace('\\', '/')) != null;
     }

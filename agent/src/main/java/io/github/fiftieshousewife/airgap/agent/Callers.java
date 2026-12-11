@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.agent;
 
-import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.agent.text.Prefixes;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,23 +46,15 @@ public final class Callers {
         return NO_PROJECT_FRAME;
     }
 
-    /**
-     * The stack, without the agent's own frames, cut to a readable length.
-     *
-     * @param frames the stack, innermost first
-     * @return up to twelve frames, innermost first
-     */
-    public List<String> trimmed(final StackTraceElement... frames) {
+    // The stack, without the agent's own frames, cut to a readable length.
+    // Takes frames, the stack, innermost first. Returns up to twelve frames, innermost first.
+    List<String> trimmed(final StackTraceElement... frames) {
         return withoutAgent(STACK_FRAMES, frames);
     }
 
-    /**
-     * The whole stack, without the agent's own frames, for {@link Mode#LOG}.
-     *
-     * @param frames the stack, innermost first
-     * @return every frame but the agent's, innermost first
-     */
-    public List<String> all(final StackTraceElement... frames) {
+    // The whole stack, without the agent's own frames, for Mode.LOG.
+    // Takes frames, the stack, innermost first. Returns every frame but the agent's, innermost first.
+    List<String> all(final StackTraceElement... frames) {
         return withoutAgent(Integer.MAX_VALUE, frames);
     }
 

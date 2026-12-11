@@ -89,12 +89,9 @@ public final class PrerequisiteMap {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * @param endpoint an endpoint, by its method and path with braces
-     * @return its chains as lines, each a table it needs, the fields that reached it and its maker, a row the maker
-     *     needs indented below; none if it needs no row
-     */
-    public List<String> chainOf(final String endpoint) {
+    // Takes endpoint, an endpoint, by its method and path with braces. Returns its chains as lines, each a table it
+    // needs, the fields that reached it and its maker, a row the maker needs indented below; none if it needs no row.
+    List<String> chainOf(final String endpoint) {
         final List<String> lines = new ArrayList<>();
         needs.getOrDefault(endpoint, new ArrayList<>()).forEach(need -> lines.addAll(need.lines("")));
         return lines;

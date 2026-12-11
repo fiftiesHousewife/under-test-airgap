@@ -14,19 +14,16 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.Getter;
 
-/**
- * A schema script a library publishes for a database, read from its jar on the class path: its statements end with
- * {@code ;}, or a line holding only {@code GO} as SQL Server's tools write them, and lines begun {@code --} are
- * comments, as is anything between {@code /*} and {@code *}{@code /}. Each statement is a change of its own, named by
- * its place. The
- * deletes and drops a script may begin with, clearing an earlier install, are left out, as on a new database.
- */
+// A schema script a library publishes for a database, read from its jar on the class path: its statements end with ;,
+// or a line holding only GO as SQL Server's tools write them, and lines begun -- are comments, as is anything between
+// /* and */. Each statement is a change of its own, named by its place. The deletes and drops a script may begin with,
+// clearing an earlier install, are left out, as on a new database.
 @Getter
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC", "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE",
     "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"},
         justification = "A schema script a library publishes, run on purpose, in a test; it throws what its database"
                 + " throws")
-public final class ScriptCorpus implements Corpus {
+final class ScriptCorpus implements Corpus {
 
     private static final Pattern LINES = Pattern.compile("\r?\n");
     private static final Pattern CLEAN_UP = Pattern.compile(
@@ -42,19 +39,14 @@ public final class ScriptCorpus implements Corpus {
     private final String resource;
     private final String dialect;
 
-    /**
-     * @param name names its test and the folder its approved files are in
-     * @param resource the script's path in its jar, written for Postgres
-     */
+    // Takes name, names its test and the folder its approved files are in; and resource, the script's path in its jar,
+    // written for Postgres.
     public ScriptCorpus(final String name, final String resource) {
         this(name, resource, "postgresql");
     }
 
-    /**
-     * @param name names its test and the folder its approved files are in
-     * @param resource the script's path in its jar
-     * @param dialect the dialect it is written in
-     */
+    // Takes name, names its test and the folder its approved files are in; resource, the script's path in its jar; and
+    // dialect, the dialect it is written in.
     public ScriptCorpus(final String name, final String resource, final String dialect) {
         this.name = name;
         this.resource = resource;

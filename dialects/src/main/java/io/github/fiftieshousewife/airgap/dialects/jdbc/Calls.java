@@ -9,14 +9,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Calls on the application's JDBC objects, by reflection, since this code is the bootstrap class loader's and can't
- * name JDBC's types: each method as a public interface declares it, since a driver's own class may not be public, and
- * what the call throws thrown as it is.
- */
+// Calls on the application's JDBC objects, by reflection, since this code is the bootstrap class loader's and can't
+// name JDBC's types: each method as a public interface declares it, since a driver's own class may not be public, and
+// what the call throws thrown as it is.
 @SuppressFBWarnings(value = {"THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION", "BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"},
         justification = "What a JDBC method throws is thrown as it is, whatever it is")
-public final class Calls {
+final class Calls {
 
     private static final int SCROLL_INSENSITIVE = 1004;
     private static final int READ_ONLY = 1007;
@@ -25,13 +23,9 @@ public final class Calls {
     private Calls() {
     }
 
-    /**
-     * @param method the method to call by reflection
-     * @param on the object it is called on, or {@code null} for a static method
-     * @param arguments the arguments to pass, or {@code null} for none
-     * @return what it returns
-     * @throws Exception what it throws, unwrapped from reflection's {@code InvocationTargetException}
-     */
+    // Takes method, the method to call by reflection; on, the object it is called on, or null for a static method; and
+    // arguments, the arguments to pass, or null for none. Returns what it returns. Throws what it throws,
+    // unwrapped from reflection's InvocationTargetException.
     public static Object called(final Method method, final Object on, final Object[] arguments) throws Exception {
         try {
             return method.invoke(on, arguments);
@@ -40,16 +34,11 @@ public final class Calls {
         }
     }
 
-    /**
-     * Makes a statement whose results can be scrolled back, as a database whose driver reads every result whole
-     * allows: {@code createStatement()} or {@code prepareStatement(sql)} with scroll-insensitive, read-only results.
-     *
-     * @param connection the JDBC connection the statement is made on
-     * @param method {@code createStatement} or {@code prepareStatement}
-     * @param arguments the method's arguments: none, or the SQL
-     * @return the statement
-     * @throws Exception what the connection throws
-     */
+    // Makes a statement whose results can be scrolled back, as a database whose driver reads every result whole
+    // allows: createStatement() or prepareStatement(sql) with scroll-insensitive, read-only results.
+    // Takes connection, the JDBC connection the statement is made on; method, createStatement or prepareStatement; and
+    // arguments, the method's arguments: none, or the SQL. Returns the statement. Throws what the connection
+    // throws.
     public static Object scrollable(final Object connection, final String method, final Object[] arguments)
             throws Exception {
         final Object[] given = arguments == null ? new Object[0] : arguments;

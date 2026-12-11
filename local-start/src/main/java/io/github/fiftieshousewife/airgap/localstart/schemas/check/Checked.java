@@ -34,18 +34,18 @@ public final class Checked {
                     parts.length > 2 ? parts[2] : ""}));
     }
 
-    /** @return the schema file it checked against */
-    public File getSchema() {
+    // Returns the schema file it checked against.
+    File getSchema() {
         return schema;
     }
 
-    /** @return H2's version */
-    public String getH2() {
+    // Returns H2's version.
+    String getH2() {
         return h2;
     }
 
-    /** @return the ids of the statements checked, in order */
-    public List<String> getIds() {
+    // Returns the ids of the statements checked, in order.
+    List<String> getIds() {
         return new ArrayList<>(statements.keySet());
     }
 
@@ -54,24 +54,24 @@ public final class Checked {
         return isSkipped(id) || isStubbed(id) ? 0 : Integer.parseInt(said(id)[0]);
     }
 
-    /** @param id a statement's id @return whether it calls a procedure a stub answers, which H2 never judged */
-    public boolean isStubbed(final String id) {
+    // Takes id, a statement's id @return whether it calls a procedure a stub answers, which H2 never judged.
+    boolean isStubbed(final String id) {
         return STUBBED.equals(said(id)[0]);
     }
 
-    /** @return the ids of the calls a stub answers */
-    public List<String> getStubbed() {
+    // Returns the ids of the calls a stub answers.
+    List<String> getStubbed() {
         return Collections.unmodifiableList(statements.keySet().stream().filter(this::isStubbed)
                 .collect(Collectors.toList()));
     }
 
-    /** @param id a statement's id @return whether the stand-in skipped it rather than give it to H2 */
-    public boolean isSkipped(final String id) {
+    // Takes id, a statement's id @return whether the stand-in skipped it rather than give it to H2.
+    boolean isSkipped(final String id) {
         return SKIPPED.equals(said(id)[0]);
     }
 
-    /** @return the ids of the statements the stand-in skipped */
-    public List<String> getSkipped() {
+    // Returns the ids of the statements the stand-in skipped.
+    List<String> getSkipped() {
         return Collections.unmodifiableList(statements.keySet().stream().filter(this::isSkipped)
                 .collect(Collectors.toList()));
     }

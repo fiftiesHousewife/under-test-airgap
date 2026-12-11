@@ -36,8 +36,8 @@ public final class RecordedResponses {
         this.answers = Collections.unmodifiableMap(answers);
     }
 
-    /** One answer: a status, a content type and a body. */
-    public static final class Answer {
+    // One answer: a status, a content type and a body.
+    static final class Answer {
         private final int status;
         private final String contentType;
         private final String body;
@@ -61,13 +61,9 @@ public final class RecordedResponses {
         }
     }
 
-    /**
-     * @param fixtures where the system's answers are kept
-     * @param system the system's id
-     * @return the system's answers, or none if it has no file
-     * @throws IOException if the file can't be read, or isn't right
-     */
-    public static RecordedResponses read(final Fixtures fixtures, final String system) throws IOException {
+    // Takes fixtures, where the system's answers are kept; and system, the system's id. Returns the system's answers,
+    // or none if it has no file. Throws IOException if the file can't be read, or isn't right.
+    static RecordedResponses read(final Fixtures fixtures, final String system) throws IOException {
         final File file = fixtures.answers(system);
         if (!file.isFile()) {
             return new RecordedResponses(Collections.<String, Answer>emptyMap());

@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -36,7 +37,7 @@ public final class ExternalSystem {
     @Builder.Default
     private final List<String> settings = Collections.emptyList();
     private final String value;
-    private final String kind;
+    @Getter(AccessLevel.PACKAGE) private final String kind;
     @Builder.Default
     private final Map<String, String> also = Collections.emptyMap();
     @Builder.Default
@@ -71,11 +72,9 @@ public final class ExternalSystem {
         return schema;
     }
 
-    /**
-     * @param node a node of an external systems list in CALM form, with its {@code metadata.under-test} block
-     * @return the system it names
-     */
-    public static ExternalSystem ofCalmNode(final Map<?, ?> node) {
+    // Takes node, a node of an external systems list in CALM form, with its metadata.under-test block. Returns the
+    // system it names.
+    static ExternalSystem ofCalmNode(final Map<?, ?> node) {
         final Map<?, ?> facts = Values.map(Values.map(node, "metadata"), "under-test");
         final Map<?, ?> standIn = Values.map(facts, "stand-in");
         final Map<String, Object> merged = new LinkedHashMap<>();

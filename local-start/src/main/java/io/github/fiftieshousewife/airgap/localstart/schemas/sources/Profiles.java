@@ -69,11 +69,9 @@ public final class Profiles {
         }
     }
 
-    /**
-     * @param file a file's path in its place
-     * @return whether it counts: it isn't a profile's settings file, or its profile is active
-     */
-    public boolean counts(final String file) {
+    // Takes file, a file's path in its place. Returns whether it counts: it isn't a profile's settings file, or its
+    // profile is active.
+    boolean counts(final String file) {
         final Matcher profile = PROFILE_FILE.matcher(file);
         return !profile.find() || active.contains(profile.group(1));
     }

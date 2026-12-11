@@ -52,7 +52,7 @@ public final class RedirectedSettings {
                 .distinct().collect(Collectors.toList());
     }
 
-    public static String hostOf(final ExternalSystem system) {
+    static String hostOf(final ExternalSystem system) {
         return DialectStandIns.standInHost(system);
     }
 

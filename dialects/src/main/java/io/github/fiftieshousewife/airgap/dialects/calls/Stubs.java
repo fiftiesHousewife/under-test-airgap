@@ -80,13 +80,13 @@ public final class Stubs {
         return byName.get(procedure.toLowerCase(Locale.ROOT));
     }
 
-    /** @return every stub, in the order the file gives them */
-    public Collection<Stub> all() {
+    // Returns every stub, in the order the file gives them.
+    Collection<Stub> all() {
         return Collections.unmodifiableCollection(byName.values());
     }
 
-    /** @return whether there are none */
-    public boolean isEmpty() {
+    // Returns whether there are none.
+    boolean isEmpty() {
         return byName.isEmpty();
     }
 

@@ -2,7 +2,9 @@ package io.github.fiftieshousewife.airgap.localstart.databases;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
 import java.io.File;
+import lombok.AccessLevel;
 import lombok.Builder;
+import lombok.Getter;
 import lombok.Value;
 
 /**
@@ -12,8 +14,8 @@ import lombok.Value;
 @Value
 @Builder
 public class ServerLaunch {
-    String java;
-    ServerLibraries libraries;
-    File folder;
-    SchemaFiles schemas;
+    @Getter(AccessLevel.PACKAGE) String java;
+    @Getter(AccessLevel.PACKAGE) ServerLibraries libraries;
+    @Getter(AccessLevel.PACKAGE) File folder;
+    @Getter(AccessLevel.PACKAGE) SchemaFiles schemas;
 }

@@ -91,12 +91,10 @@ public final class StandInServers implements Closeable {
         return ports;
     }
 
-    /**
-     * @param parsed requests the application sent, with the types it reads their answers into
-     * @return for each type, after its parser and a tab if the agent named one, the requests to these servers with no
-     *     answer yet, as {system, METHOD, path}
-     */
-    public Map<String, List<String[]>> wanted(final List<ParsedRequest> parsed) {
+    // Takes parsed, requests the application sent, with the types it reads their answers into. Returns for each type,
+    // after its parser and a tab if the agent named one, the requests to these servers with no answer yet, as {system,
+    // METHOD, path}.
+    Map<String, List<String[]>> wanted(final List<ParsedRequest> parsed) {
         final Map<String, List<String[]>> wanted = new LinkedHashMap<>();
         for (final ParsedRequest request : parsed) {
             servers.forEach((system, server) -> {

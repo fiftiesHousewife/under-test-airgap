@@ -12,24 +12,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * The tables an application's JPA entities map, read from its compiled classes without loading them: each
- * {@code @Entity}'s table, and its columns from the fields it and its {@code @MappedSuperclass}es declare (see
- * EntityColumns). A class file that can't be read is passed over.
- */
-public final class JpaEntities {
+// The tables an application's JPA entities map, read from its compiled classes without loading them: each
+// @Entity's table, and its columns from the fields it and its @MappedSuperclasses declare (see EntityColumns). A
+// class file that can't be read is passed over.
+final class JpaEntities {
 
     private static final String[] PERSISTENCE = {"Ljakarta/persistence/", "Ljavax/persistence/"};
 
     private JpaEntities() {
     }
 
-    /**
-     * @param places the folders and archives the application's classes come from
-     * @return the tables the entities among its own classes map: those in folders, or a war's or a Spring Boot jar's
-     *     own classes, never a library's
-     * @throws IOException if a place can't be read
-     */
+    // Takes places, the folders and archives the application's classes come from. Returns the tables the entities among
+    // its own classes map: those in folders, or a war's or a Spring Boot jar's own classes, never a library's. Throws
+    // IOException if a place can't be read.
     public static List<MappedTable> in(final List<File> places) throws IOException {
         final List<File> folders = places.stream().filter(File::isDirectory).collect(Collectors.toList());
         final List<File> archives = places.stream().filter(File::isFile).collect(Collectors.toList());

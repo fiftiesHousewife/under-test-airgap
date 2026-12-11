@@ -9,12 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * The Spring environments the application has made, read by reflection through Spring's public API, since the agent
- * has no Spring: their active profiles, and the property whose value holds an address. An environment nobody holds
- * any more is dropped. Read only while the agent decides a call, so nothing read here is itself checked.
- */
-public final class SpringEnvironments {
+// The Spring environments the application has made, read by reflection through Spring's public API, since the agent
+// has no Spring: their active profiles, and the property whose value holds an address. An environment nobody holds
+// any more is dropped. Read only while the agent decides a call, so nothing read here is itself checked.
+final class SpringEnvironments {
 
     private static final Map<Object, Long> MADE = Collections.synchronizedMap(new WeakHashMap<>());
     private static final ThreadLocal<int[]> STARTING_UP = ThreadLocal.withInitial(() -> new int[1]);
@@ -24,7 +22,7 @@ public final class SpringEnvironments {
     private SpringEnvironments() {
     }
 
-    /** @param environment a Spring {@code Environment} just made */
+    // Takes environment, a Spring Environment just made.
     public static void add(final Object environment) {
         synchronized (MADE) {
             made++;
@@ -32,7 +30,7 @@ public final class SpringEnvironments {
         }
     }
 
-    /** @return the environments still held, made last first */
+    // Returns the environments still held, made last first.
     public static List<Object> newestFirst() {
         final List<Map.Entry<Object, Long>> held;
         synchronized (MADE) {
@@ -46,20 +44,18 @@ public final class SpringEnvironments {
         return environments;
     }
 
-    /** @param environment the environment of the context refreshed last, whose profiles a call is reported under */
+    // Takes environment, the environment of the context refreshed last, whose profiles a call is reported under.
     public static void refreshed(final Object environment) {
         refreshedLast = new WeakReference<>(environment);
     }
 
-    /** @return the environment of the context refreshed last, or {@code null} */
+    // Returns the environment of the context refreshed last, or null.
     public static Object lastRefreshed() {
         return refreshedLast.get();
     }
 
-    /**
-     * @param environment a Spring {@code Environment}
-     * @return its active profiles, or its default ones if none is active, as Spring itself uses them
-     */
+    // Takes environment, a Spring Environment. Returns its active profiles, or its default ones if none is active, as
+    // Spring itself uses them.
     public static List<String> activeProfiles(final Object environment) {
         final String[] active = (String[]) call(environment, "org.springframework.core.env.Environment",
                 "getActiveProfiles");
@@ -68,25 +64,22 @@ public final class SpringEnvironments {
         return profiles == null ? Collections.emptyList() : new ArrayList<>(Arrays.asList(profiles));
     }
 
-    /**
-     * @param context a Spring {@code ApplicationContext}
-     * @return its environment, or {@code null} if it isn't one
-     */
+    // Takes context, a Spring ApplicationContext. Returns its environment, or null if it isn't one.
     public static Object of(final Object context) {
         return call(context, "org.springframework.core.env.EnvironmentCapable", "getEnvironment");
     }
 
-    /** Spring is starting an application or context on this thread, inside any already starting there. */
+    // Spring is starting an application or context on this thread, inside any already starting there.
     public static void startUpBegins() {
         STARTING_UP.get()[0]++;
     }
 
-    /** Spring has finished starting it, or failed to. */
+    // Spring has finished starting it, or failed to.
     public static void startUpEnds() {
         STARTING_UP.get()[0] = Math.max(0, STARTING_UP.get()[0] - 1);
     }
 
-    /** @return true while Spring is starting an application or context on this thread */
+    // Returns true while Spring is starting an application or context on this thread.
     public static boolean isStartingUp() {
         return STARTING_UP.get()[0] > 0;
     }

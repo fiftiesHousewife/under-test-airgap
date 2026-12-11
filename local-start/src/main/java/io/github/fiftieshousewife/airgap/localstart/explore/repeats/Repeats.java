@@ -53,12 +53,9 @@ public final class Repeats {
         return Optional.empty();
     }
 
-    /**
-     * @param route the route, by its key
-     * @param values the values it is to be sent
-     * @return the response the same request got, if nothing was written since; empty if it should be sent
-     */
-    public Optional<Page> unchanged(final String route, final Map<String, String> values) {
+    // Takes route, the route, by its key; and values, the values it is to be sent. Returns the response the same
+    // request got, if nothing was written since; empty if it should be sent.
+    Optional<Page> unchanged(final String route, final Map<String, String> values) {
         return Optional.ofNullable(responses.get(key(route, values)));
     }
 

@@ -18,12 +18,10 @@ import java.util.Set;
 import java.util.TreeMap;
 import lombok.Builder;
 
-/**
- * Starts the application under the agent, stands in for each new system it reached, and starts again, until it is
- * ready with nothing new refused and its rounds build nothing new (see {@link Round}), or it stops for a person.
- */
+// Starts the application under the agent, stands in for each new system it reached, and starts again, until it is
+// ready with nothing new refused and its rounds build nothing new (see Round), or it stops for a person.
 @Builder
-public final class LocalStart {
+final class LocalStart {
 
     private final StandIns standIns;
     private final Starter starter;
@@ -42,11 +40,8 @@ public final class LocalStart {
     private final KeptRefused kept = new KeptRefused();
     private final List<CallToUnknownSystem> unknownSystemCalls = new ArrayList<>();
 
-    /**
-     * @return how the loop ended
-     * @throws IOException if the profile or the report can't be written or read, or the application started
-     * @throws InterruptedException if the build is stopped
-     */
+    // Returns how the loop ended. Throws IOException if the profile or the report can't be written or read, or the
+    // application started. Throws InterruptedException if the build is stopped.
     public Outcome run() throws IOException, InterruptedException {
         written.putAll(standIns.firstPass());
         for (int number = 1; number <= maxStarts; number++) {

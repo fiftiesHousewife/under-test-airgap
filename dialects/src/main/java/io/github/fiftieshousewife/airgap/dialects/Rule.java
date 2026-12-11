@@ -56,8 +56,8 @@ public final class Rule {
         return new Rule(marked, line);
     }
 
-    /** @return what it replaces what it finds with, as {@link Matcher#replaceAll} takes it */
-    public String getReplacement() {
+    // Returns what it replaces what it finds with, as Matcher.replaceAll takes it.
+    String getReplacement() {
         return replacement;
     }
 

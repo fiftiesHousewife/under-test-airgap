@@ -17,16 +17,14 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Singular;
 
-/**
- * A Liquibase changelog kept in a folder, run as its application runs it: once for each set of contexts, in order.
- * Each changeset is a change, named as Liquibase records it ({@code <file>::<id>::<author>}), and how it ran is what
- * Liquibase recorded: {@code EXECUTED}, or {@code MARK_RAN} where a precondition said not to.
- */
+// A Liquibase changelog kept in a folder, run as its application runs it: once for each set of contexts, in order.
+// Each changeset is a change, named as Liquibase records it (<file>::<id>::<author>), and how it ran is what
+// Liquibase recorded: EXECUTED, or MARK_RAN where a precondition said not to.
 @Getter
 @Builder
 @SuppressFBWarnings(value = "THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION",
         justification = "Liquibase's command API throws Exception")
-public final class LiquibaseCorpus implements Corpus {
+final class LiquibaseCorpus implements Corpus {
 
     private final String name;
     private final File folder;

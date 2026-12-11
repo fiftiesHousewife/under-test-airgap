@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.shared.text.Secrets;
 import java.util.Collections;
 import java.util.List;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NonNull;
@@ -13,7 +14,7 @@ import lombok.NonNull;
  * how it ended, the thread it was made on and what's known of the test behind it. In {@link Mode#LOG} it also has the
  * time and the target's detail.
  */
-@Getter
+@Getter(AccessLevel.PACKAGE)
 @Builder
 public final class Call {
 
@@ -22,7 +23,7 @@ public final class Call {
     @NonNull
     private final String target;
     @NonNull
-    private final String outcome;
+    @Getter private final String outcome;
     private final String allowedBy;
     private final String proxy;
     private final String redirectedTo;
@@ -57,8 +58,8 @@ public final class Call {
         return settingName == null ? null : new Json().field("name", settingName).field("from", settingFrom);
     }
 
-    /** @return the call as one line of JSON, without a line ending */
-    public String toJson() {
+    // Returns the call as one line of JSON, without a line ending.
+    String toJson() {
         final Json json = new Json()
                 .field("kind", kind.getReportName())
                 .field("target", Secrets.removedFrom(target))

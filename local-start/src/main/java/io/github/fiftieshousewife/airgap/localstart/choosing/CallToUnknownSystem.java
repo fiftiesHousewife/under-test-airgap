@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.choosing;
 
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.Value;
 
 /**
@@ -9,9 +11,9 @@ import lombok.Value;
  */
 @Value
 public class CallToUnknownSystem {
-    String kind;
+    @Getter(AccessLevel.PACKAGE) String kind;
     String target;
-    List<String> stack;
-    String setting;
-    boolean readyWithout;
+    @Getter(AccessLevel.PACKAGE) List<String> stack;
+    @Getter(AccessLevel.PACKAGE) String setting;
+    @Getter(AccessLevel.PACKAGE) boolean readyWithout;
 }

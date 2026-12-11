@@ -3,11 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.schemas;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * One piece of evidence of a column's type: the type it suggests, how strong it is (rank 1 the strongest, as in the
- * schema discovery plan), and what it was: a getter, a setter, a literal it was compared with, its name.
- */
-public final class Evidence {
+// One piece of evidence of a column's type: the type it suggests, how strong it is (rank 1 the strongest, as in the
+// schema discovery plan), and what it was: a getter, a setter, a literal it was compared with, its name.
+final class Evidence {
 
     static final int MAPPED = 3;
     static final int SQL_TYPE = 4;
@@ -25,12 +23,12 @@ public final class Evidence {
         this.what = what;
     }
 
-    /** @return how strong it is: 1 the strongest */
+    // Returns how strong it is: 1 the strongest.
     public int getRank() {
         return rank;
     }
 
-    /** @return the type it suggests, as written in the schema */
+    // Returns the type it suggests, as written in the schema.
     public String getType() {
         return type;
     }
@@ -44,7 +42,7 @@ public final class Evidence {
         return described;
     }
 
-    /** @return what it was, for a person reading the schema */
+    // Returns what it was, for a person reading the schema.
     public String getWhat() {
         return what;
     }

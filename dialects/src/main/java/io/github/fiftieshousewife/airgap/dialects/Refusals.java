@@ -31,11 +31,9 @@ public final class Refusals {
     private Refusals() {
     }
 
-    /**
-     * @param sql a statement from a project's pack: a function written as Java source is allowed
-     * @return why it is refused, or null if it isn't
-     */
-    public static String inAPack(final String sql) {
+    // Takes sql, a statement from a project's pack: a function written as Java source is allowed. Returns why it is
+    // refused, or null if it isn't.
+    static String inAPack(final String sql) {
         final Matcher target = ALIAS_TARGET.matcher(sql);
         if (target.find() && UNSAFE_TARGETS.matcher(target.group(1)).find()) {
             return "a function made of " + target.group(1) + ", which starts programs, loads code, or reaches files"

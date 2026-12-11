@@ -6,13 +6,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * One answer a stubbed call gives, in the order the caller reads them: rows, each column with its name and H2 type,
- * or an error, the database's own code and message. Rows may go into an out parameter, as its value, a cursor, rather
- * than the call's own results.
- */
+// One answer a stubbed call gives, in the order the caller reads them: rows, each column with its name and H2 type,
+// or an error, the database's own code and message. Rows may go into an out parameter, as its value, a cursor, rather
+// than the call's own results.
 @Getter
-public final class Answer {
+final class Answer {
 
     private final List<String[]> columns = new ArrayList<>();
     private final List<List<String>> rows = new ArrayList<>();
@@ -36,7 +34,7 @@ public final class Answer {
         return new Answer(code, message);
     }
 
-    /** @return whether it is an error, not rows */
+    // Returns whether it is an error, not rows.
     public boolean isError() {
         return errorMessage != null;
     }

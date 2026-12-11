@@ -12,24 +12,24 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-/** The schema inferred for one database: its tables by name, and what a person should know of it as a whole. */
-public final class InferredSchema {
+// The schema inferred for one database: its tables by name, and what a person should know of it as a whole.
+final class InferredSchema {
 
     private final Map<String, InferredTable> tables = new TreeMap<>();
     private final Set<String> notes = new LinkedHashSet<>();
     private final Set<String> sequences = new TreeSet<>();
 
-    /** @return its tables, by name */
+    // Returns its tables, by name.
     public List<InferredTable> getTables() {
         return new ArrayList<>(tables.values());
     }
 
-    /** @return what a person should know, such as the foreign keys its joins suggest, not created */
+    // Returns what a person should know, such as the foreign keys its joins suggest, not created.
     public Set<String> getNotes() {
         return Collections.unmodifiableSet(notes);
     }
 
-    /** @param name a table's name @return the table, or null if none was inferred */
+    // Takes name, a table's name @return the table, or null if none was inferred.
     public InferredTable find(final String name) {
         return tables.get(name);
     }
@@ -42,7 +42,7 @@ public final class InferredSchema {
         tables.keySet().removeIf(name -> names.contains(name.toLowerCase(Locale.ROOT)));
     }
 
-    /** @return the sequences the application takes values from, by name */
+    // Returns the sequences the application takes values from, by name.
     public Set<String> getSequences() {
         return Collections.unmodifiableSet(sequences);
     }
@@ -51,11 +51,8 @@ public final class InferredSchema {
         sequences.addAll(names);
     }
 
-    /**
-     * @param dialect the database's dialect
-     * @return every table and column, with every piece of evidence of each column's type and the type chosen, as the
-     *     evidence file writes it
-     */
+    // Takes dialect, the database's dialect. Returns every table and column, with every piece of evidence of each
+    // column's type and the type chosen, as the evidence file writes it.
     public Map<String, Object> described(final String dialect) {
         final Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("dialect", dialect);

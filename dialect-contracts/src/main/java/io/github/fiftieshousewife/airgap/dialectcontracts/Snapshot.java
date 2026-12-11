@@ -14,17 +14,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
-/**
- * What migrations left in a database, a line each, sorted, read the same way from Postgres and from H2 standing in for
- * it, so the lines one has and the other hasn't are the differences: each table's columns (type, nullability,
- * default), primary key, foreign keys and indexes, through JDBC's metadata; unique constraints, sequences and each
- * change's record, through the standard catalog ({@link Catalog}); and every row ({@link Rows}). Liquibase's own
- * tables are left out, but the changes it recorded are in. Indexes behind a key or a constraint are left out, since
- * their names differ by design; so are sequences behind a generated column.
- */
+// What migrations left in a database, a line each, sorted, read the same way from Postgres and from H2 standing in for
+// it, so the lines one has and the other hasn't are the differences: each table's columns (type, nullability,
+// default), primary key, foreign keys and indexes, through JDBC's metadata; unique constraints, sequences and each
+// change's record, through the standard catalog (Catalog); and every row (Rows). Liquibase's own
+// tables are left out, but the changes it recorded are in. Indexes behind a key or a constraint are left out, since
+// their names differ by design; so are sequences behind a generated column.
 @SuppressFBWarnings(value = "IMPROPER_UNICODE",
         justification = "Names from a database catalog, lower-cased in the root locale to compare, in a test")
-public final class Snapshot {
+final class Snapshot {
 
     private final Connection connection;
     private final DatabaseMetaData metadata;
@@ -43,22 +41,15 @@ public final class Snapshot {
         this.keys = new Keys(metadata, schema);
     }
 
-    /**
-     * @param connection the database, after its migrations
-     * @return what they left, a line each, sorted
-     * @throws SQLException if the database can't be read
-     */
+    // Takes connection, the database, after its migrations. Returns what they left, a line each, sorted. Throws
+    // SQLException if the database can't be read.
     public static List<String> of(final Connection connection) throws SQLException {
         return of(connection, Clock.systemUTC());
     }
 
-    /**
-     * @param connection the database, after its migrations
-     * @param clock the time now, in the time zone both databases keep, so a time the migrations set from the clock is
-     *     known as that
-     * @return what they left, a line each, sorted
-     * @throws SQLException if the database can't be read
-     */
+    // Takes connection, the database, after its migrations; and clock, the time now, in the time zone both databases
+    // keep, so a time the migrations set from the clock is known as that. Returns what they left, a line each, sorted.
+    // Throws SQLException if the database can't be read.
     public static List<String> of(final Connection connection, final Clock clock) throws SQLException {
         final Snapshot snapshot = new Snapshot(connection, clock);
         for (final String table : snapshot.tables()) {

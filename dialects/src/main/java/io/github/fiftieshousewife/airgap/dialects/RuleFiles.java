@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.regex.Pattern;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 /**
@@ -21,7 +22,7 @@ import lombok.Getter;
  * Rule a line; skips.txt, one regular expression a line, a statement it finds skipped. A missing file is no rules.
  * Lines begun # are comments.
  */
-@Getter
+@Getter(AccessLevel.PACKAGE)
 public final class RuleFiles {
 
     static final Pattern PLAIN = Pattern.compile("[a-z0-9-]+");

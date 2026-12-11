@@ -6,12 +6,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The type chosen for a column from its evidence: the strongest evidence wins; within one family the widest type
- * (integer, then bigint); evidence of two families at the same rank is a conflict, written as text for a person to
- * choose; with only its name to go by, or no evidence at all, a person is asked too.
- */
-public final class TypeChoice {
+// The type chosen for a column from its evidence: the strongest evidence wins; within one family the widest type
+// (integer, then bigint); evidence of two families at the same rank is a conflict, written as text for a person to
+// choose; with only its name to go by, or no evidence at all, a person is asked too.
+final class TypeChoice {
 
     private final String type;
     private final String ask;
@@ -44,12 +42,12 @@ public final class TypeChoice {
         return String.join(", ", seen);
     }
 
-    /** @return the type, as written in the schema */
+    // Returns the type, as written in the schema.
     public String getType() {
         return type;
     }
 
-    /** @return why a person should choose the type, or null if the evidence is enough */
+    // Returns why a person should choose the type, or null if the evidence is enough.
     public String getAsk() {
         return ask;
     }

@@ -10,20 +10,15 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-/**
- * The entries of a baseline file (schema/airgap-baseline.schema.json), each written the same way however the file
- * spaces or orders them, so the build tools compare a run's entries with the project's as the agent reads them.
- */
-public final class BaselineEntries {
+// The entries of a baseline file (schema/airgap-baseline.schema.json), each written the same way however the file
+// spaces or orders them, so the build tools compare a run's entries with the project's as the agent reads them.
+final class BaselineEntries {
 
     private BaselineEntries() {
     }
 
-    /**
-     * @param text a baseline file's text
-     * @return its entries, each as {@code {"kind":...,"target":...}}
-     * @throws IllegalArgumentException if it isn't JSON, so an update never writes over a file it couldn't read
-     */
+    // Takes text, a baseline file's text. Returns its entries, each as {"kind":...,"target":...}. Throws
+    // IllegalArgumentException if it isn't JSON, so an update never writes over a file it couldn't read.
     public static Set<String> of(final String text) {
         return list(JsonText.parse(text)).stream().map(BaselineEntries::written).filter(Objects::nonNull)
                 .collect(Collectors.toCollection(TreeSet::new));

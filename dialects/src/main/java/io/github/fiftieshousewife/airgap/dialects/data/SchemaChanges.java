@@ -39,11 +39,8 @@ public final class SchemaChanges {
     private SchemaChanges() {
     }
 
-    /**
-     * @param sql a statement run on a stand-in database
-     * @return whether it may change a schema
-     */
-    public static boolean changes(final String sql) {
+    // Takes sql, a statement run on a stand-in database. Returns whether it may change a schema.
+    static boolean changes(final String sql) {
         return SCHEMA_STATEMENT.matcher(sql).find();
     }
 

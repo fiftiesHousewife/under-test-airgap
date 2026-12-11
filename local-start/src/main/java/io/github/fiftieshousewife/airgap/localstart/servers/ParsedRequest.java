@@ -41,12 +41,9 @@ public final class ParsedRequest {
                 + "-parsed.jsonl");
     }
 
-    /**
-     * @param file the file of parsed requests
-     * @return each request in it, in order; none if there is no file; a line that can't be read is left out
-     * @throws IOException if the file can't be read
-     */
-    public static List<ParsedRequest> read(final File file) throws IOException {
+    // Takes file, the file of parsed requests. Returns each request in it, in order; none if there is no file; a line
+    // that can't be read is left out. Throws IOException if the file can't be read.
+    static List<ParsedRequest> read(final File file) throws IOException {
         if (!file.isFile()) {
             return Collections.emptyList();
         }

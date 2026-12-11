@@ -9,8 +9,8 @@ import java.util.Objects;
 /** A row a request inserted, updated or deleted, with its columns by their lowercased names. */
 public final class Row {
 
-    /** How a request changed a row. */
-    public enum Change { INSERTED, UPDATED, DELETED }
+    // How a request changed a row.
+    enum Change { INSERTED, UPDATED, DELETED }
 
     private final Change change;
     private final Map<String, String> values = new LinkedHashMap<>();
@@ -49,8 +49,8 @@ public final class Row {
         return Collections.unmodifiableMap(values);
     }
 
-    /** @return whether this row was changed as the expected one was, and holds each value it names */
-    public boolean holds(final Row expected) {
+    // Returns whether this row was changed as the expected one was, and holds each value it names.
+    boolean holds(final Row expected) {
         return change == expected.change && expected.values.entrySet().stream().allMatch(column ->
                 values.containsKey(column.getKey()) && Objects.equals(values.get(column.getKey()), column.getValue()));
     }

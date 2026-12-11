@@ -80,13 +80,11 @@ public final class CallText {
         return returning;
     }
 
-    /**
-     * @param index a parameter's index, as the application gives it to a getter or setter, from 1
-     * @param parameters the procedure's parameters, each its name and direction, in order
-     * @return the name, in lower case, of the procedure's parameter the call gives at that index; null for the value
-     *     a function returns, or an index the call has no placeholder for
-     */
-    public String nameAt(final int index, final List<String[]> parameters) {
+    // Takes index, a parameter's index, as the application gives it to a getter or setter, from 1; and parameters, the
+    // procedure's parameters, each its name and direction, in order. Returns the name, in lower case, of the
+    // procedure's parameter the call gives at that index; null for the value a function returns, or an index the call
+    // has no placeholder for.
+    String nameAt(final int index, final List<String[]> parameters) {
         final List<Integer> placeholders = arguments.placeholderParameters(parameters);
         final int nth = index - (returning ? 2 : 1);
         return nth >= 0 && nth < placeholders.size() ? plainName(parameters.get(placeholders.get(nth))[0]) : null;
@@ -102,24 +100,20 @@ public final class CallText {
         return arguments.written();
     }
 
-    /**
-     * @param argument an argument as written
-     * @return the value a literal gives, as a stub's value is written; null for {@code null} or a {@code ?}
-     */
-    public static String literal(final String argument) {
+    // Takes argument, an argument as written. Returns the value a literal gives, as a stub's value is written; null for
+    // null or a ?.
+    static String literal(final String argument) {
         if (argument.startsWith("'")) {
             return argument.substring(1, argument.length() - 1).replace("''", "'");
         }
         return "?".equals(argument) || NULL.matcher(argument).matches() ? null : CallValues.text(argument);
     }
 
-    /**
-     * @param parameters the procedure's parameters, each its name and direction, in order
-     * @param set each value the application set, by its placeholder's position or by its parameter's name in lower case
-     * @return each parameter's value, by its name in lower case: the value set at its placeholder or by its name, or
-     *     the literal the call gives, as a stub's value is written
-     */
-    public Map<String, String> values(final List<String[]> parameters, final Map<Object, Object> set) {
+    // Takes parameters, the procedure's parameters, each its name and direction, in order; and set, each value the
+    // application set, by its placeholder's position or by its parameter's name in lower case. Returns each parameter's
+    // value, by its name in lower case: the value set at its placeholder or by its name, or the literal the call gives,
+    // as a stub's value is written.
+    Map<String, String> values(final List<String[]> parameters, final Map<Object, Object> set) {
         final Map<String, String> values = arguments.literals(parameters);
         final List<Integer> placeholders = arguments.placeholderParameters(parameters);
         for (int nth = 0; nth < placeholders.size(); nth++) {

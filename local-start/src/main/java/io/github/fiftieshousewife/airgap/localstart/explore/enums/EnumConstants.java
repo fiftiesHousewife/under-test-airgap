@@ -11,20 +11,16 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * The names of an enum's constants, in the order declared, read from its class file without loading the class, so
- * none of the application's code runs.
- */
-public final class EnumConstants {
+// The names of an enum's constants, in the order declared, read from its class file without loading the class, so
+// none of the application's code runs.
+final class EnumConstants {
 
     private EnumConstants() {
     }
 
-    /**
-     * @param canonical the enum's canonical name, as the JDK's message names it, {@code a.b.Outer.Inner}
-     * @param classFiles the bytes of a class file on the application's class path, by its path; empty if it isn't there
-     * @return its constants' names; empty if no class of that name is on the class path, or the class isn't an enum
-     */
+    // Takes canonical, the enum's canonical name, as the JDK's message names it, a.b.Outer.Inner; and classFiles, the
+    // bytes of a class file on the application's class path, by its path; empty if it isn't there. Returns its
+    // constants' names; empty if no class of that name is on the class path, or the class isn't an enum.
     public static List<String> named(final String canonical, final Function<String, Optional<byte[]>> classFiles) {
         for (final String path : paths(canonical)) {
             final Optional<byte[]> found = classFiles.apply(path);

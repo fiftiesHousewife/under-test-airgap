@@ -23,12 +23,9 @@ public final class RecordedStatement {
     private final List<String> placeholders;
     private final String caller;
 
-    /**
-     * @param sql its shape
-     * @param placeholders each placeholder's kind, in order
-     * @param caller where in the application it was sent from
-     */
-    public RecordedStatement(final String sql, final List<String> placeholders, final String caller) {
+    // Takes sql, its shape; placeholders, each placeholder's kind, in order; and caller, where in the application it
+    // was sent from.
+    RecordedStatement(final String sql, final List<String> placeholders, final String caller) {
         this.sql = sql;
         this.placeholders = new ArrayList<>(placeholders);
         this.caller = caller;

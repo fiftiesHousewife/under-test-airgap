@@ -44,12 +44,10 @@ public final class StartSnapshot implements Exerciser {
         return log.isFile() ? Files.size(log.toPath()) : -1;
     }
 
-    /**
-     * @param record a start's SQL record, {@code <report>-sql.jsonl}
-     * @return the log of each table's state as the data folder was made, {@code <report>-data-start.jsonl}
-     */
+    // Takes record, a start's SQL record, <report>-sql.jsonl. Returns the log of each table's state as the data folder
+    // was made, <report>-data-start.jsonl.
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Beside the SQL record the loop names")
-    public static File startLogOf(final File record) {
+    static File startLogOf(final File record) {
         return new File(TableStates.stemOf(record) + "-data-start.jsonl");
     }
 }

@@ -77,8 +77,8 @@ public final class BaseClassType {
                 .addStatement("return new $T(table, $S)", row, change).build();
     }
 
-    /** Every class holds one lock, so a run in parallel can't reset the rows another class is using. */
-    public static AnnotationSpec oneApplication() {
+    // Every class holds one lock, so a run in parallel can't reset the rows another class is using.
+    static AnnotationSpec oneApplication() {
         return AnnotationSpec.builder(ClassName.get(JUPITER + ".parallel", "ResourceLock"))
                 .addMember("value", "$S", "airgap-application").build();
     }

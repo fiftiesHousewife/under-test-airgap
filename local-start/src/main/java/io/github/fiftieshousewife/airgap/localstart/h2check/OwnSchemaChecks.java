@@ -16,15 +16,13 @@ import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
 
-/**
- * After an attempt, judges the SQL recorded for each database H2 stands in for whose schema the loop doesn't infer:
- * by what the run itself found, since the application sent each statement to the stand-in with its real values,
- * against the schema it really had, kept or made by its own migrations. A statement H2 rejected when it was sent is
- * rejected, with H2's error; every other compiled, one that failed only when run, for a value, among them. Each verdict
- * goes into {@link Verdicts#FILE}, and a line says how many statements compiled in H2.
- */
+// After an attempt, judges the SQL recorded for each database H2 stands in for whose schema the loop doesn't infer:
+// by what the run itself found, since the application sent each statement to the stand-in with its real values,
+// against the schema it really had, kept or made by its own migrations. A statement H2 rejected when it was sent is
+// rejected, with H2's error; every other compiled, one that failed only when run, for a value, among them. Each verdict
+// goes into Verdicts.FILE, and a line says how many statements compiled in H2.
 @Builder
-public final class OwnSchemaChecks {
+final class OwnSchemaChecks {
 
     static final String REJECTED = "rejected by H2 when the application sent it";
 
@@ -35,11 +33,8 @@ public final class OwnSchemaChecks {
     @Builder.Default
     private final String application = "the application";
 
-    /**
-     * @param systems the loop's systems
-     * @return a line for each judged, saying how many of its statements compiled
-     * @throws IOException if the record can't be read or the verdicts written
-     */
+    // Takes systems, the loop's systems. Returns a line for each judged, saying how many of its statements compiled.
+    // Throws IOException if the record can't be read or the verdicts written.
     public List<String> run(final List<ExternalSystem> systems) throws IOException {
         final List<String> said = new ArrayList<>();
         for (final ExternalSystem system : record.isFile() ? systems : Collections.<ExternalSystem>emptyList()) {

@@ -26,12 +26,9 @@ public final class Reading {
     private int rows;
     private boolean ended;
 
-    /**
-     * @param results the result set as the database gave it
-     * @param about the SQL it came from and the method that gave it
-     * @param told what is told when it ends, or null to read nothing
-     */
-    public Reading(final Object results, final ResultRead about, final Consumer<ResultRead> told) {
+    // Takes results, the result set as the database gave it; about, the SQL it came from and the method that gave it;
+    // and told, what is told when it ends, or null to read nothing.
+    Reading(final Object results, final ResultRead about, final Consumer<ResultRead> told) {
         this.results = results;
         this.about = about;
         this.told = told;
@@ -70,8 +67,8 @@ public final class Reading {
         return answer;
     }
 
-    /** Ends the reading, if it was still open, as a result set closed with its statement. */
-    public void closed() {
+    // Ends the reading, if it was still open, as a result set closed with its statement.
+    void closed() {
         if (told != null) {
             end(false);
         }
