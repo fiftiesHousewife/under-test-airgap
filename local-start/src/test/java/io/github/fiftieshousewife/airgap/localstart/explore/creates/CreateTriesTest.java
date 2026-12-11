@@ -120,14 +120,16 @@ class CreateTriesTest {
     }
 
     @Test
-    void endsTheTriesWhenAFailureChangesNothingAfterSendingOnlyTheFieldsShownToWork() {
-        final CreateTries tries = tries(fields());
+    void endsTheTriesWhenAFailureChangesNothingAfterSendingTheFieldsShownToWorkThenOnlyTheRequiredOnes() {
+        final CreateTries tries = tries(fields(Field.builder().name("name").type("string").example("A loan")
+                .required(true).build()));
         final String rule = "The Loan can not override the downpayment properties";
-        final Next fallBack = tries.after(failed(403, rule));
+        tries.after(failed(403, rule));
+        final Next required = tries.after(failed(403, rule));
         final Next stopped = tries.after(failed(403, rule));
 
         assertAll(
-                () -> assertThat(fallBack.getStep()).isEqualTo(Next.Step.SEND),
+                () -> assertThat(required.getBody()).containsOnlyKeys("name"),
                 () -> assertThat(stopped.getStep()).isEqualTo(Next.Step.STOPPED),
                 () -> assertThat(stopped.getText()).isEqualTo(rule));
     }

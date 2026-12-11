@@ -141,4 +141,10 @@ final class SentBody {
     void keepUniqueMarkers() {
         markers.releaseDoubted().forEach(sending::remove);
     }
+
+    // Leaves the field out at once, whatever states it has been in
+    void drop(final String field) {
+        sending.remove(field);
+        markers.release(field);
+    }
 }

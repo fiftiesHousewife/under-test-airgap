@@ -3,9 +3,11 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.SentBody.State;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * A create's tries. The first sends each field its example or its marker (see {@link FirstBodies}); each later try
@@ -20,7 +22,7 @@ public final class CreateTries {
     private final Function<Lookup, Optional<String>> rows;
     private final SentBody sent;
     private final FailureChanges changes;
-    private boolean fellBack;
+    private int fallBacks;
 
     /**
      * @param fields the create's fields, by name
@@ -99,13 +101,20 @@ public final class CreateTries {
         return Optional.empty();
     }
 
-    // After a failure that changed nothing: once, only the fields shown to work, then the failure ends the tries
+    // After a failure that changed nothing: once, only the fields shown to work; once more, only the required ones;
+    // then the failure ends the tries
     private Next fallBackOrStop(final String failure) {
-        if (fellBack) {
+        fallBacks++;
+        if (fallBacks == 1) {
+            sent.keepUniqueMarkers();
+            return Next.send(body());
+        }
+        final List<String> optional = body().keySet().stream().filter(field -> !sent.isRequired(field))
+                .collect(Collectors.toList());
+        if (fallBacks > 2 || optional.isEmpty()) {
             return Next.stopped(failure);
         }
-        fellBack = true;
-        sent.keepUniqueMarkers();
+        optional.forEach(sent::drop);
         return Next.send(body());
     }
 }
