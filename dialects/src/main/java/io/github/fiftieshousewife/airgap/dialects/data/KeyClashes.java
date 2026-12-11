@@ -1,11 +1,11 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.sql.SQLException;
 
 // A table's rows replaced again when the replacement clashes on a unique key: the application's background work, such
 // as an event handler's after an earlier request, can insert a row between the delete and the insert, as H2 lets a new
-// key in beside another transaction's delete, and the next delete removes that row
+// key in beside another transaction's delete, and the next delete removes that row. The SQL state is read by
+// reflection, as this runs in the application's JVM from a class loader that can't see java.sql
 final class KeyClashes {
 
     static final int MOST_TRIES = 3;
@@ -27,7 +27,7 @@ final class KeyClashes {
     private static void retried(final Replacement replacement, final int tries) throws Exception {
         try {
             replacement.run();
-        } catch (final SQLException | ReflectiveOperationException thrown) {
+        } catch (final Exception thrown) {
             if (tries >= MOST_TRIES || !isKeyClash(thrown)) {
                 throw thrown;
             }
@@ -37,10 +37,18 @@ final class KeyClashes {
 
     static boolean isKeyClash(final Throwable thrown) {
         for (Throwable each = thrown; each != null; each = each.getCause()) {
-            if (each instanceof SQLException && UNIQUE_KEY.equals(((SQLException) each).getSQLState())) {
+            if (UNIQUE_KEY.equals(sqlState(each))) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static String sqlState(final Throwable thrown) {
+        try {
+            return String.valueOf(thrown.getClass().getMethod("getSQLState").invoke(thrown));
+        } catch (final ReflectiveOperationException notAnSqlException) {
+            return "";
+        }
     }
 }
