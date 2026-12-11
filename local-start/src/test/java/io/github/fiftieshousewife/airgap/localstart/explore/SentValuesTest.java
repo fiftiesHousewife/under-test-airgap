@@ -17,7 +17,7 @@ class SentValuesTest {
         sent.put("firstname", "Ada");
         sent.put("apiToken", "t");
         final Behaviour behaviour = Behaviour.builder().values(sent).given(Arrays.asList("username")).build();
-        assertThat(SentValues.shown(behaviour)).containsExactly(entry("firstname", "Ada"),
-                entry("apiToken", SentValues.WITHHELD), entry("username", SentValues.WITHHELD));
+        assertThat(behaviour.shownValues()).containsExactly(entry("firstname", "Ada"),
+                entry("apiToken", Behaviour.WITHHELD), entry("username", Behaviour.WITHHELD));
     }
 }

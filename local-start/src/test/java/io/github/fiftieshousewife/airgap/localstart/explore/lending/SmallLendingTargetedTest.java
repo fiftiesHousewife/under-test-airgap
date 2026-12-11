@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 // The explorer sends only the routes the settings list, with the creates an earlier run's prerequisite map names as
 // the makers of the rows they wait on, and the makers those need
 @Tag("no-sandbox")
+@Timeout(300)
 class SmallLendingTargetedTest {
 
     private static final String TARGET = "GET /api/loans/external-id/{loanExternalId}";

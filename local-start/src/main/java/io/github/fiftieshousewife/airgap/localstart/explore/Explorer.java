@@ -6,14 +6,9 @@ import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.dates.RelativeDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Candidates;
-import io.github.fiftieshousewife.airgap.localstart.explore.routes.Turns;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
-import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
-import io.github.fiftieshousewife.airgap.localstart.explore.routes.PageReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
-import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
-import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerError;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocuments;
 import io.github.fiftieshousewife.airgap.localstart.openapi.GivenBody;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
@@ -94,33 +89,21 @@ public final class Explorer implements Exerciser {
         return operations;
     }
 
-    // Sends and logs requests within the limits (see isWithinLimits); each behaviour is made before it is corrected
+    // Sends and logs requests within the limits (see isWithinLimits, Tries); each behaviour is made before it is
+    // corrected
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
         final Statements statements = Statements.fromNow(record).meetingData().mapping();
-        final Candidates candidates = new Candidates(settings.getValues(), browser::cookie, statements.facts());
+        final Tries tries = Tries.builder().browser(browser).out(out).routes(routes).statements(statements)
+                .candidates(new Candidates(settings.getValues(), browser::cookie, statements.facts()))
+                .subjects(Subjects.of(this.routes, Urls.root(settings.getBase()))).progress(progress)
+                .tokens(given(settings.getValues())).build();
         final List<Behaviour> sent = new ArrayList<>();
-        final Subjects subjects = Subjects.of(this.routes, Urls.root(settings.getBase()));
         while (isWithinLimits(sent.size(), routes, out)) {
-            final Route route = new Unfilled(routes, progress).next(candidates::isReady);
-            final Map<String, String> values = candidates.forTry(route);
-            final Behaviour behaviour = out.sending(Behaviour.sent(route, values, given(settings.getValues())));
-            final Page page = statements.gained(route.key(), values, browser.answer(route, values));
-            out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()), page);
-            routes.counted(route, page, statements.foundIn(page, candidates.correctionsIn(route, page, values)));
-            harvested(route, page, candidates).forEach(routes::add);
-            out.sent(route, page, statements.fresh());
-            sent.add(subjects.about(behaviour, route).answered(page, statements.lastGained(),
-                    wrote(routes, statements)));
+            tries.next().ifPresent(sent::add);
         }
         ended(out, routes, statements);
         return sent;
-    }
-
-    private static TableUse wrote(final RouteTable routes, final Statements statements) {
-        final TableUse used = statements.used();
-        routes.wrote(used.getWrites(), statements.facts());
-        return used;
     }
 
     // Sums up the run in the log, writes the maps beside it (see Prerequisites), and shows the first rows to make
@@ -135,15 +118,5 @@ public final class Explorer implements Exerciser {
         final int most = settings.mostRequests(routes.all().size());
         out.limitedTo(most);
         return !routes.getLogin().stops(progress) && sentSoFar < most && !routes.isSpent();
-    }
-
-    // Keeps a response's values and returns the routes it names, a list's with its paging fields unless documented
-    private static List<Route> harvested(final Route route, final Page page, final Candidates candidates) {
-        if (route.getOperation() == null) {
-            PageReader.offerPaging(route, page);
-        }
-        final List<Route> named = PageReader.routes(page);
-        candidates.harvest(route, page, named);
-        return named;
     }
 }

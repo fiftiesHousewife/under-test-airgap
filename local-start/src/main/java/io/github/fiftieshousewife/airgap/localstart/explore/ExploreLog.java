@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 // What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the fields sent and
-// their values, a secret's and the settings' withheld (see SentValues), the button pressed, the status, where it ended,
+// their values, a secret's and the settings' withheld (see Behaviour), the button pressed, the status, where it ended,
 // the start of a 4xx or 5xx response, and how many statements were new. A last line sums up each start's run: routes
 // found, tried and answered, statements, each route never answered with a 2xx, each server error with why (see
 // ServerError), and each optional field a 400 named as missing (see DocumentMismatches); or, for a replay, how many
@@ -79,7 +79,7 @@ final class ExploreLog implements Closeable {
     }
 
     Behaviour sending(final Behaviour behaviour) {
-        sentValues = SentValues.shown(behaviour);
+        sentValues = behaviour.shownValues();
         return behaviour;
     }
 

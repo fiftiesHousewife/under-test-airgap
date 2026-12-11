@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // The explorer on a small lending API: each route that reads or deletes a loan needs a loan its creates made, and
 // the route by external id needs a loan made with one
 @Tag("no-sandbox")
+@Timeout(300)
 class SmallLendingExploredTest {
 
     @TempDir

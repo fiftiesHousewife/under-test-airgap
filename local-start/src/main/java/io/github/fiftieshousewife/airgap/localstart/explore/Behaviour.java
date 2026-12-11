@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+import io.github.fiftieshousewife.airgap.shared.text.SecretNames;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,11 +25,13 @@ import lombok.Getter;
 // operation (see Subjects), and the field a 4xx response named, if any, for naming its test; and the request as it was
 // sent, for a test to send again (see RequestSent), which behaviours written before it was kept lack. A session id
 // written into an address is left out. A person approves a start's behaviours, and a replay sends each again and
-// compares what the application responded.
+// compares what the application responded. The explorer's log shows its values with a secret's and the settings' own
+// withheld, as ~withheld.
 @Builder(toBuilder = true)
 @Getter
 final class Behaviour {
 
+    static final String WITHHELD = "~withheld";
     private static final Pattern SESSION = Pattern.compile(";jsessionid=[^?#/]*", Pattern.CASE_INSENSITIVE);
 
     private final String method;
@@ -108,5 +111,12 @@ final class Behaviour {
             said.add("sent " + statements + ", approved " + approved.statements);
         }
         return said.isEmpty() ? null : method + " " + address + ": " + String.join("; ", said);
+    }
+
+    Map<String, String> shownValues() {
+        final Map<String, String> shown = new LinkedHashMap<>();
+        values.forEach((name, value) -> shown.put(name, SecretNames.named(name) ? WITHHELD : value));
+        given.forEach(name -> shown.put(name, WITHHELD));
+        return shown;
     }
 }
