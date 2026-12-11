@@ -62,7 +62,7 @@ public final class JsonLinesReport implements Report {
         try {
             Files.createDirectories(folder);
         } catch (IOException e) {
-            throw cantWrite(folder, e.toString());
+            throw (IllegalStateException) cantWrite(folder, e.toString()).initCause(e);
         }
     }
 

@@ -39,7 +39,7 @@ final class UnixSocketCalls {
             channel.connect(address);
         } catch (InvocationTargetException wrapped) {
             final Throwable cause = wrapped.getCause();
-            throw cause instanceof IOException ? (IOException) cause : new IOException(cause);
+            throw cause instanceof IOException ? (IOException) cause : new IOException(wrapped);
         }
     }
 }

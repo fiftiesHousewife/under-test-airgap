@@ -116,8 +116,8 @@ public final class HookMethods {
         final Class<?> channel = load("sun.nio.ch.DatagramChannelImpl");
         try {
             if (channel != null) {
-                channel.getDeclaredMethod("connect", SocketAddress.class, boolean.class);
-                return named("connect").and(takesArguments(SocketAddress.class, boolean.class));
+                return named("connect").and(takesArguments(
+                        channel.getDeclaredMethod("connect", SocketAddress.class, boolean.class).getParameterTypes()));
             }
         } catch (NoSuchMethodException beforeJdk15) {
             // Every connect goes through the public one.
@@ -128,8 +128,8 @@ public final class HookMethods {
     /** @return {@code ProcessBuilder}'s private {@code start(Redirect[])} from JDK 9, or {@code start()} on JDK 8 */
     public static ElementMatcher<MethodDescription> processStart() {
         try {
-            ProcessBuilder.class.getDeclaredMethod("start", ProcessBuilder.Redirect[].class);
-            return named("start").and(takesArguments(ProcessBuilder.Redirect[].class));
+            return named("start").and(takesArguments(ProcessBuilder.class
+                    .getDeclaredMethod("start", ProcessBuilder.Redirect[].class).getParameterTypes()));
         } catch (NoSuchMethodException jdk8) {
             return named("start").and(takesArguments(0));
         }

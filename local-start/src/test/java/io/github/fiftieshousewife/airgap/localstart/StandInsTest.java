@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
+import io.github.fiftieshousewife.airgap.localstart.servers.RecordedSystems;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
-import io.github.fiftieshousewife.airgap.localstart.servers.StandInServersTest;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -17,14 +17,12 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Each refused call gets the stand-in of the system it reached, the system's own settings first, or a reason to stop;
- * configuration fetched while Spring starts is turned off instead. Systems come from the settings and from an
- * external systems list in CALM form.
- */
+// Each refused call gets the stand-in of the system it reached, the system's own settings first, or a reason to stop;
+// configuration fetched while Spring starts is turned off instead. Systems come from the settings and from an
+// external systems list in CALM form.
 @Tag("slow")
 @Tag("no-sandbox")
-public class StandInsTest {
+class StandInsTest {
 
     public static final String SETTINGS = "{\"approach_values\": "
             + "{\"in-process-server\": {\"database\": \"jdbc:h2:mem:{id}\"}},"
@@ -101,7 +99,7 @@ public class StandInsTest {
     @Test
     void pointsARecordedResponsesSystemsSettingAtItsServerWithThePathOfItsAddress(@TempDir final Path root)
             throws IOException {
-        final LocalStartSettings settings = LocalStartSettings.parse(StandInServersTest.SETTINGS, root.toFile());
+        final LocalStartSettings settings = LocalStartSettings.parse(RecordedSystems.SETTINGS, root.toFile());
         try (StandInServers servers = StandInServers.start(settings, Fixtures.of(root.toFile(), null))) {
             final StandIns standIns = new StandIns(settings, servers, DatabaseServers.none());
             assertThat(standIns.firstPass().get("rates.url").getValue()).isEqualTo(servers.address("rates") + "/api");

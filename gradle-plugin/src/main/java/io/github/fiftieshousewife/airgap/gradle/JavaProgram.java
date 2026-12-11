@@ -36,6 +36,7 @@ final class JavaProgram {
             try {
                 return String.valueOf(call(task, "getMain"));
             } catch (ReflectiveOperationException none) {
+                none.addSuppressed(beforeGradle64);
                 throw new IllegalStateException("airgap: can't tell the start task's main class", none);
             }
         }

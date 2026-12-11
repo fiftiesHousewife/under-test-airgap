@@ -21,6 +21,7 @@ public final class SystemProbes {
     }
 
     /** @param probes where to add the program, JNDI and native-library probes, by their hooks */
+    @SuppressWarnings("BanJNDI") // a lookup in a context with no provider, which the hook stops first
     public static void addTo(final Map<Hook, Probe> probes) {
         probes.put(Hook.PROCESS, () -> new ProcessBuilder("airgap-self-check-no-such-program").start());
         probes.put(Hook.JNDI_NAME, () -> new ProbeContext().lookup(PROBE_URL));

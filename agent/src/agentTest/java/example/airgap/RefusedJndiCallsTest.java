@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Timeout;
 // reserved for documentation. The timeout allows for a cold start: the first JNDI call alone takes around half a
 // second.
 @Timeout(value = 10, unit = TimeUnit.SECONDS)
+@SuppressWarnings("BanJNDI") // the lookups the agent must refuse
 class RefusedJndiCallsTest {
 
     private static final String UNRESOLVABLE = "db.prod.example.invalid";

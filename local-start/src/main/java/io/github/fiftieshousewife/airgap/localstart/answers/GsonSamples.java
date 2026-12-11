@@ -133,6 +133,7 @@ final class GsonSamples {
         }
     }
 
+    @SuppressWarnings("CheckReturnValue") // read only to see whether Gson can
     private boolean readsBack(final JsonElement json, final Type type) {
         try {
             gson.fromJson(json, type);

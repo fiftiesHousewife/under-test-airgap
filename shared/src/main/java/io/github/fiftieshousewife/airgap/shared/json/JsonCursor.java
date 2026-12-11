@@ -71,7 +71,7 @@ final class JsonCursor {
         try {
             return Double.valueOf(text.substring(start, at));
         } catch (NumberFormatException notANumber) {
-            throw wrong("expected a value");
+            throw (IllegalArgumentException) wrong("expected a value").initCause(notANumber);
         }
     }
 

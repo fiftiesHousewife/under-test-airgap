@@ -52,6 +52,7 @@ public final class NetworkProbes {
     }
 
     /** @param probes where to add each TCP probe, by its hook */
+    @SuppressWarnings("FutureReturnValueIgnored") // the hook stops the connect before it returns a future
     public static void addTcp(final Map<Hook, Probe> probes) {
         probes.put(Hook.TCP_SOCKET, () -> closing(new Socket(), socket -> socket.connect(nowhere(), 1)));
         probes.put(Hook.TCP_CHANNEL, () -> closing(SocketChannel.open(), channel -> channel.connect(nowhere())));

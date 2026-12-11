@@ -16,7 +16,7 @@ class RecordedResponsesTest {
 
     @Test
     void readsEachAnswerByMethodAndPath() {
-        final RecordedResponses responses = RecordedResponses.parse(StandInServersTest.RESPONSES.replace("}]}",
+        final RecordedResponses responses = RecordedResponses.parse(RecordedSystems.RESPONSES.replace("}]}",
                 "}, {\"path\": \"/api/list\", \"body\": [1, \"two\", true, null], \"content_type\": \"text/json\"}]}"));
         final RecordedResponses.Answer rates = responses.answer("get", "/api/rates");
         final RecordedResponses.Answer quotes = responses.answer("POST", "/api/quotes");
@@ -43,7 +43,7 @@ class RecordedResponsesTest {
 
     @Test
     void hasNoAnswersForASystemWithNoFile(@TempDir final Path root) throws IOException {
-        StandInServersTest.record(root, "broken", "{\"responses\": 3}");
+        RecordedSystems.record(root, "broken", "{\"responses\": 3}");
         assertAll(
                 () -> assertThat(RecordedResponses.read(Fixtures.of(root.toFile(), null), "rates")
                         .answer("GET", "/")).isNull(),

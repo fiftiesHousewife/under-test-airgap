@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
+import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmFiles;
 import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappings;
-import io.github.fiftieshousewife.airgap.localstart.schemas.sources.HbmMappingsTest;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
@@ -21,8 +21,8 @@ class MappedInferenceTest {
                 + "\"caller\":\"com.example.Dao.m(Dao.java:1)\"}",
                 "{\"line\":\"column\",\"id\":\"s\",\"column\":\"t1\",\"read_as\":\"getString\"}"), null);
         final String ddl = SchemaDdl.of(Inference.of(recorded, HbmMappings.of(Arrays.asList(
-                new Resource("com/example/Order.hbm.xml", HbmMappingsTest.ORDER),
-                new Resource("com/example/Customer.hbm.xml", HbmMappingsTest.CUSTOMER)))), "mysql");
+                new Resource("com/example/Order.hbm.xml", HbmFiles.orderMapping()),
+                new Resource("com/example/Customer.hbm.xml", HbmFiles.customerMapping())))), "mysql");
         assertThat(ddl).contains("-- airgap: table orders, named by its mapping, com/example/Order.hbm.xml and 1 more\n"
                 + "CREATE TABLE orders (\n    id bigint AUTO_INCREMENT, -- its mapping; key: its mapping's id\n"
                 + "    placed_at timestamp, -- its mapping\n    total numeric(19,2), -- its mapping, getString\n",

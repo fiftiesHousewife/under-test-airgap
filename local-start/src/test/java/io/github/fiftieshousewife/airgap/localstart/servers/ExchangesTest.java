@@ -58,15 +58,15 @@ class ExchangesTest {
 
     // Sends the servers a recorded request with a query, a POST with a body, one with no answer, and one built for
     private static void exchange(final Path root, final Path file) throws IOException {
-        StandInServersTest.record(root, "rates", StandInServersTest.RESPONSES);
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(StandInServersTest.SETTINGS,
+        RecordedSystems.record(root, "rates", RecordedSystems.RESPONSES);
+        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(RecordedSystems.SETTINGS,
                 root.toFile()), Fixtures.of(root.toFile(), null), Exchanges.into(file.toFile(), NOON))) {
             final String base = servers.address("rates");
-            StandInServersTest.answer(base + "/api/rates?day=today", "GET");
+            RecordedSystems.answer(base + "/api/rates?day=today", "GET");
             post(base + "/api/quotes", "{\"amount\":10}");
-            StandInServersTest.answer(base + "/api/unknown", "GET");
+            RecordedSystems.answer(base + "/api/unknown", "GET");
             servers.serve("rates", "GET /api/built", new RecordedResponses.Answer(200, "application/json", "[1]"));
-            StandInServersTest.answer(base + "/api/built", "GET");
+            RecordedSystems.answer(base + "/api/built", "GET");
         }
     }
 

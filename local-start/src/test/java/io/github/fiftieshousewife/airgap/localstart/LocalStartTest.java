@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
+import io.github.fiftieshousewife.airgap.localstart.servers.RecordedSystems;
 import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
-import io.github.fiftieshousewife.airgap.localstart.servers.StandInServersTest;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.starting.StartResult;
 import io.github.fiftieshousewife.airgap.localstart.starting.Starter;
@@ -131,11 +131,11 @@ class LocalStartTest {
     @Test
     void namesTheRequestsAStandInServerHadNoAnswerFor(@TempDir final Path folder)
             throws IOException, InterruptedException {
-        final LocalStartSettings settings = LocalStartSettings.parse(StandInServersTest.SETTINGS, folder.toFile());
+        final LocalStartSettings settings = LocalStartSettings.parse(RecordedSystems.SETTINGS, folder.toFile());
         try (StandInServers servers = StandInServers.start(settings, Fixtures.of(folder.toFile(), null))) {
             final Starter asks = () -> {
                 Files.write(folder.resolve("calls.jsonl"), new byte[0]);
-                StandInServersTest.answer(servers.address("rates") + "/api/rates", "GET");
+                RecordedSystems.answer(servers.address("rates") + "/api/rates", "GET");
                 return FAILED;
             };
             final Outcome outcome = LocalStart.builder()

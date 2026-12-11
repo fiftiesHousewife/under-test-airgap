@@ -43,7 +43,7 @@ class AnswerRoundTest {
     }
 
     private static StandInServers servers(final Path folder) throws IOException {
-        return StandInServers.start(LocalStartSettings.parse(StandInServersTest.SETTINGS, folder.toFile()),
+        return StandInServers.start(LocalStartSettings.parse(RecordedSystems.SETTINGS, folder.toFile()),
                 Fixtures.of(folder.toFile(), null));
     }
 
@@ -59,7 +59,7 @@ class AnswerRoundTest {
             assertAll(
                     () -> assertThat(built).containsExactly("rates: GET /api/rates (" + RATES + ")"),
                     () -> assertThat(asked).containsExactly(RATES),
-                    () -> assertThat(StandInServersTest.answer(base + "/api/rates", "GET"))
+                    () -> assertThat(RecordedSystems.answer(base + "/api/rates", "GET"))
                             .isEqualTo("200 application/json {\"a\":1}"),
                     () -> assertThat(new String(Files.readAllBytes(folder.resolve("stand-ins/rates.json")),
                             StandardCharsets.UTF_8)).contains("\"path\": \"/api/rates\"", "\"body\": {\"a\":1}"),
