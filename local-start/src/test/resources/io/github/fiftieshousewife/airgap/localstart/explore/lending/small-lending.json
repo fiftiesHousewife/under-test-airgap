@@ -247,6 +247,9 @@
           "clientId": {
             "type": "integer"
           },
+          "groupId": {
+            "type": "integer"
+          },
           "productId": {
             "type": "integer"
           },

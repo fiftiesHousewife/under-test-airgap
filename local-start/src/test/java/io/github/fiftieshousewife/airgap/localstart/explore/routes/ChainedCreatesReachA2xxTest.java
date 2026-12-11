@@ -89,7 +89,7 @@ class ChainedCreatesReachA2xxTest {
         routes.add(loans);
         routes.add(clients);
         routes.counted(loans, new Page(loans.getUrl(), 404, ""), 1);
-        routes.wrote(Collections.emptySet(), Facts.lacking("POST /loans", "client"));
+        routes.wrote(Collections.emptySet(), Facts.lacking("POST /loans", "client"), ignoredRoute -> false);
         final Route whileProgressing = routes.next(ignoredRoute -> true);
         routes.counted(loans, new Page(loans.getUrl(), 404, ""), 0);
         final Route whileWaiting = routes.next(ignoredRoute -> true);

@@ -29,10 +29,6 @@ public final class Candidates {
     private final SqlFacts rows;
     private final Map<String, Integer> ownTurns = new HashMap<>();
 
-    Candidates(final Map<String, String> known) {
-        this(known, ignoredName -> Optional.empty(), SqlFacts.NONE);
-    }
-
     public Candidates(final Map<String, String> known, final Function<String, Optional<String>> cookies,
             final SqlFacts rows) {
         this.known = new LinkedHashMap<>(known);
@@ -46,6 +42,10 @@ public final class Candidates {
         AnsweredValues.of(page, rows.lastGenerated()).forEach(value -> seen.offer(value.getKey(), value.getValue()));
         named.forEach(route -> route.getFields().forEach(seen::offer));
         tokens.shown(page.getUrl().toString(), named);
+    }
+
+    public boolean isChopping(final String route) {
+        return corrections.isChopping(route);
     }
 
     // How many corrections the response made that none made before (see Corrections, Made); the route's OptionalCheck
@@ -94,7 +94,7 @@ public final class Candidates {
         }
         final Map<String, String> values = new LinkedHashMap<>();
         final List<String> names = new ArrayList<>(route.getFields().keySet());
-        final String changed = corrections.changed(route);
+        final String changed = corrections.isChopping(route.key()) ? null : Turns.changed(route);
         final int turns = changed == null ? 0 : ownTurns.merge(route.key() + " " + changed, 1, Integer::sum) - 1;
         names.stream()
                 .filter(name -> corrections.sends(route, name, changed))

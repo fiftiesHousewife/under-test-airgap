@@ -43,7 +43,7 @@ class ExamplesInRoundsTest {
                 + " [\"officeId\"], \"properties\": {\"officeId\": {\"type\": \"integer\", \"example\": 1},"
                 + " \"firstname\": {\"type\": \"string\", \"example\": \"Ada\"}}}}}}}}}}";
         final Route route = routeOf(document);
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         final List<Map<String, String>> tries = new ArrayList<>();
         for (int at = 0; at < 4; at++) {
             tries.add(candidates.forTry(route));
@@ -62,7 +62,7 @@ class ExamplesInRoundsTest {
                 + " \"example\": \"Ada\"}, \"parentId\": {\"type\": \"integer\", \"example\": 1}, \"usage\":"
                 + " {\"type\": \"integer\", \"example\": 1}}}}}}}}}}";
         final Route route = routeOf(document);
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         final Map<String, String> first = firstExampleTry(route, candidates);
         candidates.correctionsIn(route, responding(route, 400, "{\"errors\": [{\"parameterName\":"
                 + " \"fullname\", \"developerMessage\": \"The parameter `fullname` cannot also be provided\"}]}"),
@@ -82,7 +82,7 @@ class ExamplesInRoundsTest {
                 + " {\"schema\": {\"type\": \"object\", \"properties\": {\"usage\": {\"type\": \"integer\","
                 + " \"example\": 1}}}}}}}}}}";
         final Route route = routeOf(document);
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         final Map<String, String> first = candidates.forTry(route);
         candidates.correctionsIn(route, responding(route, 404, "{\"developerMessage\": \"AdHoc with"
                 + " identifier " + first.get("adHocId") + " does not exist\"}"), first);
@@ -96,7 +96,7 @@ class ExamplesInRoundsTest {
                 + " {\"type\": {\"type\": \"integer\", \"example\": 1}, \"tables\": {\"type\": \"string\","
                 + " \"example\": \"x\"}, \"name\": {\"type\": \"string\", \"example\": \"Cash\"}}}}}}}}}}";
         final Route route = routeOf(document);
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         final Map<String, String> first = firstExampleTry(route, candidates);
         candidates.correctionsIn(route, responding(route, 404, "{\"developerMessage\": \"Account with"
                 + " identifier 1 does not exist\"}"), first);
@@ -117,7 +117,7 @@ class ExamplesInRoundsTest {
                 + " \"items\": {\"type\": \"object\", \"properties\": {\"chargeId\": {\"type\": \"integer\","
                 + " \"example\": 1}, \"dueDate\": {\"type\": \"string\", \"example\": \"x\"}}}}}}}}}}}}}";
         final Route route = routeOf(document);
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         final Map<String, String> first = firstExampleTry(route, candidates);
         candidates.correctionsIn(route, responding(route, 404, "{\"developerMessage\": \"Charge with"
                 + " identifier 1 does not exist\"}"), first);

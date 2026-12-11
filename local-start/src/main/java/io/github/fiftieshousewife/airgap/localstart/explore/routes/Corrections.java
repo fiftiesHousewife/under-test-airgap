@@ -60,9 +60,9 @@ final class Corrections {
         return found + (chops.isOn(route.key()) || !chopped.isEmpty() ? 1 : 0);
     }
 
-    // The field the route's next try changes from its best (see Turns#changed); none in a BinaryChop's tries
-    String changed(final Route route) {
-        return chops.isOn(route.key()) ? null : Turns.changed(route);
+    // Whether a BinaryChop is on for the route, whose tries change no field from its best (see Turns#changed)
+    boolean isChopping(final String route) {
+        return chops.isOn(route);
     }
 
     private int corrected(final Route route, final Page page, final Map<String, String> sent) {

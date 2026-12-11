@@ -53,7 +53,7 @@ class EveryPathFilledTest {
             final List<String> unfilled = new ArrayList<>();
             for (final Operation operation : ApiDocument.operations(document, Urls.of("http://localhost:8080/"))) {
                 final Route route = Requests.of(operation, Collections.emptySet());
-                final Candidates candidates = new Candidates(Collections.emptyMap());
+                final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
                 for (int at = 0; at < tries; at++) {
                     final Map<String, String> sent = candidates.forTry(route);
                     final URL address = operation.sent(sent).getUrl();

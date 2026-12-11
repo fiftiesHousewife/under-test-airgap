@@ -19,8 +19,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-// A route with no 2xx that made progress goes first, then one untried, then one with a 2xx. A route is spent after a
-// round with no progress or twenty tries (three in a foundation run); a maker an earlier map names goes first.
+// Routes go first and are spent as Budget's comment says; twenty tries spend a route, twice as many while chopping
 class BudgetTest {
     private static ExploreSettings settings(final boolean foundation) {
         final Map<String, Object> read = new LinkedHashMap<>();
@@ -85,15 +84,18 @@ class BudgetTest {
     }
 
     @Test
-    void spendsARouteAfterTwentyTriesWhateverItFindsAndInAFoundationRunAfterThree() throws MalformedURLException {
+    void spendsARouteAfterTwentyTriesUnlessChoppingAndInAFoundationRunAfterThree() throws MalformedURLException {
         final Route loans = route("/loans", "clientId");
         final Route orders = route("/orders", "clientId");
         final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
         final Budget foundation = new Budget(settings(true), Collections.singletonList(orders), MakersFirst.none());
         progressed(budget, loans, Budget.MOST_TRIES);
         progressed(foundation, orders, Budget.MOST_FOUNDATION_TRIES);
+        final boolean spent = budget.isSpent(loans);
+        budget.wrote(Collections.emptySet(), SqlFacts.NONE, loans.key()::equals);
         assertAll(
-                () -> assertThat(budget.isSpent(loans)).isTrue(),
+                () -> assertThat(spent).isTrue(),
+                () -> assertThat(budget.isSpent(loans)).isFalse(),
                 () -> assertThat(foundation.isSpent(orders)).isTrue());
     }
 
@@ -132,12 +134,12 @@ class BudgetTest {
         final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
         final SqlFacts lacked = ChainedCreatesReachA2xxTest.Facts.foundEmpty("clients", "products");
         spend(budget, loans);
-        budget.wrote(Collections.singleton("clients"), lacked);
+        budget.wrote(Collections.singleton("clients"), lacked, ignoredRoute -> false);
         final boolean woken = !budget.isSpent(loans);
         spend(budget, loans);
-        budget.wrote(Collections.singleton("clients"), lacked);
+        budget.wrote(Collections.singleton("clients"), lacked, ignoredRoute -> false);
         final boolean wokenAgainByClients = !budget.isSpent(loans);
-        budget.wrote(Collections.singleton("products"), lacked);
+        budget.wrote(Collections.singleton("products"), lacked, ignoredRoute -> false);
         assertAll(
                 () -> assertThat(woken).isTrue(),
                 () -> assertThat(wokenAgainByClients).isFalse(),

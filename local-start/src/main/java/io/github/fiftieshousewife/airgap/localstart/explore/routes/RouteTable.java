@@ -120,9 +120,9 @@ public final class RouteTable {
         return found == 0 && (!ended.equals(route.getUrl().getPath()) && starts.contains(ended) || page.isUnserved());
     }
 
-    // Wakes each spent route whose queries found no row in a table a try has just written (see Budget)
-    public void wrote(final Set<String> tables, final SqlFacts sql) {
-        budget.wrote(tables, sql);
+    // Wakes each spent route whose queries found no row in a table just written; notes those a chop is on for (Budget)
+    public void wrote(final Set<String> tables, final SqlFacts sql, final Predicate<String> chopping) {
+        budget.wrote(tables, sql, chopping);
     }
 
     public boolean isSpent() {

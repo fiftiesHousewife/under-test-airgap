@@ -17,10 +17,9 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-// A coverage chop sends every optional field left at once, so fields that get along take one try. A 400 naming fields
-// drops them; one naming none halves the group, so two fields taken only apart each still reach a 2xx, and a field
-// rejected alone is dropped. Any other response sends the group again. It starts once a route, after a 2xx, and a
-// binary chop on the same route goes first
+// A coverage chop sends every optional field left at once. A 400 naming fields drops them; one naming none halves the
+// group, so fields taken only apart each reach a 2xx and one rejected alone is dropped; any other status sends it again
+// once, then halves it. It starts once a route, after a 2xx, and a binary chop on the same route goes first
 class CoverageChopTest {
 
     private static final String ROUTE = "POST /loans";
@@ -118,13 +117,17 @@ class CoverageChopTest {
     }
 
     @Test
-    void aResponseOtherThanA2xxOrA400SendsTheSameGroupAgain() {
+    void aResponseOtherThanA2xxOrA400SendsTheGroupAgainOnceForEachStatusThenHalvesIt() {
         final List<Set<String>> groups = new ArrayList<>();
-        covering(sent -> {
+        final BinaryChops chops = covering(sent -> {
             groups.add(sent);
-            return groups.size() == 1 ? response(404, "{}") : CREATED;
+            return groups.size() > 1 && !sent.contains("noteText") ? CREATED
+                    : response(groups.size() == 1 ? 404 : 403, "{}");
         });
-        assertThat(groups).containsExactly(new TreeSet<>(FIELDS), new TreeSet<>(FIELDS));
+        assertAll(
+                () -> assertThat(groups.subList(0, 3)).containsOnly(new TreeSet<>(FIELDS)),
+                () -> assertThat(covered).containsExactlyElementsOf(allBut("noteText")),
+                () -> assertThat(chops.rejected(ROUTE)).containsExactly(Collections.singletonList("noteText")));
     }
 
     @Test

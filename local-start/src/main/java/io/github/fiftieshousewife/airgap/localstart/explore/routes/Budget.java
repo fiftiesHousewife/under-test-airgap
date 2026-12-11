@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 // How the explorer spends its requests. First a route whose OptionalCheck is due, spent or not; then a create an
@@ -19,10 +20,10 @@ import java.util.stream.Collectors;
 // route is spent once it makes no progress for a round of its fields and the settings' patience; a write to a table in
 // which its queries found no row puts it in front again, each time rows offer its fields a newer value. A route sent
 // back to a start page again and again, or tried 20 times (three in a foundation run, and most routes with a 2xx have
-// had it by then), is spent for good, as is one with no fields once tried, or one that destroys with a 2xx (see Words).
-// One with no 2xx waits while a value it sent found no row in a still empty table, unless its last try made progress:
-// it may leave the value out, and the lookup may be a create's check on its own table. The exploring ends when every
-// route is spent.
+// had it by then), or twice as many while a chop is on for it (BinaryChops, whose tries each find more), is spent for
+// good, as is one with no fields once tried, or one that destroys with a 2xx (see Words). One with no 2xx waits while
+// a value it sent found no row in a still empty table, unless its last try made progress: it may leave the value out,
+// and the lookup may be a create's check on its own table. The exploring ends when every route is spent.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
@@ -38,6 +39,7 @@ final class Budget {
     private final Set<String> wokenFor = new HashSet<>();
     private final MakersFirst makers;
     private SqlFacts facts = SqlFacts.NONE;
+    private Predicate<String> chopping = ignoredKey -> false;
     private Map<String, Route> byKey = Collections.emptyMap();
     private int indexed = -1;
 
@@ -58,8 +60,9 @@ final class Budget {
     }
 
     // Puts in front each route with no 2xx that found no row in a table just written, once for each newer value
-    void wrote(final Set<String> tables, final SqlFacts sql) {
+    void wrote(final Set<String> tables, final SqlFacts sql, final Predicate<String> chopped) {
         facts = sql;
+        chopping = chopped;
         if (!tables.isEmpty()) {
             all.stream().filter(each -> each.getAnswered() == 0).forEach(each -> {
                 if (facts.foundEmpty(each.key()).stream().filter(tables::contains)
@@ -140,7 +143,8 @@ final class Budget {
     }
 
     private boolean isSpentForGood(final Route route) {
-        return route.getBounces() >= MOST_BOUNCES || route.getTries() >= mostTries || Words.destroyedOnce(route)
+        final int most = mostTries * (chopping.test(route.key()) ? 2 : 1);
+        return route.getBounces() >= MOST_BOUNCES || route.getTries() >= most || Words.destroyedOnce(route)
                 || !makers.sends(Urls.shown(route.key()));
     }
 }

@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -11,6 +12,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 // The values a try gives each field: a round gives every field its best, then changes each alone, and starts again
@@ -19,6 +21,11 @@ import org.junit.jupiter.api.Test;
 // deletes or creates. A field confirming another gets its value, and a pressed button is sent. A link whose fields
 // have no value yet isn't ready; a form, and a route the settings give values for, always are.
 class CandidatesTest {
+
+    // Candidates with the values the settings give, no cookies and no SQL record, for the routes' other tests too
+    static Candidates of(final Map<String, String> known) {
+        return new Candidates(known, ignoredName -> Optional.empty(), SqlFacts.NONE);
+    }
 
     private static Route route(final String method, final String path) throws MalformedURLException {
         return new Route(method, URI.create("http://localhost:8080" + path).toURL());
@@ -33,7 +40,7 @@ class CandidatesTest {
         final Route route = route("GET", "/order_list.action");
         route.addField("name", "given");
         route.addOptional("staff.id");
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = of(Collections.emptyMap());
         final List<Map<String, String>> tries = new ArrayList<>();
         final List<Map.Entry<String, String>> changed = new ArrayList<>();
         for (int at = 0; at < 3; at++) {
@@ -56,7 +63,7 @@ class CandidatesTest {
                 .pressing("save", Collections.singletonMap("save", "Save"));
         form.addInput("password", "", "password");
         form.addInput("passwordConfirm", "", "password");
-        final Candidates candidates = new Candidates(Collections.singletonMap("password", "known"));
+        final Candidates candidates = of(Collections.singletonMap("password", "known"));
         final Map<String, String> best = candidates.forTry(form);
         form.tried(0, 200);
         form.tried(0, 200);
@@ -72,7 +79,7 @@ class CandidatesTest {
         lines.addField("orderId", "");
         final Route listed = route("GET", "/order-view.jsp");
         listed.addField("orderId", "A-17");
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = of(Collections.emptyMap());
         final boolean readyBefore = candidates.isReady(lines);
         candidates.harvest(route("GET", "/orders.jsp"), page("/orders.jsp"), Collections.singletonList(listed));
         assertAll(
@@ -88,7 +95,7 @@ class CandidatesTest {
         final Route login = route("GET", "/login.jsp");
         login.addField("username", "");
         login.addField("url", "");
-        final Candidates candidates = new Candidates(Collections.singletonMap("username", "admin"));
+        final Candidates candidates = of(Collections.singletonMap("username", "admin"));
         assertThat(Arrays.asList(candidates.isReady(form), candidates.isReady(login))).containsOnly(true);
     }
 
@@ -101,7 +108,7 @@ class CandidatesTest {
         create.addField("username", "");
         final Route edit = route("GET", "/user-edit.jsp");
         edit.addField("username", "");
-        final Candidates candidates = new Candidates(Collections.singletonMap("username", "admin"));
+        final Candidates candidates = of(Collections.singletonMap("username", "admin"));
         assertAll(
                 () -> assertThat(candidates.forTry(delete).get("username")).isNotEqualTo("admin"),
                 () -> assertThat(candidates.forTry(create).get("username")).isNotEqualTo("admin"),
@@ -111,7 +118,7 @@ class CandidatesTest {
     @Test
     void startsItsRoundsAgainWhenARouteGainsAField() throws MalformedURLException {
         final Route lines = route("GET", "/order-lines.jsp");
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = of(Collections.emptyMap());
         candidates.forTry(lines);
         lines.tried(0, 500);
         lines.addField("orderId", "A-17");

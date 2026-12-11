@@ -72,7 +72,7 @@ class FieldNamesTest {
         form.addInput("telephone", "", "tel");
         form.addInput("contact", "", "email");
         form.addInput("hotelName", "", "text");
-        assertThat(new Candidates(Collections.emptyMap()).forTry(form))
+        assertThat(CandidatesTest.of(Collections.emptyMap()).forTry(form))
                 .hasEntrySatisfying("telephone", value -> assertThat(value).matches("\\d+"))
                 .hasEntrySatisfying("contact", value -> assertThat(value).endsWith("@example.invalid"))
                 .hasEntrySatisfying("hotelName", value -> assertThat(UniqueValueMarkers.isMarker(value)).isTrue());
@@ -82,7 +82,7 @@ class FieldNamesTest {
     void sendsAFieldsExampleFirstAndItsUniqueValueMarkerWhenItIsChangedAlone() throws MalformedURLException {
         final Route form = route("POST", "/api/loans");
         form.addField("dateFormat", "dd MMMM yyyy");
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         final Map<String, String> best = candidates.forTry(form);
         form.tried(0, 200);
         assertAll(

@@ -35,7 +35,7 @@ class MadeTest {
         final List<Operation> operations = ApiDocument.operations(DOCUMENT, Urls.of("http://localhost:8080/"));
         final Route create = Requests.of(operations.get(0), Collections.emptySet());
         final Route delete = Requests.of(operations.get(1), Collections.emptySet());
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         candidates.harvest(route("GET"), answered("/users", "{\"id\": 1}"), Collections.emptyList());
         final boolean readyBefore = candidates.isReady(delete);
         final String before = candidates.forTry(delete).get("userId");
@@ -64,7 +64,7 @@ class MadeTest {
         final List<Operation> operations = ApiDocument.operations(document, Urls.of("http://localhost:8080/"));
         final Route user = Requests.of(operations.get(0), Collections.emptySet());
         final Route office = Requests.of(operations.get(1), Collections.emptySet());
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         candidates.harvest(route("GET"), answered("/users", "{\"id\": 1, \"officeId\": 1}"),
                 Collections.emptyList());
         assertAll(
@@ -76,7 +76,7 @@ class MadeTest {
     void offersEachRouteUnderACollectionTheIdsMadeThereFirstNewestFirst() throws IOException {
         final List<Operation> operations = ApiDocument.operations(CODES, Urls.of("http://localhost:8080/"));
         final Route create = Requests.of(operations.get(0), Collections.emptySet());
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         candidates.harvest(route("GET"), answered("/codes", "[{\"id\": 1}, {\"id\": 2}, {\"id\": 3},"
                 + " {\"id\": 4}, {\"id\": 5}, {\"id\": 6}]"), Collections.emptyList());
         candidates.harvest(create, answered("/codes", "{\"id\": 28}"), Collections.emptyList());
@@ -105,7 +105,7 @@ class MadeTest {
     private static List<String> offeredAfterDeleting29(final Page response) throws IOException {
         final List<Operation> operations = ApiDocument.operations(CODES, Urls.of("http://localhost:8080/"));
         final Route create = routeOf(operations, "POST");
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         candidates.harvest(create, answered("/codes", "{\"id\": 28}"), Collections.emptyList());
         candidates.harvest(create, answered("/codes", "{\"id\": 29}"), Collections.emptyList());
         candidates.correctionsIn(routeOf(operations, "DELETE"), response, Collections.singletonMap("codeId", "29"));

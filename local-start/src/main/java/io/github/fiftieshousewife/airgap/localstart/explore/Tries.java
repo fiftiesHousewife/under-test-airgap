@@ -53,7 +53,7 @@ final class Tries {
 
     private TableUse wrote() {
         final TableUse used = statements.used();
-        routes.wrote(used.getWrites(), statements.facts());
+        routes.wrote(used.getWrites(), statements.facts(), candidates::isChopping);
         repeats.wrote(!used.getWrites().isEmpty());
         return used;
     }

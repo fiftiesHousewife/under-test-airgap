@@ -48,7 +48,7 @@ class PathValuesTest {
     @Test
     void waitsForAnIdTheApplicationGaveAndSendsIdsGivenThenItsUniqueValueMarker() throws IOException {
         final Route route = clientNotes();
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         final boolean readyBefore = candidates.isReady(route);
         candidates.harvest(route, new Page(URI.create("http://localhost:8080/clients").toURL(), 200, "{\"id\": 7}"),
                 Collections.emptyList());
@@ -83,7 +83,7 @@ class PathValuesTest {
     @Test
     void sendsAPathPartsMarkerFirstInItsOwnTurn() throws IOException {
         final Route route = clientNotes();
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         candidates.harvest(route, new Page(URI.create("http://localhost:8080/clients").toURL(), 200, "{\"id\": 7}"),
                 Collections.emptyList());
         candidates.forTry(route);
@@ -97,7 +97,7 @@ class PathValuesTest {
                 + " {\"parameters\": [{\"name\": \"clientId\", \"in\": \"path\"}]}}}}";
         final Route route = Requests.of(ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0),
                 Collections.emptySet());
-        assertThat(new Candidates(Collections.singletonMap("clientId", "7")).isReady(route)).isFalse();
+        assertThat(CandidatesTest.of(Collections.singletonMap("clientId", "7")).isReady(route)).isFalse();
     }
 
     @Test
@@ -107,7 +107,7 @@ class PathValuesTest {
                 + " {\"type\": \"integer\"}}]}}}}";
         final Route route = Requests.of(ApiDocument.operations(document, Urls.of("http://localhost:8080/")).get(0),
                 Collections.emptySet());
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         candidates.harvest(route, new Page(URI.create("http://localhost:8080/info").toURL(), 200,
                 "{\"git\": {\"commit\": {\"id\": \"c3b860c\"}}}"), Collections.emptyList());
         final Set<String> sent = new TreeSet<>();
@@ -131,7 +131,7 @@ class PathValuesTest {
         final Route delete = Requests.of(operations.get(0), Collections.emptySet());
         final Route create = Requests.of(operations.get(1), Collections.emptySet());
         final Route read = Requests.of(operations.get(2), Collections.emptySet());
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         made(candidates, create, "9", "6");
         made(candidates, create, "11", "7");
         final Map<String, String> newest = candidates.forTry(read);

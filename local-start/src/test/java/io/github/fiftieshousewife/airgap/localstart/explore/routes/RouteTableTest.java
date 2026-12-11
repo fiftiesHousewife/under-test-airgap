@@ -96,7 +96,7 @@ class RouteTableTest {
         final RouteTable routes = seeded("/orders.jsp", new Resource("WEB-INF/menu.jsp",
                 "<a href=\"/order-lines.jsp?orderId=\">lines</a><form action=\"/orders.jsp\" method=\"post\">"
                         + "<input type=\"hidden\" name=\"url\" value=\"\"></form>"));
-        final Candidates candidates = new Candidates(Collections.emptyMap());
+        final Candidates candidates = CandidatesTest.of(Collections.emptyMap());
         final Route first = routes.next(candidates::isReady);
         routes.counted(first, answered(first.getUrl().getPath()), 0);
         final Route second = routes.next(candidates::isReady);

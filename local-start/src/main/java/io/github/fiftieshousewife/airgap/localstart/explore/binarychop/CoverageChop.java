@@ -5,8 +5,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -15,7 +17,8 @@ import java.util.stream.Collectors;
 // items holding one out, each a Suspect checked before the next group, and the next try sends every item left. A 400
 // naming none marks its group failing and sends its first half; a 2xx to that half leaves the rest failing, which is
 // halved in turn without being sent whole, as delta debugging does; an item sent alone and rejected is dropped. Any
-// other response sends the group again, as a row it needed may since have been made
+// other response sends the group again, as a row it needed may since have been made, once for each status: that
+// status again is the group's fault, as the fields of a 2xx got one without it, so it halves as a 400 naming none does
 final class CoverageChop {
 
     private static final int BAD_REQUEST = 400;
@@ -25,6 +28,7 @@ final class CoverageChop {
     private List<List<String>> trying = Collections.emptyList();
     private int size;
     private int failing;
+    private final Set<Integer> sentAgainAfter = new HashSet<>();
     private int taken;
 
     CoverageChop(final List<List<String>> items) {
@@ -56,7 +60,7 @@ final class CoverageChop {
         if (status / 100 == 2) {
             left.removeAll(tried);
             narrowed(tried.size());
-        } else if (status == BAD_REQUEST) {
+        } else if (status == BAD_REQUEST || !sentAgainAfter.add(status)) {
             rejectedIn(tried, faulted);
         }
     }
