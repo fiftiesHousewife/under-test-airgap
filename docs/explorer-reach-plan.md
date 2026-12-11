@@ -300,8 +300,18 @@ run's new differences the same way, one round at a time.
 
 1. Read this plan, then `git log --oneline -20` and the backlog items it names.
 2. Pull first: Actions commits `docs/BACKLOG.md` after a push that changes the backlog.
-3. Take fix 1, then fix 2, each through the three steps above.
-4. Check CI's Build run after each push, and fix a failure first.
+3. Check the last Build runs on main, and fix a failure first.
+
+Then the work, in this order, as the person set it:
+
+| Order | Work | Where it is described |
+|---|---|---|
+| 1 | Oracle Free's 10 unapproved differences: the 4 dialect gaps, the 2 cases to mark as counting the installation, and the 6 cases to rewrite. The Real databases workflow fails until they are done | [Reviewing the real databases' differences](#reviewing-the-real-databases-differences); `the-stand-in-matches-oracle-free-on-the-reviewed-differences` |
+| 2 | The build's speed: `./gradlew check` and CI's Build run, each slow test task measured with Flight Recorder first | [Speed](#speed); `the-build-and-ci-take-a-quarter-of-an-hour` |
+| 3 | PMD's advice, package privacy (java-conventions 0.8.0) and the stale dependencies | [Housekeeping waiting](#housekeeping-waiting) |
+| 4 | The explorer's fixes, 1 then 2 and on down, each through the three steps of the way of working | [The fixes, by routes expected](#the-fixes-by-routes-expected) |
+
+Check CI's Build run after each push, and fix a failure first.
 
 How the repo's builds run in an AI assistant's sandbox, and the rules for code and docs, are in
 [the agent guide](../AGENTS.md).
