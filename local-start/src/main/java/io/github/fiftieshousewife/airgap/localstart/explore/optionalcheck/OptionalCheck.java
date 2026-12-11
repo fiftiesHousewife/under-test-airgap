@@ -117,7 +117,9 @@ public final class OptionalCheck {
     }
 
     /**
-     * Keeps a field the document lists that the application rejected, alone or beside another.
+     * Keeps a field the document lists that the application rejected, alone or beside another, if the error is about
+     * them: it names one of them, or names no field. An error naming another field, such as a name already taken,
+     * comes from the data the try met, and a try sent again later may get a 2xx.
      *
      * @param found the fields of the item rejected, and those of the item it was rejected beside, if any
      * @param sent the values the try that settled it sent
@@ -125,7 +127,16 @@ public final class OptionalCheck {
      */
     public void rejected(final Map.Entry<List<String>, List<String>> found, final Map<String, String> sent,
             final String message) {
-        rejections.add(Rejection.of(found, sent, message));
+        if (isAbout(found, message)) {
+            rejections.add(Rejection.of(found, sent, message));
+        }
+    }
+
+    private static boolean isAbout(final Map.Entry<List<String>, List<String>> found, final String message) {
+        final List<String> fields = new ArrayList<>(found.getKey());
+        fields.addAll(found.getValue());
+        return !found.getKey().isEmpty()
+                && (Rejections.firstNamed(message).isEmpty() || Rejections.namesAny(message, fields));
     }
 
     public List<Rejection> getRejections() {
