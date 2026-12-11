@@ -48,7 +48,7 @@ public final class Sending {
             from = token.end();
         }
         arguments.add(0, Literals.of(path.append(braceless(address.substring(from))).toString()));
-        final CodeBlock sent = CodeBlock.join(arguments, ", ");
+        final CodeBlock sent = CodeBlock.join(arguments, ",$W");
         return SHORT.contains(method) ? CodeBlock.of("$L($L)", method.toLowerCase(Locale.ROOT), sent)
                 : CodeBlock.of("request($S, $L)", method, sent);
     }

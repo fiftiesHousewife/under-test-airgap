@@ -8,7 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // The class launches the application through its own main method, as local start did, with its stand-ins as arguments
-// and local start's own, keeps the context that main starts, and warns when unguarded.
+// and local start's own, keeps the context that main starts, and warns when unguarded. The tests start it on a port
+// the system chooses.
 class ForTestingSourceTest {
 
     @Test
@@ -56,5 +57,14 @@ class ForTestingSourceTest {
                         "package org.example.shop;", "import liquibase.Liquibase;", "\"airgap.changelog.\"",
                         "\"/changelog.sql\"", "new H2Database()", "\"airgap.seed-rows\"", "\"!airgap-seed\"",
                         "\"liquibase.analytics.enabled\", \"false\"", ".update("));
+    }
+
+    @Test
+    void startsTheTestsApplicationOnAPortTheSystemChooses() {
+        final Map<String, String> files = ForTestingSource.files("org.example.shop.ShopApplication",
+                Arrays.asList("--server.port=8080"), false);
+        assertThat(files.get("org/example/shop/ShopApplicationForTesting.java")).contains(
+                "return start(onAnyPort(ARGUMENTS));",
+                ".filter(each -> !each.startsWith(\"--server.port=\"))", "Stream.of(\"--server.port=0\")");
     }
 }

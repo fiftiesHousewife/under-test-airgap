@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.lang.model.element.Modifier;
 
 // The Java source of <Application>ForTesting: start(...) launches the Spring Boot application through its own main
@@ -94,7 +95,17 @@ final class ForTestingSource {
                 .beginControlFlow("if (context == null)")
                 .addStatement("context = startedOnce()").addStatement("$T.keep(context)", running)
                 .endControlFlow().addStatement("return new $T(context)", running).endControlFlow().build(),
-                startedOnce(running.packageName()));
+                startedOnce(running.packageName()), onAnyPort());
+    }
+
+    // The arguments with the server on a port the system chooses, which the tests read back, so they run beside an
+    // application already listening on the port local start's settings name
+    private static MethodSpec onAnyPort() {
+        return MethodSpec.methodBuilder("onAnyPort").addModifiers(Modifier.PRIVATE, Modifier.STATIC).returns(STRINGS)
+                .addParameter(STRINGS, "arguments", Modifier.FINAL)
+                .addStatement("return $T.concat($T.stream(arguments).filter(each -> !each.startsWith($S)),$W$T.of($S))"
+                        + ".toArray(String[]::new)", Stream.class, Arrays.class, "--server.port=", Stream.class,
+                        "--server.port=0").build();
     }
 
     private static MethodSpec startedOnce(final String javaPackage) {
@@ -104,7 +115,7 @@ final class ForTestingSource {
                         "airgap: the application failed to start", " for an earlier test class")
                 .endControlFlow()
                 .addStatement("$T.consoleToFile()", ClassName.get(javaPackage, ApplicationOutput.NAME))
-                .beginControlFlow("try").addStatement("return start()")
+                .beginControlFlow("try").addStatement("return start(onAnyPort(ARGUMENTS))")
                 .nextControlFlow("catch ($T startFailed)", IllegalStateException.class)
                 .addStatement("failed = startFailed").addStatement("throw startFailed")
                 .endControlFlow().build();
