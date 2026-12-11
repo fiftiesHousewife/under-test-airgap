@@ -254,37 +254,20 @@ from `nls_session_parameters`; `@@OPTIONS` after connect; the JVM's locale and z
 version; the version of the comparison rules; and the run's id. The banner is read on the administrator's (`SYSTEM`,
 `sa`) connection, since a fresh user may lack `SELECT` on `v$version`.
 
-### What is committed, while the licence question is open
+<a id="what-is-committed-while-the-licence-question-is-open"></a>
 
-The question is settled:
-[results measured on Oracle's and SQL Server's free editions are committed and shown in CI](decisions/0107-results-measured-on-oracles-and-sql-servers-free-editions-are-committed-and-shown-in-ci-with-no-licence-notice.md),
-with no notice of either vendor's licence. An approval commits `compared.txt` and `differences.txt` for each target,
-the real database's side included, and the CI job may log counts and a failing case's values. What follows is what
-held before, and is to be changed as the comparison is built.
+### What is committed
 
-The XE licence forbids disclosing "results of any program benchmark tests without our prior consent", and SQL
-Server's terms on publishing results haven't been read in full. A committed line saying that on XE 21 aspect Y agrees
-is exactly such a result, and on a public repository **a workflow run's artifacts and logs are public too**: any
-signed-in GitHub user can download them, and a failing Gradle task prints expected and actual values into the log. So
-**the maintainers have chosen, for now, to keep every result measured on a vendor's database out of the repository**
-(the final choice is [an open decision](#open-questions), with a backlog item of its own): nothing recording an
-outcome on Oracle or SQL Server is committed, uploaded or logged in the public repository, and the two lists below
-that would be committed at an approval are kept, for now, in maintainers' build folders instead:
+[Results measured on Oracle's and SQL Server's free editions are committed and shown in CI](decisions/0107-results-measured-on-oracles-and-sql-servers-free-editions-are-committed-and-shown-in-ci-with-no-licence-notice.md),
+with no notice of either vendor's licence. There is no licence question left open.
 
 | Kept where | What |
 |---|---|
-| A maintainer's own build folder only, `dialect-contracts/build/real-databases/<target>/` | `claims.txt` with its states, each difference's kind and the settings header as read back; the real side's codes, rows and messages; the full answers |
-| The public CI log | A pass or a fail only: no count, case path, value, code or message. The CI job uploads **no artifact** |
-| Committed from step 3's start, `dialect-contracts/approved/<dialect>/<target>/` | Our own cases (in `dialect-contracts/aspects/`); `settings.txt`, the expected settings, configuration rather than output |
-| Committed at an approval only once the decision allows; for now kept in a maintainer's build folder beside `claims.txt` | `compared.txt`, each case's path and hash, the run that last compared it, and the [stale-case header](#approving-a-run), no outcome; `differences.txt`, each approved difference as the case, its level, what the stand-in gave, and a reference for its reason (a page of the vendor's manual or a backlog key), **never the real database's answer, code or message, nor the difference's kind or a reason in words**, since "stand-in too permissive" beside the stand-in's rows says the real database rejects the case, and a reason naming the vendor's behaviour states it. Each run derives the kind again from both sides, so nothing needs keeping it |
+| Committed, `dialect-contracts/approved/real-databases/<target>/` | `differences.txt`, each approved difference with both sides: what the real database gave, or its code and message, and what the stand-in gave. Later, `compared.txt` with each case's path and hash, and `settings.txt` |
+| The CI log and the run's artifact, `real-databases-<target>` | Counts, case paths and a failing case's values from both sides |
+| A maintainer's build folder, `dialect-contracts/build/real-databases/<target>/` | The full detail of a run, to read before approving |
 
-Committed, those two lists together would imply that every compared case not named as a difference agreed, and
-counts per aspect in the CI log would say as much, so both are disclosed results too. For now, then, the two files
-stay in maintainers' build folders, the CI log keeps only a pass or a fail, and `check` keeps only the case hashes.
-The alternatives the decision weighs, with their costs: running the comparison in a private repository's CI (a
-private mirror, or a company's own CI), the public repository holding only cases, `settings.txt` and hashes; or
-encrypting each artifact to the maintainers' keys (`age`, in the job). A fork's run is public whatever is chosen. A
-company running the comparison on its own licensed database keeps everything in its own build.
+A company running the comparison on its own licensed database keeps everything in its own build.
 
 **Keeping claims honest:**
 
@@ -315,10 +298,9 @@ the case's `-- gives`, or rejects a statement, to `approved/real-databases/oracl
 `settings.txt`, XE 21, XE 11 and SQL Server are still to come.
 
 The comparison runs in its own task, `compareWithRealDatabases`, which writes the detail to
-`dialect-contracts/build/real-databases/<target>/` and prints only counts and case paths, in CI or not. Until the
-licence decision, the detail is made only on a maintainer's machine. Oracle Free runs on arm64 and amd64, so on any
+`dialect-contracts/build/real-databases/<target>/` and prints counts and case paths, in CI or not. Oracle Free runs on arm64 and amd64, so on any
 machine with Docker, Apple silicon included; XE 21, XE 11 and SQL Server are amd64 only, so a maintainer on Apple
-silicon runs them on an amd64 machine, or in a private repository's CI, never the public one's. Then:
+silicon runs them on an amd64 machine or in CI. Then:
 
 1. Run the comparison (`./gradlew :dialect-contracts:compareWithRealDatabases`), from a person's own terminal: an
    agent's sandbox blocks image pulls. From a private repository's CI, whose jobs upload one artifact per target,
@@ -336,8 +318,7 @@ parameters, zone) are kept in it by hand.
 
 So editing a case and pushing needs one comparison run first; for SQL Server cases that is a run on an amd64 machine.
 Coverage is reported per area, with its denominator, beside the aspects every statement touches without naming them
-(bind typing, nulls, collation, time zone, update counts), never as one figure, and only once the licence decision
-allows.
+(bind typing, nulls, collation, time zone, update counts), never as one figure.
 
 ## The real-database layer
 
@@ -375,8 +356,8 @@ minimum API version to 1.44. ojdbc and mssql-jdbc come from Maven Central.
 
 | Image | Terms | May CI pull it? | May its outcomes be committed? |
 |---|---|---|---|
-| `gvenzl/oracle-free`, `gvenzl/oracle-xe` | Build scripts Apache 2.0; the database under Oracle's Free Use Terms (Free), or the older XE licence (XE 21, 18 and 11), which forbids disclosing "results of any program benchmark tests without our prior consent" | Yes, for testing; the Free Use Terms' own page refuses automated fetches, so a maintainer reads it | **Not until the maintainers decide**: [what is committed](#what-is-committed-while-the-licence-question-is-open) |
-| `mcr.microsoft.com/mssql/server` | `ACCEPT_EULA=Y`; Developer edition for non-production use; its terms on publishing results to be read in full before step 4's first run | Yes, for testing | Not until the maintainers decide |
+| `gvenzl/oracle-free`, `gvenzl/oracle-xe` | Build scripts Apache 2.0; the database under Oracle's Free Use Terms (Free), or the older XE licence (XE 21, 18 and 11), which forbids disclosing "results of any program benchmark tests without our prior consent" | Yes, for testing; the Free Use Terms' own page refuses automated fetches, so a maintainer reads it | Yes: [what is committed](#what-is-committed) |
+| `mcr.microsoft.com/mssql/server` | `ACCEPT_EULA=Y`; Developer edition for non-production use; its terms on publishing results to be read in full before step 4's first run | Yes, for testing | Yes: [what is committed](#what-is-committed) |
 | Zonky's Postgres | The PostgreSQL licence | Yes | Yes |
 
 **Not under the agent.** `dialect-contracts`' tests run without the agent today, and `compareWithRealDatabases`
@@ -392,11 +373,8 @@ Free is limited to 2 CPU threads and 2 GB, SQL Server needs 2 GB), on a push cha
 `dialect-contracts/` or `gradle/libs.versions.toml` (H2's, the drivers' and the images' versions), but not one
 changing only `dialect-contracts/approved/**`, so committing an approval doesn't start another full comparison;
 nightly, by `workflow_dispatch`, and by `workflow_call` from the release workflow, which needs it to pass. Images come
-from GHCR and Microsoft's registry, so no login and no secret is needed. In the public repository the jobs upload no
-artifact and log only a pass or a fail
-([what is committed](#what-is-committed-while-the-licence-question-is-open)); a fork's pull request runs the same
-jobs, whose log is as public as any. A private repository's CI, where the maintainers run one, uploads
-`real-databases-<target>` per job. Oracle's start
+from GHCR and Microsoft's registry, so no login and no secret is needed. Each job uploads `real-databases-<target>`
+and logs counts and failing cases ([what is committed](#what-is-committed)). Oracle's start
 gets three minutes and SQL Server's one; a start is retried once and never a case; a failed start fails as "no
 comparison" without writing the ledger. Each corpus's time is measured in the first increment before any budget is
 promised.
@@ -418,8 +396,7 @@ Every difference ends in one of three places, in the same commit as its case:
 1. **A rule and its case,** if a rule can make H2 give the real answer without changing any other statement's
    meaning, with a `!leaves-alone` case beside it.
 2. **An approved known difference** in `differences.txt`, with a reference for its reason (Oracle's integer division
-   needs types; `DATETIME`'s rounding, each as a page of the vendor's manual or a backlog key while
-   [the licence question is open](#what-is-committed-while-the-licence-question-is-open)); its kind is derived again
+   needs types; `DATETIME`'s rounding, each as a page of the vendor's manual or a backlog key); its kind is derived again
    by each run.
 3. **Out of scope,** named.
 
@@ -832,9 +809,8 @@ functions**: `''` as null, `NVL`, `NVL2`, `COALESCE`, `||` with nulls, `SUBSTR` 
 rejects, compared at "both reject". On Free 23 and XE 21 through ojdbc11, and XE 11 through ojdbc6; one user per
 script; `!agrees`, `!block`, `!leaves-alone`, `!known-gap`; the settings header; `compared.txt`, `differences.txt` and
 `settings.txt` with `check`'s stale-case test; the approval workflow; `compareWithRealDatabases` in its own JVM; the
-CI workflow. The step's code doesn't wait for [the licence decision](#open-questions); its **first approval** does,
-so until then nothing goes under `approved/<dialect>/<target>/` but `settings.txt`, and `check`'s stale-case test is
-proved on its own test fixtures. Its settled-fact probes predict most of the area agrees in Oracle mode, `INSTR` with four arguments is
+CI workflow. Approvals are committed under `approved/real-databases/<target>/`, as
+[what is committed](#what-is-committed) says. Its settled-fact probes predict most of the area agrees in Oracle mode, `INSTR` with four arguments is
 "too strict", and `SELECT` without `FROM` is "too permissive" on 21 and 11 only, which is the version effect the step
 wants to show. It settles the isolation unit, the settings header, the version question and the time per case for one
 area before anything else queues behind them. Optionally, a half-day pass of the same comparison over Zonky's
@@ -868,7 +844,7 @@ re-approved; every route on [the refusal list](#security) shown refused to the a
 well as by the token refusals.
 
 **Waiting for a trial:** parse rules; a generator (SQLancer's H2 provider; nightly only, its differences grouped by
-signature, so one root cause is one group); publishing the claims, after the licence decision; XA and application
+signature, so one root cause is one group); publishing the claims; XA and application
 servers; company packs, rule ids and callbacks; a full vendor inventory, if the maintainers want a public coverage
 number; the jTDS columns of the transaction model.
 
@@ -906,8 +882,6 @@ confirms each before a rule rests on it.
 
 * **The real database runs only in CI** for most targets, so a rule may fail on the container; a rule ships only once
   its aspect agrees, or for Sybase, stand-in only with a cited source.
-* **The licence question** may forbid publishing anything measured; the comparison then stays a maintainers' gate
-  whose results live in maintainers' build folders, or a private repository's CI.
 * **Old targets are approximations:** XE 11 is the oldest Oracle image, and SQL Server 2019 at level 100 is not SQL
   Server 2008, so older applications' "too permissive" differences may go unseen.
 * **H2 upgrades** move many claims; each is re-measured, which is the point.
@@ -916,13 +890,6 @@ confirms each before a rule rests on it.
 
 ## Open questions
 
-* **For the maintainers, before step 3's first approval** (step 3's code doesn't wait): whether anything recording an
-  outcome on Oracle or SQL Server may be committed or published (agreements, differences with their kinds and
-  reasons, the list of compared cases, CI artifacts and the counts in CI logs), under the XE licence's benchmark clause
-  and SQL Server's terms; and if not in public, which of the alternatives: a private repository's CI, or artifacts
-  encrypted to the maintainers' keys. For now the maintainers keep every vendor result
-  [out of the repository](#what-is-committed-while-the-licence-question-is-open), and the detail is made only on a
-  maintainer's machine.
 * Whether the loop should run its own H2 in a class loader of its own, so every application gets measured claims.
 * Whether the claims are part of [Test Stand-Ins](decisions/0035-the-dialect-rules-are-published-as-test-stand-ins-a-library-of-their-own-once-schema-discovery-has-shaped-them-postgres-first.md)'s
   published compatibility report.

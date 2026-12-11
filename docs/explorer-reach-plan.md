@@ -256,7 +256,45 @@ JDK 8 and 11, and CI jobs side by side. Measure each slow test task with Flight 
 | Package privacy | java-conventions is pinned at 0.7.2; `packagePrivacyAdvice` comes with 0.8.0 | Raise java-conventions to 0.8.0 or later, run `check`, and make package-private what nothing outside its package uses |
 | Stale dependencies | The versions report lists 38, among them Jackson 2.18 (2.23 out), H2 2.1.214 (2.5.252), Checkstyle 14.4, PMD 7.29, Mockito 4.11, Liquibase 4.33, embedded Postgres 17 (19 out), Spring 5.3 and Spring Boot 2.7 | Raise each in `gradle/libs.versions.toml` after checking why it is pinned. Many are old on purpose: Spring 5.3, Boot 2.7, Struts 2.3, Tomcat 9 and Mockito 4 stand for old applications or run on JDK 8. H2 is the stand-in itself, and raising it means running the dialect contracts again |
 | The 7 Postgres integration tests | Fail on this Mac with "could not create shared memory segment: Operation not permitted", with the segments freed; they pass in CI | Find what denies the segment in the integration test task's JVM |
-| The Real databases workflow | Failed on the last three pushes | Read its log; it runs Oracle's dialect cases in a container |
+| The Real databases workflow | The first round of 12 differences is approved; the fixes it agreed are open | Work the item `the-stand-in-matches-oracle-free-on-the-reviewed-differences`, as [below](#reviewing-the-real-databases-differences) |
+
+## Reviewing the real databases' differences
+
+The Real databases workflow holds each run's differences from the stand-in to
+`dialect-contracts/approved/real-databases/oracle-free-23/differences.txt`, and fails on any other. A run's differences are in its
+artifact, `real-databases-oracle-free-23`; a person downloads it with
+`gh run download <run id> -n real-databases-oracle-free-23 -D dialect-contracts/build/dialect-contracts/real-databases`.
+
+The review is done with the person, grilling style: one question per difference, each with a recommended answer,
+asked in rounds. Write the answers into the approved file, the cases and the backlog only once the person confirms the
+whole round. The first round, from the run on `d8e04c8`:
+
+| # | Case | Oracle Database Free | The stand-in | Question | Recommended |
+|---|---|---|---|---|---|
+| 1 | `to-number` | 13.5 | 13.50 | Should the stand-in drop trailing zeros from a number, as Oracle's NUMBER does, since an application that compares `BigDecimal`s with `equals` or prints them sees the difference? | Yes: a dialect gap, through the fix-a-dialect-gap skill; approve it until then |
+| 2 | `to-number-with-a-format` | 1219.5 | 1219.50 | The same as 1? | Yes, fixed with 1 |
+| 3 | `months-between-last-days` | 1 | 1.0 | The same as 1? | Yes, fixed with 1 |
+| 4 | `sys-context-current-schema` | `TEST`, the connected user's schema | `PUBLIC` | Should `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` return the connected user's schema, since an application may build SQL from it? | Yes: a dialect gap; approve it until then |
+| 5 | `privileges` | 3699, 29, 3 | 0, 0, 0 | The counts depend on the installation. Mark the case as checking the stand-in only? | Yes; approve it |
+| 6 | `objects-a-stand-in-lacks` | 0, 0, 3, 0, 0, 0 | all 0 | The same as 5? | Yes; approve it |
+| 7 | `alter-session-current-schema` | ORA-01435: user does not exist | runs | The container lacks the user the case switches to. Create the user in the case's setup? | Yes; approve it until then |
+| 8 | `long-is-text` | ORA-01754: one LONG column a table | runs | The case makes two LONG columns. Rewrite it with one? | Yes |
+| 9 | `lock-table` | ORA-14700: objects owned by SYS can't be locked | runs | Rewrite it to lock a table the case creates? | Yes |
+| 10 | `uid` | ORA-03050: `UID` is a reserved word | runs | Oracle 23 reserves `UID`. Change the case to the form Oracle 23 accepts, and note that the stand-in accepts what Oracle 23 rejects? | Yes; record the acceptance as a difference |
+| 11 | `deferrable` | ORA-00942: `INFORMATION_SCHEMA.TABLE_CONSTRAINTS` doesn't exist | runs | The case reads H2's catalog. Read Oracle's `USER_CONSTRAINTS` instead, which the stand-in should also answer? | Yes |
+| 12 | `all-users-and-objects` | ORA-01489: the concatenated string is too long | runs | Shorten the concatenation, or aggregate fewer rows? | Shorten it |
+
+The person accepted every recommended answer in this round. What follows from it:
+
+| Done | What |
+|---|---|
+| Yes | All 12 differences approved, in `dialect-contracts/approved/real-databases/oracle-free-23/differences.txt`, so the workflow passes and a new difference fails it. |
+| No | The dialect gaps, 1 to 4: numbers keep no trailing zeros, and `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` returns the connected user's schema. Through the fix-a-dialect-gap skill; each fix removes its row from the approved file |
+| No | The cases that check the stand-in only, 5 and 6, marked so the comparison leaves them out |
+| No | The cases Oracle rejects as written, 7 to 12, rewritten so Oracle accepts them: the user created in 7's setup, one LONG column, a table the case owns to lock, the form of `UID` Oracle 23 accepts, `USER_CONSTRAINTS` in place of H2's catalog, a shorter concatenation. Each rewrite runs in the workflow, and its row in the approved file changes or goes |
+
+The backlog item `the-stand-in-matches-oracle-free-on-the-reviewed-differences` holds this work. Review each later
+run's new differences the same way, one round at a time.
 
 ## Starting a fresh session
 

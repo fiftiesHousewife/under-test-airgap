@@ -199,8 +199,8 @@ Two separate claims, compared in [the conformance layer's real-database layer](c
    [the value rules](conformance-layer-plan.md#comparing-values), update counts, OUT values, return status, warnings,
    errors and `getProcedureColumns`. Session-dependent outputs (`SYSDATE`, `USER`, `@@SPID`) are left out, as values
    that change each run are. This tests the stub format, the conversion and the replay together, the path every
-   user's stub goes through. The recorded answers are vendor output, kept in CI's artifacts as
-   [the conformance plan's licence rule](conformance-layer-plan.md#what-is-committed-while-the-licence-question-is-open) says.
+   user's stub goes through. The recorded answers are vendor output, committed and kept in CI's artifacts as
+   [the conformance plan's rule on what is committed](conformance-layer-plan.md#what-is-committed) says.
 2. **Hand-written example stubs are correct,** labelled as such: a person's transcription of HR's and
    WideWorldImporters' answers checked against the procedures.
 

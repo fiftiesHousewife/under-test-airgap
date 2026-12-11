@@ -1,0 +1,12 @@
+all-users-and-objects: rejected it, ORA-01489: result of string concatenation is too long
+alter-session-current-schema: rejected it, ORA-01435: user does not exist
+deferrable: rejected it, ORA-00942: table or view "INFORMATION_SCHEMA"."TABLE_CONSTRAINTS" does not exist
+lock-table: rejected it, ORA-14700: Object(s) owned by SYS cannot be locked by non-SYS user
+long-is-text: rejected it, ORA-01754: a table may contain only one column of type LONG
+months-between-last-days: gives [1] where the stand-in gives [1.0]
+objects-a-stand-in-lacks: gives [0|0|3|0|0|0] where the stand-in gives [0|0|0|0|0|0]
+privileges: gives [3699|29|3] where the stand-in gives [0|0|0]
+sys-context-current-schema: gives [TEST|TEST] where the stand-in gives [PUBLIC|PUBLIC]
+to-number-with-a-format: gives [1219.5] where the stand-in gives [1219.50]
+to-number: gives [13.5] where the stand-in gives [13.50]
+uid: rejected it, ORA-03050: invalid identifier: "UID" is a reserved word

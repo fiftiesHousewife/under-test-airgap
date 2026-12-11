@@ -156,8 +156,8 @@ Users' machines never need it.
   so a team sees "runs, 3 constructs unproven".
 * **Values** are compared by the existing value rules: exact decimals by value, text exactly, errors by vendor code.
   Error text is compared only up to Oracle's prefix. The ORA-06512 lines are compared by unit and line.
-* **What is committed** follows [the conformance plan's licence rule](conformance-layer-plan.md#what-is-committed-while-the-licence-question-is-open)
-  while Oracle's terms on publishing results are unread.
+* **What is committed** follows [the conformance plan's rule](conformance-layer-plan.md#what-is-committed): results
+  measured on Oracle's free edition are committed and shown in CI.
 * **A company's own Oracle.** `-PrealDatabaseUrl` already lets a company run the comparison on its licensed server.
   The same switch runs its own packages on both sides, and the results stay in its build.
 
