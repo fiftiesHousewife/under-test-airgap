@@ -4,9 +4,11 @@ import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDate
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -22,6 +24,7 @@ public final class FirstBody {
     private final Function<String, Optional<String>> freshMarkers;
     private final LocalDate today;
     private final Map<String, String> types;
+    private final Set<String> runDated = new HashSet<>();
 
     FirstBody(final Function<String, Optional<String>> fresh, final LocalDate today, final Map<String, String> types) {
         this.freshMarkers = fresh;
@@ -82,5 +85,16 @@ public final class FirstBody {
     // The run's date, written in the pattern of the field's example
     void dated(final String field, final LocalDate today, final String pattern) {
         sent.put(field, SentDates.rewritten(today.toString(), pattern));
+        runDated.add(field);
+    }
+
+    Set<String> datedFields() {
+        return Collections.unmodifiableSet(runDated);
+    }
+
+    // A month after the run's date, written as the date sent is, for a date that must be later
+    Optional<String> later(final String sentDate) {
+        return SentDates.patternOf(sentDate).map(pattern -> SentDates.rewritten(today.plusMonths(1).toString(),
+                pattern));
     }
 }

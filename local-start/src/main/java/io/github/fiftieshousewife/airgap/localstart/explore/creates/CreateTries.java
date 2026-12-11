@@ -34,7 +34,7 @@ public final class CreateTries {
         this.fields = new LinkedHashMap<>(fields);
         this.rows = rows;
         this.sent = new SentBody(first);
-        fields.values().stream().filter(Field::isRequired).map(Field::getName).forEach(sent::require);
+        fields.values().stream().filter(Field::isRequired).map(Field::getName).forEach(sent.states()::require);
         this.changes = new FailureChanges(this.fields, sent, this::referenced);
     }
 
@@ -93,7 +93,7 @@ public final class CreateTries {
         final Optional<String> row = rows.apply(lookup);
         if (row.isPresent()) {
             sent.moveTo(field, State.ROW, row.get());
-        } else if (sent.isRequired(field)) {
+        } else if (sent.states().isRequired(field)) {
             return Optional.of(lookup);
         } else {
             sent.leaveOut(field, lookup);
@@ -109,7 +109,7 @@ public final class CreateTries {
             sent.keepUniqueMarkers();
             return Next.send(body());
         }
-        final List<String> optional = body().keySet().stream().filter(field -> !sent.isRequired(field))
+        final List<String> optional = body().keySet().stream().filter(field -> !sent.states().isRequired(field))
                 .collect(Collectors.toList());
         if (fallBacks > 2 || optional.isEmpty()) {
             return Next.stopped(failure);

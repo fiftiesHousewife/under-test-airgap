@@ -95,7 +95,7 @@ class CreateTriesTest {
                 + " `" + tries.body().get("dateFormat") + "` and locale: `en` provided"));
 
         assertThat(next.getBody()).containsEntry("dateFormat", "dd MMMM yyyy")
-                .containsEntry("submittedOnDate", "11 December 2026").containsKey("locale");
+                .containsEntry("submittedOnDate", "11 January 2027").containsKey("locale");
     }
 
     @Test

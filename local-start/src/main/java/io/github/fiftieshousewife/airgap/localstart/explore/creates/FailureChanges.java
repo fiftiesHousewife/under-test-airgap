@@ -53,13 +53,15 @@ final class FailureChanges {
     }
 
     // A field a sentence of the failure is about: added if it wasn't sent, as a required field; its example if it
-    // holds its marker; the other value if it is true or false; else left out. A row's id, or the run's date the
-    // first try sent, is kept.
+    // holds its marker; a month later if it holds the run's date; the other value if it is true or false; else left
+    // out. A row's id, or a date made later, is kept.
     private void fromSubject(final String field) {
         if (!sent.sends(field)) {
             added(field);
-        } else if (sent.isIn(field, State.MARKER)) {
+        } else if (sent.states().isIn(field, State.MARKER)) {
             exampleOrOut(field, fields.get(field).getExample());
+        } else if (sent.states().isIn(field, State.RUN_DATE)) {
+            sent.laterFor(field).ifPresent(later -> sent.moveTo(field, State.LATER_DATE, later));
         } else {
             flippedOrOut(field);
         }
@@ -67,8 +69,8 @@ final class FailureChanges {
 
     // A field sent its example, flipped, or left out; one sent its last value tried, left out
     private void flippedOrOut(final String field) {
-        final boolean example = sent.isIn(field, State.EXAMPLE) || sent.isIn(field, State.FLIPPED);
-        if (example && !flipped(field) || TRIED.stream().anyMatch(state -> sent.isIn(field, state))) {
+        final boolean example = sent.states().isIn(field, State.EXAMPLE) || sent.states().isIn(field, State.FLIPPED);
+        if (example && !flipped(field) || TRIED.stream().anyMatch(state -> sent.states().isIn(field, state))) {
             sent.leaveOut(field);
         }
     }
@@ -82,8 +84,8 @@ final class FailureChanges {
 
     // A required field not sent: a row for the lookup it was left out after, else its example, else its marker again
     private void added(final String field) {
-        sent.require(field);
-        final Optional<Lookup> lookup = sent.lookupLeftOutFor(field);
+        sent.states().require(field);
+        final Optional<Lookup> lookup = sent.states().lookupLeftOutFor(field);
         if (lookup.isPresent()) {
             waitingOn = referenced.apply(field, lookup.get()).orElse(null);
         } else {
@@ -105,6 +107,7 @@ final class FailureChanges {
     // Whether a field blamed while it held its marker, with no example to send, was sent a plain value of its type
     private boolean plainMarker(final String field) {
         final Optional<String> plain = sent.plainFor(field);
-        return sent.isIn(field, State.MARKER) && plain.isPresent() && sent.moveTo(field, State.PLAIN, plain.get());
+        return sent.states().isIn(field, State.MARKER) && plain.isPresent()
+                && sent.moveTo(field, State.PLAIN, plain.get());
     }
 }

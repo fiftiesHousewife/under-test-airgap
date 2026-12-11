@@ -15,20 +15,25 @@ import java.util.stream.Collectors;
 // so a field goes through each state once at most, and the fields the try being chosen changed
 final class SentBody {
 
-    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED, PLAIN, OFFERED }
+    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED, PLAIN, OFFERED, RUN_DATE, LATER_DATE }
 
     private final Map<String, String> sending;
     private final HeldMarkers markers = new HeldMarkers();
     private final FirstBody first;
-    private final FieldStates states = new FieldStates();
+    private final FieldStates fieldStates = new FieldStates();
     private final Set<String> changedInTry = new LinkedHashSet<>();
 
     SentBody(final FirstBody first) {
         this.sending = new LinkedHashMap<>(first.values());
         first.markers().forEach(markers::hold);
-        states.start(first.markers().keySet(), State.MARKER);
-        states.start(first.examples().keySet(), State.EXAMPLE);
+        fieldStates.start(first.markers().keySet(), State.MARKER);
+        fieldStates.start(first.examples().keySet(), State.EXAMPLE);
+        fieldStates.start(first.datedFields(), State.RUN_DATE);
         this.first = first;
+    }
+
+    FieldStates states() {
+        return fieldStates;
     }
 
     HeldMarkers held() {
@@ -43,8 +48,8 @@ final class SentBody {
         return sending.containsKey(field);
     }
 
-    void require(final String field) {
-        states.require(field);
+    Optional<String> laterFor(final String field) {
+        return first.later(sending.get(field));
     }
 
     // A plain value of the field's type (see FirstBody)
@@ -54,7 +59,7 @@ final class SentBody {
 
     // The field left out, if it is sent and not required
     void leaveOut(final String field) {
-        if (sends(field) && !states.isRequired(field)) {
+        if (sends(field) && !fieldStates.isRequired(field)) {
             moveTo(field, State.LEFT_OUT, null);
         }
     }
@@ -62,11 +67,7 @@ final class SentBody {
     // The field left out as no row met the lookup of its marker, which it waits on if it turns out to be required
     void leaveOut(final String field, final Lookup lookup) {
         moveTo(field, State.LEFT_OUT, null);
-        states.leftOutAfter(field, lookup);
-    }
-
-    Optional<Lookup> lookupLeftOutFor(final String field) {
-        return states.lookupLeftOutFor(field);
+        fieldStates.leftOutAfter(field, lookup);
     }
 
     // Whether the field was sent its first marker again, or a new one if it had none, as it's needed after all
@@ -92,10 +93,6 @@ final class SentBody {
         return sent;
     }
 
-    boolean isRequired(final String field) {
-        return states.isRequired(field);
-    }
-
     void startTry() {
         changedInTry.clear();
     }
@@ -104,27 +101,24 @@ final class SentBody {
         return changedInTry;
     }
 
-    boolean isIn(final String field, final State state) {
-        return states.isIn(field, state);
-    }
-
     // The one field holding the value as its marker or its example; null if none or several do
     String fieldHolding(final String value) {
         final List<String> holding = markers.holding(value);
-        states.in(EnumSet.of(State.EXAMPLE)).stream().filter(field -> value.equals(sending.get(field)))
+        fieldStates.in(EnumSet.of(State.EXAMPLE)).stream().filter(field -> value.equals(sending.get(field)))
                 .forEach(holding::add);
         return holding.size() == 1 ? holding.get(0) : null;
     }
 
     // The values whose lookups a try's SQL is read for: each field's marker or example
     Collection<String> traced() {
-        return states.in(EnumSet.complementOf(EnumSet.of(State.ROW, State.LEFT_OUT))).stream().map(sending::get)
+        return fieldStates.in(EnumSet.complementOf(EnumSet.of(State.ROW, State.LEFT_OUT, State.RUN_DATE,
+                State.LATER_DATE))).stream().map(sending::get)
                 .filter(Objects::nonNull).collect(Collectors.toList());
     }
 
     // Whether the field went to the state, sent the value, or left out for none; a state it was in once is skipped
     boolean moveTo(final String field, final State state, final String value) {
-        if (!states.enter(field, state)) {
+        if (!fieldStates.enter(field, state)) {
             return false;
         }
         markers.release(field);
