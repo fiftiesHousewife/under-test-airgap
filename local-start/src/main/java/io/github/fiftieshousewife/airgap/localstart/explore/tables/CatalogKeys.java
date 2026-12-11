@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.tables;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -15,10 +16,11 @@ import java.util.stream.Collectors;
 final class CatalogKeys {
 
     private final String table;
-    private final Map<String, String> referred;
+    private final Map<String, Map.Entry<String, String>> referred;
     private final Set<String> unique;
 
-    private CatalogKeys(final String table, final Map<String, String> referred, final Set<String> unique) {
+    private CatalogKeys(final String table, final Map<String, Map.Entry<String, String>> referred,
+            final Set<String> unique) {
         this.table = table;
         this.referred = referred;
         this.unique = unique;
@@ -26,10 +28,11 @@ final class CatalogKeys {
 
     static CatalogKeys of(final DatabaseMetaData metadata, final String schema, final String table)
             throws SQLException {
-        final Map<String, String> referred = new HashMap<>();
+        final Map<String, Map.Entry<String, String>> referred = new HashMap<>();
         try (ResultSet rows = metadata.getImportedKeys(null, schema, table)) {
             while (rows.next()) {
-                referred.put(rows.getString("FKCOLUMN_NAME"), rows.getString("PKTABLE_NAME"));
+                referred.put(rows.getString("FKCOLUMN_NAME"), new SimpleImmutableEntry<>(rows.getString("PKTABLE_NAME"),
+                        rows.getString("PKCOLUMN_NAME")));
             }
         }
         return new CatalogKeys(table, referred, uniqueColumns(metadata, schema, table));
@@ -47,7 +50,9 @@ final class CatalogKeys {
         final List<ForeignKey> keys = new ArrayList<>();
         columns.stream().filter(column -> referred.containsKey(column.getName()))
                 .forEach(column -> keys.add(ForeignKey.builder().table(table).column(column.getName())
-                        .refersTo(referred.get(column.getName())).nullable(column.isNullable()).build()));
+                        .refersTo(referred.get(column.getName()).getKey())
+                        .referredColumn(referred.get(column.getName()).getValue()).nullable(column.isNullable())
+                        .build()));
         return keys;
     }
 

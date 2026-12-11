@@ -17,6 +17,8 @@ underTest {
 
 dependencies {
     api(project(":shared"))
+    // Rows the explorer makes with SQL are written with the dialects' Sql, which quotes every name and value.
+    implementation(project(":dialects"))
     implementation(libs.javapoet)
     compileOnly(libs.spotbugs.annotations)
     // The stand-in answers' generator runs on the application's class path, with the application's own Jackson.

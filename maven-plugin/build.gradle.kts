@@ -42,6 +42,7 @@ dependencies {
     testImplementation(libs.jackson3.databind)
     bundled(project(":shared"))
     bundled(project(":local-start"))
+    bundled(project(":dialects"))
     bundled(libs.javapoet)
     // Maven provides its own API to every plugin.
     compileOnly(libs.maven.core)

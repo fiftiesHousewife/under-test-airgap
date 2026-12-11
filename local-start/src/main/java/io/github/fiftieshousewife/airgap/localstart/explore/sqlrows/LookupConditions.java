@@ -1,0 +1,92 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
+
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Comparison;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Join;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * The conditions a lookup that found no row put on the row it looked for, read from its SQL and the values bound to
+ * it. The row's table is the one whose column was compared with the marker; each other column compared for equality
+ * with a value is a condition, on the row or, through a join, on a row it refers to.
+ */
+public final class LookupConditions {
+
+    private final ReadStatement read;
+    private final Map<String, Map<String, String>> byTable = new LinkedHashMap<>();
+    private String looked;
+
+    private LookupConditions(final String sql) {
+        this.read = StatementReader.read(sql);
+    }
+
+    /**
+     * @param sql the lookup's statement
+     * @param values the values bound to it, by position from 1
+     * @param marker the marker it looked up
+     * @return the conditions, if the marker was compared with a column of a table the statement names
+     */
+    public static Optional<RowConditions> of(final String sql, final Map<Integer, String> values,
+            final String marker) {
+        final LookupConditions conditions = new LookupConditions(sql);
+        conditions.read.getComparisons().forEach(each -> conditions.add(each, values.get(each.getPlaceholder() + 1),
+                marker));
+        return Optional.ofNullable(conditions.looked).map(table -> conditions.of(table));
+    }
+
+    private void add(final Comparison comparison, final String value, final String marker) {
+        final String table = tableOf(comparison.getColumn());
+        if (table == null || value == null || !"=".equals(comparison.getHow())) {
+            return;
+        }
+        if (value.equals(marker)) {
+            looked = table;
+        } else {
+            byTable.computeIfAbsent(table, ignored -> new LinkedHashMap<>()).put(plain(comparison.getColumn()
+                    .getColumn()), value);
+        }
+    }
+
+    private RowConditions of(final String table) {
+        final List<JoinedRow> joined = new ArrayList<>();
+        read.getJoins().forEach(join -> joined(table, join, joined));
+        return RowConditions.builder().table(table).own(byTable.getOrDefault(table, new HashMap<>())).joined(joined)
+                .build();
+    }
+
+    // A join between the row's table and another the lookup put conditions on
+    private void joined(final String table, final Join join, final List<JoinedRow> joined) {
+        final boolean leftIsRow = table.equals(tableOf(join.getLeft()));
+        final Reference own = leftIsRow ? join.getLeft() : join.getRight();
+        final Reference other = leftIsRow ? join.getRight() : join.getLeft();
+        final String otherTable = tableOf(other);
+        if (table.equals(tableOf(own)) && isConditioned(table, otherTable)) {
+            joined.add(JoinedRow.builder().column(plain(own.getColumn())).table(otherTable)
+                    .refersTo(plain(other.getColumn())).conditions(byTable.get(otherTable)).build());
+        }
+    }
+
+    private boolean isConditioned(final String table, final String other) {
+        return byTable.containsKey(other) && !table.equals(other);
+    }
+
+    private String tableOf(final Reference column) {
+        if (column.getQualifier() != null) {
+            final String table = read.tableOf(column.getQualifier());
+            return table == null ? null : plain(table);
+        }
+        return read.getTables().size() == 1 ? plain(read.getTables().get(0)) : null;
+    }
+
+    private static String plain(final String name) {
+        return name.replace("\"", "").replace("`", "").toLowerCase(Locale.ROOT);
+    }
+}

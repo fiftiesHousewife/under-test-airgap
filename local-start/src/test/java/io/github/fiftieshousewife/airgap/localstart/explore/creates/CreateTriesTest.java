@@ -35,7 +35,7 @@ class CreateTriesTest {
     }
 
     private static CreateTries tries(final Map<String, Field> fields) {
-        return new CreateTries(fields, table -> Optional.ofNullable(ROWS.get(table)),
+        return new CreateTries(fields, lookup -> Optional.ofNullable(ROWS.get(lookup.getTable())),
                 new FirstBodies(new UniqueValueMarkers(), TODAY).of("POST /loans", fields.values()));
     }
 
@@ -134,6 +134,10 @@ class CreateTriesTest {
 
     @Test
     void endsWithARowMadeAtA2xx() {
-        assertThat(tries(fields()).after(failed(200, "{\"resourceId\":1}")).getStep()).isEqualTo(Next.Step.MADE);
+        final Next made = tries(fields()).after(TryOutcome.builder().status(200).madeIn("m_loan").build());
+
+        assertAll(
+                () -> assertThat(made.getStep()).isEqualTo(Next.Step.MADE),
+                () -> assertThat(made.getText()).isEqualTo("m_loan"));
     }
 }

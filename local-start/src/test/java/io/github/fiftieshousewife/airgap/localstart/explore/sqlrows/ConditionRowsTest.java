@@ -1,0 +1,88 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+// Rows found and made with SQL for a lending application's lookups, on an H2 database in its Postgres dialect
+@SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD"},
+        justification = "An H2 database in memory, made for the test")
+class ConditionRowsTest {
+
+    private static final String GENDER_LOOKUP = "select t1.id as id, t1.code_value as value from m_code_value t1"
+            + " left join m_code t0 on t0.id = t1.code_id where t0.code_name = ? and t1.id = ?";
+    private static final String MARKER = "1000003";
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 11);
+
+    private static Connection database(final String name) throws SQLException {
+        return DriverManager.getConnection("jdbc:h2:mem:" + name + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
+                + "INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/airgap/localstart/explore/sqlrows/"
+                + "sqlrows.sql'", "sa", "");
+    }
+
+    private static RowConditions gender() {
+        final Map<Integer, String> bound = new HashMap<>();
+        bound.put(1, "Gender");
+        bound.put(2, MARKER);
+        return LookupConditions.of(GENDER_LOOKUP, bound, MARKER).orElseThrow(IllegalStateException::new);
+    }
+
+    @Test
+    void readsTheRowsTableAndTheConditionsAJoinPutsOnTheTableItRefersTo() {
+        final RowConditions conditions = gender();
+
+        assertAll(
+                () -> assertThat(conditions.getTable()).isEqualTo("m_code_value"),
+                () -> assertThat(conditions.getOwn()).isEmpty(),
+                () -> assertThat(conditions.getJoined()).containsExactly(JoinedRow.builder().column("code_id")
+                        .table("m_code").refersTo("id").conditions(singleton("code_name", "Gender")).build()));
+    }
+
+    @Test
+    void findsNoRowWhenOnlyARowOfAnotherCodeIsThere() throws SQLException {
+        try (Connection connection = database("none")) {
+            assertThat(new ConditionRows(connection, Catalog.read(connection), TODAY).find(gender(), "id"))
+                    .isEmpty();
+        }
+    }
+
+    @Test
+    void makesARowCopiedFromAnotherThatMeetsTheLookupsConditions() throws SQLException {
+        try (Connection connection = database("made")) {
+            final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
+            final String made = rows.make(gender(), "id");
+
+            assertThat(rows.find(gender(), "id")).contains(made);
+        }
+    }
+
+    @Test
+    void fillsARowOfAnEmptyTableWithTheLowestRowOfEachTableItRefersToAndAFreshUniqueValue() throws SQLException {
+        try (Connection connection = database("empty")) {
+            final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
+            final String made = rows.make(RowConditions.builder().table("m_client").build(), "id");
+            final RowConditions client = RowConditions.builder().table("m_client").own(singleton("id", made)).build();
+
+            assertAll(
+                    () -> assertThat(made).isEqualTo("1"),
+                    () -> assertThat(rows.find(client, "office_id")).contains("1"),
+                    () -> assertThat(rows.find(client, "account_no")).contains("airgap-1"),
+                    () -> assertThat(rows.find(client, "gender_cv_id")).isEmpty());
+        }
+    }
+
+    private static Map<String, String> singleton(final String column, final String value) {
+        final Map<String, String> conditions = new HashMap<>();
+        conditions.put(column, value);
+        return conditions;
+    }
+}

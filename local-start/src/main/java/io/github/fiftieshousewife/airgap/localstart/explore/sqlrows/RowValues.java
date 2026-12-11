@@ -1,0 +1,89 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
+
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.ForeignKey;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+// The values a row made with SQL starts from: a row of its table, copied, with a fresh value in each unique column;
+// or, for an empty table, a filler in each column that may not be NULL: a foreign key the lowest value of the column
+// it refers to, a number 1, a date the run's, a true-or-false false, text a short word. A column the database fills,
+// an identity, is left to it.
+final class RowValues {
+
+    private static final List<String> NUMBERS = Arrays.asList("NUMERIC", "DECIMAL", "DOUBLE", "REAL");
+
+    private final RowQueries queries;
+    private final LocalDate today;
+
+    RowValues(final RowQueries queries, final LocalDate today) {
+        this.queries = queries;
+        this.today = today;
+    }
+
+    Map<String, String> of(final Table table) throws SQLException {
+        final Map<String, String> row = queries.row(Sql.of("SELECT * FROM {} FETCH FIRST 1 ROWS ONLY",
+                Sql.name(table.getName())));
+        if (row.isEmpty()) {
+            fill(table, row);
+        }
+        for (final Column column : table.getColumns()) {
+            if (column.isIdentity()) {
+                row.remove(column.getName());
+            } else if (column.isUnique()) {
+                row.put(column.getName(), fresh(table, column));
+            }
+        }
+        return row;
+    }
+
+    private void fill(final Table table, final Map<String, String> row) throws SQLException {
+        for (final Column column : table.getColumns()) {
+            if (!column.isNullable() && !column.isDefaulted() && !column.isIdentity()) {
+                row.put(column.getName(), filler(table, column));
+            }
+        }
+    }
+
+    private String filler(final Table table, final Column column) throws SQLException {
+        final Optional<ForeignKey> key = table.getKeys().stream().filter(each -> each.getColumn()
+                .equals(column.getName())).findFirst();
+        if (key.isPresent()) {
+            return queries.value(Sql.of("SELECT MIN({}) FROM {}", Sql.name(key.get().getReferredColumn()),
+                    Sql.name(key.get().getRefersTo()))).orElse(null);
+        }
+        return byType(column.getType().toUpperCase(Locale.ROOT));
+    }
+
+    private String byType(final String type) {
+        if (isNumber(type)) {
+            return "1";
+        } else if (type.startsWith("TIMESTAMP")) {
+            return today + " 00:00:00";
+        } else if (type.startsWith("DATE")) {
+            return today.toString();
+        }
+        return "BOOLEAN".equals(type) ? "FALSE" : "airgap";
+    }
+
+    // A value no row of the table holds in the column: one above the highest number, or text with the count of rows
+    private String fresh(final Table table, final Column column) throws SQLException {
+        final Sql name = Sql.name(column.getName());
+        final Sql from = Sql.name(table.getName());
+        if (isNumber(column.getType().toUpperCase(Locale.ROOT))) {
+            return queries.value(Sql.of("SELECT COALESCE(MAX({}), 0) + 1 FROM {}", name, from)).orElse("1");
+        }
+        return queries.value(Sql.of("SELECT CONCAT('airgap-', COUNT(*) + 1) FROM {}", from)).orElse("airgap-1");
+    }
+
+    private static boolean isNumber(final String type) {
+        return type.contains("INT") || NUMBERS.stream().anyMatch(type::startsWith);
+    }
+}

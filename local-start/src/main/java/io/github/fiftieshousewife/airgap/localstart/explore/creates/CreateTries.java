@@ -20,7 +20,7 @@ import java.util.function.Function;
 public final class CreateTries {
 
     private final Map<String, Field> fields;
-    private final Function<String, Optional<String>> rows;
+    private final Function<Lookup, Optional<String>> rows;
     private final SentBody sent;
     private final Set<String> required = new HashSet<>();
     private final Set<String> unique = new HashSet<>();
@@ -29,10 +29,10 @@ public final class CreateTries {
 
     /**
      * @param fields the create's fields, by name
-     * @param rows the id of a row of a table, if the table holds one
+     * @param rows the id of a row that meets a lookup's conditions, if there is one
      * @param first the first try
      */
-    public CreateTries(final Map<String, Field> fields, final Function<String, Optional<String>> rows,
+    public CreateTries(final Map<String, Field> fields, final Function<Lookup, Optional<String>> rows,
             final FirstBody first) {
         this.fields = new LinkedHashMap<>(fields);
         this.rows = rows;
@@ -51,11 +51,11 @@ public final class CreateTries {
      */
     public Next after(final TryOutcome outcome) {
         if (outcome.getStatus() / 100 == 2) {
-            return Next.made();
+            return Next.made(outcome.getMadeIn());
         }
         changed.clear();
         for (final Lookup lookup : outcome.getLookups()) {
-            final Optional<String> waiting = fromLookup(lookup);
+            final Optional<Lookup> waiting = fromLookup(lookup);
             if (waiting.isPresent()) {
                 return Next.waitOn(waiting.get());
             }
@@ -64,8 +64,8 @@ public final class CreateTries {
         return changed.isEmpty() ? fallBackOrStop(outcome.getText()) : Next.send(body());
     }
 
-    // The table a required field waits on, if the lookup is of a marker in a table that holds no row
-    private Optional<String> fromLookup(final Lookup lookup) {
+    // The lookup a required field waits on, if it is of a marker no row meets the conditions of
+    private Optional<Lookup> fromLookup(final Lookup lookup) {
         final String field = sent.fieldHolding(lookup.getValue());
         if (field == null || lookup.isFound() || changed.contains(field)) {
             return Optional.empty();
@@ -73,16 +73,16 @@ public final class CreateTries {
             unique.add(field);
             return Optional.empty();
         }
-        return referenced(field, lookup.getTable());
+        return referenced(field, lookup);
     }
 
-    // A field whose marker was looked up as a row of the table: that row's id, if the table holds one
-    private Optional<String> referenced(final String field, final String table) {
-        final Optional<String> row = rows.apply(table);
+    // A field whose marker was looked up as a row: the id of a row that meets the lookup's conditions, if one does
+    private Optional<Lookup> referenced(final String field, final Lookup lookup) {
+        final Optional<String> row = rows.apply(lookup);
         if (row.isPresent()) {
             moveTo(field, State.ROW, row.get());
         } else if (required.contains(field)) {
-            return Optional.of(table);
+            return Optional.of(lookup);
         } else {
             moveTo(field, State.LEFT_OUT, null);
         }
