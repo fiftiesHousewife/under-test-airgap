@@ -28,8 +28,11 @@ final class SmallLending implements TestApplications.Application {
     private static final Pattern LOAN = Pattern.compile("/api/loans/([^/]+)");
     private static final Pattern APPROVED = Pattern.compile("/api/loans/([^/]+)/approved-amount");
     private static final Pattern EXTERNAL = Pattern.compile("/api/loans/external-id/([^/]+)");
+    private static final Pattern CHARGES = Pattern.compile("/api/loans/([^/]+)/charges");
+    private static final Pattern CHARGE = Pattern.compile("/api/loans/([^/]+)/charges/([^/]+)");
     private final List<String> targets;
     private Lending lending;
+    private LoanCharges charges;
 
     SmallLending(final String... targets) {
         this.targets = Arrays.asList(targets);
@@ -38,7 +41,9 @@ final class SmallLending implements TestApplications.Application {
     @Override
     public void answer(final HttpExchange exchange, final Path record) throws IOException {
         if (lending == null) {
-            lending = new Lending(new LendingRecord(record));
+            final LendingRecord lines = new LendingRecord(record);
+            lending = new Lending(lines);
+            charges = new LoanCharges(lending, lines);
         }
         final String path = exchange.getRequestURI().getPath();
         if ("/v3/api-docs".equals(path)) {
@@ -61,6 +66,10 @@ final class SmallLending implements TestApplications.Application {
     }
 
     private Response read(final String path) throws IOException {
+        final Matcher charge = CHARGE.matcher(path);
+        if (charge.matches()) {
+            return charges.read(charge);
+        }
         final Matcher external = EXTERNAL.matcher(path);
         if (external.matches()) {
             return lending.loanByExternalId(external);
@@ -82,7 +91,8 @@ final class SmallLending implements TestApplications.Application {
             case "/api/loans":
                 return lending.createLoan(body);
             default:
-                return Response.notFound();
+                final Matcher loan = CHARGES.matcher(path);
+                return loan.matches() ? charges.create(loan, body) : Response.notFound();
         }
     }
 

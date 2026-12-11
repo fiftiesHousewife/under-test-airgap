@@ -725,6 +725,7 @@ shows no lookup that found no row, such as for a call the application makes to a
 | The first 2xx | | Sends every optional field no try sent by [coverage chop](../../GLOSSARY.md#coverage-chop), so each one's column is mapped: a 2xx covers them all, a 400 naming fields drops them, and a 400 naming none halves the group |
 | 404 whose request ran no SQL | The framework's own 404: the application has no handler at the address, as for a route the document lists but this configuration doesn't serve | Counts it as not reached, as a request sent back to the login is, and stops after three |
 | 400 naming an object or array as missing | `The parameter allocation is mandatory`, for an array of objects | Sends every field inside it from then on, so the array holds an item |
+| 2xx to a POST under a parent, such as `/loans/11/charges` | The id made belongs to loan 11 | Sends that id with loan 11 in later paths, such as `/loans/11/charges/7`, and stops offering it once loan 11 is deleted. A delete waits while a route under its path has no 2xx |
 
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
   replay sends each as the document says.

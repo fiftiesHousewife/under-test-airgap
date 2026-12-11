@@ -89,6 +89,10 @@ final class Lending {
         return Response.ok(id);
     }
 
+    boolean loanExists(final String id) throws IOException {
+        return !loanById(id).isEmpty();
+    }
+
     private List<Map<String, Object>> loanById(final String id) throws IOException {
         return NUMBER.matcher(id).matches() ? found(LOAN_COLUMNS + "id = ?", "m_loan", Long.parseLong(id))
                 : Collections.emptyList();
@@ -109,7 +113,7 @@ final class Lending {
     }
 
     // A whole number, sent as a JSON number or as text, as the application's JSON reader takes it
-    private static Optional<Long> wholeNumber(final Map<?, ?> body, final String field) {
+    static Optional<Long> wholeNumber(final Map<?, ?> body, final String field) {
         final Object value = body.get(field);
         if (value instanceof Number && new BigDecimal(value.toString()).stripTrailingZeros().scale() <= 0) {
             return Optional.of(((Number) value).longValue());

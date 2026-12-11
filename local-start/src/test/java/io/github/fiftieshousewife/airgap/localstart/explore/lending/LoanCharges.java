@@ -1,0 +1,73 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+
+// A loan's charges: each made for a loan that exists, and read by the loan's id and its own together, as an
+// application checks that the charge in the path belongs to the loan in the path
+final class LoanCharges {
+
+    private static final String SELECT_CHARGE =
+            "SELECT id, loan_id, amount FROM m_loan_charge WHERE id = ? AND loan_id = ?";
+    private final Map<Long, Map<String, Object>> rows = new TreeMap<>();
+    private final Lending lending;
+    private final LendingRecord record;
+    private long lastKey;
+
+    LoanCharges(final Lending lending, final LendingRecord record) {
+        this.lending = lending;
+        this.record = record;
+    }
+
+    Response create(final Matcher path, final Map<?, ?> body) throws IOException {
+        if (!lending.loanExists(path.group(1))) {
+            return Response.missing("Loan", path.group(1));
+        }
+        final Optional<Long> amount = Lending.wholeNumber(body, "amount");
+        if (!amount.isPresent()) {
+            return Response.mandatory("amount");
+        }
+        final long id = ++lastKey;
+        final Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", id);
+        row.put("loan_id", Long.parseLong(path.group(1)));
+        row.put("amount", amount.get());
+        rows.put(id, row);
+        record.insert("INSERT INTO m_loan_charge (loan_id, amount) VALUES (?, ?)",
+                Arrays.asList(row.get("loan_id"), amount.get()), id);
+        return Response.ok(id);
+    }
+
+    Response read(final Matcher path) throws IOException {
+        final String loan = path.group(1);
+        final String charge = path.group(2);
+        if (!lending.loanExists(loan)) {
+            return Response.missing("Loan", loan);
+        }
+        final List<Map<String, Object>> found = new ArrayList<>();
+        rows.values().stream().filter(row -> String.valueOf(row.get("id")).equals(charge)
+                && String.valueOf(row.get("loan_id")).equals(loan)).forEach(row -> found.add(qualified(row)));
+        record.query(SELECT_CHARGE, Arrays.asList(bound(charge), bound(loan)), found);
+        return found.isEmpty() ? Response.missing(String.format(Locale.ROOT, "Charge for loan %s", loan), charge)
+                : Response.ok((Long) found.get(0).get("m_loan_charge.id"));
+    }
+
+    private static Map<String, Object> qualified(final Map<String, Object> row) {
+        final Map<String, Object> named = new LinkedHashMap<>();
+        row.forEach((column, value) -> named.put("m_loan_charge." + column, value));
+        return named;
+    }
+
+    // A path's value as the application binds it: a number if it reads as one
+    private static Object bound(final String value) {
+        return value.matches("\\d+") ? (Object) Long.parseLong(value) : value;
+    }
+}

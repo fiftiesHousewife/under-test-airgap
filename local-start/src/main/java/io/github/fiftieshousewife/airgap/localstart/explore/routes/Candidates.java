@@ -101,7 +101,7 @@ public final class Candidates {
                 values.put(name, Turns.pick(candidatesFor(route, name), Turns.turn(route, name, changed), turns));
             }
         }
-        FieldNames.paired(values, route, changed);
+        FieldNames.paired(made.withParents(route, values, changed), route, changed);
         values.putAll(route.getPressed());
         return values;
     }

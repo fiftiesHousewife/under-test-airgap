@@ -119,6 +119,49 @@
         ],
         "summary": "Audit a loan, served only when internal routes are on"
       }
+    },
+    "/loans/{loanId}/charges": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/LoanId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Loans"
+        ],
+        "summary": "Add a charge to a loan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Charge"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{loanId}/charges/{chargeId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/LoanId"
+        },
+        {
+          "in": "path",
+          "name": "chargeId",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Loans"
+        ],
+        "summary": "Retrieve a loan's charge"
+      }
     }
   },
   "components": {
@@ -268,6 +311,18 @@
           "position": {
             "type": "integer",
             "example": 1
+          }
+        }
+      },
+      "Charge": {
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "example": 100
           }
         }
       }

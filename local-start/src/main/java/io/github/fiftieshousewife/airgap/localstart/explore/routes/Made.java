@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -18,13 +19,16 @@ import java.util.stream.Collectors;
 // its parameter is named. A request that destroys may name in its path only an id the explorer made, so it deletes,
 // removes or locks only what it made itself, not a row that was there before, such as the user whose login it sends in
 // a header, nor a row whose id a response gave in passing, as a store's storeId 1 in the response that made an order.
-// A row it deleted is offered no more, and a row the application wouldn't delete isn't named by that route again.
+// A row it deleted is offered no more, nor are those made under it, and a row the application wouldn't delete isn't
+// named by that route again. An id made under a parent's id, a charge in /loans/11/charges, is sent with that parent.
 final class Made {
 
     private static final String NOTHING = "airgap";
     private final Map<String, Set<String>> ids = new HashMap<>();
     private final Map<String, Set<String>> inCollections = new HashMap<>();
     private final Map<String, Set<String>> rejected = new HashMap<>();
+    private final Map<String, Map<String, String>> parents = new HashMap<>();
+    private Map<String, String> lastSent = Collections.emptyMap();
 
     // The ids a POST's 2xx made, kept; none for any other response
     List<String> record(final Route route, final Page page, final Set<String> generated) {
@@ -34,6 +38,7 @@ final class Made {
             AnsweredValues.idsOf(page, generated).forEach(id -> {
                 newest(ids.computeIfAbsent(key(id.getKey()), name -> new LinkedHashSet<>()), id.getValue());
                 newest(inCollections.computeIfAbsent(collection, path -> new LinkedHashSet<>()), id.getValue());
+                parents.put(collection + "\n" + id.getValue(), inPath(collection, lastSent));
                 made.add(id.getValue());
             });
         }
@@ -49,6 +54,7 @@ final class Made {
     // it again; a 4xx shows the application doesn't remove it, as for a row another refers to, so the route names the
     // next row made. How many ids it struck
     int answered(final Route route, final Page page, final Map<String, String> sent) {
+        lastSent = new HashMap<>(sent);
         final int kind = page.getStatus() / 100;
         return sent.entrySet().stream().filter(named -> limits(route, named.getKey()))
                 .mapToInt(named -> kind == 2 ? forget(route, named.getKey(), named.getValue())
@@ -63,6 +69,8 @@ final class Made {
     private int forget(final Route route, final String field, final String id) {
         final boolean named = ids.getOrDefault(key(field), Collections.emptySet()).remove(id);
         final boolean collected = inCollections.getOrDefault(collectionOf(route, field), new HashSet<>()).remove(id);
+        inCollections.forEach((collection, made) -> made.removeIf(child -> id.equals(parents
+                .getOrDefault(collection + "\n" + child, Collections.emptyMap()).get(field))));
         return named || collected ? 1 : 0;
     }
 
@@ -109,5 +117,21 @@ final class Made {
 
     private static String key(final String name) {
         return name.toLowerCase(Locale.ROOT);
+    }
+
+    // The values, each path part before an id made under a parent set to the parent's, unless it is the one changed
+    Map<String, String> withParents(final Route route, final Map<String, String> values, final String changed) {
+        values.entrySet().stream().filter(each -> FieldNames.isInPath(route, each.getKey()))
+                .map(each -> parents.get(collectionOf(route, each.getKey()) + "\n" + each.getValue()))
+                .filter(Objects::nonNull).flatMap(made -> made.entrySet().stream())
+                .filter(parent -> values.containsKey(parent.getKey()) && !parent.getKey().equals(changed))
+                .collect(Collectors.toList()).forEach(parent -> values.put(parent.getKey(), parent.getValue()));
+        return values;
+    }
+
+    // The values sent to the parts of the collection's path
+    private static Map<String, String> inPath(final String collection, final Map<String, String> sent) {
+        return sent.entrySet().stream().filter(each -> collection.contains("{" + each.getKey() + "}"))
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 }

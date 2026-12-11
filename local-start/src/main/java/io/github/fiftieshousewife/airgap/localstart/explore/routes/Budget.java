@@ -100,10 +100,11 @@ final class Budget {
         return route.isUntried() ? 2 * STEP : (progressing.contains(route.key()) ? 3 * STEP : STEP);
     }
 
-    // An unspent route that destroys waits while a route is untried, or an unanswered one on its path reads
+    // An unspent route that destroys waits while a route is untried, or one unanswered on its path or under it reads
     boolean destroysLater(final Route route, final boolean untriedLeft, final Set<String> readFirst) {
-        return Words.destroys(route) && !isSpent(route)
-                && (untriedLeft || readFirst.contains(route.getUrl().getPath()));
+        final String path = route.getUrl().getPath();
+        return Words.destroys(route) && !isSpent(route) && (untriedLeft
+                || readFirst.stream().anyMatch(other -> other.equals(path) || other.startsWith(path + "/")));
     }
 
     // The paths of the routes still to be answered that don't destroy; worked out once each time the explorer chooses
