@@ -66,7 +66,8 @@ public final class JdbcRedirects {
             final String[] redirect = RedirectLines.read(line, root, report);
             if (redirect.length > 0) {
                 final Dialect rules = Dialect.named(redirect[1], new File(root, "testing/airgap-dialects/"
-                        + redirect[1])).withSchema(fileOf(redirect[2])).withStubs(stubsFile(redirect[3]));
+                        + redirect[1])).withSchema(redirect[2] == null ? null : new File(redirect[2]))
+                        .withStubs(stubsFile(redirect[3]));
                 read.put(redirect[0], new Redirect(rules, redirect[3], redirect[4]));
             }
         }
@@ -76,10 +77,6 @@ public final class JdbcRedirects {
     // The stubs' file, or null where there are none or they are on the class path, which Redirect reads
     private static File stubsFile(final String stubs) {
         return stubs == null || stubs.startsWith(RedirectLines.CLASS_PATH) ? null : new File(stubs);
-    }
-
-    private static File fileOf(final String path) {
-        return path == null ? null : new File(path);
     }
 
     /**
@@ -104,8 +101,8 @@ public final class JdbcRedirects {
             final Dialect dialect = redirect.rules(loader);
             final String database = redirect.databaseFor(hostAndDatabase[1]);
             record(JdbcUrls.headedFor(url, hostAndDatabase), dialect.urlFor(database));
-            return new H2StandIns(loader, dialect).listeningTo(SqlRecord.LISTENER).asDriver(driver)
-                    .connect(database, info);
+            return StandInServers.served(new H2StandIns(loader, dialect).listeningTo(SqlRecord.LISTENER)
+                    .asDriver(driver).connect(database, info), loader, dialect.urlFor(database));
         } finally {
             OWN_WORK.ends();
         }

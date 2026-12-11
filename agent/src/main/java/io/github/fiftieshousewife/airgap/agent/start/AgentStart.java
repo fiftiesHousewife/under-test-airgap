@@ -10,6 +10,7 @@ import io.github.fiftieshousewife.airgap.agent.Settings;
 import io.github.fiftieshousewife.airgap.agent.addresses.ProductionHost;
 import io.github.fiftieshousewife.airgap.agent.files.ReadGate;
 import io.github.fiftieshousewife.airgap.agent.jdbc.JdbcRedirects;
+import io.github.fiftieshousewife.airgap.agent.jdbc.StandInServers;
 import io.github.fiftieshousewife.airgap.agent.jdbc.SqlRecord;
 import io.github.fiftieshousewife.airgap.agent.settings.Mode;
 import io.github.fiftieshousewife.airgap.agent.requests.ServedRequests;
@@ -48,13 +49,19 @@ public final class AgentStart {
         report.checkWritable();
         Runtime.getRuntime().addShutdownHook(new Thread(report::summarise, "airgap-summary"));
         ReadGate.open(settings);
+        openRunFiles(settings);
+        Gate.open(new Decider(settings, report));
+        SelfCheck.run(Hooks.install(instrumentation, settings), settings.getWithoutHooks());
+    }
+
+    // The files beside the report that a local start or a test run reads and writes, each opened only in its runs
+    private static void openRunFiles(final Settings settings) {
         ParsedAnswers.open(settings.getReport(), settings.getRun());
         RegisteredRoutes.open(settings.getReport(), settings.getRun());
         ServedRequests.open(settings.getReport(), settings.getRun());
         JdbcRedirects.open(settings.getReport(), settings.getRun(), settings.getProjectFolders().get(0));
+        StandInServers.open(settings.getReport(), settings.getRun());
         SqlRecord.open(settings);
         TableData.captureInto(LocalStartFiles.beside(settings.getReport(), settings.getRun(), "data"));
-        Gate.open(new Decider(settings, report));
-        SelfCheck.run(Hooks.install(instrumentation, settings), settings.getWithoutHooks());
     }
 }

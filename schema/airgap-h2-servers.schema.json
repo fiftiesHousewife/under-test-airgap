@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-h2-servers.schema.json",
+  "title": "A stand-in database's H2 server (<report>-h2-servers.jsonl)",
+  "description": "One JSON line for each database standing in, written by the agent beside its report in a start by the local-start loop, when the application first connects to the database. The agent starts an H2 TCP server for the database, so the explorer can read the stand-in's rows and make rows from outside the application's JVM. The server accepts connections only from this machine, and only for the key in the URL, made for the run. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["database", "url", "user"],
+  "additionalProperties": false,
+  "properties": {
+    "database": {
+      "type": "string",
+      "pattern": "^jdbc:h2:",
+      "description": "The database's H2 URL, as the application's connections open it, such as jdbc:h2:mem:orders;MODE=PostgreSQL."
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^jdbc:h2:tcp://localhost:[0-9]+/airgap[0-9a-f]{32}$",
+      "description": "The URL that reaches the database through its server: the server's port, and the key, the only database name the server accepts."
+    },
+    "user": {
+      "type": "string",
+      "description": "The user to connect as, with no password: the stand-in's own."
+    }
+  }
+}

@@ -415,7 +415,7 @@ val attachedOnly = listOf(
     "**/agent/network/NetworkGate*", "**/agent/files/SecureStreamGate*", "**/agent/probes/**",
     "**/agent/SpringGate*", "**/agent/SpringEnvironments*", "**/agent/SpringSettings*", "**/agent/spring/**",
     "**/agent/tibco/RendezvousGate*", "**/agent/jdbc/JdbcRedirects*", "**/agent/jdbc/SqlRecord*",
-    "**/agent/jdbc/SqlResults*", "**/agent/jdbc/StandInListener*",
+    "**/agent/jdbc/SqlResults*", "**/agent/jdbc/StandInListener*", "**/agent/jdbc/StandInServers*",
 )
 listOf(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification).forEach { task ->
     task.configure {
@@ -431,7 +431,7 @@ tasks.named<JavaExec>("pitest") {
         "system.NativeGate*", "network.SctpGate*", "HandOver*", "files.FileGate*", "SpringGate*",
         "SpringEnvironments*", "SpringSettings*", "spring.*", "network.NetworkGate*", "files.SecureStreamGate*",
         "probes.*", "tibco.RendezvousGate*", "jdbc.JdbcRedirects*", "jdbc.SqlRecord*", "jdbc.SqlResults*",
-        "jdbc.StandInListener*",
+        "jdbc.StandInListener*", "jdbc.StandInServers*",
     ).joinToString(",") { "io.github.fiftieshousewife.airgap.agent.$it" }
     val schemas = listOf(reportSchema, summarySchema, settingsSchema, sqlSchema, routesSchema)
         .map { it.asFile.absolutePath }
