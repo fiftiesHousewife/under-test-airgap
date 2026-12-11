@@ -21,7 +21,7 @@ public final class Offers {
     public Set<String> offer(final String route, final Map<String, ? extends Collection<String>> now) {
         final Set<String> newly = new LinkedHashSet<>();
         now.forEach((name, values) -> {
-            if (offered.computeIfAbsent(key(route, name), each -> new LinkedHashSet<>()).addAll(values)) {
+            if (offered.computeIfAbsent(key(route, name), ignoredEach -> new LinkedHashSet<>()).addAll(values)) {
                 newly.add(name);
             }
         });

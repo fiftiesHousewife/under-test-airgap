@@ -25,7 +25,7 @@ final class Ledger implements Outcomes {
 
     @Override
     public synchronized void record(final String sql, final String outcome) {
-        outcomes.computeIfAbsent(change, key -> new ArrayList<>()).add("    " + outcome + " | " + head(sql));
+        outcomes.computeIfAbsent(change, ignoredKey -> new ArrayList<>()).add("    " + outcome + " | " + head(sql));
     }
 
     // Takes changes, each change and how it ran, as <change> <how>, in the order run. Returns the ledger, a line each.

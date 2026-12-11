@@ -63,7 +63,7 @@ final class Summary {
         final String kind = fields.get("kind");
         final String target = grouped(kind, fields.get("target"));
         if (kind != null && target != null && fields.containsKey("outcome")) {
-            targets.computeIfAbsent(key(kind, target), absent -> new Target(kind, target)).add(fields);
+            targets.computeIfAbsent(key(kind, target), ignoredAbsent -> new Target(kind, target)).add(fields);
         }
     }
 

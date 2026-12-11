@@ -42,7 +42,7 @@ public final class SentDates {
         values.values().stream().filter(SentDates::isDatePattern).findFirst()
                 .ifPresent(pattern -> {
                     final DateTimeFormatter format = DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH);
-                    values.replaceAll((name, value) -> written(value, format));
+                    values.replaceAll((ignoredName, value) -> written(value, format));
                 });
     }
 

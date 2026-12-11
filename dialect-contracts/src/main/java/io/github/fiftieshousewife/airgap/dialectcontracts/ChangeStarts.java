@@ -24,19 +24,16 @@ final class ChangeStarts implements InvocationHandler {
     @Override
     @SuppressWarnings("PMD.ArrayAsParameterObject") // InvocationHandler fixes this signature
     public Object invoke(final Object proxy, final Method method, final Object[] arguments) {
-        switch (method.getName()) {
-            case "willRun":
+        return switch (method.getName()) {
+            case "willRun" -> {
                 started(arguments[0]);
-                return null;
-            case "hashCode":
-                return System.identityHashCode(proxy);
-            case "equals":
-                return proxy == arguments[0];
-            case "toString":
-                return "the ledger's changeset listener";
-            default:
-                return null;
-        }
+                yield null;
+            }
+            case "hashCode" -> System.identityHashCode(proxy);
+            case "equals" -> proxy == arguments[0];
+            case "toString" -> "the ledger's changeset listener";
+            default -> null;
+        };
     }
 
     private void started(final Object what) {

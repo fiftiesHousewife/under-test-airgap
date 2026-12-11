@@ -135,15 +135,15 @@ class RouteTableTest {
         routes.counted(read, new Page(read.getUrl(), 404, ""), 0);
         routes.counted(route(routes, "POST /things"), answered("/things"), 0);
         routes.counted(route(routes, "GET /home"), answered("/home"), 0);
-        final Route afterTheCreate = routes.next(each -> true);
+        final Route afterTheCreate = routes.next(ignoredEach -> true);
         routes.counted(read, new Page(read.getUrl(), 200, ""), 0);
         assertAll(
                 () -> assertThat(afterTheCreate).isSameAs(read),
-                () -> assertThat(routes.next(each -> true).getMethod()).isEqualTo("DELETE"));
+                () -> assertThat(routes.next(ignoredEach -> true).getMethod()).isEqualTo("DELETE"));
     }
 
     private static String next(final RouteTable routes) throws MalformedURLException {
-        final Route route = routes.next(each -> true);
+        final Route route = routes.next(ignoredEach -> true);
         routes.counted(route, answered(route.getUrl().getPath()), 0);
         return route.key();
     }

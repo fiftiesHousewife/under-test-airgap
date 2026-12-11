@@ -132,7 +132,7 @@ public final class BehaviourTests {
                 one.put(RowsAfter.KEY, RowsAfter.of(each, at));
                 one.put(GROUPED_PATH, path);
                 schema.keptWhereMet(one);
-                bySubject.computeIfAbsent(subject, named -> new ArrayList<>()).add(one);
+                bySubject.computeIfAbsent(subject, ignoredNamed -> new ArrayList<>()).add(one);
             }
         }
         bySubject.values().forEach(TestNames::addTo);

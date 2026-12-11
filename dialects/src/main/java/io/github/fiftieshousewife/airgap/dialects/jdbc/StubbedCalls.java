@@ -63,7 +63,7 @@ final class StubbedCalls {
         }
         final StubbedBlock stubbed = new StubbedBlock(block, block.getCalls().stream().map(this::stubOf)
                 .collect(Collectors.toList()), databaseFor(h2, arguments));
-        return statement(method, (proxy, called, given) -> stubbed.answer(called.getName(), given));
+        return statement(method, (ignoredProxy, called, given) -> stubbed.answer(called.getName(), given));
     }
 
     // The stand-in's own statement of the type the preparing method returns, answered by the handler

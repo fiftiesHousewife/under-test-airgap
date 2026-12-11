@@ -39,15 +39,15 @@ public final class StubbedCall {
     }
 
     private void addRunningSteps() {
-        steps.put("wasNull", arguments -> outs.wasNull());
-        steps.put("execute", arguments -> runMatchingCase() != null);
-        steps.put("executeQuery", arguments -> resultOf(runMatchingCase()));
-        steps.put("executeUpdate", arguments -> {
+        steps.put("wasNull", ignoredArguments -> outs.wasNull());
+        steps.put("execute", ignoredArguments -> runMatchingCase() != null);
+        steps.put("executeQuery", ignoredArguments -> resultOf(runMatchingCase()));
+        steps.put("executeUpdate", ignoredArguments -> {
             runMatchingCase();
             return 0;
         });
-        steps.put("getResultSet", arguments -> current);
-        steps.put("getUpdateCount", arguments -> -1);
+        steps.put("getResultSet", ignoredArguments -> current);
+        steps.put("getUpdateCount", ignoredArguments -> -1);
         steps.put("getMoreResults", arguments -> {
             if (arguments.length == 0 || !Integer.valueOf(KEEP_CURRENT_RESULT).equals(arguments[0])) {
                 closeCurrent();
@@ -57,17 +57,17 @@ public final class StubbedCall {
     }
 
     private void addStatementLifeSteps() {
-        steps.put("clearParameters", arguments -> {
+        steps.put("clearParameters", ignoredArguments -> {
             given.clear();
             return null;
         });
-        steps.put("close", arguments -> {
+        steps.put("close", ignoredArguments -> {
             closeCurrent();
             return closed = true;
         });
-        steps.put("isClosed", arguments -> closed);
-        steps.put("getWarnings", arguments -> null);
-        steps.put("clearWarnings", arguments -> null);
+        steps.put("isClosed", ignoredArguments -> closed);
+        steps.put("getWarnings", ignoredArguments -> null);
+        steps.put("clearWarnings", ignoredArguments -> null);
         steps.put("registerOutParameter", arguments -> database.bound(arguments[0], "registerOutParameter"));
     }
 

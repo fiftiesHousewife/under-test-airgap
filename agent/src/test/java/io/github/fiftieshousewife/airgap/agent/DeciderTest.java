@@ -112,7 +112,7 @@ class DeciderTest {
 
     @Test
     void refusesACallItCantReportAndSaysWhy() {
-        final Report broken = call -> {
+        final Report broken = ignoredCall -> {
             throw new IOException("disk full");
         };
         final Decider refusing = new Decider(Settings.parse("allow=allowed.example.invalid"), broken);

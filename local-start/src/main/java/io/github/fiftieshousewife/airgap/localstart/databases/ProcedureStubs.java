@@ -55,7 +55,7 @@ public final class ProcedureStubs {
      * @throws IOException if a stub can't be read, or isn't as its schema says, naming the file
      */
     public static List<String> lines(final Fixtures fixtures, final ExternalSystem system) throws IOException {
-        final File[] stubs = fixtures.procedures(system.getId()).listFiles((dir, name) -> name.endsWith(".json"));
+        final File[] stubs = fixtures.procedures(system.getId()).listFiles((ignored, name) -> name.endsWith(".json"));
         if (stubs == null || stubs.length == 0) {
             return null;
         }

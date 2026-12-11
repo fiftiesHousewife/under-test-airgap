@@ -30,7 +30,7 @@ public final class Blame {
 
     private int namedBeside(final String route, final String name, final String changed) {
         final Set<String> beside = namedWhen.computeIfAbsent(String.format(Locale.ROOT, "%s %s", route,
-                name.toLowerCase(Locale.ROOT)), each -> new HashSet<>());
+                name.toLowerCase(Locale.ROOT)), ignoredEach -> new HashSet<>());
         beside.add(changed);
         return beside.size();
     }

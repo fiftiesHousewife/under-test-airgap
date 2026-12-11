@@ -49,8 +49,8 @@ class DocumentMismatchesTest {
         final List<Operation> operations = ApiDocument.operations(DOCUMENT, base);
         final Route route = Requests.of(operations.get(0).toBuilder().described(described).build(),
                 Collections.emptySet());
-        final Candidates candidates = new Candidates(Collections.emptyMap(), name -> Optional.empty(),
-                (endpoint, field) -> Optional.empty());
+        final Candidates candidates = new Candidates(Collections.emptyMap(), ignoredName -> Optional.empty(),
+                (ignoredEndpoint, ignoredField) -> Optional.empty());
         final Map<String, String> sent = candidates.forTry(route);
         candidates.correctionsIn(route, new Page(base, 400, body), sent);
         return route;

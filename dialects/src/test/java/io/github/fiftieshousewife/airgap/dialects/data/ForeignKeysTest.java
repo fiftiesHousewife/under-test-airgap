@@ -23,13 +23,13 @@ class ForeignKeysTest {
     void readsEachDatabasesKeysOnceUntilItsSchemaChanges() {
         final AtomicInteger reads = new AtomicInteger();
         ForeignKeys.ran("drop table x");
-        final Set<String> tied = ForeignKeys.tiedTo("keys_read/groups", database -> keys(reads));
-        ForeignKeys.tiedTo("keys_read/messages", database -> keys(reads));
+        final Set<String> tied = ForeignKeys.tiedTo("keys_read/groups", ignoredDatabase -> keys(reads));
+        ForeignKeys.tiedTo("keys_read/messages", ignoredDatabase -> keys(reads));
         final int beforeChange = reads.get();
         ForeignKeys.ran("select 1");
-        ForeignKeys.tiedTo("keys_read/groups", database -> keys(reads));
+        ForeignKeys.tiedTo("keys_read/groups", ignoredDatabase -> keys(reads));
         ForeignKeys.ran("  ALTER TABLE messages ADD COLUMN body varchar(9)");
-        ForeignKeys.tiedTo("keys_read/groups", database -> keys(reads));
+        ForeignKeys.tiedTo("keys_read/groups", ignoredDatabase -> keys(reads));
         assertAll(
                 () -> assertThat(tied).containsExactly("keys_read/messages"),
                 () -> assertThat(beforeChange).isEqualTo(1),

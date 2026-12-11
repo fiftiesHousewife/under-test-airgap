@@ -101,7 +101,7 @@ public final class StandInServers implements Closeable {
                 final String path = pathUnder(server.address(), request.getUrl());
                 if (path != null && !request.getType().isEmpty()
                         && server.answerTo(request.getMethod(), path) == null) {
-                    wanted.computeIfAbsent(request.getWanted(), type -> new ArrayList<>())
+                    wanted.computeIfAbsent(request.getWanted(), ignoredType -> new ArrayList<>())
                             .add(new String[] {system, request.getMethod(), path});
                 }
             });

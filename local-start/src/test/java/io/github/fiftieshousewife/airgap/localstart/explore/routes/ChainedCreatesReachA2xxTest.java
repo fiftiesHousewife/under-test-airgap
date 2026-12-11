@@ -32,7 +32,7 @@ class ChainedCreatesReachA2xxTest {
     void createsASavingsAccountForAProductItsRowsHold() throws IOException {
         final ScriptedApi products = new ScriptedApi("savingsproducts");
         final ScriptedApi accounts = products.then("savingsaccounts");
-        products.triesUntilA2xx(sent -> {
+        products.triesUntilA2xx(ignoredSent -> {
             products.inserted("productId", "3");
             return ScriptedApi.created("{\"resourceId\": 3}");
         }, 1);
@@ -57,7 +57,7 @@ class ChainedCreatesReachA2xxTest {
     void createsALoanForAProductItsRowsHoldLeavingOutFieldsTheApplicationDropped() throws IOException {
         final ScriptedApi products = new ScriptedApi("loanproducts");
         final ScriptedApi loans = products.then("loans");
-        products.triesUntilA2xx(sent -> {
+        products.triesUntilA2xx(ignoredSent -> {
             products.inserted("productId", "5");
             return ScriptedApi.created("{\"resourceId\": 5}");
         }, 1);
@@ -90,14 +90,14 @@ class ChainedCreatesReachA2xxTest {
         routes.add(clients);
         routes.counted(loans, new Page(loans.getUrl(), 404, ""), 1);
         routes.wrote(Collections.emptySet(), Facts.lacking("POST /loans", "client"));
-        final Route whileProgressing = routes.next(route -> true);
+        final Route whileProgressing = routes.next(ignoredRoute -> true);
         routes.counted(loans, new Page(loans.getUrl(), 404, ""), 0);
-        final Route whileWaiting = routes.next(route -> true);
+        final Route whileWaiting = routes.next(ignoredRoute -> true);
         routes.all().remove(clients);
         assertAll(
                 () -> assertThat(whileProgressing).isSameAs(loans),
                 () -> assertThat(whileWaiting).isSameAs(clients),
-                () -> assertThat(routes.next(route -> true)).isSameAs(loans));
+                () -> assertThat(routes.next(ignoredRoute -> true)).isSameAs(loans));
     }
 
     // What a request's SQL showed: the tables every endpoint's queries found no row in, and the endpoint that waits

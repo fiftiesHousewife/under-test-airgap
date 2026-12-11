@@ -39,7 +39,7 @@ public final class BinaryChops {
      */
     public void cover(final String route, final List<List<String>> items, final int status) {
         if (status / 100 == 2) {
-            covering.computeIfAbsent(route, key -> new CoverageChop(items));
+            covering.computeIfAbsent(route, ignoredKey -> new CoverageChop(items));
         }
     }
 

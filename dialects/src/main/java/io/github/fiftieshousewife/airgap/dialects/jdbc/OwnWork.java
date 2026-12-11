@@ -41,7 +41,7 @@ final class OwnWork {
         final Kept<T> kept = new Kept<>(work);
         try {
             listener.unrecorded(() -> {
-                StartedCopies.onEach(each -> each.equals(database) ? kept : lookups -> null);
+                StartedCopies.onEach(each -> each.equals(database) ? kept : ignoredLookups -> null);
                 return null;
             });
         } catch (Exception failed) {

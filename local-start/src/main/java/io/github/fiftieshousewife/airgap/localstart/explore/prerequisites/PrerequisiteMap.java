@@ -61,7 +61,7 @@ public final class PrerequisiteMap {
      */
     public PrerequisiteMap with(final Map<?, ?> earlier) {
         Values.map(earlier, "endpoints").forEach((endpoint, chain) -> {
-            final List<Need> kept = needs.computeIfAbsent(String.valueOf(endpoint), key -> new ArrayList<>());
+            final List<Need> kept = needs.computeIfAbsent(String.valueOf(endpoint), ignoredKey -> new ArrayList<>());
             ((List<?>) chain).stream().map(each -> Need.from((Map<?, ?>) each))
                     .filter(need -> kept.stream().noneMatch(each -> each.getTable().equals(need.getTable())))
                     .forEach(kept::add);
@@ -77,9 +77,9 @@ public final class PrerequisiteMap {
     public List<String> firstRows() {
         final Map<String, Set<String>> waiting = new TreeMap<>();
         final Map<String, Maker> makers = new TreeMap<>();
-        needs.forEach((endpoint, each) -> each.stream().filter(need -> noSuccess.contains(endpoint))
+        needs.forEach((endpoint, each) -> each.stream().filter(ignoredNeed -> noSuccess.contains(endpoint))
                 .flatMap(need -> need.outermost().stream()).forEach(end -> {
-                    waiting.computeIfAbsent(end.getTable(), table -> new TreeSet<>()).add(endpoint);
+                    waiting.computeIfAbsent(end.getTable(), ignoredTable -> new TreeSet<>()).add(endpoint);
                     makers.put(end.getTable(), end.getMaker());
                 }));
         return waiting.entrySet().stream()

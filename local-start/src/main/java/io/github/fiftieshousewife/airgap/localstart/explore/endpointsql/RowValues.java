@@ -58,7 +58,7 @@ final class RowValues {
             keepIn(column.getName(), value);
             final String plain = plain(column.getName());
             if (plain.indexOf('.') > 0) {
-                listedByTable.computeIfAbsent(tableOf(plain), table -> new HashSet<>()).add(plain);
+                listedByTable.computeIfAbsent(tableOf(plain), ignoredTable -> new HashSet<>()).add(plain);
                 insertedBy.put(thread, tableOf(plain));
             }
         }
@@ -75,7 +75,7 @@ final class RowValues {
         if (value.isEmpty()) {
             return;
         }
-        final Set<String> values = into.computeIfAbsent(plain(name), each -> new LinkedHashSet<>());
+        final Set<String> values = into.computeIfAbsent(plain(name), ignoredEach -> new LinkedHashSet<>());
         values.remove(value);
         values.add(value);
         if (values.size() > KEPT) {

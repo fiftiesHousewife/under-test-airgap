@@ -29,7 +29,7 @@ final class Metadata {
         }
         final Class<?> type = Class.forName("java.sql.DatabaseMetaData", false, loader);
         final Map<String, Object> answers = answers();
-        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> {
+        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (ignoredProxy, method, arguments) -> {
             final String stubbed = procedures.sqlFor(method.getName(), arguments);
             if (stubbed != null) {
                 return query(type.getMethod("getConnection").invoke(metadata), stubbed, loader);

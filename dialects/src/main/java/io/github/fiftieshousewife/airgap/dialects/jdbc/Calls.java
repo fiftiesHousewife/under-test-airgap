@@ -121,6 +121,7 @@ final class Calls {
 
     // A statement whose every call does nothing: what one a skip finds is, prepared
     static Object doingNothing(final ClassLoader loader, final Class<?> type) {
-        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> nothing(method));
+        return Proxy.newProxyInstance(loader, new Class<?>[] {type},
+                (ignoredProxy, method, ignoredArguments) -> nothing(method));
     }
 }

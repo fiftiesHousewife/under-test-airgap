@@ -125,7 +125,7 @@ final class Budget {
     private boolean isMaking(final String key) {
         if (indexed != all.size()) {
             byKey = all.stream().collect(Collectors.toMap(each -> Urls.shown(each.key()), each -> each,
-                    (one, other) -> one));
+                    (one, ignoredOther) -> one));
             indexed = all.size();
         }
         final Route route = byKey.get(key);

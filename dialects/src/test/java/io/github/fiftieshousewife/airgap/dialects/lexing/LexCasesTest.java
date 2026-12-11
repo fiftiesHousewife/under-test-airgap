@@ -55,7 +55,7 @@ class LexCasesTest {
                 sections.put(section, joined(sections.get(section), line));
             }
         }
-        sections.replaceAll((name, text) -> text.trim());
+        sections.replaceAll((ignoredName, text) -> text.trim());
         return sections;
     }
 

@@ -85,7 +85,7 @@ public final class Recorded {
 
     private void addBoundOrRejected(final String kind, final String id, final Map<?, ?> line) {
         if ("bound".equals(kind)) {
-            bound.computeIfAbsent(id + " " + Values.number(line, "position", 0), key -> new LinkedHashSet<>())
+            bound.computeIfAbsent(id + " " + Values.number(line, "position", 0), ignoredKey -> new LinkedHashSet<>())
                     .add(Values.text(line, "set_as", ""));
         } else if ("rejected".equals(kind) || "failed".equals(kind)) {
             rejected.putIfAbsent(id, Values.number(line, "code", 0));

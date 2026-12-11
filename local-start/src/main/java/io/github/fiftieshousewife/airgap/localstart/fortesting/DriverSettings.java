@@ -31,6 +31,6 @@ final class DriverSettings {
         return Arrays.stream(BESIDE)
                 .filter(pair -> name.endsWith("." + pair[0]))
                 .collect(Collectors.toMap(pair -> name.substring(0, name.length() - pair[0].length()) + pair[1],
-                        pair -> DRIVER, (first, last) -> last, TreeMap::new));
+                        ignoredPair -> DRIVER, (ignoredFirst, last) -> last, TreeMap::new));
     }
 }

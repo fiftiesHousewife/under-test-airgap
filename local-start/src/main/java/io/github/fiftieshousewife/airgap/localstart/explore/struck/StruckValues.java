@@ -30,7 +30,7 @@ public final class StruckValues {
      * @param value the value it was sent
      */
     public void strike(final String field, final String value) {
-        notTaking.computeIfAbsent(field, each -> new LinkedHashSet<>()).add(value);
+        notTaking.computeIfAbsent(field, ignoredEach -> new LinkedHashSet<>()).add(value);
         dates.struck(field, value);
     }
 

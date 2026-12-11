@@ -39,7 +39,7 @@ final class Routes {
         final Map<String, List<String>> steps = new TreeMap<>();
         for (final String line : ResourceLines.read("last-steps.txt")) {
             final String[] kindAndStep = line.split("\\s+", 2);
-            steps.computeIfAbsent(kindAndStep[0], kind -> new ArrayList<>()).add(kindAndStep[1]);
+            steps.computeIfAbsent(kindAndStep[0], ignoredKind -> new ArrayList<>()).add(kindAndStep[1]);
         }
         return Collections.unmodifiableMap(steps);
     }

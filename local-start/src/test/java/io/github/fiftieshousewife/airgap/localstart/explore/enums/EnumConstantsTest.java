@@ -47,7 +47,7 @@ class EnumConstantsTest {
                 () -> assertThat(EnumConstants.named(HERE, EnumConstantsTest::classFile)).isEmpty(),
                 () -> assertThat(EnumConstants.named(HERE + ".Missing", EnumConstantsTest::classFile)).isEmpty(),
                 () -> assertThat(EnumConstants.named("Kind", EnumConstantsTest::classFile)).isEmpty(),
-                () -> assertThat(EnumConstants.named("a.Kind", path -> Optional.of(new byte[] {(byte) 0xCA, 1})))
+                () -> assertThat(EnumConstants.named("a.Kind", ignoredPath -> Optional.of(new byte[] {(byte) 0xCA, 1})))
                         .isEmpty());
     }
 

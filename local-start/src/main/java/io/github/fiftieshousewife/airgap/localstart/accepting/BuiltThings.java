@@ -37,7 +37,7 @@ final class BuiltThings {
     }
 
     private static List<File> filesEndingIn(final File directory, final String ending) {
-        final File[] files = directory.listFiles((dir, name) -> name.endsWith(ending));
+        final File[] files = directory.listFiles((ignoredDir, name) -> name.endsWith(ending));
         if (files == null) {
             return Collections.emptyList();
         }

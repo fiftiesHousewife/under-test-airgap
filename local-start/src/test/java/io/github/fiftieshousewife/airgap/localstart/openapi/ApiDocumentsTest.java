@@ -64,7 +64,7 @@ class ApiDocumentsTest {
     @Test
     void findsNothingWhereThereIsNone(@TempDir final Path project) throws IOException {
         final ApiDocuments none = ApiDocuments.builder().project(project.toFile()).base(Urls.of("http://localhost/"))
-                .fetch(url -> "").build();
+                .fetch(ignoredUrl -> "").build();
         assertThat(none.operations()).isEmpty();
     }
 

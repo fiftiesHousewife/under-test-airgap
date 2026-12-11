@@ -15,7 +15,7 @@ final class Seen {
     private final Map<String, Set<String>> shown = new HashMap<>();
 
     void offer(final String name, final String value) {
-        final Set<String> values = shown.computeIfAbsent(key(name), each -> new LinkedHashSet<>());
+        final Set<String> values = shown.computeIfAbsent(key(name), ignoredEach -> new LinkedHashSet<>());
         if (!Templates.value(value).isEmpty() && values.size() < MOST) {
             values.add(value);
         }

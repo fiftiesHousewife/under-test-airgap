@@ -39,13 +39,12 @@ final class SqlHooks {
         final Advice column = Advice.to(ColumnReadAdvice.class, adviceFiles);
         return withPreparedStatements(builder
                 .type(jdbc("java.sql.Connection").or(jdbc("java.sql.Statement")))
-                .transform((type, description, loader, module, domain) -> type.visit(sql.on(namedOneOf(
-                        "prepareStatement", "prepareCall", "nativeSQL", "execute", "executeQuery", "executeUpdate",
-                        "executeLargeUpdate", "addBatch").and(takesArgument(0, String.class)).and(not(isAbstract())))))
+                .transform(Visits.of(sql.on(namedOneOf("prepareStatement", "prepareCall", "nativeSQL", "execute",
+                        "executeQuery", "executeUpdate", "executeLargeUpdate", "addBatch")
+                        .and(takesArgument(0, String.class)).and(not(isAbstract())))))
                 .type(jdbc("java.sql.ResultSet"))
-                .transform((type, description, loader, module, domain) -> type.visit(column.on(nameStartsWith("get")
-                        .and(isPublic()).and(takesArguments(1)).and(takesArgument(0, String.class))
-                        .and(not(isAbstract()))))), adviceFiles);
+                .transform(Visits.of(column.on(nameStartsWith("get").and(isPublic()).and(takesArguments(1))
+                        .and(takesArgument(0, String.class)).and(not(isAbstract()))))), adviceFiles);
     }
 
     private static AgentBuilder withPreparedStatements(final AgentBuilder builder,
@@ -55,11 +54,10 @@ final class SqlHooks {
         final Advice bindNull = Advice.to(BindNullAdvice.class, adviceFiles);
         final Advice bindObject = Advice.to(BindObjectAdvice.class, adviceFiles);
         return builder.type(jdbc("java.sql.PreparedStatement"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(query.on(named("executeQuery").and(takesArguments(0)).and(not(isAbstract()))))
-                        .visit(bind.on(setter(not(namedOneOf("setNull", "setObject")))))
-                        .visit(bindNull.on(setter(named("setNull").and(takesArgument(1, int.class)))))
-                        .visit(bindObject.on(setter(named("setObject")))));
+                .transform(Visits.of(query.on(named("executeQuery").and(takesArguments(0)).and(not(isAbstract()))),
+                        bind.on(setter(not(namedOneOf("setNull", "setObject")))),
+                        bindNull.on(setter(named("setNull").and(takesArgument(1, int.class)))),
+                        bindObject.on(setter(named("setObject")))));
     }
 
     // A prepared statement's public setter by a placeholder's position, such as setInt(int, int)

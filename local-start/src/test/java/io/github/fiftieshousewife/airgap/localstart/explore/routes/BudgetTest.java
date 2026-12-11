@@ -37,7 +37,7 @@ class BudgetTest {
     }
 
     private static void spend(final Budget budget, final Route route) {
-        IntStream.range(0, 3).forEach(at -> tried(budget, route, 404));
+        IntStream.range(0, 3).forEach(ignoredAt -> tried(budget, route, 404));
     }
 
     private static void progressed(final Budget budget, final Route route, final int times) {

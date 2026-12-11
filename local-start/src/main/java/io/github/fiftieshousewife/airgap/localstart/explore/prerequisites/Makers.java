@@ -18,7 +18,7 @@ final class Makers {
         this.keys = keys;
         for (final MappedEndpoint each : endpoints) {
             if (each.isCreate() && each.succeeded()) {
-                each.writes().forEach(table -> made.computeIfAbsent(table, named -> new TreeSet<>()).add(each.key()));
+                each.writes().forEach(table -> made.computeIfAbsent(table, ignored -> new TreeSet<>()).add(each.key()));
             }
             each.pathLookups().forEach((field, tables) -> pairedWith(each.path(), field, tables));
         }
@@ -28,7 +28,7 @@ final class Makers {
     private void pairedWith(final String path, final String field, final Set<String> tables) {
         final String create = "POST " + path.substring(0, path.indexOf("/{" + field + "}"));
         if (keys.contains(create)) {
-            tables.forEach(table -> paired.computeIfAbsent(table, named -> new TreeSet<>()).add(create));
+            tables.forEach(table -> paired.computeIfAbsent(table, ignoredNamed -> new TreeSet<>()).add(create));
         }
     }
 

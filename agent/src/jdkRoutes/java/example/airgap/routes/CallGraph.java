@@ -55,7 +55,7 @@ final class CallGraph {
     }
 
     private void addCaller(final String method, final String caller) {
-        callers.computeIfAbsent(method, key -> new HashSet<>()).add(caller);
+        callers.computeIfAbsent(method, ignoredKey -> new HashSet<>()).add(caller);
     }
 
     // An anonymous class is a callback: whoever makes one is taken to call its methods, since the JDK hands it to
@@ -65,7 +65,7 @@ final class CallGraph {
             if (ANONYMOUS.matcher(type.name).matches()) {
                 final Set<String> makers = makersOf(type);
                 for (final String method : type.methods.keySet()) {
-                    callers.computeIfAbsent(type.name + "." + method, key -> new HashSet<>()).addAll(makers);
+                    callers.computeIfAbsent(type.name + "." + method, ignoredKey -> new HashSet<>()).addAll(makers);
                 }
             }
         }
@@ -96,7 +96,7 @@ final class CallGraph {
         for (final String ancestor : types.ancestors(type.name)) {
             if (types.declares(ancestor, method)) {
                 addCaller(overriding, ancestor + "." + method);
-                overridden.computeIfAbsent(overriding, key -> new HashSet<>()).add(ancestor + "." + method);
+                overridden.computeIfAbsent(overriding, ignoredKey -> new HashSet<>()).add(ancestor + "." + method);
             }
         }
     }

@@ -55,7 +55,7 @@ public final class DecisionIndex {
     public List<Problem> repeatedNumbers(final Path folder) {
         final Map<String, List<Path>> byNumber = new LinkedHashMap<>();
         recordFiles(folder).forEach(file -> byNumber
-                .computeIfAbsent(String.valueOf(file.getFileName()).substring(0, 4), key -> new ArrayList<>())
+                .computeIfAbsent(String.valueOf(file.getFileName()).substring(0, 4), ignoredKey -> new ArrayList<>())
                 .add(file));
         return byNumber.values().stream().filter(files -> files.size() > 1).flatMap(List::stream)
                 .map(file -> new Problem(file, "another record has the same number; give one the next free number"))
@@ -70,7 +70,7 @@ public final class DecisionIndex {
     private static Map<String, List<DecisionRecord>> groups(final List<DecisionRecord> records) {
         final Map<String, List<DecisionRecord>> groups = new LinkedHashMap<>();
         records.forEach(record -> groups
-                .computeIfAbsent(record.metadata().group(), key -> new ArrayList<>())
+                .computeIfAbsent(record.metadata().group(), ignoredKey -> new ArrayList<>())
                 .add(record));
         return groups;
     }

@@ -36,8 +36,8 @@ final class Made {
         if ("POST".equals(route.getMethod()) && page.getStatus() / 100 == 2) {
             final String collection = Urls.shown(route.getUrl().getPath());
             AnsweredValues.idsOf(page, generated).forEach(id -> {
-                newest(ids.computeIfAbsent(key(id.getKey()), name -> new LinkedHashSet<>()), id.getValue());
-                newest(inCollections.computeIfAbsent(collection, path -> new LinkedHashSet<>()), id.getValue());
+                newest(ids.computeIfAbsent(key(id.getKey()), ignoredName -> new LinkedHashSet<>()), id.getValue());
+                newest(inCollections.computeIfAbsent(collection, ignoredPath -> new LinkedHashSet<>()), id.getValue());
                 parents.put(collection + "\n" + id.getValue(), inPath(collection, lastSent));
                 made.add(id.getValue());
             });
@@ -63,7 +63,7 @@ final class Made {
     }
 
     private int reject(final Route route, final String id, final boolean rejecting) {
-        return rejecting && rejected.computeIfAbsent(route.key(), key -> new HashSet<>()).add(id) ? 1 : 0;
+        return rejecting && rejected.computeIfAbsent(route.key(), ignoredKey -> new HashSet<>()).add(id) ? 1 : 0;
     }
 
     private int forget(final Route route, final String field, final String id) {

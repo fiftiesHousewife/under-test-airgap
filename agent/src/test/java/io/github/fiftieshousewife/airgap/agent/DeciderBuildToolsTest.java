@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class DeciderBuildToolsTest {
 
     private static Decider decider(final String settings) {
-        return new Decider(Settings.parse(settings), call -> { });
+        return new Decider(Settings.parse(settings), ignoredCall -> { });
     }
 
     @Test

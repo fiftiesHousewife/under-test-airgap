@@ -32,7 +32,7 @@ class SchemaReplayTest {
                 () -> assertThat(after).containsExactly("bank/~schema@1"),
                 () -> assertThat(any).isTrue(),
                 () -> assertThat(replayed.ran()).containsExactlyElementsOf(AFTER.subList(1, 3)),
-                () -> assertThat(SchemaReplay.replayed(replayed, new int[0], number -> database)).isFalse());
+                () -> assertThat(SchemaReplay.replayed(replayed, new int[0], ignoredNumber -> database)).isFalse());
     }
 
     @Test

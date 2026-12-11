@@ -26,12 +26,13 @@ final class LocalStartTask {
         project.getTasks().register(NAME, task -> {
             task.setGroup("verification");
             task.setDescription("Makes the application start on its own, standing in for each system it reaches.");
-            task.getOutputs().upToDateWhen(each -> false);
+            task.getOutputs().upToDateWhen(ignoredEach -> false);
             task.dependsOn((Callable<Object>) () -> startTask(project).getTaskDependencies());
             task.doFirst(WriteSkills.of(project));
             task.doLast(new RunLocalStart(project));
             notCached(task, "it reads the start task and resolves the server's libraries as it runs");
-            project.getPlugins().withType(JavaPlugin.class, java -> task.finalizedBy(CharacterizationTests.TEST_TASK));
+            project.getPlugins().withType(JavaPlugin.class,
+                    ignored -> task.finalizedBy(CharacterizationTests.TEST_TASK));
         });
     }
 

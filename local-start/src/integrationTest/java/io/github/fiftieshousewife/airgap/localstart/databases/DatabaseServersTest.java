@@ -43,7 +43,7 @@ class DatabaseServersTest {
             + " \"approach\": \"local-postgres-server\", \"settings\": [\"spring.datasource.hikari.jdbcUrl\","
             + " \"billing.tenant.host\", \"billing.tenant.port\"], \"databases\": [\"billing_default\"]}]}";
 
-    static final ServerLibraries TEST_CLASS_PATH = (coordinates, leftOut) -> {
+    static final ServerLibraries TEST_CLASS_PATH = (ignoredCoordinates, ignoredLeftOut) -> {
         final Properties built = new Properties();
         try (InputStream in = PostgresLibraries.class.getResourceAsStream(PostgresLibraries.CHECKSUMS)) {
             built.load(in);

@@ -30,7 +30,7 @@ final class WrittenDates {
     }
 
     void struck(final String field, final String value) {
-        SentDates.patternOf(value).ifPresent(pattern -> struckFor.computeIfAbsent(field, each -> new HashSet<>())
+        SentDates.patternOf(value).ifPresent(pattern -> struckFor.computeIfAbsent(field, ignoredEach -> new HashSet<>())
                 .add(pattern));
     }
 

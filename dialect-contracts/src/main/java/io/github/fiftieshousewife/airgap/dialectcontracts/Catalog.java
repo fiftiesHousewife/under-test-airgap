@@ -79,7 +79,7 @@ final class Catalog {
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {
                     columns.computeIfAbsent(lower(rows.getString(1)) + "\u0000" + lower(rows.getString(2)),
-                            key -> new ArrayList<>()).add(lower(rows.getString(3)));
+                            ignoredKey -> new ArrayList<>()).add(lower(rows.getString(3)));
                 }
             }
         }

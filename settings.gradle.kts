@@ -6,7 +6,7 @@ pluginManagement {
     }
     plugins {
         // The shared code-quality standards (https://github.com/fiftiesHousewife/under-test-java-conventions).
-        id("io.github.fiftieshousewife.java-conventions") version "0.8.1"
+        id("io.github.fiftieshousewife.java-conventions") version "0.9.0"
     }
 }
 

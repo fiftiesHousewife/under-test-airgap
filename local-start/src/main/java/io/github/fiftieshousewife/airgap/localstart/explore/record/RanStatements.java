@@ -61,7 +61,7 @@ public final class RanStatements {
         }
         final Matcher thread = THREAD.matcher(line);
         if (thread.find()) {
-            threadsOf.computeIfAbsent(thread.group(1), id -> new LinkedHashSet<>()).add(thread.group(2));
+            threadsOf.computeIfAbsent(thread.group(1), ignoredId -> new LinkedHashSet<>()).add(thread.group(2));
             runsOn.merge(thread.group(2), 1, Integer::sum);
             if (line.contains(SERVING)) {
                 serving.add(thread.group(2));

@@ -22,7 +22,7 @@ final class SeedRows {
         final Map<String, StringBuilder> rows = new LinkedHashMap<>();
         final Matcher insert = INSERT.matcher(madeUp);
         while (insert.find()) {
-            rows.computeIfAbsent(insert.group(1), table -> new StringBuilder()).append(insert.group()).append('\n');
+            rows.computeIfAbsent(insert.group(1), ignored -> new StringBuilder()).append(insert.group()).append('\n');
         }
         final Map<String, String> seeds = new LinkedHashMap<>();
         rows.forEach((table, inserts) -> seeds.put("airgap:seed-" + table, "\n-- changeset airgap:seed-" + table

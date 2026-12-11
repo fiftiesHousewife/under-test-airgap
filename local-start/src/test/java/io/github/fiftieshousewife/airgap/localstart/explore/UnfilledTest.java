@@ -45,7 +45,7 @@ class UnfilledTest {
         routes.add(Route.mapped("GET", Urls.of("http://localhost:8080/clients/%7BclientId%7D")));
         routes.add(Route.mapped("GET", Urls.of("http://localhost:8080/clients")));
         final List<String> told = new ArrayList<>();
-        final Route next = new Unfilled(routes, keptIn(told)).next(route -> true).orElseThrow(AssertionError::new);
+        final Route next = new Unfilled(routes, keptIn(told)).next(ignored -> true).orElseThrow(AssertionError::new);
         assertAll(
                 () -> assertThat(next.key()).isEqualTo("GET /clients"),
                 () -> assertThat(routes.all().stream().map(Route::key).collect(Collectors.toList()))
@@ -58,8 +58,8 @@ class UnfilledTest {
     void choosesNoneWhenEveryRouteLeftIsSpent() throws IOException {
         final RouteTable routes = seeded();
         final Route start = routes.all().iterator().next();
-        IntStream.range(0, 30).forEach(each -> routes.counted(start, new Page(start.getUrl(), 404, ""), 0));
+        IntStream.range(0, 30).forEach(ignoredEach -> routes.counted(start, new Page(start.getUrl(), 404, ""), 0));
         routes.add(Route.mapped("GET", Urls.of("http://localhost:8080/clients/%7BclientId%7D")));
-        assertThat(new Unfilled(routes, keptIn(new ArrayList<>())).next(route -> true)).isEmpty();
+        assertThat(new Unfilled(routes, keptIn(new ArrayList<>())).next(ignoredRoute -> true)).isEmpty();
     }
 }

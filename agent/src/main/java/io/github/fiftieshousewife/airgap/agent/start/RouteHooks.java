@@ -36,19 +36,15 @@ final class RouteHooks {
         final Advice struts = Advice.to(StrutsRoutesAdvice.class, adviceFiles);
         final Advice struts1 = Advice.to(Struts1RoutesAdvice.class, adviceFiles);
         return builder.type(named("org.springframework.web.servlet.DispatcherServlet"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(spring.on(named("onRefresh").and(takesArguments(1)))))
+                .transform(Visits.of(spring.on(named("onRefresh").and(takesArguments(1)))))
                 .type(named("javax.servlet.GenericServlet").or(named("jakarta.servlet.GenericServlet")))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(servlets.on(named("init").and(takesArguments(1)))))
+                .transform(Visits.of(servlets.on(named("init").and(takesArguments(1)))))
                 .type(namedOneOf("com.opensymphony.xwork2.config.impl.DefaultConfiguration",
                         "org.apache.struts2.config.impl.DefaultConfiguration",
                         "com.opensymphony.xwork.config.impl.DefaultConfiguration"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(struts.on(named("rebuildRuntimeConfiguration").and(takesArguments(0)))))
+                .transform(Visits.of(struts.on(named("rebuildRuntimeConfiguration").and(takesArguments(0)))))
                 .type(named("org.apache.struts.action.ActionServlet"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(struts1.on(named("init").and(takesArguments(0)))));
+                .transform(Visits.of(struts1.on(named("init").and(takesArguments(0)))));
     }
 
     static AgentBuilder served(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
@@ -56,16 +52,12 @@ final class RouteHooks {
         final Advice caught = Advice.to(ExceptionCaughtAdvice.class, adviceFiles);
         return builder.type(not(isInterface()).and(SuperTypes.named("javax.ws.rs.ext.ExceptionMapper",
                         "jakarta.ws.rs.ext.ExceptionMapper")))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(caught.on(named("toResponse").and(takesArguments(1)))))
+                .transform(Visits.of(caught.on(named("toResponse").and(takesArguments(1)))))
                 .type(named("org.springframework.web.servlet.DispatcherServlet"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(caught.on(named("processHandlerException").and(takesArguments(4)))))
+                .transform(Visits.of(caught.on(named("processHandlerException").and(takesArguments(4)))))
                 .type(named("javax.servlet.http.HttpServlet").or(named("jakarta.servlet.http.HttpServlet")))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(served.on(named("service").and(takesArguments(2)))))
+                .transform(Visits.of(served.on(named("service").and(takesArguments(2)))))
                 .type(named("org.apache.catalina.core.ApplicationFilterChain"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(served.on(named("doFilter").and(takesArguments(2)))));
+                .transform(Visits.of(served.on(named("doFilter").and(takesArguments(2)))));
     }
 }

@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
  */
 public interface SqlFacts extends BiFunction<String, String, Optional<List<String>>> {
 
-    SqlFacts NONE = (endpoint, field) -> Optional.empty();
+    SqlFacts NONE = (ignoredEndpoint, ignoredField) -> Optional.empty();
 
     default Set<String> lastNotFound() {
         return Collections.emptySet();

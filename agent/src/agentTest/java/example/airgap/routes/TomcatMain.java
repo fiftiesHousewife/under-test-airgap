@@ -37,7 +37,7 @@ public final class TomcatMain {
         final Context context = tomcat.addContext("", new File(arguments[0]).getAbsolutePath());
         final Wrapper orders = Tomcat.addServlet(context, "orders", Orders.class.getName());
         orders.setLoadOnStartup(1);
-        context.addServletContainerInitializer((classes, servlets) -> {
+        context.addServletContainerInitializer((ignoredClasses, servlets) -> {
             servlets.getServletRegistration(orders.getName()).addMapping("/orders");
             servlets.addServlet("reports", Reports.class).addMapping("/reports/*");
         }, Collections.emptySet());

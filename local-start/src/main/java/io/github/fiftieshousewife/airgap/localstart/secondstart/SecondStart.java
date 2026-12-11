@@ -63,7 +63,7 @@ public final class SecondStart {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own folder and files")
     private static void moved(final File from, final String stem, final File into) throws IOException {
         Files.createDirectories(into.toPath());
-        final File[] files = from.listFiles((folder, name) -> BUILT.contains(name) || name.startsWith(stem + "-")
+        final File[] files = from.listFiles((ignoredFolder, name) -> BUILT.contains(name) || name.startsWith(stem + "-")
                 || name.startsWith(stem + "."));
         for (final File each : files == null ? new File[0] : files) {
             Files.move(each.toPath(), new File(into, each.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);

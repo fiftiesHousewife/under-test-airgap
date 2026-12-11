@@ -67,7 +67,7 @@ class CoverageChopTest {
 
     @Test
     void fieldsThatGetAlongAreCoveredInOneTry() {
-        covering(sent -> CREATED);
+        covering(ignoredSent -> CREATED);
         assertAll(
                 () -> assertThat(covered).containsExactlyElementsOf(FIELDS),
                 () -> assertThat(statuses).containsExactly(200));
@@ -129,7 +129,7 @@ class CoverageChopTest {
 
     @Test
     void startsOnceARouteOnlyAfterA2xxAndABinaryChopOnTheRouteGoesFirst() {
-        final BinaryChops chops = covering(sent -> CREATED);
+        final BinaryChops chops = covering(ignoredSent -> CREATED);
         chops.cover(ROUTE, items(), 200);
         final boolean againAfterItEnded = chops.isOn(ROUTE);
         final BinaryChops afterA400 = new BinaryChops();

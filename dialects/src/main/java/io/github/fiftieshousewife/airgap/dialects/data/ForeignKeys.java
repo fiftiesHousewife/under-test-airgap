@@ -61,8 +61,8 @@ public final class ForeignKeys {
     public static Map<String, Set<String>> readFrom(final Database database) throws Exception {
         final Map<String, Set<String>> tied = new HashMap<>();
         database.rows(SqlFile.of("foreign-keys-keys"), 2).forEach(key -> {
-            tied.computeIfAbsent(key[0].toLowerCase(Locale.ROOT), table -> new HashSet<>()).add(key[1]);
-            tied.computeIfAbsent(key[1].toLowerCase(Locale.ROOT), table -> new HashSet<>()).add(key[0]);
+            tied.computeIfAbsent(key[0].toLowerCase(Locale.ROOT), ignoredTable -> new HashSet<>()).add(key[1]);
+            tied.computeIfAbsent(key[1].toLowerCase(Locale.ROOT), ignoredTable -> new HashSet<>()).add(key[0]);
         });
         return tied;
     }

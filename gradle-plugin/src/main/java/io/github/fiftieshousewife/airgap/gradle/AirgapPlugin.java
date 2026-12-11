@@ -49,7 +49,7 @@ public final class AirgapPlugin implements Plugin<Project> {
         });
         project.getDependencies().add(AGENT_CONFIGURATION, GROUP + ":airgap-agent:" + version);
         project.getPlugins().withType(JavaPlugin.class,
-                java -> CharacterizationTests.withJava(project, GROUP, version));
+                ignoredJava -> CharacterizationTests.withJava(project, GROUP, version));
         registerReportTasks(project);
         LocalStartTask.register(project);
         guardTasks(project, new Guard(project, agent, settings));
@@ -78,7 +78,7 @@ public final class AirgapPlugin implements Plugin<Project> {
 
     private static void alwaysRuns(final Task task, final String description) {
         task.setDescription(description);
-        task.getOutputs().upToDateWhen(each -> false);
+        task.getOutputs().upToDateWhen(ignoredEach -> false);
     }
 
     private static void guardTasks(final Project project, final Guard guard) {

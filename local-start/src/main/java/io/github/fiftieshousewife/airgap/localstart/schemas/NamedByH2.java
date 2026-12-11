@@ -54,7 +54,7 @@ final class NamedByH2 {
         final String only = tables.size() == 1 ? tables.get(0) : null;
         final String table = dot >= 0 ? read.tableOf(named.substring(0, dot)) : only;
         if (table != null) {
-            this.named.computeIfAbsent(table, key -> new TreeSet<>()).add(named.substring(dot + 1));
+            this.named.computeIfAbsent(table, ignoredKey -> new TreeSet<>()).add(named.substring(dot + 1));
         }
     }
 

@@ -38,7 +38,7 @@ class MavenLibrariesTest {
 
     private RepositorySystem resolver(final boolean fails) {
         return (RepositorySystem) Proxy.newProxyInstance(getClass().getClassLoader(),
-                new Class<?>[] {RepositorySystem.class}, (proxy, method, arguments) -> {
+                new Class<?>[] {RepositorySystem.class}, (ignoredProxy, ignoredMethod, arguments) -> {
                     final DependencyRequest request = (DependencyRequest) arguments[1];
                     asked.add(request);
                     if (fails) {

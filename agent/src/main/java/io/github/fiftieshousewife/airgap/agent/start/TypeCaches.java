@@ -25,7 +25,7 @@ final class TypeCaches extends AgentBuilder.PoolStrategy.WithTypePoolCache {
             return bootstrap;
         }
         synchronized (caches) {
-            return caches.computeIfAbsent(loader, any -> new TypePool.CacheProvider.Simple.UsingSoftReference());
+            return caches.computeIfAbsent(loader, ignoredAny -> new TypePool.CacheProvider.Simple.UsingSoftReference());
         }
     }
 }

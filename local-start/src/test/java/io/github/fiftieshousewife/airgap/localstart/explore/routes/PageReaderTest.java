@@ -32,7 +32,7 @@ class PageReaderTest {
     void givesTheFieldsScriptsNameToTheirFormOrTheAddressesTheyPost() throws MalformedURLException {
         final URL page = URI.create("http://localhost:8080/zone.jsp").toURL();
         final Map<String, Route> routes = PageReader.routes(new Page(page, 200, PAGE)).stream()
-                .collect(Collectors.toMap(Route::key, route -> route, (one, other) -> one));
+                .collect(Collectors.toMap(Route::key, route -> route, (one, ignoredOther) -> one));
         final List<String> form = new ArrayList<>(routes.get("POST /zone_add.action").getFields().keySet());
         assertAll(
                 () -> assertThat(form).containsExactly("name", "subareaid"),

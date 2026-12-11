@@ -124,7 +124,7 @@ class CreatesReachA2xxTest {
         final ScriptedApi api = new ScriptedApi("glaccounts");
         final List<String> outcomes = api.triesUntilA2xx(ScriptedApi.server("{}",
                 new Rule(sent -> sent.containsKey("id"), 400, "glaccounts-type-mandatory"),
-                new Rule(sent -> true, 404, "glaccounts-parent-missing")), 6);
+                new Rule(ignoredSent -> true, 404, "glaccounts-parent-missing")), 6);
         assertThat(outcomes).noneMatch(outcome -> outcome.startsWith("400"));
     }
 

@@ -78,8 +78,8 @@ public final class StubDrafts {
     private void add(final Map<?, ?> line) {
         final String id = Values.text(line, "id", "");
         if ("bound".equals(line.get("line"))) {
-            bound.computeIfAbsent(id, key -> new HashMap<>()).computeIfAbsent(Values.number(line, "position", 0),
-                    key -> new LinkedHashSet<>()).add(Values.text(line, "set_as", ""));
+            bound.computeIfAbsent(id, ignoredKey -> new HashMap<>()).computeIfAbsent(Values.number(line, "position", 0),
+                    ignoredKey -> new LinkedHashSet<>()).add(Values.text(line, "set_as", ""));
         } else if (line.get("procedure") != null) {
             calls.add(line);
         } else {

@@ -37,7 +37,7 @@ final class ColumnsLeftOut {
     // kept: the loop's folder, with calls-made-columns.jsonl and calls-foreign-keys.jsonl in it
     static ColumnsLeftOut in(final File kept) {
         final ColumnsLeftOut left = new ColumnsLeftOut();
-        Arrays.stream(Optional.ofNullable(kept.listFiles((folder, name) -> name.endsWith("-made-columns.jsonl")
+        Arrays.stream(Optional.ofNullable(kept.listFiles((ignoredFolder, name) -> name.endsWith("-made-columns.jsonl")
                 || name.endsWith("-foreign-keys.jsonl"))).orElse(new File[0]))
                 .flatMap(ColumnsLeftOut::linesOf).filter(line -> !line.trim().isEmpty())
                 .forEach(line -> left.add((Map<?, ?>) JsonText.parse(line)));
@@ -56,9 +56,9 @@ final class ColumnsLeftOut {
         final String table = String.format(Locale.ROOT, "%s/%s", Values.text(line, "database", ""),
                 Values.text(line, "table", ""));
         final String column = Values.text(line, "column", "");
-        made.computeIfAbsent(table, named -> new HashSet<>()).add(column);
+        made.computeIfAbsent(table, ignoredNamed -> new HashSet<>()).add(column);
         if ("primary-key".equals(Values.text(line, "made", ""))) {
-            keys.computeIfAbsent(table, named -> new ArrayList<>()).add(column);
+            keys.computeIfAbsent(table, ignoredNamed -> new ArrayList<>()).add(column);
         }
     }
 

@@ -50,7 +50,7 @@ class CommonClientsTest {
     void apacheHttpClient5() throws IOException {
         final Throwable failure;
         try (CloseableHttpClient client = HttpClients.createDefault()) {
-            failure = failureOf(() -> client.execute(new HttpGet("http://192.0.2.32:80/orders"), response -> null));
+            failure = failureOf(() -> client.execute(new HttpGet("http://192.0.2.32:80/orders"), ignored -> null));
         }
 
         assertAll(

@@ -80,7 +80,7 @@ class RegisteredRoutesTest {
                 + " \"admin\"}, \"login\": {\"path\": \"/api/authentication\", \"fields\": [\"username\","
                 + " \"password\"]}"), Arrays.asList(), registered(folder,
                 "{\"method\":\"GET\",\"path\":\"/api/users\",\"fields\":[\"page\"]}"));
-        final Route login = table.next(route -> true);
+        final Route login = table.next(ignoredRoute -> true);
         assertAll(
                 () -> assertThat(login.key()).isEqualTo("POST /api/authentication"),
                 () -> assertThat(Requests.of(login, settings("").getValues()).getContentType())
@@ -93,6 +93,6 @@ class RegisteredRoutesTest {
                 Arrays.asList(LOGIN), registered(folder,
                         "{\"method\":\"POST\",\"path\":\"/login_bak.do\",\"fields\":[\"user\"]}",
                         "{\"framework\":\"servlet\",\"method\":\"*\",\"path\":\"*.do\"}"));
-        assertThat(table.next(route -> true).key()).isEqualTo("POST /login.do");
+        assertThat(table.next(ignoredRoute -> true).key()).isEqualTo("POST /login.do");
     }
 }

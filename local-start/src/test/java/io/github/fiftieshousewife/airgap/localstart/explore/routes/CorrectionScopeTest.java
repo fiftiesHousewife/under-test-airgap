@@ -27,7 +27,7 @@ class CorrectionScopeTest {
         transfers.addField("dateFormat", "");
         final Route other = route("/loans");
         final Corrections corrections = new Corrections(Collections.singletonMap("transferDate", "01 January 2024"),
-                (endpoint, field) -> Optional.empty());
+                (ignoredEndpoint, ignoredField) -> Optional.empty());
         corrections.newIn(transfers, invalidDate(transfers), Collections.singletonMap("transferDate", "2000-01-01"));
         corrections.newIn(transfers, invalidDate(transfers), Collections.singletonMap("transferDate",
                 "01 January 2024"));
@@ -47,7 +47,8 @@ class CorrectionScopeTest {
         products.addField("taxGroupId", "");
         products.addField("name", "");
         products.addField("currencyCode", "");
-        final Corrections corrections = new Corrections(Collections.emptyMap(), (endpoint, field) -> Optional.empty());
+        final Corrections corrections = new Corrections(Collections.emptyMap(),
+                (ignoredEndpoint, ignoredField) -> Optional.empty());
         products.tried(0, 400);
         products.tried(0, 400);
         corrections.newIn(products, noTaxGroup(products), Collections.singletonMap("taxGroupId", "1"));

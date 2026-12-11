@@ -120,7 +120,7 @@ public final class EndpointSqlMapping implements SqlFacts {
     }
 
     private Endpoint named(final String endpoint) {
-        return endpoints.computeIfAbsent(Endpoint.nameOf(endpoint), name -> new Endpoint());
+        return endpoints.computeIfAbsent(Endpoint.nameOf(endpoint), ignoredName -> new Endpoint());
     }
 
     /** @return the mapping, as JSON */

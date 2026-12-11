@@ -42,7 +42,7 @@ class ForeignKeyLookupsTest {
                 .text());
         sentWithMarker(mapping, 23506);
         assertAll(
-                () -> assertThat(mapping.noRowFor(trusted -> Collections.emptySet())).containsExactly("relationId"),
+                () -> assertThat(mapping.noRowFor(ignored -> Collections.emptySet())).containsExactly("relationId"),
                 () -> assertThat(mapping.apply(POST, "relationId")).contains(Collections.singletonList("40")),
                 () -> assertThat(mapping.rows().of("member.relation_id")).isEmpty());
     }

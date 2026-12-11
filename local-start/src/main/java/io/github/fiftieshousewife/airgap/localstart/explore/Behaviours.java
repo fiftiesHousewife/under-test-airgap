@@ -69,7 +69,7 @@ final class Behaviours {
         putUnlessEmpty(json, "operation", behaviour.getOperation());
         putUnlessEmpty(json, "reason", behaviour.getReason());
         Optional.ofNullable(behaviour.getRequest()).ifPresent(sent -> json.put("request", request(sent)));
-        Optional.of(behaviour).filter(Behaviour::isCookieSet).ifPresent(set -> json.put(SETS_COOKIE, true));
+        Optional.of(behaviour).filter(Behaviour::isCookieSet).ifPresent(ignoredSet -> json.put(SETS_COOKIE, true));
         return json;
     }
 

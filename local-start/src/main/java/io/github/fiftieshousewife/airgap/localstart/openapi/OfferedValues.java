@@ -68,7 +68,7 @@ public final class OfferedValues {
                     values.remove(name);
                     values.remove(sent.get(name));
                     if (!values.isEmpty()) {
-                        offered.computeIfAbsent(name, each -> new LinkedHashSet<>()).addAll(values);
+                        offered.computeIfAbsent(name, ignoredEach -> new LinkedHashSet<>()).addAll(values);
                     }
                 }));
         return offered;

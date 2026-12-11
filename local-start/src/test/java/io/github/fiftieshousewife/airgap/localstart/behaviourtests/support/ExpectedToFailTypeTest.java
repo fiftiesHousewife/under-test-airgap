@@ -47,7 +47,8 @@ class ExpectedToFailTypeTest {
                 .newInstance();
         final Method test = loader.loadClass(PACKAGE + ".Marked").getMethod("test");
         return new Compiled((InvocationInterceptor) extension, (ReflectiveInvocationContext<?>) Proxy.newProxyInstance(
-                loader, new Class<?>[] {ReflectiveInvocationContext.class}, (proxy, called, arguments) -> test));
+                loader, new Class<?>[] {ReflectiveInvocationContext.class},
+                        (ignoredProxy, ignoredCalled, ignoredArguments) -> test));
     }
 
     private static String write(final File file, final String text) throws IOException {

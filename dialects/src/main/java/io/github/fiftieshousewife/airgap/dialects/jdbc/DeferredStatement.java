@@ -23,7 +23,8 @@ final class DeferredStatement {
     }
 
     Object of(final ClassLoader loader, final Class<?> type) {
-        return Proxy.newProxyInstance(loader, new Class<?>[] {type}, (proxy, method, arguments) -> answer(method));
+        return Proxy.newProxyInstance(loader, new Class<?>[] {type},
+                (ignoredProxy, method, ignoredArguments) -> answer(method));
     }
 
     private Object answer(final Method method) throws Exception {

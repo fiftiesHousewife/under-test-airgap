@@ -34,7 +34,7 @@ public final class AirgapListener implements TestExecutionListener {
 
     private static final Pattern ENGINE_ROOT = Pattern.compile("\\[engine:[^\\]]*\\]$");
 
-    private volatile Function<TestIdentifier, Optional<TestIdentifier>> parents = test -> Optional.empty();
+    private volatile Function<TestIdentifier, Optional<TestIdentifier>> parents = ignoredTest -> Optional.empty();
 
     @Override
     public void testPlanExecutionStarted(final TestPlan testPlan) {

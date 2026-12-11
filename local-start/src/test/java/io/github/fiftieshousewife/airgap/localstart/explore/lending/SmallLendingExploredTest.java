@@ -40,10 +40,10 @@ class SmallLendingExploredTest {
         TestApplications.explore(folder, null, new SmallLending());
         final List<Map<?, ?>> tries = TestApplications.tries(folder);
         tries.forEach(line -> TRIES.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
-                line.get("path")), route -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
+                line.get("path")), ignoredRoute -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
                 ((Number) line.get("status")).intValue(), line.get("ended_at"))));
         tries.forEach(line -> SENT_AT.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
-                line.get("path")), route -> new ArrayList<>()).add(SENT_AT.values().stream()
+                line.get("path")), ignoredRoute -> new ArrayList<>()).add(SENT_AT.values().stream()
                 .mapToInt(List::size).sum()));
     }
 

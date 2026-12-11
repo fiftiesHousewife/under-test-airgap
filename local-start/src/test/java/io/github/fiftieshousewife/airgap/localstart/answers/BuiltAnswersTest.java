@@ -20,7 +20,7 @@ class BuiltAnswersTest {
 
     // A builder that answers with its own name
     private static TypeAnswers named(final String name) {
-        return type -> new String[] {"application/json", "\"" + name + "\""};
+        return ignoredType -> new String[] {"application/json", "\"" + name + "\""};
     }
 
     private static Map<String, TypeAnswers> builders(final String... names) {

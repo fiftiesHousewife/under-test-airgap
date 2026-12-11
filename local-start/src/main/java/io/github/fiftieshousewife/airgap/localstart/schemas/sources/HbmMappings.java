@@ -79,7 +79,7 @@ public final class HbmMappings {
         factory.setXIncludeAware(false);
         factory.setExpandEntityReferences(false);
         final DocumentBuilder builder = factory.newDocumentBuilder();
-        builder.setEntityResolver((publicId, systemId) -> new InputSource(new StringReader("")));
+        builder.setEntityResolver((ignoredPublicId, ignoredSystemId) -> new InputSource(new StringReader("")));
         return builder;
     }
 }

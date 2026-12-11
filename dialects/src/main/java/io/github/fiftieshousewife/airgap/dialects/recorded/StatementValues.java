@@ -60,7 +60,7 @@ public final class StatementValues {
         try {
             answer = call.call();
         } catch (Exception failed) {
-            tellEach(method, set -> Execution.builder().updated(-1).failed(Errors.codeOf(failed)));
+            tellEach(method, ignoredSet -> Execution.builder().updated(-1).failed(Errors.codeOf(failed)));
             throw failed;
         }
         tellEach(method, set -> Execution.builder().updated(updatedBy(answer, set)));

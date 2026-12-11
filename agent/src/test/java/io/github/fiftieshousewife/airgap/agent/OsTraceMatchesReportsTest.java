@@ -58,15 +58,12 @@ class OsTraceMatchesReportsTest {
     }
 
     private static boolean explainsItsKind(final Reported reported, final OsTrace.Event event) {
-        switch (event.kind) {
-            case "network":
-                return explainsNetwork(reported, event);
-            case "program":
-                return "process".equals(reported.kind)
-                        && event.target.endsWith("/" + reported.target.substring(reported.target.lastIndexOf('/') + 1));
-            default:
-                return "native-library".equals(reported.kind) && event.target.contains(reported.target);
-        }
+        return switch (event.kind) {
+            case "network" -> explainsNetwork(reported, event);
+            case "program" -> "process".equals(reported.kind)
+                    && event.target.endsWith("/" + reported.target.substring(reported.target.lastIndexOf('/') + 1));
+            default -> "native-library".equals(reported.kind) && event.target.contains(reported.target);
+        };
     }
 
     // A packet to port 53 is a host lookup; any other connection is matched by its port

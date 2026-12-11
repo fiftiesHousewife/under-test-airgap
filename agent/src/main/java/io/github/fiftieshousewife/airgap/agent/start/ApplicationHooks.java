@@ -65,22 +65,19 @@ final class ApplicationHooks {
         final Advice dataSource = Advice.to(DataSourceConnectAdvice.class, adviceFiles);
         return builder.type(not(isInterface()).and(not(nameStartsWith("org.h2.")))
                         .and(SuperTypes.named("java.sql.Driver")))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(connect.on(named("connect").and(takesArguments(2)).and(not(isAbstract())))))
+                .transform(Visits.of(connect.on(named("connect").and(takesArguments(2)).and(not(isAbstract())))))
                 .type(nameStartsWith("oracle.jdbc.").or(nameStartsWith("com.microsoft.sqlserver."))
                         .or(nameStartsWith("net.sourceforge.jtds.")).and(not(isInterface()))
                         .and(SuperTypes.named("javax.sql.DataSource")))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(dataSource.on(named("getConnection").and(not(isAbstract())))));
+                .transform(Visits.of(dataSource.on(named("getConnection").and(not(isAbstract())))));
     }
 
     private static AgentBuilder withJUnit4(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final Advice started = Advice.to(JUnit4StartAdvice.class, adviceFiles);
         final Advice finished = Advice.to(JUnit4FinishAdvice.class, adviceFiles);
         return builder.type(named(RUN_NOTIFIER))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(started.on(named("fireTestStarted").and(takesArguments(1))))
-                        .visit(finished.on(named("fireTestFinished").and(takesArguments(1)))));
+                .transform(Visits.of(started.on(named("fireTestStarted").and(takesArguments(1))),
+                        finished.on(named("fireTestFinished").and(takesArguments(1)))));
     }
 
     private static AgentBuilder withSpring(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
@@ -89,16 +86,13 @@ final class ApplicationHooks {
         final Advice run = Advice.to(SpringRunAdvice.class, adviceFiles);
         final Advice restTemplate = Advice.to(RestTemplateAdvice.class, adviceFiles);
         return builder.type(named("org.springframework.web.client.RestTemplate"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(restTemplate.on(named("doExecute").and(not(isAbstract())))))
+                .transform(Visits.of(restTemplate.on(named("doExecute").and(not(isAbstract())))))
                 .type(named("org.springframework.core.env.AbstractEnvironment"))
-                .transform((type, description, loader, module, domain) -> type.visit(environment.on(isConstructor())))
+                .transform(Visits.of(environment.on(isConstructor())))
                 .type(named("org.springframework.context.support.AbstractApplicationContext"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(refresh.on(named("refresh").and(takesArguments(0)))))
+                .transform(Visits.of(refresh.on(named("refresh").and(takesArguments(0)))))
                 .type(named("org.springframework.boot.SpringApplication"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(run.on(named("run").and(takesArguments(String[].class)).and(not(isStatic())))));
+                .transform(Visits.of(run.on(named("run").and(takesArguments(String[].class)).and(not(isStatic())))));
     }
 
     private static AgentBuilder withClients(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
@@ -107,23 +101,19 @@ final class ApplicationHooks {
         final Advice feign = Advice.to(FeignDecoderAdvice.class, adviceFiles);
         return builder
                 .type(named("org.springframework.web.client.DefaultRestClient$DefaultResponseSpec"))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(restClient.on(namedOneOf("body", "toEntity").and(takesArguments(1)))))
+                .transform(Visits.of(restClient.on(namedOneOf("body", "toEntity").and(takesArguments(1)))))
                 .type(named("org.springframework.web.reactive.function.client.DefaultWebClient$DefaultResponseSpec"))
-                .transform((type, description, loader, module, domain) -> type.visit(webClient.on(
-                        namedOneOf("bodyToMono", "bodyToFlux", "toEntity", "toEntityList", "toEntityFlux")
-                                .and(takesArguments(1)))))
+                .transform(Visits.of(webClient.on(namedOneOf("bodyToMono", "bodyToFlux", "toEntity", "toEntityList",
+                        "toEntityFlux").and(takesArguments(1)))))
                 .type(nameContains("Decoder").and(not(isInterface())).and(SuperTypes.named("feign.codec.Decoder")))
-                .transform((type, description, loader, module, domain) -> type
-                        .visit(feign.on(named("decode").and(takesArguments(2)).and(not(isAbstract())))));
+                .transform(Visits.of(feign.on(named("decode").and(takesArguments(2)).and(not(isAbstract())))));
     }
 
     private static AgentBuilder withCucumber(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final Advice scenario = Advice.to(CucumberScenarioAdvice.class, adviceFiles);
         return builder
                 .type(namedOneOf("io.cucumber.core.runner.Runner", "cucumber.runner.Runner"))
-                .transform((type, description, loader, module, domain) -> type.visit(scenario.on(
-                        named("runPickle").and(takesArguments(1)))));
+                .transform(Visits.of(scenario.on(named("runPickle").and(takesArguments(1)))));
     }
 
     private static AgentBuilder withRendezvous(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
@@ -132,11 +122,11 @@ final class ApplicationHooks {
         final Advice listener = Advice.to(RendezvousListenerAdvice.class, adviceFiles);
         return builder
                 .type(named(RENDEZVOUS + "TibrvRvdTransport"))
-                .transform((type, description, loader, module, domain) -> type.visit(transport.on(isConstructor())))
+                .transform(Visits.of(transport.on(isConstructor())))
                 .type(nameStartsWith(RENDEZVOUS).and(SuperTypes.named(RENDEZVOUS + "TibrvTransport")))
-                .transform((type, description, loader, module, domain) -> type.visit(send.on(
-                        namedOneOf("send", "sendReply", "sendRequest").and(not(isAbstract())).and(not(isNative())))))
+                .transform(Visits.of(send.on(namedOneOf("send", "sendReply", "sendRequest").and(not(isAbstract()))
+                        .and(not(isNative())))))
                 .type(named(RENDEZVOUS + "TibrvListener"))
-                .transform((type, description, loader, module, domain) -> type.visit(listener.on(isConstructor())));
+                .transform(Visits.of(listener.on(isConstructor())));
     }
 }

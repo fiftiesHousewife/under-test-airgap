@@ -20,7 +20,7 @@ class SkipsTest {
     void tellsEachSkipAndWhy() throws Exception {
         final List<String> told = new ArrayList<>();
         final H2StandIns standIns = new H2StandIns(SkipsTest.class.getClassLoader(),
-                Dialect.named("postgresql", null)).recordingTo((sql, outcome) -> told.add(outcome));
+                Dialect.named("postgresql", null)).recordingTo((ignoredSql, outcome) -> told.add(outcome));
         try (Connection standIn = (Connection) standIns.connect("skips", new Properties());
                 Statement statement = standIn.createStatement();
                 PreparedStatement extension = standIn.prepareStatement(

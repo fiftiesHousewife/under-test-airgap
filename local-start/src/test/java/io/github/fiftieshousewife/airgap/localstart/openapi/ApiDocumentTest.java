@@ -46,7 +46,7 @@ class ApiDocumentTest {
 
     private static Map<String, Operation> read(final String name) throws IOException {
         final List<Operation> operations = ApiDocument.operations(text(name), BASE);
-        return operations.stream().collect(Collectors.toMap(Operation::key, each -> each, (one, other) -> one,
+        return operations.stream().collect(Collectors.toMap(Operation::key, each -> each, (one, ignoredOther) -> one,
                 LinkedHashMap::new));
     }
 

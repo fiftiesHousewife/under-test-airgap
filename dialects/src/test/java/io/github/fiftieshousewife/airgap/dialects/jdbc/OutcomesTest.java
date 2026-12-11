@@ -18,7 +18,7 @@ class OutcomesTest {
     void tellsWhatEachRuleDidAsTheStandInRunsIt() throws Exception {
         final List<String> told = new ArrayList<>();
         final H2StandIns standIns = new H2StandIns(OutcomesTest.class.getClassLoader(),
-                Dialect.named("postgresql", null)).recordingTo((sql, outcome) -> told.add(outcome));
+                Dialect.named("postgresql", null)).recordingTo((ignoredSql, outcome) -> told.add(outcome));
         try (Connection standIn = (Connection) standIns.connect("outcomes", new Properties());
                 Statement statement = standIn.createStatement()) {
             statement.execute("CREATE TABLE t (id INT PRIMARY KEY, c VARCHAR(10))");

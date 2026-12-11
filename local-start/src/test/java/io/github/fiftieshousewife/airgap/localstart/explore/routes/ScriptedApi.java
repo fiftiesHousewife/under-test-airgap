@@ -43,7 +43,7 @@ final class ScriptedApi {
         route = routeOf(operation);
         rowsLookedUp = new HashMap<>();
         mapped = new HashSet<>();
-        candidates = new Candidates(Collections.emptyMap(), name -> Optional.empty(),
+        candidates = new Candidates(Collections.emptyMap(), ignoredName -> Optional.empty(),
                 (endpoint, field) -> Optional.ofNullable(mapped.contains(endpoint + " " + field)
                         ? rowsLookedUp.get(field) : null));
     }
@@ -98,7 +98,7 @@ final class ScriptedApi {
 
     // Notes a row an insert made, whose key the field's lookup finds from now on, newest first
     void inserted(final String field, final String key) {
-        rowsLookedUp.computeIfAbsent(field, name -> new ArrayList<>()).add(0, key);
+        rowsLookedUp.computeIfAbsent(field, ignoredName -> new ArrayList<>()).add(0, key);
     }
 
     List<String> triesUntilA2xx(final Function<Map<String, String>, Page> server, final int most) {
@@ -118,7 +118,7 @@ final class ScriptedApi {
 
     private static String outcome(final Page page) {
         return page.getStatus() + " " + CODE.matcher(page.getBody()).results().map(found -> found.group(1))
-                .reduce("", (earlier, later) -> later);
+                .reduce("", (ignoredEarlier, later) -> later);
     }
 
     private static URL localAddress() {

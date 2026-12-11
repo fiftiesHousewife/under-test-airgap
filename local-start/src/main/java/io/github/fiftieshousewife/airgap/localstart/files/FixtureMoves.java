@@ -99,7 +99,7 @@ final class FixtureMoves {
     }
 
     private static List<File> filesIn(final File folder, final String ending) {
-        final File[] files = folder.listFiles((dir, name) -> name.endsWith(ending));
+        final File[] files = folder.listFiles((ignoredDir, name) -> name.endsWith(ending));
         if (files == null) {
             return Collections.emptyList();
         }

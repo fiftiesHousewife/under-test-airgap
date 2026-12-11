@@ -45,7 +45,7 @@ public final class Stubs {
             byName.put(fields[0].toLowerCase(Locale.ROOT), stub);
         });
         kinds.put("parameter", fields -> stub.getParameters().add(fields));
-        kinds.put("case", fields -> {
+        kinds.put("case", ignoredFields -> {
             stubCase = new StubCase();
             stub.getCases().add(stubCase);
         });

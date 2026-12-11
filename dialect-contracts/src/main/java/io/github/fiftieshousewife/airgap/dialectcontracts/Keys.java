@@ -38,8 +38,9 @@ final class Keys {
                 final String name = String.valueOf(lower(rows.getString("FK_NAME")));
                 heads.put(name, lower(rows.getString("PKTABLE_NAME")) + "\u0000 on update "
                         + RULES[rows.getShort("UPDATE_RULE")] + " on delete " + RULES[rows.getShort("DELETE_RULE")]);
-                columns.computeIfAbsent(name, key -> new ArrayList<>()).add(lower(rows.getString("FKCOLUMN_NAME")));
-                referenced.computeIfAbsent(name, key -> new ArrayList<>()).add(lower(rows.getString("PKCOLUMN_NAME")));
+                columns.computeIfAbsent(name, ignored -> new ArrayList<>()).add(lower(rows.getString("FKCOLUMN_NAME")));
+                referenced.computeIfAbsent(name, ignored -> new ArrayList<>())
+                        .add(lower(rows.getString("PKCOLUMN_NAME")));
             }
         }
         final List<String> lines = new ArrayList<>();
@@ -56,7 +57,8 @@ final class Keys {
                 final String name = lower(rows.getString("INDEX_NAME"));
                 if (isItsOwn(name, constraints)) {
                     uniqueness.put(name, rows.getBoolean("NON_UNIQUE") ? "" : "unique ");
-                    columns.computeIfAbsent(name, key -> new ArrayList<>()).add(lower(rows.getString("COLUMN_NAME")));
+                    columns.computeIfAbsent(name, ignored -> new ArrayList<>())
+                            .add(lower(rows.getString("COLUMN_NAME")));
                 }
             }
         }

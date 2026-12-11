@@ -41,7 +41,7 @@ class PackagesTest {
             final List<Path> sources = files.filter(each -> each.toString().endsWith(".java"))
                     .collect(Collectors.toList());
             for (final Path file : sources) {
-                graph.computeIfAbsent(packageOf(file), name -> new TreeSet<>()).addAll(importedBy(file));
+                graph.computeIfAbsent(packageOf(file), ignoredName -> new TreeSet<>()).addAll(importedBy(file));
             }
         }
         return graph;

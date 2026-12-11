@@ -79,7 +79,7 @@ public final class TableData {
             throw new IllegalStateException("airgap: the data " + state + " names the database " + parts[0]
                     + ", but the stand-in databases the application started are " + started);
         }
-        StartedCopies.onEach(each -> each.equals(database) ? work.apply(parts) : lookups -> null);
+        StartedCopies.onEach(each -> each.equals(database) ? work.apply(parts) : ignoredLookups -> null);
     }
 
     // Before a statement runs: each marked table it names is written out, as the stand-in's own work, unrecorded, so

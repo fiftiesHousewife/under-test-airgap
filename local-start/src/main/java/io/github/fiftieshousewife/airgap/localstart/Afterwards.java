@@ -75,7 +75,8 @@ final class Afterwards {
 
     // The settings an in-process H2 database is given, as local start gave them
     private Map<String, String> inProcess(final ExternalSystem system, final List<String> names) {
-        final String value = new StandInValues(settings.getApproachValues(), id -> null).valueFor(system, "database");
+        final String value = new StandInValues(settings.getApproachValues(), ignored -> null)
+                .valueFor(system, "database");
         return value == null ? Collections.<String, String>emptyMap()
                 : StandInValues.settingsFor(system, names, value);
     }

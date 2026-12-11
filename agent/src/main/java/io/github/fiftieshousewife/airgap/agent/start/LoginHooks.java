@@ -23,7 +23,7 @@ final class LoginHooks {
         return builder.type(SuperTypes.named(
                         "org.springframework.security.authentication.dao.DaoAuthenticationProvider",
                         "org.springframework.security.providers.dao.DaoAuthenticationProvider"))
-                .transform((type, description, loader, module, domain) -> type.visit(password.on(
-                        named("additionalAuthenticationChecks").and(takesArguments(2)).and(not(isAbstract())))));
+                .transform(Visits.of(password.on(named("additionalAuthenticationChecks").and(takesArguments(2))
+                        .and(not(isAbstract())))));
     }
 }

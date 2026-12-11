@@ -27,7 +27,7 @@ class SqlFileTest {
         final File folder = new File(Objects.requireNonNull(SqlFile.class.getResource(
                 "queries/")).toURI());
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:queries")) {
-            assertAll(Arrays.stream(Objects.requireNonNull(folder.listFiles((dir, name) -> name.endsWith(".sql"))))
+            assertAll(Arrays.stream(Objects.requireNonNull(folder.listFiles((ignored, name) -> name.endsWith(".sql"))))
                     .map(file -> file.getName().replace(".sql", ""))
                     .map(name -> (Executable) () -> prepared(connection, name)));
         }

@@ -47,7 +47,7 @@ final class StandInConnection {
     Object of(final Object connection) throws ClassNotFoundException {
         final Class<?> type = Class.forName("java.sql.Connection", false, loader);
         self = Proxy.newProxyInstance(loader, new Class<?>[] {type},
-                backs.asking(null, (proxy, method, arguments) -> listened.call(method, arguments,
+                backs.asking(null, (ignoredProxy, method, arguments) -> listened.call(method, arguments,
                         () -> answer(connection, method, arguments))));
         stubbed.madeBy(self);
         return self;

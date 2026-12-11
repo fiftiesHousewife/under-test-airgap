@@ -61,11 +61,11 @@ public final class FullClassNames {
         final Map<String, Set<String>> classes = new HashMap<>();
         final Matcher imported = IMPORT.matcher(String.join("\n", lines));
         while (imported.find()) {
-            classes.computeIfAbsent(imported.group(2), key -> new HashSet<>()).add(imported.group(1));
+            classes.computeIfAbsent(imported.group(2), ignoredKey -> new HashSet<>()).add(imported.group(1));
         }
         final Matcher full = FULL.matcher(lines.stream().map(FullClassNames::code).collect(Collectors.joining("\n")));
         while (full.find()) {
-            classes.computeIfAbsent(full.group(1), key -> new HashSet<>()).add(full.group());
+            classes.computeIfAbsent(full.group(1), ignoredKey -> new HashSet<>()).add(full.group());
         }
         final Map<String, Integer> counts = new HashMap<>();
         classes.forEach((name, each) -> counts.put(name, each.size()));

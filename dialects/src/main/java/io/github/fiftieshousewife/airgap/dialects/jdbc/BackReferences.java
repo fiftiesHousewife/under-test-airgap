@@ -54,7 +54,7 @@ final class BackReferences {
             return answer;
         }
         return Proxy.newProxyInstance(loader, new Class<?>[] {Class.forName(RESULT_SET, false, loader)},
-                asking(statement, (proxy, called, arguments) -> reading.after(called.getName(), arguments,
+                asking(statement, (ignoredProxy, called, arguments) -> reading.after(called.getName(), arguments,
                         Calls.called(called, answer, arguments))));
     }
 
@@ -65,7 +65,7 @@ final class BackReferences {
 
     private Object wrapped(final String type, final Object wrapped, final Object maker) throws ClassNotFoundException {
         return Proxy.newProxyInstance(loader, new Class<?>[] {Class.forName(type, false, loader)},
-                asking(maker, (proxy, method, arguments) -> Calls.called(method, wrapped, arguments)));
+                asking(maker, (ignoredProxy, method, arguments) -> Calls.called(method, wrapped, arguments)));
     }
 
     private Object unwrapped(final Object asked, final Class<?> type) throws Exception {

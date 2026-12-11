@@ -68,7 +68,7 @@ class PathValuesTest {
         final Route route = clientNotes();
         final Map<String, List<String>> rows = new HashMap<>();
         rows.put(route.key() + " clientId", new ArrayList<>());
-        final Candidates candidates = new Candidates(Collections.emptyMap(), name -> Optional.empty(),
+        final Candidates candidates = new Candidates(Collections.emptyMap(), ignoredName -> Optional.empty(),
                 (endpoint, field) -> Optional.ofNullable(rows.get(endpoint + " " + field)));
         candidates.harvest(route, new Page(URI.create("http://localhost:8080/clients").toURL(), 200, "{\"id\": 7}"),
                 Collections.emptyList());

@@ -64,11 +64,11 @@ final class Endpoint {
     }
 
     void explainedByMany(final Column column, final Collection<String> fields) {
-        ambiguous.computeIfAbsent(column.getName(), name -> new TreeSet<>()).addAll(fields);
+        ambiguous.computeIfAbsent(column.getName(), ignoredName -> new TreeSet<>()).addAll(fields);
     }
 
     void tracedTo(final Column column, final Origin origin) {
-        traced.computeIfAbsent(column.getName(), name -> new TreeSet<>()).add(origin.described());
+        traced.computeIfAbsent(column.getName(), ignoredName -> new TreeSet<>()).add(origin.described());
     }
 
     void wrote(final String table) {
@@ -107,7 +107,7 @@ final class Endpoint {
 
     private Map<String, List<Map<String, String>>> parameters() {
         final Map<String, List<Map<String, String>>> fields = new TreeMap<>();
-        links.forEach(each -> fields.computeIfAbsent(each.getField(), field -> new ArrayList<>()).add(link(each)));
+        links.forEach(each -> fields.computeIfAbsent(each.getField(), ignored -> new ArrayList<>()).add(link(each)));
         return fields;
     }
 

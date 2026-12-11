@@ -17,7 +17,7 @@ final class RecordLines {
     // A statement whose every ? the application bound
     RecordLines statement(final String id, final String sql) {
         final List<Object> kinds = new ArrayList<>();
-        sql.chars().filter(each -> each == '?').forEach(each -> kinds.add("param"));
+        sql.chars().filter(each -> each == '?').forEach(ignoredEach -> kinds.add("param"));
         return line(line("statement", id).with("sql", sql).with("placeholders", kinds));
     }
 

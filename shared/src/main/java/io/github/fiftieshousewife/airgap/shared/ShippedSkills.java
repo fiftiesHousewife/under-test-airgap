@@ -70,7 +70,7 @@ public final class ShippedSkills {
         for (final String path : new String(read("files.txt"), StandardCharsets.UTF_8).split("\n")) {
             if (!path.isEmpty()) {
                 final int slash = path.indexOf('/');
-                skills.computeIfAbsent(path.substring(0, slash), name -> new LinkedHashMap<>())
+                skills.computeIfAbsent(path.substring(0, slash), ignoredName -> new LinkedHashMap<>())
                         .put(path.substring(slash + 1), read(path));
             }
         }

@@ -8,7 +8,7 @@ package io.github.fiftieshousewife.airgap.dialects;
 @FunctionalInterface
 public interface Outcomes {
 
-    Outcomes NONE = (sql, outcome) -> { };
+    Outcomes NONE = (ignoredSql, ignoredOutcome) -> { };
 
     /**
      * @param sql the statement as it was when the rule met it

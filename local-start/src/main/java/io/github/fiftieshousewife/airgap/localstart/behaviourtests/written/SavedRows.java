@@ -40,7 +40,7 @@ final class SavedRows {
     private File[] filesOf(final String table) {
         return Arrays.stream(Optional.ofNullable(kept.listFiles(file -> file.isDirectory()
                 && file.getName().endsWith("-data"))).orElse(new File[0]))
-                .map(folder -> new File(folder, table).listFiles((dir, name) -> name.endsWith(".csv")))
+                .map(folder -> new File(folder, table).listFiles((ignoredDir, name) -> name.endsWith(".csv")))
                 .filter(versions -> versions != null && versions.length > 0).findFirst().orElse(new File[0]);
     }
 

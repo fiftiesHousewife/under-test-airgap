@@ -19,7 +19,7 @@ class KeptLinesTest {
     @Test
     void showsEachLineAndKeepsItInTheFileANewRunWritesAfresh(@TempDir final Path folder) throws IOException {
         final File file = new File(folder.toFile(), KeptLines.NAME);
-        new KeptLines(folder.toFile(), line -> { }).accept("an earlier run");
+        new KeptLines(folder.toFile(), ignoredLine -> { }).accept("an earlier run");
         final List<String> shown = new ArrayList<>();
         final KeptLines lines = new KeptLines(folder.toFile(), shown::add);
         lines.accept("-- launch 1");

@@ -71,17 +71,17 @@ public final class MakersFirst {
     // The makers of the rows an endpoint's own chain needs first, kept as its needs should it be a maker too
     private void addOwnNeeds(final String endpoint, final Map<?, ?> need) {
         Values.texts(need, "made_by").stream().filter(maker -> !maker.equals(endpoint))
-                .forEach(maker -> ownNeeds.computeIfAbsent(endpoint, key -> new HashSet<>()).add(maker));
+                .forEach(maker -> ownNeeds.computeIfAbsent(endpoint, ignoredKey -> new HashSet<>()).add(maker));
     }
 
     private void walk(final String endpoint, final Map<?, ?> need, final int down) {
         final List<?> below = Values.list(need, "needs");
         for (final String maker : Values.texts(need, "made_by")) {
             depth.merge(maker, down, Math::max);
-            waiting.computeIfAbsent(maker, key -> new HashSet<>()).add(endpoint);
+            waiting.computeIfAbsent(maker, ignoredKey -> new HashSet<>()).add(endpoint);
             below.forEach(each -> Values.texts((Map<?, ?>) each, "made_by").stream()
                     .filter(inner -> !inner.equals(maker))
-                    .forEach(inner -> needs.computeIfAbsent(maker, key -> new HashSet<>()).add(inner)));
+                    .forEach(inner -> needs.computeIfAbsent(maker, ignoredKey -> new HashSet<>()).add(inner)));
         }
         below.forEach(each -> walk(endpoint, (Map<?, ?>) each, down + 1));
     }

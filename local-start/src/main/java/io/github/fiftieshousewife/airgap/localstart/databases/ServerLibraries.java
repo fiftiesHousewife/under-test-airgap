@@ -17,7 +17,7 @@ public interface ServerLibraries {
 
     /** @return libraries for a build that can't fetch any, which says so */
     static ServerLibraries none() {
-        return (coordinates, leftOut) -> {
+        return (coordinates, ignoredLeftOut) -> {
             throw new IOException("this build can't fetch " + coordinates);
         };
     }

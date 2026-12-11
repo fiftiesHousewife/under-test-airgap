@@ -54,7 +54,7 @@ public final class Turns {
             final Predicate<String> keptOut) {
         final Map<String, List<String>> items = new LinkedHashMap<>();
         route.getFields().keySet().stream().filter(name -> route.isOptional(name) && !sent.containsKey(name))
-                .forEach(name -> items.computeIfAbsent(itemNamed(name), item -> new ArrayList<>()).add(name));
+                .forEach(name -> items.computeIfAbsent(itemNamed(name), ignoredItem -> new ArrayList<>()).add(name));
         return items.values().stream().filter(item -> item.stream().noneMatch(keptOut))
                 .collect(Collectors.toList());
     }

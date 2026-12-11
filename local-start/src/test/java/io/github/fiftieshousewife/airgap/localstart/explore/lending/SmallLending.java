@@ -93,17 +93,15 @@ final class SmallLending implements TestApplications.Application {
     }
 
     private Response created(final String path, final Map<?, ?> body) throws IOException {
-        switch (path) {
-            case "/api/clients":
-                return lending.createClient(body);
-            case "/api/loanproducts":
-                return lending.createProduct(body);
-            case "/api/loans":
-                return lending.createLoan(body);
-            default:
+        return switch (path) {
+            case "/api/clients" -> lending.createClient(body);
+            case "/api/loanproducts" -> lending.createProduct(body);
+            case "/api/loans" -> lending.createLoan(body);
+            default -> {
                 final Matcher loan = CHARGES.matcher(path);
-                return loan.matches() ? charges.create(loan, body) : Response.notFound();
-        }
+                yield loan.matches() ? charges.create(loan, body) : Response.notFound();
+            }
+        };
     }
 
     private static Map<?, ?> body(final HttpExchange exchange) throws IOException {

@@ -110,7 +110,7 @@ class DialectStandInsTest {
     void putsH2OnTheClassPathOnlyWhereItIsntAndOnlyTheJarItWasBuiltWith() throws IOException {
         final List<String> has = Arrays.asList("java", "-cp", "app.jar:h2-2.5.252.jar", "Main");
         final File other = Files.write(folder.resolve("h2-2.5.252.jar"), new byte[] {1}).toFile();
-        final ServerLibraries fetched = (coordinates, leftOut) -> Collections.singletonList(other);
+        final ServerLibraries fetched = (ignoredCoordinates, ignoredLeftOut) -> Collections.singletonList(other);
         assertAll(
                 () -> assertThat(DialectStandIns.withH2(has, fetched)).isSameAs(has),
                 () -> assertThatThrownBy(() -> DialectStandIns.withH2(Arrays.asList("java", "-cp",

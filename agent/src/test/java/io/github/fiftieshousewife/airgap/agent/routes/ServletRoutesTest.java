@@ -22,7 +22,7 @@ class ServletRoutesTest {
 
     private static <T> T answering(final Class<T> type, final Map<String, Object> answers) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type},
-                (proxy, method, arguments) -> answers.get(method.getName())));
+                (ignoredProxy, method, ignoredArguments) -> answers.get(method.getName())));
     }
 
     private static ServletRegistration servlet(final String name, final String type, final String... mappings) {

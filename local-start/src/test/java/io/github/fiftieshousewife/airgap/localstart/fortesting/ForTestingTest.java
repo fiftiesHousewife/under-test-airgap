@@ -28,7 +28,7 @@ class ForTestingTest {
             throws IOException {
         return ForTesting.builder().settings(LocalStartSettings.parse(SETTINGS, root)).root(root).project(root)
                 .folder(new File(root, "build/airgap-local-start")).command(command)
-                .inProcess((system, names) -> Collections.emptyMap());
+                .inProcess((ignoredSystem, ignoredNames) -> Collections.emptyMap());
     }
 
     private static List<String> written(final File root, final boolean apply) throws IOException {

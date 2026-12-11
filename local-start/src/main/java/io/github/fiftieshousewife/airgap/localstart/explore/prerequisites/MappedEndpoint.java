@@ -47,7 +47,7 @@ final class MappedEndpoint {
         for (final Object each : Values.list(json, "found_no_row")) {
             final List<String> fields = Values.texts((Map<?, ?>) each, "parameters");
             if (!fields.isEmpty()) {
-                tables.computeIfAbsent(Values.text((Map<?, ?>) each, "table", ""), table -> new TreeSet<>())
+                tables.computeIfAbsent(Values.text((Map<?, ?>) each, "table", ""), ignoredTable -> new TreeSet<>())
                         .addAll(fields);
             }
         }
@@ -61,7 +61,7 @@ final class MappedEndpoint {
             if (path().contains("{" + field + "}")) {
                 ((List<?>) columns).stream()
                         .map(column -> Values.text((Map<?, ?>) column, "column", ""))
-                        .forEach(name -> tables.computeIfAbsent(String.valueOf(field), named -> new TreeSet<>())
+                        .forEach(name -> tables.computeIfAbsent(String.valueOf(field), ignoredNamed -> new TreeSet<>())
                                 .add(name.substring(0, Math.max(0, name.lastIndexOf('.')))));
             }
         });

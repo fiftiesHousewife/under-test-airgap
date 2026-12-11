@@ -27,7 +27,8 @@ class HttpClientTest {
     static void makeTheClientBeforeAnyTest() throws ReflectiveOperationException {
         if (JdkHttpClient.present()) {
             client = JdkHttpClient.client();
-            JdkHttpClient.sendAsync(client, "http://192.0.2.20:80/warm-up").handle((response, failure) -> null).join();
+            JdkHttpClient.sendAsync(client, "http://192.0.2.20:80/warm-up")
+                    .handle((ignoredResponse, ignoredFailure) -> null).join();
         }
     }
 

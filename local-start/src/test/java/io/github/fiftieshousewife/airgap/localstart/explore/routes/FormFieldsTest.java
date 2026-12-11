@@ -29,7 +29,7 @@ class FormFieldsTest {
 
     private static Map<String, Route> routes() throws MalformedURLException {
         return PageReader.routes(new Page(URI.create("http://localhost:8080/orders.jsp").toURL(), 200, PAGE)).stream()
-                .collect(Collectors.toMap(Route::key, Function.identity(), (one, other) -> one));
+                .collect(Collectors.toMap(Route::key, Function.identity(), (one, ignoredOther) -> one));
     }
 
     @Test
