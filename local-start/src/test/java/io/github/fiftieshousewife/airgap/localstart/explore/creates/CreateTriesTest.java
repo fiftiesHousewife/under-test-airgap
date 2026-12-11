@@ -16,14 +16,13 @@ import org.junit.jupiter.api.Test;
 class CreateTriesTest {
 
     @Test
-    void sendsEachTextOrNumberFieldItsMarkerFirstAndEachDateTheRunsDateWrittenAsItsExample() {
+    void sendsEachFieldItsExampleFirstEachDateTheRunsDateAndAFieldWithNoExampleItsMarker() {
         final Map<String, String> first = tries(fields()).body();
 
         assertAll(
                 () -> assertThat(first.get("submittedOnDate")).isEqualTo("11 December 2026"),
-                () -> assertThat(UniqueValueMarkers.isMarker(first.get("productId"))).isTrue(),
-                () -> assertThat(UniqueValueMarkers.isMarker(first.get("dateFormat"))).isTrue(),
-                () -> assertThat(first).doesNotContainKey("enableDownPayment"));
+                () -> assertThat(first).containsEntry("locale", "en_GB").containsEntry("enableDownPayment", "false"),
+                () -> assertThat(UniqueValueMarkers.isMarker(first.get("productId"))).isTrue());
     }
 
     @Test
@@ -73,20 +72,18 @@ class CreateTriesTest {
                 Lookup.builder().table("m_loan").column("external_id").value(marker).build()));
 
         assertAll(
-                () -> assertThat(next.getBody()).containsEntry("externalId", marker)
-                        .containsEntry("submittedOnDate", "11 December 2026"),
-                () -> assertThat(next.getBody()).doesNotContainKeys("productId", "locale"));
+                () -> assertThat(next.getBody()).containsEntry("externalId", marker).containsEntry("locale", "en_GB"),
+                () -> assertThat(next.getBody()).doesNotContainKeys("productId", "groupId"));
     }
 
     @Test
-    void sendsAFieldWhoseMarkerAFailureQuotesItsExampleThenLeavesItOut() {
+    void leavesOutAFieldWhoseMarkerAFailureQuotesOrWhoseExampleASentenceIsAbout() {
         final CreateTries tries = tries(fields());
-        final String text = "The parameter `locale` has an invalid language value " + tries.body().get("locale");
-        final Next example = tries.after(failed(400, text));
+        final Next quoted = tries.after(failed(400, "The value " + tries.body().get("externalId") + " is not valid"));
         final Next leftOut = tries.after(failed(400, "The parameter `locale` has an invalid language value en_GB"));
 
         assertAll(
-                () -> assertThat(example.getBody()).containsEntry("locale", "en_GB"),
+                () -> assertThat(quoted.getBody()).doesNotContainKey("externalId"),
                 () -> assertThat(leftOut.getBody()).doesNotContainKey("locale"));
     }
 
@@ -104,12 +101,11 @@ class CreateTriesTest {
     void changesTheFirstOfTwoFieldsASentenceNames() {
         final CreateTries tries = tries(fields(field("fullname", "string", "Client of group"),
                 field("firstname", "string", "Client_FirstName")));
-        final String firstname = tries.body().get("firstname");
         final Next next = tries.after(failed(400, "{\"developerMessage\": \"The parameter `fullname` cannot also be"
                 + " provided when `firstname` is populated.\", \"code\": \"fullname.not.with.firstname\","
-                + " \"args\": [{\"value\": \"" + firstname + "\"}]}"));
+                + " \"args\": [{\"value\": \"Client_FirstName\"}]}"));
 
-        assertThat(next.getBody()).containsEntry("fullname", "Client of group").containsEntry("firstname", firstname);
+        assertThat(next.getBody()).doesNotContainKey("fullname").containsEntry("firstname", "Client_FirstName");
     }
 
     @Test
@@ -121,9 +117,13 @@ class CreateTriesTest {
     }
 
     @Test
-    void addsAFieldAFailureMentionsThatWasNotSentWithItsExample() {
-        assertThat(tries(fields()).after(failed(400, "The parameter `enableDownPayment` is mandatory.")).getBody())
-                .containsEntry("enableDownPayment", "false");
+    void sendsAFieldLeftOutItsMarkerAgainWhenAFailureSaysItIsMandatory() {
+        final CreateTries tries = tries(fields());
+        final String marker = tries.body().get("productId");
+        tries.after(failed(403, "The Loan can not override the downpayment properties"));
+
+        assertThat(tries.after(failed(400, "The parameter `productId` is mandatory.")).getBody())
+                .containsEntry("productId", marker);
     }
 
     @Test

@@ -16,12 +16,12 @@ import java.util.stream.Collectors;
 // so a field goes through each state once at most, and the fields the try being chosen changed
 final class SentBody {
 
-    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT }
+    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN }
 
     private final Map<String, String> sending;
     private final Map<String, String> markers = new HashMap<>();
-    private final Map<String, Set<State>> visited = new HashMap<>();
-    private final Map<String, State> current = new HashMap<>();
+    private final Map<String, String> originalMarkers = new HashMap<>();
+    private final FieldStates states = new FieldStates();
     private final Set<String> changedInTry = new LinkedHashSet<>();
     private final Set<String> required = new HashSet<>();
     private final Set<String> unique = new HashSet<>();
@@ -30,10 +30,9 @@ final class SentBody {
     SentBody(final FirstBody first) {
         this.sending = new LinkedHashMap<>(first.values());
         markers.putAll(first.markers());
-        first.markers().keySet().forEach(name -> {
-            visited.put(name, EnumSet.of(State.MARKER));
-            current.put(name, State.MARKER);
-        });
+        states.start(first.markers().keySet(), State.MARKER);
+        states.start(first.examples().keySet(), State.EXAMPLE);
+        originalMarkers.putAll(first.markers());
     }
 
     Map<String, String> values() {
@@ -84,6 +83,16 @@ final class SentBody {
         return Optional.ofNullable(leftOutFor.get(field));
     }
 
+    // The field's first marker sent again, as a failure says it is needed after it was left out; whether it was
+    boolean markerAgain(final String field) {
+        final String marker = originalMarkers.get(field);
+        final boolean sent = marker != null && moveTo(field, State.MARKER_AGAIN, marker);
+        if (sent) {
+            markers.put(field, marker);
+        }
+        return sent;
+    }
+
     boolean isRequired(final String field) {
         return required.contains(field);
     }
@@ -99,32 +108,30 @@ final class SentBody {
     }
 
     boolean isIn(final String field, final State state) {
-        return current.get(field) == state;
+        return states.isIn(field, state);
     }
 
     // The one field holding the value as its marker or its example; null if none or several do
     String fieldHolding(final String value) {
         final List<String> holding = markers.entrySet().stream().filter(marker -> marker.getValue().equals(value))
                 .map(Map.Entry::getKey).collect(Collectors.toList());
-        current.entrySet().stream().filter(field -> field.getValue() == State.EXAMPLE
-                && value.equals(sending.get(field.getKey()))).forEach(field -> holding.add(field.getKey()));
+        states.in(EnumSet.of(State.EXAMPLE)).stream().filter(field -> value.equals(sending.get(field)))
+                .forEach(holding::add);
         return holding.size() == 1 ? holding.get(0) : null;
     }
 
     // The values whose lookups a try's SQL is read for: each field's marker or example
     Collection<String> traced() {
-        return current.entrySet().stream().filter(field -> field.getValue() == State.MARKER
-                || field.getValue() == State.EXAMPLE).map(field -> sending.get(field.getKey()))
+        return states.in(EnumSet.of(State.MARKER, State.EXAMPLE, State.MARKER_AGAIN)).stream().map(sending::get)
                 .collect(Collectors.toList());
     }
 
     // Whether the field went to the state, sent the value, or left out for none; a state it was in once is skipped
     boolean moveTo(final String field, final State state, final String value) {
-        if (!visited.computeIfAbsent(field, ignored -> EnumSet.noneOf(State.class)).add(state)) {
+        if (!states.enter(field, state)) {
             return false;
         }
         markers.remove(field);
-        current.put(field, state);
         changedInTry.add(field);
         if (value == null) {
             sending.remove(field);

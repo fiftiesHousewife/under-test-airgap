@@ -34,8 +34,11 @@ The person's target is 90% of routes with a 2xx on the test databases. On Finera
    other table comes after every table its keys refer to.
 2. **Make rows through the creates.** Each create gets the same sequence of tries. The SQL each try caused shows the
    table and column each value reached, so the explorer learns each table's create, and the INSERTs that make its row.
-3. **Make with SQL only the rows the application can't make through a request.** A create that needs a row of a table
-   no create made gets that row through SQL, built to meet the conditions the failed lookup's SQL shows.
+   A row a create needs comes from its own table's create, and is put in the state the create needs through the
+   routes under it (see [Rows in the state a create needs](#rows-in-the-state-a-create-needs)).
+3. **Make with SQL only the rows of tables no create makes,** such as codes and currencies, built to meet the
+   conditions the failed lookup's SQL shows. A table with a create that failed is reported as blocking the creates
+   that need it, not filled with SQL.
 4. **Read, update and delete only rows the creates made.** A GET reads a row a create made. A PUT and a DELETE each get
    a row of their own: the table's create is sent again just before the request.
 5. **Keep the rows each test needs.** The rows made with SQL, and the rows made by creates that later requests relied
@@ -84,9 +87,10 @@ row a create made, looked up by the column its marker try showed.
 
 ### 3. Rows made with SQL
 
-A [row made with SQL](../GLOSSARY.md#row-made-with-sql) is a dependency only: the explorer reads, updates and deletes only rows that creates made. The
-explorer makes a row with SQL when a required field's lookup came back empty and the table's creates didn't make a
-row. The row is built from three sources:
+A [row made with SQL](../GLOSSARY.md#row-made-with-sql) is a dependency only: the explorer reads, updates and
+deletes only rows that creates made. The explorer makes a row with SQL when a required field's lookup came back
+empty, every create has ended or waits, and no create's INSERT was seen to reach that table, whether it made the
+row or failed. A create seen to insert there that failed is reported as blocking the creates waiting on it. The row is built from three sources:
 
 1. **The lookup's conditions.** The SQL of the failed lookup shows every condition the row must meet, and the joins
    it must pass. For a client's gender, Fineract looks the value up with
@@ -117,7 +121,17 @@ testing. A test of a GET still makes its own row, through the create, so the tes
 
 ## The rules for a create's tries
 
-The first try sends every field a marker. Each later try changes what the failure before showed:
+The first try sends each field the best value it has:
+
+| The field | Its first value |
+|---|---|
+| One whose lookup is known to refer to a row | The id of a row a create made that meets the lookup's conditions |
+| One with an example in the API document, true-or-false fields included | The example |
+| One with no example, or whose example another field also sends | A [unique value marker](../GLOSSARY.md#unique-value-marker) |
+
+Driving Fineract's client create showed why: of its 16 tries, most undid markers sent to fields with good examples,
+the locale, the date format, the legal form and the names. A 2xx's INSERT still maps each field to its column, where
+the values sent all differ. Each later try changes what the failure before showed:
 
 | The failure | What it shows | The next try |
 |---|---|---|
@@ -126,6 +140,13 @@ The first try sends every field a marker. Each later try changes what the failur
 | A 400 or 500 whose response, or the exception the request met, quotes a marker | That marker's field | Sends the field the API document's example. If that fails too, leaves the field out |
 | A 400 that mentions a field not sent, such as "The parameter `transactionProcessingStrategyCode` is mandatory" | A required field | Adds the field with the document's example. One 400 may list several |
 | A failure that mentions only a rule, such as Fineract's 403 "The Loan can not override the downpayment properties" | A rule across fields | Sends only the fields shown to work, then adds what "mandatory" failures list |
+| An INSERT that broke a unique key, as a second client with the documented mobile number does | The column, so the field that sent its value | Sends the field a fresh marker |
+| A rule about a row the try read and a create made, such as "The Client with id `4` is not active" | The row's state | Changes the row through the routes under it, then sends the try again (see below) |
+
+A failure is read from the firmest source first: the SQL (a lookup that found no row, an INSERT a constraint
+refused), then the exceptions the agent records for the request, then the field names in the response's JSON, such
+as `parameterName`, and last the words of its sentences. Each sentence changes only the field it names first; a
+field any sentence names that isn't sent is added.
 
 The run fixes two more choices before any try:
 
@@ -150,6 +171,49 @@ where they are made:
   currency fails an inner join on a column with no foreign key.
 
 So the explorer makes rows with SQL only where a lookup needs one, and builds each from that lookup's SQL.
+
+## Rows in the state a create needs
+
+A row can meet every condition of a lookup's SQL and still break a rule in the application's code. Fineract's loan
+create found a client and failed with "The Client with id `4` is not active"; its loan product create found an
+account and failed as the account wasn't of type INCOME. No SQL shows either rule. Three rules put a row in the state
+needed, with no name of any route or field:
+
+1. **A row comes from its own table's create, if the table has one.** Its first try sends true-or-false fields their
+   examples too, so a create that can make the row active, as Fineract's client create can with `active`, does.
+2. **The routes under a row change its state.** Once a create makes a row, the POSTs and PUTs on paths under it, such
+   as Fineract's `POST /clients/{clientId}?command=activate`, are the ways to change it. When a try fails with a rule
+   that names no field, and its SQL read a row a create made, each of that row's state changes is sent once, with
+   the same tries as a create, and the failed try is sent again after each that succeeds.
+3. **A failure that quotes an allowed value names the state needed.** "The expected account type was one among
+   INCOME" quotes `INCOME`. A fresh row is made through its table's create with the field whose example values
+   include it set to it.
+
+Each state change is sent once a row, so the tries still end.
+
+## How each create ends
+
+Each create ends with one reason, shown in the console and kept in the results, so the work goes where the most
+creates are blocked:
+
+| Reason | Example |
+|---|---|
+| Made | Fineract's client create, a 200 |
+| Waiting on a table no create makes, and no row could be made | A row with SQL refused by a constraint |
+| Blocked by another create | Loans, while the loan product create fails |
+| A rule in the application's code | A client not active, after every state change was tried |
+| A unique key broken | An example sent to a unique column twice |
+| A server error | A 500 |
+| A rule that names no field | Fineract's fixed-length loan product rule |
+
+## Measuring
+
+The number that matters first is how many creates reach a 2xx, since every read, update and delete needs a row a
+create made. Each change is judged by it, on Fineract kept running, before any full run:
+
+| Explorer | Top-level POST routes with a 2xx |
+|---|---|
+| The explorer before this plan, run 25 | 46 of 91 |
 
 ## The console and the results
 

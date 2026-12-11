@@ -9,13 +9,12 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * A create's tries. The first sends each field its marker (see {@link FirstBody}); each later try changes what the
- * failure before showed. A marker looked up by a column a foreign key refers to gets the id of a row that meets the
- * lookup's conditions, or the field waits on the lookup if it is required, or is left out. A marker the failure
- * quotes, or the field a sentence of it is about, gets the API document's example, then is left out; a field any
- * sentence names that wasn't sent is added with its example, and is required from then on. A failure that changes
- * nothing sends only the fields shown to work, once. Each field goes through each of its states once at most, so the
- * tries end.
+ * A create's tries. The first sends each field its example or its marker (see {@link FirstBodies}); each later try
+ * changes what the failure before showed. A value looked up as a row by a column a foreign key refers to gets the id
+ * of a row that meets the lookup, or waits on it if required, or is left out. A field a sentence of the failure is
+ * about, or whose marker it quotes, gets its example, then is left out; a field it names that isn't sent is added and
+ * required. A failure that changes nothing sends only the fields shown to work, once. Each field goes through each of
+ * its states once at most, so the tries end.
  */
 public final class CreateTries {
 
@@ -125,16 +124,17 @@ public final class CreateTries {
         }
     }
 
-    // A required field not sent: a row's id, or a wait on its lookup, if it was left out as its lookup found no row;
-    // else its example
+    // A required field not sent: a row for the lookup it was left out after, else its example, else its marker again
     private void added(final String field) {
         sent.require(field);
         final Optional<Lookup> lookup = sent.lookupLeftOutFor(field);
         if (lookup.isPresent()) {
             waitingOn = referenced(field, lookup.get()).orElse(null);
         } else {
-            Optional.ofNullable(fields.get(field).getExample()).ifPresent(example -> sent.moveTo(field, State.EXAMPLE,
-                    example));
+            final String example = fields.get(field).getExample();
+            if (example == null || !sent.moveTo(field, State.EXAMPLE, example)) {
+                sent.markerAgain(field);
+            }
         }
     }
 

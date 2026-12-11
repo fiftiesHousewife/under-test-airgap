@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -17,6 +18,7 @@ import java.util.stream.Collectors;
 final class FailureText {
 
     private static final Pattern WORD = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+    private static final Pattern CAMEL = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])");
     private static final Pattern SPACE = Pattern.compile("\\s");
     private static final Pattern SENTENCE = Pattern.compile("[\".!?\\n]+");
 
@@ -24,9 +26,8 @@ final class FailureText {
     }
 
     // The field each sentence of the text is about: of those named, the first its words name, as in "The parameter
-    // `fullname` cannot also be provided when `firstname` is populated". A word naming a field that holds others, as
-    // `datatables` holds `datatables.data`, names each of those. A single word, such as a part of a message's code or
-    // a value of its own, is no sentence
+    // `fullname` cannot also be provided when `firstname` is populated" (see namedAt). A single word, such as a part
+    // of a message's code or a value of its own, is no sentence
     static Set<String> subjects(final String text, final Collection<String> names) {
         final Set<String> subjects = new LinkedHashSet<>();
         for (final String sentence : SENTENCE.split(text)) {
@@ -41,18 +42,18 @@ final class FailureText {
     static Set<String> named(final String text, final Collection<String> names) {
         final Set<String> named = new LinkedHashSet<>();
         for (final String sentence : SENTENCE.split(text)) {
-            final Matcher word = WORD.matcher(sentence);
-            while (SPACE.matcher(sentence.trim()).find() && word.find()) {
-                named.addAll(namedBy(word.group(), names));
+            final List<String> words = wordsOf(sentence);
+            for (int at = 0; words.size() > 1 && at < words.size(); at++) {
+                named.addAll(namedAt(words, at, names));
             }
         }
         return named;
     }
 
     private static Set<String> firstNamed(final String sentence, final Collection<String> names) {
-        final Matcher word = WORD.matcher(sentence);
-        while (word.find()) {
-            final Set<String> named = namedBy(word.group(), names);
+        final List<String> words = wordsOf(sentence);
+        for (int at = 0; at < words.size(); at++) {
+            final Set<String> named = namedAt(words, at, names);
             if (!named.isEmpty()) {
                 return named;
             }
@@ -60,9 +61,31 @@ final class FailureText {
         return Collections.emptySet();
     }
 
-    private static Set<String> namedBy(final String word, final Collection<String> names) {
+    private static List<String> wordsOf(final String sentence) {
+        final List<String> words = new ArrayList<>();
+        final Matcher word = WORD.matcher(sentence);
+        while (word.find()) {
+            words.add(word.group());
+        }
+        return words;
+    }
+
+    // The fields the words from this one on name: by name, as `officeId`; by a name that holds others, as
+    // `datatables` holds `datatables.data`; or by the words of a name, as "Office ID" names officeId
+    private static Set<String> namedAt(final List<String> words, final int at, final Collection<String> names) {
+        final String word = words.get(at);
         return names.stream().filter(name -> name.equals(word) || name.startsWith(word + ".")
-                || name.startsWith(word + "[")).collect(Collectors.toCollection(LinkedHashSet::new));
+                || name.startsWith(word + "[") || spelledOut(name, words, at))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private static boolean spelledOut(final String name, final List<String> words, final int at) {
+        final String[] parts = CAMEL.split(name);
+        boolean all = at + parts.length <= words.size();
+        for (int part = 0; all && part < parts.length; part++) {
+            all = String.CASE_INSENSITIVE_ORDER.compare(parts[part], words.get(at + part)) == 0;
+        }
+        return all;
     }
 
     // The fields whose markers, by field, a sentence of the text quotes: a marker that is a whole value of its own, as

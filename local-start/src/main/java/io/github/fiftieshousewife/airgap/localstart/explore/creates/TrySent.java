@@ -8,7 +8,7 @@ import lombok.Value;
  * the lines the SQL record gained while it ran.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class TrySent {
 
     int status;

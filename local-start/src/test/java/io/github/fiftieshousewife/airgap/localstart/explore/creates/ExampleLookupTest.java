@@ -15,8 +15,6 @@ class ExampleLookupTest {
     @Test
     void sendsAFieldWhoseExampleALookupFoundNoRowForTheIdOfARowThatMeetsIt() {
         final CreateTries tries = tries(fields(field("fundSourceAccountId", "integer", "4")));
-        tries.after(failed(400, "The parameter `fundSourceAccountId` is invalid " + tries.body()
-                .get("fundSourceAccountId") + "."));
 
         assertThat(tries.after(failed(404, "General Ledger account with identifier 4 does not exist",
                 reference("acc_gl_account", "4"))).getBody()).containsEntry("fundSourceAccountId", "1");

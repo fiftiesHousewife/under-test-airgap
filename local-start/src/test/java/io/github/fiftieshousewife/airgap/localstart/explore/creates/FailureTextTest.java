@@ -10,9 +10,16 @@ import org.junit.jupiter.api.Test;
 // The fields a lending application's failures are about, and the fields they name
 class FailureTextTest {
 
-    private static final List<String> FIELDS = Arrays.asList("startDate", "dateFormat", "locale");
+    private static final List<String> FIELDS = Arrays.asList("startDate", "dateFormat", "locale", "officeId",
+            "active");
     private static final String NEEDS_FORMAT = "{\"developerMessage\": \"The parameter `startDate` requires a"
             + " `dateFormat` parameter to be passed with it.\", \"code\": \"startDate.requires.dateFormat\"}";
+
+    @Test
+    void readsAFieldNamedByItsWords() {
+        assertThat(FailureText.named("Office ID is required. Active flag is required.", FIELDS))
+                .containsExactly("officeId", "active");
+    }
 
     @Test
     void readsTheFirstFieldASentenceNamesAsItsSubjectAndEveryFieldItNames() {

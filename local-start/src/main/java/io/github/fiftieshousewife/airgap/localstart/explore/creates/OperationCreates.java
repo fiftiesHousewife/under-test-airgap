@@ -1,0 +1,50 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import lombok.Builder;
+
+// Each create of the API document as a create the work list runs: its fields from the document, each try's body sent
+// as the operation sends it, and the lines the SQL record gained while it ran read with the try's response
+@Builder
+final class OperationCreates {
+
+    private final FirstBodies firsts;
+    private final Function<Lookup, Optional<String>> rows;
+    private final TryReading reading;
+    private final CreatesRun.Sender sender;
+    private final GrowingFile record;
+
+    CreateRun of(final Operation operation) {
+        final Map<String, Field> fields = fieldsOf(operation);
+        return RequestedCreate.builder().route(operation.key())
+                .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
+                .sender(body -> sent(operation, body)).reading(reading).build();
+    }
+
+    static Map<String, Field> fieldsOf(final Operation operation) {
+        final Map<String, Field> fields = new LinkedHashMap<>();
+        operation.fields().forEach((name, given) -> {
+            if (!operation.isInPath(name)) {
+                fields.put(name, Field.builder().name(name).type(operation.typeOf(name))
+                        .example(given == null || given.isEmpty() ? null : given)
+                        .allowed(operation.allowedOf(name)).required(!operation.isOptional(name)).build());
+            }
+        });
+        return fields;
+    }
+
+    private TrySent sent(final Operation operation, final Map<String, String> body) {
+        try {
+            return sender.send(operation.sent(body)).toBuilder().lines(record.gained()).build();
+        } catch (IOException failed) {
+            throw new UncheckedIOException(failed);
+        }
+    }
+}

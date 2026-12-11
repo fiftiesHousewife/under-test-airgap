@@ -5,17 +5,23 @@ import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueVa
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Each create's first try. Each text or number field is sent its marker, so the SQL shows the column each value
- * reaches or is looked up by. Each field whose example is a date is sent the run's date, written as the example is,
- * so a row is never dated before a row made earlier in the run. A field of any other type, true or false, a list or an
- * object, is left out until a failure mentions it.
+ * Each create's first try. Each field whose example is a date is sent the run's date, written as the example is, so a
+ * row is never dated before a row made earlier in the run. Each other field with an example is sent it, true-or-false
+ * fields too, as an example is the value most likely to be accepted. A text or number field with no example, or whose
+ * example another field shares, is sent its marker, so the SQL shows the column its value reaches or is looked up by.
+ * A list or an object with no example is left out until a failure names it.
  */
 public final class FirstBodies {
 
-    private static final List<String> MARKED = Arrays.asList("string", "integer", "number");
+    private static final List<String> MARKED_TYPES = Arrays.asList("string", "integer", "number");
 
     private final UniqueValueMarkers markers;
     private final LocalDate today;
@@ -35,11 +41,41 @@ public final class FirstBodies {
      * @return its first try
      */
     public FirstBody of(final String create, final Collection<Field> fields) {
+        final Set<String> shared = shared(fields);
         final FirstBody first = new FirstBody();
-        fields.stream().filter(field -> MARKED.contains(field.getType())).forEach(field -> first.add(field,
-                SentDates.patternOf(field.getExample()), markers.forField(create + " " + field.getName(),
-                        field.getType(), "")));
-        first.dated(today);
+        for (final Field field : fields) {
+            if (!dated(first, field) && !given(first, field, shared)) {
+                marked(first, create, field);
+            }
+        }
         return first;
+    }
+
+    private boolean dated(final FirstBody first, final Field field) {
+        final Optional<String> pattern = SentDates.patternOf(field.getExample());
+        pattern.ifPresent(written -> first.dated(field.getName(), today, written));
+        return pattern.isPresent();
+    }
+
+    private static boolean given(final FirstBody first, final Field field, final Set<String> shared) {
+        final boolean given = field.getExample() != null && !shared.contains(field.getExample());
+        if (given) {
+            first.example(field.getName(), field.getExample());
+        }
+        return given;
+    }
+
+    private void marked(final FirstBody first, final String create, final Field field) {
+        if (MARKED_TYPES.contains(field.getType())) {
+            markers.forField(create + " " + field.getName(), field.getType(), "").stream().findFirst()
+                    .ifPresent(marker -> first.marker(field.getName(), marker));
+        }
+    }
+
+    // The examples two fields or more give
+    private static Set<String> shared(final Collection<Field> fields) {
+        final Set<String> seen = new HashSet<>();
+        return fields.stream().map(Field::getExample).filter(Objects::nonNull).filter(example -> !seen.add(example))
+                .collect(Collectors.toSet());
     }
 }
