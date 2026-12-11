@@ -34,12 +34,9 @@ public final class FrameworkNames {
      */
     public static List<Map.Entry<String, String>> in(final String path, final String body) {
         final List<Map.Entry<String, String>> names = new ArrayList<>();
-        for (final Listing listing : LISTINGS) {
-            if (path.endsWith(listing.suffix)) {
-                walk(parsed(body), listing.steps).stream().limit(MOST).forEach(name -> names.add(
-                        new AbstractMap.SimpleImmutableEntry<>(listing.variable, name)));
-            }
-        }
+        LISTINGS.stream().filter(listing -> path.endsWith(listing.suffix))
+                .forEach(listing -> walk(parsed(body), listing.steps).stream().limit(MOST).forEach(name -> names.add(
+                        new AbstractMap.SimpleImmutableEntry<>(listing.variable, name))));
         return names;
     }
 

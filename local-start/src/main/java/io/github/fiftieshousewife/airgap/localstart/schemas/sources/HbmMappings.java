@@ -43,11 +43,9 @@ public final class HbmMappings {
      */
     public static List<MappedTable> of(final List<Resource> resources) {
         final Map<Element, String> classes = new LinkedHashMap<>();
-        for (final Resource resource : resources) {
-            if (wants(resource.getName())) {
-                classesIn(resource).forEach(each -> classes.put(each, resource.getName()));
-            }
-        }
+        resources.stream()
+                .filter(resource -> wants(resource.getName()))
+                .forEach(resource -> classesIn(resource).forEach(each -> classes.put(each, resource.getName())));
         final Map<String, String> ids = new HashMap<>();
         classes.keySet().forEach(each -> ids.put(HbmClass.simple(each.getAttribute("name")), HbmClass.idType(each)));
         final List<MappedTable> tables = new ArrayList<>();

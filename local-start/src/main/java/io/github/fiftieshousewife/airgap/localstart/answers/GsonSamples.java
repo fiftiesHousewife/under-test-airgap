@@ -11,6 +11,7 @@ import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -70,9 +71,8 @@ final class GsonSamples {
         open.add(raw);
         final JsonObject bean = new JsonObject();
         for (Class<?> owner = raw; owner != null && owner != Object.class; owner = owner.getSuperclass()) {
-            for (final Field field : owner.getDeclaredFields()) {
-                setIfRead(bean, type, fieldSample(type, field, depth));
-            }
+            Arrays.stream(owner.getDeclaredFields())
+                    .forEach(field -> setIfRead(bean, type, fieldSample(type, field, depth)));
         }
         open.remove(raw);
         return bean;

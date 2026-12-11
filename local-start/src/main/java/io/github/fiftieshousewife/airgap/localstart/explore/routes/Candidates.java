@@ -96,11 +96,10 @@ public final class Candidates {
         final List<String> names = new ArrayList<>(route.getFields().keySet());
         final String changed = corrections.changed(route);
         final int turns = changed == null ? 0 : ownTurns.merge(route.key() + " " + changed, 1, Integer::sum) - 1;
-        for (final String name : names) {
-            if (corrections.sends(route, name, changed)) {
-                values.put(name, Turns.pick(candidatesFor(route, name), Turns.turn(route, name, changed), turns));
-            }
-        }
+        names.stream()
+                .filter(name -> corrections.sends(route, name, changed))
+                .forEach(name -> values.put(name, Turns.pick(candidatesFor(route, name),
+                        Turns.turn(route, name, changed), turns)));
         FieldNames.paired(made.withParents(route, values, changed), route, changed);
         values.putAll(route.getPressed());
         return values;

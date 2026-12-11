@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * The settings the component written for testing gives each database whose address the application builds from a
@@ -44,11 +45,9 @@ public final class RedirectedArguments {
      */
     public static List<String> of(final LocalStartSettings settings, final List<Resource> files,
             final Map<String, String> environment) {
-        final List<String> arguments = new ArrayList<>();
-        for (final ExternalSystem system : settings.getSystems()) {
-            arguments.addAll(of(system, SettingHolding.of(system, files, environment)));
-        }
-        return arguments;
+        return settings.getSystems().stream()
+                .flatMap(system -> of(system, SettingHolding.of(system, files, environment)).stream())
+                .collect(Collectors.toList());
     }
 
     private static List<String> of(final ExternalSystem system, final Map<String, String> held) {

@@ -59,14 +59,17 @@ final class Catalog {
 
     List<String> lines() throws SQLException {
         final List<String> lines = new ArrayList<>(uniques());
-        for (final String sequence : column(SEQUENCES)) {
-            final String name = sequence.substring(0, sequence.indexOf(' '));
-            if (!generatedSequences.contains(name) && !name.startsWith("system_sequence")) {
-                lines.add("sequence " + sequence);
-            }
-        }
+        column(SEQUENCES).stream()
+                .filter(this::isOwn)
+                .forEach(sequence -> lines.add("sequence " + sequence));
         Changes.recorded(connection).forEach(change -> lines.add("change " + change));
         return lines;
+    }
+
+    // A sequence the schema made itself, not one behind a generated column
+    private boolean isOwn(final String sequence) {
+        final String name = sequence.substring(0, sequence.indexOf(' '));
+        return !generatedSequences.contains(name) && !name.startsWith("system_sequence");
     }
 
     private List<String> uniques() throws SQLException {

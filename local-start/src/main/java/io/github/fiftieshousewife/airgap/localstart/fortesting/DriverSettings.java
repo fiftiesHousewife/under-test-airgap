@@ -1,7 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.fortesting;
 
+import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 // The settings that give a database airgap's driver: the setting itself, the driver's setting beside it
 // (driver-class-name beside url or jdbc-url, driverClassName beside jdbcUrl), and for Spring's data source, no schema
@@ -26,12 +28,9 @@ final class DriverSettings {
     }
 
     private static Map<String, String> driverBeside(final String name) {
-        final Map<String, String> each = new TreeMap<>();
-        for (final String[] pair : BESIDE) {
-            if (name.endsWith("." + pair[0])) {
-                each.put(name.substring(0, name.length() - pair[0].length()) + pair[1], DRIVER);
-            }
-        }
-        return each;
+        return Arrays.stream(BESIDE)
+                .filter(pair -> name.endsWith("." + pair[0]))
+                .collect(Collectors.toMap(pair -> name.substring(0, name.length() - pair[0].length()) + pair[1],
+                        pair -> DRIVER, (first, last) -> last, TreeMap::new));
     }
 }

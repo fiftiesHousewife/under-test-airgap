@@ -69,9 +69,8 @@ public final class RegisteredRoute {
             return Collections.emptyList();
         }
         final List<RegisteredRoute> routes = new ArrayList<>();
-        for (final String line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
-            routeIn(line, root).ifPresent(routes::add);
-        }
+        Files.readAllLines(file.toPath(), StandardCharsets.UTF_8).forEach(line -> routeIn(line, root)
+                .ifPresent(routes::add));
         return routes;
     }
 
@@ -100,12 +99,8 @@ public final class RegisteredRoute {
         route.handler = handler;
         route.jsonBody = Boolean.TRUE.equals(line.get("json_body"));
         list(line.get("body_fields")).forEach(field -> route.bodyFields.add(String.valueOf(field)));
-        for (final Object field : list(line.get("fields"))) {
-            route.fields.put(String.valueOf(field), "");
-        }
-        for (final Object selector : list(line.get("selectors"))) {
-            addSelector(route, String.valueOf(selector));
-        }
+        list(line.get("fields")).forEach(field -> route.fields.put(String.valueOf(field), ""));
+        list(line.get("selectors")).forEach(selector -> addSelector(route, String.valueOf(selector)));
         return route;
     }
 

@@ -53,12 +53,9 @@ final class JacksonSamples extends TreeSamples<JavaType, JsonNode> {
     @Override
     Map<String, JavaType> properties(final JavaType type) {
         final Map<String, JavaType> properties = new LinkedHashMap<>();
-        for (final BeanPropertyDefinition property
-                : mapper.getDeserializationConfig().introspect(type).findProperties()) {
-            if (property.couldDeserialize()) {
-                properties.put(property.getName(), property.getPrimaryType());
-            }
-        }
+        mapper.getDeserializationConfig().introspect(type).findProperties().stream()
+                .filter(BeanPropertyDefinition::couldDeserialize)
+                .forEach(property -> properties.put(property.getName(), property.getPrimaryType()));
         return properties;
     }
 

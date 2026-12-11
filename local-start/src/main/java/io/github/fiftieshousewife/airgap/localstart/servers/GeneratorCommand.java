@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The command that builds stand-in answers: the start's own java, options and agent, with its own report, on the
@@ -31,12 +32,11 @@ public final class GeneratorCommand {
         if (classPath < 0 || classPath + 1 >= start.size()) {
             return Collections.emptyList();
         }
-        final List<String> command = new ArrayList<>();
         final String report = new File(folder, "answers-calls.jsonl").getAbsolutePath();
-        for (final String part : start.subList(0, classPath)) {
-            command.add(part.startsWith("-javaagent:")
-                    ? REPORT_OPTION.matcher(part).replaceAll(Matcher.quoteReplacement("report=" + report)) : part);
-        }
+        final List<String> command = start.subList(0, classPath).stream()
+                .map(part -> part.startsWith("-javaagent:")
+                        ? REPORT_OPTION.matcher(part).replaceAll(Matcher.quoteReplacement("report=" + report)) : part)
+                .collect(Collectors.toCollection(ArrayList::new));
         command.add("-cp");
         command.add(start.get(classPath + 1) + File.pathSeparator + OwnCode.classPath());
         command.add(GENERATOR);

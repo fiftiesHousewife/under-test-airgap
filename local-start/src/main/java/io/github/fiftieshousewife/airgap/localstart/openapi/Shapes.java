@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 // A body's shape filled with the values given its fields: as JSON, each value in its type, a property with no value
 // left out, as is an object or array that holds none; or as a form, each field with a value
@@ -37,14 +38,10 @@ final class Shapes {
     }
 
     private static List<Object> list(final List<?> shape, final Map<String, String> values) {
-        final List<Object> list = new ArrayList<>();
-        for (final Object item : shape) {
-            final Object value = filled(item, values);
-            if (holdsAValue(value)) {
-                list.add(value);
-            }
-        }
-        return list;
+        return shape.stream()
+                .map(item -> filled(item, values))
+                .filter(Shapes::holdsAValue)
+                .collect(Collectors.toList());
     }
 
     // Not null, nor an object or array with nothing in it, which an application may reject as a field it doesn't take

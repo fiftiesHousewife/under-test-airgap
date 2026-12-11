@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.dialects.calls;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -39,9 +40,7 @@ final class ProcedureTypes {
     }
 
     private static void put(final int code, final String... names) {
-        for (final String name : names) {
-            CODES.put(name, code);
-        }
+        Arrays.stream(names).forEach(name -> CODES.put(name, code));
     }
 
     static int codeOf(final String type) {

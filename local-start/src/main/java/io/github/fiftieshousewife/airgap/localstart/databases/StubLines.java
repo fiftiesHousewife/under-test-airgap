@@ -35,12 +35,9 @@ final class StubLines {
         Values.onlyKnown(stub, KEYS, "the stub");
         final StubLines written = new StubLines();
         written.add("procedure", StubFields.required(stub, "procedure"));
-        for (final Object parameter : StubFields.list(stub, "parameters")) {
-            written.addParameter(Values.object(parameter, "a parameter"));
-        }
-        for (final Object each : StubFields.list(stub, "cases")) {
-            written.addCase(Values.object(each, "a case"));
-        }
+        StubFields.list(stub, "parameters").forEach(parameter -> written.addParameter(Values.object(parameter,
+                "a parameter")));
+        StubFields.list(stub, "cases").forEach(each -> written.addCase(Values.object(each, "a case")));
         return written.lines;
     }
 
@@ -76,9 +73,7 @@ final class StubLines {
         if (given.containsKey("status")) {
             add("status", StubFields.text(given.get("status")));
         }
-        for (final Object answer : StubFields.list(given, "answers")) {
-            addAnswer(Values.object(answer, "an answer"));
-        }
+        StubFields.list(given, "answers").forEach(answer -> addAnswer(Values.object(answer, "an answer")));
     }
 
     private void addNamed(final String key, final Map<?, ?> given, final Collection<String> parameters) {
@@ -110,9 +105,7 @@ final class StubLines {
         if (rows.containsKey("into")) {
             addInto(StubFields.required(rows, "into"));
         }
-        for (final Object row : StubFields.list(rows, "values")) {
-            addRow((List<?>) row, columns.size() / 2);
-        }
+        StubFields.list(rows, "values").forEach(row -> addRow((List<?>) row, columns.size() / 2));
     }
 
     // "return" is a function's return value, a cursor, which no parameter may be named

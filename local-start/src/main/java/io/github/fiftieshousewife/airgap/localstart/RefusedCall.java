@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.Getter;
 
 /**
@@ -52,16 +53,14 @@ public final class RefusedCall {
 
     // Each whole line of the report, as a JSON object; none if there is no report
     static List<Map<?, ?>> lines(final File report) throws IOException {
-        final List<Map<?, ?>> lines = new ArrayList<>();
-        if (report.isFile()) {
-            for (final String line : Files.readAllLines(report.toPath(), StandardCharsets.UTF_8)) {
-                final Object parsed = parsed(line);
-                if (parsed instanceof Map) {
-                    lines.add((Map<?, ?>) parsed);
-                }
-            }
+        if (!report.isFile()) {
+            return new ArrayList<>();
         }
-        return lines;
+        return Files.readAllLines(report.toPath(), StandardCharsets.UTF_8).stream()
+                .map(RefusedCall::parsed)
+                .filter(Map.class::isInstance)
+                .<Map<?, ?>>map(Map.class::cast)
+                .collect(Collectors.toList());
     }
 
     // A line cut off when a start was stopped part-way through writing it is no call.

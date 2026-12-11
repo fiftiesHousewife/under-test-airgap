@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 
-import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Comparison;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
@@ -53,11 +52,9 @@ final class PlaceholderColumns {
     private static Map<Integer, Column> read(final String sql) {
         final ReadStatement read = StatementReader.read(sql);
         final Map<Integer, Column> columns = new HashMap<>();
-        for (final Comparison each : read.getComparisons()) {
-            columns.put(each.getPlaceholder() + 1,
-                    new Column(tableOf(read, each.getColumn()) + "." + plain(each.getColumn().getColumn()),
-                            each.getHow(), read.getKind()));
-        }
+        read.getComparisons().forEach(each -> columns.put(each.getPlaceholder() + 1,
+                new Column(tableOf(read, each.getColumn()) + "." + plain(each.getColumn().getColumn()),
+                        each.getHow(), read.getKind())));
         return columns;
     }
 

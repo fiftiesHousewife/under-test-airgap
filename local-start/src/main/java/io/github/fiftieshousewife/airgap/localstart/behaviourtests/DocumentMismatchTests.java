@@ -88,11 +88,7 @@ final class DocumentMismatchTests {
     }
 
     private static List<String> quotedParts(final String path) {
-        final List<String> parts = new ArrayList<>();
-        for (final String part : PARAMETER.split(path, -1)) {
-            parts.add(Pattern.quote(part));
-        }
-        return parts;
+        return Arrays.stream(PARAMETER.split(path, -1)).map(Pattern::quote).collect(Collectors.toList());
     }
 
     // The address without the query parameters of the fields' names, as the explorer's check sent it: an application

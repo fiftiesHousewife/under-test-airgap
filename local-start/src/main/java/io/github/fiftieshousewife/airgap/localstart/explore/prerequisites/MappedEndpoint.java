@@ -59,11 +59,10 @@ final class MappedEndpoint {
         final Map<String, Set<String>> tables = new TreeMap<>();
         Values.map(json, "parameters").forEach((field, columns) -> {
             if (path().contains("{" + field + "}")) {
-                for (final Object column : (List<?>) columns) {
-                    final String name = Values.text((Map<?, ?>) column, "column", "");
-                    tables.computeIfAbsent(String.valueOf(field), named -> new TreeSet<>())
-                            .add(name.substring(0, Math.max(0, name.lastIndexOf('.'))));
-                }
+                ((List<?>) columns).stream()
+                        .map(column -> Values.text((Map<?, ?>) column, "column", ""))
+                        .forEach(name -> tables.computeIfAbsent(String.valueOf(field), named -> new TreeSet<>())
+                                .add(name.substring(0, Math.max(0, name.lastIndexOf('.')))));
             }
         });
         return tables;

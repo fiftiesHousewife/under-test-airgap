@@ -68,9 +68,7 @@ public final class LoopFailure {
         final List<String> lines = new ArrayList<>();
         for (Throwable each = fault; each != null; each = each.getCause()) {
             lines.add((each == fault ? "" : "Caused by: ") + each);
-            for (final StackTraceElement at : each.getStackTrace()) {
-                lines.add("\tat " + at);
-            }
+            Arrays.stream(each.getStackTrace()).forEach(at -> lines.add("\tat " + at));
         }
         return lines;
     }

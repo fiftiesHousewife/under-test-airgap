@@ -4,10 +4,10 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Comparison;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.RecordedStatement;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 // What one statement says of its columns: each column it names, and the type of each one a placeholder is compared
 // with or written to, from the setter its value was bound by (setNull's SQL type the strongest) or the literal's kind.
@@ -46,13 +46,13 @@ final class StatementEvidence {
 
     // The evidence of the setters a placeholder's values were bound by
     private static List<Evidence> bound(final Collection<String> setters, final Comparison comparison) {
-        final List<Evidence> evidence = new ArrayList<>();
-        for (final String setter : setters) {
-            final String type = SqlTypes.ofSetter(setter);
-            evidence.add(new Evidence(setter.startsWith("setNull(") ? Evidence.SQL_TYPE : rank(type, comparison),
-                    type, setter + loosely(comparison)));
-        }
-        return evidence;
+        return setters.stream().map(setter -> boundBy(setter, comparison)).collect(Collectors.toList());
+    }
+
+    private static Evidence boundBy(final String setter, final Comparison comparison) {
+        final String type = SqlTypes.ofSetter(setter);
+        return new Evidence(setter.startsWith("setNull(") ? Evidence.SQL_TYPE : rank(type, comparison),
+                type, setter + loosely(comparison));
     }
 
     private static String loosely(final Comparison comparison) {

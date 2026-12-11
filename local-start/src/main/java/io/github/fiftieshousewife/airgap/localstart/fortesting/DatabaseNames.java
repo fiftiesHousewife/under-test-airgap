@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +29,7 @@ final class DatabaseNames {
             throws IOException {
         final Map<String, String> names = new TreeMap<>();
         for (final File report : reportsIn(folder)) {
-            for (final String line : TextFiles.read(report).split("\n")) {
-                named(line, systems, names);
-            }
+            Arrays.stream(TextFiles.read(report).split("\n")).forEach(line -> named(line, systems, names));
         }
         final StringBuilder text = new StringBuilder();
         names.forEach((name, id) -> text.append(name).append('=').append(id).append('\n'));
@@ -66,9 +65,7 @@ final class DatabaseNames {
         final List<File> reports = new ArrayList<>();
         final File[] runs = folder.listFiles(File::isDirectory);
         reports.add(new File(folder, ReportFiles.REPORT));
-        for (final File run : runs == null ? new File[0] : runs) {
-            reports.add(new File(run, ReportFiles.REPORT));
-        }
+        Arrays.stream(runs == null ? new File[0] : runs).forEach(run -> reports.add(new File(run, ReportFiles.REPORT)));
         reports.removeIf(report -> !report.isFile());
         return reports;
     }

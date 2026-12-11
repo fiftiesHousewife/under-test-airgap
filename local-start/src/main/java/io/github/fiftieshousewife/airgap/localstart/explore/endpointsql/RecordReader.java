@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -31,13 +32,12 @@ final class RecordReader {
 
     // The runs and results among the lines, in order
     List<Recorded> read(final String lines) {
-        final List<Recorded> read = new ArrayList<>();
-        for (final String line : lines.split("\n")) {
-            if (!line.trim().isEmpty()) {
-                recorded((Map<?, ?>) JsonText.parse(line)).ifPresent(read::add);
-            }
-        }
-        return read;
+        return Arrays.stream(lines.split("\n"))
+                .filter(line -> !line.trim().isEmpty())
+                .map(line -> recorded((Map<?, ?>) JsonText.parse(line)))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .collect(Collectors.toList());
     }
 
     private Optional<Recorded> recorded(final Map<?, ?> line) {

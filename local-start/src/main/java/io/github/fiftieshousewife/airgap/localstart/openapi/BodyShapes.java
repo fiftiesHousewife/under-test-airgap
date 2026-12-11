@@ -95,12 +95,10 @@ final class BodyShapes {
 
     private Object merged(final List<?> parts, final String name) {
         final Map<Object, Object> merged = new LinkedHashMap<>();
-        for (final Object part : parts) {
-            final Object shape = shape(part instanceof Map ? (Map<?, ?>) part : Collections.emptyMap(), name);
-            if (shape instanceof Map) {
-                merged.putAll((Map<?, ?>) shape);
-            }
-        }
+        parts.stream()
+                .map(part -> shape(part instanceof Map ? (Map<?, ?>) part : Collections.emptyMap(), name))
+                .filter(Map.class::isInstance)
+                .forEach(shape -> merged.putAll((Map<?, ?>) shape));
         return merged;
     }
 

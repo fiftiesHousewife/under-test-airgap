@@ -25,15 +25,17 @@ final class ChosenFile {
     static void addMissing(final File file, final List<ExternalSystem> chosen) throws IOException {
         final List<Object> systems = new ArrayList<>(Values.list(Values.object(JsonText.parse(TextFiles.readOr(file,
                 "{}")), file.getName()), "systems"));
-        for (final ExternalSystem system : chosen) {
-            if (systems.stream().noneMatch(kept -> system.getId().equals(((Map<?, ?>) kept).get("id")))) {
-                systems.add(entryOf(system));
-            }
-        }
+        chosen.stream()
+                .filter(system -> !isListed(systems, system))
+                .forEach(system -> systems.add(entryOf(system)));
         final Map<String, Object> written = new LinkedHashMap<>();
         written.put("$schema", SCHEMA);
         written.put("systems", systems);
         TextFiles.write(file, JsonWriting.of(written));
+    }
+
+    private static boolean isListed(final List<Object> systems, final ExternalSystem system) {
+        return systems.stream().anyMatch(kept -> system.getId().equals(((Map<?, ?>) kept).get("id")));
     }
 
     private static Map<String, Object> entryOf(final ExternalSystem system) {

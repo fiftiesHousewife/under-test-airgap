@@ -57,10 +57,9 @@ public final class RegisteredPaths {
     public static RegisteredPaths in(final File file, final URL root) throws IOException {
         final List<Pattern> patterns = new ArrayList<>();
         if (file != null && file.isFile()) {
-            for (final String line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
-                pathIn(line).filter(RegisteredPaths::isMatchable)
-                        .ifPresent(path -> patterns.add(Pattern.compile(regexOf(path))));
-            }
+            Files.readAllLines(file.toPath(), StandardCharsets.UTF_8).forEach(line -> pathIn(line)
+                    .filter(RegisteredPaths::isMatchable)
+                    .ifPresent(path -> patterns.add(Pattern.compile(regexOf(path)))));
         }
         return new RegisteredPaths(patterns, root.getPath());
     }

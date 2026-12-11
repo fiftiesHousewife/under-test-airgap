@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 // The settings that hold a system's address: those the system names, or else each key in the application's Spring
 // settings files, application.properties and application-<profile>.yml and the like, whose value, as the start saw it,
@@ -44,14 +45,15 @@ public final class SettingHolding {
             system.getSettings().forEach(name -> found.put(name, ""));
             return found;
         }
-        for (final Resource file : files) {
-            final List<String[]> entries = file.getName().endsWith(".properties") ? properties(file.getText())
-                    : yaml(file.getText());
-            entries.stream().map(entry -> new String[] {entry[0], Placeholders.filled(entry[1], environment)})
-                    .filter(entry -> holdsAnAddress(entry[1], system))
-                    .forEach(entry -> found.putIfAbsent(entry[0], entry[1]));
-        }
+        files.stream().flatMap(file -> entriesOf(file).stream())
+                .map(entry -> new String[] {entry[0], Placeholders.filled(entry[1], environment)})
+                .filter(entry -> holdsAnAddress(entry[1], system))
+                .forEach(entry -> found.putIfAbsent(entry[0], entry[1]));
         return found;
+    }
+
+    private static List<String[]> entriesOf(final Resource file) {
+        return file.getName().endsWith(".properties") ? properties(file.getText()) : yaml(file.getText());
     }
 
     // Whether the value holds a whole address of the system, or is the host of one
@@ -61,14 +63,11 @@ public final class SettingHolding {
 
     // Each key and value of a properties file, as {key, value}
     static List<String[]> properties(final String text) {
-        final List<String[]> entries = new ArrayList<>();
-        for (final String line : LINES.split(text)) {
-            final Matcher property = PROPERTY.matcher(line);
-            if (property.matches()) {
-                entries.add(new String[] {property.group(1), property.group(2).trim()});
-            }
-        }
-        return entries;
+        return Arrays.stream(LINES.split(text))
+                .map(PROPERTY::matcher)
+                .filter(Matcher::matches)
+                .map(property -> new String[] {property.group(1), property.group(2).trim()})
+                .collect(Collectors.toList());
     }
 
     // Each scalar of a YAML file, its key the dotted path of the keys above it, as {key, value}

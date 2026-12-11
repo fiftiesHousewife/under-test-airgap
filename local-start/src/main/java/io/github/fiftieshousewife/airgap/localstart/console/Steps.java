@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.console;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -32,9 +33,7 @@ public final class Steps implements Progress {
 
     @Override
     public void row(final String text) {
-        for (final String line : text.split("\n")) {
-            line(INDENT + line);
-        }
+        Arrays.stream(text.split("\n")).forEach(each -> line(INDENT + each));
     }
 
     @Override

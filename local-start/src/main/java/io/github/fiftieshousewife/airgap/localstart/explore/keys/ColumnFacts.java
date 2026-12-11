@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -87,11 +88,9 @@ public final class ColumnFacts {
     }
 
     private static void each(final String lines, final Consumer<Map<?, ?>> line) {
-        for (final String each : lines.split("\n")) {
-            if (!each.trim().isEmpty()) {
-                line.accept((Map<?, ?>) JsonText.parse(each));
-            }
-        }
+        Arrays.stream(lines.split("\n"))
+                .filter(each -> !each.trim().isEmpty())
+                .forEach(each -> line.accept((Map<?, ?>) JsonText.parse(each)));
     }
 
     private static String named(final Map<?, ?> line, final String table, final String column) {

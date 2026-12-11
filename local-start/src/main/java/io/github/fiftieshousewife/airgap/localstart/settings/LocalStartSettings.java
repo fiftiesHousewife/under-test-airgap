@@ -123,10 +123,9 @@ public final class LocalStartSettings {
         final Object read = JsonText.parse(text);
         final Map<?, ?> settings = Values.object(read, "the settings");
         Values.onlyKnown(settings, KEYS, "the settings");
-        final List<ExternalSystem> systems = new ArrayList<>();
-        for (final Object entry : Values.list(settings, "systems")) {
-            systems.add(ExternalSystem.of(Values.object(entry, "each of systems")));
-        }
+        final List<ExternalSystem> systems = Values.list(settings, "systems").stream()
+                .map(entry -> ExternalSystem.of(Values.object(entry, "each of systems")))
+                .collect(Collectors.toCollection(ArrayList::new));
         final String list = Values.text(settings, "external_systems_list", null);
         if (list != null) {
             systems.addAll(SystemLists.fromCalm(new File(root, list)));
@@ -136,9 +135,8 @@ public final class LocalStartSettings {
 
     private static Map<String, Map<String, String>> readApproachValues(final Map<?, ?> read) {
         final Map<String, Map<String, String>> values = new LinkedHashMap<>();
-        for (final Object approach : read.keySet()) {
-            values.put(String.valueOf(approach), Values.textMap(read, String.valueOf(approach)));
-        }
+        read.keySet().forEach(approach -> values.put(String.valueOf(approach),
+                Values.textMap(read, String.valueOf(approach))));
         return values;
     }
 

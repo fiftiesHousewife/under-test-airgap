@@ -5,8 +5,9 @@ import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import io.github.fiftieshousewife.airgap.shared.RunFiles;
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 // What to log for each of a module's runs in this build: the mode it ran in, its settings file and what it allowed,
 // as the agent wrote them in the run's folder. A file older than the build is an earlier build's, and is passed over.
@@ -19,13 +20,10 @@ final class RunLines {
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",
             justification = "The folder comes from Maven's own model of the build, only read")
     static List<String> of(final String output, final long buildStarted) {
-        final List<String> lines = new ArrayList<>();
-        for (final File run : ReportFiles.runsIn(new File(output, ReportFiles.FOLDER))) {
-            if (new File(run, RunFiles.FILE).lastModified() >= buildStarted) {
-                lines.add(lineFor(run));
-            }
-        }
-        return lines;
+        return Arrays.stream(ReportFiles.runsIn(new File(output, ReportFiles.FOLDER)))
+                .filter(run -> new File(run, RunFiles.FILE).lastModified() >= buildStarted)
+                .map(RunLines::lineFor)
+                .collect(Collectors.toList());
     }
 
     private static String lineFor(final File run) {

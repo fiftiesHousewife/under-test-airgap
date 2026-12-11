@@ -24,12 +24,12 @@ final class HbmClass {
     private static final Map<String, String> TYPES = new HashMap<>();
 
     static {
-        for (final String pair : ("string:String integer:Integer int:Integer long:Long short:Short byte:Byte"
+        Arrays.stream(("string:String integer:Integer int:Integer long:Long short:Short byte:Byte"
                 + " double:Double float:Float big_decimal:BigDecimal big_integer:BigInteger boolean:Boolean"
                 + " yes_no:Boolean true_false:Boolean date:java.sql.Date time:Time timestamp:Timestamp"
-                + " calendar:Timestamp text:String character:Character binary:[B").split(" ")) {
-            TYPES.put(pair.substring(0, pair.indexOf(':')), pair.substring(pair.indexOf(':') + 1));
-        }
+                + " calendar:Timestamp text:String character:Character binary:[B").split(" "))
+                .forEach(pair -> TYPES.put(pair.substring(0, pair.indexOf(':')),
+                        pair.substring(pair.indexOf(':') + 1)));
     }
 
     private final Element element;
