@@ -271,27 +271,27 @@ whole round. The first round, from the run on `d8e04c8`:
 
 | # | Case | Oracle Database Free | The stand-in | Question | Recommended |
 |---|---|---|---|---|---|
-| 1 | `to-number` | 13.5 | 13.50 | Should the stand-in drop trailing zeros from a number, as Oracle's NUMBER does, since an application that compares `BigDecimal`s with `equals` or prints them sees the difference? | Yes: a dialect gap, through the fix-a-dialect-gap skill; approve it until then |
+| 1 | `to-number` | 13.5 | 13.50 | Should the stand-in drop trailing zeros from a number, as Oracle's NUMBER does, since an application that compares `BigDecimal`s with `equals` or prints them sees the difference? | Yes: a dialect gap, through the fix-a-dialect-gap skill |
 | 2 | `to-number-with-a-format` | 1219.5 | 1219.50 | The same as 1? | Yes, fixed with 1 |
 | 3 | `months-between-last-days` | 1 | 1.0 | The same as 1? | Yes, fixed with 1 |
-| 4 | `sys-context-current-schema` | `TEST`, the connected user's schema | `PUBLIC` | Should `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` return the connected user's schema, since an application may build SQL from it? | Yes: a dialect gap; approve it until then |
+| 4 | `sys-context-current-schema` | `TEST`, the connected user's schema | `PUBLIC` | Should `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` return the connected user's schema, since an application may build SQL from it? | Yes: a dialect gap |
 | 5 | `privileges` | 3699, 29, 3 | 0, 0, 0 | The counts depend on the installation. Mark the case as checking the stand-in only? | Yes; approve it |
 | 6 | `objects-a-stand-in-lacks` | 0, 0, 3, 0, 0, 0 | all 0 | The same as 5? | Yes; approve it |
-| 7 | `alter-session-current-schema` | ORA-01435: user does not exist | runs | The container lacks the user the case switches to. Create the user in the case's setup? | Yes; approve it until then |
+| 7 | `alter-session-current-schema` | ORA-01435: user does not exist | runs | The container lacks the user the case switches to. Create the user in the case's setup? | Yes |
 | 8 | `long-is-text` | ORA-01754: one LONG column a table | runs | The case makes two LONG columns. Rewrite it with one? | Yes |
 | 9 | `lock-table` | ORA-14700: objects owned by SYS can't be locked | runs | Rewrite it to lock a table the case creates? | Yes |
-| 10 | `uid` | ORA-03050: `UID` is a reserved word | runs | Oracle 23 reserves `UID`. Change the case to the form Oracle 23 accepts, and note that the stand-in accepts what Oracle 23 rejects? | Yes; record the acceptance as a difference |
+| 10 | `uid` | ORA-03050: `UID` is a reserved word | runs | Oracle 23 reserves `UID`. Change the case to the form Oracle 23 accepts, and note that the stand-in accepts what Oracle 23 rejects? | Yes |
 | 11 | `deferrable` | ORA-00942: `INFORMATION_SCHEMA.TABLE_CONSTRAINTS` doesn't exist | runs | The case reads H2's catalog. Read Oracle's `USER_CONSTRAINTS` instead, which the stand-in should also answer? | Yes |
 | 12 | `all-users-and-objects` | ORA-01489: the concatenated string is too long | runs | Shorten the concatenation, or aggregate fewer rows? | Shorten it |
 
-The person accepted every recommended answer in this round. What follows from it:
+The person accepted every recommended answer in this round, and chose to approve only the differences that are accepted, not those waiting for a fix. What follows from it:
 
 | Done | What |
 |---|---|
-| Yes | All 12 differences approved, in `dialect-contracts/approved/real-databases/oracle-free-23/differences.txt`, so the workflow passes and a new difference fails it. |
-| No | The dialect gaps, 1 to 4: numbers keep no trailing zeros, and `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` returns the connected user's schema. Through the fix-a-dialect-gap skill; each fix removes its row from the approved file |
-| No | The cases that check the stand-in only, 5 and 6, marked so the comparison leaves them out |
-| No | The cases Oracle rejects as written, 7 to 12, rewritten so Oracle accepts them: the user created in 7's setup, one LONG column, a table the case owns to lock, the form of `UID` Oracle 23 accepts, `USER_CONSTRAINTS` in place of H2's catalog, a shorter concatenation. Each rewrite runs in the workflow, and its row in the approved file changes or goes |
+| Yes | 5 and 6 approved, in `dialect-contracts/approved/real-databases/oracle-free-23/differences.txt`: they count what the installation holds, so they differ on any real Oracle. The other 10 are not approved, so the workflow fails until they are fixed |
+| No | The dialect gaps, 1 to 4: numbers keep no trailing zeros, and `SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')` returns the connected user's schema. Through the fix-a-dialect-gap skill |
+| No | The cases that count what the installation holds, 5 and 6, marked so the comparison leaves them out; then their rows leave the approved file |
+| No | The cases Oracle rejects as written, 7 to 12, rewritten so Oracle accepts them: the user created in 7's setup, one LONG column, a table the case owns to lock, the form of `UID` Oracle 23 accepts, `USER_CONSTRAINTS` in place of H2's catalog, a shorter concatenation. Each rewrite runs in the workflow |
 
 The backlog item `the-stand-in-matches-oracle-free-on-the-reviewed-differences` holds this work. Review each later
 run's new differences the same way, one round at a time.
