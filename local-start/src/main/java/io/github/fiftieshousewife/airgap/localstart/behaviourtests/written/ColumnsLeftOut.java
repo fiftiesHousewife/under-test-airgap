@@ -16,14 +16,18 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 
 // The columns a test's run fills afresh, which a generated test doesn't compare: each primary key, foreign key, date,
 // time and UUID column, as the stand-in logged them beside its data once the application started; and a column whose
-// value is a UUID or a salted password hash. Each table is named <database>/<table>
+// value is a UUID, a salted password hash or a random key. Each table is named <database>/<table>
 final class ColumnsLeftOut {
 
     private static final int UUID_LENGTH = 36;
+    private static final int SHORTEST_KEY = 16;
+    private static final List<IntPredicate> KEY_CHARACTERS = Arrays.asList(Character::isUpperCase,
+            Character::isLowerCase, Character::isDigit);
     private static final List<Integer> DASHES = Arrays.asList(8, 13, 18, 23);
     private static final List<String> HASHES = Arrays.asList("2", "2a", "2b", "2x", "2y", "argon2id", "argon2i",
             "argon2d", "5", "6", "scrypt");
@@ -67,8 +71,11 @@ final class ColumnsLeftOut {
     }
 
     boolean leavesOut(final String table, final String column, final String value) {
-        return made.getOrDefault(table, new HashSet<>()).contains(column) || value != null
-                && (isUuid(value) || isSaltedHash(value));
+        return made.getOrDefault(table, new HashSet<>()).contains(column) || value != null && isMadeAfresh(value);
+    }
+
+    private static boolean isMadeAfresh(final String value) {
+        return isUuid(value) || isSaltedHash(value) || isRandomKey(value);
     }
 
     private static boolean isUuid(final String value) {
@@ -81,6 +88,17 @@ final class ColumnsLeftOut {
         } catch (final IllegalArgumentException notOne) {
             return false;
         }
+    }
+
+    // A key an application draws at random, such as a password reset's: 16 letters and digits or more, with upper
+    // case, lower case and digits all in it, as a name, a code or a word written by a person seldom is
+    private static boolean isRandomKey(final String value) {
+        return value.length() >= SHORTEST_KEY && value.chars().allMatch(ColumnsLeftOut::isLetterOrDigit)
+                && KEY_CHARACTERS.stream().allMatch(kind -> value.chars().anyMatch(kind));
+    }
+
+    private static boolean isLetterOrDigit(final int character) {
+        return character < 128 && Character.isLetterOrDigit(character);
     }
 
     // $2a$10$..., as bcrypt writes it, with {bcrypt} before it as Spring Security's DelegatingPasswordEncoder writes
