@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.util.List;
 import java.util.Set;
 import lombok.Builder;
@@ -8,7 +9,8 @@ import lombok.Value;
 
 /**
  * What one try of a create showed: its status, the text of its response, the messages of the exceptions it met, the
- * lookups the SQL it caused made of the values it sent, and the table its INSERT made a row in, if it made one.
+ * lookups the SQL it caused made of the values it sent, and the table its INSERT made a row in, if it made one; the
+ * exception it met; and each row a query it caused found, by each value bound.
  */
 @Value
 @Builder
@@ -22,4 +24,7 @@ public class TryOutcome {
     @Singular
     Set<String> clashes;
     String madeIn;
+    Fault fault;
+    @Singular("read")
+    List<Lookup> reads;
 }

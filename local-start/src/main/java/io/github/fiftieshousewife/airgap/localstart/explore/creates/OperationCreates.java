@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import lombok.Builder;
 
 // Each create of the API document as a create the work list runs: its fields from the document, each try's body sent
@@ -26,12 +27,13 @@ final class OperationCreates {
     private final GrowingFile record;
     private final ServerFaults faults;
     private final DocumentExamples examples;
+    private final Predicate<TryOutcome> states;
 
     CreateRun of(final Operation operation) {
         final Map<String, Field> fields = fieldsOf(operation);
         return RequestedCreate.builder().route(operation.key())
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
-                .sender(body -> sent(operation, body)).reading(reading).build();
+                .sender(body -> sent(operation, body)).reading(reading).states(states).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere

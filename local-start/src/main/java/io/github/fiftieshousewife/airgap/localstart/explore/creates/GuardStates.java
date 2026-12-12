@@ -1,0 +1,73 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.Guard;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardTrial;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
+import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import lombok.Builder;
+
+// Puts a row in the state a check in the application's code needs, when a try failed on it: the check the exception
+// was thrown on (see GuardReader), the value of the one field it reads that passes it (see GuardTrial), and the row
+// of the entity's table the try's SQL found, the last if it found several, set to that value. Each row's column is set
+// once a run, so a check the value doesn't pass isn't tried again.
+@Builder
+final class GuardStates implements Predicate<TryOutcome> {
+
+    private final GuardReader reader;
+    private final GuardTrial trial;
+    private final ConditionRows rows;
+    private final Set<String> done = new HashSet<>();
+
+    // Whether it changed a row, so the try is worth sending again
+    @Override
+    public boolean test(final TryOutcome outcome) {
+        final Fault fault = outcome.getFault();
+        if (fault == null || outcome.getStatus() / 100 == 2) {
+            return false;
+        }
+        return reader.of(ThrownAt.of(fault.getAt()), fault.getException())
+                .filter(guard -> guard.getTable() != null && guard.getColumns().size() == 1)
+                .map(guard -> changed(guard, outcome.getReads())).orElse(false);
+    }
+
+    private boolean changed(final Guard guard, final List<Lookup> reads) {
+        final Map.Entry<String, String> field = guard.getColumns().entrySet().iterator().next();
+        final Optional<Object> passing = trial.passing(guard, field.getKey());
+        final List<Lookup> found = reads.stream().filter(read -> LookupConditions.plain(read.getTable())
+                .equals(LookupConditions.plain(guard.getTable())))
+                .collect(Collectors.toList());
+        if (!passing.isPresent() || found.isEmpty()) {
+            return false;
+        }
+        final Lookup row = found.get(found.size() - 1);
+        return done.add(String.format(Locale.ROOT, "%s %s %s", row.getTable(), field.getValue(), row.getValue()))
+                && setTo(row, field.getValue(), String.valueOf(passing.get()));
+    }
+
+    // The row the lookup found, by its own conditions and the value it was looked up by
+    private boolean setTo(final Lookup row, final String column, final String value) {
+        final RowConditions found = row.getConditions();
+        final Map<String, String> own = new LinkedHashMap<>(found.getOwn());
+        own.put(found.getLookedUpBy(), row.getValue());
+        try {
+            return rows.set(RowConditions.builder().table(found.getTable()).own(own).joined(found.getJoined())
+                    .build(), column, value) > 0;
+        } catch (SQLException refused) {
+            return false;
+        }
+    }
+}

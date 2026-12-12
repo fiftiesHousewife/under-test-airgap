@@ -1,6 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardTrial;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
@@ -12,12 +15,17 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.File;
 import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Builder;
 
@@ -25,7 +33,8 @@ import lombok.Builder;
  * An API document's creates, run as a work list (see {@link CreateWorkList}) against the application under local
  * start. Rows are found and made with SQL in the stand-in database with the most tables, over its H2 server; each
  * try's SQL is read from the lines the record gained while it ran. The salt, a value of the run's own, makes the
- * markers sent where the database already holds a field's usual marker.
+ * markers sent where the database already holds a field's usual marker. Given the application's class path, a try
+ * that failed on a check of a row's state has the row put in the state that passes it (see {@link GuardStates}).
  */
 @Builder
 public final class CreatesRun {
@@ -35,6 +44,8 @@ public final class CreatesRun {
     private final Sender sender;
     private final LocalDate today;
     private final String salt;
+    @Builder.Default
+    private final List<File> classPath = Collections.emptyList();
 
     /** Sends a request to the application. */
     public interface Sender {
@@ -53,7 +64,8 @@ public final class CreatesRun {
      * @throws SQLException if the stand-in database can't be read
      */
     public Map<String, Next> run() throws IOException, SQLException {
-        try (Connection connection = largest(StandInDatabases.beside(record))) {
+        try (Connection connection = largest(StandInDatabases.beside(record));
+                URLClassLoader application = applicationLoader()) {
             final Catalog catalog = Catalog.read(connection);
             final ConditionRows rows = new ConditionRows(connection, catalog, today);
             final TryReading reading = new TryReading(catalog.tables());
@@ -63,11 +75,27 @@ public final class CreatesRun {
             final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
                     .reading(reading).sender(sender).record(lines)
                     .faults(new ServerFaults(record.getParentFile())).examples(new DocumentExamples(creates.stream()
-                            .map(Operation::fields).collect(Collectors.toList()))).build();
+                            .map(Operation::fields).collect(Collectors.toList())))
+                    .states(states(rows, application)).build();
             return new CreateWorkList(TableLevels.of(catalog.names(), catalog.foreignKeys())::levelOf,
                     lookup -> madeWithSql(rows, lookup)).run(creates.stream()
                     .map(made::of).collect(Collectors.toList()));
         }
+    }
+
+    // Each row put in the state a check in the application's code needs, when the application's class path is given
+    private Predicate<TryOutcome> states(final ConditionRows rows, final URLClassLoader application) {
+        return classPath.isEmpty() ? ignored -> false : GuardStates.builder()
+                .reader(new GuardReader(new ClassPathFiles(classPath))).trial(new GuardTrial(application)).rows(rows)
+                .build();
+    }
+
+    private URLClassLoader applicationLoader() throws IOException {
+        final List<URL> places = new ArrayList<>();
+        for (final File place : classPath) {
+            places.add(place.toURI().toURL());
+        }
+        return new URLClassLoader(places.toArray(new URL[0]), ClassLoader.getSystemClassLoader().getParent());
     }
 
     // A connection to the database with the most tables, the others closed

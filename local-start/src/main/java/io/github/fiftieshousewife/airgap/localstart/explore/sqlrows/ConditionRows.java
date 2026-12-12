@@ -78,6 +78,18 @@ public final class ConditionRows {
                 Sql.joined(", ", names), Sql.joined(", ", written)), wanted).orElse(row.get(wanted));
     }
 
+    /**
+     * Sets a column of the rows that meet the conditions to a value, as a check in the application's code needs it.
+     *
+     * @return the number of rows changed
+     * @throws SQLException if the rows can't be changed
+     */
+    public int set(final RowConditions where, final String column, final String value) throws SQLException {
+        final Table table = table(where.getTable());
+        return queries.update(Sql.of("UPDATE {} SET {} = {} WHERE {}", Sql.name(table.getName()),
+                Sql.name(columnOf(table, column)), Sql.text(value), Sql.joined(" AND ", met(table, where))));
+    }
+
     // The lookup's conditions, as SQL: each column of the row equal to its value, and each joined column one of the
     // values of the other table's rows that meet the conditions on them
     private List<Sql> met(final Table table, final RowConditions conditions) {

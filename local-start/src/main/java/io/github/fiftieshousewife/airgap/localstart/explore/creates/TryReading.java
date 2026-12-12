@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, and
@@ -57,7 +58,7 @@ public final class TryReading {
      */
     public TryOutcome of(final TrySent sent, final Collection<String> markers) {
         final TryOutcome.TryOutcomeBuilder outcome = TryOutcome.builder().status(sent.getStatus())
-                .text(sent.getText()).thrown(sent.getThrown());
+.text(sent.getText()).thrown(sent.getThrown()).fault(sent.getFault());
         final Map<String, Ran> last = new HashMap<>();
         final Inserts inserts = new Inserts(markers);
         for (final Recorded each : reader.read(sent.getLines())) {
@@ -67,10 +68,16 @@ public final class TryReading {
                 clashes.of((Ran) each, markers).forEach(outcome::clash);
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql()))
-                        .ifPresent(ran -> lookups(ran, (Got) each, markers).forEach(outcome::lookup));
+                        .ifPresent(ran -> outcome.lookups(lookups(ran, (Got) each, markers))
+                                .reads(found(ran, (Got) each)));
             }
         }
         return outcome.madeIn(inserts.madeIn()).build();
+    }
+
+    // Each row the query found, by any value bound
+    private List<Lookup> found(final Ran ran, final Got got) {
+        return lookups(ran, got, bound(ran).values()).stream().filter(Lookup::isFound).collect(Collectors.toList());
     }
 
     static Map<Integer, String> bound(final Ran ran) {

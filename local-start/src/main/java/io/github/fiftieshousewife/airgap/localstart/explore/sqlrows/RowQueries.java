@@ -55,4 +55,11 @@ final class RowQueries {
             }
         }
     }
+
+    // Runs the change, and gives the number of rows it changed
+    int update(final Sql change) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            return statement.executeUpdate(change.toString());
+        }
+    }
 }
