@@ -7,6 +7,7 @@ import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWrittenCode;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Arrays;
 import java.util.List;
@@ -50,6 +51,9 @@ final class TestClass {
             file.addStaticImport(ClassName.get(parent, SupportFiles.SETUP_REQUESTS), firsts.toArray(new String[0]));
         }
         final String code = type.toString();
+        if (code.contains(RowsWrittenCode.ASSERTIONS.canonicalName() + ".assertThat(")) {
+            file.addStaticImport(RowsWrittenCode.ASSERTIONS, "assertThat");
+        }
         final String[] used = JSON_METHODS.stream().filter(method -> code.contains(json.canonicalName() + "."
                 + method + "(")).toArray(String[]::new);
         return (used.length == 0 ? file : file.addStaticImport(json, used)).build();

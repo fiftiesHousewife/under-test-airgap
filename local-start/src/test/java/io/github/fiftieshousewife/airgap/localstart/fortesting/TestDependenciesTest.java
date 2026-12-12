@@ -22,12 +22,13 @@ class TestDependenciesTest {
     @Test
     void namesWhatTheSettingsAndTheTestsNeedWithAVersionEach() {
         assertAll(
-                () -> assertThat(TestDependencies.neededBy(AIRGAPS_DRIVER, true, false)).hasSize(4)
+                () -> assertThat(TestDependencies.neededBy(AIRGAPS_DRIVER, true, false)).hasSize(5)
                         .allMatch(each -> COORDINATES.matcher(each).matches())
                         .anyMatch(each -> each.startsWith("io.github.fiftieshousewife.airgap:airgap-stand-ins:"))
                         .anyMatch(each -> each.startsWith("com.h2database:h2:"))
                         .anyMatch(each -> each.startsWith("io.rest-assured:rest-assured:"))
-                        .anyMatch(each -> each.startsWith("io.rest-assured:json-path:")),
+                        .anyMatch(each -> each.startsWith("io.rest-assured:json-path:"))
+                        .anyMatch(each -> each.startsWith("org.assertj:assertj-core:")),
                 () -> assertThat(TestDependencies.neededBy(H2_ITSELF, false, true)).hasSize(2)
                         .anyMatch(each -> each.startsWith("com.h2database:h2:"))
                         .anyMatch(each -> each.startsWith("org.liquibase:liquibase-core:4.")),

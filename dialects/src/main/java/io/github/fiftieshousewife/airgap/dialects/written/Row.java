@@ -1,7 +1,10 @@
 package io.github.fiftieshousewife.airgap.dialects.written;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -49,10 +52,17 @@ public final class Row {
         return Collections.unmodifiableMap(values);
     }
 
-    // Returns whether this row was changed as the expected one was, and holds each value it names.
-    boolean holds(final Row expected) {
-        return change == expected.change && expected.values.entrySet().stream().allMatch(column ->
-                values.containsKey(column.getKey()) && Objects.equals(values.get(column.getKey()), column.getValue()));
+    /**
+     * @param table the row's table, as {@code <database>/<table>}, which the result starts with
+     * @return the table, how the row was changed, in lower case, then each column and its value in turn
+     */
+    public String[] inTable(final String table) {
+        final List<String> parts = new ArrayList<>(Arrays.asList(table, change.name().toLowerCase(Locale.ROOT)));
+        values.forEach((column, value) -> {
+            parts.add(column);
+            parts.add(value);
+        });
+        return parts.toArray(new String[0]);
     }
 
     @Override

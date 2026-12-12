@@ -6,12 +6,9 @@ import io.github.fiftieshousewife.airgap.dialects.data.SchemaChanges;
 import io.github.fiftieshousewife.airgap.dialects.data.SchemaReplay;
 import io.github.fiftieshousewife.airgap.dialects.data.TableCheck;
 import io.github.fiftieshousewife.airgap.dialects.data.TableCsv;
-import io.github.fiftieshousewife.airgap.dialects.written.ExpectedRows;
-import io.github.fiftieshousewife.airgap.dialects.written.Row;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -24,6 +21,8 @@ import java.util.stream.IntStream;
  * {@code airgap/data/<database>/<table>.csv}.
  */
 public final class TestData {
+
+    private static final List<String> WATCHED = new ArrayList<>();
 
     private TestData() {
     }
@@ -85,12 +84,16 @@ public final class TestData {
     }
 
     /**
-     * Keeps each table's rows as they are, before a test's request, for {@link #differingRows} to compare after it.
+     * Keeps each table's rows as they are, before a test's request, for {@link #rowsWritten} to compare after it.
      *
      * @param tables each {@code <database>/<table>}
      * @throws Exception what H2 throws
      */
     public static void watch(final String... tables) throws Exception {
+        synchronized (WATCHED) {
+            WATCHED.clear();
+            WATCHED.addAll(Arrays.asList(tables));
+        }
         for (final String table : tables) {
             TableData.onTableIn(table, parts -> lookups -> {
                 new RowChanges(lookups, parts[1]).keep();
@@ -100,28 +103,22 @@ public final class TestData {
     }
 
     /**
-     * @param expected each row a test expects its request changed, as {@code <database>/<table>}, then inserted,
-     *     updated or deleted, then each column it compares and its value in turn
-     * @return a sentence for each expected row the request didn't change and each row it changed unexpected
+     * @return each row the request inserted, updated or deleted in the tables {@link #watch} kept: its
+     *     {@code <database>/<table>}, then inserted, updated or deleted, then each column and its value in turn; every
+     *     column of a row inserted or deleted, and the key and the columns an update changed
      * @throws Exception what H2 throws
      */
-    public static String[] differingRows(final String[][] expected) throws Exception {
-        final Map<String, List<Row>> byTable = Arrays.stream(expected).collect(Collectors.groupingBy(
-                each -> each[0], LinkedHashMap::new, Collectors.mapping(TestData::rowOf, Collectors.toList())));
-        final List<String> differing = new ArrayList<>();
-        for (final Map.Entry<String, List<Row>> table : byTable.entrySet()) {
-            TableData.onTableIn(table.getKey(), parts -> lookups -> differing.addAll(ExpectedRows.inTable(
-                    table.getKey()).expecting(table.getValue().toArray(new Row[0]))
-                    .differencesFrom(new RowChanges(lookups, parts[1]).changedSinceKept())));
+    public static String[][] rowsWritten() throws Exception {
+        final List<String[]> written = new ArrayList<>();
+        final List<String> tables;
+        synchronized (WATCHED) {
+            tables = new ArrayList<>(WATCHED);
         }
-        return differing.toArray(new String[0]);
-    }
-
-    private static Row rowOf(final String[] expected) {
-        final Row row = Row.of(expected[1]);
-        IntStream.iterate(2, at -> at + 2).limit((expected.length - 1) / 2).forEach(at -> row.with(expected[at],
-                expected[at + 1]));
-        return row;
+        for (final String table : tables) {
+            TableData.onTableIn(table, parts -> lookups -> written.addAll(new RowChanges(lookups, parts[1])
+                    .changedSinceKept().stream().map(row -> row.inTable(table)).collect(Collectors.toList())));
+        }
+        return written.toArray(new String[0][]);
     }
 
     private static Callable<File> rowsOf(final String database, final String table) {

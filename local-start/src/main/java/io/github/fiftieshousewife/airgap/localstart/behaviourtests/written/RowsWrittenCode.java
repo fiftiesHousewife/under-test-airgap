@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests.written;
 
+import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.CodeBlock;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -9,10 +10,13 @@ import java.util.Set;
 
 /**
  * The code in a generated test that checks the rows its request wrote: before the request, {@code watching} each
- * table it writes; after it, {@code assertRowsWritten} with each row it inserted, updated or deleted and the columns
- * compared, as {@code inserted("tenant/rates").with("name", "new")}.
+ * table it writes; after it, AssertJ's {@code assertThat(rowsWritten()).containsExactlyInAnyOrder} with each row it
+ * inserted, updated or deleted and the columns compared, as {@code inserted("tenant/rates").with("name", "new")}.
+ * ASSERTIONS is AssertJ's entry point, whose {@code assertThat} such a test imports.
  */
 public final class RowsWrittenCode {
+
+    public static final ClassName ASSERTIONS = ClassName.get("org.assertj.core.api", "Assertions");
 
     private RowsWrittenCode() {
     }
@@ -28,7 +32,8 @@ public final class RowsWrittenCode {
     /** @param behaviour a kept behaviour, holding its rows written (see RowsWritten) */
     public static CodeBlock expected(final Map<?, ?> behaviour) {
         final List<Map<?, ?>> rows = rowsOf(behaviour);
-        return rows.isEmpty() ? CodeBlock.of("") : CodeBlock.builder().add("assertRowsWritten($>$>")
+        return rows.isEmpty() ? CodeBlock.of("") : CodeBlock.builder()
+                .add("$T.assertThat(rowsWritten()).containsExactlyInAnyOrder($>$>", ASSERTIONS)
                 .add(rows.stream().map(RowsWrittenCode::row).collect(CodeBlock.joining(",")))
                 .add(");\n$<$<").build();
     }

@@ -82,14 +82,13 @@ final class SetupType {
                 .addStatement("return $T.running().differing(states)", forTesting).build();
     }
 
-    // Keeping the tables a request will write, and the rows it changed that differ from those expected
+    // Keeping the tables a request will write, and the rows it changed in them
     private static List<MethodSpec> rowsWritten(final ClassName forTesting) {
         return Arrays.asList(MethodSpec.methodBuilder("watch").addModifiers(Modifier.STATIC).varargs()
                         .addParameter(String[].class, "tables", Modifier.FINAL)
                         .addStatement("$T.running().watch(tables)", forTesting).build(),
-                MethodSpec.methodBuilder("differingRows").addModifiers(Modifier.STATIC).varargs()
-                        .returns(String[].class).addParameter(String[][].class, "expected", Modifier.FINAL)
-                        .addStatement("return $T.running().differingRows(expected)", forTesting).build());
+                MethodSpec.methodBuilder("rowsWritten").addModifiers(Modifier.STATIC).returns(String[][].class)
+                        .addStatement("return $T.running().rowsWritten()", forTesting).build());
     }
 
     private static MethodSpec startedAs() {

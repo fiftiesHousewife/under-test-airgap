@@ -1,14 +1,15 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests.support;
 
 import com.squareup.javapoet.AnnotationSpec;
-import com.squareup.javapoet.ArrayTypeName;
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.MethodSpec;
+import com.squareup.javapoet.ParameterizedTypeName;
 import com.squareup.javapoet.TypeSpec;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import javax.lang.model.element.Modifier;
 
 /**
@@ -58,18 +59,16 @@ public final class BaseClassType {
                 .addStatement("$T.send($L, places)", setup, SESSION).build();
     }
 
-    // Keeping the tables a request will write before it, the rows a test expects it to change, and the check of them
+    // Keeping the tables a request will write before it, the rows a test expects it to change, and those it changed,
+    // which a test compares with AssertJ
     private static List<MethodSpec> rowsWritten(final ClassName setup) {
         final ClassName row = setup.peerClass(WrittenRowType.NAME);
         return Arrays.asList(helper("watching").varargs().addParameter(String[].class, "tables", Modifier.FINAL)
                         .addStatement("$T.watch(tables)", setup).build(),
                 changed(row, "inserted"), changed(row, "updated"), changed(row, "deleted"),
-                helper("assertRowsWritten").varargs().addParameter(ArrayTypeName.of(row), "rows", Modifier.FINAL)
-                        .addStatement("final String[] differing = $T.differingRows($T.stream(rows).map($T::asArray)"
-                                + "$W.toArray(String[][]::new))", setup, Arrays.class, row)
-                        .beginControlFlow("if (differing.length > 0)")
-                        .addStatement("$T.fail(String.join($S, differing))", ClassName.get(JUPITER, "Assertions"), "\n")
-                        .endControlFlow().build());
+                helper("rowsWritten").returns(ParameterizedTypeName.get(ClassName.get(List.class), row))
+                        .addStatement("return $T.stream($T.rowsWritten()).map($T::of).collect($T.toList())",
+                                Arrays.class, setup, row, Collectors.class).build());
     }
 
     private static MethodSpec changed(final ClassName row, final String change) {
