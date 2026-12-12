@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import io.github.fiftieshousewife.airgap.localstart.openapi.NotTaken;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -42,6 +43,13 @@ final class FailureText {
     // NullPointerException's says 'because "reschedulingType" is null', and don't end it as a JSON response's do
     static String asProse(final String thrown) {
         return thrown.replace('"', '\'');
+    }
+
+    // The field each sentence of the text saying the application doesn't take it is about
+    static Set<String> notTaken(final String text, final Collection<String> names) {
+        return Arrays.stream(SENTENCE.split(text)).filter(NotTaken::saidIn)
+                .flatMap(sentence -> subjects(sentence, names).stream())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     // Every field the sentences of the text name, wherever in a sentence

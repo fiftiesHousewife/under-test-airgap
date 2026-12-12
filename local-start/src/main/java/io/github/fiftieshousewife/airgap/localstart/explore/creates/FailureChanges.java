@@ -33,15 +33,18 @@ final class FailureChanges {
         OfferedValues.of(outcome.getText(), sent.values()).forEach(this::offered);
         final String text = outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown());
+        final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
+        notTaken.forEach(field -> sent.moveTo(field, State.LEFT_OUT, null));
         final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet());
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
         subjects.removeAll(quoted);
+        subjects.removeAll(notTaken);
         quoted.forEach(field -> exampleOrOut(field, fields.get(field).getExample()));
         subjects.forEach(this::fromSubject);
         FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
-                && !sent.changed().contains(field)).forEach(this::added);
+                && !sent.changed().contains(field) && !notTaken.contains(field)).forEach(this::added);
         return Optional.ofNullable(waitingOn);
     }
 
