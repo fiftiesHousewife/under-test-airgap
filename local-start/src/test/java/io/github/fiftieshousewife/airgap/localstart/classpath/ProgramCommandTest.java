@@ -8,12 +8,12 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-// One of the loop's programs run as the start runs the application: the same java and options, the agent's report
-// its own, the application's class path with the loop's code after it
+// One of the loop's programs run as the start runs the application: the same java and options, airgap's agent with
+// a report of its own and no other agent, the application's class path with the loop's code after it
 class ProgramCommandTest {
 
     private static final List<String> START = Arrays.asList("/jdk/bin/java", "-Xmx1g",
-            "-javaagent:agent.jar=report=/b/calls.jsonl;run=local-start", "-javaagent:other.jar=report=keep",
+            "-javaagent:agent.jar=report=/b/calls.jsonl;run=local-start", "-javaagent:jacoco.jar=destfile=jacoco.exec",
             "-cp", "app.jar" + File.pathSeparator + "lib.jar", "com.example.Main", "--port=8080");
 
     @Test
@@ -24,17 +24,18 @@ class ProgramCommandTest {
                 () -> assertThat(command.subList(0, 2)).containsExactly("/jdk/bin/java", "-Xmx1g"),
                 () -> assertThat(command.get(2)).isEqualTo("-javaagent:agent.jar=report="
                         + new File("r", "calls.jsonl").getAbsolutePath() + ";run=local-start"),
-                () -> assertThat(command.get(4)).isEqualTo("-cp"),
-                () -> assertThat(command.get(5)).startsWith("app.jar" + File.pathSeparator + "lib.jar"
+                () -> assertThat(command.get(3)).isEqualTo("-cp"),
+                () -> assertThat(command.get(4)).startsWith("app.jar" + File.pathSeparator + "lib.jar"
                         + File.pathSeparator).endsWith(OwnCode.classPath()),
-                () -> assertThat(command.get(6)).isEqualTo("a.Program"),
-                () -> assertThat(command).hasSize(7));
+                () -> assertThat(command.get(5)).isEqualTo("a.Program"),
+                () -> assertThat(command).hasSize(6));
     }
 
+    // Another tool's agent, such as JaCoCo's, would write into the application's own files as the program ended
     @Test
-    void changesTheReportOfEveryAgentNamedOnTheStart() {
-        assertThat(ProgramCommand.of(START, new File("r", "x.jsonl"), "a.Program").get(3))
-                .isEqualTo("-javaagent:other.jar=report=" + new File("r", "x.jsonl").getAbsolutePath());
+    void leavesOutEveryOtherToolsAgent() {
+        assertThat(ProgramCommand.of(START, new File("r", "x.jsonl"), "a.Program"))
+                .noneMatch(part -> part.contains("jacoco"));
     }
 
     @Test

@@ -7,20 +7,27 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/** The bytes of each class file on a class path, by its path in a folder or jar of it, the first place first. */
+/**
+ * The bytes of each class file on a class path, by its path in a folder or jar of it, the first place first. Each
+ * jar's names are read once, so a class no jar holds, such as one of the JDK's, is passed by without opening them.
+ */
 public final class ClassPathFiles implements Function<String, Optional<byte[]>> {
 
     private static final int BUFFER = 8192;
     private final List<File> places;
     private final Map<String, Optional<byte[]>> read = new HashMap<>();
+    private final Map<File, Set<String>> names = new HashMap<>();
 
     /** @param places the class path's folders and jars, in order */
     public ClassPathFiles(final List<File> places) {
@@ -38,9 +45,13 @@ public final class ClassPathFiles implements Function<String, Optional<byte[]>> 
     }
 
     // The class file in one place; empty if it isn't there or can't be read
-    private static Optional<byte[]> in(final File place, final String path) {
+    private Optional<byte[]> in(final File place, final String path) {
         try {
-            return place.isDirectory() ? inFolder(place, path) : inJar(place, path);
+            if (place.isDirectory()) {
+                return inFolder(place, path);
+            }
+            return names.computeIfAbsent(place, ClassPathFiles::namesIn).contains(path) ? inJar(place, path)
+                    : Optional.empty();
         } catch (IOException unreadable) {
             return Optional.empty();
         }
@@ -64,6 +75,20 @@ public final class ClassPathFiles implements Function<String, Optional<byte[]>> 
         try (ZipFile zip = new ZipFile(jar)) {
             final ZipEntry entry = zip.getEntry(path);
             return entry == null ? Optional.empty() : Optional.of(readAll(zip.getInputStream(entry)));
+        }
+    }
+
+    // The names a jar holds; none for a jar that isn't there or can't be read
+    private static Set<String> namesIn(final File jar) {
+        if (!jar.isFile()) {
+            return Collections.emptySet();
+        }
+        try (ZipFile zip = new ZipFile(jar)) {
+            final Set<String> held = new HashSet<>();
+            zip.stream().forEach(entry -> held.add(entry.getName()));
+            return held;
+        } catch (IOException unreadable) {
+            return Collections.emptySet();
         }
     }
 

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.classpath;
 
+import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,7 +12,9 @@ import java.util.stream.Collectors;
 
 /**
  * The command that runs one of the loop's own programs as the application's start runs: the start's own java,
- * options and agent, the agent writing a report of its own, on the application's class path and the loop's own code.
+ * options and airgap's agent, the agent writing a report of its own, on the application's class path and the loop's
+ * own code. Another tool's agent, such as JaCoCo's, is left out, so the program writes nothing into the application's
+ * own files.
  */
 public final class ProgramCommand {
 
@@ -32,7 +35,8 @@ public final class ProgramCommand {
             return Collections.emptyList();
         }
         final List<String> command = start.subList(0, classPath).stream()
-                .map(part -> part.startsWith("-javaagent:") ? REPORT_OPTION.matcher(part)
+                .filter(part -> !part.startsWith("-javaagent:") || AgentCommandLine.isAirgaps(part))
+                .map(part -> AgentCommandLine.isAirgaps(part) ? REPORT_OPTION.matcher(part)
                         .replaceAll(Matcher.quoteReplacement("report=" + report.getAbsolutePath())) : part)
                 .collect(Collectors.toCollection(ArrayList::new));
         command.add("-cp");

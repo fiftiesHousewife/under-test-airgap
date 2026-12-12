@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.guards;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.File;
 import java.io.IOException;
@@ -8,13 +9,19 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ClassPathFilesTest {
+
+    private static final int JARS = 200;
+    private static final int LOOKUPS = 2000;
 
     @TempDir
     Path folder;
@@ -79,5 +86,22 @@ class ClassPathFilesTest {
 
         assertThat(read(new ClassPathFiles(Arrays.asList(classes("main", "x/Y.class", "inside"))),
                 "../outside/a/B.class")).isEqualTo("none");
+    }
+
+    // Each field's type is looked for, String and the like included, which no jar of the application holds: a jar's
+    // names are read once, so a class that isn't there is passed by without opening every jar again
+    @Test
+    void findsNothingQuicklyOnAClassPathOfManyJars() throws IOException {
+        final List<File> jars = new ArrayList<>();
+        for (int each = 0; each < JARS; each++) {
+            jars.add(jar("lib" + each + ".jar", "lib" + each + "/A.class", "a"));
+        }
+        final ClassPathFiles files = new ClassPathFiles(jars);
+
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            for (int each = 0; each < LOOKUPS; each++) {
+                files.apply("java/lang/Missing" + each + ".class");
+            }
+        });
     }
 }
