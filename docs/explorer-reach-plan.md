@@ -347,11 +347,17 @@ What stopped working, and why:
   failure says it is mandatory. The fallback then leaves out the other day.
 * **The working-capital product** gets past its strategy now, then meets a 500 and falls back to leaving out every
   optional field. That leaves out the first allocation item's rule but keeps the five items grown after it. The
-  frames the agent now records show the 500 isn't the `Not a JSON Object: null` seen beside it, which comes from
-  groups and working-capital loans sending a `datatables` item without its `data`. The product's 500 is its
-  delinquency bucket: the application finds the bucket by its id, then checks
-  `DelinquencyBucketType.WORKING_CAPITAL.equals(bucket.getBucketType())`. A row the explorer makes holds the column's
-  default type, so the check fails. Open.
+  frames the agent now records show the 500 is "delinquency bucket with id 1 is not found", thrown as the product is
+  saved, after its validation: the bucket it names doesn't exist yet, and a 500 isn't read as a missing row. The
+  `Not a JSON Object: null` seen beside it comes from groups and working-capital loans sending a `datatables` item
+  without its `data`. Open.
+* **The working-capital loan** checks that its delinquency bucket is of the working-capital type, as
+  `WORKING_CAPITAL.equals(bucket.getBucketType())`. A check that compares a row's column with a constant, with
+  `equals` or `==`, is read now, and the row set to the constant as the entity keeps it: an enum's name, or its
+  position. On the application it first did nothing: its JPA provider rewrites each getter at build time to read the
+  field through a method it adds, so the reader found no field in the getter. It now follows the entity's own
+  methods the getter calls. Driving the working-capital loans alone, the bucket's type is set after the first
+  failure, and the loan gets on to its loan originator and its product, which doesn't exist yet.
 
 What the drives need next:
 
@@ -363,10 +369,6 @@ What the drives need next:
   one gap, fixed: a missing repayment frequency fails both "mandatory" and "one of", as the application's validator
   carries on after the first. Its cases cover only the repayment days so far; each rule added to the small API adds
   its cases.
-* **A check that compares a row's column with a value**, rather than calling a method of the entity that returns true
-  or false, isn't read yet. The working-capital product's bucket compares its type with an enum constant, and the
-  tax component's account compares its type with a value the request sent. Both need the guard reader to read an
-  `equals` between an entity's getter and the other value, and the row's column set to that value.
 * **The tax component's account type** must equal a value the request sent. Finding which field means tracing the
   value back through two or three methods, with the frames the agent now records.
 
