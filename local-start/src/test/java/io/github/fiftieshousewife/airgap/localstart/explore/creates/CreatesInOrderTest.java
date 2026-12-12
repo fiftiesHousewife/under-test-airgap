@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 // The order a lending application's creates run in, each scripted to reach its table and ask for rows or end as the
 // real ones did, and asking again when it runs again, as a real one sends its last body again
-class CreateWorkListTest {
+class CreatesInOrderTest {
 
     private static final List<String> LEVELS = Arrays.asList("m_office", "m_client", "m_loan");
 
@@ -26,7 +26,7 @@ class CreateWorkListTest {
     }
 
     private Map<String, Next> run(final Optional<String> failure, final CreateRun... creates) {
-        return new CreateWorkList(lookup -> {
+        return new CreatesInOrder(lookup -> {
             madeWithSql.add(lookup.getTable());
             return failure.map(text -> GivenRow.ended(Next.stopped(text)))
                     .orElseGet(() -> GivenRow.made(String.valueOf(40 + madeWithSql.size())));

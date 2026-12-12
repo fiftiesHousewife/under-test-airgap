@@ -12,11 +12,11 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 // What ends one create and lets the next run: rows the stand-in couldn't read, and a create that keeps asking for rows
-class CreateWorkListLimitsTest {
+class CreatesInOrderLimitsTest {
 
     private static Map<String, Next> run(final CreateRun... creates) {
         final int[] made = {0};
-        return new CreateWorkList(ignored -> GivenRow.made(String.valueOf(40 + ++made[0])), ignored -> 0)
+        return new CreatesInOrder(ignored -> GivenRow.made(String.valueOf(40 + ++made[0])), ignored -> 0)
                 .run(Arrays.asList(creates));
     }
 
@@ -52,10 +52,10 @@ class CreateWorkListLimitsTest {
     // Each step asks for a row by another value, as a create whose conditions change each time
     @Test
     void endsACreateThatAsksForMoreRowsThanTheCap() {
-        final Next[] asking = IntStream.rangeClosed(0, CreateWorkList.MOST_ROWS_ASKED + 1)
+        final Next[] asking = IntStream.rangeClosed(0, CreatesInOrder.MOST_ROWS_ASKED + 1)
                 .mapToObj(each -> needing("m_fund", "v" + each)).toArray(Next[]::new);
         final Map<String, Next> ends = run(new ScriptedCreate("POST /loans", "m_loan", asking));
 
-        assertThat(ends.get("POST /loans").getText()).contains(String.valueOf(CreateWorkList.MOST_ROWS_ASKED));
+        assertThat(ends.get("POST /loans").getText()).contains(String.valueOf(CreatesInOrder.MOST_ROWS_ASKED));
     }
 }

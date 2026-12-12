@@ -60,7 +60,7 @@ final class SentBody {
         }
     }
 
-    // The field left out as no row met the lookup of its marker, which it waits on if it turns out to be required
+    // The field left out as no row met its marker's lookup; it asks for a row of that table if it turns out required
     void leaveOut(final String field, final Lookup lookup) {
         moveTo(field, State.LEFT_OUT, null);
         fieldStates.leftOutAfter(field, lookup);

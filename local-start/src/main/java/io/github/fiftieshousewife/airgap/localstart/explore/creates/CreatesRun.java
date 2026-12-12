@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 import lombok.Builder;
 
 /**
- * An API document's creates, surveyed and then run in the order of their tables (see {@link CreateWorkList}) against
+ * An API document's creates, surveyed and then run in the order of their tables (see {@link CreatesInOrder}) against
  * the application under local start. Rows are found and made with SQL in the stand-in database with the most tables,
  * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, a value of the
  * run's own, makes the markers sent where the database already holds a field's usual marker. Given the application's
@@ -86,7 +86,7 @@ public final class CreatesRun {
                             .map(Operation::fields).collect(Collectors.toList())))
                     .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start)))
                     .codeValues(new FaultCodeValues(ProgramCommand.classPath(start))).build();
-            return new CreateWorkList(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
+            return new CreatesInOrder(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
                     .run(creates.stream().map(made::of).collect(Collectors.toList()));
         }
     }

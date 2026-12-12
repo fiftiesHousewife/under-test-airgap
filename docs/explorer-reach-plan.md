@@ -142,7 +142,7 @@ the values sent all differ. Each later try changes what the failure before showe
 
 | The failure | What it shows | The next try |
 |---|---|---|
-| A 404, where the SQL shows a marker looked up by a column a foreign key refers to, such as `m_product_loan.id` | A row of another table | Sends the id of a row of that table. An optional field whose table is empty is left out; a required field waits on that table |
+| A 404, where the SQL shows a marker looked up by a column a foreign key refers to, such as `m_product_loan.id` | A row of another table | Sends the id of a row of that table. An optional field whose table is empty is left out; a required field asks for a row of that table |
 | A marker looked up by another column of the table the create inserts into, such as `m_loan.external_id` | A check that the value is unique | Keeps the marker. Its INSERT maps the field to that column |
 | A 400 or 500 whose response, or the exception the request met, quotes a marker | That marker's field | Sends the field the API document's example. If that fails too, leaves the field out |
 | A 400 that mentions a field not sent, such as "The parameter `transactionProcessingStrategyCode` is mandatory" | A required field | Adds the field with the document's example. One 400 may list several |
@@ -252,7 +252,7 @@ reads
 ```
 
 The run keeps `explore-results.jsonl` in the loop's folder, a line for each endpoint: its status, its tries, the table
-it made a row in, the rows made with SQL for it, and the table it waited on. A summary for each table follows the
+it made a row in, the rows made with SQL for it, and the table it asked for a row of. A summary for each table follows the
 endpoints.
 
 ## Security
@@ -481,7 +481,7 @@ rate's create is taken as made in its periods' table, whose rows bind more of th
 row, and a savings account's in a notification table.
 
 **Proved by.** `TryReadingTest`: the table of the INSERT binding the most values sent, not the command's record.
-`CreateWorkListTest`, with scripted creates:
+`CreatesInOrderTest`, with scripted creates:
 
 - the survey ends a create at its first lookup that needs a row, and keeps a create that reaches a 2xx;
 - the creates run in the order of their tables' levels after the survey;
@@ -514,7 +514,7 @@ A lookup that misses by the id of a row made with SQL ends the asking create: th
 
 **Proved by.** `KeyedRowTest`: a generated key below the markers; a find leaves out the rows made with SQL.
 `RowForFieldTest`: the field that asked is sent the row's id, and another field whose lookup has the same conditions
-asks for a row of its own. `CreateWorkListTest`: a lookup by a made row's id ends the create.
+asks for a row of its own. `CreatesInOrderTest`: a lookup by a made row's id ends the create.
 
 ### 4. A run that survives one bad create
 
@@ -525,7 +525,7 @@ capped a create that kept asking for rows whose conditions changed each time.
 
 **The change.** A lookup whose query fails, a table outside the stand-in's schema included, ends the create that asked,
 stopped with the cause ("The stand-in database couldn't be read"), and the next create runs. It is never read as "no
-row". After the survey, a create may ask for rows 20 times (`CreateWorkList.MOST_ROWS_ASKED`); the next ask ends it,
+row". After the survey, a create may ask for rows 20 times (`CreatesInOrder.MOST_ROWS_ASKED`); the next ask ends it,
 stopped. The survey isn't capped, as each create in it ends at its first ask.
 
 Still to check: whether a row an INSERT made in a try that then failed stays in the stand-in. In set 24, a
@@ -534,19 +534,22 @@ failed on "external id 'a1' already exists". If the row stayed, the stand-in kep
 transaction should have undone, and the fix is in the stand-in, shown first on the small lending API with a create
 that inserts and then fails.
 
-**Proved by.** `CreateWorkListLimitsTest`: a create whose rows couldn't be read ends as stopped and the next create
+**Proved by.** `CreatesInOrderLimitsTest`: a create whose rows couldn't be read ends as stopped and the next create
 still runs; a create that keeps asking ends at the cap. `CreatesRunTest`: a lookup of a table the stand-in lacks ends
 the create, rather than being read as no row. `ConditionRowsTest`: such a lookup throws `SQLException`.
 
 ### 5. Tests that prove the rules, and names that say what the code does
 
-**The problem.** `RequestedCreate`'s callback has no unit test of its own. `SharedValueLookupTest`'s test of a join's
-miss would pass if the create simply stopped. Names still say "wait" (`SentBody`, `CreateTriesTest`, this plan's
-phase 2), `CreateWorkList` is no longer a work list, and `RowMaker.make` returns a failure, so an empty answer means
-success.
+**The problem.** `RequestedCreate`'s callback had no unit test of its own. `SharedValueLookupTest`'s test of a join's
+miss would have passed had the create stopped for any reason. Names still said "wait" (`SentBody`, `CreateTriesTest`),
+`CreateWorkList` was no longer a work list, and `RowMaker.make` returned a failure, so an empty answer meant success.
 
-**The change.** A test of `RequestedCreate` scripting a lookup that needs a row, then the try after it; the names and
-the wording made to match the code; `RowMaker` returns what it made or why it couldn't.
+**The change.** `RowMaker.make` returns a `GivenRow`: the row's id, a look again, or the end (done with the third
+fix). `CreateWorkList` is `CreatesInOrder`, and the creates' names say "asks for a row", not "waits".
+
+**Proved by.** `RowAskedTest`: a loan whose required group id finds no group hands the lookup to the rows, and the try
+after it sends the id of the row made for it. `SharedExampleLookupTest`'s join case:
+a lookup that missed only by its join stops on the application's own failure, with no field given a marker.
 
 ### 6. Rows that meet every condition of their lookup
 

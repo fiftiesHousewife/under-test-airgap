@@ -5,6 +5,7 @@ import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.fields;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.reference;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.JoinedRow;
@@ -56,7 +57,7 @@ class SharedExampleLookupTest {
 
     // A check for an office's holidays by the office's id finds none, as there are none, and the office is there
     @Test
-    void changesNothingWhenARowHoldsTheKeyAndTheLookupMissedOnlyByItsOtherConditions() {
+    void stopsOnTheApplicationsFailureWhenARowHoldsTheKeyAndTheLookupMissedOnlyByItsOtherConditions() {
         final CreateTries tries = examplesBack(lookup -> lookup.getConditions() != null
                 && lookup.getConditions().getJoined().isEmpty() ? Optional.of("1") : Optional.empty());
         final Lookup holidays = Lookup.builder().table("m_office").column("id").value("1").referred(true)
@@ -64,6 +65,10 @@ class SharedExampleLookupTest {
                         JoinedRow.builder().column("id").table("m_holiday_office").refersTo("office_id")
                                 .conditions(Collections.emptyMap()).build())).build()).build();
 
-        assertThat(marked(tries.after(failed(500, "Internal Server Error", holidays)))).isZero();
+        final Next next = tries.after(failed(500, "Internal Server Error", holidays));
+
+        assertAll(
+                () -> assertThat(next.getStep()).isEqualTo(Next.Step.STOPPED),
+                () -> assertThat(next.getText()).isEqualTo("Internal Server Error"));
     }
 }

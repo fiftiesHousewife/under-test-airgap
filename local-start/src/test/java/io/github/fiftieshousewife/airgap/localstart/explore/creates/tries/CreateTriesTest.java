@@ -44,7 +44,7 @@ class CreateTriesTest {
     }
 
     @Test
-    void waitsOnTheTableOfARequiredFieldWhoseTableHoldsNoRow() {
+    void asksForARowOfTheTableOfARequiredFieldWhoseTableHoldsNoRow() {
         final Map<String, Field> fields = fields(Field.builder().name("groupId").type("integer").required(true)
                 .build());
         final CreateTries tries = tries(fields);
@@ -56,7 +56,7 @@ class CreateTriesTest {
     }
 
     @Test
-    void waitsOnTheLookupOfAFieldLeftOutThatAFailureThenSaysIsMandatory() {
+    void asksForARowForTheLookupOfAFieldLeftOutThatAFailureThenSaysIsMandatory() {
         final CreateTries tries = tries(fields());
         tries.after(failed(404, "", reference("m_group", tries.body().get("groupId"))));
         final Next next = tries.after(failed(400, "The parameter `groupId` is mandatory."));

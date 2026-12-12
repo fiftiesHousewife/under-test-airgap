@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  * that asks for rows more than {@link #MOST_ROWS_ASKED} times after the survey, or whose rows couldn't be read, ends
  * there, and the next create runs.
  */
-public final class CreateWorkList implements RowMaker {
+public final class CreatesInOrder implements RowMaker {
 
     public static final int MOST_ROWS_ASKED = 20;
 
@@ -46,7 +46,7 @@ public final class CreateWorkList implements RowMaker {
      * @param withSql what makes a row with SQL
      * @param levels each table's level in the order of the tables, the highest int for one with no level
      */
-    public CreateWorkList(final RowMaker withSql, final ToIntFunction<String> levels) {
+    public CreatesInOrder(final RowMaker withSql, final ToIntFunction<String> levels) {
         this.withSql = withSql;
         this.levels = levels;
     }

@@ -20,7 +20,7 @@ import lombok.Builder;
 /**
  * A create sent to the application: each try's body sent, its SQL read, and the next try chosen by the rules (see
  * {@link CreateTries}), until the tries end. A lookup no row met is handed to the rows, and the tries go on once it has
- * one; the table its INSERTs reached is kept, for the order the creates run in (see {@link CreateWorkList}). A try that
+ * one; the table its INSERTs reached is kept, for the order the creates run in (see {@link CreatesInOrder}). A try that
  * failed on a check a row's state can pass is sent again once the row is in that state (see {@link GuardStates}).
  */
 @Builder
