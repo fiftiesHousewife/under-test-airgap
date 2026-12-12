@@ -21,7 +21,7 @@ class NullKeyTest {
         tries.after(failed(403, NOT_IN_GROUP));
 
         assertThat(tries.after(TryOutcome.builder().status(500).text("{}")
-                .nullKeys(Collections.singletonMap("reschedulingType", "integer")).build()).getBody())
+                .missing(Collections.singletonMap("reschedulingType", "integer")).build()).getBody())
                 .containsEntry("reschedulingType", "2");
     }
 
@@ -30,7 +30,7 @@ class NullKeyTest {
         final CreateTries tries = tries(fields());
 
         assertThat(tries.after(TryOutcome.builder().status(500).text("{}")
-                .nullKeys(Collections.singletonMap("allowAttributeOverrides.inArrearsTolerance", "boolean")).build())
+                .missing(Collections.singletonMap("allowAttributeOverrides.inArrearsTolerance", "boolean")).build())
                 .getBody())
                 .containsEntry("allowAttributeOverrides.inArrearsTolerance", "true");
     }

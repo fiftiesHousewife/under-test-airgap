@@ -1,0 +1,39 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+// A create whose document gives its body as a single string sends a JSON object once the application shows it reads
+// one, and a 400 that holds the name of a field it wasn't sent marks that field missing, though the document gives
+// no such field
+class CreateRequestsTest {
+
+    private static final String DOCUMENT = "{\"openapi\": \"3.0.3\", \"paths\": {\"/categories\": {\"post\":"
+            + " {\"requestBody\": {\"content\": {\"application/json\": {\"schema\": {\"type\": \"string\"}}}}}}}}";
+    private static final String NOT_AN_OBJECT = "{\"developerMessage\": \"The JSON syntax provided in the body of the"
+            + " request is invalid: Expected BEGIN_OBJECT but was STRING\"}";
+    private static final String MISSING = "{\"errors\": [{\"parameterName\": \"categoryname\","
+            + " \"defaultUserMessage\": \"The parameter `categoryname` is mandatory.\"}]}";
+
+    @Test
+    void sendsAnObjectAfterTheApplicationRejectsAStringAndMarksMissingTheFieldsA400Holds() throws IOException {
+        final CreateRequests requests = new CreateRequests(ApiDocument.operations(DOCUMENT,
+                Urls.of("http://localhost:8080/")).get(0));
+        final Map<String, String> first = requests.after(400, NOT_AN_OBJECT, Collections.singletonMap("body", "ag1"));
+        final Map<String, String> second = requests.after(400, MISSING, Collections.emptyMap());
+
+        assertAll(
+                () -> assertThat(first).isEmpty(),
+                () -> assertThat(second).containsExactly(entry("categoryname", "string")),
+                () -> assertThat(requests.request(Collections.singletonMap("categoryname", "ag2")).getBody())
+                        .isEqualTo("{\"categoryname\":\"ag2\"}"));
+    }
+}

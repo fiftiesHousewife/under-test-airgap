@@ -15,8 +15,8 @@ import java.util.function.Predicate;
 import lombok.Builder;
 
 // Each create of the API document as a create the work list runs: its fields from the document, each try's body sent
-// as the operation sends it, with an id, and the lines the SQL record gained while it ran and the exception the request
-// met read with the try's response
+// as its requests send it (see CreateRequests), with an id, and the lines the SQL record gained while it ran and the
+// exception the request met read with the try's response
 @Builder
 final class OperationCreates {
 
@@ -32,9 +32,10 @@ final class OperationCreates {
 
     CreateRun of(final Operation operation) {
         final Map<String, Field> fields = fieldsOf(operation);
+        final CreateRequests requests = new CreateRequests(operation);
         return RequestedCreate.builder().route(operation.key())
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
-                .sender(body -> sent(operation, body)).reading(reading).states(states).nullKeys(nullKeys).build();
+                .sender(body -> sent(requests, body)).reading(reading).states(states).nullKeys(nullKeys).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere
@@ -50,25 +51,16 @@ final class OperationCreates {
         return fields;
     }
 
-    // The request, with each value of a field the document doesn't give put in its body by its path
-    private static Sent withUndocumented(final Operation operation, final Map<String, String> body) throws IOException {
-        final Map<String, String> undocumented = new LinkedHashMap<>(body);
-        undocumented.keySet().removeIf(name -> operation.fields().containsKey(name));
-        final Sent request = operation.sent(body);
-        return undocumented.isEmpty() ? request
-                : request.toBuilder().body(NestedValues.with(request.getBody(), undocumented)).build();
-    }
-
     // The try sent with an id, its response read with the exception its request met, if the agent kept one
-    private TrySent sent(final Operation operation, final Map<String, String> body) {
+    private TrySent sent(final CreateRequests requests, final Map<String, String> body) {
         try {
-            final Sent request = withUndocumented(operation, body);
+            final Sent request = requests.request(body);
             final Map<String, String> headers = new LinkedHashMap<>(request.getHeaders());
             headers.put(ServerFaults.ID_HEADER, faults.nextId());
             final TrySent sent = sender.send(request.toBuilder().headers(headers).build());
             final Optional<Fault> thrown = sent.getStatus() / 100 == 2 ? Optional.empty() : faults.lastThrown();
             return sent.toBuilder().thrown(thrown.map(Fault::getText).orElse(null)).fault(thrown.orElse(null))
-                    .lines(record.gained()).build();
+                    .missing(requests.after(sent.getStatus(), sent.getText(), body)).lines(record.gained()).build();
         } catch (IOException failed) {
             throw new UncheckedIOException(failed);
         }

@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
+import java.util.Collections;
+import java.util.Map;
 import lombok.Builder;
 import lombok.Value;
 
@@ -17,4 +19,6 @@ public class TrySent {
     String thrown;
     String lines;
     Fault fault;
+    @Builder.Default
+    Map<String, String> missing = Collections.emptyMap();
 }

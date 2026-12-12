@@ -12,9 +12,10 @@ import lombok.Value;
 /**
  * What one try of a create showed: its status, the text of its response, the messages of the exceptions it met, the
  * lookups the SQL it caused made of the values it sent, the values it sent that broke a unique key or were out of their
- * column's range, and the table its INSERT made a row in, if it made one; the
- * exception it met; each row a query it caused found, by each value bound; and the names, with their types, that the
- * application's code read a value by at the line a NullPointerException it met was thrown at (see NullKeys).
+ * column's range, and the table its INSERT made a row in, if it made one; the exception it met; each row a query it
+ * caused found, by each value bound; and the fields it lacked, with their types: those the application's code read a
+ * null by at the line a NullPointerException it met was thrown at (see NullKeys), and those a 400 holds the names of
+ * (see CreateRequests).
  */
 @Value
 @Builder(toBuilder = true)
@@ -34,5 +35,5 @@ public class TryOutcome {
     @Singular("read")
     List<Lookup> reads;
     @Builder.Default
-    Map<String, String> nullKeys = Collections.emptyMap();
+    Map<String, String> missing = Collections.emptyMap();
 }

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -33,9 +34,13 @@ public final class RequestedCreate implements CreateRun {
     public Next run() {
         Next next = Next.send(tries.body());
         while (next.getStep() == Next.Step.SEND) {
-            final TryOutcome read = reading.of(sender.apply(next.getBody()), tries.traced());
-            final TryOutcome outcome = read.getFault() == null ? read
-                    : read.toBuilder().nullKeys(nullKeys.apply(read.getFault())).build();
+            final TrySent sent = sender.apply(next.getBody());
+            final TryOutcome read = reading.of(sent, tries.traced());
+            final Map<String, String> missing = new LinkedHashMap<>(sent.getMissing());
+            if (read.getFault() != null) {
+                nullKeys.apply(read.getFault()).forEach(missing::putIfAbsent);
+            }
+            final TryOutcome outcome = read.toBuilder().missing(missing).build();
             next = states.test(outcome) ? next : tries.after(outcome);
         }
         return next;

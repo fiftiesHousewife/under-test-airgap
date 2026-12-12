@@ -43,15 +43,15 @@ final class FailureChanges {
         subjects.removeAll(notTaken);
         quoted.forEach(field -> exampleOrOut(field, fields.get(field).getExample()));
         subjects.forEach(this::fromSubject);
-        outcome.getNullKeys().forEach(this::nullKey);
+        outcome.getMissing().forEach(this::missing);
         FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
                 && !sent.changed().contains(field) && !notTaken.contains(field)).forEach(this::added);
         return Optional.ofNullable(waitingOn);
     }
 
-    // A name the code read a null by: the field, if it wasn't sent, added; one the document doesn't give first made a
-    // field, its example a plain value of its type
-    private void nullKey(final String name, final String type) {
+    // A field the try lacked: added, if it wasn't sent; one the document doesn't give first made a field, its example a
+    // plain value of its type
+    private void missing(final String name, final String type) {
         fields.computeIfAbsent(name, made -> Field.builder().name(made).type(type).example(plainOf(type)).build());
         if (!sent.sends(name) && !sent.changed().contains(name)) {
             added(name);
