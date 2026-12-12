@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.guards;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.starting.Processes;
+import io.github.fiftieshousewife.airgap.localstart.starting.FileProgram;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -58,19 +57,12 @@ public final class SeparateJvmPassingValues implements PassingValues {
         }
     }
 
-    @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "The build's own start command, as the start")
     private Optional<String> ran(final String question) throws IOException, InterruptedException {
-        Files.createDirectories(folder.toPath());
-        final File in = new File(folder, "passing-values-asked.jsonl");
         final File out = new File(folder, "passing-values-found.jsonl");
-        Files.write(in.toPath(), Collections.singletonList(question), StandardCharsets.UTF_8);
-        Files.deleteIfExists(out.toPath());
-        final List<String> run = new ArrayList<>(command);
-        run.add(in.getAbsolutePath());
-        run.add(out.getAbsolutePath());
-        final Process process = new ProcessBuilder(run).redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.appendTo(new File(folder, "passing-values.log"))).start();
-        if (!Processes.finished(process, TIME_LIMIT_SECONDS) || !out.isFile()) {
+        final boolean ended = FileProgram.builder().command(command).seconds(TIME_LIMIT_SECONDS)
+                .output(ProcessBuilder.Redirect.appendTo(new File(folder, "passing-values.log"))).build()
+                .run(Collections.singletonList(question), new File(folder, "passing-values-asked.jsonl"), out);
+        if (!ended || !out.isFile()) {
             return Optional.empty();
         }
         final List<String> answers = Files.readAllLines(out.toPath(), StandardCharsets.UTF_8);

@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.starting.Processes;
+import io.github.fiftieshousewife.airgap.localstart.starting.FileProgram;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
@@ -38,26 +37,16 @@ public final class GeneratedAnswers implements AnswerBuilder {
     }
 
     @Override
-    @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "The build's own start command, as the start")
     public Map<String, RecordedResponses.Answer> build(final Collection<String> types)
             throws IOException, InterruptedException {
         if (command.isEmpty() || types.isEmpty()) {
             return Collections.emptyMap();
         }
-        Files.createDirectories(folder.toPath());
-        final File in = new File(folder, "answer-types.txt");
         final File out = new File(folder, "answers.jsonl");
-        Files.write(in.toPath(), types, StandardCharsets.UTF_8);
-        Files.deleteIfExists(out.toPath());
-        final List<String> run = new ArrayList<>(command);
-        run.add(in.getAbsolutePath());
-        run.add(out.getAbsolutePath());
-        final Process process = new ProcessBuilder(run).redirectErrorStream(true)
-                .redirectOutput(new File(folder, "answers.log")).start();
-        if (!Processes.finished(process, TIME_LIMIT_SECONDS)) {
-            return Collections.emptyMap();
-        }
-        return read(out);
+        final boolean ended = FileProgram.builder().command(command).seconds(TIME_LIMIT_SECONDS)
+                .output(ProcessBuilder.Redirect.to(new File(folder, "answers.log"))).build()
+                .run(new ArrayList<>(types), new File(folder, "answer-types.txt"), out);
+        return ended ? read(out) : Collections.emptyMap();
     }
 
     private static Map<String, RecordedResponses.Answer> read(final File out) throws IOException {
