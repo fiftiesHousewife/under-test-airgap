@@ -195,6 +195,28 @@
           }
         }
       }
+    },
+    "/working-capital-loan-products": {
+      "post": {
+        "tags": [
+          "Working Capital Loan Products"
+        ],
+        "summary": "Create a working-capital loan product",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkingCapitalProduct"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -414,6 +436,71 @@
           "status": {
             "type": "string",
             "example": "ACTIVE"
+          }
+        }
+      },
+      "WorkingCapitalProduct": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "inMultiplesOf": {
+            "type": "integer",
+            "format": "int32",
+            "example": 1
+          },
+          "delinquencyBucketId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "delinquencyStartType": {
+            "type": "string",
+            "description": "Delinquency start type: LOAN_CREATION or DISBURSEMENT",
+            "example": "LOAN_CREATION"
+          },
+          "paymentAllocation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostPaymentAllocation"
+            }
+          }
+        }
+      },
+      "PostPaymentAllocation": {
+        "type": "object",
+        "properties": {
+          "paymentAllocationOrder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostPaymentAllocationOrder"
+            }
+          },
+          "transactionType": {
+            "type": "string",
+            "enum": [
+              "DEFAULT",
+              "REPAYMENT",
+              "PAYOUT_REFUND",
+              "GOODWILL_CREDIT",
+              "CHARGE_ADJUSTMENT"
+            ],
+            "example": "DEFAULT"
+          }
+        }
+      },
+      "PostPaymentAllocationOrder": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "integer",
+            "format": "int32",
+            "example": 1
+          },
+          "paymentAllocationRule": {
+            "type": "string",
+            "example": "PENALTY"
           }
         }
       }

@@ -28,4 +28,18 @@ class SmallLendingCreatesTest {
                 .collect(Collectors.toMap(Map.Entry::getKey, end -> String.valueOf(end.getValue().getText()))))
                 .as("the creates not made, each with how it ended").isEmpty();
     }
+
+    // As on the application it stands for: the working-capital product's bucket comes back, after the fallback left it
+    // out, with the example its multiple shares, so the lookup that finds no row can't be traced to one field
+    @Test
+    void looksUpTheWorkingCapitalProductsBucketByTheExampleItShares(@TempDir final Path folder)
+            throws IOException, SQLException, InterruptedException {
+        final SmallLending lending = new SmallLending();
+        CreatesOnLending.run(lending, folder);
+
+        assertThat(RecordedMisses.in(folder.resolve("calls-sql.jsonl"), "m_delinquency_bucket"))
+                .as("the bucket's lookups that found nothing, after %s", lending.served().stream()
+                        .filter(each -> each.contains("working-capital")).collect(Collectors.toList()))
+                .contains("1");
+    }
 }

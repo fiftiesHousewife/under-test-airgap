@@ -12,10 +12,12 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,7 +36,7 @@ final class SmallLending implements TestApplications.Application {
     private Lending lending;
     private LoanCharges charges;
     private Originators originators;
-    private Products products;
+    private AnsweredCreates answered;
 
     SmallLending(final String... targets) {
         this.targets = Arrays.asList(targets);
@@ -43,6 +45,20 @@ final class SmallLending implements TestApplications.Application {
         } catch (SQLException unmade) {
             throw new IllegalStateException(unmade);
         }
+    }
+
+    private Map<String, Create> creates(final LendingRecord lines) {
+        final Map<String, Create> creates = new HashMap<>();
+        creates.put("/api/clients", lending::createClient);
+        creates.put("/api/loanproducts", new Products(tables, lines)::create);
+        creates.put("/api/working-capital-loan-products", new WorkingCapitalProducts(tables, lines)::create);
+        creates.put("/api/loans", lending::createLoan);
+        return creates;
+    }
+
+    // Each top-level create it answered: the status, the path, the body and the response
+    List<String> served() {
+        return answered == null ? Collections.emptyList() : answered.served();
     }
 
     // Its tables' database, which a test serves over H2's TCP server as the agent serves a stand-in's
@@ -57,7 +73,7 @@ final class SmallLending implements TestApplications.Application {
             lending = new Lending(tables, lines);
             charges = new LoanCharges(lending, lines);
             originators = new Originators(lines);
-            products = new Products(tables, lines);
+            answered = new AnsweredCreates(new ThrownRecord(record), creates(lines));
         }
         final String path = exchange.getRequestURI().getPath();
         if ("/v3/api-docs".equals(path)) {
@@ -86,7 +102,7 @@ final class SmallLending implements TestApplications.Application {
             return originators.create(body(exchange));
         }
         return charge.matches() ? charges.command(charge, exchange.getRequestURI().getQuery())
-                : created(path, body(exchange));
+                : created(path, exchange);
     }
 
     private Response read(final String path) throws IOException {
@@ -106,24 +122,20 @@ final class SmallLending implements TestApplications.Application {
         return loan.matches() ? lending.loan(loan) : Response.notFound();
     }
 
-    private Response created(final String path, final Map<?, ?> body) throws IOException {
-        return switch (path) {
-            case "/api/clients" -> lending.createClient(body);
-            case "/api/loanproducts" -> products.create(body);
-            case "/api/loans" -> lending.createLoan(body);
-            default -> {
-                final Matcher loan = CHARGES.matcher(path);
-                yield loan.matches() ? charges.create(loan, body) : Response.notFound();
-            }
-        };
+    private Response created(final String path, final HttpExchange exchange) throws IOException {
+        final Optional<Response> made = answered.answer(path, exchange);
+        if (made.isPresent()) {
+            return made.get();
+        }
+        final Matcher loan = CHARGES.matcher(path);
+        return loan.matches() ? charges.create(loan, body(exchange)) : Response.notFound();
     }
 
-    private static Map<?, ?> body(final HttpExchange exchange) throws IOException {
+    static Map<?, ?> body(final HttpExchange exchange) throws IOException {
         final String text = new String(TestApplications.readAll(exchange.getRequestBody()), StandardCharsets.UTF_8);
         final Object parsed = text.isEmpty() ? null : JsonText.parse(text);
         return parsed instanceof Map ? (Map<?, ?>) parsed : Collections.emptyMap();
     }
-
 
     @Override
     public String settings(final int port) {

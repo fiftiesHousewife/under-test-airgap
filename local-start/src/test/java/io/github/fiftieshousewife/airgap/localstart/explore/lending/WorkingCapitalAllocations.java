@@ -1,0 +1,71 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+// A working-capital product's payment allocations, each checked on its own before the product's other fields, the
+// first failure thrown alone with the field "id" and a code of its own: a transaction type of those offered, exactly
+// six rules, each with its order, between 1 and 6, and each rule one the code turns into an AllocationRule
+final class WorkingCapitalAllocations {
+
+    private static final List<String> TYPES = Arrays.asList("DEFAULT", "REPAYMENT", "PAYOUT_REFUND",
+            "GOODWILL_CREDIT", "CHARGE_ADJUSTMENT");
+    private static final int RULE_COUNT = 6;
+
+    private WorkingCapitalAllocations() {
+    }
+
+    static void check(final Map<?, ?> body) {
+        final Object allocations = body.get("paymentAllocation");
+        for (final Object each : allocations instanceof List ? (List<?>) allocations : Collections.emptyList()) {
+            if (each instanceof Map) {
+                checkOne((Map<?, ?>) each);
+            }
+        }
+    }
+
+    private static void checkOne(final Map<?, ?> allocation) {
+        final Object type = allocation.get("transactionType");
+        if (!TYPES.contains(String.valueOf(type))) {
+            throw refused("wc-payment-allocation.with.not.valid.transaction.type", String.format(Locale.ROOT,
+                    "Invalid paymentAllocation.transactionType '%s'. Supported values: %s", type, TYPES));
+        }
+        final Object orders = allocation.get("paymentAllocationOrder");
+        final List<?> rules = orders instanceof List ? (List<?>) orders : Collections.emptyList();
+        if (rules.size() != RULE_COUNT) {
+            throw refused("wc-payment-allocation-order.must.contain.6.entries", String.format(Locale.ROOT,
+                    "Each provided payment allocation must contain exactly 6 allocation rules, but %d were provided",
+                    rules.size()));
+        }
+        rules.forEach(rule -> checkRule((Map<?, ?>) rule));
+    }
+
+    private static void checkRule(final Map<?, ?> rule) {
+        if (!rule.containsKey("order")) {
+            throw refused("wc-payment-allocation-order.order.required",
+                    "Each paymentAllocationOrder entry must have an 'order' field.");
+        }
+        if (!Lending.wholeNumber(rule, "order").filter(value -> value >= 1 && value <= RULE_COUNT).isPresent()) {
+            throw refused("wc-payment-allocation.invalid.order", "The provided orders must be between 1 and 6");
+        }
+        try {
+            AllocationRule.valueOf(String.valueOf(rule.get("paymentAllocationRule")));
+        } catch (IllegalArgumentException unknown) {
+            throw refused("wc-payment-allocation.invalid.allocation.type",
+                    "One or more payment allocation types are invalid or not recognized");
+        }
+    }
+
+    private static Refused refused(final String code, final String message) {
+        final Map<String, Object> error = new LinkedHashMap<>();
+        error.put("developerMessage", message);
+        error.put("defaultUserMessage", message);
+        error.put("userMessageGlobalisationCode", code);
+        error.put("parameterName", "id");
+        return new Refused(Response.invalid(Collections.singletonList(error)));
+    }
+}

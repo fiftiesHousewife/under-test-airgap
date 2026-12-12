@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,10 +58,20 @@ final class CreatesOnLending {
         try {
             listed(folder, lending.database().databaseName(), database.getPort());
             return CreatesRun.builder().creates(creates(api.getAddress().getPort())).record(record.toFile())
-                    .today(TODAY).salt("test").sender(CreatesOnLending::send).build().run();
+                    .today(TODAY).salt("test").sender(CreatesOnLending::send).start(start()).build().run();
         } finally {
             database.stop();
             api.stop(0);
+        }
+    }
+
+    // A start whose class path is the test's classes, so the code at a failure's frame is read as an application's
+    private static List<String> start() throws IOException {
+        try {
+            return Arrays.asList("java", "-cp", new File(CreatesOnLending.class.getProtectionDomain().getCodeSource()
+                    .getLocation().toURI()).getPath(), SmallLending.class.getName());
+        } catch (URISyntaxException unread) {
+            throw new IOException(unread);
         }
     }
 
