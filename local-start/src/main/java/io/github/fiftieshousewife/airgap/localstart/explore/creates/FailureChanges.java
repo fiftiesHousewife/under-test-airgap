@@ -117,8 +117,8 @@ final class FailureChanges {
     }
 
     // A required field not sent: the value it held when dropped, else a row for the lookup it was left out after, else
-    // its example if no other field gives it, else its marker again. One a failure said isn't taken stays out: what
-    // makes it required is another field sent, which falling back to leaving out the optional fields takes out
+    // its example, else its marker again. One a failure said isn't taken stays out: what makes it required is another
+    // field sent, which falling back to leaving out the optional fields takes out
     private void added(final String field) {
         if (!everNotTaken.contains(field)) {
             required(field);
@@ -133,16 +133,11 @@ final class FailureChanges {
         final Optional<Lookup> lookup = sent.states().lookupLeftOutFor(field);
         if (lookup.isPresent()) {
             waitingOn = referenced.apply(field, lookup.get()).orElse(null);
-        } else if (!ownExample(field).filter(example -> sent.moveTo(field, State.EXAMPLE, example)).isPresent()) {
-            sent.markerAgain(field);
+        } else {
+            final String example = fields.get(field).getExample();
+            if (example == null || !sent.moveTo(field, State.EXAMPLE, example)) {
+                sent.markerAgain(field);
+            }
         }
-    }
-
-    // The field's example, if no other field gives the same one: a lookup of a shared one couldn't be traced to the
-    // field, so the first body sends such a field a marker
-    private Optional<String> ownExample(final String field) {
-        final String example = fields.get(field).getExample();
-        return Optional.ofNullable(example).filter(given -> fields.values().stream()
-                .noneMatch(other -> !other.getName().equals(field) && given.equals(other.getExample())));
     }
 }
