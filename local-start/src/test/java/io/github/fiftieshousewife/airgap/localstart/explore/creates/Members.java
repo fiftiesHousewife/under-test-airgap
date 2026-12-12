@@ -24,7 +24,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
 
-// A member table of one row, id 2 with status 100, a bucket table of one row, id 2 of type LOAN, and tries that
+// A member table of two rows, ids 2 and 3 with status 100, a bucket table of one row, id 2 of type LOAN, and tries that
 // failed on the fixtures' checks, for the tests of GuardStates
 @SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD", "PATH_TRAVERSAL_IN",
     "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE", "SQL_INJECTION_JDBC"},
@@ -78,9 +78,14 @@ final class Members {
     }
 
     static int status(final Connection connection) throws SQLException {
+        return status(connection, 2);
+    }
+
+    static int status(final Connection connection, final int member) throws SQLException {
         try (Statement statement = connection.createStatement();
                 ResultSet rows = statement.executeQuery(Sql.of("SELECT {} FROM {} WHERE {} = {}",
-                        Sql.name("status_enum"), Sql.name("m_member"), Sql.name("id"), Sql.number(2)).toString())) {
+                        Sql.name("status_enum"), Sql.name("m_member"), Sql.name("id"), Sql.number(member))
+                        .toString())) {
             rows.next();
             return rows.getInt(1);
         }

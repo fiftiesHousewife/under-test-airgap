@@ -28,7 +28,8 @@ import lombok.Builder;
 // Puts a row in the state a check in the application's code needs, when a try failed on it: the check the exception
 // was thrown on (see GuardReader), the value of the one field it reads that passes it (see PassingValues), and the row
 // of the entity's table the try's SQL found, the last if it found several, set to that value. Each row's column is set
-// once a run, so a check the value doesn't pass isn't tried again.
+// once a run, so a check the value doesn't pass isn't tried again on it; the same check failing again sets the row
+// before it, until each row the try found has been set.
 @Builder
 final class GuardStates implements Predicate<TryOutcome> {
 
@@ -74,12 +75,23 @@ final class GuardStates implements Predicate<TryOutcome> {
         final List<Lookup> found = reads.stream().filter(read -> LookupConditions.plain(read.getTable())
                 .equals(LookupConditions.plain(guard.getTable())))
                 .collect(Collectors.toList());
-        if (!passing.isPresent() || found.isEmpty()) {
+        if (!passing.isPresent()) {
             return false;
         }
-        final Lookup row = found.get(found.size() - 1);
-        return done.add(String.format(Locale.ROOT, "%s %s %s", row.getTable(), field.getValue(), row.getValue()))
-                && setTo(row, field.getValue(), passing.get());
+        final Optional<Lookup> row = notYetSet(found, field.getValue());
+        return row.isPresent() && setTo(row.get(), field.getValue(), passing.get());
+    }
+
+    // The last row found whose column hasn't been set yet, marked as set: the same check failing again, after one row
+    // passed it, is on another row the try read, as two accounts each checked for their type are
+    private Optional<Lookup> notYetSet(final List<Lookup> found, final String column) {
+        for (int at = found.size() - 1; at >= 0; at--) {
+            final Lookup row = found.get(at);
+            if (done.add(String.format(Locale.ROOT, "%s %s %s", row.getTable(), column, row.getValue()))) {
+                return Optional.of(row);
+            }
+        }
+        return Optional.empty();
     }
 
     // The row the lookup found, by its own conditions and the value it was looked up by; false if the database refused

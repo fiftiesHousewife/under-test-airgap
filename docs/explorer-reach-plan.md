@@ -512,6 +512,14 @@ sends for it, in Java rather than in the lookup's SQL, so one row can't pass bot
 
 A lookup that misses by the id of a row made with SQL ends the asking create: the row didn't meet it.
 
+Set 26, the first Fineract run with this fix, showed each account given a row of its own (8 and 9), and then the tax
+component stopped where set 25 made it. Both rows were copied from an account of another type, and the application
+checks each account's type in Java. After the first "not a valid account", the create sent the same body again once
+one row's type was changed, then, still failing on the other row, changed `debitAccountType` instead of the second
+row's type. Before this fix both fields shared one row, so one change passed both checks. Fixed: the same check
+failing again sets the row before the one set, until each row the try found has been set, before the body changes
+(`GuardStatesTest`: two members each checked are each put in the passing state, one try after the other).
+
 **Proved by.** `KeyedRowTest`: a generated key below the markers; a find leaves out the rows made with SQL.
 `RowForFieldTest`: the field that asked is sent the row's id, and another field whose lookup has the same conditions
 asks for a row of its own. `CreatesInOrderTest`: a lookup by a made row's id ends the create.

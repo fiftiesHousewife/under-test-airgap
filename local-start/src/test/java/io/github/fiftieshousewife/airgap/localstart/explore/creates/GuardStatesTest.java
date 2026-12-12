@@ -34,6 +34,23 @@ class GuardStatesTest {
         }
     }
 
+    // Two rows of the table each checked, as two accounts each checked for its type: the same failure again changes the
+    // row not yet changed
+    @Test
+    void setsEachRowTheTryFoundInTurnWhileTheCheckStillFails() throws SQLException, URISyntaxException {
+        try (Connection connection = database()) {
+            final GuardStates states = states(connection);
+            final boolean first = states.test(failed(CHECK, read("m_member", "2"), read("m_member", "3")));
+            final boolean second = states.test(failed(CHECK, read("m_member", "2"), read("m_member", "3")));
+
+            assertAll(
+                    () -> assertThat(first).isTrue(),
+                    () -> assertThat(second).isTrue(),
+                    () -> assertThat(status(connection, 2)).isEqualTo(300),
+                    () -> assertThat(status(connection, 3)).isEqualTo(300));
+        }
+    }
+
     @Test
     void setsTheLastRowOfTheEntitysTableTheTryFoundWhateverTheCaseOfItsName() throws SQLException, URISyntaxException {
         try (Connection connection = database()) {
