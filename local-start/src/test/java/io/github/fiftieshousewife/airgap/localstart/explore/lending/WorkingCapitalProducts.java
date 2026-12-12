@@ -70,8 +70,8 @@ final class WorkingCapitalProducts {
             record.insert("INSERT INTO m_wc_loan_product (name, delinquency_bucket_id) VALUES (?, ?)",
                     new ArrayList<>(row.values()), id);
             return id;
-        } catch (SQLException refused) {
-            throw new IOException(refused);
+        } catch (SQLException rejected) {
+            throw new IOException(rejected);
         }
     }
 }

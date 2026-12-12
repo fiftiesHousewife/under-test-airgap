@@ -7,7 +7,7 @@ import java.util.Optional;
 
 // The rules the API document leaves out, as a real lending API has them: a loan's field it lists that the application
 // doesn't take, and one it takes only without another, its error naming the one field; a loan in a group the client
-// isn't in, refused as a broken rule; and a product's allocation, an array the document marks optional, that must hold
+// isn't in, rejected as a broken rule; and a product's allocation, an array the document marks optional, that must hold
 // an item with a transaction type and an order with a rule
 final class LoanRules {
 

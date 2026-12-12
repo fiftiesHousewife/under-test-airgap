@@ -118,8 +118,8 @@ final class Lending {
             final long id = tables.insert(table, columns);
             record.insert(sql, new ArrayList<>(columns.values()), id);
             return id;
-        } catch (SQLException refused) {
-            throw new IOException(refused);
+        } catch (SQLException rejected) {
+            throw new IOException(rejected);
         }
     }
 
@@ -137,8 +137,8 @@ final class Lending {
     private void delete(final long id) throws IOException {
         try {
             tables.delete("m_loan", id);
-        } catch (SQLException refused) {
-            throw new IOException(refused);
+        } catch (SQLException rejected) {
+            throw new IOException(rejected);
         }
     }
 }

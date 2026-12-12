@@ -36,9 +36,9 @@ final class AnsweredCreates {
         Response made;
         try {
             made = create.made(body);
-        } catch (Refused refused) {
-            thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), refused);
-            made = refused.response();
+        } catch (Rejected rejected) {
+            thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), rejected);
+            made = rejected.response();
         }
         answers.add(String.format(Locale.ROOT, "%d %s %s -> %s", made.getStatus(), path, JsonWriting.of(body),
                 made.getBody()));
