@@ -6,11 +6,13 @@ import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanC
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // A field a failure says the application doesn't take is left out at once, and isn't added if it wasn't sent
 class NotTakenTest {
 
+    private static final String MANDATORY = "The parameter `firstDay` is mandatory.";
     private static final String NOT_SUPPORTED = "The parameter capitalizedIncomeType is not supported.";
 
     @Test
@@ -57,5 +59,16 @@ class NotTakenTest {
 
         assertThat(tries.after(failed(400, response)).getBody()).doesNotContainKey("firstDayOfMonth")
                 .containsKey("repaymentFrequencyType");
+    }
+
+    @Test
+    void keepsOutAFieldSaidNotTakenWhenLaterSaidMandatoryAndLeavesOutTheOptionalOnes() {
+        final CreateTries tries = tries(fields(field("firstDay", "integer", "10"),
+                field("secondDay", "integer", "25")));
+        tries.after(failed(400, "The parameter firstDay is not supported."));
+        tries.after(failed(400, MANDATORY));
+        final Map<String, String> body = tries.after(failed(400, MANDATORY)).getBody();
+
+        assertThat(body).doesNotContainKeys("firstDay", "secondDay");
     }
 }

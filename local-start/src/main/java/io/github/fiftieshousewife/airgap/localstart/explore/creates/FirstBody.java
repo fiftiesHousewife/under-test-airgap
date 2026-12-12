@@ -49,6 +49,11 @@ public final class FirstBody {
         return Optional.of(dated.get(field));
     }
 
+    // An example of a type, for a field the document doesn't give: true, none for text, else 1
+    static String plainOfType(final String type) {
+        return "boolean".equals(type) ? "true" : "string".equals(type) ? null : "1";
+    }
+
     // A new marker for the field, none of the run's markers and none of an earlier run's
     Optional<String> fresh(final String field) {
         return freshMarkers.apply(field);

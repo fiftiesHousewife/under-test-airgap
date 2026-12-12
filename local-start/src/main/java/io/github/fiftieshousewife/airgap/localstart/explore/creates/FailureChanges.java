@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -17,6 +18,7 @@ final class FailureChanges {
     private final Map<String, Field> fields;
     private final SentBody sent;
     private final BiFunction<String, Lookup, Optional<Lookup>> referenced;
+    private final Set<String> everNotTaken = new HashSet<>();
     private Lookup waitingOn;
 
     FailureChanges(final Map<String, Field> fields, final SentBody sent,
@@ -34,14 +36,14 @@ final class FailureChanges {
         final String text = FailureText.codesAsWords(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
-        notTaken.forEach(field -> sent.moveTo(field, State.LEFT_OUT, null));
+        notTaken.forEach(this::notTaken);
         final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
         subjects.removeAll(quoted);
         subjects.removeAll(notTaken);
-        quoted.forEach(field -> exampleOrOut(field, fields.get(field).getExample()));
+        quoted.forEach(field -> ExampleOrOut.of(sent, field, fields.get(field).getExample()));
         subjects.forEach(this::fromSubject);
         fromCode(outcome);
         FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
@@ -49,17 +51,19 @@ final class FailureChanges {
         return Optional.ofNullable(waitingOn);
     }
 
+    private void notTaken(final String field) {
+        sent.moveTo(field, State.LEFT_OUT, null);
+        everNotTaken.add(field);
+    }
+
     // A field the try lacked: added, if it wasn't sent; one the document doesn't give first made a field, its example a
     // plain value of its type
     private void missing(final String name, final String type) {
-        fields.computeIfAbsent(name, made -> Field.builder().name(made).type(type).example(plainOf(type)).build());
+        fields.computeIfAbsent(name, made -> Field.builder().name(made).type(type)
+                .example(FirstBody.plainOfType(type)).build());
         if (!sent.sends(name) && !sent.changed().contains(name)) {
             added(name);
         }
-    }
-
-    private static String plainOf(final String type) {
-        return "boolean".equals(type) ? "true" : "string".equals(type) ? null : "1";
     }
 
     // What the code showed: each field the try lacked, added; each text field whose value isn't among those the code
@@ -83,7 +87,7 @@ final class FailureChanges {
         if (!sent.sends(field)) {
             added(field);
         } else if (sent.states().isIn(field, State.MARKER)) {
-            exampleOrOut(field, fields.get(field).getExample());
+            ExampleOrOut.of(sent, field, fields.get(field).getExample());
         } else if (holdsRunDate(field)) {
             sent.firstBody().later(sent.values().get(field))
                     .ifPresent(later -> sent.moveTo(field, State.LATER_DATE, later));
@@ -113,8 +117,15 @@ final class FailureChanges {
     }
 
     // A required field not sent: the value it held when dropped, else a row for the lookup it was left out after, else
-    // its example, else its marker again
+    // its example, else its marker again. One a failure said isn't taken stays out: what makes it required is another
+    // field sent, which falling back to leaving out the optional fields takes out
     private void added(final String field) {
+        if (!everNotTaken.contains(field)) {
+            required(field);
+        }
+    }
+
+    private void required(final String field) {
         sent.states().require(field);
         if (sent.restored(field)) {
             return;
@@ -128,20 +139,5 @@ final class FailureChanges {
                 sent.markerAgain(field);
             }
         }
-    }
-
-    // The field's example; if it has none or was sent it once, a plain value of its type if it held its marker; else
-    // left out
-    private void exampleOrOut(final String field, final String example) {
-        if ((example == null || !sent.moveTo(field, State.EXAMPLE, example)) && !plainMarker(field)) {
-            sent.leaveOut(field);
-        }
-    }
-
-    // Whether a field blamed while it held its marker, with no example to send, was sent a plain value of its type
-    private boolean plainMarker(final String field) {
-        final Optional<String> plain = sent.firstBody().plain(field);
-        return sent.states().isIn(field, State.MARKER) && plain.isPresent()
-                && sent.moveTo(field, State.PLAIN, plain.get());
     }
 }
