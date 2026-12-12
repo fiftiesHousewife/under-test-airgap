@@ -28,4 +28,22 @@ class NotTakenTest {
 
         assertThat(tries.after(failed(400, NOT_SUPPORTED)).getBody()).doesNotContainKey("capitalizedIncomeType.code");
     }
+
+    @Test
+    void leavesOutOnlyTheFieldsEachErrorNamesWhenItsCodeSaysTheyAreNotAllowed() {
+        final CreateTries tries = tries(fields(field("annualEir", "number", "43.7"),
+                field("paymentAmount", "number", "47.2"), field("calculationStrategy", "string", "TOTAL"),
+                field("allocations.order.allocationRule", "string", "DUE_PENALTY"),
+                field("allocations.transactionType", "string", "DEFAULT")));
+        final String response = "{\"errors\": [" + notAllowed("annualEir") + ", " + notAllowed("paymentAmount") + "]}";
+
+        assertThat(tries.after(failed(400, response)).getBody()).doesNotContainKeys("annualEir", "paymentAmount")
+                .containsKeys("calculationStrategy", "allocations.order.allocationRule", "allocations.transactionType");
+    }
+
+    private static String notAllowed(final String field) {
+        return "{\"defaultUserMessage\": \"Failed data validation due to: not.allowed.for.total.strategy.\","
+                + " \"userMessageGlobalisationCode\": \"validation.msg.PRODUCT." + field
+                + ".not.allowed.for.total.strategy\", \"parameterName\": \"" + field + "\"}";
+    }
 }

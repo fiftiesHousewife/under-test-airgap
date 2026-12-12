@@ -20,7 +20,7 @@ final class FailureText {
 
     private static final Pattern CAMEL = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])");
     private static final Pattern SPACE = Pattern.compile("\\s");
-    private static final Pattern DOTTED_CODE = Pattern.compile("\\b[a-z]+(?:\\.[a-z]+){2,}\\b");
+    private static final Pattern DOTTED_CODE = Pattern.compile("\\.?\\b[a-z]+(?:\\.[a-z]+){2,}\\b");
     private static final Pattern SENTENCE = Pattern.compile("[\".!?\\n]+");
 
     private FailureText() {
@@ -47,10 +47,9 @@ final class FailureText {
         return subjects;
     }
 
-    // An exception's message with its double quotes made single: they hold a name or a value within a sentence, as a
-    // NullPointerException's says 'because "reschedulingType" is null', and don't end it as a JSON response's do
-    // A message code of three or more dotted lowercase words, such as cannot.enable.start.type, as words; a field's
-    // path, which holds capitals, is kept
+    // A message code of three or more dotted lowercase words, such as cannot.enable.start.type, as words, joined to
+    // the field a code such as msg.product.annualEir.not.allowed holds before it; a field's path, which holds
+    // capitals, is kept
     static String codesAsWords(final String text) {
         final Matcher code = DOTTED_CODE.matcher(text);
         final StringBuffer words = new StringBuffer();
@@ -60,14 +59,16 @@ final class FailureText {
         return code.appendTail(words).toString();
     }
 
+    // An exception's message with its double quotes made single: they hold a name or a value within a sentence, as a
+    // NullPointerException's says 'because "reschedulingType" is null', and don't end it as a JSON response's do
     static String asProse(final String thrown) {
         return thrown.replace('"', '\'');
     }
 
-    // The field each sentence of the text saying the application doesn't take it is about
+    // The field each sentence of the text saying the application doesn't take it is about (see NotTakenFields)
     static Set<String> notTaken(final String text, final Collection<String> names) {
         return Arrays.stream(SENTENCE.split(text)).filter(NotTaken::saidIn)
-                .flatMap(sentence -> subjects(sentence, names).stream())
+                .flatMap(sentence -> NotTakenFields.in(sentence, names).stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
@@ -83,7 +84,7 @@ final class FailureText {
         return named;
     }
 
-    private static Set<String> firstNamed(final String sentence, final Collection<String> names) {
+    static Set<String> firstNamed(final String sentence, final Collection<String> names) {
         final SentenceWords words = new SentenceWords(sentence);
         for (int at = 0; at < words.all().size(); at++) {
             final Set<String> named = namedAt(words, at, names);
