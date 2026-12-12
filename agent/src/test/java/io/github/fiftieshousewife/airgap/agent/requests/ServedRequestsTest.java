@@ -35,7 +35,7 @@ class ServedRequestsTest {
         final List<String> lines = Files.readAllLines(folder.resolve("calls-requests.jsonl"), StandardCharsets.UTF_8);
         assertThat(lines).singleElement().asString().startsWith("{\"id\":\"412\",\"class\":\"java.lang"
                 + ".IllegalStateException\",\"message\":\"no row\",\"at\":\"" + ServedRequestsTest.class.getName())
-                .endsWith("\"causes\":[\"java.lang.IllegalArgumentException: id 7\"]}");
+                .contains("\"causes\":[\"java.lang.IllegalArgumentException: id 7\"],\"frames\":[");
     }
 
     @Test

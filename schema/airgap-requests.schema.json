@@ -30,6 +30,12 @@
       "items": {"type": "string"},
       "maxItems": 5,
       "description": "Its causes, outermost first, each as its class and message."
+    },
+    "frames": {
+      "type": "array",
+      "items": {"type": "string"},
+      "maxItems": 8,
+      "description": "Its deepest cause's frames outside the JDK, innermost first, each as class.method:line, so a reader finds the method that made a check a shared helper threw for."
     }
   }
 }
