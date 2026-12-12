@@ -32,6 +32,15 @@ final class Strings {
         return each == special.charAt(0) ? 0 : 1;
     }
 
+    // A string literal's value: the text between its first quote and its last, a quote doubled inside it made one,
+    // so a prefix such as N or E, or a type name before it, is left out
+    static String unquoted(final String literal) {
+        final char quote = literal.indexOf('\'') >= 0 ? '\'' : '"';
+        final int open = literal.indexOf(quote);
+        final int close = literal.lastIndexOf(quote);
+        return close <= open ? literal : literal.substring(open + 1, close).replace("" + quote + quote, "" + quote);
+    }
+
     // An identifier in double quotes or backticks, the quote doubled inside it being part of it
     static int quotedEnd(final String sql, final int quote) {
         final char closing = sql.charAt(quote);

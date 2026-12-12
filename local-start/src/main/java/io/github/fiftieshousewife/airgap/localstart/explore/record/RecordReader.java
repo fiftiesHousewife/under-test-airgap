@@ -55,8 +55,8 @@ public final class RecordReader {
             return Optional.of(Ran.builder().sql(sqlOf(id)).thread(Values.text(line, "thread", ""))
                     .updated(line.containsKey("updated") ? Values.number(line, "updated", 0) : null)
                     .failed(Values.number(line, "failed", 0))
-                    .bound(inShape(id, each(line, "values", value -> new BoundValue(Values.number(value,
-                            "position", 0), Values.text(value, "value", null))))).build());
+                    .bound(withLiterals(inShape(id, each(line, "values", value -> new BoundValue(Values.number(value,
+                            "position", 0), Values.text(value, "value", null)))), line)).build());
         }
         return "rows".equals(kind) ? Optional.of(got(line, sqlOf(id))) : Optional.empty();
     }
@@ -83,6 +83,14 @@ public final class RecordReader {
         }
         return bound.stream().map(each -> new BoundValue(positions.get(each.getPosition() - 1), each.getText()))
                 .collect(Collectors.toList());
+    }
+
+    // The values bound, with the value of each literal the shape made a placeholder, already at its place in it
+    private static List<BoundValue> withLiterals(final List<BoundValue> bound, final Map<?, ?> line) {
+        final List<BoundValue> all = new ArrayList<>(bound);
+        all.addAll(each(line, "literals", value -> new BoundValue(Values.number(value, "position", 0),
+                Values.text(value, "value", null))));
+        return all;
     }
 
     private static Got got(final Map<?, ?> line, final String sql) {

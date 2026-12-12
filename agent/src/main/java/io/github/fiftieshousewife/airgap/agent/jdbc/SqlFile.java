@@ -99,6 +99,11 @@ public final class SqlFile {
                 .number("position", position).field("set_as", setter), false);
     }
 
+    // The value of each literal the statement's shape made a placeholder, null for each one bound
+    List<String> literals(final String dialect, final String sql) {
+        return Literals.shape(sql, rulesOf(dialect)).getLiterals();
+    }
+
     private synchronized LexerRules rulesOf(final String dialect) {
         if (!rules.containsKey(dialect)) {
             try {

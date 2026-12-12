@@ -25,4 +25,13 @@ class ShapesTest {
                 () -> assertThat(LexerRules.named("db2")).isNull(),
                 () -> assertThat(LexerRules.named("../postgresql")).isNull());
     }
+
+    // A bound placeholder has no value; a string's quotes are dropped and a doubled quote made one; a typed literal's
+    // value is its string's; a list of values made one long keeps its first
+    @Test
+    void keepsEachLiteralsValueByItsPlaceAmongThePlaceholders() throws IOException {
+        assertThat(Literals.shape("SELECT a FROM t WHERE b = 'it''s' AND c = 300 AND d = ? AND e = DATE '2020-01-01'"
+                + " AND f IN ('x', 'y')", LexerRules.named("postgresql")).getLiterals())
+                .containsExactly("it's", "300", null, "2020-01-01", "x");
+    }
 }

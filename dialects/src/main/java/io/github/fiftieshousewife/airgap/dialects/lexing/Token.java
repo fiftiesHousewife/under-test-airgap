@@ -52,4 +52,9 @@ final class Token {
     static Token placeholder(final String kind) {
         return new Token(Type.PLACEHOLDER, "?", kind);
     }
+
+    // A literal made a placeholder of its kind, keeping its text as written
+    static Token literal(final String kind, final String text) {
+        return new Token(Type.PLACEHOLDER, text, kind);
+    }
 }

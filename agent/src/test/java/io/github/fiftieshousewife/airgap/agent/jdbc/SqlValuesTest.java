@@ -20,7 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 // In a local start, each run of a statement on a stand-in is a line with the values bound to it and the rows it
 // changed, and each result read a line with its rows and the values read; in any other run, neither. A statement that
-// names a password has its values withheld, and a column that names one has no value.
+// names a password has its values withheld, literals included, and a column that names one has no value. Each literal
+// the shape made a placeholder is written with its value, by its place in the shape.
 class SqlValuesTest {
 
     private static final String CLIENT_INSERT = "INSERT INTO client (id, name) VALUES (?, ?)";
@@ -62,9 +63,10 @@ class SqlValuesTest {
 
     @Test
     void withholdsTheValuesOfAStatementThatNamesAPassword(@TempDir final Path folder) throws IOException {
-        final String update = "UPDATE app_user SET password = ? WHERE id = ?";
-        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, insert(update))))
-                .contains("\"withheld\":true").doesNotContain("7919");
+        final String update = "UPDATE app_user SET password = 'hunter2' WHERE id = ?";
+        final Execution withLiteral = insert(update).toBuilder().literals(Arrays.asList("hunter2", null)).build();
+        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, withLiteral)))
+                .contains("\"withheld\":true").doesNotContain("7919", "hunter2");
     }
 
     @Test
@@ -85,5 +87,12 @@ class SqlValuesTest {
                 .values(Arrays.asList(new ReadValue("users.word", "String", "hidden"))).build();
         assertThat(last(folder, "local-start", (sql, id) -> SqlValues.read(sql, id, read)))
                 .contains("\"withheld\":true").doesNotContain("hidden");
+    }
+
+    @Test
+    void writesEachLiteralsValueByItsPlaceInTheShape(@TempDir final Path folder) throws IOException {
+        final Execution active = insert(CLIENT_INSERT).toBuilder().literals(Arrays.asList(null, "ACTIVE")).build();
+        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, active)))
+                .contains("\"literals\":[{\"position\":2,\"value\":\"ACTIVE\"}]");
     }
 }

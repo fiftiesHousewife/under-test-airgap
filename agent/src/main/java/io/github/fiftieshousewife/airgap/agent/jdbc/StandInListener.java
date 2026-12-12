@@ -42,7 +42,8 @@ final class StandInListener implements StatementListener {
     @Override
     public void executed(final String dialect, final Execution execution) {
         SqlRecord.noted(dialect, execution.getSql(), into -> SqlValues.executed(into,
-                into.sent(dialect, execution.getSql(), execution.getHow()), execution));
+                into.sent(dialect, execution.getSql(), execution.getHow()), execution.toBuilder()
+                        .literals(into.literals(dialect, execution.getSql())).build()));
     }
 
     @Override

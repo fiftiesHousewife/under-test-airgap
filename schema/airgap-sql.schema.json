@@ -51,7 +51,7 @@
   "properties": {
     "line": {
       "enum": ["statement", "dropped", "rejected", "failed", "column", "bound", "ran", "values", "rows", "limit", "launch"],
-      "description": "What the line records. ran: written in a local start each time a statement runs, after its shape's line, so the explorer can tell which statements each request made the application run. values: in a local start, a run of a statement on a stand-in, with the values bound to it. rows: in a local start, a result read from a stand-in, with its rows and the values read. launch: written by local start before each launch, so what failed in an earlier launch can be told from what fails in the last."
+      "description": "What the line records. ran: written in a local start each time a statement runs, after its shape's line, so the explorer can tell which statements each request made the application run. values: in a local start, a run of a statement on a stand-in, with the values bound to it and its literals' values. rows: in a local start, a result read from a stand-in, with its rows and the values read. launch: written by local start before each launch, so what failed in an earlier launch can be told from what fails in the last."
     },
     "id": {
       "type": "string",
@@ -156,7 +156,20 @@
     },
     "withheld": {
       "type": "boolean",
-      "description": "On values and rows: true where the statement's text names a secret, such as a password, a token or a key, so no value bound or read is written."
+      "description": "On values and rows: true where the statement's text names a secret, such as a password, a token or a key, so no value bound, literal or read is written."
+    },
+    "literals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["position", "value"],
+        "properties": {
+          "position": {"type": "integer", "minimum": 1, "description": "The literal's place among the shape's placeholders, from 1."},
+          "value": {"type": "string", "description": "The literal as the statement held it: a number as written, a string's text without its quotes."}
+        }
+      },
+      "description": "On values: the value of each literal the statement's shape made a ?, such as 'ACTIVE' or 300, so the explorer can read a condition written in the statement as it reads one bound to it."
     },
     "values": {
       "type": "array",

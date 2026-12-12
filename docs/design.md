@@ -516,7 +516,8 @@ recorded against that statement, with the getter, which says something of its ty
 application that reads with `SELECT *` names few columns in its statements, and nearly all in its getters. After 20,000 shapes, recording stops and a line says so.
 
 In a local start only, the stand-in's driver also writes to the record each run of a statement, with the values
-bound to it by position and type and the rows it changed, and each result read, with the rows the application moved to,
+bound to it by position and type, the value of each literal its shape made a `?` (`'ACTIVE'`, `300`), by its place in
+the shape, and the rows it changed, and each result read, with the rows the application moved to,
 whether it read to the end, and the first 200 values it read, each by its table and column. A lookup read to its end
 with no row is a lookup that found nothing, and a result from `getGeneratedKeys` holds the keys the database made. A
 statement whose text names a password or a secret has its values withheld, and a column so named its value. No other

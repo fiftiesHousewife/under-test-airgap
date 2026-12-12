@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-// A statement's tokens with each literal a placeholder of its kind: a number, a string, or a typed literal where a
-// type name comes before the string (INTERVAL '1 day'); but the numbers in a type's size are kept, since they say
-// what the type is (VARCHAR(20), NUMERIC(10, 2)).
+// A statement's tokens with each literal a placeholder of its kind, keeping its text: a number, a string, or a typed
+// literal where a type name comes before the string (INTERVAL '1 day'); but the numbers in a type's size are kept,
+// since they say what the type is (VARCHAR(20), NUMERIC(10, 2)).
 final class Shaper {
 
     private final List<Token> tokens;
@@ -44,9 +44,9 @@ final class Shaper {
     private Token placeheld(final int at, final boolean inSize) {
         final Token token = tokens.get(at);
         if (token.getType() == Token.Type.NUMBER) {
-            return inSize ? token : Token.placeholder("number");
+            return inSize ? token : Token.literal("number", token.getText());
         }
-        return token.getType() == Token.Type.STRING ? Token.placeholder(stringKind(at)) : token;
+        return token.getType() == Token.Type.STRING ? Token.literal(stringKind(at), token.getText()) : token;
     }
 
     private String stringKind(final int at) {

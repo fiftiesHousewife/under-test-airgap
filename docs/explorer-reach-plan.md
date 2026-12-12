@@ -564,14 +564,14 @@ not be found. A unique key of several columns, and a foreign key of several colu
 | `= true`, `= false` | Kept as a condition. A made row sets it; a find compares a `BOOLEAN` column as one, as H2 compares no text with it |
 | `IS NULL` | Kept as a condition with no value. A made row writes NULL; a find asks for `IS NULL` |
 | `IS NOT NULL`, or a comparison after `NOT` | Left out: no one value meets it |
-| `= 'ACTIVE'`, `= 300` | Not yet. The agent records a statement's shape, each literal a `?` whose value it doesn't keep, so the value is lost before the explorer reads it. Keeping it is a change to what the agent records, which holds no literal's value today, so it waits on a decision |
+| `= 'ACTIVE'`, `= 300` | Kept as a condition with its value. In a local start, the agent writes each literal's value on the run's `values` line, by its place in the shape, and the record reader reads it as a value bound there |
 | A unique key of several columns | A made row gets a fresh value in each of its columns that isn't a foreign key, so its key differs from the row it was copied from |
 | A foreign key of several columns | Not yet: the catalog keeps each foreign key's columns one by one, without the key's name, so it can't tell one key of two columns from two keys |
 
 `StatementReader.fixedConditions` finds the fixed values, beside `read`, so the comparisons the other readers use
 still each have a placeholder.
 
-**Proved by.** `FixedConditionsTest`: true, false and NULL read, NOT and IS NOT NULL left out. `FixedConditionRowsTest`:
+**Proved by.** `ShapesTest`, `SqlValuesTest`, `RecordReaderTest` and `LiteralConditionTest`: a literal's value kept by the shape, written by the agent, withheld for a statement naming a secret, and read as a lookup's condition. `FixedConditionsTest`: true, false and NULL read, NOT and IS NOT NULL left out. `FixedConditionRowsTest`:
 the only code value inactive and the only office closed, a row made for each lookup is found by it.
 `KeyedRowTest`: a code value copied from the only one, under a unique key of the code and the value, is made.
 
