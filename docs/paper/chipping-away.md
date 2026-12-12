@@ -558,6 +558,89 @@ The team reviews the files Airgap wrote and [adopts](../../GLOSSARY.md#adopt) th
 testing, its fixtures and its characterization tests move into the project's own source, and run in the project's build
 from then on.
 
+### 5.5 What the descriptions leave out, and five ways to find it
+
+The explorer starts from three descriptions of the system under test: the database schema, the API description, and
+the error messages the application sends back. People wrote all three, and all three fall behind the code. A create
+that follows the API description to the letter can still fail, and the response can point at the wrong cause.
+
+#### The kinds of disagreement
+
+The trials on Fineract met each of these kinds. Each row is a place where the code holds a rule that no description
+shows.
+
+| Kind | The description shows | The code does | Fineract's case |
+|---|---|---|---|
+| A parent marked optional | A foreign key that can be null | Requires the parent | 232 of its 583 foreign keys can be null; a loan's product is one of them |
+| A field marked optional | An optional property | Reads the field, and fails if it is missing | A loan product's `allowAttributeOverrides` lists eight flags, none required. The code reads all eight, and a missing one ends in a `NullPointerException` |
+| A set of values left out | An integer | Accepts only a few codes | A charge's `chargeTimeType` and `chargePaymentMode` are integers with no allowed values listed |
+| A size left out | A list | Requires an exact number of items | A working-capital loan product's `paymentAllocation` must hold six items; the description sets no `minItems` |
+| A rule between fields | Two optional fields | Rejects them together, or requires one when the other is sent | See [Schema mismatches and document mismatches](#schema-mismatches-and-document-mismatches) |
+| A rule about dates | A date | Requires a date after today | A holiday's dates |
+| A type wider than its column | An integer with no maximum | Sends the value to a column that can't hold it | A charge's `feeInterval`: a seven-digit value broke its column's range in the insert |
+| A message with the wrong cause | — | Reports one fault as another | The insert above failed, and the response was a 403: "Charge with name `Good Friday` already exists", because the handler reports any database error on a charge as a duplicate name |
+| A message with no cause | — | Responds 500, with no field mentioned | The missing override flag above |
+
+Only 476 of the 11,294 properties in Fineract's API description carry a description. Most of its request schemas have
+no `required` list. So the description shows the shape of a request, and little of its rules.
+
+The last two rows matter most. When the message is wrong, reading the message more carefully doesn't help. The
+explorer needs a source that the people who wrote the code didn't have to keep up to date.
+
+#### Five ways to find what the code does
+
+Each way reads a different source. The explorer tries the cheap ones first, and each later one covers what the earlier
+ones miss.
+
+| Way | What it reads | What it finds | What it misses | State |
+|---|---|---|---|---|
+| 1. Read the database schema | The foreign keys, the columns that can't be null, and the unique columns H2 holds | The order of the creates, from the outside in, and the values each table must have | Every rule the schema leaves out, such as the 232 parents that can be null | Built |
+| 2. Map each request to its SQL | The statements each request caused, with each [unique value marker](../../GLOSSARY.md#unique-value-marker) found among the values bound | The column each field reaches, the lookups that found no row, and the statements the database rejected, with the value and the column | A rule the code checks before any SQL runs | Built |
+| 3. Read the error messages | The text of a 4xx or 5xx response | The fields a sentence mentions, the fields the application doesn't accept, the values it offers, and dates that must be later | A message that mentions no field, or the wrong one | Built |
+| 4. Follow the exception into the code | The deepest application frame of each exception a request met, as the Airgap agent records it, and the bytecode of that method | The names the code read at that line. For a `NullPointerException`, these are the fields the request left out, with the type the code expected | Rules the validators check before the exception. Reading a validator's checks is next | Built for a missing field |
+| 5. Gather SQL from the project's own tests and examples | The SQL the project's tests send when run under the agent, and the inserts in its migrations, fixtures and sample data | Rows and values that the application's own developers knew were valid | Behaviour the tests don't cover | Planned |
+
+The fourth way handles the cases the first three can't. When a loan product create failed with a 500, the message
+mentioned no field. The SQL record held nothing, as no statement ran. The agent's record of the exception showed the
+class, method and line. Reading that method's bytecode showed which values the line read, and by which keys:
+`allowAttributeOverrides` and the name of each flag. The next try sent those flags. The explorer reads the class files
+without loading them, so this runs outside the application, as every other step does.
+
+The fifth way uses the knowledge the project already holds. A project's tests set up the rows they need, and its
+migrations and fixtures often hold sample rows. The SQL those tests send is SQL the application accepts. This is the
+nearest source to what the developers meant, and the one that depends least on the descriptions.
+
+Each fact the explorer learns is kept with its source. A rule that the schema or the API description leaves out, and
+another way found, is listed as a [schema mismatch](../../GLOSSARY.md#schema-mismatch) or a [document
+mismatch](../../GLOSSARY.md#document-mismatch), so a reviewer sees which description to correct.
+
+#### How this compares with earlier tools
+
+Earlier tools that explore an API also meet these gaps. They differ in what they read to get past them.
+
+| Tool | Reads | How it gets past a gap |
+|---|---|---|
+| RESTler (Atlidakis, Godefroid and Polishchuk, 2019) | The API description, and the responses | Infers which request makes a value another needs, from the description. It searches by sending sequences of requests and keeping those that succeed |
+| [Schemathesis](https://schemathesis.readthedocs.io/en/stable/guides/stateful-testing/) | The API description, and its links | Generates many values from each property's type, and chains requests by the links the description declares |
+| [EvoMaster](https://github.com/WebFuzzing/EvoMaster), white-box (Arcuri and Galeotti, 2020; [Arcuri, Zhang and Galeotti, 2023](https://arxiv.org/abs/2309.08360)) | The API description, and the running code, through bytecode instrumented while the application runs | Measures how close each input came to each branch and each SQL condition, and searches for inputs that come closer. It records the fields the code reads that the description leaves out, and the strings an input is compared with. It inserts rows for queries that returned none |
+| Airgap's explorer | The schema, the API description, the SQL each request caused, the messages, and the bytecode at the frame an exception was thrown | Reads the cause of each failure, and sends the change that cause calls for |
+
+RESTler and Schemathesis see only what the API description shows. Every gap in the table above is hidden from them,
+and they find the rule behind a gap only by chance. A survey of ten such tools found the same limits, and listed the
+reasons the tools miss code ([Kim, Xin, Sinha and Orso, 2022](https://ar5iv.labs.arxiv.org/html/2204.08348)).
+
+EvoMaster's white-box mode is the closest. It reads the code too, and it already watches the SQL a request causes.
+Three differences remain:
+
+* **A search, or a reading.** EvoMaster uses what it learns to guide a search, which runs for a time the user sets and
+  sends many requests. Airgap's explorer reads one cause per failure, and makes the one change that cause calls for. A
+  create takes a few tries, and the run ends when each create has succeeded or used its tries.
+* **Field to column.** EvoMaster tracks input values into the comparisons the code makes. Airgap's explorer maps each
+  field to the column its value was bound to, which gives the order of the creates and the rows each create needs.
+* **Inside the application, or beside it.** EvoMaster's instrumentation runs inside the application while it serves
+  requests. Airgap's explorer reads the class files after a failure, from outside, and the Airgap agent records only
+  the frame an exception was thrown at.
+
 ## 6. The dimensions a general loop must cover
 
 An old Java application can be built in many ways, and a general loop has to find and start each kind of application.
