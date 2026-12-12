@@ -1,56 +1,52 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.io.UncheckedIOException;
+import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 // Puts values of fields the API document doesn't give into the JSON body it shapes, each at its path, a nested one in
-// the object its first parts name, and typed as it reads: true or false as a boolean, a whole number as a number
+// the object its first parts name, and typed as it reads: true or false as a boolean, a whole number as a number.
+// Written with airgap's own JSON, as the application's Jackson is only compiled against
 final class NestedValues {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
     private static final Pattern WHOLE = Pattern.compile("-?\\d{1,15}");
 
     private NestedValues() {
     }
 
     static String with(final String body, final Map<String, String> extra) {
-        try {
-            final JsonNode read = read(body);
-            if (!read.isObject()) {
-                return body;
-            }
-            extra.forEach((path, value) -> put((ObjectNode) read, path.split("\\."), value));
-            return JSON.writeValueAsString(read);
-        } catch (JsonProcessingException unreadable) {
-            throw new UncheckedIOException(unreadable);
+        final Object read = body == null || body.isEmpty() ? new LinkedHashMap<>() : JsonText.parse(body);
+        if (!(read instanceof Map)) {
+            return body;
         }
+        final Map<String, Object> root = copy((Map<?, ?>) read);
+        extra.forEach((path, value) -> put(root, path.split("\\."), value));
+        return JsonWriting.of(root);
     }
 
-    private static JsonNode read(final String body) throws JsonProcessingException {
-        return body == null || body.isEmpty() ? JSON.createObjectNode() : JSON.readTree(body);
-    }
-
-    private static void put(final ObjectNode root, final String[] parts, final String value) {
-        ObjectNode at = root;
+    private static void put(final Map<String, Object> root, final String[] parts, final String value) {
+        Map<String, Object> at = root;
         for (int part = 0; part < parts.length - 1; part++) {
-            final JsonNode inner = at.get(parts[part]);
-            at = inner instanceof ObjectNode ? (ObjectNode) inner : at.putObject(parts[part]);
+            final Object inner = at.get(parts[part]);
+            final Map<String, Object> next = inner instanceof Map ? copy((Map<?, ?>) inner) : new LinkedHashMap<>();
+            at.put(parts[part], next);
+            at = next;
         }
-        typed(at, parts[parts.length - 1], value);
+        at.put(parts[parts.length - 1], typed(value));
     }
 
-    private static void typed(final ObjectNode at, final String name, final String value) {
+    private static Map<String, Object> copy(final Map<?, ?> object) {
+        final Map<String, Object> copy = new LinkedHashMap<>();
+        object.forEach((name, value) -> copy.put(String.valueOf(name), value));
+        return copy;
+    }
+
+    private static Object typed(final String value) {
         if ("true".equals(value) || "false".equals(value)) {
-            at.put(name, Boolean.parseBoolean(value));
-        } else if (WHOLE.matcher(value).matches()) {
-            at.put(name, Long.parseLong(value));
-        } else {
-            at.put(name, value);
+            return Boolean.valueOf(value);
         }
+        return WHOLE.matcher(value).matches() ? (Object) Long.valueOf(value) : value;
     }
 }
