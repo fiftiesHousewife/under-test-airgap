@@ -36,4 +36,18 @@ class CodeValuesTest {
                 () -> assertThat(near("other.OtherParser.rule:13"))
                         .containsEntry(RULE, Arrays.asList("PENALTY", "FEE")));
     }
+
+    @Test
+    void readsNothingFromPackagesMoreThanOneAboveTheFrames() throws URISyntaxException {
+        assertThat(near("unrelated.far.Far.fail:10")).isEmpty();
+    }
+
+    @Test
+    void readsTheFramesPackageThenTheOneAboveEachOfThreePartsOrMore() {
+        assertAll(
+                () -> assertThat(CodeValues.places("org.example.loans.domain.Loan"))
+                        .containsExactly("org.example.loans.domain", "org.example.loans"),
+                () -> assertThat(CodeValues.places("org.example.loans.Loan")).containsExactly("org.example.loans"),
+                () -> assertThat(CodeValues.places("org.example.Loan")).isEmpty());
+    }
 }

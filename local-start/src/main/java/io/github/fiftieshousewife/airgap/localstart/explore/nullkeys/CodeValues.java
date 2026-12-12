@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -16,12 +17,14 @@ import org.objectweb.asm.tree.ClassNode;
 /**
  * The values an application's code takes for a value it reads by a name, read from its class files without loading
  * them: the constants of each enum it turns the value into (see EnumReads). The classes nearest a failure are read
- * first: those in the package of the class it was thrown in, then in each package above, down to three parts. So of
- * two enums one name is read into, the one beside the failing code is taken.
+ * first: those in the package of the class it was thrown in, then in the package above it, if that has three parts
+ * or more. So of two enums one name is read into, the one beside the failing code is taken, and a failure in a shared
+ * helper doesn't read the whole application.
  */
 public final class CodeValues {
 
     private static final int FEWEST_PARTS = 3;
+    private static final int LEVELS = 2;
 
     private final ClassPathFiles files;
     private final ClassFiles classes;
@@ -40,16 +43,24 @@ public final class CodeValues {
      */
     public Map<String, List<String>> near(final ThrownAt at, final Collection<String> names) {
         final Map<String, List<String>> found = new LinkedHashMap<>();
-        String place = packageOf(at.getClassName());
-        while (place.split("\\.").length >= FEWEST_PARTS && !found.keySet().containsAll(names)) {
-            readsUnder(place).forEach((name, type) -> {
-                if (names.contains(name) && !found.containsKey(name)) {
-                    constants(type).ifPresent(values -> found.put(name, values));
-                }
-            });
+        places(at.getClassName()).forEach(place -> readsUnder(place).forEach((name, type) -> {
+            if (names.contains(name) && !found.containsKey(name)) {
+                constants(type).ifPresent(values -> found.put(name, values));
+            }
+        }));
+        return found;
+    }
+
+    // The packages read for a class a failure was thrown in, nearest first: its own, then the one above it, each
+    // only if it has three parts or more
+    static List<String> places(final String className) {
+        final List<String> places = new ArrayList<>();
+        String place = packageOf(className);
+        while (places.size() < LEVELS && place.split("\\.").length >= FEWEST_PARTS) {
+            places.add(place);
             place = packageOf(place);
         }
-        return found;
+        return places;
     }
 
     private Map<String, String> readsUnder(final String place) {

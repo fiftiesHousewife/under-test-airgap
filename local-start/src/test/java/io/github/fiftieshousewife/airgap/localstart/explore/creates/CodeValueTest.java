@@ -23,4 +23,13 @@ class CodeValueTest {
                 "paymentAllocationRule", Arrays.asList("DUE_FEE", "DUE_PENALTY"))).build()).getBody())
                 .containsEntry(RULE, "DUE_FEE");
     }
+
+    @Test
+    void offersNoNameOfAConstantToAFieldOfAnotherType() {
+        final CreateTries tries = tries(fields(field("accountingRule", "integer", "1")));
+
+        assertThat(tries.after(TryOutcome.builder().status(400).text("{}").codeValues(Collections.singletonMap(
+                "accountingRule", Arrays.asList("NONE", "CASH_BASED"))).build()).getBody())
+                .doesNotContainEntry("accountingRule", "NONE");
+    }
 }

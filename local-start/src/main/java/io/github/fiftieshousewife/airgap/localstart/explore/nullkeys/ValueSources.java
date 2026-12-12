@@ -117,14 +117,14 @@ final class ValueSources {
                 .collect(Collectors.toList());
         final String own = arguments.stream().map(ValueSources::text).filter(text -> !text.isEmpty())
                 .collect(Collectors.joining("."));
-        if (call.getOpcode() == Opcodes.INVOKESTATIC) {
+        final String outer = call.getOpcode() == Opcodes.INVOKESTATIC ? "" : path(frame.getStack(first - 1), steps);
+        if (outer.isEmpty()) {
             return own.isEmpty() ? longest(arguments, steps) : own;
         }
-        final String outer = path(frame.getStack(first - 1), steps);
-        return outer.isEmpty() || own.isEmpty() ? outer + own : outer + "." + own;
+        return own.isEmpty() ? outer : outer + "." + own;
     }
 
-    // A static call that is passed no text, such as a helper that reads a value as text, keeps its argument's names
+    // A call on nothing named and passed no text, such as a helper reading a value as text, keeps its argument's names
     private String longest(final List<SourceValue> values, final int steps) {
         return values.stream().map(value -> path(value, steps)).max(Comparator.comparingInt(String::length)).orElse("");
     }
