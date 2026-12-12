@@ -99,6 +99,27 @@ class LocalStartTaskTest {
                         .hasValueSatisfying(why -> assertThat(why).contains("start task")));
     }
 
+    // The tests follow the loop, but not one that failed, whose tests would be the last start's
+    @Test
+    void theTestsAreSkippedAfterALoopThatFailed() throws IOException, ReflectiveOperationException {
+        final Project project = project();
+        final Task start = project.getTasks().getByName(LocalStartTask.NAME);
+        final Task tests = project.getTasks().getByName(CharacterizationTests.TEST_TASK);
+        final boolean beforeAnyFailure = runs(tests);
+        start.getState().getClass().getMethod("setOutcome", RuntimeException.class)
+                .invoke(start.getState(), new GradleException("stopped"));
+        final boolean afterAFailure = runs(tests);
+        assertAll(
+                () -> assertThat(beforeAnyFailure).isTrue(),
+                () -> assertThat(afterAFailure).isFalse());
+    }
+
+    // Whether the task's onlyIf conditions let it run, as Gradle's own task interface holds them
+    private static boolean runs(final Task task) throws ReflectiveOperationException {
+        final Object onlyIf = task.getClass().getMethod("getOnlyIf").invoke(task);
+        return (Boolean) onlyIf.getClass().getMethod("isSatisfiedBy", Object.class).invoke(onlyIf, task);
+    }
+
     // Why Gradle won't keep the task in the configuration cache, as its own task interface holds it
     private static Optional<String> notCachedBecause(final Task task) throws ReflectiveOperationException {
         return ((Optional<?>) task.getClass().getMethod("getReasonTaskIsIncompatibleWithConfigurationCache")

@@ -6,11 +6,11 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * The settings that turn a Spring application's caches off, in local start and in its tests: Spring's cache
- * abstraction and Hibernate's second-level and query caches. The explorer reads the data each request met from the
- * SQL it sent, and a request a cache served sends none: its test, starting with an empty cache, would read rows it was
- * never given. A cache only makes a request faster, so the application behaves as it would without one. WHY is
- * written beside each setting.
+ * The settings that turn Hibernate's second-level and query caches off, in local start and in its tests. The explorer
+ * reads the data each request met from the SQL it sent, and a request a cache served sends none: its test, starting
+ * with an empty cache, would read rows it was never given. These caches only make a request faster, so the
+ * application behaves as it would without them. Spring's cache abstraction stays on: an application may need its
+ * cache manager to start. WHY is written beside each setting.
  */
 public final class CachesOff {
 
@@ -23,7 +23,6 @@ public final class CachesOff {
     /** @return each setting's name and value */
     public static Map<String, String> settings() {
         final Map<String, String> settings = new LinkedHashMap<>();
-        settings.put("spring.cache.type", "none");
         settings.put(HIBERNATE + "use_second_level_cache", "false");
         settings.put(HIBERNATE + "use_query_cache", "false");
         return Collections.unmodifiableMap(settings);

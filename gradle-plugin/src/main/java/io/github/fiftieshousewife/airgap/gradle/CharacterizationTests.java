@@ -67,6 +67,7 @@ final class CharacterizationTests {
         project.getConfigurations().getByName(configuration).extendsFrom(project.getConfigurations().getByName(from));
     }
 
+    // A failed behaviour's message says which request it was and what it got back, so the tests show it whole
     private static void registerTasks(final Project project, final SourceSet tests) {
         project.getTasks().register(TEST_TASK, Test.class, test -> {
             test.setGroup("verification");
@@ -75,12 +76,16 @@ final class CharacterizationTests {
             test.setClasspath(tests.getRuntimeClasspath());
             AsTheProjectsTests.runAsTheApplicationStarts(project, test);
             test.useJUnitPlatform();
-            // A failed behaviour's message says which request it was and what it got back, so it is shown whole
             test.getTestLogging().setExceptionFormat(TestExceptionFormat.FULL);
             NoTestsYet.allowed(test);
+            test.onlyIf(ignored -> !loopFailed(project));
             test.doFirst(new CopyRedirects(project.getProjectDir(), tests.getOutput().getResourcesDir()));
             AsTheProjectsTests.withTheTestsMemory(project, test);
         });
+        registerAdopting(project);
+    }
+
+    private static void registerAdopting(final Project project) {
         project.getTasks().register(ADOPT_TASK, adopt -> {
             adopt.setGroup("verification");
             adopt.setDescription("Adopts the component written for testing into " + ADOPTED + ", to commit.");
@@ -126,5 +131,12 @@ final class CharacterizationTests {
             throw new UncheckedIOException("airgap: can't read the component's test dependencies", e);
         }
         return read;
+    }
+
+    // Whether the loop ran in this build and failed: the tests that follow it would be the last start's, and read as
+    // this one's
+    private static boolean loopFailed(final Project project) {
+        final Task loop = project.getTasks().findByName(LocalStartTask.NAME);
+        return loop != null && loop.getState().getFailure() != null;
     }
 }
