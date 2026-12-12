@@ -7,12 +7,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -22,46 +20,31 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 // once, then halves it. It starts once a route, after a 2xx, and a binary chop on the same route goes first
 class CoverageChopTest {
 
-    private static final String ROUTE = "POST /loans";
-    private static final List<String> FIELDS = Arrays.asList("allowPartialPeriod", "amortizationType",
-            "buyDownFeeType", "capitalizedIncome", "externalId", "fixedLength", "fixedPrincipalPercentage", "noteText");
-    private static final int MOST_TRIES = 30;
-    private static final Map.Entry<Integer, String> CREATED = response(200, "{\"resourceId\": 1}");
-
-    private final Set<String> covered = new TreeSet<>();
-    private final List<Integer> statuses = new ArrayList<>();
+    private static final String ROUTE = Covering.ROUTE;
+    private static final List<String> FIELDS = Covering.FIELDS;
+    private static final Map.Entry<Integer, String> CREATED = Covering.CREATED;
+    private final Covering run = new Covering();
+    private final Set<String> covered = run.covered;
+    private final List<Integer> statuses = run.statuses;
 
     private static Map.Entry<Integer, String> response(final int status, final String body) {
-        return new AbstractMap.SimpleImmutableEntry<>(status, body);
+        return Covering.response(status, body);
     }
 
     private static List<List<String>> items() {
-        return FIELDS.stream().map(Collections::singletonList).collect(Collectors.toList());
+        return Covering.items();
     }
 
     private static Map.Entry<Integer, String> rejecting(final String field) {
-        return response(400, String.format(Locale.ROOT, "{\"errors\": [{\"parameterName\": \"%s\"}]}", field));
+        return Covering.rejecting(field);
     }
 
-    // Sends each try's fields to the application until the chop ends; a response naming a field faults it
     private BinaryChops covering(final Function<Set<String>, Map.Entry<Integer, String>> application) {
-        final BinaryChops chops = new BinaryChops();
-        chops.cover(ROUTE, items(), 200);
-        while (chops.isOn(ROUTE) && statuses.size() < MOST_TRIES) {
-            final Set<String> sent = FIELDS.stream().filter(field -> chops.adds(ROUTE, field))
-                    .collect(Collectors.toCollection(TreeSet::new));
-            final Map.Entry<Integer, String> response = application.apply(sent);
-            statuses.add(response.getKey());
-            if (response.getKey() == 200) {
-                covered.addAll(sent);
-            }
-            chops.after(ROUTE, response, field -> response.getValue().contains("\"" + field + "\""));
-        }
-        return chops;
+        return run.covering(application);
     }
 
     private static List<String> allBut(final String... fields) {
-        return FIELDS.stream().filter(field -> !Arrays.asList(fields).contains(field)).collect(Collectors.toList());
+        return Covering.allBut(fields);
     }
 
     @Test
@@ -78,7 +61,7 @@ class CoverageChopTest {
                 : CREATED);
         assertAll(
                 () -> assertThat(covered).containsExactlyElementsOf(allBut("buyDownFeeType")),
-                () -> assertThat(statuses).containsExactly(400, 400, 200),
+                () -> assertThat(statuses).containsExactly(400, 400, 200, 200),
                 () -> assertThat(chops.rejected(ROUTE)).containsExactly(Collections.singletonList("buyDownFeeType")),
                 () -> assertThat(chops.apart(ROUTE)).isEmpty());
     }
@@ -89,7 +72,7 @@ class CoverageChopTest {
                 && sent.contains("fixedPrincipalPercentage") ? rejecting("fixedLength") : CREATED);
         assertAll(
                 () -> assertThat(covered).containsExactlyElementsOf(FIELDS),
-                () -> assertThat(statuses.size()).isLessThanOrEqualTo(7),
+                () -> assertThat(statuses.size()).isLessThanOrEqualTo(8),
                 () -> assertThat(chops.rejected(ROUTE)).isEmpty(),
                 () -> assertThat(chops.apart(ROUTE)).containsExactly(new AbstractMap.SimpleImmutableEntry<>(
                         Collections.singletonList("fixedLength"),
@@ -112,7 +95,7 @@ class CoverageChopTest {
                 : CREATED);
         assertAll(
                 () -> assertThat(covered).containsExactlyElementsOf(allBut("noteText")),
-                () -> assertThat(statuses.size()).isLessThanOrEqualTo(5),
+                () -> assertThat(statuses.size()).isLessThanOrEqualTo(6),
                 () -> assertThat(chops.rejected(ROUTE)).containsExactly(Collections.singletonList("noteText")));
     }
 

@@ -16,17 +16,22 @@ import java.util.stream.Collectors;
 // naming none marks its group failing and sends its first half; a 2xx to that half leaves the rest failing, which is
 // halved in turn without being sent whole, as delta debugging does; an item sent alone and rejected is dropped. Any
 // other failing status sends the group again once (FailingStatuses), then halves it as a 400 naming none does: the
-// fields of a 2xx got one without the group, so the failure is the group's
+// fields of a 2xx got one without the group, so the failure is the group's. A rejection is kept only once a control,
+// the fields of a 2xx with nothing added, gets a 2xx again: a control that fails shows the request fails now whatever
+// is added, as one clashing with the row an earlier try made does, so the chop ends with nothing kept. A server error
+// is never kept as a rejection: it is the application failing, not refusing a field the document lists
 final class CoverageChop {
 
     private final List<List<String>> left;
     private final List<Map.Entry<List<String>, List<String>>> settled = new ArrayList<>();
     private final Deque<Suspect> suspects = new ArrayDeque<>();
+    private final List<Map.Entry<List<String>, List<String>>> unconfirmed = new ArrayList<>();
     private List<List<String>> trying = Collections.emptyList();
     private int size;
     private int failing;
     private final FailingStatuses statuses = new FailingStatuses();
     private int taken;
+    private int lastStatus;
 
     CoverageChop(final List<List<String>> items) {
         this.left = new ArrayList<>(items);
@@ -34,10 +39,13 @@ final class CoverageChop {
     }
 
     boolean isOn() {
-        return !left.isEmpty() || !suspects.isEmpty();
+        return !left.isEmpty() || !suspects.isEmpty() || !unconfirmed.isEmpty();
     }
 
     List<String> adding() {
+        if (!unconfirmed.isEmpty()) {
+            return Collections.emptyList();
+        }
         if (!suspects.isEmpty()) {
             return suspects.peek().adding();
         }
@@ -48,6 +56,11 @@ final class CoverageChop {
     }
 
     void after(final int status, final Predicate<String> faulted) {
+        lastStatus = status;
+        if (!unconfirmed.isEmpty()) {
+            controlled();
+            return;
+        }
         if (!suspects.isEmpty()) {
             checked(suspects.peek(), status);
             return;
@@ -75,8 +88,21 @@ final class CoverageChop {
         return since;
     }
 
+    // Waits for the control, unless the status is a server error's
     private void rejected(final List<String> item, final List<String> beside) {
-        settled.add(new AbstractMap.SimpleImmutableEntry<>(item, beside));
+        if (lastStatus / 100 != 5) {
+            unconfirmed.add(new AbstractMap.SimpleImmutableEntry<>(item, beside));
+        }
+    }
+
+    private void controlled() {
+        if (lastStatus / 100 == 2) {
+            settled.addAll(unconfirmed);
+        } else {
+            left.clear();
+            suspects.clear();
+        }
+        unconfirmed.clear();
     }
 
     private void checked(final Suspect suspect, final int status) {
