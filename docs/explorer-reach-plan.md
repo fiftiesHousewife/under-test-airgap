@@ -475,6 +475,11 @@ yet, and over running the creates not yet run until one makes the table.
 A create run again after the survey sends its last body again, so its lookup asks for the row again, now with the
 rows made for it.
 
+**What Fineract showed.** Set 24, with the first fix, made 18 of the 20 creates; set 25, with this one, made 19. The
+tax component, which set 24 lost, was made. Two tables are still taken wrongly, and matter for the order: a floating
+rate's create is taken as made in its periods' table, whose rows bind more of the body's values than the rate's own
+row, and a savings account's in a notification table.
+
 **Proved by.** `TryReadingTest`: the table of the INSERT binding the most values sent, not the command's record.
 `CreateWorkListTest`, with scripted creates:
 
@@ -496,7 +501,9 @@ then holds that row's id, as `referenced` already does for a row a create made. 
 field can be sent another of, chosen outside the markers' range, and then the table's identity or sequence is moved
 past it.
 
-A row made with SQL for one field is never handed to another. In set 24, a tax component's debit account was
+A row made with SQL for one field is never handed to another. In set 25 the working-capital product, the one create
+not made, stopped this way: its `incomeFromDiscountFeeAccountId` was given the account row made for another field,
+an asset account, where the application wants an income account. In set 24, a tax component's debit account was
 given a row made with SQL, and its credit account, whose lookup by its own marker found nothing, then got the same
 row, as it met the credit account's lookup too. The application checks each account's type against the type the body
 sends for it, in Java rather than in the lookup's SQL, so one row can't pass both checks, and the create stopped on
