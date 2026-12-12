@@ -111,6 +111,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [The component written for testing starts the application in a JVM of its own with the agent attached, and sets where it logs and at what level](0112-the-component-written-for-testing-starts-the-application-in-a-jvm-of-its-own-with-the-agent-attached-and-sets-where-it-logs-and-at-what-level.md) | proposed | Airgap maintainers |
 | [After a route's first 2xx, the explorer sends the optional fields no try sent, in groups it halves on a 400](0113-after-a-routes-first-2xx-the-explorer-sends-the-optional-fields-no-try-sent-in-groups-it-halves-on-a-400.md) | accepted | Airgap maintainers |
 | [A field an API document lists that the application rejects, or takes only apart from another, gets a generated test expected to fail](0114-a-field-an-api-document-lists-that-the-application-rejects-or-takes-only-apart-from-another-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
+| [A server error the explorer meets whose cause is the application gets a generated test expected to fail](0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md) | proposed | Airgap maintainers |
 
 ## How this repo works
 

@@ -532,6 +532,17 @@ not by the SQL it records, which is what the explorer reads.
 **The change.** Drive the new creates on prison-api and the JHipster sample before adding more rules from Fineract.
 Extend the agreement check to each create's statements and which values each compares, recorded from the application.
 
+### 8. Server errors the application should have rejected
+
+A 500 the creates meet on the way to a 2xx can be a fault of the application's: on Fineract, a product naming a
+bucket that doesn't exist gets a bare 500, and a loan with a term of millions of periods fails computing a date. Each
+server error a create meets is kept with the create's results, with its request, its exception and frames, and its
+cause. One whose cause is the application, a value it doesn't validate or a missing row it doesn't check for, is
+confirmed, cut down to the fields that cause it, and gets a generated test expected to fail, which expects a 4xx.
+The explorer still doesn't look for server errors. The decision is
+[A server error the explorer meets whose cause is the application gets a generated test expected to fail](decisions/0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md);
+keeping the evidence comes now, the tests with the generated tests' steps.
+
 ### Later: borrowed from the research
 
 | Idea | Where from | For |
