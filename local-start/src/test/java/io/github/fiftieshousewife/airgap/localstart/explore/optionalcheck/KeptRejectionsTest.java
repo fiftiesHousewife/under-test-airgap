@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.AbstractMap;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,6 +30,25 @@ class KeptRejectionsTest {
         assertThat(check.getRejections().stream().map(Rejection::getMessage).collect(Collectors.toList()))
                 .containsExactly(error("multiRow", "The parameter multiRow is not supported."),
                         "{\"message\": \"Validation errors exist\"}");
+    }
+
+    // A coverage chop settles a rejection on its control, a 2xx with the field left out, so the rejection keeps the
+    // values and the error of the try that failed before it
+    @Test
+    void keepsTheValuesAndTheErrorOfTheTryThatFailedNotOfTheControl() {
+        final OptionalCheck check = new OptionalCheck();
+        final Map<String, String> failed = new LinkedHashMap<>();
+        failed.put("name", "ag12ab");
+        failed.put("multiRow", "true");
+        final String error = error("multiRow", "The parameter multiRow is not supported.");
+        check.after(Answer.of(400, error), failed, Collections.emptyList());
+        final Map<String, String> control = Collections.singletonMap("name", "ag12ab");
+        check.after(Answer.of(201, "{\"id\": 1}"), control, Collections.emptyList());
+        check.rejected(new AbstractMap.SimpleImmutableEntry<>(Collections.singletonList("multiRow"),
+                Collections.emptyList()), control, "{\"id\": 1}");
+        final Rejection kept = check.getRejections().get(0);
+        assertThat(kept.getFields().toString() + " " + kept.getMessage())
+                .isEqualTo("{multiRow=true} " + error);
     }
 
     private static String error(final String field, final String message) {

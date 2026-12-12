@@ -34,6 +34,7 @@ public final class OptionalCheck {
     private final Set<String> checked = new HashSet<>();
     private final Set<String> unsettled = new HashSet<>();
     private final List<Rejection> rejections = new ArrayList<>();
+    private final FailedTry lastFailed = new FailedTry();
 
     /**
      * @param operation the route's operation in an API document; null if it has none
@@ -68,6 +69,7 @@ public final class OptionalCheck {
      */
     public void after(final Answer answer, final Map<String, String> sent, final List<String> named) {
         final boolean success = answer.getStatus() / 100 == 2;
+        lastFailed.note(answer, sent);
         if (!sentWithout.isEmpty()) {
             noteResult(answer);
         } else if (success) {
@@ -122,13 +124,14 @@ public final class OptionalCheck {
      * comes from the data the try met, and a try sent again later may get a 2xx.
      *
      * @param found the fields of the item rejected, and those of the item it was rejected beside, if any
-     * @param sent the values the try that settled it sent
-     * @param message the application's error, as the generated test's reason quotes it
+     * @param sent the values the try that settled it sent, if no try has failed: else the last failed try's are kept
+     * @param message the application's error, as the generated test's reason quotes it; the last failed try's too
      */
     public void rejected(final Map.Entry<List<String>, List<String>> found, final Map<String, String> sent,
             final String message) {
-        if (isAbout(found, message)) {
-            rejections.add(Rejection.of(found, sent, message));
+        final String error = lastFailed.messageOr(message);
+        if (isAbout(found, error)) {
+            rejections.add(Rejection.of(found, lastFailed.sentOr(sent), error));
         }
     }
 
