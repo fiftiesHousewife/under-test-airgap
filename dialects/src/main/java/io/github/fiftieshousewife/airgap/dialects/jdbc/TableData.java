@@ -67,12 +67,12 @@ public final class TableData {
         DataFolder.startWritten(log);
     }
 
-    // Work on the database a state names, given the state's parts: database, table and ranges. Fails if no stand-in
-    // database the application started has the state's name, or the name DatabaseNames maps it to, rather than load
-    // nothing
+    // Work on the database a state names, given the state's parts: database, table and ranges; a state of a table
+    // alone is in the one database started. Fails if no stand-in database the application started has the state's
+    // name, or the name DatabaseNames maps it to, rather than load nothing
     static void onTableIn(final String state, final Function<String[], Opened.Work<?>> work) throws Exception {
-        final String[] parts = DataFolder.partsOf(state);
         final List<String> started = StartedCopies.names();
+        final String[] parts = DataFolder.partsOf(DatabaseNames.withDatabase(state, started));
         final String database = DatabaseNames.startedAs(parts[0], started);
         if (!started.contains(database)) {
             throw new IllegalStateException("airgap: the data " + state + " names the database " + parts[0]

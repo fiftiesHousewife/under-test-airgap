@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.dialects.data;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
@@ -35,5 +36,14 @@ class DatabaseNamesTest {
         } finally {
             thread.setContextClassLoader(before);
         }
+    }
+
+    @Test
+    void putsTheOneDatabaseStartedBeforeATableAlone() {
+        assertAll(
+                () -> assertThat(DatabaseNames.withDatabase("label", List.of("bank"))).isEqualTo("bank/label"),
+                () -> assertThat(DatabaseNames.withDatabase("shop/label", List.of("bank"))).isEqualTo("shop/label"),
+                () -> assertThatThrownBy(() -> DatabaseNames.withDatabase("label", List.of("bank", "audit")))
+                        .hasMessageContaining("[bank, audit]"));
     }
 }

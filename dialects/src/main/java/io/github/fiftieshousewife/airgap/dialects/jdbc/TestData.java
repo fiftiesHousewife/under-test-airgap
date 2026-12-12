@@ -86,7 +86,7 @@ public final class TestData {
     /**
      * Keeps each table's rows as they are, before a test's request, for {@link #rowsWritten} to compare after it.
      *
-     * @param tables each {@code <database>/<table>}
+     * @param tables each {@code <database>/<table>}, or the table alone when the application started one database
      * @throws Exception what H2 throws
      */
     public static void watch(final String... tables) throws Exception {
@@ -103,8 +103,8 @@ public final class TestData {
     }
 
     /**
-     * @return each row the request inserted, updated or deleted in the tables {@link #watch} kept: its
-     *     {@code <database>/<table>}, then inserted, updated or deleted, then each column and its value in turn; every
+     * @return each row the request inserted, updated or deleted in the tables {@link #watch} kept: its table, as
+     *     watch was given it, then inserted, updated or deleted, then each column and its value in turn; every
      *     column of a row inserted or deleted, and the key and the columns an update changed
      * @throws Exception what H2 throws
      */

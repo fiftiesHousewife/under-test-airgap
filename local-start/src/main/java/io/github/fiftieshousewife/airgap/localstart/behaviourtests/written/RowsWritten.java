@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -41,6 +42,28 @@ public final class RowsWritten {
         final RowsWritten written = new RowsWritten(kept);
         grouped.stream().flatMap(List::stream).forEach(behaviour -> ((Map<Object, Object>) behaviour)
                 .put(KEY, written.of(behaviour, Values.texts(behaviour, after))));
+    }
+
+    /**
+     * Writes each row's table by its name alone, {@code label} for {@code shop/label}, when the run opened one
+     * database, so a test reads as the application's own code does; the stand-in finds the table in the one database
+     * it has.
+     *
+     * @param grouped the kept behaviours, each holding its rows written
+     * @param opened each table's state at the explorer's start, {@code <database>/<table>@<ranges>}, of every database
+     *     the run opened
+     */
+    @SuppressWarnings("unchecked")
+    public static void namedByTableAlone(final Collection<List<Map<?, ?>>> grouped, final Collection<String> opened) {
+        final Set<String> databases = opened.stream().map(state -> state.substring(0, state.indexOf('/')))
+                .collect(Collectors.toSet());
+        if (databases.size() != 1) {
+            return;
+        }
+        grouped.stream().flatMap(List::stream).map(behaviour -> behaviour.get(KEY)).filter(List.class::isInstance)
+                .flatMap(rows -> ((List<Map<Object, Object>>) rows).stream())
+                .forEach(row -> row.compute(TABLE, (ignored, table) -> String.valueOf(table)
+                        .substring(String.valueOf(table).indexOf('/') + 1)));
     }
 
     private List<Map<String, Object>> of(final Map<?, ?> behaviour, final List<String> afterStates) {

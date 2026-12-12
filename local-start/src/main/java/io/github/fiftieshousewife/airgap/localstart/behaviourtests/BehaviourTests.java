@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.GroupingPaths;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Outcomes;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Subject;
-import io.github.fiftieshousewife.airgap.localstart.files.JsonLines;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.localstart.secondstart.StartChecks;
@@ -58,20 +57,27 @@ public final class BehaviourTests {
         final Setups setups = new Setups(explored);
         final File kept = behaviours.getAbsoluteFile().getParentFile();
         final Map<String, List<Map<?, ?>>> grouped = grouped(explored, setups, SchemaStates.of(kept, explored));
-        RowsWritten.addTo(grouped.values(), kept, RowsAfter.KEY);
+        withRowsWritten(grouped, kept);
         final Map<String, String> sources = new LinkedHashMap<>();
         if (grouped.isEmpty()) {
             return sources;
         }
         grouped.putAll(DocumentMismatchTests.of(kept, grouped));
         final String prefix = JAVA + folderOf(main);
-        final List<String> start = startStatesIn(kept);
+        final List<String> start = StartChecks.checkedIn(kept);
         sources.putAll(startingData(main, setups, start));
         sources.putAll(testClasses(main, grouped));
         SupportFiles.of(main, settings, setups).forEach((name, source) -> sources.put(prefix + name + ".java", source));
         SupportFiles.unused(sources.values()).forEach(name -> sources.remove(prefix + name + ".java"));
         sources.putAll(DataFiles.of(kept, grouped.values(), start));
         return sources;
+    }
+
+    // Each behaviour's rows written, each table by its name alone when the run opened one database
+    private static void withRowsWritten(final Map<String, List<Map<?, ?>>> grouped, final File kept)
+            throws IOException {
+        RowsWritten.addTo(grouped.values(), kept, RowsAfter.KEY);
+        RowsWritten.namedByTableAlone(grouped.values(), StartChecks.openedIn(kept));
     }
 
     // Each test class, and the fixture beside it of the data its tests met
@@ -93,13 +99,6 @@ public final class BehaviourTests {
     private static String folderOf(final String main) {
         final String folder = TestClass.packageOf(main).replace('.', '/');
         return folder.isEmpty() ? "" : folder + "/";
-    }
-
-    // Each table's state at the explorer's start that the tests check (see StartChecks); none if it kept none
-    private static List<String> startStatesIn(final File kept) throws IOException {
-        final File startLog = StartChecks.startLogIn(kept);
-        return startLog == null ? Collections.<String>emptyList()
-                : StartChecks.checked(startLog, JsonLines.texts(startLog, "data"));
     }
 
     // The setup's fixture, with each table's state at the explorer's start, and a test for each table's start

@@ -27,6 +27,24 @@ public final class DatabaseNames {
         return started.contains(named) ? named : mapped().getProperty(named, named);
     }
 
+    /**
+     * @param state a table's state, or a table alone, as a generated test names one when the application started one
+     *     database
+     * @param started the stand-in databases open now
+     * @return the state, with the one database started before a table alone
+     * @throws IllegalStateException if a table alone is given and more or fewer than one database is open
+     */
+    public static String withDatabase(final String state, final List<String> started) {
+        if (state.indexOf('/') >= 0) {
+            return state;
+        }
+        if (started.size() != 1) {
+            throw new IllegalStateException("airgap: the table " + state + " names no database, but the stand-in"
+                    + " databases the application started are " + started);
+        }
+        return started.get(0) + "/" + state;
+    }
+
     private static Properties mapped() throws IOException {
         final Properties names = new Properties();
         final ClassLoader loader = Thread.currentThread().getContextClassLoader();

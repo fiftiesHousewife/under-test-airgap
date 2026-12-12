@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.secondstart;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.files.JsonLines;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
@@ -33,6 +34,28 @@ public final class StartChecks {
     public static File startLogIn(final File folder) {
         final File[] logs = folder.listFiles(file -> file.getName().endsWith(StartRows.START_LOG));
         return logs == null || logs.length == 0 ? null : logs[0];
+    }
+
+    /**
+     * @param folder the loop's folder
+     * @return each table's state at the explorer's start, {@code <database>/<table>@<ranges>}, of every database the
+     *     run opened; none if it kept no start log
+     * @throws IOException if the log can't be read
+     */
+    public static List<String> openedIn(final File folder) throws IOException {
+        final File startLog = startLogIn(folder);
+        return startLog == null ? Collections.<String>emptyList() : JsonLines.texts(startLog, "data");
+    }
+
+    /**
+     * @param folder the loop's folder
+     * @return each table's state at the explorer's start that the tests check (see {@link #checked}); none if it kept
+     *     no start log
+     * @throws IOException if the log can't be read
+     */
+    public static List<String> checkedIn(final File folder) throws IOException {
+        final File startLog = startLogIn(folder);
+        return startLog == null ? Collections.<String>emptyList() : checked(startLog, openedIn(folder));
     }
 
     /**
