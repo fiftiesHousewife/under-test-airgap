@@ -22,6 +22,7 @@ final class SentBody {
     private final FirstBody first;
     private final FieldStates fieldStates = new FieldStates();
     private final Set<String> changedInTry = new LinkedHashSet<>();
+    private final Map<String, String> dropped = new LinkedHashMap<>();
 
     SentBody(final FirstBody first) {
         this.sending = new LinkedHashMap<>(first.values());
@@ -48,13 +49,8 @@ final class SentBody {
         return sending.containsKey(field);
     }
 
-    Optional<String> laterFor(final String field) {
-        return first.later(sending.get(field));
-    }
-
-    // A plain value of the field's type (see FirstBody)
-    Optional<String> plainFor(final String field) {
-        return first.plain(field);
+    FirstBody firstBody() {
+        return first;
     }
 
     // The field left out, if it is sent and not required
@@ -136,9 +132,19 @@ final class SentBody {
         markers.releaseDoubted().forEach(sending::remove);
     }
 
-    // Leaves the field out at once, whatever states it has been in
+    // Leaves the field out at once, whatever states it has been in, keeping the value it held
     void drop(final String field) {
-        sending.remove(field);
+        Optional.ofNullable(sending.remove(field)).ifPresent(value -> dropped.put(field, value));
         markers.release(field);
+    }
+
+    // Whether the field was sent again the value it held when dropped, as leaving it out showed it was not the fault
+    boolean restored(final String field) {
+        final String value = dropped.remove(field);
+        if (value != null) {
+            sending.put(field, value);
+            changedInTry.add(field);
+        }
+        return value != null;
     }
 }

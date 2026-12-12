@@ -3,7 +3,11 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.failed;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.fields;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.tries;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.field;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -14,5 +18,19 @@ class LaterDateTest {
     void sendsADateASentenceIsAboutAMonthLaterWrittenAsBefore() {
         assertThat(tries(fields()).after(failed(400, "The parameter `submittedOnDate` must be in the future"))
                 .getBody()).containsEntry("submittedOnDate", "11 January 2027");
+    }
+
+    @Test
+    void sendsOnlyTheDateASentenceIsAboutLaterAndKeepsTheOthersItCompares() {
+        final Map<String, Field> fields = fields(field("fromDate", "string", "01 April 2013"),
+                field("toDate", "string", "01 April 2013"),
+                field("repaymentsRescheduledTo", "string", "08 April 2013"));
+        final Map<String, String> body = tries(fields).after(failed(403,
+                "Repayments rescheduled date should be before from date or after to date.")).getBody();
+
+        assertAll(
+                () -> assertThat(body).containsEntry("repaymentsRescheduledTo", "11 January 2027"),
+                () -> assertThat(body).containsEntry("fromDate", "11 December 2026").containsEntry("toDate",
+                        "11 December 2026"));
     }
 }

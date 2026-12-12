@@ -72,11 +72,23 @@ final class FailureText {
 
     // The fields the words from this one on name: by name, as `officeId`; by a name that holds others, as
     // `datatables` holds `datatables.data`; by a nested name's last part; or by the words of a name, as "Office ID"
-    // names officeId
+    // names officeId. If none, the fields whose leading words they spell out, as "Repayments rescheduled date" names
+    // repaymentsRescheduledTo
     private static Set<String> namedAt(final List<String> words, final int at, final Collection<String> names) {
         final String word = words.get(at);
-        return names.stream().filter(name -> namedBy(name, word) || spelledOut(name, words, at))
+        final Set<String> named = names.stream().filter(name -> namedBy(name, word)
+                        || spelledOut(name, words, at) == CAMEL.split(name).length)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+        return named.isEmpty() ? leadingSpelledOut(words, at, names) : named;
+    }
+
+    // The fields whose leading words, two at least and more than half of them, the words from this one on spell out
+    private static Set<String> leadingSpelledOut(final List<String> words, final int at,
+            final Collection<String> names) {
+        return names.stream().filter(name -> {
+            final int spelled = spelledOut(name, words, at);
+            return spelled >= 2 && spelled * 2 > CAMEL.split(name).length;
+        }).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     // Whether the word is the name, the top of it, or the last part of a nested name, as `fromDate` names
@@ -86,13 +98,15 @@ final class FailureText {
                 || name.endsWith("." + word);
     }
 
-    private static boolean spelledOut(final String name, final List<String> words, final int at) {
+    // How many of the name's words, from its first, the words from this one on spell out
+    private static int spelledOut(final String name, final List<String> words, final int at) {
         final String[] parts = CAMEL.split(name);
-        boolean all = at + parts.length <= words.size();
-        for (int part = 0; all && part < parts.length; part++) {
-            all = String.CASE_INSENSITIVE_ORDER.compare(parts[part], words.get(at + part)) == 0;
+        int spelled = 0;
+        while (spelled < parts.length && at + spelled < words.size()
+                && String.CASE_INSENSITIVE_ORDER.compare(parts[spelled], words.get(at + spelled)) == 0) {
+            spelled++;
         }
-        return all;
+        return spelled;
     }
 
     // The fields whose markers, by field, a sentence of the text quotes: a marker that is a whole value of its own, as

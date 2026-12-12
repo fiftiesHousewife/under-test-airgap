@@ -34,4 +34,11 @@ class FailureTextTest {
                 () -> assertThat(FailureText.subjects(NEEDS_FORMAT, FIELDS)).containsExactly("startDate"),
                 () -> assertThat(FailureText.named(NEEDS_FORMAT, FIELDS)).containsExactly("startDate", "dateFormat"));
     }
+
+    @Test
+    void readsAsTheSubjectAFieldWhoseLeadingWordsASentenceSpellsOutBeforeOneItSpellsOutInFull() {
+        assertThat(FailureText.subjects("Repayments rescheduled date should be before from date or after to date.",
+                Arrays.asList("fromDate", "toDate", "repaymentsRescheduledTo")))
+                .containsExactly("repaymentsRescheduledTo");
+    }
 }
