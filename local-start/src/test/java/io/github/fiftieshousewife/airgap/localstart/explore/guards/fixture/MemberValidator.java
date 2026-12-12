@@ -23,4 +23,23 @@ public final class MemberValidator {
             }
         }
     }
+
+    public static void validateActive(final Member member) {
+        if (!member.isActive()) {
+            throw new MemberNotActiveException();
+        }
+    }
+
+    public static void validateNamed(final Member member) {
+        if (member.getName() == null) {
+            throw new MemberNotActiveException();
+        }
+    }
+
+    public static void validateOtherwise(final Member member) {
+        if (member.isActive()) {
+            return;
+        }
+        throw new IllegalStateException(String.valueOf(member));
+    }
 }

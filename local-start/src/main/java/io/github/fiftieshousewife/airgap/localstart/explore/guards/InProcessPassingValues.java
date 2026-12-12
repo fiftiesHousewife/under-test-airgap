@@ -14,13 +14,18 @@ import java.util.Optional;
  * put to the check; the first that passes it is the value. Only the entity's own code runs, on no row.
  */
 @SuppressForbidden("Sets a private field of the application's entity, as the persistence provider itself does")
-public final class GuardTrial {
+public final class InProcessPassingValues implements PassingValues {
 
     private final ClassLoader loader;
 
     /** @param loader a class loader of the application's class path */
-    public GuardTrial(final ClassLoader loader) {
+    public InProcessPassingValues(final ClassLoader loader) {
         this.loader = loader;
+    }
+
+    @Override
+    public Optional<String> valueFor(final Guard guard, final String field) {
+        return passing(guard, field).map(String::valueOf);
     }
 
     /**
@@ -37,11 +42,11 @@ public final class GuardTrial {
             made.setAccessible(true);
             final Field held = fieldOf(entity, field);
             held.setAccessible(true);
-            final Method check = entity.getMethod(guard.getMethod());
-            final Trial trial = new Trial(made, held, check);
+            final Method method = entity.getMethod(guard.getMethod());
+            final EntityCheck check = new EntityCheck(made, held, method);
             return guard.getCandidates().stream().map(each -> Candidates.as(each, held.getType()))
                     .filter(Optional::isPresent).map(Optional::get)
-                    .filter(value -> trial.passes(value) == guard.isPasses()).findFirst();
+                    .filter(value -> check.passes(value) == guard.isPasses()).findFirst();
         } catch (ReflectiveOperationException | LinkageError | RuntimeException unusable) {
             return Optional.empty();
         }
@@ -59,13 +64,13 @@ public final class GuardTrial {
     }
 
     // An entity made to put a value to the check
-    private static final class Trial {
+    private static final class EntityCheck {
 
         private final Constructor<?> made;
         private final Field held;
         private final Method check;
 
-        Trial(final Constructor<?> made, final Field held, final Method check) {
+        EntityCheck(final Constructor<?> made, final Field held, final Method check) {
             this.made = made;
             this.held = held;
             this.check = check;

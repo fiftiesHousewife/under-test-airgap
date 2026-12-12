@@ -89,6 +89,29 @@ class ServerFaultsTest {
                 () -> assertThat(frameworks).isFalse());
     }
 
+    @Test
+    void handsBackTheLastRequestsExceptionWithItsMessagesItsClassAndItsFrame() throws IOException {
+        final Map<String, Object> thrown = thrown("org.example.ClientNotActiveException", "The Client is not active",
+                "java.lang.IllegalStateException: closed");
+        thrown.put("id", faults.nextId());
+        Files.write(folder.resolve(ThrownExceptions.FILE), String.format(Locale.ROOT, "%s%n", JsonWriting.of(thrown))
+                .getBytes(StandardCharsets.UTF_8));
+
+        assertThat(faults.lastThrown()).contains(new Fault("The Client is not active\njava.lang.IllegalStateException:"
+                + " closed", "org.example.ClientNotActiveException", "org.example.Cashiers.allocate:161"));
+    }
+
+    @Test
+    void handsBackNothingWhenTheLastRequestMetNoException() throws IOException {
+        final Map<String, Object> earlier = thrown("org.example.Missing", "gone");
+        earlier.put("id", faults.nextId());
+        Files.write(folder.resolve(ThrownExceptions.FILE), String.format(Locale.ROOT, "%s%n", JsonWriting.of(earlier))
+                .getBytes(StandardCharsets.UTF_8));
+        faults.nextId();
+
+        assertThat(faults.lastThrown()).isEmpty();
+    }
+
     private void read(final int status, final Map<String, Object> thrown) throws IOException {
         thrown.put("id", faults.nextId());
         Files.write(folder.resolve(ThrownExceptions.FILE), String.format(Locale.ROOT, "%s%n", JsonWriting.of(thrown))

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.ForeignKey;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
@@ -88,6 +89,25 @@ class TryReadingTest {
 
         assertThat(new TryReading(KEYS).of(sent.toBuilder().lines(lines).build(), traced).getClashes())
                 .containsExactlyInAnyOrderElementsOf(traced.subList(0, 2));
+    }
+
+    @Test
+    void readsEachRowAQueryFoundByAnyValueBoundButNotAQueryThatFoundNone() throws IOException {
+        final TryOutcome outcome = new TryReading(KEYS).of(sent(403, "office-lookup.jsonl"), Collections.emptySet());
+
+        assertThat(outcome.getReads()).isNotEmpty().allSatisfy(read -> assertAll(
+                () -> assertThat(read.getTable()).isEqualTo("m_office"),
+                () -> assertThat(read.getColumn()).isEqualTo("id"),
+                () -> assertThat(read.getValue()).isEqualTo("1"),
+                () -> assertThat(read.isFound()).isTrue()));
+    }
+
+    @Test
+    void readsTheExceptionTheTryMet() throws IOException {
+        final Fault fault = new Fault("not active", "a.NotActive", "a.Validator.check:3");
+
+        assertThat(new TryReading(KEYS).of(sent(403, "office-lookup.jsonl").toBuilder().fault(fault).build(),
+                Collections.emptySet()).getFault()).isEqualTo(fault);
     }
 
     private static String marker(final UniqueValueMarkers markers, final String field) {

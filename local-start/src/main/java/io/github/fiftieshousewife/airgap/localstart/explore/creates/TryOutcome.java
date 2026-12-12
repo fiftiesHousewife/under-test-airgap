@@ -13,7 +13,7 @@ import lombok.Value;
  * exception it met; and each row a query it caused found, by each value bound.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class TryOutcome {
 
     int status;

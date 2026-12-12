@@ -1,0 +1,77 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.InProcessPassingValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.PassingValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
+import java.io.File;
+import java.net.URISyntaxException;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collections;
+
+// A member table of one row, id 2 with status 100, and tries that failed on the fixture's check that a member is
+// active, for the tests of GuardStates
+@SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD", "PATH_TRAVERSAL_IN",
+    "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE", "SQL_INJECTION_JDBC"},
+        justification = "An H2 database in memory, made for the test; the test classes' own folder; a query built"
+                + " with Sql")
+final class Members {
+
+    static final String CHECK = "MemberValidator.validateChild:25";
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
+    private static final String FIXTURE = "io.github.fiftieshousewife.airgap.localstart.explore.guards.fixture.";
+
+    private Members() {
+    }
+
+    static Connection database() throws SQLException {
+        return DriverManager.getConnection("jdbc:h2:mem:members;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
+                + "INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/airgap/localstart/explore/creates/"
+                + "members.sql'", "sa", "");
+    }
+
+    static GuardStates states(final Connection connection, final PassingValues values)
+            throws SQLException, URISyntaxException {
+        final File classes = new File(Members.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        return GuardStates.builder().reader(new GuardReader(new ClassPathFiles(Collections.singletonList(classes))))
+                .values(values).rows(new ConditionRows(connection, Catalog.read(connection), TODAY)).build();
+    }
+
+    // The states with the fixture's own check run in this JVM
+    static GuardStates states(final Connection connection) throws SQLException, URISyntaxException {
+        return states(connection, new InProcessPassingValues(Members.class.getClassLoader()));
+    }
+
+    static Lookup read(final String table, final String id) {
+        return Lookup.builder().table(table).column("id").value(id).found(true)
+                .conditions(LookupConditions.of(Sql.of("SELECT {} FROM {} WHERE {} = ?", Sql.name("id"),
+                        Sql.name(table), Sql.name("id")).toString(), Collections.singletonMap(1, id), id)
+                        .orElseThrow(IllegalStateException::new)).build();
+    }
+
+    static TryOutcome failed(final String frame, final Lookup... reads) {
+        return TryOutcome.builder().status(403).fault(new Fault("The member is not active",
+                FIXTURE + "MemberNotActiveException", FIXTURE + frame)).reads(Arrays.asList(reads)).build();
+    }
+
+    static int status(final Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery(Sql.of("SELECT {} FROM {} WHERE {} = {}",
+                        Sql.name("status_enum"), Sql.name("m_member"), Sql.name("id"), Sql.number(2)).toString())) {
+            rows.next();
+            return rows.getInt(1);
+        }
+    }
+}

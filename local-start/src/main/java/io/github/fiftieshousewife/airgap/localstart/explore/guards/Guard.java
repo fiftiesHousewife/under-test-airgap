@@ -12,7 +12,7 @@ import lombok.Value;
  * columns its fields are kept in, and the constants the code it runs compares with.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class Guard {
 
     String entity;

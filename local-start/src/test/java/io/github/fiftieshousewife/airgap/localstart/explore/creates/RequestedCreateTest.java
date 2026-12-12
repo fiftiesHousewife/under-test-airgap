@@ -1,0 +1,62 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.fields;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanCreate.tries;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+// A create's tries sent in turn: a try that failed on a row's state, once the row is put in the state that passes,
+// is sent again as it was; any other failure goes to the rules for the next try
+class RequestedCreateTest {
+
+    private final List<Map<String, String>> sent = new ArrayList<>();
+
+    private RequestedCreate create(final List<Boolean> changed, final Integer... statuses) {
+        final Iterator<Integer> status = Arrays.asList(statuses).iterator();
+        final Iterator<Boolean> states = changed.iterator();
+        return RequestedCreate.builder().route("POST /loans").tries(tries(fields())).reading(new TryReading(
+                Collections.emptyList())).sender(body -> {
+                    sent.add(body);
+                    return TrySent.builder().status(status.next()).text("The Loan can not be made").lines("")
+                            .build();
+                }).states(ignored -> states.hasNext() && states.next()).build();
+    }
+
+    @Test
+    void sendsTheSameBodyAgainOnceARowIsPutInTheStateThatPasses() {
+        final Next end = create(Arrays.asList(true), 403, 200).run();
+
+        assertAll(
+                () -> assertThat(end.getStep()).isEqualTo(Next.Step.MADE),
+                () -> assertThat(sent).hasSize(2),
+                () -> assertThat(sent.get(1)).isEqualTo(sent.get(0)));
+    }
+
+    @Test
+    void handsAFailureNoRowStateChangesToTheRules() {
+        create(Arrays.asList(false, false), 403, 403, 200).run();
+
+        assertThat(sent.get(1)).isNotEqualTo(sent.get(0));
+    }
+
+    @Test
+    void asksAfterEachTryWhetherARowsStateChanged() {
+        final List<Integer> statuses = new ArrayList<>();
+        RequestedCreate.builder().route("POST /loans").tries(tries(fields())).reading(new TryReading(
+                Collections.emptyList())).sender(ignored -> TrySent.builder().status(200).text("").lines("").build())
+                .states(outcome -> {
+                    statuses.add(outcome.getStatus());
+                    return false;
+                }).build().run();
+
+        assertThat(statuses).containsExactly(200);
+    }
+}

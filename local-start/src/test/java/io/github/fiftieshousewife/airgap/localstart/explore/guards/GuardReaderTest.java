@@ -59,6 +59,28 @@ class GuardReaderTest {
     }
 
     @Test
+    void readsThatTrueAPassesACheckWhoseFalseResultMakesTheException() {
+        assertThat(guardOf(FIXTURE + "MemberValidator.validateActive:30")).hasValueSatisfying(guard -> assertAll(
+                () -> assertThat(guard.getMethod()).isEqualTo("isActive"),
+                () -> assertThat(guard.isPasses()).isTrue()));
+    }
+
+    @Test
+    void readsNothingWhenTheTestBeforeTheThrowIsNotOnACallReturningTrueOrFalse() {
+        assertThat(guardOf(FIXTURE + "MemberValidator.validateNamed:36")).isEmpty();
+    }
+
+    @Test
+    void readsNothingWhenTheMethodMakesNoExceptionOfThatClass() {
+        assertThat(guardOf(FIXTURE + "MemberValidator.validateOtherwise:42")).isEmpty();
+    }
+
+    @Test
+    void readsNothingWhenTheClassHasNoMethodOfThatName() {
+        assertThat(guardOf(FIXTURE + "MemberValidator.missing:1")).isEmpty();
+    }
+
+    @Test
     void readsNothingWhenTheFrameIsNotOnTheClassPath() {
         assertThat(guardOf("com.example.Missing.check:3")).isEmpty();
     }

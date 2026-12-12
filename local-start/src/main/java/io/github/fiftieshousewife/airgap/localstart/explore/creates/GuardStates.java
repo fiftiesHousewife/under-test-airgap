@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.Guard;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
-import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardTrial;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.PassingValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
@@ -21,14 +21,14 @@ import java.util.stream.Collectors;
 import lombok.Builder;
 
 // Puts a row in the state a check in the application's code needs, when a try failed on it: the check the exception
-// was thrown on (see GuardReader), the value of the one field it reads that passes it (see GuardTrial), and the row
+// was thrown on (see GuardReader), the value of the one field it reads that passes it (see PassingValues), and the row
 // of the entity's table the try's SQL found, the last if it found several, set to that value. Each row's column is set
 // once a run, so a check the value doesn't pass isn't tried again.
 @Builder
 final class GuardStates implements Predicate<TryOutcome> {
 
     private final GuardReader reader;
-    private final GuardTrial trial;
+    private final PassingValues values;
     private final ConditionRows rows;
     private final Set<String> done = new HashSet<>();
 
@@ -46,7 +46,7 @@ final class GuardStates implements Predicate<TryOutcome> {
 
     private boolean changed(final Guard guard, final List<Lookup> reads) {
         final Map.Entry<String, String> field = guard.getColumns().entrySet().iterator().next();
-        final Optional<Object> passing = trial.passing(guard, field.getKey());
+        final Optional<String> passing = values.valueFor(guard, field.getKey());
         final List<Lookup> found = reads.stream().filter(read -> LookupConditions.plain(read.getTable())
                 .equals(LookupConditions.plain(guard.getTable())))
                 .collect(Collectors.toList());
@@ -55,10 +55,11 @@ final class GuardStates implements Predicate<TryOutcome> {
         }
         final Lookup row = found.get(found.size() - 1);
         return done.add(String.format(Locale.ROOT, "%s %s %s", row.getTable(), field.getValue(), row.getValue()))
-                && setTo(row, field.getValue(), String.valueOf(passing.get()));
+                && setTo(row, field.getValue(), passing.get());
     }
 
-    // The row the lookup found, by its own conditions and the value it was looked up by
+    // The row the lookup found, by its own conditions and the value it was looked up by; false if the database refused
+    // the change, or the table isn't in the stand-in's schema
     private boolean setTo(final Lookup row, final String column, final String value) {
         final RowConditions found = row.getConditions();
         final Map<String, String> own = new LinkedHashMap<>(found.getOwn());
@@ -66,7 +67,7 @@ final class GuardStates implements Predicate<TryOutcome> {
         try {
             return rows.set(RowConditions.builder().table(found.getTable()).own(own).joined(found.getJoined())
                     .build(), column, value) > 0;
-        } catch (SQLException refused) {
+        } catch (SQLException | IllegalArgumentException refused) {
             return false;
         }
     }
