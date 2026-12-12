@@ -58,11 +58,21 @@ public final class CreateTries {
         }
         sent.startTry();
         outcome.getClashes().forEach(sent::fresh);
+        outcome.getOverflows().forEach(this::plain);
         final Optional<Lookup> waiting = waitingOn(outcome);
         if (waiting.isPresent()) {
             return Next.waitOn(waiting.get());
         }
         return sent.changed().isEmpty() ? fallBackOrStop(outcome.getText()) : Next.send(body());
+    }
+
+    // The field holding a value out of its column's range sent a plain value of its type, as a marker is too long for
+    // a short number
+    private void plain(final String value) {
+        final String field = sent.fieldHolding(value);
+        if (field != null) {
+            sent.firstBody().plain(field).ifPresent(plain -> sent.moveTo(field, State.PLAIN, plain));
+        }
     }
 
     // The lookup the create waits on: the first a field's lookup needs, else one a field the failure names needs

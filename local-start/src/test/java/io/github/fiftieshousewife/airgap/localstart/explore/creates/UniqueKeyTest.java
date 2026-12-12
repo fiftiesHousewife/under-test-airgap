@@ -43,4 +43,13 @@ class UniqueKeyTest {
         assertThat(UniqueValueMarkers.isMarker(tries.after(TryOutcome.builder().status(400)
                 .text("The parameter `accountNo` is mandatory.").build()).getBody().get("accountNo"))).isTrue();
     }
+
+    @Test
+    void sendsAFieldWhoseMarkerWasOutOfItsColumnsRangeAPlainNumber() {
+        final CreateTries tries = tries(fields(field("feeInterval", "integer", null)));
+        final String marker = tries.body().get("feeInterval");
+
+        assertThat(tries.after(TryOutcome.builder().status(403).text("").overflow(marker).build()).getBody())
+                .containsEntry("feeInterval", "1");
+    }
 }

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -30,6 +31,8 @@ import java.util.stream.Collectors;
  * then each try's lines in turn.
  */
 public final class TryReading {
+
+    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
 
     private final RecordReader reader = new RecordReader();
     private final Set<List<String>> referred = new HashSet<>();
@@ -66,6 +69,7 @@ public final class TryReading {
                 last.put(each.getThread() + each.getSql(), (Ran) each);
                 inserts.read((Ran) each);
                 clashes.of((Ran) each, markers).forEach(outcome::clash);
+                overflowing((Ran) each, markers).forEach(outcome::overflow);
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql()))
                         .ifPresent(ran -> outcome.lookups(lookups(ran, (Got) each, markers))
@@ -73,6 +77,13 @@ public final class TryReading {
             }
         }
         return outcome.madeIn(inserts.madeIn()).build();
+    }
+
+    // The traced numbers a statement bound that failed as a number was out of its column's range
+    private static List<String> overflowing(final Ran ran, final Collection<String> traced) {
+        return ran.isOutOfRange() ? bound(ran).values().stream().filter(traced::contains)
+                .filter(value -> NUMBER.matcher(value).matches()).collect(Collectors.toList())
+                : Collections.emptyList();
     }
 
     // Each row the query found, by any value bound

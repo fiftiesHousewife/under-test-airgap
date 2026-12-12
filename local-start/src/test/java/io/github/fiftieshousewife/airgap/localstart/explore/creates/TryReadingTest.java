@@ -92,6 +92,12 @@ class TryReadingTest {
     }
 
     @Test
+    void readsTheTracedValueAnInsertBoundThatWasOutOfItsColumnsRange() throws IOException {
+        assertThat(new TryReading(KEYS).of(sent(403, "charge-overflow.jsonl"), Arrays.asList("6197771", "Good Friday"))
+                .getOverflows()).containsExactly("6197771");
+    }
+
+    @Test
     void readsEachRowAQueryFoundByAnyValueBoundButNotAQueryThatFoundNone() throws IOException {
         final TryOutcome outcome = new TryReading(KEYS).of(sent(403, "office-lookup.jsonl"), Collections.emptySet());
 

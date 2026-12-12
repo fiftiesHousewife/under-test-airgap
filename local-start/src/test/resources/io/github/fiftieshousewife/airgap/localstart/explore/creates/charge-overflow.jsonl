@@ -1,0 +1,4 @@
+{"line":"statement","id":"16749e2b363d7e92","sql":"INSERT INTO \"m_charge\"(\"amount\", \"fee_interval\", \"name\") VALUES(?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param"],"via":"eclipselink","run":"local-start"}
+{"line":"ran","id":"16749e2b363d7e92","thread":"http-nio-8080-exec-3","request":true}
+{"line":"failed","id":"16749e2b363d7e92","code":22004}
+{"line":"values","id":"16749e2b363d7e92","how":"executeUpdate","thread":"http-nio-8080-exec-3","values":[{"position":1,"type":"BigDecimal","value":"60.0"},{"position":2,"type":"Integer","value":"6197771"},{"position":3,"type":"String","value":"Good Friday"}],"failed":22004}

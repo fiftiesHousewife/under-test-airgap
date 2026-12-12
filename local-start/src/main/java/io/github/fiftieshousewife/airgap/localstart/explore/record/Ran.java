@@ -24,6 +24,11 @@ public class Ran implements Recorded {
         return failed == 0 && (updated == null || updated > 0);
     }
 
+    /** @return whether it failed as a number it bound was out of its column's range: 22003 or 22004 in H2 */
+    public boolean isOutOfRange() {
+        return failed == 22003 || failed == 22004;
+    }
+
     /** @return whether it failed as a value it bound was already in a column kept unique: 23505 in H2 */
     public boolean isUniqueKeyBroken() {
         return failed == 23505;
