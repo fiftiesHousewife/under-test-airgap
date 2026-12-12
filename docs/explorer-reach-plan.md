@@ -310,6 +310,54 @@ What the drives showed next:
 | An example sent to a unique column fails a later run's create, as the first client holds the documented mobile number | A failed INSERT that broke a unique key shows the column, and the field that sent it should get a fresh marker |
 | A rule that names no field, such as `Fixed Length configuration is only allowed with advanced-payment-allocation-strategy`, falls back to sending only the fields shown to work | Words joined in a field's name (`fixedLength`) could be matched to the words of the sentence |
 
+### The twenty top-level creates
+
+Later drives ran the twenty creates whose rows the others need, from offices to working-capital loans, against
+Fineract restarted before each set, in about 80 seconds a set. The application has 106 creates at the top level and
+148 under an id; these twenty come first in the order of the tables.
+
+| Set | Made | What changed before it |
+|---|---|---|
+| 12 | 16 | The constants of an enum the code reads a value into offered to a text field; the provisioning category's open body |
+| 13 | 17 | A list a failure says must hold a count of items grown to that count. The working-capital loan counted as made was a wrong table read from the record, not a real 2xx |
+| 14 | 16 | A message code of dotted words read as words; a missing field named by its last part matched to the nested field |
+| 15 | 15 | A field an error code names before "not allowed" left out; a field sent the run's date as its plain value sent a week later; a check that records a failure's code read where the code is loaded |
+| 16 | 15 | A field named after words ending in a condition ("supported only for") not taken as the one not taken |
+
+What each change did on the real run:
+
+| Change | Result |
+|---|---|
+| Lists grown to the count a failure says | Worked: the working-capital product sends six allocation rules, each a constant of the enum, ordered 1 to 6 |
+| Message codes read as words | Worked: `cannot.enable.delinquency.start.type.without.delinquency.bucket` now has the bucket sent |
+| A field's date sent a week later | Worked: the floating rate is made, its period starting a week ahead |
+| Fields an error code says are not allowed left out | Worked for the working-capital product's strategy, whose four fields are left out. It also exposed a pair rule on the loan product (below) |
+| The check that records a code, read where the code is loaded | Built and tested offline. On the tax component it finds the header-account check; the account type, compared with a value the request sent, isn't read yet |
+
+What stopped working, and why:
+
+* **The loan product, and the loans after it, made in set 14 but not after.** Its first and second repayment days
+  are taken only for a semi-monthly frequency and are checked as a pair. Set 14 got through by a wrong reading: it
+  took "supported only for semi monthly repayment frequency" to be about the frequency, left that out, and its later
+  fallback then left out both days together. The correct reading left out the first day only; the second, still
+  sent, made the first mandatory, and the explorer went back and forth. Reverting the reading would have brought back
+  the working-capital product's failure, so it was kept, and a field once said not taken now stays out when a later
+  failure says it is mandatory. The fallback then leaves out the other day.
+* **The working-capital product** gets past its strategy now, then meets a 500 (`Not a JSON Object: null`) and falls
+  back to leaving out every optional field. That leaves out the first allocation item's rule but keeps the five
+  items grown after it. Open.
+
+What the drives need next:
+
+* **The creates in the order of the tables aren't run against the small lending API.** Its tests run the whole
+  explorer, whose first try differs, so a rule added to it (such as the repayment days) can pass without the fix it
+  is for. The API needs its tables in an H2 database with foreign keys, listed beside its SQL record, so `CreatesRun`
+  runs on it as on a real application.
+* **The small API should be checked against the application it stands for.** A test sends the same requests to both
+  and lists where their statuses or error codes differ, so the gaps between them show.
+* **The tax component's account type** must equal a value the request sent. Finding which field means tracing the
+  value back through two or three methods, with the frames the agent now records.
+
 ## The way of working
 
 A real run of Fineract takes about 21 minutes, and a fix that only a real run shows costs a run each try. Work in
