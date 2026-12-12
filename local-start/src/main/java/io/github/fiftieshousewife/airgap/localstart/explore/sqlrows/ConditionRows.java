@@ -108,7 +108,7 @@ public final class ConditionRows {
 
     // The lookup's conditions, as SQL: each column of the row equal to its value, and each joined column one of the
     // values of the other table's rows that meet the conditions on them
-    private List<Sql> met(final Table table, final RowConditions conditions) {
+    private List<Sql> met(final Table table, final RowConditions conditions) throws SQLException {
         final List<Sql> met = new ArrayList<>();
         conditions.getOwn().forEach((name, value) -> met.add(Sql.of("{} = {}", Sql.name(columnOf(table, name)),
                 Sql.text(value))));
@@ -124,10 +124,11 @@ public final class ConditionRows {
         return met;
     }
 
-    private Table table(final String name) {
+    // The table of the stand-in's schema, by its name in any case; one not in it, as in another schema, can't be read
+    private Table table(final String name) throws SQLException {
         final Table table = tables.get(name.toLowerCase(Locale.ROOT));
         if (table == null) {
-            throw new IllegalArgumentException("No table " + name + " in the stand-in's schema");
+            throw new SQLException("No table " + name + " in the stand-in's schema");
         }
         return table;
     }

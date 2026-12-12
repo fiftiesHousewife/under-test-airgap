@@ -518,23 +518,25 @@ asks for a row of its own. `CreateWorkListTest`: a lookup by a made row's id end
 
 ### 4. A run that survives one bad create
 
-**The problem.** A lookup of a table outside the catalog, such as one in another schema, throws an
-`IllegalArgumentException` that only `GuardStates` catches, and as creates now run inside each other's lookups, it ends
-the whole run and loses every result. A query that fails is read as "no row", which then makes a row with SQL. Nothing
-caps a create that keeps asking for rows whose conditions change each time.
+**The problem.** A lookup of a table outside the catalog, such as one in another schema, threw an
+`IllegalArgumentException` that only `GuardStates` caught, and as creates run inside each other's lookups, it ended the
+whole run and lost every result. A query that failed was read as "no row", which then made a row with SQL. Nothing
+capped a create that kept asking for rows whose conditions changed each time.
 
-**The change.** Each create's run catches what its tries throw and ends as stopped, with the cause. "The query failed"
-is kept apart from "no row". A create may ask for rows a fixed number of times, and ends with the count when it passes
-it.
+**The change.** A lookup whose query fails, a table outside the stand-in's schema included, ends the create that asked,
+stopped with the cause ("The stand-in database couldn't be read"), and the next create runs. It is never read as "no
+row". After the survey, a create may ask for rows 20 times (`CreateWorkList.MOST_ROWS_ASKED`); the next ask ends it,
+stopped. The survey isn't capped, as each create in it ends at its first ask.
 
-To check: whether a row an INSERT made in a try that then failed stays in the stand-in. In set 24, a working-capital
-product's INSERT ran in a try that failed later, on an account that didn't exist, and a later try then failed on
-"external id 'a1' already exists". If the row stayed, the stand-in kept a write that the application's transaction
-should have undone, and the fix is in the stand-in, shown first on the small lending API with a create that inserts
-and then fails.
+Still to check: whether a row an INSERT made in a try that then failed stays in the stand-in. In set 24, a
+working-capital product's INSERT ran in a try that failed later, on an account that didn't exist, and a later try then
+failed on "external id 'a1' already exists". If the row stayed, the stand-in kept a write that the application's
+transaction should have undone, and the fix is in the stand-in, shown first on the small lending API with a create
+that inserts and then fails.
 
-**Proved by.** `CreateWorkListTest`: a create that throws ends as stopped and the next create still runs; a create
-that keeps asking ends at the cap. `CreatesRunTest`: a query error isn't read as no row.
+**Proved by.** `CreateWorkListLimitsTest`: a create whose rows couldn't be read ends as stopped and the next create
+still runs; a create that keeps asking ends at the cap. `CreatesRunTest`: a lookup of a table the stand-in lacks ends
+the create, rather than being read as no row. `ConditionRowsTest`: such a lookup throws `SQLException`.
 
 ### 5. Tests that prove the rules, and names that say what the code does
 

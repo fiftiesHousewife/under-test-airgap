@@ -136,7 +136,7 @@ class ConditionRowsTest {
             final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
 
             assertThatThrownBy(() -> rows.set(RowConditions.builder().table("m_missing").lookedUpBy("id")
-                    .own(singleton("id", "1")).build(), "name", "x")).isInstanceOf(IllegalArgumentException.class);
+                    .own(singleton("id", "1")).build(), "name", "x")).isInstanceOf(SQLException.class);
         }
     }
 }

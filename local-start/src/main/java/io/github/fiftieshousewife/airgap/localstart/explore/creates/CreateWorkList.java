@@ -2,13 +2,16 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.ToIntFunction;
@@ -21,15 +24,20 @@ import java.util.stream.Collectors;
  * create hasn't run again yet runs that create, and only that one; a lookup of a table whose create made a row, but
  * not a row that meets it, or of a table no create reached, or whose create is running, gets a row made with SQL; and
  * a lookup of a table whose create ended without a row ends the asking create, blocked by it. A row made with SQL goes
- * to the field that asked for it; a lookup that then misses by that row's id ends the asking create there.
+ * to the field that asked for it; a lookup that then misses by that row's id ends the asking create there. A create
+ * that asks for rows more than {@link #MOST_ROWS_ASKED} times after the survey, or whose rows couldn't be read, ends
+ * there, and the next create runs.
  */
 public final class CreateWorkList implements RowMaker {
+
+    public static final int MOST_ROWS_ASKED = 20;
 
     private final RowMaker withSql;
     private final ToIntFunction<String> levels;
     private final Map<String, CreateRun> byTable = new HashMap<>();
     private final List<CreateRun> pending = new ArrayList<>();
-    private final Set<String> running = new HashSet<>();
+    private final Deque<String> running = new ArrayDeque<>();
+    private final Map<String, Integer> asked = new HashMap<>();
     private final Set<List<String>> madeWithSql = new HashSet<>();
     private final Map<String, Next> ends = new LinkedHashMap<>();
     private boolean surveying;
@@ -67,6 +75,10 @@ public final class CreateWorkList implements RowMaker {
         if (surveying) {
             return GivenRow.ended(Next.needsRow(lookup));
         }
+        if (asked.merge(running.peek(), 1, Integer::sum) > MOST_ROWS_ASKED) {
+            return GivenRow.ended(Next.stopped(String.format(Locale.ROOT, "Asked for more than %d rows",
+                    MOST_ROWS_ASKED)));
+        }
         final CreateRun owner = byTable.get(lookup.getTable());
         return owner == null || running.contains(owner.name()) ? sql(lookup) : fromOwner(owner, lookup);
     }
@@ -98,9 +110,15 @@ public final class CreateWorkList implements RowMaker {
     }
 
     private Next runOne(final CreateRun create) {
-        running.add(create.name());
-        final Next end = create.run(this);
-        running.remove(create.name());
+        running.push(create.name());
+        Next end;
+        try {
+            end = create.run(this);
+        } catch (RowsUnread unread) {
+            end = Next.stopped(String.format(Locale.ROOT, "The stand-in database couldn't be read: %s",
+                    unread.getMessage()));
+        }
+        running.pop();
         ends.put(create.name(), end);
         return end;
     }

@@ -102,12 +102,13 @@ public final class CreatesRun {
                 .values(new SeparateJvmPassingValues(program, folder)).rows(rows).build();
     }
 
-    private static Optional<String> found(final ConditionRows rows, final Lookup lookup) {
+    // The id of a row that meets the lookup, if one does; a query that fails isn't read as no row
+    static Optional<String> found(final ConditionRows rows, final Lookup lookup) {
         try {
             return lookup.getConditions() == null ? Optional.empty()
                     : rows.find(lookup.getConditions(), lookup.getColumn());
         } catch (SQLException unread) {
-            return Optional.empty();
+            throw new RowsUnread(unread);
         }
     }
 
