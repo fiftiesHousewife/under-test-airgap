@@ -349,12 +349,14 @@ What stopped working, and why:
 
 What the drives need next:
 
-* **The creates in the order of the tables aren't run against the small lending API.** Its tests run the whole
-  explorer, whose first try differs, so a rule added to it (such as the repayment days) can pass without the fix it
-  is for. The API needs its tables in an H2 database with foreign keys, listed beside its SQL record, so `CreatesRun`
-  runs on it as on a real application.
-* **The small API should be checked against the application it stands for.** A test sends the same requests to both
-  and lists where their statuses or error codes differ, so the gaps between them show.
+* **The creates in the order of the tables now run on the small lending API** (`SmallLendingCreatesTest`). Its tests
+  ran only the whole explorer before, whose first try differs, so the repayment days passed there without their fix;
+  the new test fails without it. Set 17 confirmed the fix on the real application: 17 of 20 made, loan products and
+  loans among them again.
+* **The small API is checked against the application it stands for**, by `LendingAgreementTest`. Its first run found
+  one gap, fixed: a missing repayment frequency fails both "mandatory" and "one of", as the application's validator
+  carries on after the first. Its cases cover only the repayment days so far; each rule added to the small API adds
+  its cases.
 * **The tax component's account type** must equal a value the request sent. Finding which field means tracing the
   value back through two or three methods, with the frames the agent now records.
 
@@ -370,6 +372,8 @@ Every route that fails in a run becomes an offline test first:
 | Tool | Where | What it does |
 |---|---|---|
 | The small lending API | `local-start/src/test/java/.../explore/lending/` | `SmallLending` serves the routes, `Lending` and `LoanRules` hold the tables and rules, `LoanCharges` the charges, `LendingRecord` writes the agent's SQL record, `SmallLendingExploredTest` runs the real explorer on it, and `SmallLendingTargetedTest` runs it on chosen routes |
+| The small lending API's creates in the order of the tables | `SmallLendingCreatesTest`, `CreatesOnLending` | The API's tables are an H2 database with foreign keys, made from `lending.sql` and served as the agent serves a stand-in, so `CreatesRun` runs on it as on a real application. Each create at the top level must be made |
+| The small lending API checked against the application | `LendingAgreementTest`, `Agreement`, `agreement-cases.json` | Each case changes a valid body of a create; both must say the same about the case's fields, as each error's field and code. Run with the application kept running, given by `AIRGAP_AGREEMENT_URL`, `AIRGAP_AGREEMENT_HEADERS` and `AIRGAP_AGREEMENT_BODIES`, a folder of its valid bodies kept outside the repo; skipped without them. A gap is fixed in the small API, so a rule added to it behaves as the application's does |
 | Recorded cases on a scripted server | `local-start/src/test/resources/.../explore/routes/api-cases/` | An operation's schema from the API document and the recorded requests and response bodies, replayed by `ScriptedApi` and tested in `CreatesReachA2xxTest` |
 
 For each fix:

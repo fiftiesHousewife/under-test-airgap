@@ -6,9 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-// A product's repayment frequency, which must be one of those offered, and its two days of the month, which only a
-// semi-monthly frequency takes and which are checked as a pair: either day sent needs the other, each within its
-// range and the second after the first. Every error is reported at once, as a validator gathering them does
+// A product's repayment frequency, which must be sent and be one of those offered, a missing one failing both, and
+// its two days of the month, which only a semi-monthly frequency takes and which are checked as a pair: either day
+// sent needs the other, each within its range and the second after the first. Every error is reported at once, as a
+// validator gathering them does
 final class RepaymentDays {
 
     private static final String FREQUENCY_TYPE = "repaymentFrequencyType";
@@ -32,7 +33,8 @@ final class RepaymentDays {
         final Optional<Long> frequency = Lending.wholeNumber(body, FREQUENCY_TYPE);
         if (!frequency.isPresent()) {
             errors.add(PRODUCT.mandatory(FREQUENCY_TYPE));
-        } else if (!FREQUENCIES.contains(frequency.get())) {
+        }
+        if (!frequency.map(FREQUENCIES::contains).orElse(false)) {
             errors.add(PRODUCT.of(FREQUENCY_TYPE, "is.not.one.of.expected.enumerations",
                     "The parameter `repaymentFrequencyType` must be one of [ 0, 1, 2, 3, 6 ] ."));
         }

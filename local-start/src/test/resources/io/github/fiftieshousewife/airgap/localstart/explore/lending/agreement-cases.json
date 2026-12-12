@@ -1,0 +1,23 @@
+{
+  "creates": [
+    {
+      "path": "/loanproducts",
+      "valid": {"name": "Agreement product", "allocation": [{"transactionType": "DEFAULT", "orders": [{"rule": "DUE_FEE"}]}],
+        "repaymentFrequencyType": 2},
+      "cases": [
+        {"what": "both days with a monthly frequency", "about": ["repaymentFrequencyType", "firstRepaymentDayOfMonth", "secondRepaymentDayOfMonth"],
+          "change": {"repaymentFrequencyType": 2, "firstRepaymentDayOfMonth": 10, "secondRepaymentDayOfMonth": 25}},
+        {"what": "the second day alone with a monthly frequency", "about": ["repaymentFrequencyType", "firstRepaymentDayOfMonth", "secondRepaymentDayOfMonth"],
+          "change": {"repaymentFrequencyType": 2, "secondRepaymentDayOfMonth": 25}},
+        {"what": "the first day out of its range, semi-monthly", "about": ["repaymentFrequencyType", "firstRepaymentDayOfMonth", "secondRepaymentDayOfMonth"],
+          "change": {"repaymentFrequencyType": 6, "firstRepaymentDayOfMonth": 30, "secondRepaymentDayOfMonth": 31}},
+        {"what": "the second day before the first, semi-monthly", "about": ["repaymentFrequencyType", "firstRepaymentDayOfMonth", "secondRepaymentDayOfMonth"],
+          "change": {"repaymentFrequencyType": 6, "firstRepaymentDayOfMonth": 20, "secondRepaymentDayOfMonth": 10}},
+        {"what": "a frequency not offered", "about": ["repaymentFrequencyType", "firstRepaymentDayOfMonth", "secondRepaymentDayOfMonth"],
+          "change": {"repaymentFrequencyType": 9}},
+        {"what": "no frequency", "about": ["repaymentFrequencyType"],
+          "change": {"repaymentFrequencyType": null}}
+      ]
+    }
+  ]
+}
