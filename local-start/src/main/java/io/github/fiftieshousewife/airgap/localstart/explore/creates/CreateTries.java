@@ -24,6 +24,7 @@ public final class CreateTries {
     private final Function<Lookup, Optional<String>> rows;
     private final SentBody sent;
     private final FailureChanges changes;
+    private final GrownLists lists;
     private int fallBacks;
 
     /**
@@ -38,11 +39,14 @@ public final class CreateTries {
         this.sent = new SentBody(first);
         fields.values().stream().filter(Field::isRequired).map(Field::getName).forEach(sent.states()::require);
         this.changes = new FailureChanges(this.fields, sent, this::referenced);
+        this.lists = new GrownLists(this.fields);
     }
 
     /** @return the body of the next try */
     public Map<String, String> body() {
-        return sent.values();
+        final Map<String, String> body = new LinkedHashMap<>(sent.values());
+        body.putAll(lists.items());
+        return body;
     }
 
     /** @return the values whose lookups the next try's SQL is read for: each field's marker or example */
@@ -70,7 +74,7 @@ public final class CreateTries {
         if (waiting.isPresent()) {
             return Next.waitOn(waiting.get());
         }
-        return sent.changed().isEmpty() ? fallBackOrStop(outcome.getText()) : Next.send(body());
+        return sent.changed().isEmpty() && !grown(outcome) ? fallBackOrStop(outcome.getText()) : Next.send(body());
     }
 
     // The field holding a value out of its column's range sent a plain value of its type, as a marker is too long for
@@ -83,6 +87,13 @@ public final class CreateTries {
     }
 
     // The lookup the create waits on: the first a field's lookup needs, else one a field the failure names needs
+    // Whether the failure changed the items of a list it says must hold a count of them (see GrownLists)
+    private boolean grown(final TryOutcome outcome) {
+        lists.take(outcome.getCodeValues());
+        return lists.grow(outcome.getThrown() == null ? outcome.getText()
+                : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
+    }
+
     private Optional<Lookup> waitingOn(final TryOutcome outcome) {
         for (final Lookup lookup : outcome.getLookups()) {
             final Optional<Lookup> waiting = fromLookup(lookup);

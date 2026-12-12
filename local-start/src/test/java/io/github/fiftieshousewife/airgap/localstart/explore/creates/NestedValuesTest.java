@@ -19,4 +19,15 @@ class NestedValuesTest {
         assertThat(NestedValues.with("{\"overrides\":{\"interestType\":true}}", extra)).isEqualTo("{\"overrides\":"
                 + "{\"interestType\":true,\"inArrearsTolerance\":true},\"graceDays\":7,\"note\":\"ag34vv\"}");
     }
+
+    @Test
+    void growsAListToTheItemAnIndexedPathNamesCopyingItsFirstItem() {
+        final Map<String, String> extra = new LinkedHashMap<>();
+        extra.put("allocations.order[1].rule", "DUE_FEE");
+        extra.put("allocations.order[1].position", "2");
+
+        assertThat(NestedValues.with("{\"allocations\":[{\"kind\":\"DEFAULT\",\"order\":[{\"rule\":\"DUE_PENALTY\","
+                + "\"position\":1}]}]}", extra)).isEqualTo("{\"allocations\":[{\"kind\":\"DEFAULT\",\"order\":["
+                + "{\"rule\":\"DUE_PENALTY\",\"position\":1},{\"rule\":\"DUE_FEE\",\"position\":2}]}]}");
+    }
 }

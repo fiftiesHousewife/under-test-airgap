@@ -2,16 +2,21 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // Puts values of fields the API document doesn't give into the JSON body it shapes, each at its path, a nested one in
-// the object its first parts name, and typed as it reads: true or false as a boolean, a whole number as a number.
+// the object its first parts name, an item of a list at the index a part gives, such as order[2], and typed as it
+// reads: true or false as a boolean, a whole number as a number.
 // Written with airgap's own JSON, as the application's Jackson is only compiled against
 final class NestedValues {
 
     private static final Pattern WHOLE = Pattern.compile("-?\\d{1,15}");
+    private static final Pattern INDEXED = Pattern.compile("(.+)\\[(\\d{1,3})]");
 
     private NestedValues() {
     }
@@ -29,12 +34,35 @@ final class NestedValues {
     private static void put(final Map<String, Object> root, final String[] parts, final String value) {
         Map<String, Object> at = root;
         for (int part = 0; part < parts.length - 1; part++) {
-            final Object inner = at.get(parts[part]);
-            final Map<String, Object> next = inner instanceof Map ? copy((Map<?, ?>) inner) : new LinkedHashMap<>();
-            at.put(parts[part], next);
-            at = next;
+            at = inner(at, parts[part]);
         }
         at.put(parts[parts.length - 1], typed(value));
+    }
+
+    // The object a part of a path holds: in a list, the item its index gives, else the first; a new one if none
+    private static Map<String, Object> inner(final Map<String, Object> at, final String part) {
+        final Matcher indexed = INDEXED.matcher(part);
+        final String name = indexed.matches() ? indexed.group(1) : part;
+        final Object held = at.get(name);
+        if (held instanceof List) {
+            final List<Object> items = new ArrayList<>((List<?>) held);
+            at.put(name, items);
+            return item(items, indexed.matches() ? Integer.parseInt(indexed.group(2)) : 0);
+        }
+        final Map<String, Object> next = held instanceof Map ? copy((Map<?, ?>) held) : new LinkedHashMap<>();
+        at.put(name, next);
+        return next;
+    }
+
+    // A list's item at an index, the list grown to it by copies of its first item
+    private static Map<String, Object> item(final List<Object> items, final int index) {
+        while (items.size() <= index) {
+            items.add(items.isEmpty() ? new LinkedHashMap<>() : JsonText.parse(JsonWriting.of(items.get(0))));
+        }
+        final Object held = items.get(index);
+        final Map<String, Object> item = held instanceof Map ? copy((Map<?, ?>) held) : new LinkedHashMap<>();
+        items.set(index, item);
+        return item;
     }
 
     private static Map<String, Object> copy(final Map<?, ?> object) {
