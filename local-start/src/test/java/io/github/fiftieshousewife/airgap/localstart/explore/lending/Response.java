@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -37,6 +38,11 @@ final class Response {
     static Response unsupportedValue(final String field, final String value) {
         return error(400, field, String.format(Locale.ROOT, "The query parameter %s has an unsupported value of: %s",
                 field, value));
+    }
+
+    // Every error a validator gathered, in one 400
+    static Response invalid(final List<Map<String, Object>> errors) {
+        return new Response(400, JsonWriting.of(Collections.singletonMap("errors", errors)));
     }
 
     static Response ruleBroken(final String message) {

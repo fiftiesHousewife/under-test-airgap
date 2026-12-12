@@ -234,6 +234,23 @@
             "items": {
               "$ref": "#/components/schemas/Allocation"
             }
+          },
+          "repaymentFrequencyType": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2
+          },
+          "firstRepaymentDayOfMonth": {
+            "type": "integer",
+            "format": "int32",
+            "description": "First due day of the month of a semi-monthly product, between 1 and 27.",
+            "example": 10
+          },
+          "secondRepaymentDayOfMonth": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Second due day of the month of a semi-monthly product, between 2 and 31 and greater than the first one.",
+            "example": 25
           }
         }
       },
