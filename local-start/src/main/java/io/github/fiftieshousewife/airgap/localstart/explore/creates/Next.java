@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Value;
 
 /**
- * What a create does after a try: send another body; wait, on the lookup of a row that no row meets; or end, with a
+ * What a create does after a try: send another body; ask for a row for a lookup that no row met; or end, with a
  * row made in a table or with the failure's text.
  */
 @Value
@@ -15,19 +15,19 @@ import lombok.Value;
 public class Next {
 
     /** What the create does next. */
-    public enum Step { SEND, WAIT, MADE, STOPPED }
+    public enum Step { SEND, NEEDS_ROW, MADE, STOPPED }
 
     Step step;
     Map<String, String> body;
     String text;
-    Lookup waitingOn;
+    Lookup needed;
 
     static Next send(final Map<String, String> body) {
         return new Next(Step.SEND, body, "", null);
     }
 
-    static Next waitOn(final Lookup lookup) {
-        return new Next(Step.WAIT, Collections.<String, String>emptyMap(), lookup.getTable(), lookup);
+    static Next needsRow(final Lookup lookup) {
+        return new Next(Step.NEEDS_ROW, Collections.<String, String>emptyMap(), lookup.getTable(), lookup);
     }
 
     /** @param table the table the create made a row in @return the create's end, with a row made */

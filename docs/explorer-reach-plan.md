@@ -45,7 +45,7 @@ The person's target is 90% of routes with a 2xx on the test databases. On Finera
    on, become the generated tests' seed rows.
 
 The run uses only its own data. Each create's tries end at a 2xx, or at a failure that mentions only a rule, and a
-create waits only on a table it needs. The explorer caps the tries of a create only by its fields.
+create asks only for a row it needs. The explorer caps the tries of a create only by its fields.
 
 ## The phases
 
@@ -73,14 +73,20 @@ show, for each POST:
 - with a 2xx, the table its INSERT made a row in, and the column each marker went to;
 - with a 404, the table and column a marker was looked up by, where the lookup came back empty.
 
-Creates then run as a work list:
+Creates then run in turn, each once, and ask for the rows they need as they go:
 
-1. Each create runs [its tries](#the-rules-for-a-creates-tries) until a 2xx, or until a required field needs a row
-   of an empty table.
-2. A create waiting on a table runs again when a create makes a row in that table.
-3. When every create is done or waiting, the lowest-level table a create waits on gets a row made with SQL, and the
-   creates waiting on that table run again. Rows of tables at lower levels are made first, so a row made with SQL
-   always has the rows its keys refer to.
+1. Each create runs [its tries](#the-rules-for-a-creates-tries) until a 2xx or a failure that ends them.
+2. When a lookup finds no row that a required field, or a value several fields share, needs, the create asks for a
+   row there and then, and goes on once it has one. Nothing is set aside to run later.
+3. To give the row, the creates not yet run are run, in order, until one makes a row in the lookup's table. They may
+   ask for rows in turn. A create runs only once, so a table whose create is already running gets a row made with SQL
+   instead, and a cycle can't loop.
+4. If no create makes a row in the table, or the rows creates made don't meet the lookup, a row is made with SQL. A
+   create that asks again for a lookup that a row was made with SQL for, by the same conditions and value, ends.
+
+A lookup by a value several fields share, such as an example of 1 that a bucket and a multiple both hold, counts only
+if no row of the table holds that key. If one does, the lookup found no row only because of its other conditions,
+such as a check for an office's holidays that finds none.
 
 A POST under a row, such as a loan's charges at `POST /loans/{loanId}/charges`, is a create too. Its path value is a
 row a create made, looked up by the column its marker try showed.
@@ -89,8 +95,9 @@ row a create made, looked up by the column its marker try showed.
 
 A [row made with SQL](../GLOSSARY.md#row-made-with-sql) is a dependency only: the explorer reads, updates and
 deletes only rows that creates made. The explorer makes a row with SQL when a required field's lookup came back
-empty, every create has ended or waits, and no create's INSERT was seen to reach that table, whether it made the
-row or failed. A create seen to insert there that failed is reported as blocking the creates waiting on it. The row is built from three sources:
+empty, and no create not yet run made a row in that table that meets it. The row takes the value the lookup was by
+as its key, and the table's identity moves on past it, so a row the application makes later doesn't take the same
+one. The row is built from three sources:
 
 1. **The lookup's conditions.** The SQL of the failed lookup shows every condition the row must meet, and the joins
    it must pass. For a client's gender, Fineract looks the value up with
@@ -214,7 +221,7 @@ creates are blocked:
 | Reason | Example |
 |---|---|
 | Made | Fineract's client create, a 200 |
-| Waiting on a table no create makes, and no row could be made | A row with SQL refused by a constraint |
+| A row asked for that no create makes, and no row could be made | A row with SQL refused by a constraint |
 | Blocked by another create | Loans, while the loan product create fails |
 | A rule in the application's code | A client not active, after every state change was tried |
 | A unique key broken | An example sent to a unique column twice |
@@ -259,7 +266,7 @@ on a port chosen at start, with a user and password made for the run and written
 | Replaced | By |
 |---|---|
 | The budget's priorities and the route table's scores | The order of the tables, then reads, updates and deletes |
-| The caps on tries (`MOST_TRIES`, patience) and routes set aside to wake on writes | A create's tries, bounded by its fields; waiting only on a named table |
+| The caps on tries (`MOST_TRIES`, patience) and routes set aside to wake on writes | A create's tries, bounded by its fields; a row asked for only by a named lookup |
 | The binary and coverage chops | The marker try, and the rules above |
 | The prerequisite map read from an earlier run | The schema's foreign keys and the run's own SQL |
 | Deletes of rows other routes read | A fresh row for each update and delete |

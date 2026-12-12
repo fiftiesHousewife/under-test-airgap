@@ -12,12 +12,14 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 // A create's tries sent in turn: a try that failed on a row's state, once the row is put in the state that passes,
 // is sent again as it was; any other failure goes to the rules for the next try
 class RequestedCreateTest {
 
+    private static final RowMaker NO_ROWS = ignored -> Optional.of("no rows");
     private final List<Map<String, String>> sent = new ArrayList<>();
 
     private RequestedCreate create(final List<Boolean> changed, final Integer... statuses) {
@@ -33,7 +35,7 @@ class RequestedCreateTest {
 
     @Test
     void sendsTheSameBodyAgainOnceARowIsPutInTheStateThatPasses() {
-        final Next end = create(Arrays.asList(true), 403, 200).run();
+        final Next end = create(Arrays.asList(true), 403, 200).run(NO_ROWS);
 
         assertAll(
                 () -> assertThat(end.getStep()).isEqualTo(Next.Step.MADE),
@@ -43,7 +45,7 @@ class RequestedCreateTest {
 
     @Test
     void handsAFailureNoRowStateChangesToTheRules() {
-        create(Arrays.asList(false, false), 403, 403, 200).run();
+        create(Arrays.asList(false, false), 403, 403, 200).run(NO_ROWS);
 
         assertThat(sent.get(1)).isNotEqualTo(sent.get(0));
     }
@@ -56,7 +58,7 @@ class RequestedCreateTest {
                 .states(outcome -> {
                     statuses.add(outcome.getStatus());
                     return false;
-                }).build().run();
+                }).build().run(NO_ROWS);
 
         assertThat(statuses).containsExactly(200);
     }
@@ -69,7 +71,8 @@ class RequestedCreateTest {
                 Collections.emptyList())).sender(body -> {
                     sent.add(body);
                     return TrySent.builder().status(status.next()).text("{}").fault(fault).lines("").build();
-                }).nullKeys(ignored -> Collections.singletonMap("graceDays", "integer")).build().run();
+                }).nullKeys(ignored -> Collections.singletonMap("graceDays", "integer")).build()
+                .run(NO_ROWS);
 
         assertThat(sent.get(1)).containsEntry("graceDays", "1");
     }
@@ -84,7 +87,7 @@ class RequestedCreateTest {
                     return TrySent.builder().status(status.next()).text("{}").fault(fault).lines("").build();
                 }).codeValues((ignored, names) -> names.contains("locale")
                         ? Collections.singletonMap("locale", Arrays.asList("en", "fr"))
-                        : Collections.emptyMap()).build().run();
+                        : Collections.emptyMap()).build().run(NO_ROWS);
 
         assertThat(sent.get(1)).containsEntry("locale", "en");
     }

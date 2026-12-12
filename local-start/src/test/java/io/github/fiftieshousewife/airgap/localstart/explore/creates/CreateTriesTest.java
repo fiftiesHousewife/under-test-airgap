@@ -51,7 +51,7 @@ class CreateTriesTest {
         final Next next = tries.after(failed(404, "", reference("m_group", tries.body().get("groupId"))));
 
         assertAll(
-                () -> assertThat(next.getStep()).isEqualTo(Next.Step.WAIT),
+                () -> assertThat(next.getStep()).isEqualTo(Next.Step.NEEDS_ROW),
                 () -> assertThat(next.getText()).isEqualTo("m_group"));
     }
 
@@ -61,7 +61,7 @@ class CreateTriesTest {
         tries.after(failed(404, "", reference("m_group", tries.body().get("groupId"))));
         final Next next = tries.after(failed(400, "The parameter `groupId` is mandatory."));
 
-        assertThat(next.getWaitingOn().getTable()).isEqualTo("m_group");
+        assertThat(next.getNeeded().getTable()).isEqualTo("m_group");
     }
 
     @Test

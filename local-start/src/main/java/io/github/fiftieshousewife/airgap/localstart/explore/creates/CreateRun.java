@@ -1,11 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
-/** One create, run against the application: each run sends its tries until it ends, or waits on a lookup. */
+/** One create, run against the application: its tries sent until they end. */
 public interface CreateRun {
 
     /** @return the create, such as {@code POST /loans} */
     String name();
 
-    /** @return how the tries ended, or the lookup they wait on */
-    Next run();
+    /**
+     * @param rows what gives a row for a lookup no row met, after which the tries go on
+     * @return how the tries ended
+     */
+    Next run(RowMaker rows);
 }

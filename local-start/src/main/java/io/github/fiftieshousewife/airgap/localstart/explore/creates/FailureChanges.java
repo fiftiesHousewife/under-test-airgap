@@ -19,7 +19,7 @@ final class FailureChanges {
     private final SentBody sent;
     private final BiFunction<String, Lookup, Optional<Lookup>> referenced;
     private final Set<String> everNotTaken = new HashSet<>();
-    private Lookup waitingOn;
+    private Lookup needed;
 
     FailureChanges(final Map<String, Field> fields, final SentBody sent,
             final BiFunction<String, Lookup, Optional<Lookup>> referenced) {
@@ -28,10 +28,10 @@ final class FailureChanges {
         this.referenced = referenced;
     }
 
-    // The lookup a field the failure names waits on, if one does. The values offered are read from the response; the
-    // sentences from it and the messages of the exceptions the request met
+    // The lookup a field the failure names needs a row for, if one does. The values offered are read from the
+    // response; the sentences from it and the messages of the exceptions the request met
     Optional<Lookup> fromText(final TryOutcome outcome) {
-        waitingOn = null;
+        needed = null;
         OfferedValues.of(outcome.getText(), sent.values()).forEach(this::offered);
         final String text = FailureText.codesAsWords(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
@@ -48,7 +48,7 @@ final class FailureChanges {
         fromCode(outcome);
         FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
                 && !sent.changed().contains(field) && !notTaken.contains(field)).forEach(this::added);
-        return Optional.ofNullable(waitingOn);
+        return Optional.ofNullable(needed);
     }
 
     private void notTaken(final String field) {
@@ -132,7 +132,7 @@ final class FailureChanges {
         }
         final Optional<Lookup> lookup = sent.states().lookupLeftOutFor(field);
         if (lookup.isPresent()) {
-            waitingOn = referenced.apply(field, lookup.get()).orElse(null);
+            needed = referenced.apply(field, lookup.get()).orElse(null);
         } else {
             final String example = fields.get(field).getExample();
             if (example == null || !sent.moveTo(field, State.EXAMPLE, example)) {

@@ -14,10 +14,10 @@ import java.util.stream.Collectors;
 /**
  * A create's tries. The first sends each field its example or its marker (see {@link FirstBodies}); each later try
  * changes what the failure before showed. A value an INSERT bound that broke a unique key gets a new marker; one looked
- * up by a column a foreign key refers to, a row meeting the lookup, a wait if required, or is left out; one several
- * fields send, a wait for a row made to meet the lookup. A field the failure is about, or whose marker it quotes, gets
- * its example, then is left out; one it names that isn't sent is added. A failure changing nothing sends the fields
- * shown to work, once. Each field enters each state once at most.
+ * up by a column a foreign key refers to, a row meeting the lookup, a row asked for if required, or is left out; one
+ * several fields send, a row asked for that meets the lookup. A field the failure is about, or whose marker it quotes,
+ * gets its example, then is left out; one it names that isn't sent is added. A failure changing nothing sends the
+ * fields shown to work, once. Each field enters each state once at most.
  */
 public final class CreateTries {
 
@@ -72,9 +72,9 @@ public final class CreateTries {
         sent.startTry();
         outcome.getClashes().forEach(sent::fresh);
         outcome.getOverflows().forEach(this::plain);
-        final Optional<Lookup> waiting = waitingOn(outcome);
-        if (waiting.isPresent()) {
-            return Next.waitOn(waiting.get());
+        final Optional<Lookup> needed = rowNeeded(outcome);
+        if (needed.isPresent()) {
+            return Next.needsRow(needed.get());
         }
         return sent.changed().isEmpty() && !grown(outcome) ? fallBackOrStop(outcome.getText()) : Next.send(body());
     }
@@ -95,17 +95,17 @@ public final class CreateTries {
                 : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
     }
 
-    // The lookup the create waits on: the first a field's lookup needs, else one a field the failure names needs
-    private Optional<Lookup> waitingOn(final TryOutcome outcome) {
+    // The lookup the create needs a row for: the first a field's lookup needs, else one a field the failure names
+    private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
         return outcome.getLookups().stream().map(this::fromLookup).filter(Optional::isPresent).map(Optional::get)
                 .findFirst().map(Optional::of).orElseGet(() -> changes.fromText(outcome));
     }
 
-    // The lookup a required field waits on, if of a marker no row meets; else one of a value several fields send
+    // The lookup a required field needs a row for, if of a marker no row meets; else one of a value fields share
     private Optional<Lookup> fromLookup(final Lookup lookup) {
         final String field = sent.fieldHolding(lookup.getValue());
         if (field == null) {
-            return Optional.of(lookup).filter(missed -> missed.isMissedAmong(sent.values().values()));
+            return Optional.of(lookup).filter(missed -> missed.isMissedAmong(sent.values().values(), rows));
         } else if (lookup.isFound() || sent.changed().contains(field)) {
             return Optional.empty();
         } else if (!lookup.isReferred()) {

@@ -14,7 +14,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Fillers;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabase;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
-import io.github.fiftieshousewife.airgap.localstart.explore.tables.TableLevels;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.File;
@@ -80,8 +79,7 @@ public final class CreatesRun {
                             .map(Operation::fields).collect(Collectors.toList())))
                     .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start)))
                     .codeValues(new FaultCodeValues(ProgramCommand.classPath(start))).build();
-            return new CreateWorkList(TableLevels.of(catalog.names(), catalog.foreignKeys())::levelOf,
-                    lookup -> madeWithSql(rows, lookup)).run(creates.stream()
+            return new CreateWorkList(lookup -> madeWithSql(rows, lookup)).run(creates.stream()
                     .map(made::of).collect(Collectors.toList()));
         }
     }

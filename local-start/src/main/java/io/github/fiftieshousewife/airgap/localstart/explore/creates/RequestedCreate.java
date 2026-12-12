@@ -13,8 +13,9 @@ import lombok.Builder;
 
 /**
  * A create sent to the application: each try's body sent, its SQL read, and the next try chosen by the rules (see
- * {@link CreateTries}), until the tries end or wait on a lookup. A try that failed on a check a row's state can pass
- * is sent again once the row is in that state (see {@link GuardStates}).
+ * {@link CreateTries}), until the tries end. A lookup no row met is handed to the rows, and the tries go on once it has
+ * one. A try that failed on a check a row's state can pass is sent again once the row is in that state (see
+ * {@link GuardStates}).
  */
 @Builder
 public final class RequestedCreate implements CreateRun {
@@ -37,13 +38,22 @@ public final class RequestedCreate implements CreateRun {
     }
 
     @Override
-    public Next run() {
+    public Next run(final RowMaker rows) {
         Next next = Next.send(tries.body());
-        while (next.getStep() == Next.Step.SEND) {
-            final TryOutcome outcome = outcomeOf(sender.apply(next.getBody()));
-            next = states.test(outcome) ? next : tries.after(outcome);
+        while (next.getStep() == Next.Step.SEND || next.getStep() == Next.Step.NEEDS_ROW) {
+            next = next.getStep() == Next.Step.NEEDS_ROW ? rowGiven(rows, next.getNeeded()) : sent(next);
         }
         return next;
+    }
+
+    // The next try once the lookup has a row, sent as the last was, as the rules then find the row
+    private Next rowGiven(final RowMaker rows, final Lookup lookup) {
+        return rows.make(lookup).map(Next::stopped).orElseGet(() -> Next.send(tries.body()));
+    }
+
+    private Next sent(final Next next) {
+        final TryOutcome outcome = outcomeOf(sender.apply(next.getBody()));
+        return states.test(outcome) ? next : tries.after(outcome);
     }
 
     // The try read, with what the code shows at the frame of the exception it met: the fields it lacked, and the
