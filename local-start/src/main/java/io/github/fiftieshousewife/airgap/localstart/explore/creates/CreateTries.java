@@ -14,10 +14,11 @@ import java.util.stream.Collectors;
 /**
  * A create's tries. The first sends each field its example or its marker (see {@link FirstBodies}); each later try
  * changes what the failure before showed. A value an INSERT bound that broke a unique key gets a new marker; one looked
- * up by a column a foreign key refers to, a row meeting the lookup, a row asked for if required, or is left out; one
- * several fields send, a row asked for that meets the lookup. A field the failure is about, or whose marker it quotes,
- * gets its example, then is left out; one it names that isn't sent is added. A failure changing nothing sends the
- * fields shown to work, once. Each field enters each state once at most.
+ * up by a column a foreign key refers to, a row meeting the lookup, a row asked for if required, or is left out. A
+ * field the failure is about, or whose marker it quotes, gets its example, then is left out; one it names that isn't
+ * sent is added. A failure changing nothing sends the fields shown to work, once; if it comes back once some of the
+ * markers that left out are sent again, those fields get their examples (see ReturnedFailure). Each field enters each
+ * state once at most.
  */
 public final class CreateTries {
 
@@ -26,6 +27,7 @@ public final class CreateTries {
     private final SentBody sent;
     private final FailureChanges changes;
     private final GrownLists lists;
+    private final ReturnedFailure returned = new ReturnedFailure();
     private int fallBacks;
 
     /**
@@ -70,6 +72,7 @@ public final class CreateTries {
             return Next.made(outcome.getMadeIn());
         }
         sent.startTry();
+        returned.examplesIfBack(outcome.getText(), sent, fields);
         outcome.getClashes().forEach(sent::fresh);
         outcome.getOverflows().forEach(this::plain);
         final Optional<Lookup> needed = rowNeeded(outcome);
@@ -101,12 +104,10 @@ public final class CreateTries {
                 .findFirst().map(Optional::of).orElseGet(() -> changes.fromText(outcome));
     }
 
-    // The lookup a required field needs a row for, if of a marker no row meets; else one of a value fields share
+    // The lookup a required field needs a row for, if it is of a marker no row meets
     private Optional<Lookup> fromLookup(final Lookup lookup) {
         final String field = sent.fieldHolding(lookup.getValue());
-        if (field == null) {
-            return Optional.of(lookup).filter(missed -> missed.isMissedAmong(sent.values().values(), rows));
-        } else if (lookup.isFound() || sent.changed().contains(field)) {
+        if (field == null || lookup.isFound() || sent.changed().contains(field)) {
             return Optional.empty();
         } else if (!lookup.isReferred()) {
             sent.held().keepUnique(field);
@@ -133,6 +134,7 @@ public final class CreateTries {
     private Next fallBackOrStop(final String failure) {
         fallBacks++;
         if (fallBacks == 1) {
+            returned.fellBack(failure, sent.held().unconfirmed().keySet());
             sent.keepUniqueMarkers();
             return Next.send(body());
         }

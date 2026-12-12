@@ -26,11 +26,11 @@ final class HeldMarkers {
         unique.add(field);
     }
 
-    // The markers held, but for those kept as unique
-    Map<String, String> doubted() {
-        final Map<String, String> doubted = new HashMap<>(held);
-        unique.forEach(doubted::remove);
-        return doubted;
+    // The markers held that no lookup has confirmed: all but those a lookup showed are checked as unique
+    Map<String, String> unconfirmed() {
+        final Map<String, String> unconfirmed = new HashMap<>(held);
+        unique.forEach(unconfirmed::remove);
+        return unconfirmed;
     }
 
     List<String> holding(final String value) {
@@ -44,9 +44,9 @@ final class HeldMarkers {
     }
 
     // The fields whose markers aren't kept as unique, no longer held
-    Set<String> releaseDoubted() {
-        final Set<String> doubted = new HashSet<>(doubted().keySet());
+    Set<String> releaseUnconfirmed() {
+        final Set<String> unconfirmed = new HashSet<>(unconfirmed().keySet());
         held.keySet().retainAll(unique);
-        return doubted;
+        return unconfirmed;
     }
 }

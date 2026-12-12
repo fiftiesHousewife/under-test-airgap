@@ -405,14 +405,15 @@ field whose example was shared, true-or-false fields too, and a true-or-false fi
 |---|---|
 | The value it held when it was left out | It held one |
 | A row for the lookup it was left out after | Its lookup is known |
-| Its marker | A text or number field whose example another field gives, and whose marker the fallback didn't doubt (the rule `FirstBodies` uses for the first try) |
-| Its example | Every other field, true-or-false fields and fields whose marker was doubted included, such as an order that must be between 1 and 6 |
+| Its marker | A text or number field whose example another field gives (the rule `FirstBodies` uses for the first try) |
+| Its example | Every other field, true-or-false fields included. Also a field whose marker, sent again, brings back the failure that went away while the field was left out: the marker caused it, as an order that must be between 1 and 6 shows |
 
 Then the rules that coped with a shared value go: the lookup by a value several fields share, `Lookup.byKeyOnly`,
 `isMissedAmong` and `SharedValueLookupTest`.
 
 **Proved by.** `DroppedFieldTest`: a number field with a shared example comes back with a marker; a true-or-false
-field comes back with its example; a field whose marker was doubted comes back with its example. On the small lending
+field comes back with its example; a field whose returned marker brings back the earlier failure then gets its
+example. On the small lending
 API, `SmallLendingCreatesTest.makesEveryCreateAtTheTopLevel`, with the working-capital product's bucket looked up by
 its marker.
 

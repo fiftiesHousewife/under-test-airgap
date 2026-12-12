@@ -37,7 +37,7 @@ final class FailureChanges {
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
         notTaken.forEach(this::notTaken);
-        final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
+        final Set<String> quoted = FailureText.quoting(text, sent.held().unconfirmed());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
@@ -117,8 +117,9 @@ final class FailureChanges {
     }
 
     // A required field not sent: the value it held when dropped, else a row for the lookup it was left out after, else
-    // its example, else its marker again. One a failure said isn't taken stays out: what makes it required is another
-    // field sent, which falling back to leaving out the optional fields takes out
+    // its example unless the first body sends it a marker instead, else its marker again. One a failure said isn't
+    // taken stays out: what makes it required is another field sent, which falling back to leaving out the optional
+    // fields takes out
     private void added(final String field) {
         if (!everNotTaken.contains(field)) {
             required(field);
@@ -133,11 +134,15 @@ final class FailureChanges {
         final Optional<Lookup> lookup = sent.states().lookupLeftOutFor(field);
         if (lookup.isPresent()) {
             needed = referenced.apply(field, lookup.get()).orElse(null);
-        } else {
-            final String example = fields.get(field).getExample();
-            if (example == null || !sent.moveTo(field, State.EXAMPLE, example)) {
-                sent.markerAgain(field);
-            }
+        } else if (!traceableExample(field).filter(example -> sent.moveTo(field, State.EXAMPLE, example)).isPresent()) {
+            sent.markerAgain(field);
         }
+    }
+
+    // The field's example, unless the first body sends it a marker instead, as another field gives the same one
+    private Optional<String> traceableExample(final String field) {
+        final Field each = fields.get(field);
+        return FirstBodies.marksInstead(each, fields.values()) ? Optional.empty()
+                : Optional.ofNullable(each.getExample());
     }
 }

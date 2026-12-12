@@ -29,10 +29,10 @@ class SmallLendingCreatesTest {
                 .as("the creates not made, each with how it ended").isEmpty();
     }
 
-    // As on the application it stands for: the working-capital product's bucket comes back, after the fallback left it
-    // out, with the example its multiple shares, so the lookup that finds no row can't be traced to one field
+    // The working-capital product's bucket shares its example with the multiple: after the fallback leaves it out, it
+    // comes back with its own marker, so each lookup that finds no row is tied to that one field
     @Test
-    void looksUpTheWorkingCapitalProductsBucketByTheExampleItShares(@TempDir final Path folder)
+    void looksUpTheWorkingCapitalProductsBucketOnlyByItsOwnMarker(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
         final SmallLending lending = new SmallLending();
         CreatesOnLending.run(lending, folder);
@@ -40,6 +40,6 @@ class SmallLendingCreatesTest {
         assertThat(RecordedMisses.in(folder.resolve("calls-sql.jsonl"), "m_delinquency_bucket"))
                 .as("the bucket's lookups that found nothing, after %s", lending.served().stream()
                         .filter(each -> each.contains("working-capital")).collect(Collectors.toList()))
-                .contains("1");
+                .isNotEmpty().doesNotContain("1");
     }
 }

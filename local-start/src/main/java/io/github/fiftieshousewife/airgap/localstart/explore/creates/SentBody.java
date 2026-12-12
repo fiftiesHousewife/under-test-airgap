@@ -129,7 +129,7 @@ final class SentBody {
 
     // Leaves out every field that holds a marker, but those kept as unique
     void keepUniqueMarkers() {
-        markers.releaseDoubted().forEach(sending::remove);
+        markers.releaseUnconfirmed().forEach(sending::remove);
     }
 
     // Leaves the field out at once, whatever states it has been in, keeping the value it held
