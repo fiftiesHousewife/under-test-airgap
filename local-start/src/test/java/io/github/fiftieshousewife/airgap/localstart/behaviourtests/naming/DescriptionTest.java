@@ -46,11 +46,11 @@ class DescriptionTest {
     }
 
     @Test
-    void namesTheMethodInCamelCaseWithoutTheValues() {
+    void namesTheMethodInCamelCaseWithoutTheValuesOrThePathsOwnField() {
         assertThat(Description.named(behaviour("{\"method\":\"GET\",\"address\":\"" + ONE_CLOSURE + "\",\"status\""
                 + ":200,\"values\":{\"glClosureId\":\"7\"}}"), Optional.of(Collections.singletonMap("glClosureId",
                 "4")), ONE_CLOSURE))
-                .isEqualTo("gettingApiGlclosuresByGlClosureIdWithGlClosureIdSucceeds");
+                .isEqualTo("gettingApiGlclosuresByGlClosureIdSucceeds");
     }
 
     // A success described by the rows it wrote and the tables it wrote them to, never by a marker the explorer made up
@@ -72,5 +72,15 @@ class DescriptionTest {
                 () -> assertThat(Description.displayed(behaviour("{\"method\":\"PUT\",\"status\":302,"
                         + "\"values\":{\"label\":\"agzr5q\"}}"), Optional.of(Collections.singletonMap("label", "x")),
                         labels)).isEqualTo("putting labels by id redirects"));
+    }
+
+    // The row's id, which the path names and the body may send again, tells a reader nothing "by id" doesn't
+    @Test
+    void leavesOutAFieldThePathNamesOrAValueThePathHolds() {
+        assertThat(Description.displayed(behaviour("{\"method\":\"PUT\",\"address\":\"/api/labels/{labelId}\","
+                + "\"status\":200,\"values\":{\"labelId\":\"1105\",\"id\":\"1105\",\"name\":\"Bills\"},"
+                + "\"statements\":[\"update label set label = ? where id = ?\"]}"), Optional.of(
+                Collections.singletonMap("name", "Rent")), "/labels/{id}"))
+                .isEqualTo("putting labels by id with name \"Bills\" updates a row in the label table");
     }
 }
