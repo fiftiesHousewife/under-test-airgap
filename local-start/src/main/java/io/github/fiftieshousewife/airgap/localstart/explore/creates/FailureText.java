@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -30,10 +31,18 @@ final class FailureText {
     // `fullname` cannot also be provided when `firstname` is populated" (see namedAt). A single word, such as a part
     // of a message's code or a value of its own, is no sentence
     static Set<String> subjects(final String text, final Collection<String> names) {
+        return subjects(text, names, ignored -> true);
+    }
+
+    // As above, but not the subject of a sentence that names another field not sent, as "`submittedOnDate` requires a
+    // `dateFormat` parameter" is about the field missing, not the one it names first
+    static Set<String> subjects(final String text, final Collection<String> names, final Predicate<String> sending) {
         final Set<String> subjects = new LinkedHashSet<>();
         for (final String sentence : SENTENCE.split(text)) {
-            if (SPACE.matcher(sentence.trim()).find()) {
-                subjects.addAll(firstNamed(sentence, names));
+            final Set<String> first = SPACE.matcher(sentence.trim()).find() ? firstNamed(sentence, names)
+                    : Collections.emptySet();
+            if (named(sentence, names).stream().allMatch(name -> first.contains(name) || sending.test(name))) {
+                subjects.addAll(first);
             }
         }
         return subjects;

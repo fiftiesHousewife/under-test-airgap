@@ -36,7 +36,7 @@ final class FailureChanges {
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
         notTaken.forEach(field -> sent.moveTo(field, State.LEFT_OUT, null));
         final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
-        final Set<String> subjects = FailureText.subjects(text, fields.keySet());
+        final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
         subjects.removeAll(quoted);

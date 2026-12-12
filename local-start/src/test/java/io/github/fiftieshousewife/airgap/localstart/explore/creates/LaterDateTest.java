@@ -33,4 +33,18 @@ class LaterDateTest {
                 () -> assertThat(body).containsEntry("fromDate", "11 December 2026").containsEntry("toDate",
                         "11 December 2026"));
     }
+
+    @Test
+    void keepsTheDateOfASentenceAboutAFieldNotSentThatItNeeds() {
+        final CreateTries tries = tries(fields());
+        tries.after(failed(403, "Client with identifier 2 is not in Group with identifier 3"));
+        tries.after(failed(403, "Client with identifier 2 is not in Group with identifier 3"));
+        tries.after(failed(400, "The parameter `submittedOnDate` is mandatory."));
+        final Map<String, String> body = tries.after(failed(400, "The parameter `submittedOnDate` requires a"
+                + " `dateFormat` parameter to be passed with it.")).getBody();
+
+        assertAll(
+                () -> assertThat(body).containsEntry("submittedOnDate", "11 December 2026"),
+                () -> assertThat(body).containsEntry("dateFormat", "dd MMMM yyyy"));
+    }
 }
