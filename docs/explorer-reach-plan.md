@@ -496,10 +496,11 @@ it. With a marker as the key, the identity then counts up inside the markers' ra
 later can take an id equal to a later marker, and the SQL can no longer tell the two apart. Sequences, and the id
 generators of JPA providers, aren't moved at all.
 
-**The change.** A row made for a field that holds its own marker gets a key the database generates, and the field
-then holds that row's id, as `referenced` already does for a row a create made. A key is given only for a value no
-field can be sent another of, chosen outside the markers' range, and then the table's identity or sequence is moved
-past it.
+**The change.** A row made with SQL gets the key the database generates, or a fresh one, the column's highest value
+plus one, where it generates none; both stay far below the markers, which start above a million. The row maker gives
+the row's id back (`GivenRow`), and the field that asked holds it on the next try, as `referenced` already does for a
+row a create made. No key is given from a marker any more, so no sequence needs moving: an identity a key was given
+in is still moved past it, for conditions that set the key themselves.
 
 A row made with SQL for one field is never handed to another. In set 25 the working-capital product, the one create
 not made, stopped this way: its `incomeFromDiscountFeeAccountId` was given the account row made for another field,
@@ -509,9 +510,11 @@ row, as it met the credit account's lookup too. The application checks each acco
 sends for it, in Java rather than in the lookup's SQL, so one row can't pass both checks, and the create stopped on
 "not a valid account". Each field gets a row of its own.
 
-**Proved by.** `KeyedRowTest` and `ConditionRowsTest`: a generated key for a marker field; a given key below the
-markers' range; a sequence moved past a given key. `LookupChangesTest`: two fields whose lookups have the same
-conditions get two rows.
+A lookup that misses by the id of a row made with SQL ends the asking create: the row didn't meet it.
+
+**Proved by.** `KeyedRowTest`: a generated key below the markers; a find leaves out the rows made with SQL.
+`RowForFieldTest`: the field that asked is sent the row's id, and another field whose lookup has the same conditions
+asks for a row of its own. `CreateWorkListTest`: a lookup by a made row's id ends the create.
 
 ### 4. A run that survives one bad create
 

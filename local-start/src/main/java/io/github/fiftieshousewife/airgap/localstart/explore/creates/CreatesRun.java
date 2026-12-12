@@ -11,6 +11,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Fillers;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabase;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
@@ -132,12 +133,14 @@ public final class CreatesRun {
         }
     }
 
-    private static Optional<Next> madeWithSql(final ConditionRows rows, final Lookup lookup) {
+    // A row made for the lookup's conditions, with a key the database generates, for the field that asked alone
+    private static GivenRow madeWithSql(final ConditionRows rows, final Lookup lookup) {
         try {
-            rows.make(lookup.getConditions().with(lookup.getValue()), lookup.getColumn());
-            return Optional.empty();
+            return GivenRow.made(rows.make(lookup.getConditions() == null
+                    ? RowConditions.builder().table(lookup.getTable()).lookedUpBy(lookup.getColumn()).build()
+                    : lookup.getConditions(), lookup.getColumn()));
         } catch (SQLException rejected) {
-            return Optional.of(Next.stopped(rejected.getMessage()));
+            return GivenRow.ended(Next.stopped(rejected.getMessage()));
         }
     }
 }

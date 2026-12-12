@@ -82,6 +82,15 @@ public final class CreateTries {
         return sent.changed().isEmpty() && !grown(outcome) ? fallBackOrStop(outcome.getText()) : Next.send(body());
     }
 
+    /**
+     * @param id the id of the row made with SQL for the lookup the last try asked a row for
+     * @return the next try, the field that asked sending that id
+     */
+    public Next rowMade(final String id) {
+        lookups.rowMade(id);
+        return Next.send(body());
+    }
+
     // The field holding a value out of its column's range sent a plain value of its type, as a marker is too long for
     // a short number
     private void plain(final String value) {

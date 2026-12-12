@@ -8,7 +8,9 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -54,6 +56,19 @@ final class RowQueries {
                 return keys.next() ? Optional.ofNullable(keys.getString(1)) : Optional.empty();
             }
         }
+    }
+
+    // Inserts the row, its values as text by column, and gives the wanted column's value in it: the one the database
+    // generated, else the one given
+    String insertRow(final String table, final Map<String, String> row, final String wanted) throws SQLException {
+        final List<Sql> names = new ArrayList<>();
+        final List<Sql> written = new ArrayList<>();
+        row.forEach((name, value) -> {
+            names.add(Sql.name(name));
+            written.add(value == null ? Sql.of("NULL") : Sql.text(value));
+        });
+        return insert(Sql.of("INSERT INTO {} ({}) VALUES ({})", Sql.name(table), Sql.joined(", ", names),
+                Sql.joined(", ", written)), wanted).orElse(row.get(wanted));
     }
 
     // Runs the change, and gives the number of rows it changed

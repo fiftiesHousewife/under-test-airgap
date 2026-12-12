@@ -2,10 +2,10 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
-// A create that follows its script: each lookup it needs handed to the rows, until it ends. One the rows don't give a
-// row for stays at that step, so the create asks again when it runs again
+// A create that follows its script: each lookup it needs handed to the rows, until it ends. One the rows end stays at
+// that step, so the create asks again when it runs again. A step after a row made with SQL that asks by that row's id
+// stands for a lookup the row didn't meet
 final class ScriptedCreate implements CreateRun {
 
     private final String route;
@@ -52,9 +52,9 @@ final class ScriptedCreate implements CreateRun {
             if (script[at].getStep() != Next.Step.NEEDS_ROW) {
                 return script[at];
             }
-            final Optional<Next> end = rows.make(script[at].getNeeded());
-            if (end.isPresent()) {
-                return end.get();
+            final GivenRow given = rows.make(script[at].getNeeded());
+            if (given.getEnd() != null) {
+                return given.getEnd();
             }
         }
         return Next.stopped("the script ended");

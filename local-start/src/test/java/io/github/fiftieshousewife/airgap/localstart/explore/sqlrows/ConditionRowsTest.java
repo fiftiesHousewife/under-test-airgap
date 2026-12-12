@@ -66,7 +66,8 @@ class ConditionRowsTest {
             final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
             final String made = rows.make(gender(), "id");
 
-            assertThat(rows.find(gender(), "id")).contains(made);
+            assertThat(new ConditionRows(connection, Catalog.read(connection), TODAY).find(gender(), "id"))
+                    .contains(made);
         }
     }
 

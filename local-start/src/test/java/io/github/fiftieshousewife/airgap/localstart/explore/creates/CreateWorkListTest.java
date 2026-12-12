@@ -28,7 +28,8 @@ class CreateWorkListTest {
     private Map<String, Next> run(final Optional<String> failure, final CreateRun... creates) {
         return new CreateWorkList(lookup -> {
             madeWithSql.add(lookup.getTable());
-            return failure.map(Next::stopped);
+            return failure.map(text -> GivenRow.ended(Next.stopped(text)))
+                    .orElseGet(() -> GivenRow.made(String.valueOf(40 + madeWithSql.size())));
         }, table -> LEVELS.contains(table) ? LEVELS.indexOf(table) : Integer.MAX_VALUE).run(Arrays.asList(creates));
     }
 
@@ -107,7 +108,7 @@ class CreateWorkListTest {
     @Test
     void endsACreateWhoseRowMadeWithSqlDoesNotMeetItsLookup() {
         final Map<String, Next> ends = run(Optional.empty(),
-                create("POST /clients", "m_client", needing("m_office"), needing("m_office"), needing("m_office")));
+                create("POST /clients", "m_client", needing("m_office"), needing("m_office", "41")));
 
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_office"),

@@ -51,10 +51,19 @@ public final class RequestedCreate implements CreateRun {
         while (next.getStep() == Next.Step.SEND) {
             next = sent(next);
             if (next.getStep() == Next.Step.NEEDS_ROW) {
-                next = rows.make(next.getNeeded()).orElseGet(() -> Next.send(tries.body()));
+                next = given(rows.make(next.getNeeded()));
             }
         }
         return next;
+    }
+
+    // The next try once the lookup has a row: sent with the row's id, if one was made for it, else as the last was,
+    // as the rules then find the rows a create made
+    private Next given(final GivenRow row) {
+        if (row.getEnd() != null) {
+            return row.getEnd();
+        }
+        return row.getId() == null ? Next.send(tries.body()) : tries.rowMade(row.getId());
     }
 
     private Next sent(final Next next) {

@@ -13,11 +13,19 @@ final class LookupChanges {
     private final Function<Lookup, Optional<String>> rows;
     private final SentBody sent;
     private final SharedExamples examples;
+    private String asking;
 
     LookupChanges(final Function<Lookup, Optional<String>> rows, final SentBody sent) {
         this.rows = rows;
         this.sent = sent;
         this.examples = new SharedExamples(rows);
+    }
+
+    // The field that last asked for a row sent the id of the row made for it, so no other field is
+    void rowMade(final String id) {
+        if (asking != null) {
+            sent.moveTo(asking, State.ROW, id);
+        }
     }
 
     // The lookup a required field needs a row for, if the lookup is of its marker and no row meets it
@@ -55,6 +63,7 @@ final class LookupChanges {
         if (row.isPresent()) {
             sent.moveTo(field, State.ROW, row.get());
         } else if (sent.states().isRequired(field)) {
+            asking = field;
             return Optional.of(lookup);
         } else {
             sent.leaveOut(field, lookup);

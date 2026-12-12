@@ -12,14 +12,13 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 // A create's tries sent in turn: a try that failed on a row's state, once the row is put in the state that passes,
 // is sent again as it was; any other failure goes to the rules for the next try
 class RequestedCreateTest {
 
-    private static final RowMaker NO_ROWS = ignored -> Optional.of(Next.stopped("no rows"));
+    private static final RowMaker NO_ROWS = ignored -> GivenRow.ended(Next.stopped("no rows"));
     private final List<Map<String, String>> sent = new ArrayList<>();
 
     private RequestedCreate create(final List<Boolean> changed, final Integer... statuses) {

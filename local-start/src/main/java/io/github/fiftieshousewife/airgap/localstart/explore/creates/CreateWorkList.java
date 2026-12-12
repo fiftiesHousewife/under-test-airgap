@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
@@ -19,8 +18,8 @@ import java.util.stream.Collectors;
  * their tables' levels, lowest first, one whose table wasn't learned last. A lookup that needs a row of a table whose
  * create hasn't run again yet runs that create, and only that one; a lookup of a table whose create made a row, but
  * not a row that meets it, or of a table no create reached, or whose create is running, gets a row made with SQL; and
- * a lookup of a table whose create ended without a row ends the asking create, blocked by it. A create that asks again
- * for a lookup, by the same conditions and value, that a row was made with SQL for ends there.
+ * a lookup of a table whose create ended without a row ends the asking create, blocked by it. A row made with SQL goes
+ * to the field that asked for it; a lookup that then misses by that row's id ends the asking create there.
  */
 public final class CreateWorkList implements RowMaker {
 
@@ -29,7 +28,7 @@ public final class CreateWorkList implements RowMaker {
     private final Map<String, CreateRun> byTable = new HashMap<>();
     private final List<CreateRun> pending = new ArrayList<>();
     private final Set<String> running = new HashSet<>();
-    private final Set<List<Object>> madeWithSql = new HashSet<>();
+    private final Set<List<String>> madeWithSql = new HashSet<>();
     private final Map<String, Next> ends = new LinkedHashMap<>();
     private boolean surveying;
 
@@ -62,9 +61,9 @@ public final class CreateWorkList implements RowMaker {
     }
 
     @Override
-    public Optional<Next> make(final Lookup lookup) {
+    public GivenRow make(final Lookup lookup) {
         if (surveying) {
-            return Optional.of(Next.needsRow(lookup));
+            return GivenRow.ended(Next.needsRow(lookup));
         }
         final CreateRun owner = byTable.get(lookup.getTable());
         return owner == null || running.contains(owner.name()) ? sql(lookup) : fromOwner(owner, lookup);
@@ -72,18 +71,24 @@ public final class CreateWorkList implements RowMaker {
 
     // The row from the create of the lookup's table: it runs if it hasn't yet; if it made a row before, the rows it
     // made don't meet the lookup, so one is made with SQL
-    private Optional<Next> fromOwner(final CreateRun owner, final Lookup lookup) {
+    private GivenRow fromOwner(final CreateRun owner, final Lookup lookup) {
         if (pending.remove(owner)) {
-            return isMade(runOne(owner)) ? Optional.empty() : Optional.of(Next.blocked(owner.name()));
+            return isMade(runOne(owner)) ? GivenRow.lookAgain() : GivenRow.ended(Next.blocked(owner.name()));
         }
-        return isMade(ends.get(owner.name())) ? sql(lookup) : Optional.of(Next.blocked(owner.name()));
+        return isMade(ends.get(owner.name())) ? sql(lookup) : GivenRow.ended(Next.blocked(owner.name()));
     }
 
-    private Optional<Next> sql(final Lookup lookup) {
-        if (!madeWithSql.add(Arrays.asList(lookup.getTable(), lookup.getConditions(), lookup.getValue()))) {
-            return Optional.of(Next.stopped("A row made with SQL in " + lookup.getTable() + " didn't meet its lookup"));
+    // A row made with SQL, unless the lookup is by the id of one made before, which then didn't meet it
+    private GivenRow sql(final Lookup lookup) {
+        if (madeWithSql.contains(Arrays.asList(lookup.getTable(), lookup.getValue()))) {
+            return GivenRow.ended(Next.stopped("A row made with SQL in " + lookup.getTable()
+                    + " didn't meet its lookup"));
         }
-        return withSql.make(lookup);
+        final GivenRow given = withSql.make(lookup);
+        if (given.getId() != null) {
+            madeWithSql.add(Arrays.asList(lookup.getTable(), given.getId()));
+        }
+        return given;
     }
 
     private static boolean isMade(final Next end) {

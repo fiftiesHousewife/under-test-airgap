@@ -12,27 +12,43 @@ import java.time.LocalDate;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
-// A row made with SQL for a lookup by its key holds that key, and the database's identity goes on above it, so a row
-// the application makes later doesn't take the same key
+// A row made with SQL takes the key the database generates, far below the markers a field is sent, and goes only to
+// the field it was made for: a find for another field's lookup by the same conditions leaves it out
 @SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD"},
         justification = "An H2 database in memory, made for the test")
 class KeyedRowTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
+    private static final long FIRST_MARKER = 1_000_003L;
+
+    private static Connection connection(final String name) throws SQLException {
+        return DriverManager.getConnection("jdbc:h2:mem:" + name + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
+                + "INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/airgap/localstart/explore/sqlrows/"
+                + "sqlrows.sql'", "sa", "");
+    }
 
     @Test
-    void makesTheRowWithTheKeyLookedUpAndKeepsTheIdentityAboveIt() throws SQLException {
-        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:keyed;MODE=PostgreSQL;"
-                + "DATABASE_TO_LOWER=TRUE;INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/airgap/localstart/"
-                + "explore/sqlrows/sqlrows.sql'", "sa", "")) {
+    void makesTheRowWithAKeyTheDatabaseGenerates() throws SQLException {
+        try (Connection connection = connection("generated")) {
             final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
-            final String keyed = rows.make(RowConditions.builder().table("m_client").lookedUpBy("id")
-                    .own(Collections.singletonMap("id", "7")).build(), "id");
-            final String next = rows.make(RowConditions.builder().table("m_client").build(), "id");
+            final String first = rows.make(RowConditions.builder().table("m_client").lookedUpBy("id").build(), "id");
+            final String second = rows.make(RowConditions.builder().table("m_client").lookedUpBy("id").build(), "id");
 
             assertAll(
-                    () -> assertThat(keyed).isEqualTo("7"),
-                    () -> assertThat(next).isEqualTo("8"));
+                    () -> assertThat(Long.parseLong(first)).isLessThan(FIRST_MARKER),
+                    () -> assertThat(Long.parseLong(second)).isEqualTo(Long.parseLong(first) + 1));
+        }
+    }
+
+    @Test
+    void leavesTheRowsItMadeOutOfAFind() throws SQLException {
+        try (Connection connection = connection("left-out")) {
+            final ConditionRows rows = new ConditionRows(connection, Catalog.read(connection), TODAY);
+            final RowConditions headOffice = RowConditions.builder().table("m_client").lookedUpBy("id")
+                    .own(Collections.singletonMap("short_name", "hq")).build();
+            rows.make(headOffice, "id");
+
+            assertThat(rows.find(headOffice, "id")).isEmpty();
         }
     }
 }
