@@ -6,6 +6,10 @@ import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupCondit
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 // The tables a try's INSERTs wrote to: the table it made a row in, of the INSERTs that ran, and the table it reached,
 // of those too that failed, such as on a unique key. Each is the table of the INSERT that bound the most of the values
@@ -36,6 +40,19 @@ final class MadeIn {
 
     static boolean isInsert(final ReadStatement read) {
         return "insert".equals(read.getKind()) && !read.getTables().isEmpty();
+    }
+
+    // Each column an INSERT that failed so wrote, with the value it bound there, by the table's and column's names
+    static Map<List<String>, String> failedInsert(final Ran ran, final boolean failedSo) {
+        final ReadStatement read = StatementReader.read(ran.getSql());
+        final Map<List<String>, String> written = new LinkedHashMap<>();
+        if (failedSo && isInsert(read)) {
+            final Map<Integer, String> bound = TryReading.bound(ran);
+            read.getComparisons().forEach(each -> Optional.ofNullable(bound.get(each.getPlaceholder() + 1))
+                    .ifPresent(value -> written.put(TryReading.pair(read.getTables().get(0),
+                            each.getColumn().getColumn()), value)));
+        }
+        return written;
     }
 
     String table() {

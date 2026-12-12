@@ -38,7 +38,7 @@ class TryReadingTest {
         }
     }
 
-    private static byte[] readAll(final InputStream in) throws IOException {
+    static byte[] readAll(final InputStream in) throws IOException {
         final ByteArrayOutputStream all = new ByteArrayOutputStream();
         final byte[] buffer = new byte[8192];
         for (int read = in.read(buffer); read > 0; read = in.read(buffer)) {

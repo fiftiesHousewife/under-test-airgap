@@ -592,6 +592,15 @@ not by the SQL it records, which is what the explorer reads.
 **The change.** Drive the new creates on prison-api and the JHipster sample before adding more rules from Fineract.
 Extend the agreement check to each create's statements and which values each compares, recorded from the application.
 
+The JHipster sample's first two drives made 6 of its 10 creates. Three of the four stops aren't the explorer's: two
+account actions need a key sent by mail or the current password, and the password reset takes an email as plain text.
+The fourth, the operation, showed two gaps:
+
+| Gap | What the record showed | State |
+|---|---|---|
+| A row named by a foreign key and saved with no read first, as a JPA provider saves it | The INSERT failed with H2's 23506, its foreign key's column bound to a marker the try sent; no query looked the row up | Done: the failure is read as a lookup of the table the key refers to that found nothing (`MissingParentsTest`) |
+| A create whose body holds the id of the row it makes | `error.idexists` while the body held an id; without it the try went on to the INSERT. The rules put the id back after the next failure | To fix: a field that only fails while sent, and that the INSERT writes to the made table's primary key, is left out |
+
 ### 8. Server errors the application should have rejected
 
 A 500 the creates meet on the way to a 2xx can be a fault of the application's: on Fineract, a product naming a

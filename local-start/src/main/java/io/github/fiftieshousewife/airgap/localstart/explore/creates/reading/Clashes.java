@@ -4,14 +4,10 @@ import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueVa
 import io.github.fiftieshousewife.airgap.localstart.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
-import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
-import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -29,14 +25,8 @@ final class Clashes {
     // The traced values an INSERT that broke a unique key wrote to a column a unique key holds, alone or with others,
     // or a marker within what it wrote
     List<String> of(final Ran ran, final Collection<String> traced) {
-        final ReadStatement read = StatementReader.read(ran.getSql());
-        if (!ran.isUniqueKeyBroken() || !MadeIn.isInsert(read)) {
-            return Collections.emptyList();
-        }
-        final Map<Integer, String> bound = TryReading.bound(ran);
-        final String table = read.getTables().get(0);
-        return read.getComparisons().stream().filter(each -> unique.contains(TryReading.pair(table, each.getColumn()
-                .getColumn()))).map(each -> bound.get(each.getPlaceholder() + 1)).filter(Objects::nonNull)
+        return MadeIn.failedInsert(ran, ran.isUniqueKeyBroken()).entrySet().stream()
+                .filter(column -> unique.contains(column.getKey())).map(Map.Entry::getValue)
                 .flatMap(written -> traced.stream().filter(value -> isIn(value, written))).distinct()
                 .collect(Collectors.toList());
     }

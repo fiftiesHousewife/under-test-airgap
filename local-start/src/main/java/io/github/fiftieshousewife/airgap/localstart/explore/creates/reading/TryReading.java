@@ -25,7 +25,8 @@ import java.util.stream.Collectors;
 /**
  * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, and
  * whether it found a row; and the table the try made a row in, the table of the INSERT that bound the most of the
- * values the try sent, the first of those that bound as many, or of the last INSERT if none bound any. An application
+ * values the try sent, the first of those that bound as many, or of the last INSERT if none bound any. A row an INSERT
+ * named by a foreign key that wasn't there is a lookup that found nothing (see MissingParents). An application
  * that also records each command it serves inserts that row too, binding the body as one text and only a few values
  * on their own, such as an office's id.
  * The SQL record holds each statement's text once a run, so one reading reads the record's lines before the first try,
@@ -38,6 +39,7 @@ public final class TryReading {
     private final RecordReader reader = new RecordReader();
     private final Set<List<String>> referred = new HashSet<>();
     private final Clashes clashes;
+    private final MissingParents parents;
 
     /**
      * @param tables the stand-in schema's tables, so a lookup by a column a foreign key refers to is a reference, and
@@ -45,6 +47,7 @@ public final class TryReading {
      */
     public TryReading(final Collection<Table> tables) {
         clashes = new Clashes(tables);
+        parents = new MissingParents(tables);
         for (final Table table : tables) {
             table.getKeys().forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
         }
@@ -70,6 +73,7 @@ public final class TryReading {
                 last.put(each.getThread() + each.getSql(), (Ran) each);
                 made.read((Ran) each);
                 clashes.of((Ran) each, markers).forEach(outcome::clash);
+                outcome.lookups(parents.of((Ran) each, markers));
                 overflowing((Ran) each, markers).forEach(outcome::overflow);
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql()))
