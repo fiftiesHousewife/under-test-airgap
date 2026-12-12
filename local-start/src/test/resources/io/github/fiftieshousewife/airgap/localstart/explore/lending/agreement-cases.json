@@ -16,7 +16,9 @@
         {"what": "a frequency not offered", "about": ["repaymentFrequencyType", "firstRepaymentDayOfMonth", "secondRepaymentDayOfMonth"],
           "change": {"repaymentFrequencyType": 9}},
         {"what": "no frequency", "about": ["repaymentFrequencyType"],
-          "change": {"repaymentFrequencyType": null}}
+          "change": {"repaymentFrequencyType": null}},
+        {"what": "a delinquency bucket that doesn't exist", "about": ["delinquencyBucketId"],
+          "change": {"delinquencyBucketId": 987654}}
       ]
     }
   ]

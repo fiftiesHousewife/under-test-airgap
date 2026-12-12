@@ -49,6 +49,14 @@ final class Response {
         return error(403, "", message);
     }
 
+    // An exception no handler turns into an error: the servlet container's own body, with no errors
+    static Response serverError() {
+        final Map<String, Object> error = new LinkedHashMap<>();
+        error.put("status", 500);
+        error.put("error", "Internal Server Error");
+        return new Response(500, JsonWriting.of(error));
+    }
+
     static Response notFound() {
         return new Response(404, "");
     }

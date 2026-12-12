@@ -30,12 +30,6 @@ final class Lending {
         return created("m_client", "INSERT INTO m_client (firstname) VALUES (?)", body);
     }
 
-    Response createProduct(final Map<?, ?> body) throws IOException {
-        final Optional<Response> wrong = RepaymentDays.wrong(body);
-        return wrong.isPresent() ? wrong.get()
-                : created("m_product_loan", "INSERT INTO m_product_loan (name) VALUES (?)", body);
-    }
-
     Response createLoan(final Map<?, ?> body) throws IOException {
         final Optional<Response> wrong = LoanRules.broken(body).map(Optional::of)
                 .orElseGet(() -> mandatoryNumber(body, "clientId"))

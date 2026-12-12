@@ -251,6 +251,16 @@
             "format": "int32",
             "description": "Second due day of the month of a semi-monthly product, between 2 and 31 and greater than the first one.",
             "example": 25
+          },
+          "inMultiplesOf": {
+            "type": "integer",
+            "format": "int32",
+            "example": 1
+          },
+          "delinquencyBucketId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
           }
         }
       },

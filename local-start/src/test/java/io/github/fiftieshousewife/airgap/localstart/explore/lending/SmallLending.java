@@ -34,6 +34,7 @@ final class SmallLending implements TestApplications.Application {
     private Lending lending;
     private LoanCharges charges;
     private Originators originators;
+    private Products products;
 
     SmallLending(final String... targets) {
         this.targets = Arrays.asList(targets);
@@ -56,6 +57,7 @@ final class SmallLending implements TestApplications.Application {
             lending = new Lending(tables, lines);
             charges = new LoanCharges(lending, lines);
             originators = new Originators(lines);
+            products = new Products(tables, lines);
         }
         final String path = exchange.getRequestURI().getPath();
         if ("/v3/api-docs".equals(path)) {
@@ -107,7 +109,7 @@ final class SmallLending implements TestApplications.Application {
     private Response created(final String path, final Map<?, ?> body) throws IOException {
         return switch (path) {
             case "/api/clients" -> lending.createClient(body);
-            case "/api/loanproducts" -> lending.createProduct(body);
+            case "/api/loanproducts" -> products.create(body);
             case "/api/loans" -> lending.createLoan(body);
             default -> {
                 final Matcher loan = CHARGES.matcher(path);

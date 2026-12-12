@@ -78,10 +78,12 @@ final class Agreement implements AutoCloseable {
         return body;
     }
 
-    // Each error about one of the fields, as field:code, the code being what follows the field in its long code
-    private static Set<String> said(final String response, final Set<String> about) {
+    // The status, and each error about one of the fields, as field:code, the code being what follows the field in its
+    // long code
+    private static Set<String> said(final HttpResponse<String> response, final Set<String> about) {
         final Set<String> said = new TreeSet<>();
-        for (final Object each : errorsIn(response)) {
+        said.add(String.format(Locale.ROOT, "status:%d", response.statusCode()));
+        for (final Object each : errorsIn(response.body())) {
             final Map<?, ?> error = (Map<?, ?>) each;
             final String field = String.valueOf(error.get("parameterName"));
             if (about.contains(field)) {
@@ -107,7 +109,8 @@ final class Agreement implements AutoCloseable {
         return URI.create(String.format(Locale.ROOT, "http://localhost:%d/api%s", mock.getAddress().getPort(), path));
     }
 
-    private String send(final URI to, final Map<Object, Object> body) throws IOException, InterruptedException {
+    private HttpResponse<String> send(final URI to, final Map<Object, Object> body)
+            throws IOException, InterruptedException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(to).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(JsonWriting.of(body)));
         Optional.ofNullable(System.getenv("AIRGAP_AGREEMENT_HEADERS")).ifPresent(headers -> {
@@ -116,7 +119,7 @@ final class Agreement implements AutoCloseable {
                 request.header(parts[0].trim(), parts[1].trim());
             }
         });
-        return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString()).body();
+        return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private static List<String> stringsOf(final Object values) {
