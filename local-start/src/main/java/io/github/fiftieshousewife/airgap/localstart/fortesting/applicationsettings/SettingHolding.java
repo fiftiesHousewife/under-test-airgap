@@ -25,7 +25,6 @@ public final class SettingHolding {
     private static final String STEM = "application";
     private static final Pattern PROPERTY = Pattern.compile("^\\s*([^#!=:\\s][^=:\\s]*)\\s*[=:]\\s*(.*)$");
     private static final Pattern QUOTED = Pattern.compile("^(\"|').*\\1$");
-    private static final Pattern ENVIRONMENT_NAME = Pattern.compile("[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+");
     private static final Pattern YAML_ENTRY = Pattern.compile("^(\\s*)([\\w.\\-\\[\\]]+):\\s*(.*)$");
 
     private SettingHolding() {
@@ -55,12 +54,23 @@ public final class SettingHolding {
                 .forEach(entry -> found.putIfAbsent(entry[0], entry[1]));
         if (found.isEmpty()) {
             environment.forEach((name, value) -> {
-                if (ENVIRONMENT_NAME.matcher(name).matches() && holdsAnAddress(value, system)) {
+                if (isSettingName(name) && holdsAnAddress(value, system)) {
                     found.put(name.toLowerCase(Locale.ROOT).replace('_', '.'), value);
                 }
             });
         }
         return found;
+    }
+
+    // Whether an environment variable's name is a setting's as Spring binds it: capital letters, digits and
+    // underscores, with an underscore after the first letter
+    static boolean isSettingName(final String name) {
+        return name.indexOf('_') > 0 && Character.isUpperCase(name.charAt(0)) && name.chars()
+                .allMatch(SettingHolding::isInSettingName);
+    }
+
+    private static boolean isInSettingName(final int character) {
+        return character == '_' || Character.isDigit(character) || character >= 'A' && character <= 'Z';
     }
 
     private static List<String[]> entriesOf(final Resource file) {
