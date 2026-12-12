@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.NotTaken;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -10,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -19,7 +17,6 @@ import java.util.stream.Collectors;
 // field is missing or not supported does
 final class FailureText {
 
-    private static final Pattern WORD = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     private static final Pattern CAMEL = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])");
     private static final Pattern SPACE = Pattern.compile("\\s");
     private static final Pattern SENTENCE = Pattern.compile("[\".!?\\n]+");
@@ -65,8 +62,8 @@ final class FailureText {
     static Set<String> named(final String text, final Collection<String> names) {
         final Set<String> named = new LinkedHashSet<>();
         for (final String sentence : SENTENCE.split(text)) {
-            final List<String> words = wordsOf(sentence);
-            for (int at = 0; words.size() > 1 && at < words.size(); at++) {
+            final SentenceWords words = new SentenceWords(sentence);
+            for (int at = 0; words.all().size() > 1 && at < words.all().size(); at++) {
                 named.addAll(namedAt(words, at, names));
             }
         }
@@ -74,8 +71,8 @@ final class FailureText {
     }
 
     private static Set<String> firstNamed(final String sentence, final Collection<String> names) {
-        final List<String> words = wordsOf(sentence);
-        for (int at = 0; at < words.size(); at++) {
+        final SentenceWords words = new SentenceWords(sentence);
+        for (int at = 0; at < words.all().size(); at++) {
             final Set<String> named = namedAt(words, at, names);
             if (!named.isEmpty()) {
                 return named;
@@ -84,25 +81,18 @@ final class FailureText {
         return Collections.emptySet();
     }
 
-    private static List<String> wordsOf(final String sentence) {
-        final List<String> words = new ArrayList<>();
-        final Matcher word = WORD.matcher(sentence);
-        while (word.find()) {
-            words.add(word.group());
-        }
-        return words;
-    }
-
     // The fields the words from this one on name: by name, as `officeId`; by a name that holds others, as
-    // `datatables` holds `datatables.data`; by a nested name's last part; or by the words of a name, as "Office ID"
+    // `datatables` holds `datatables.data`; by a nested name's last part, written as a name or quoted; or by the words
+    // of a name, as "Office ID"
     // names officeId. If none, the fields whose leading words they spell out, as "Repayments rescheduled date" names
     // repaymentsRescheduledTo
-    private static Set<String> namedAt(final List<String> words, final int at, final Collection<String> names) {
-        final String word = words.get(at);
+    private static Set<String> namedAt(final SentenceWords words, final int at, final Collection<String> names) {
+        final String word = words.all().get(at);
         final Set<String> named = names.stream().filter(name -> namedBy(name, word)
-                        || spelledOut(name, words, at) == CAMEL.split(name).length)
+                        || name.endsWith("." + word) && words.namesALastPart(word)
+                        || spelledOut(name, words.all(), at) == CAMEL.split(name).length)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        return named.isEmpty() ? leadingSpelledOut(words, at, names) : named;
+        return named.isEmpty() ? leadingSpelledOut(words.all(), at, names) : named;
     }
 
     // The fields whose leading words, two at least and more than half of them, the words from this one on spell out
@@ -114,11 +104,9 @@ final class FailureText {
         }).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    // Whether the word is the name, the top of it, or the last part of a nested name, as `fromDate` names
-    // ratePeriods.fromDate
+    // Whether the word is the name or the top of it
     private static boolean namedBy(final String name, final String word) {
-        return name.equals(word) || name.startsWith(word + ".") || name.startsWith(word + "[")
-                || name.endsWith("." + word);
+        return name.equals(word) || name.startsWith(word + ".") || name.startsWith(word + "[");
     }
 
     // How many of the name's words, from its first, the words from this one on spell out

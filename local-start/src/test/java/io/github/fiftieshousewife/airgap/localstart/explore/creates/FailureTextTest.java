@@ -41,4 +41,14 @@ class FailureTextTest {
                 Arrays.asList("fromDate", "toDate", "repaymentsRescheduledTo")))
                 .containsExactly("repaymentsRescheduledTo");
     }
+
+    @Test
+    void readsANestedFieldByAPlainWordAsItsLastPartOnlyWhereTheSentenceQuotesIt() {
+        final List<String> nested = Arrays.asList("capitalizedIncomeType.value", "datatables.name");
+        assertAll(
+                () -> assertThat(FailureText.named("Cannot invoke 'getAsBoolean()' because the return value of"
+                        + " 'getAsJsonPrimitive(String)' is null", nested)).isEmpty(),
+                () -> assertThat(FailureText.named("The parameter `name` is mandatory", nested))
+                        .containsExactly("datatables.name"));
+    }
 }
