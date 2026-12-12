@@ -78,7 +78,8 @@ public final class CreatesRun {
                     .reading(reading).sender(sender).record(lines)
                     .faults(new ServerFaults(record.getParentFile())).examples(new DocumentExamples(creates.stream()
                             .map(Operation::fields).collect(Collectors.toList())))
-                    .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start))).build();
+                    .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start)))
+                    .codeValues(new FaultCodeValues(ProgramCommand.classPath(start))).build();
             return new CreateWorkList(TableLevels.of(catalog.names(), catalog.foreignKeys())::levelOf,
                     lookup -> madeWithSql(rows, lookup)).run(creates.stream()
                     .map(made::of).collect(Collectors.toList()));

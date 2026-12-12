@@ -5,6 +5,9 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
 
@@ -43,7 +46,7 @@ final class FailureChanges {
         subjects.removeAll(notTaken);
         quoted.forEach(field -> exampleOrOut(field, fields.get(field).getExample()));
         subjects.forEach(this::fromSubject);
-        outcome.getMissing().forEach(this::missing);
+        fromCode(outcome);
         FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
                 && !sent.changed().contains(field) && !notTaken.contains(field)).forEach(this::added);
         return Optional.ofNullable(waitingOn);
@@ -60,6 +63,17 @@ final class FailureChanges {
 
     private static String plainOf(final String type) {
         return "boolean".equals(type) ? "true" : "string".equals(type) ? null : "1";
+    }
+
+    // What the code showed: each field the try lacked, added; each field whose value isn't among those the code takes
+    // for the last part of its name, the first of them
+    private void fromCode(final TryOutcome outcome) {
+        outcome.getMissing().forEach(this::missing);
+        final Map<String, List<String>> values = outcome.getCodeValues();
+        new ArrayList<>(fields.keySet()).forEach(field -> Optional.ofNullable(
+                values.get(field.substring(field.lastIndexOf('.') + 1)))
+                .filter(taken -> !taken.contains(sent.values().get(field)))
+                .ifPresent(taken -> offered(field, new LinkedHashSet<>(taken))));
     }
 
     // A field a failure offers values: the first of them, once

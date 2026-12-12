@@ -3,9 +3,11 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.SentBody.State;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -44,6 +46,11 @@ public final class CreateTries {
     }
 
     /** @return the values whose lookups the next try's SQL is read for: each field's marker or example */
+    public Set<String> lastParts() {
+        return fields.keySet().stream().map(name -> name.substring(name.lastIndexOf('.') + 1))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
     public Collection<String> traced() {
         return sent.traced();
     }

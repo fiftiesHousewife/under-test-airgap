@@ -3,7 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.Builder;
@@ -24,6 +27,9 @@ public final class RequestedCreate implements CreateRun {
     private final Predicate<TryOutcome> states = ignored -> false;
     @Builder.Default
     private final Function<Fault, Map<String, String>> nullKeys = ignored -> Collections.emptyMap();
+    @Builder.Default
+    private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues =
+            (ignored, ignoredNames) -> Collections.emptyMap();
 
     @Override
     public String name() {
@@ -34,15 +40,22 @@ public final class RequestedCreate implements CreateRun {
     public Next run() {
         Next next = Next.send(tries.body());
         while (next.getStep() == Next.Step.SEND) {
-            final TrySent sent = sender.apply(next.getBody());
-            final TryOutcome read = reading.of(sent, tries.traced());
-            final Map<String, String> missing = new LinkedHashMap<>(sent.getMissing());
-            if (read.getFault() != null) {
-                nullKeys.apply(read.getFault()).forEach(missing::putIfAbsent);
-            }
-            final TryOutcome outcome = read.toBuilder().missing(missing).build();
+            final TryOutcome outcome = outcomeOf(sender.apply(next.getBody()));
             next = states.test(outcome) ? next : tries.after(outcome);
         }
         return next;
+    }
+
+    // The try read, with what the code shows at the frame of the exception it met: the fields it lacked, and the
+    // values the code takes for each field
+    private TryOutcome outcomeOf(final TrySent sent) {
+        final TryOutcome read = reading.of(sent, tries.traced());
+        final Map<String, String> missing = new LinkedHashMap<>(sent.getMissing());
+        if (read.getFault() == null) {
+            return read.toBuilder().missing(missing).build();
+        }
+        nullKeys.apply(read.getFault()).forEach(missing::putIfAbsent);
+        return read.toBuilder().missing(missing).codeValues(codeValues.apply(read.getFault(), tries.lastParts()))
+                .build();
     }
 }

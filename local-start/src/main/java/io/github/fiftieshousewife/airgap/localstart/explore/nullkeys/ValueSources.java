@@ -29,8 +29,6 @@ import org.objectweb.asm.tree.analysis.SourceValue;
 final class ValueSources {
 
     private static final int MOST_STEPS = 8;
-    private static final String[] JSON_TYPES_BY_SORT = {"string", "boolean", "integer", "integer", "integer",
-        "integer", "number", "integer", "number"};
 
     private final MethodNode method;
     private final List<Frame<SourceValue>> frames = new ArrayList<>();
@@ -49,15 +47,9 @@ final class ValueSources {
         final Map<String, String> keys = new LinkedHashMap<>();
         for (final AbstractInsnNode each : onLine(line)) {
             receiver(each).map(value -> path(value, 0)).filter(path -> !path.isEmpty())
-                    .ifPresent(path -> keys.putIfAbsent(path, jsonType(((MethodInsnNode) each).desc)));
+                    .ifPresent(path -> keys.putIfAbsent(path, JsonTypes.returnedBy(((MethodInsnNode) each).desc)));
         }
         return keys;
-    }
-
-    // The JSON type of a method's return, by ASM's sort: void, boolean, char, byte, short, int, float, long, double
-    private static String jsonType(final String descriptor) {
-        final int sort = Type.getReturnType(descriptor).getSort();
-        return sort < JSON_TYPES_BY_SORT.length ? JSON_TYPES_BY_SORT[sort] : "string";
     }
 
     private List<AbstractInsnNode> onLine(final int line) {
@@ -80,6 +72,11 @@ final class ValueSources {
             return Optional.empty();
         }
         return Optional.of(frame.getStack(firstArgument(frame, (MethodInsnNode) each) - 1));
+    }
+
+    // The names a value was read by, joined with dots; empty if none
+    String pathOf(final SourceValue value) {
+        return path(value, 0);
     }
 
     // The longest path of names any instruction that made the value gives
@@ -111,14 +108,25 @@ final class ValueSources {
     // The names of the value a call was made on, then the text the call was passed
     private String called(final MethodInsnNode call, final int steps) {
         final Frame<SourceValue> frame = frameOf(call);
-        if (frame == null) {
-            return "";
-        }
+        return frame == null ? "" : called(call, frame, steps);
+    }
+
+    private String called(final MethodInsnNode call, final Frame<SourceValue> frame, final int steps) {
         final int first = firstArgument(frame, call);
-        final String outer = call.getOpcode() == Opcodes.INVOKESTATIC ? "" : path(frame.getStack(first - 1), steps);
-        final String own = IntStream.range(first, frame.getStackSize()).mapToObj(frame::getStack)
-                .map(ValueSources::text).filter(text -> !text.isEmpty()).collect(Collectors.joining("."));
+        final List<SourceValue> arguments = IntStream.range(first, frame.getStackSize()).mapToObj(frame::getStack)
+                .collect(Collectors.toList());
+        final String own = arguments.stream().map(ValueSources::text).filter(text -> !text.isEmpty())
+                .collect(Collectors.joining("."));
+        if (call.getOpcode() == Opcodes.INVOKESTATIC) {
+            return own.isEmpty() ? longest(arguments, steps) : own;
+        }
+        final String outer = path(frame.getStack(first - 1), steps);
         return outer.isEmpty() || own.isEmpty() ? outer + own : outer + "." + own;
+    }
+
+    // A static call that is passed no text, such as a helper that reads a value as text, keeps its argument's names
+    private String longest(final List<SourceValue> values, final int steps) {
+        return values.stream().map(value -> path(value, steps)).max(Comparator.comparingInt(String::length)).orElse("");
     }
 
     private static String text(final SourceValue value) {
@@ -135,7 +143,7 @@ final class ValueSources {
         return frame.getStack(frame.getStackSize() - 1);
     }
 
-    private Frame<SourceValue> frameOf(final AbstractInsnNode each) {
+    Frame<SourceValue> frameOf(final AbstractInsnNode each) {
         final int at = method.instructions.indexOf(each);
         return at < frames.size() ? frames.get(at) : null;
     }

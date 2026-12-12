@@ -73,4 +73,19 @@ class RequestedCreateTest {
 
         assertThat(sent.get(1)).containsEntry("graceDays", "1");
     }
+
+    @Test
+    void readsTheValuesTheCodeTakesForEachFieldNearTheFrameOfTheFaultATryMet() {
+        final Iterator<Integer> status = Arrays.asList(400, 200).iterator();
+        final Fault fault = new Fault("", "java.lang.IllegalArgumentException", "a.b.c.D.e:1");
+        RequestedCreate.builder().route("POST /loans").tries(tries(fields())).reading(new TryReading(
+                Collections.emptyList())).sender(body -> {
+                    sent.add(body);
+                    return TrySent.builder().status(status.next()).text("{}").fault(fault).lines("").build();
+                }).codeValues((ignored, names) -> names.contains("locale")
+                        ? Collections.singletonMap("locale", Arrays.asList("en", "fr"))
+                        : Collections.emptyMap()).build().run();
+
+        assertThat(sent.get(1)).containsEntry("locale", "en");
+    }
 }

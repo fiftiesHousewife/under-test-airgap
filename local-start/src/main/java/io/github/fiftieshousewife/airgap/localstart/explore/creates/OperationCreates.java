@@ -8,7 +8,10 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -29,13 +32,15 @@ final class OperationCreates {
     private final DocumentExamples examples;
     private final Predicate<TryOutcome> states;
     private final Function<Fault, Map<String, String>> nullKeys;
+    private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues;
 
     CreateRun of(final Operation operation) {
         final Map<String, Field> fields = fieldsOf(operation);
         final CreateRequests requests = new CreateRequests(operation);
         return RequestedCreate.builder().route(operation.key())
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
-                .sender(body -> sent(requests, body)).reading(reading).states(states).nullKeys(nullKeys).build();
+                .sender(body -> sent(requests, body)).reading(reading).states(states).nullKeys(nullKeys)
+                .codeValues(codeValues).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere

@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -14,7 +15,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -25,6 +29,7 @@ import java.util.zip.ZipFile;
 public final class ClassPathFiles implements Function<String, Optional<byte[]>> {
 
     private static final int BUFFER = 8192;
+    private static final String CLASS = ".class";
     private final List<File> places;
     private final Map<String, Optional<byte[]>> read = new HashMap<>();
     private final Map<File, Set<String>> names = new HashMap<>();
@@ -37,6 +42,23 @@ public final class ClassPathFiles implements Function<String, Optional<byte[]>> 
     @Override
     public Optional<byte[]> apply(final String path) {
         return read.computeIfAbsent(path, this::first);
+    }
+
+    /**
+     * @param packagePath a package's path, such as {@code org/example/loans}
+     * @return the path of each class file in it or in a package under it, from every place on the class path
+     */
+    public Set<String> classesUnder(final String packagePath) {
+        final Set<String> found = new TreeSet<>();
+        for (final File place : places) {
+            if (place.isDirectory()) {
+                found.addAll(inFolderUnder(place, packagePath));
+            } else {
+                names.computeIfAbsent(place, ClassPathFiles::namesIn).stream()
+                        .filter(name -> name.startsWith(packagePath + "/") && name.endsWith(CLASS)).forEach(found::add);
+            }
+        }
+        return found;
     }
 
     private Optional<byte[]> first(final String path) {
@@ -66,6 +88,21 @@ public final class ClassPathFiles implements Function<String, Optional<byte[]>> 
         }
         final File file = new File(folder, path);
         return file.isFile() ? Optional.of(Files.readAllBytes(file.toPath())) : Optional.empty();
+    }
+
+    private static Set<String> inFolderUnder(final File folder, final String packagePath) {
+        final Path root = folder.toPath();
+        final Path start = root.resolve(packagePath);
+        if (packagePath.contains("..") || !Files.isDirectory(start)) {
+            return Collections.emptySet();
+        }
+        try (Stream<Path> walk = Files.walk(start)) {
+            return walk.filter(file -> file.toString().endsWith(CLASS))
+                    .map(file -> root.relativize(file).toString().replace(File.separatorChar, '/'))
+                    .collect(Collectors.toSet());
+        } catch (IOException unreadable) {
+            return Collections.emptySet();
+        }
     }
 
     private static Optional<byte[]> inJar(final File jar, final String path) throws IOException {
