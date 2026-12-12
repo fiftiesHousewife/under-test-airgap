@@ -17,14 +17,16 @@ import java.util.stream.Collectors;
 /**
  * Each create's first try. Each field whose example is a date is sent the run's date, written as the example is, so a
  * row is never dated before a row made earlier in the run. Each other field with an example is sent it, true-or-false
- * fields too, as an example is the value most likely to be accepted. A text or number field with no example, or whose
- * example another field shares, is sent its marker, so the SQL shows the column its value reaches or is looked up by.
+ * fields too, as an example is the value most likely to be accepted. A text, number, email or UUID field with no
+ * example, or whose example another field shares, is sent its marker, written as its format holds it, so the SQL
+ * shows the column its value reaches or is looked up by.
  * A list or an object with no example is left out until a failure names it.
  */
 public final class FirstBodies {
 
     private static final String ISO_DATE = "yyyy-MM-dd";
-    private static final List<String> MARKED_TYPES = Arrays.asList("string", "integer", "number");
+    private static final List<String> MARKED_TYPES = Arrays.asList("string", "integer", "number", "email",
+            "uuid");
 
     private final UniqueValueMarkers markers;
     private final LocalDate today;
