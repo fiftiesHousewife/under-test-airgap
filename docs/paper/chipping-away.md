@@ -598,7 +598,7 @@ ones miss.
 | 2. Map each request to its SQL | The statements each request caused, with each [unique value marker](../../GLOSSARY.md#unique-value-marker) found among the values bound | The column each field reaches, the lookups that found no row, and the statements the database rejected, with the value and the column | A rule the code checks before any SQL runs | Built |
 | 3. Read the error messages | The text of a 4xx or 5xx response | The fields a sentence mentions, the fields the application doesn't accept, the values it offers, and dates that must be later | A message that mentions no field, or the wrong one | Built |
 | 4. Follow the exception into the code | The deepest application frame of each exception a request met, as the Airgap agent records it, and the bytecode of that method | The names the code read at that line. For a `NullPointerException`, these are the fields the request left out, with the type the code expected | Rules the validators check before the exception. Reading a validator's checks is next | Built for a missing field |
-| 5. Gather SQL from the project's own tests and examples | The SQL the project's tests send when run under the agent, and the inserts in its migrations, fixtures and sample data | Rows and values that the application's own developers knew were valid | Behaviour the tests don't cover | Planned |
+| 5. Gather SQL from the project's own tests and examples | The SQL the project's tests send when run under the agent; the inserts in its migrations, fixtures and sample data; and the application's own import templates | Rows and values that the application's own developers knew were valid | Behaviour the tests don't cover | Planned |
 
 The fourth way handles the cases the first three can't. When a loan product create failed with a 500, the message
 mentioned no field. The SQL record held nothing, as no statement ran. The agent's record of the exception showed the
@@ -609,6 +609,12 @@ without loading them, so this runs outside the application, as every other step 
 The fifth way uses the knowledge the project already holds. A project's tests set up the rows they need, and its
 migrations and fixtures often hold sample rows. The SQL those tests send is SQL the application accepts. This is the
 nearest source to what the developers meant, and the one that depends least on the descriptions.
+
+Some applications also offer a way in that holds valid values by design: a bulk import. Fineract offers a spreadsheet
+template for offices, staff, clients, loans, savings, GL accounts and other records. The application fills each
+template's lookup sheets with the values it accepts, such as the offices and products that exist. An uploaded sheet
+goes through the same create commands as the API. A template is a list of valid values that the application itself
+keeps up to date.
 
 Each fact the explorer learns is kept with its source. A rule that the schema or the API description leaves out, and
 another way found, is listed as a [schema mismatch](../../GLOSSARY.md#schema-mismatch) or a [document
