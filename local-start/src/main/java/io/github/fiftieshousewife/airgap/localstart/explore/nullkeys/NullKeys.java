@@ -2,10 +2,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Reads, from the application's class files without loading them, the names of a request's values that a frame's line
@@ -25,15 +24,17 @@ public final class NullKeys {
 
     /**
      * @param thrownAt the frame the exception was thrown at
-     * @return the names, longest path first; none if its class or method isn't found
+     * @return each name, longest path first, with the JSON type of what the call made on its value returns: boolean,
+     *     integer, number or string; none if the frame's class or method isn't found
      */
-    public List<String> at(final ThrownAt thrownAt) {
-        return classFiles.named(thrownAt.getClassName().replace('.', '/'))
-                .map(node -> node.methods.stream().filter(method -> method.name.equals(thrownAt.getMethod()))
-                        .flatMap(method -> new ValueSources(node.name, method).keysAt(thrownAt.getLine()).stream())
-                        .distinct().sorted(Comparator.comparingInt(NullKeys::depth).reversed())
-                        .collect(Collectors.toList()))
-                .orElse(Collections.emptyList());
+    public Map<String, String> at(final ThrownAt thrownAt) {
+        final Map<String, String> keys = new TreeMap<>(Comparator.comparingInt(NullKeys::depth).reversed()
+                .thenComparing(Comparator.naturalOrder()));
+        classFiles.named(thrownAt.getClassName().replace('.', '/')).ifPresent(node -> node.methods.stream()
+                .filter(method -> method.name.equals(thrownAt.getMethod()))
+                .forEach(method -> new ValueSources(node.name, method).keysAt(thrownAt.getLine())
+                        .forEach(keys::putIfAbsent)));
+        return keys;
     }
 
     private static int depth(final String path) {

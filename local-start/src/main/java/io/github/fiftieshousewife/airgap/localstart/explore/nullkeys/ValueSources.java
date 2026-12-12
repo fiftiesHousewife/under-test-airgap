@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,6 +29,8 @@ import org.objectweb.asm.tree.analysis.SourceValue;
 final class ValueSources {
 
     private static final int MOST_STEPS = 8;
+    private static final String[] JSON_TYPES_BY_SORT = {"string", "boolean", "integer", "integer", "integer",
+        "integer", "number", "integer", "number"};
 
     private final MethodNode method;
     private final List<Frame<SourceValue>> frames = new ArrayList<>();
@@ -40,10 +44,20 @@ final class ValueSources {
         }
     }
 
-    // The names of each value a call on the line is made on
-    List<String> keysAt(final int line) {
-        return onLine(line).stream().map(this::receiver).filter(Optional::isPresent)
-                .map(value -> path(value.get(), 0)).filter(path -> !path.isEmpty()).collect(Collectors.toList());
+    // The names of each value a call on the line is made on, with the JSON type of what the call returns
+    Map<String, String> keysAt(final int line) {
+        final Map<String, String> keys = new LinkedHashMap<>();
+        for (final AbstractInsnNode each : onLine(line)) {
+            receiver(each).map(value -> path(value, 0)).filter(path -> !path.isEmpty())
+                    .ifPresent(path -> keys.putIfAbsent(path, jsonType(((MethodInsnNode) each).desc)));
+        }
+        return keys;
+    }
+
+    // The JSON type of a method's return, by ASM's sort: void, boolean, char, byte, short, int, float, long, double
+    private static String jsonType(final String descriptor) {
+        final int sort = Type.getReturnType(descriptor).getSort();
+        return sort < JSON_TYPES_BY_SORT.length ? JSON_TYPES_BY_SORT[sort] : "string";
     }
 
     private List<AbstractInsnNode> onLine(final int line) {

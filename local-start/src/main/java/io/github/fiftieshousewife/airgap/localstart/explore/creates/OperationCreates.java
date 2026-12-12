@@ -28,12 +28,13 @@ final class OperationCreates {
     private final ServerFaults faults;
     private final DocumentExamples examples;
     private final Predicate<TryOutcome> states;
+    private final Function<Fault, Map<String, String>> nullKeys;
 
     CreateRun of(final Operation operation) {
         final Map<String, Field> fields = fieldsOf(operation);
         return RequestedCreate.builder().route(operation.key())
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
-                .sender(body -> sent(operation, body)).reading(reading).states(states).build();
+                .sender(body -> sent(operation, body)).reading(reading).states(states).nullKeys(nullKeys).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere
@@ -49,10 +50,19 @@ final class OperationCreates {
         return fields;
     }
 
+    // The request, with each value of a field the document doesn't give put in its body by its path
+    private static Sent withUndocumented(final Operation operation, final Map<String, String> body) throws IOException {
+        final Map<String, String> undocumented = new LinkedHashMap<>(body);
+        undocumented.keySet().removeIf(name -> operation.fields().containsKey(name));
+        final Sent request = operation.sent(body);
+        return undocumented.isEmpty() ? request
+                : request.toBuilder().body(NestedValues.with(request.getBody(), undocumented)).build();
+    }
+
     // The try sent with an id, its response read with the exception its request met, if the agent kept one
     private TrySent sent(final Operation operation, final Map<String, String> body) {
         try {
-            final Sent request = operation.sent(body);
+            final Sent request = withUndocumented(operation, body);
             final Map<String, String> headers = new LinkedHashMap<>(request.getHeaders());
             headers.put(ServerFaults.ID_HEADER, faults.nextId());
             final TrySent sent = sender.send(request.toBuilder().headers(headers).build());

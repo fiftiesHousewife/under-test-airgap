@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
+import java.util.Collections;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -19,6 +21,8 @@ public final class RequestedCreate implements CreateRun {
     private final TryReading reading;
     @Builder.Default
     private final Predicate<TryOutcome> states = ignored -> false;
+    @Builder.Default
+    private final Function<Fault, Map<String, String>> nullKeys = ignored -> Collections.emptyMap();
 
     @Override
     public String name() {
@@ -29,7 +33,9 @@ public final class RequestedCreate implements CreateRun {
     public Next run() {
         Next next = Next.send(tries.body());
         while (next.getStep() == Next.Step.SEND) {
-            final TryOutcome outcome = reading.of(sender.apply(next.getBody()), tries.traced());
+            final TryOutcome read = reading.of(sender.apply(next.getBody()), tries.traced());
+            final TryOutcome outcome = read.getFault() == null ? read
+                    : read.toBuilder().nullKeys(nullKeys.apply(read.getFault())).build();
             next = states.test(outcome) ? next : tries.after(outcome);
         }
         return next;

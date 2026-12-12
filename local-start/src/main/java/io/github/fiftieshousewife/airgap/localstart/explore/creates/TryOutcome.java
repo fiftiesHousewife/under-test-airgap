@@ -1,7 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import lombok.Builder;
 import lombok.Singular;
@@ -11,7 +13,8 @@ import lombok.Value;
  * What one try of a create showed: its status, the text of its response, the messages of the exceptions it met, the
  * lookups the SQL it caused made of the values it sent, the values it sent that broke a unique key or were out of their
  * column's range, and the table its INSERT made a row in, if it made one; the
- * exception it met; and each row a query it caused found, by each value bound.
+ * exception it met; each row a query it caused found, by each value bound; and the names, with their types, that the
+ * application's code read a value by at the line a NullPointerException it met was thrown at (see NullKeys).
  */
 @Value
 @Builder(toBuilder = true)
@@ -30,4 +33,6 @@ public class TryOutcome {
     Fault fault;
     @Singular("read")
     List<Lookup> reads;
+    @Builder.Default
+    Map<String, String> nullKeys = Collections.emptyMap();
 }

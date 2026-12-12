@@ -5,6 +5,7 @@ import static io.github.fiftieshousewife.airgap.localstart.explore.creates.LoanC
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -58,5 +59,18 @@ class RequestedCreateTest {
                 }).build().run();
 
         assertThat(statuses).containsExactly(200);
+    }
+
+    @Test
+    void readsTheNamesTheCodeReadANullByAtTheFrameOfTheFaultATryMet() {
+        final Iterator<Integer> status = Arrays.asList(500, 200).iterator();
+        final Fault fault = new Fault("", "java.lang.NullPointerException", "a.B.c:1");
+        RequestedCreate.builder().route("POST /loans").tries(tries(fields())).reading(new TryReading(
+                Collections.emptyList())).sender(body -> {
+                    sent.add(body);
+                    return TrySent.builder().status(status.next()).text("{}").fault(fault).lines("").build();
+                }).nullKeys(ignored -> Collections.singletonMap("graceDays", "integer")).build().run();
+
+        assertThat(sent.get(1)).containsEntry("graceDays", "1");
     }
 }
