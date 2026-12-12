@@ -36,7 +36,8 @@ final class ListCount {
         final StringBuilder joined = new StringBuilder();
         for (final String word : each) {
             joined.append(word);
-            final String one = joined.toString().replaceAll("s$", "");
+            final String all = joined.toString();
+            final String one = all.endsWith("s") ? all.substring(0, all.length() - 1) : all;
             if (last.endsWith(one) && one.length() > 2) {
                 return true;
             }

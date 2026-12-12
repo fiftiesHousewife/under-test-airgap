@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,8 @@ class RowForFieldTest {
 
     private Next missed(final String field) {
         final String marker = tries.body().get(field);
-        return tries.after(failed(404, String.format(MISSING, marker), reference("acc_gl_account", marker)));
+        return tries.after(failed(404, String.format(Locale.ROOT, MISSING, marker),
+                reference("acc_gl_account", marker)));
     }
 
     @Test
