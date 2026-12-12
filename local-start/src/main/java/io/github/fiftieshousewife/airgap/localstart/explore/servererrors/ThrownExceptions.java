@@ -55,8 +55,9 @@ final class ThrownExceptions {
         });
         final String deepest = causes.isEmpty() ? ""
                 : String.format(Locale.ROOT, ", caused by %s", causes.get(causes.size() - 1));
-        return new Thrown(classes, text.toString(), String.format(Locale.ROOT, "%s: %s%s at %s", thrownClass,
-                Values.text(thrown, "message", ""), deepest, thrown.get("at")));
+        return new Thrown(classes, String.format(Locale.ROOT, "%s: %s%s at %s", thrownClass,
+                Values.text(thrown, "message", ""), deepest, thrown.get("at")),
+                new Fault(text.toString(), String.valueOf(thrownClass), String.valueOf(thrown.get("at"))));
     }
 
     private static String simple(final String name) {

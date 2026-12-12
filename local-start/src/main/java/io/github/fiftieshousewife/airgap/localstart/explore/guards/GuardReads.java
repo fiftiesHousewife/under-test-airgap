@@ -30,7 +30,8 @@ final class GuardReads {
         return classFiles.named(call.owner).map(entity -> {
             walk(entity, call.name + call.desc);
             others.forEach(other -> classFiles.named(other).ifPresent(constants::addInitial));
-            final Guard.GuardBuilder guard = Guard.builder().entity(entity.name.replace('/', '.')).method(call.name)
+            final Guard.GuardBuilder guard = Guard.builder().entity(entity.name.replace('/', '.'))
+                    .table(Columns.table(entity)).method(call.name)
                     .descriptor(call.desc).passes(site.isPasses()).candidates(constants.found())
                     .columns(Columns.of(entity, fields));
             return guard.build();

@@ -12,21 +12,30 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 
-// The column each of an entity's fields is kept in, as its JPA Column annotation names it, javax's or jakarta's. A
-// field with no name given is left out, rather than its column guessed from its name.
+// The table an entity is kept in, and the column each of its fields is kept in, as its JPA Table and Column
+// annotations name them, javax's or jakarta's. A name not given is left out, rather than guessed from the class's or
+// field's name.
 final class Columns {
 
-    private static final Set<String> COLUMN = Collections.unmodifiableSet(new HashSet<>(
+    private static final Set<String> COLUMNS = Collections.unmodifiableSet(new HashSet<>(
             Arrays.asList("Ljakarta/persistence/Column;", "Ljavax/persistence/Column;")));
+    private static final Set<String> TABLES = Collections.unmodifiableSet(new HashSet<>(
+            Arrays.asList("Ljakarta/persistence/Table;", "Ljavax/persistence/Table;")));
 
     private Columns() {
+    }
+
+    // The table its JPA Table annotation names; null if none names one
+    static String table(final ClassNode entity) {
+        return entity.visibleAnnotations == null ? null : entity.visibleAnnotations.stream()
+                .filter(each -> TABLES.contains(each.desc)).findFirst().flatMap(Columns::name).orElse(null);
     }
 
     static Map<String, String> of(final ClassNode entity, final Set<String> fields) {
         final Map<String, String> columns = new LinkedHashMap<>();
         for (final FieldNode field : entity.fields) {
             if (fields.contains(field.name) && field.visibleAnnotations != null) {
-                field.visibleAnnotations.stream().filter(each -> COLUMN.contains(each.desc)).findFirst()
+                field.visibleAnnotations.stream().filter(each -> COLUMNS.contains(each.desc)).findFirst()
                         .flatMap(Columns::name).ifPresent(name -> columns.put(field.name, name));
             }
         }

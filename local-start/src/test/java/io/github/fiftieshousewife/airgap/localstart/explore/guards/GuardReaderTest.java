@@ -41,6 +41,7 @@ class GuardReaderTest {
 
         assertAll(
                 () -> assertThat(guard.getEntity()).isEqualTo(FIXTURE + "Member"),
+                () -> assertThat(guard.getTable()).isEqualTo("m_member"),
                 () -> assertThat(guard.getMethod()).isEqualTo("isNotActive"),
                 () -> assertThat(guard.isPasses()).isFalse(),
                 () -> assertThat(guard.getColumns()).containsOnly(entry("status",

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
@@ -53,8 +54,9 @@ final class OperationCreates {
             final Map<String, String> headers = new LinkedHashMap<>(request.getHeaders());
             headers.put(ServerFaults.ID_HEADER, faults.nextId());
             final TrySent sent = sender.send(request.toBuilder().headers(headers).build());
-            final Optional<String> thrown = sent.getStatus() / 100 == 2 ? Optional.empty() : faults.lastThrown();
-            return sent.toBuilder().thrown(thrown.orElse(null)).lines(record.gained()).build();
+            final Optional<Fault> thrown = sent.getStatus() / 100 == 2 ? Optional.empty() : faults.lastThrown();
+            return sent.toBuilder().thrown(thrown.map(Fault::getText).orElse(null)).fault(thrown.orElse(null))
+                    .lines(record.gained()).build();
         } catch (IOException failed) {
             throw new UncheckedIOException(failed);
         }

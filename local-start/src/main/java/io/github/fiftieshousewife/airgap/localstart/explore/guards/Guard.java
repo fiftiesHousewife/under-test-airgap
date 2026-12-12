@@ -7,7 +7,8 @@ import lombok.Singular;
 import lombok.Value;
 
 /**
- * The check an exception was thrown on: a method of an entity returning true or false, the result that passes it, the
+ * The check an exception was thrown on: a method of an entity returning true or false, the table the entity is kept
+ * in, as its JPA Table annotation names it, the result that passes it, the
  * columns its fields are kept in, and the constants the code it runs compares with.
  */
 @Value
@@ -15,6 +16,7 @@ import lombok.Value;
 public class Guard {
 
     String entity;
+    String table;
     String method;
     String descriptor;
     boolean passes;

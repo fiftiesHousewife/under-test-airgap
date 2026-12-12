@@ -51,11 +51,11 @@ public final class ServerFaults {
     }
 
     /**
-     * @return the messages of the first exception the last request met, and of its causes, if the agent kept one
+     * @return the first exception the last request met, if the agent kept one
      * @throws IOException if the agent's record can't be read
      */
-    public Optional<String> lastThrown() throws IOException {
-        return thrown.of(String.valueOf(sent)).map(Thrown::getText);
+    public Optional<Fault> lastThrown() throws IOException {
+        return thrown.of(String.valueOf(sent)).map(Thrown::getFault);
     }
 
     /**
