@@ -323,6 +323,8 @@ Fineract restarted before each set, in about 80 seconds a set. The application h
 | 14 | 16 | A message code of dotted words read as words; a missing field named by its last part matched to the nested field |
 | 15 | 15 | A field an error code names before "not allowed" left out; a field sent the run's date as its plain value sent a week later; a check that records a failure's code read where the code is loaded |
 | 16 | 15 | A field named after words ending in a condition ("supported only for") not taken as the one not taken |
+| 17 | 17 | A field once said not taken kept out when a later failure says it is mandatory: the loan product and the loans are made again |
+| 18 | 17 | The agent records each exception's frames outside the JDK, which found the working-capital product's real cause |
 
 What each change did on the real run:
 
@@ -343,9 +345,13 @@ What stopped working, and why:
   sent, made the first mandatory, and the explorer went back and forth. Reverting the reading would have brought back
   the working-capital product's failure, so it was kept, and a field once said not taken now stays out when a later
   failure says it is mandatory. The fallback then leaves out the other day.
-* **The working-capital product** gets past its strategy now, then meets a 500 (`Not a JSON Object: null`) and falls
-  back to leaving out every optional field. That leaves out the first allocation item's rule but keeps the five
-  items grown after it. Open.
+* **The working-capital product** gets past its strategy now, then meets a 500 and falls back to leaving out every
+  optional field. That leaves out the first allocation item's rule but keeps the five items grown after it. The
+  frames the agent now records show the 500 isn't the `Not a JSON Object: null` seen beside it, which comes from
+  groups and working-capital loans sending a `datatables` item without its `data`. The product's 500 is its
+  delinquency bucket: the application finds the bucket by its id, then checks
+  `DelinquencyBucketType.WORKING_CAPITAL.equals(bucket.getBucketType())`. A row the explorer makes holds the column's
+  default type, so the check fails. Open.
 
 What the drives need next:
 
@@ -357,6 +363,10 @@ What the drives need next:
   one gap, fixed: a missing repayment frequency fails both "mandatory" and "one of", as the application's validator
   carries on after the first. Its cases cover only the repayment days so far; each rule added to the small API adds
   its cases.
+* **A check that compares a row's column with a value**, rather than calling a method of the entity that returns true
+  or false, isn't read yet. The working-capital product's bucket compares its type with an enum constant, and the
+  tax component's account compares its type with a value the request sent. Both need the guard reader to read an
+  `equals` between an entity's getter and the other value, and the row's column set to that value.
 * **The tax component's account type** must equal a value the request sent. Finding which field means tracing the
   value back through two or three methods, with the frames the agent now records.
 
