@@ -5,6 +5,7 @@ import com.squareup.javapoet.CodeBlock;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.ParameterizedTypeName;
 import com.squareup.javapoet.WildcardTypeName;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.CsrfTokenType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
 import java.net.URI;
 import java.net.URL;
@@ -15,7 +16,8 @@ import java.util.Map;
 import javax.lang.model.element.Modifier;
 
 // The generated Setup's sending: the session, every request sent at the application's address with the explore
-// settings' headers, the class's cookies, and each redirect followed by hand, the request and the response logged if a
+// settings' headers, the class's cookies and the CSRF token among them (see CsrfTokenType), and each redirect followed
+// by hand, the request and the response logged if a
 // check fails, but never the login's headers or cookies; a setup request, sent as the explorer sent it and taken; and a
 // test's data, loaded by its name
 final class SetupSending {
@@ -44,10 +46,12 @@ final class SetupSending {
                 .addStatement("final $T plain = new $T()$Z.setBaseUri(base.getScheme() + $S + base.getRawAuthority())"
                         + "$Z.setBasePath(base.getRawPath().substring(0, base.getRawPath().length() - 1))"
                         + "$Z.setUrlEncodingEnabled(false)$Z.addHeaders($T.headers())$Z.addFilter(new $T())"
+                        + "$Z.addFilter(new $T(base))"
                         + "$Z.setConfig($T.config().redirect($T.redirectConfig().followRedirects(false))"
                         + "$Z.logConfig($T.logConfig().enableLoggingOfRequestAndResponseIfValidationFails()"
                         + "$Z.blacklistHeader(\"Authorization\", \"Cookie\", \"Set-Cookie\")))"
-                        + "$Z.build()", RedirectsType.SPECIFICATION, SPEC_BUILDER, "://", given, COOKIES, CONFIG,
+                        + "$Z.build()", RedirectsType.SPECIFICATION, SPEC_BUILDER, "://", given, COOKIES,
+                        ClassName.get(given.packageName(), CsrfTokenType.NAME), CONFIG,
                         REDIRECT_CONFIG, LOG_CONFIG)
                 .addStatement("return new $T().addRequestSpecification(plain)$Z.addFilter(new $T(plain, base))"
                         + ".build()", SPEC_BUILDER, ClassName.get(given.packageName(), RedirectsType.NAME))

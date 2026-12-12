@@ -5,6 +5,7 @@ import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.CsrfTokenType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
@@ -38,7 +39,7 @@ final class SupportFiles {
                 "Each test class's session, and the data each test met."));
         files.put(WrittenRowType.NAME, written(main, WrittenRowType.of(ClassName.get(tests, WrittenRowType.NAME)),
                 "A row a test expects its request changed."));
-        files.put(RedirectsType.NAME, written(main, RedirectsType.of(), "Follows each redirect by hand."));
+        files.putAll(filters(main));
         files.put(GivenType.NAME, written(main, GivenType.of(settings), "What the explore settings hold, read when"
                 + " the tests run, and the\nrequests' values made from them and from the day."));
         files.put(JsonType.NAME, written(main, JsonType.of(ClassName.get(tests, JsonType.NAME)),
@@ -47,6 +48,15 @@ final class SupportFiles {
                 ExpectedToFailType.NAME)), "Marks a test expected to fail, with why."));
         files.put(SETUP_REQUESTS, written(main, setupRequests(setups.names()), "The requests a test class sends"
                 + " first, by their place in the\nexplorer's run."));
+        return files;
+    }
+
+    // The RestAssured filters every request goes through
+    private static Map<String, String> filters(final String main) {
+        final Map<String, String> files = new LinkedHashMap<>();
+        files.put(RedirectsType.NAME, written(main, RedirectsType.of(), "Follows each redirect by hand."));
+        files.put(CsrfTokenType.NAME, written(main, CsrfTokenType.of(), "Sends the application's CSRF token back"
+                + " with each request."));
         return files;
     }
 
