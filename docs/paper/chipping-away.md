@@ -706,6 +706,49 @@ A new cell is added at its seam, with a test, and the trials on real application
 missing. The full list, with where Airgap meets each dimension, is in
 [what airgap has to cover](../what-airgap-has-to-cover.md).
 
+### 6.1 Too much to hold in mind, and quick to write down
+
+A developer who opens an old codebase meets all of this at once. There is a build file with plugins nobody remembers
+adding, and a schema with foreign keys that can be null and are always set. There is an API description that marks
+most fields optional, and error messages that point at the wrong field. There is a stack trace forty frames deep, and
+a test folder that half works. Each of these is a hint about how the application behaves. Together they read as one
+thing: a system too large to understand.
+
+That reading is a reasonable response. Working memory holds only a few items at once (Miller, 1956), and a task whose
+parts all have to be held together at once overloads it (Sweller, 1988). An old codebase is a task of that kind. The
+build depends on the JDK, the start depends on the configuration, the configuration depends on the database, and the
+database depends on rules that are in the code. A person looks for a place to start, finds none that stands on its
+own, and steps back. The usual words for the result are "legacy", "spaghetti" and "nobody understands it any more".
+These words describe the reader's load, not the code.
+
+The work behind this paper suggests a different reading. The hints are not one tangle. Each is a probe of one kind,
+with a question it answers and a way to read the answer:
+
+| The hint | The question it answers | How to read it |
+|---|---|---|
+| A foreign key | Which rows must exist first | From the schema, once |
+| The SQL a request caused | Which column each field reaches, and which lookup found nothing | From the record of the SQL, by the unique value markers |
+| An error message | Which field the application wanted, or did not take | By its sentences, with the field names it quotes |
+| A stack trace's deepest frame | Which value the code read and found missing | From the bytecode at that line |
+| A project's own tests and templates | Which values the developers knew were valid | By running them, or reading them |
+
+None of these probes is hard, and each is small in code. The reader that follows a
+`NullPointerException` back to the field a request left out is two classes, each under 150 lines, with its tests. The
+difficulty a person feels is the number of probes, and the way they arrive all mixed up, one per failed start or failed
+request. It is not the depth of any one of them. Once the kinds are listed, each new hint is a case of a known kind,
+and is read the same way every time. Writing each kind down as a rule, with a test, is fast. Most rules in Airgap's
+explorer were written from one failing request, with a test that makes the same failure on a small application.
+
+The same list explains a risk in handing the work to an AI assistant without such tools. An assistant reads quickly,
+and does not feel the load a person does. But an assistant that has only the code and the error messages has only two
+of the five sources. When a message mentions no field, or the wrong one, the assistant has nothing to check it
+against. It fills the gap with the most likely answer, and carries on. A person who steps back from the complexity at
+least knows they have stepped back. An assistant without the probes can pass over large parts of the behaviour
+without any sign that it has done so: a create it reports as working, made with a value the schema allows and the
+code rejects. The probes give the assistant, or the person, evidence to work from, and the record of each probe shows
+afterwards what was checked and what was guessed. [How AI built Airgap](#7-how-ai-built-airgap) takes this further:
+AI writes the probes, and the probes then run with no AI.
+
 ## 7. How AI built Airgap
 
 An AI coding assistant can run the start loop the way a developer does: read a stack trace, find the setting behind the
@@ -843,8 +886,12 @@ startup loop, and records for each way:
 * NextTV (2021). [HBO Max Sends Test Email to Some Subs, Blames
   Intern](https://www.nexttv.com/news/hbo-max-sends-test-email-to-some-subs-blames-intern).
 * Kernighan, B. W. and Pike, R. (1999). *The Practice of Programming*. Addison-Wesley. Chapter 5, Debugging.
+* Miller, G. A. (1956). The magical number seven, plus or minus two: some limits on our capacity for processing
+  information. *Psychological Review*, 63(2), 81–97.
 * Polanyi, M. (1966). *The Tacit Dimension*. University of Chicago Press.
 * Schön, D. A. (1983). *The Reflective Practitioner: How Professionals Think in Action*. Basic Books.
+* Sweller, J. (1988). Cognitive load during problem solving: effects on learning. *Cognitive Science*, 12(2),
+  257–285.
 * Zeller, A. (2009). *Why Programs Fail: A Guide to Systematic Debugging* (2nd ed.). Morgan Kaufmann.
 * Zeller, A. and Hildebrandt, R. (2002). Simplifying and isolating failure-inducing input. *IEEE Transactions on
   Software Engineering*, 28(2), 183–200.
