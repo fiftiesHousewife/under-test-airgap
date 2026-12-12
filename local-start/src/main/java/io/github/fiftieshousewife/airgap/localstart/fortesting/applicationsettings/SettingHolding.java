@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -14,7 +15,9 @@ import java.util.stream.Collectors;
 // The settings that hold a system's address: those the system names, or else each key in the application's Spring
 // settings files, application.properties and application-<profile>.yml and the like, whose value, as the start saw it,
 // holds one of its addresses or is the host of one: spring.datasource.url=${POSTGRES_URL:jdbc:postgresql://...}, with
-// POSTGRES_URL set in the start's environment or not, or tenant.host=${DB_HOST} with DB_HOST the host.
+// POSTGRES_URL set in the start's environment or not, or tenant.host=${DB_HOST} with DB_HOST the host. Where no file
+// holds one, an environment variable that does, read as the setting Spring binds it to: SPRING_DATASOURCE_URL as
+// spring.datasource.url.
 public final class SettingHolding {
 
     private static final Pattern LINES = Pattern.compile("\\R");
@@ -22,6 +25,7 @@ public final class SettingHolding {
     private static final String STEM = "application";
     private static final Pattern PROPERTY = Pattern.compile("^\\s*([^#!=:\\s][^=:\\s]*)\\s*[=:]\\s*(.*)$");
     private static final Pattern QUOTED = Pattern.compile("^(\"|').*\\1$");
+    private static final Pattern ENVIRONMENT_NAME = Pattern.compile("[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+");
     private static final Pattern YAML_ENTRY = Pattern.compile("^(\\s*)([\\w.\\-\\[\\]]+):\\s*(.*)$");
 
     private SettingHolding() {
@@ -49,6 +53,13 @@ public final class SettingHolding {
                 .map(entry -> new String[] {entry[0], Placeholders.filled(entry[1], environment)})
                 .filter(entry -> holdsAnAddress(entry[1], system))
                 .forEach(entry -> found.putIfAbsent(entry[0], entry[1]));
+        if (found.isEmpty()) {
+            environment.forEach((name, value) -> {
+                if (ENVIRONMENT_NAME.matcher(name).matches() && holdsAnAddress(value, system)) {
+                    found.put(name.toLowerCase(Locale.ROOT).replace('_', '.'), value);
+                }
+            });
+        }
         return found;
     }
 

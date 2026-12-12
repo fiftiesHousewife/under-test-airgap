@@ -55,4 +55,16 @@ class SettingHoldingTest {
                 .containsExactly(entry("spring.datasource.hikari.jdbcUrl", ADDRESS),
                         entry("tenant.host", "db.example.invalid"));
     }
+
+    // A production deployment's way: the address only in an environment variable, which Spring reads as the setting
+    // its name gives, SPRING_DATASOURCE_URL as spring.datasource.url
+    @Test
+    void takesAnEnvironmentVariableHoldingAnAddressAsTheSettingSpringReadsItAsWhenNoFileHoldsIt() {
+        final Map<String, String> environment = new HashMap<>();
+        environment.put("SPRING_DATASOURCE_URL", ADDRESS);
+        environment.put("HOME", "/home/app");
+        assertThat(SettingHolding.of(Systems.database("orders", "h2-in-dialect"), Collections.singletonList(
+                new Resource("application.properties", "server.port=8080\n")), environment))
+                .containsExactly(entry("spring.datasource.url", ADDRESS));
+    }
 }
