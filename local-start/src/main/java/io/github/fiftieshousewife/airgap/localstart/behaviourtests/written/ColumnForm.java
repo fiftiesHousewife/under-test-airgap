@@ -45,8 +45,9 @@ public final class ColumnForm {
         return argument == null;
     }
 
+    // The matcher's name is in the format, not an argument, so JavaPoet imports it statically
     CodeBlock code() {
-        return argument == null ? CodeBlock.of("$T.$L()", MATCHERS, matcher)
-                : CodeBlock.of("$T.$L($S)", MATCHERS, matcher, argument);
+        return argument == null ? CodeBlock.of(String.format(Locale.ROOT, "$T.%s()", matcher), MATCHERS)
+                : CodeBlock.of(String.format(Locale.ROOT, "$T.%s($S)", matcher), MATCHERS, argument);
     }
 }
