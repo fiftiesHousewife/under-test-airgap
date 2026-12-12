@@ -172,6 +172,21 @@ where they are made:
 
 So the explorer makes rows with SQL only where a lookup needs one, and builds each from that lookup's SQL.
 
+### Reading the application's code
+
+A message can mention no field, or the wrong one. Then the explorer reads the application's class files, from
+outside its JVM, starting at the frame of the exception the agent recorded for the try:
+
+| Reading | What it gives the next try | Where it stands |
+|---|---|---|
+| The names the code read a null by at the frame's line | Each field the try left out, with the type the code expected, sent | Built: `NullKeys` |
+| A value read by a name and turned into an enum, in the classes nearest the frame | The enum's constants, as the values the field takes | Being built: `a-value-the-code-turns-into-an-enum-is-sent-one-of-its-constants` in [the backlog](../plan/airgap-backlog.yaml) |
+| Constants a value read by a name is compared with | Candidate values for integer and text codes | Next, in the same item |
+| A value followed back through the frame's callers to the request's field | The validator's checks, tied to their fields | Next: `a-creates-first-try-takes-the-rules-its-validators-bytecode-holds` |
+
+The research behind each, and the tools each borrows from (EvoSuite's seeding, MioHint's def-use chains, Respector's
+constraints), is in [the explorer's sources of evidence](explorer-evidence-sources-research.md).
+
 ## Rows in the state a create needs
 
 A row can meet every condition of a lookup's SQL and still break a rule in the application's code. Fineract's loan
