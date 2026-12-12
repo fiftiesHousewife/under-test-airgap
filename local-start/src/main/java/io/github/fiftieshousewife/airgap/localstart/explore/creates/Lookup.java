@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
+import java.util.Collection;
 import lombok.Builder;
 import lombok.Value;
 
@@ -20,4 +21,12 @@ public class Lookup {
     boolean found;
     boolean referred;
     RowConditions conditions;
+
+    /**
+     * @param sent the values the try sent
+     * @return whether it is a reference to a row no row met, by a value the try sent
+     */
+    public boolean isMissedAmong(final Collection<String> sent) {
+        return !found && referred && sent.contains(value);
+    }
 }

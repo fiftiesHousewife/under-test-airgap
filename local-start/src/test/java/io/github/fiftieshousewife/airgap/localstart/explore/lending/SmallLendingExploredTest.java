@@ -35,6 +35,7 @@ class SmallLendingExploredTest {
     private static final Map<String, List<String>> TRIES = new TreeMap<>();
     private static final Map<String, List<Integer>> SENT_AT = new TreeMap<>();
     private static final String UNSERVED = "GET /api/internal/loans/{loanId}/audit";
+    private static final String WORKING_CAPITAL = "POST /api/working-capital-loan-products";
 
     @BeforeAll
     static void explore() throws IOException, InterruptedException {
@@ -48,11 +49,14 @@ class SmallLendingExploredTest {
                 .mapToInt(List::size).sum()));
     }
 
+    // The working-capital product is made only by the creates in the order of the tables (see
+    // SmallLendingCreatesTest): its bucket comes back as an example two fields share, and only they make a row for a
+    // lookup no one field can be tied to
     @Test
     void everyRouteServedGetsA2xx() {
         assertThat(TRIES.entrySet().stream().filter(route -> route.getValue().stream().noneMatch(Tries::isSuccess))
                 .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES)
-                .containsExactly(UNSERVED);
+                .containsExactly(UNSERVED, WORKING_CAPITAL);
     }
 
     // The document lists a route the application doesn't serve: each try gets a 404 that runs no SQL

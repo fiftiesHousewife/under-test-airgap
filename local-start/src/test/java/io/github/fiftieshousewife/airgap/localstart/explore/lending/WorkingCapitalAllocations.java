@@ -32,40 +32,47 @@ final class WorkingCapitalAllocations {
         final Object type = allocation.get("transactionType");
         if (!TYPES.contains(String.valueOf(type))) {
             throw refused("wc-payment-allocation.with.not.valid.transaction.type", String.format(Locale.ROOT,
-                    "Invalid paymentAllocation.transactionType '%s'. Supported values: %s", type, TYPES));
+                    "Invalid paymentAllocation.transactionType '%s'. Supported values: %s", type, TYPES), null);
         }
-        final Object orders = allocation.get("paymentAllocationOrder");
-        final List<?> rules = orders instanceof List ? (List<?>) orders : Collections.emptyList();
+        final List<?> rules = rules(allocation.get("paymentAllocationOrder"));
         if (rules.size() != RULE_COUNT) {
             throw refused("wc-payment-allocation-order.must.contain.6.entries", String.format(Locale.ROOT,
                     "Each provided payment allocation must contain exactly 6 allocation rules, but %d were provided",
-                    rules.size()));
+                    rules.size()), null);
         }
         rules.forEach(rule -> checkRule((Map<?, ?>) rule));
+    }
+
+    private static List<?> rules(final Object orders) {
+        return orders instanceof List ? (List<?>) orders : Collections.emptyList();
     }
 
     private static void checkRule(final Map<?, ?> rule) {
         if (!rule.containsKey("order")) {
             throw refused("wc-payment-allocation-order.order.required",
-                    "Each paymentAllocationOrder entry must have an 'order' field.");
+                    "Each paymentAllocationOrder entry must have an 'order' field.", null);
         }
         if (!Lending.wholeNumber(rule, "order").filter(value -> value >= 1 && value <= RULE_COUNT).isPresent()) {
-            throw refused("wc-payment-allocation.invalid.order", "The provided orders must be between 1 and 6");
+            throw refused("wc-payment-allocation.invalid.order", "The provided orders must be between 1 and 6", null);
         }
+        checkName(rule);
+    }
+
+    private static void checkName(final Map<?, ?> rule) {
         try {
             AllocationRule.valueOf(String.valueOf(rule.get("paymentAllocationRule")));
         } catch (IllegalArgumentException unknown) {
             throw refused("wc-payment-allocation.invalid.allocation.type",
-                    "One or more payment allocation types are invalid or not recognized");
+                    "One or more payment allocation types are invalid or not recognized", unknown);
         }
     }
 
-    private static Refused refused(final String code, final String message) {
+    private static Refused refused(final String code, final String message, final Throwable cause) {
         final Map<String, Object> error = new LinkedHashMap<>();
         error.put("developerMessage", message);
         error.put("defaultUserMessage", message);
         error.put("userMessageGlobalisationCode", code);
         error.put("parameterName", "id");
-        return new Refused(Response.invalid(Collections.singletonList(error)));
+        return new Refused(Response.invalid(Collections.singletonList(error)), cause);
     }
 }

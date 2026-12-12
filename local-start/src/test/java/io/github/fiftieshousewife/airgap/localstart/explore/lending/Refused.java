@@ -5,14 +5,14 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 final class Refused extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
-    private final transient Response response;
+    private final transient Response answer;
 
-    Refused(final Response response) {
-        super("Validation errors exist.");
-        this.response = response;
+    Refused(final Response answer, final Throwable cause) {
+        super("Validation errors exist.", cause);
+        this.answer = answer;
     }
 
     Response response() {
-        return response;
+        return answer;
     }
 }

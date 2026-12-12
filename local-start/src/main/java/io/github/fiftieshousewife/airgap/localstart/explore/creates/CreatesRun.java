@@ -135,7 +135,7 @@ public final class CreatesRun {
 
     private static Optional<String> madeWithSql(final ConditionRows rows, final Lookup lookup) {
         try {
-            rows.make(lookup.getConditions(), lookup.getColumn());
+            rows.make(lookup.getConditions().with(lookup.getValue()), lookup.getColumn());
             return Optional.empty();
         } catch (SQLException refused) {
             return Optional.of(refused.getMessage());

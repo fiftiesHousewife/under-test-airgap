@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Rows of a stand-in database that meet a lookup's conditions: one found, or one made with SQL. A row made starts
@@ -83,8 +84,23 @@ public final class ConditionRows {
             written.add(value == null ? Sql.of("NULL") : Sql.text(value));
         });
         final String wanted = columnOf(table, column);
-        return queries.insert(Sql.of("INSERT INTO {} ({}) VALUES ({})", Sql.name(table.getName()),
+        final String made = queries.insert(Sql.of("INSERT INTO {} ({}) VALUES ({})", Sql.name(table.getName()),
                 Sql.joined(", ", names), Sql.joined(", ", written)), wanted).orElse(row.get(wanted));
+        identityAbove(table, row.keySet());
+        return made;
+    }
+
+    // An identity column the row was given a value in goes on above the column's highest value, so a row the
+    // application makes later doesn't take the same one
+    private void identityAbove(final Table table, final Set<String> given) throws SQLException {
+        for (final Column each : table.getColumns()) {
+            if (each.isIdentity() && given.contains(each.getName())) {
+                final long next = Long.parseLong(queries.value(Sql.of("SELECT MAX({}) FROM {}",
+                        Sql.name(each.getName()), Sql.name(table.getName()))).orElse("0")) + 1;
+                queries.update(Sql.of("ALTER TABLE {} ALTER COLUMN {} RESTART WITH {}", Sql.name(table.getName()),
+                        Sql.name(each.getName()), Sql.number(next)));
+            }
+        }
     }
 
     /**

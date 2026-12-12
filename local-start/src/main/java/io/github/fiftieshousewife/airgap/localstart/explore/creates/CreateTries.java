@@ -14,9 +14,10 @@ import java.util.stream.Collectors;
 /**
  * A create's tries. The first sends each field its example or its marker (see {@link FirstBodies}); each later try
  * changes what the failure before showed. A value an INSERT bound that broke a unique key gets a new marker; one looked
- * up by a column a foreign key refers to, a row meeting the lookup, a wait if required, or is left out. A field the
- * failure is about, or whose marker it quotes, gets its example, then is left out; one it names that isn't sent is
- * added. A failure changing nothing sends the fields shown to work, once. Each field enters each state once at most.
+ * up by a column a foreign key refers to, a row meeting the lookup, a wait if required, or is left out; one several
+ * fields send, a wait for a row made to meet the lookup. A field the failure is about, or whose marker it quotes, gets
+ * its example, then is left out; one it names that isn't sent is added. A failure changing nothing sends the fields
+ * shown to work, once. Each field enters each state once at most.
  */
 public final class CreateTries {
 
@@ -49,12 +50,13 @@ public final class CreateTries {
         return body;
     }
 
-    /** @return the values whose lookups the next try's SQL is read for: each field's marker or example */
+    /** @return the last part of each field's name, as the application's code reads it */
     public Set<String> lastParts() {
         return fields.keySet().stream().map(name -> name.substring(name.lastIndexOf('.') + 1))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    /** @return the values whose lookups the next try's SQL is read for: each field's marker or example */
     public Collection<String> traced() {
         return sent.traced();
     }
@@ -86,7 +88,6 @@ public final class CreateTries {
         }
     }
 
-    // The lookup the create waits on: the first a field's lookup needs, else one a field the failure names needs
     // Whether the failure changed the items of a list it says must hold a count of them (see GrownLists)
     private boolean grown(final TryOutcome outcome) {
         lists.take(outcome.getCodeValues());
@@ -94,20 +95,18 @@ public final class CreateTries {
                 : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
     }
 
+    // The lookup the create waits on: the first a field's lookup needs, else one a field the failure names needs
     private Optional<Lookup> waitingOn(final TryOutcome outcome) {
-        for (final Lookup lookup : outcome.getLookups()) {
-            final Optional<Lookup> waiting = fromLookup(lookup);
-            if (waiting.isPresent()) {
-                return waiting;
-            }
-        }
-        return changes.fromText(outcome);
+        return outcome.getLookups().stream().map(this::fromLookup).filter(Optional::isPresent).map(Optional::get)
+                .findFirst().map(Optional::of).orElseGet(() -> changes.fromText(outcome));
     }
 
-    // The lookup a required field waits on, if it is of a marker no row meets the conditions of
+    // The lookup a required field waits on, if of a marker no row meets; else one of a value several fields send
     private Optional<Lookup> fromLookup(final Lookup lookup) {
         final String field = sent.fieldHolding(lookup.getValue());
-        if (field == null || lookup.isFound() || sent.changed().contains(field)) {
+        if (field == null) {
+            return Optional.of(lookup).filter(missed -> missed.isMissedAmong(sent.values().values()));
+        } else if (lookup.isFound() || sent.changed().contains(field)) {
             return Optional.empty();
         } else if (!lookup.isReferred()) {
             sent.held().keepUnique(field);
