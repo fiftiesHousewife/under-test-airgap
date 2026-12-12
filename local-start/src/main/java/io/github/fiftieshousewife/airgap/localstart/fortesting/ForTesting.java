@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.files.PropertiesText;
 import io.github.fiftieshousewife.airgap.localstart.fortesting.applicationsettings.SettingHolding;
 import io.github.fiftieshousewife.airgap.localstart.fortesting.buildfiles.BuildFile;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaFiles;
+import io.github.fiftieshousewife.airgap.localstart.settings.CachesOff;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import java.io.File;
@@ -128,7 +129,7 @@ public final class ForTesting {
             rows.add(IntoProject.write(new File(base, layout.java() + source.getKey()), source.getValue()));
         }
         rows.add(IntoProject.write(new File(base, layout.resources() + ForTestingSource.STAND_INS),
-                PropertiesText.of(HEADING, standing.settings())));
+                PropertiesText.of(HEADING, CachesOff.addedTo(standing.settings()))));
         rows.add(StartedType.writtenInto(new File(base, layout.resources()), main));
         return rows;
     }

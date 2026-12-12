@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
+import io.github.fiftieshousewife.airgap.localstart.settings.CachesOff;
 import io.github.fiftieshousewife.airgap.localstart.choosing.CallToUnknownSystem;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.servers.ParsedRequest;
@@ -54,7 +55,9 @@ final class LocalStart {
     }
 
     private Outcome once(final int number) throws IOException, InterruptedException {
-        ProfileFile.write(profile, written);
+        final Map<String, StandIn> profiled = new TreeMap<>(written);
+        CachesOff.settings().forEach((name, value) -> profiled.putIfAbsent(name, new StandIn(value, CachesOff.WHY)));
+        ProfileFile.write(profile, profiled);
         Files.deleteIfExists(report.toPath());
         Files.deleteIfExists(ParsedRequest.fileFor(report).toPath());
         progress.began(number);
