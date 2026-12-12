@@ -379,6 +379,138 @@ What the drives need next:
 * **The tax component's account type** must equal a value the request sent. Finding which field means tracing the
   value back through two or three methods, with the frames the agent now records.
 
+## What the design review found, and the order of the fixes
+
+An independent review of the creates, after the callback replaced the waiting work list, checked the code against
+this plan and the research. Its findings, with the change each needs and the test that proves it, are below, in the
+order they are being fixed. Each fix starts with a failing unit test, on the small lending API where it needs a whole
+application, and only then a run on Fineract.
+
+### 1. Distinctive values, not shared examples
+
+**The problem.** A field the fallback leaves out, and a failure later says is mandatory, comes back with its
+document example. Fineract's id examples are mostly 1, so several fields end up sending 1. Its lookups can't be tied
+to one field, and the explorer then needs rules to cope: a lookup by a value several fields share, a check that no row
+holds the key, rows made with SQL keyed by 1. A shared key also can't meet two rules at once: one GL account row with
+id 1 can't be both the asset account and the income account a working-capital product needs.
+
+**Why the earlier attempt failed.** Bringing such a field back with a marker was tried and reverted after set 20 made
+15 creates, not 17. The cause wasn't a plain number with a marker, as first thought: the rule sent "a marker" to every
+field whose example was shared, true-or-false fields too, and a true-or-false field has no marker, so
+`isInterestRecalculationEnabled` was never added.
+
+**The change.**
+
+| A field said mandatory comes back with | When |
+|---|---|
+| The value it held when it was left out | It held one |
+| A row for the lookup it was left out after | Its lookup is known |
+| Its marker | A text or number field whose example another field gives, and whose marker the fallback didn't doubt (the rule `FirstBodies` uses for the first try) |
+| Its example | Every other field, true-or-false fields and fields whose marker was doubted included, such as an order that must be between 1 and 6 |
+
+Then the rules that coped with a shared value go: the lookup by a value several fields share, `Lookup.byKeyOnly`,
+`isMissedAmong` and `SharedValueLookupTest`.
+
+**Proved by.** `DroppedFieldTest`: a number field with a shared example comes back with a marker; a true-or-false
+field comes back with its example; a field whose marker was doubted comes back with its example. On the small lending
+API, `SmallLendingCreatesTest.makesEveryCreateAtTheTopLevel`, with the working-capital product's bucket looked up by
+its marker.
+
+### 2. Each table's own create, in the order of the tables
+
+**The problem.** When a lookup needs a row of a table that no create has made yet, the callback runs the creates not
+yet run, one after another, until one makes a row in that table. If no create makes that table, every remaining create
+runs inside the first create's lookup. Those creates in turn find the first create's table neither made nor waiting to
+run, so they get rows made with SQL that a create should have made. The order the plan is named for is not in the
+code either: the creates run in the order the API document lists them, and `TableLevels` is used only for the
+console's first line.
+
+**The change.**
+
+1. Each create's table is learned from its first try's SQL: the table its INSERT reached, whether it succeeded or
+   failed. The creates are then run in the order of those tables' levels.
+2. The work list keeps a map from each table to the create that inserts into it. A lookup's callback runs only that
+   create, and only if it hasn't run.
+3. A table with no create gets its row made with SQL at once.
+4. A table whose create has already ended without a 2xx ends the asking create as blocked by it, not filled with SQL.
+   `Next` gains that end, and the console lists it.
+
+**Proved by.** `CreateWorkListTest`, with three or more creates:
+
+- a lookup runs only its table's create, and a create of another table doesn't run inside it;
+- a table with no create gets a row made with SQL, and no other create runs;
+- a create whose table's create failed ends as blocked by it;
+- creates run in the order of their tables' levels.
+
+### 3. Keys for rows made with SQL
+
+**The problem.** A row made with SQL takes the value its lookup used as its key, and the table's identity moves past
+it. With a marker as the key, the identity then counts up inside the markers' range, so a row the application makes
+later can take an id equal to a later marker, and the SQL can no longer tell the two apart. Sequences, and the id
+generators of JPA providers, aren't moved at all.
+
+**The change.** A row made for a field that holds its own marker gets a key the database generates, and the field
+then holds that row's id, as `referenced` already does for a row a create made. A key is given only for a value no
+field can be sent another of, chosen outside the markers' range, and then the table's identity or sequence is moved
+past it.
+
+**Proved by.** `KeyedRowTest` and `ConditionRowsTest`: a generated key for a marker field; a given key below the
+markers' range; a sequence moved past a given key.
+
+### 4. A run that survives one bad create
+
+**The problem.** A lookup of a table outside the catalog, such as one in another schema, throws an
+`IllegalArgumentException` that only `GuardStates` catches, and as creates now run inside each other's lookups, it ends
+the whole run and loses every result. A query that fails is read as "no row", which then makes a row with SQL. Nothing
+caps a create that keeps asking for rows whose conditions change each time.
+
+**The change.** Each create's run catches what its tries throw and ends as stopped, with the cause. "The query failed"
+is kept apart from "no row". A create may ask for rows a fixed number of times, and ends with the count when it passes
+it.
+
+**Proved by.** `CreateWorkListTest`: a create that throws ends as stopped and the next create still runs; a create
+that keeps asking ends at the cap. `CreatesRunTest`: a query error isn't read as no row.
+
+### 5. Tests that prove the rules, and names that say what the code does
+
+**The problem.** `RequestedCreate`'s callback has no unit test of its own. `SharedValueLookupTest`'s test of a join's
+miss would pass if the create simply stopped. Names still say "wait" (`SentBody`, `CreateTriesTest`, this plan's
+phase 2), `CreateWorkList` is no longer a work list, and `RowMaker.make` returns a failure, so an empty answer means
+success.
+
+**The change.** A test of `RequestedCreate` scripting a lookup that needs a row, then the try after it; the names and
+the wording made to match the code; `RowMaker` returns what it made or why it couldn't.
+
+### 6. Rows that meet every condition of their lookup
+
+**The problem.** `LookupConditions` keeps only `=` comparisons with a bound value. Conditions on fixed values
+(`deleted = false`, `status = 'ACTIVE'`) and `IS NULL` are dropped, so a row made with SQL can be there and still not
+be found. A unique key of several columns, and a foreign key of several columns, aren't handled.
+
+**The change.** Conditions on fixed values and `IS NULL` are kept and met. A row made with SQL gets fresh values for
+every column of a unique key it shares with another row. Composite foreign keys are read whole.
+
+**Proved by.** `LookupConditionsTest` and `ConditionRowsTest`, one case for each.
+
+### 7. A second application, and a mock checked on its SQL
+
+**The problem.** Most rules of the last forty commits came from one application's failures, and the new creates have
+run on no other. The mock is checked against Fineract on two creates, by status and by each error's field and code,
+not by the SQL it records, which is what the explorer reads.
+
+**The change.** Drive the new creates on prison-api and the JHipster sample before adding more rules from Fineract.
+Extend the agreement check to each create's statements and which values each compares, recorded from the application.
+
+### Later: borrowed from the research
+
+| Idea | Where from | For |
+|---|---|---|
+| Delta debugging, which narrows a failing body to the fields that cause it | Zeller's ddmin | The fallback, which can't isolate a rule between two fields |
+| A catalogue of dependencies between parameters, and a solver for them | Martín-López's IDL and IDLReasoner | Rules such as "a start type needs a bucket" |
+| A map of which request makes which resource | RESTler's producer-consumer inference | The map from tables to creates in step 2 |
+| A log of each field's change, with the rule and the evidence, per try | The review | Answering "why did try 7 send this" from a run's results |
+
+
 ## The way of working
 
 A real run of Fineract takes about 21 minutes, and a fix that only a real run shows costs a run each try. Work in
@@ -556,6 +688,7 @@ Then the work, in this order, as the person set it:
 | 3 | PMD's advice, package privacy (java-conventions 0.8.0) and the stale dependencies | [Housekeeping waiting](#housekeeping-waiting) |
 | 4 | The Postgres tests: done, each is tagged `no-sandbox`. What is left is java-conventions' test summary reporting an earlier run's results after an `onlyIf` skipped its test task | [Housekeeping waiting](#housekeeping-waiting) |
 | 5 | The explorer in the order of the tables, step by step, each step through the three steps of the way of working | [The steps](#the-steps) |
+| 6 | The design review's fixes, in their order, before steps 5 to 9 | [What the design review found](#what-the-design-review-found-and-the-order-of-the-fixes) |
 
 Check CI's Build run after each push, and fix a failure first.
 
