@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The request a route's try sends: an operation's, as its API document describes it, with its values in its path,
-// query, headers and body; else a page's form, as a browser sends it, posted, or as a GET's query
+// query, headers and body; else a page's form, as a browser sends it, posted, or as the query of the route's method
 public final class Requests {
 
     private static final Pattern PARAMETER = Pattern.compile("(?i)%7B[^/]*%7D|\\{[^/]*}");
@@ -102,7 +102,7 @@ public final class Requests {
         if ("POST".equals(route.getMethod())) {
             return sent.url(route.getUrl()).body(form).contentType("application/x-www-form-urlencoded").build();
         }
-        return sent.method("GET").url(form.isEmpty() ? route.getUrl() : Urls.of(route.getUrl() + "?" + form)).build();
+        return sent.url(form.isEmpty() ? route.getUrl() : Urls.of(route.getUrl() + "?" + form)).build();
     }
 
     // A GET of the address, as a redirect is followed
