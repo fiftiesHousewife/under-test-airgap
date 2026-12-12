@@ -52,4 +52,25 @@ class DescriptionTest {
                 "4")), ONE_CLOSURE))
                 .isEqualTo("gettingApiGlclosuresByGlClosureIdWithGlClosureIdSucceeds");
     }
+
+    // A success described by the rows it wrote and the tables it wrote them to, never by a marker the explorer made up
+    @Test
+    void describesASuccessByTheRowsItWroteAndTheTablesItWroteThemTo() {
+        final String labels = "/labels/{id}";
+        assertAll(
+                () -> assertThat(Description.displayed(behaviour("{\"method\":\"PUT\",\"status\":200,"
+                        + "\"values\":{\"label\":\"agzr5q\"},\"statements\":[\"update label set label = ? where id"
+                        + " = ?\"]}"), Optional.of(Collections.singletonMap("label", "x")), labels))
+                        .isEqualTo("putting labels by id updates a row in the label table"),
+                () -> assertThat(Description.displayed(behaviour("{\"method\":\"PUT\",\"status\":200,"
+                        + "\"statements\":[\"select id from label where id = ?\"]}"), Optional.empty(), labels))
+                        .isEqualTo("putting labels by id writes no row"),
+                () -> assertThat(Description.displayed(behaviour("{\"method\":\"DELETE\",\"status\":204,"
+                        + "\"statements\":[\"delete from rel_operation__label where label_id = ?\",\"delete from"
+                        + " public.label where id = ?\"]}"), Optional.empty(), labels))
+                        .isEqualTo("deleting labels by id deletes a row from the rel operation label and label tables"),
+                () -> assertThat(Description.displayed(behaviour("{\"method\":\"PUT\",\"status\":302,"
+                        + "\"values\":{\"label\":\"agzr5q\"}}"), Optional.of(Collections.singletonMap("label", "x")),
+                        labels)).isEqualTo("putting labels by id redirects"));
+    }
 }

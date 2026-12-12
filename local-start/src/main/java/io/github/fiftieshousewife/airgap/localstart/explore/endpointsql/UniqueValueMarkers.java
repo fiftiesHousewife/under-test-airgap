@@ -75,6 +75,7 @@ public final class UniqueValueMarkers {
         return value != null && ISSUED.contains(value);
     }
 
+
     /**
      * @param value a value to send a field
      * @param most the most characters the columns its value reaches hold
@@ -125,7 +126,7 @@ public final class UniqueValueMarkers {
         if (kind == Kind.UUID) {
             return UUID.nameUUIDFromBytes(("airgap " + at).getBytes(StandardCharsets.UTF_8)).toString();
         }
-        final String text = "ag" + Integer.toString(FIRST_TEXT + at % TEXTS_SPREAD, RADIX);
+        final String text = TextMarkers.START + Integer.toString(FIRST_TEXT + at % TEXTS_SPREAD, RADIX);
         return kind == Kind.EMAIL ? text + "@example.invalid" : text;
     }
 

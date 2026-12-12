@@ -10,9 +10,10 @@ import java.util.stream.Collectors;
 
 // A behaviour's test in words: what it does, its operation of two words or more with its verb as the -ing form
 // (creating an accounting closure), since one word such as login may not be a verb; else its method and path as a
-// sentence (see PathSentences); what it sent that tells it apart (see Differences); and how it went: "creating an
-// accounting closure with closing date 2000-01-01 succeeds", or "redirects". Its method's name is the same in camel
-// case, without the values.
+// sentence (see PathSentences); what it sent that tells it apart (see Differences); and, for one that succeeded, the
+// rows it wrote and the tables it wrote them to (see Effects): "putting labels by id updates a row in the label
+// table"; else how it went: "creating an accounting closure with closing date 2000-01-01 succeeds", or "redirects".
+// Its method's name is the same in camel case, without the values.
 public final class Description {
 
     private static final int REDIRECT = 300;
@@ -24,14 +25,13 @@ public final class Description {
     // reference: the values of the class's request that succeeded, if one did
     public static String displayed(final Map<?, ?> behaviour, final Optional<Map<String, String>> reference,
             final String path) {
-        return action(behaviour, path) + new Differences(behaviour, true).from(reference) + " "
-                + outcome(Values.number(behaviour, "status", 0));
+        return action(behaviour, path) + result(behaviour, new Differences(behaviour, true).from(reference));
     }
 
     static String named(final Map<?, ?> behaviour, final Optional<Map<String, String>> reference,
             final String path) {
-        final String said = action(behaviour, path) + new Differences(behaviour, false).from(reference) + " "
-                + outcome(Values.number(behaviour, "status", 0));
+        final String said = action(behaviour, path) + result(behaviour, new Differences(behaviour, false)
+                .from(reference));
         final String[] words = NOT_IN_A_NAME.split(said.replace("n't", " not"));
         return words[0] + capitalised(String.join(" ", Arrays.copyOfRange(words, 1, words.length)));
     }
@@ -57,6 +57,14 @@ public final class Description {
         final int space = words.indexOf(' ');
         final String verb = space < 0 ? words : words.substring(0, space);
         return Verbs.ing(thirdPerson ? Verbs.base(verb) : verb) + (space < 0 ? "" : words.substring(space));
+    }
+
+    // What it sent that tells it apart, then what the request wrote, for one that succeeded and whose statements
+    // were kept (see Effects), else how it went
+    private static String result(final Map<?, ?> behaviour, final String differences) {
+        final int status = Values.number(behaviour, "status", 0);
+        final String effects = status < REDIRECT ? Effects.of(behaviour) : "";
+        return differences + " " + (effects.isEmpty() ? outcome(status) : effects);
     }
 
     private static String outcome(final int status) {

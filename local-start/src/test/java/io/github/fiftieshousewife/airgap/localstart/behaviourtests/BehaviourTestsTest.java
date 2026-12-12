@@ -79,21 +79,21 @@ class BehaviourTestsTest {
     @Test
     void keepsATestForEachDistinctSuccessAndNoneForAFailure(@TempDir final Path folder) throws IOException {
         final Map<String, String> sources = written(folder, orders("\"name\":\"Ann\"", 200, ""),
-                orders("\"name\":\"Lee\"", 200, ""),
-                with(orders("\"name\":\"Kim\"", 201, ""), ",\"writes\":[\"orders\"]"),
+                orders("\"name\":\"Lee\"", 200, ""), with(orders("\"name\":\"Kim\"", 201, ""),
+                ",\"writes\":[\"orders\"],\"statements\":[\"insert into orders(name) values(?)\"]"),
                 orders("", 400, "name"), orders("", 404, ""),
                 with(behaviour("POST /owners/1/edit", 200), ",\"group\":\"OwnerController\","
                         + "\"operation\":\"processUpdateOwnerForm\""),
                 behaviour("GET /owners/{ownerId}", 404), behaviour("DELETE /owners", 405));
         final String orders = sources.get(JAVA + "orders/PlaceAnOrderTest.java");
         assertAll(
-                () -> assertThat(orders).contains("void placingAnOrderSucceeds() {",
-                        "@DisplayName(\"placing an order with name \\\"Kim\\\" succeeds\")",
+                () -> assertThat(orders).contains("void placingAnOrderWritesNoRow() {",
+                        "@DisplayName(\"placing an order with name \\\"Kim\\\" adds a row to the orders table\")",
                         ".contentType(\"application/x-www-form-urlencoded\")\n            .body(\"name=Ann\")",
                         ".post(\"/api/v1/orders\")")
                         .doesNotContain("name=Lee", "Rejected", "NotFound", "statusCode(400)", "statusCode(404)"),
                 () -> assertThat(sources.get(JAVA + "owner/ProcessUpdateOwnerFormTest.java"))
-                        .contains("void processingUpdateOwnerFormSucceeds() {"),
+                        .contains("void processingUpdateOwnerFormWritesNoRow() {"),
                 () -> assertThat(sources).doesNotContainKeys(JAVA + "owners/GetOwnersByOwnerIdTest.java",
                         JAVA + "owners/DeleteOwnersTest.java"));
     }
