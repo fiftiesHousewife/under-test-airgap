@@ -14,9 +14,9 @@ import javax.lang.model.element.Modifier;
 
 /**
  * The generated class ExpectedRow: a Hamcrest matcher of a row a test expects its request wrote, built as
- * {@code rowUpdatedIn("orders").column("status", "cancelled")}. It matches a WrittenRow of the same table and change
- * whose every column it names matches: a value is compared as text, and a matcher, such as {@code notNullValue()},
- * as it is. A column the row lacks doesn't match.
+ * {@code rowUpdatedIn("orders").column("status", equalTo("cancelled"))}. It matches a WrittenRow of the same table and
+ * change whose every column it names matches its matcher, each value being text. A column the row lacks doesn't
+ * match.
  */
 public final class ExpectedRowType {
 
@@ -43,9 +43,6 @@ public final class ExpectedRowType {
     public static TypeSpec of(final ClassName self) {
         final ClassName row = self.peerClass(WrittenRowType.NAME);
         return started(row)
-                .addMethod(column(self).addParameter(Object.class, "value", Modifier.FINAL)
-                        .addStatement("return column(column, $T.equalTo(value == null ? null : String.valueOf(value)))",
-                                ClassName.get(HAMCREST, "Matchers")).build())
                 .addMethod(column(self).addParameter(ANY_MATCHER, "matcher", Modifier.FINAL)
                         .addStatement("columns.put(column.toLowerCase($T.ROOT), matcher)", Locale.class)
                         .addStatement("return this").build())
@@ -111,7 +108,7 @@ public final class ExpectedRowType {
     }
 
     // rowUpdatedIn("orders")
-    //         .column("status", "cancelled")
+    //         .column("status", equalTo("cancelled"))
     private static MethodSpec described() {
         return MethodSpec.methodBuilder("describeTo").addAnnotation(Override.class).addModifiers(Modifier.PUBLIC)
                 .addParameter(DESCRIPTION, "description", Modifier.FINAL)

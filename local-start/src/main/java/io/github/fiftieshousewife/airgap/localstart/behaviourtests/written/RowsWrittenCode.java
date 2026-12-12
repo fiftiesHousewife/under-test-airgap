@@ -9,8 +9,9 @@ import java.util.Map;
 /**
  * The code in a generated test that checks the rows its request wrote: Hamcrest's
  * {@code assertThat(rowsWritten(), containsInAnyOrder(...))} with each row it inserted, updated or deleted and the
- * columns compared, as {@code rowInsertedIn("rates").column("name", "new")}; a column filled afresh is compared by its
- * form, as {@code column("created_date", notNullValue())}. MATCHER_ASSERT is Hamcrest's class of {@code assertThat}.
+ * columns compared, as {@code rowInsertedIn("rates").column("name", equalTo("new"))}; a column filled afresh is
+ * compared by its form, as {@code column("created_date", notNullValue())}. MATCHER_ASSERT is Hamcrest's class of
+ * {@code assertThat}.
  */
 public final class RowsWrittenCode {
 
@@ -29,7 +30,7 @@ public final class RowsWrittenCode {
     }
 
     // rowInsertedIn("rates")
-    //         .column("name", "new")
+    //         .column("name", equalTo("new"))
     private static CodeBlock row(final Map<?, ?> row) {
         final CodeBlock.Builder code = CodeBlock.builder().add("\n$L($S)$>$>",
                 ExpectedRowType.startedBy(String.valueOf(row.get(RowsWritten.CHANGE))), row.get(RowsWritten.TABLE));
@@ -42,7 +43,8 @@ public final class RowsWrittenCode {
         if (value instanceof ColumnForm) {
             return ((ColumnForm) value).code();
         }
-        return value == null ? CodeBlock.of("$T.nullValue()", ColumnForm.MATCHERS) : CodeBlock.of("$S", value);
+        return value == null ? CodeBlock.of("$T.nullValue()", ColumnForm.MATCHERS)
+                : CodeBlock.of("$T.equalTo($S)", ColumnForm.MATCHERS, value);
     }
 
     private static List<Map<?, ?>> rowsOf(final Map<?, ?> behaviour) {

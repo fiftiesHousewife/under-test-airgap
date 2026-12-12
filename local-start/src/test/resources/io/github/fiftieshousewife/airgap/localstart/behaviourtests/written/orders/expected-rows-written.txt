@@ -1,7 +1,7 @@
 org.hamcrest.MatcherAssert.assertThat(rowsWritten(), org.hamcrest.Matchers.containsInAnyOrder(
     rowUpdatedIn("shop/orders")
-        .column("status", "cancelled"),
+        .column("status", org.hamcrest.Matchers.equalTo("cancelled")),
     rowDeletedIn("shop/orders")
-        .column("customer", "ada")
-        .column("status", "open")
+        .column("customer", org.hamcrest.Matchers.equalTo("ada"))
+        .column("status", org.hamcrest.Matchers.equalTo("open"))
         .column("placed", org.hamcrest.Matchers.notNullValue())));

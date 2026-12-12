@@ -29,7 +29,7 @@ final class TestClass {
     private static final String INDENT = "    ";
     private static final List<String> JSON_METHODS = Arrays.asList("json", "object", "array", "field", "number",
             "unquoted");
-    private static final List<String> MATCHERS = Arrays.asList("containsInAnyOrder", "matchesPattern",
+    private static final List<String> MATCHERS = Arrays.asList("containsInAnyOrder", "equalTo", "matchesPattern",
             "notNullValue", "nullValue", "startsWith");
 
     private TestClass() {

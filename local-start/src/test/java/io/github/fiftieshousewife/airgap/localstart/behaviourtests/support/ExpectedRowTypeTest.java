@@ -1,6 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.squareup.javapoet.ClassName;
@@ -18,7 +21,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.tools.ToolProvider;
 import org.hamcrest.Matcher;
-import org.hamcrest.Matchers;
 import org.hamcrest.StringDescription;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -30,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ExpectedRowTypeTest {
 
     private static final String PACKAGE = "org.example.behaviours";
+    private static final Matcher<String> CANCELLED = equalTo("cancelled");
 
     private static ClassLoader compiled(final Path folder) throws Exception {
         final String written = write(folder, WrittenRowType.of(ClassName.get(PACKAGE, WrittenRowType.NAME)));
@@ -59,8 +62,8 @@ class ExpectedRowTypeTest {
         final Constructor<?> made = type.getConstructor(String.class, String.class);
         Object expected = made.newInstance("orders", change);
         for (int at = 0; at < columns.length; at += 2) {
-            final Class<?> kind = columns[at + 1] instanceof Matcher ? Matcher.class : Object.class;
-            expected = type.getMethod("column", String.class, kind).invoke(expected, columns[at], columns[at + 1]);
+            expected = type.getMethod("column", String.class, Matcher.class).invoke(expected, columns[at],
+                    columns[at + 1]);
         }
         return (Matcher<Object>) expected;
     }
@@ -76,21 +79,21 @@ class ExpectedRowTypeTest {
             throws Exception {
         final ClassLoader loader = compiled(folder);
         final Object read = row(loader, "orders", "updated", "id", "7", "status", "cancelled", "note", null);
-        final Matcher<Object> byValue = expected(loader, "updated", "status", "cancelled");
-        final Matcher<Object> byMatcher = expected(loader, "updated", "id", Matchers.notNullValue(), "note",
-                Matchers.nullValue());
-        final Matcher<Object> otherValue = expected(loader, "updated", "status", "open");
+        final Matcher<Object> byValue = expected(loader, "updated", "status", CANCELLED);
+        final Matcher<Object> byMatcher = expected(loader, "updated", "id", notNullValue(), "note", nullValue());
+        final Matcher<Object> otherValue = expected(loader, "updated", "status", equalTo("open"));
         assertAll(
                 () -> assertThat(byValue.matches(read)).isTrue(),
                 () -> assertThat(byMatcher.matches(read)).isTrue(),
                 () -> assertThat(otherValue.matches(read)).isFalse(),
-                () -> assertThat(expected(loader, "deleted", "status", "cancelled").matches(read)).isFalse(),
-                () -> assertThat(expected(loader, "updated", "total", "3").matches(read)).isFalse(),
+                () -> assertThat(expected(loader, "deleted", "status", CANCELLED).matches(read)).isFalse(),
+                () -> assertThat(expected(loader, "updated", "total", CANCELLED).matches(read)).isFalse(),
                 () -> assertThat(mismatch(otherValue, read)).isEqualTo("column status was \"cancelled\""),
                 () -> assertThat(byValue.toString()).isEqualTo(String.format("rowUpdatedIn(\"orders\")%n"
                         + "        .column(\"status\", \"cancelled\")")),
                 () -> assertThat(read).hasToString(String.format("rowUpdatedIn(\"orders\")%n"
-                        + "        .column(\"id\", \"7\")%n        .column(\"status\", \"cancelled\")%n"
-                        + "        .column(\"note\", null)")));
+                        + "        .column(\"id\", equalTo(\"7\"))%n"
+                        + "        .column(\"status\", equalTo(\"cancelled\"))%n"
+                        + "        .column(\"note\", nullValue())")));
     }
 }
