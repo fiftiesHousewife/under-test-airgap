@@ -4,6 +4,7 @@ import static io.github.fiftieshousewife.airgap.localstart.explore.creates.Scrip
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -12,8 +13,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 // The order a lending application's creates run in, each scripted to reach its table and ask for rows or end as the
-// real ones did. A create asked for a row stays at that step, so it asks again when it runs again, as a real one
-// sends its last body again
+// real ones did, and asking again when it runs again, as a real one sends its last body again
 class CreateWorkListTest {
 
     private static final List<String> LEVELS = Arrays.asList("m_office", "m_client", "m_loan");

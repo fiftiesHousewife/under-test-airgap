@@ -1,0 +1,63 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates.text;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+// The fields a lending application's failures are about, and the fields they name
+class FailureTextTest {
+
+    private static final List<String> FIELDS = Arrays.asList("startDate", "dateFormat", "locale", "officeId",
+            "active");
+    private static final String NEEDS_FORMAT = "{\"developerMessage\": \"The parameter `startDate` requires a"
+            + " `dateFormat` parameter to be passed with it.\", \"code\": \"startDate.requires.dateFormat\"}";
+
+    @Test
+    void readsANestedFieldNamedByItsLastPart() {
+        assertThat(FailureText.named("The parameter 'fromDate' is mandatory",
+                Collections.singletonList("ratePeriods.fromDate"))).containsExactly("ratePeriods.fromDate");
+    }
+
+    @Test
+    void readsAFieldNamedByItsWords() {
+        assertThat(FailureText.named("Office ID is required. Active flag is required.", FIELDS))
+                .containsExactly("officeId", "active");
+    }
+
+    @Test
+    void readsTheFirstFieldASentenceNamesAsItsSubjectAndEveryFieldItNames() {
+        assertAll(
+                () -> assertThat(FailureText.subjects(NEEDS_FORMAT, FIELDS)).containsExactly("startDate"),
+                () -> assertThat(FailureText.named(NEEDS_FORMAT, FIELDS)).containsExactly("startDate", "dateFormat"));
+    }
+
+    @Test
+    void readsAsTheSubjectAFieldWhoseLeadingWordsASentenceSpellsOutBeforeOneItSpellsOutInFull() {
+        assertThat(FailureText.subjects("Repayments rescheduled date should be before from date or after to date.",
+                Arrays.asList("fromDate", "toDate", "repaymentsRescheduledTo")))
+                .containsExactly("repaymentsRescheduledTo");
+    }
+
+    @Test
+    void readsANestedFieldByAPlainWordAsItsLastPartOnlyWhereTheSentenceQuotesIt() {
+        final List<String> nested = Arrays.asList("capitalizedIncomeType.value", "datatables.name");
+        assertAll(
+                () -> assertThat(FailureText.named("Cannot invoke 'getAsBoolean()' because the return value of"
+                        + " 'getAsJsonPrimitive(String)' is null", nested)).isEmpty(),
+                () -> assertThat(FailureText.named("The parameter `name` is mandatory", nested))
+                        .containsExactly("datatables.name"));
+    }
+
+    @Test
+    void readsAMessageCodeOfDottedWordsAsWords() {
+        final String code = FailureText.codesAsWords("Failed data validation due to: "
+                + "cannot.enable.delinquency.start.type.without.delinquency.bucket.");
+
+        assertThat(FailureText.subjects(code, Arrays.asList("delinquencyBucketId", "delinquencyStartType")))
+                .containsExactly("delinquencyStartType");
+    }
+}

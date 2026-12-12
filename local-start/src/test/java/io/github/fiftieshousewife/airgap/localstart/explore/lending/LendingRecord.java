@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,9 +14,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.regex.Pattern;
 
 // The lines the agent writes in its SQL record as a request's statements run: each statement once, then for each run
 // the values bound and the rows read, or the count updated and the key an insert generated

@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
-
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;

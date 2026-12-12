@@ -40,7 +40,7 @@ public final class Rejections {
      */
     public static Set<String> toSend(final Operation operation, final String response, final Map<String, String> sent) {
         final Set<String> names = ErrorEntries.of(response).stream().filter(entry -> !entry.getName().isEmpty()
-                        && !entry.says(NotTaken.PATTERN))
+                        && !entry.says(Mentions.NOT_TAKEN))
                 .map(entry -> entry.among(operation.fields().keySet()).orElse(entry.lastPart()))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         names.removeIf(name -> operation.isInPath(name) || sent.containsKey(name) || sent.containsValue(name));
@@ -58,7 +58,7 @@ public final class Rejections {
      * @return those of them to send only in their own turn from now
      */
     public static Set<String> toSendAlone(final String response, final Map<String, String> sent) {
-        return namedWhere(NotTaken.PATTERN, response, sent);
+        return namedWhere(Mentions.NOT_TAKEN, response, sent);
     }
 
     /**

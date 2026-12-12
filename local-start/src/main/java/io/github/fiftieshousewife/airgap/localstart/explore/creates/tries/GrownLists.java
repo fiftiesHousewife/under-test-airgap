@@ -1,0 +1,67 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.IntStream;
+
+// The items a create sends after the first of each list a failure said must hold a count of items (see ListCount),
+// each field as an indexed path such as allocations.order[2].allocationRule. Items differ, as an application may
+// reject two alike: a text field sends the next of the values the code takes for its name (see CodeValues), a whole
+// number counts up from 1, and any other field repeats the first item's value
+final class GrownLists {
+
+    private final Map<String, Field> fields;
+    private final Map<String, List<String>> taken = new HashMap<>();
+    private final Map<String, String> sentItems = new TreeMap<>();
+
+    GrownLists(final Map<String, Field> fields) {
+        this.fields = fields;
+    }
+
+    Set<String> names() {
+        return fields.keySet();
+    }
+
+    void take(final Map<String, List<String>> values) {
+        taken.putAll(values);
+    }
+
+    Map<String, String> items() {
+        return Collections.unmodifiableMap(sentItems);
+    }
+
+    // Whether the failure changed the items to send
+    boolean grow(final String text, final Map<String, String> sending) {
+        final Map<String, String> wanted = new TreeMap<>(sentItems);
+        ListCount.of(text, fields.keySet()).forEach((list, count) -> wanted.putAll(itemsOf(list, count, sending)));
+        if (wanted.equals(sentItems)) {
+            return false;
+        }
+        sentItems.putAll(wanted);
+        return true;
+    }
+
+    private Map<String, String> itemsOf(final String list, final int count, final Map<String, String> sending) {
+        final Map<String, String> made = new TreeMap<>();
+        sending.keySet().stream().filter(field -> field.startsWith(list + ".") && fields.containsKey(field))
+                .forEach(field -> IntStream.range(1, count).forEach(item -> valueOf(field, item, sending)
+                        .ifPresent(value -> made.put(list + "[" + item + "]" + field.substring(list.length()),
+                                value))));
+        return made;
+    }
+
+    private Optional<String> valueOf(final String field, final int item, final Map<String, String> sending) {
+        final List<String> values = taken.getOrDefault(field.substring(field.lastIndexOf('.') + 1),
+                Collections.emptyList());
+        if (values.size() > item) {
+            return Optional.of(values.get(item));
+        }
+        return "integer".equals(fields.get(field).getType()) ? Optional.of(String.valueOf(item + 1))
+                : Optional.ofNullable(sending.get(field));
+    }
+}

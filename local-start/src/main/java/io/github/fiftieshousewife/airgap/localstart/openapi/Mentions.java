@@ -13,13 +13,30 @@ import java.util.stream.Collectors;
  * be present in each item of lines"} mentions {@code lines.productCode}: a field whose name, or the first part of a
  * nested one, is a whole word in the texts of an error that names a field, by name or in words, as {@code "Delivery
  * Date"} mentions {@code deliveryDate}; but an error naming a sent field names that field alone. An API may name a
- * field it wasn't sent, or a whole object, and say which field in its message.
+ * field it wasn't sent, or a whole object, and say which field in its message. An error may also say the application
+ * doesn't take a field, whether or not it was sent: that it isn't supported, recognised or allowed, or can't be
+ * provided ({@link #NOT_TAKEN}).
  */
 public final class Mentions {
+
+    public static final Pattern NOT_TAKEN = Pattern.compile("(?<!value )(?:is )?not supported(?! value)"
+            + "|(?<!value[ ._])unsupported(?! value)|unrecogni[sz]ed|not allowed"
+            + "|cannot (also )?be provided|must not be (provided|present|sent)"
+            + "|(?:supported|allowed|permitted) only (?:for|when|with)"
+            + "|only (?:supported|allowed|permitted) (?:for|when|with)",
+            Pattern.CASE_INSENSITIVE);
 
     private static final Pattern WORD_BREAK = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|[_-]");
 
     private Mentions() {
+    }
+
+    /**
+     * @param sentence a sentence of an error
+     * @return whether it says the field it is about isn't taken
+     */
+    public static boolean notTakenIn(final String sentence) {
+        return NOT_TAKEN.matcher(sentence).find();
     }
 
     /**

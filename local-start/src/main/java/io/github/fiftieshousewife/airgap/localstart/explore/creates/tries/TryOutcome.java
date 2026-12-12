@@ -1,0 +1,43 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import lombok.Builder;
+import lombok.Singular;
+import lombok.Value;
+
+/**
+ * What one try of a create showed: its status, the text of its response, the messages of the exceptions it met, the
+ * lookups the SQL it caused made of the values it sent, the values it sent that broke a unique key or were out of their
+ * column's range, the table its INSERT made a row in, if it made one, and the table an INSERT reached, a failed one
+ * included (see MadeIn); the exception it met; each row a query it
+ * caused found, by each value bound; and the fields it lacked, with their types: those the application's code read a
+ * null by at the line a NullPointerException it met was thrown at (see NullKeys), and those a 400 holds the names of
+ * (see CreateRequests); and the values the code nearest its exception's frame takes for a name (see CodeValues).
+ */
+@Value
+@Builder(toBuilder = true)
+public class TryOutcome {
+
+    int status;
+    String text;
+    String thrown;
+    @Singular
+    List<Lookup> lookups;
+    @Singular
+    Set<String> clashes;
+    @Singular
+    Set<String> overflows;
+    String madeIn;
+    String reached;
+    Fault fault;
+    @Singular("read")
+    List<Lookup> reads;
+    @Builder.Default
+    Map<String, String> missing = Collections.emptyMap();
+    @Builder.Default
+    Map<String, List<String>> codeValues = Collections.emptyMap();
+}

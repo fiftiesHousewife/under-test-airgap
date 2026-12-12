@@ -29,7 +29,7 @@ import java.util.TreeSet;
 // differs (see LendingAgreementTest)
 @SuppressForbidden("The JDK's own HTTP server, as the small lending API checked against an application")
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "A folder of bodies the person running the test gives")
-final class Agreement implements AutoCloseable {
+public final class Agreement implements AutoCloseable {
 
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
     private final HttpServer mock;
@@ -40,14 +40,15 @@ final class Agreement implements AutoCloseable {
         this.url = url;
     }
 
-    static Agreement serving(final SmallLending lending, final Path folder, final String url) throws IOException {
+    public static Agreement serving(final SmallLending lending, final Path folder, final String url)
+            throws IOException {
         final HttpServer mock = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         mock.createContext("/", exchange -> lending.answer(exchange, folder.resolve("calls-sql.jsonl")));
         mock.start();
         return new Agreement(mock, url);
     }
 
-    List<String> gaps(final Map<?, ?> create) throws IOException, InterruptedException {
+    public List<String> gaps(final Map<?, ?> create) throws IOException, InterruptedException {
         final String path = String.valueOf(create.get("path"));
         final Map<?, ?> real = (Map<?, ?>) JsonText.parse(new String(Files.readAllBytes(Paths.get(
                 System.getenv("AIRGAP_AGREEMENT_BODIES"), path.substring(1) + ".json")), StandardCharsets.UTF_8));

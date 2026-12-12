@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Value;

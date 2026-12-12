@@ -1,19 +1,24 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.ProgramCommand;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.entities.EnumColumns;
-import io.github.fiftieshousewife.airgap.localstart.explore.guards.SeparateJvmPassingValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.PassingValuesProgram;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.SeparateJvmPassingValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Fillers;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
-import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabase;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.TableLevels;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
@@ -67,7 +72,7 @@ public final class CreatesRun {
      * @throws SQLException if the stand-in database can't be read
      */
     public Map<String, Next> run() throws IOException, SQLException {
-        try (Connection connection = largest(StandInDatabases.beside(record))) {
+        try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
             final Catalog catalog = Catalog.read(connection);
             final ConditionRows rows = new ConditionRows(connection, catalog, new Fillers(today,
                     new EnumColumns(ProgramCommand.classPath(start))));
@@ -95,33 +100,6 @@ public final class CreatesRun {
         return program.isEmpty() ? ignored -> false : GuardStates.builder()
                 .reader(new GuardReader(new ClassPathFiles(ProgramCommand.classPath(start))))
                 .values(new SeparateJvmPassingValues(program, folder)).rows(rows).build();
-    }
-
-    // A connection to the database with the most tables, the others closed
-    private static Connection largest(final List<StandInDatabase> databases) throws SQLException {
-        Connection largest = null;
-        int most = -1;
-        for (final StandInDatabase database : databases) {
-            final Connection connection = database.connect();
-            final int tables = Catalog.read(connection).names().size();
-            if (tables > most) {
-                closeQuietly(largest);
-                largest = connection;
-                most = tables;
-            } else {
-                connection.close();
-            }
-        }
-        if (largest == null) {
-            throw new SQLException("No stand-in database is served beside the record");
-        }
-        return largest;
-    }
-
-    private static void closeQuietly(final Connection connection) throws SQLException {
-        if (connection != null) {
-            connection.close();
-        }
     }
 
     private static Optional<String> found(final ConditionRows rows, final Lookup lookup) {

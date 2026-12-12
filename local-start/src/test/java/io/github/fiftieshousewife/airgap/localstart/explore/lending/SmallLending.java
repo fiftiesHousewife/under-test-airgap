@@ -5,7 +5,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -24,7 +23,7 @@ import java.util.regex.Pattern;
 // A small lending API for the explorer's tests, written as a real one behaves: its document at /v3/api-docs, clients
 // and loan products to create, loans that need both, found by id or by external id, and deleted by id
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
-final class SmallLending implements TestApplications.Application {
+public final class SmallLending implements TestApplications.Application {
 
     private static final Pattern LOAN = Pattern.compile("/api/loans/([^/]+)");
     private static final Pattern APPROVED = Pattern.compile("/api/loans/([^/]+)/approved-amount");
@@ -38,7 +37,7 @@ final class SmallLending implements TestApplications.Application {
     private Originators originators;
     private AnsweredCreates answered;
 
-    SmallLending(final String... targets) {
+    public SmallLending(final String... targets) {
         this.targets = Arrays.asList(targets);
         try {
             this.tables = new LendingTables();
@@ -57,13 +56,14 @@ final class SmallLending implements TestApplications.Application {
     }
 
     // Each top-level create it answered: the status, the path, the body and the response
-    List<String> served() {
+    public List<String> served() {
         return answered == null ? Collections.emptyList() : answered.served();
     }
 
-    // Its tables' database, which a test serves over H2's TCP server as the agent serves a stand-in's
-    LendingTables database() {
-        return tables;
+    // The name of its tables' database in memory, which a test serves over H2's TCP server as the agent serves a
+    // stand-in's
+    public String databaseName() {
+        return tables.databaseName();
     }
 
     @Override
