@@ -629,11 +629,25 @@ Earlier tools that explore an API also meet these gaps. They differ in what they
 | RESTler (Atlidakis, Godefroid and Polishchuk, 2019) | The API description, and the responses | Infers which request makes a value another needs, from the description. It searches by sending sequences of requests and keeping those that succeed |
 | [Schemathesis](https://schemathesis.readthedocs.io/en/stable/guides/stateful-testing/) | The API description, and its links | Generates many values from each property's type, and chains requests by the links the description declares |
 | [EvoMaster](https://github.com/WebFuzzing/EvoMaster), white-box (Arcuri and Galeotti, 2020; [Arcuri, Zhang and Galeotti, 2023](https://arxiv.org/abs/2309.08360)) | The API description, and the running code, through bytecode instrumented while the application runs | Measures how close each input came to each branch and each SQL condition, and searches for inputs that come closer. It records the fields the code reads that the description leaves out, and the strings an input is compared with. It inserts rows for queries that returned none |
+| ARAT-RL ([Kim, Sinha and Orso, 2023](https://arxiv.org/abs/2309.04583)), LlamaRestTest ([Kim and others, 2025](https://arxiv.org/html/2501.08598v1)), AutoRestTest ([Stennett and others, 2024](https://arxiv.org/abs/2411.07098)) | The API description, and the text of each response | Read the 4xx responses, mostly through a language model, for values and rules between parameters. Leaving the server's responses out of LlamaRestTest cut its branch coverage by 15.5% |
+| SAINT ([Pan and others, 2026](https://arxiv.org/html/2511.13305v1)) | The API description, each parameter's method body, read statically, and the responses | A language model reads the code for the rules a parameter must meet, and summarises each 4xx to plan the next change |
+| Respector ([Huang, Motwani, Martinez and Orso, 2024](https://doi.org/10.1145/3597503.3639137)) | The bytecode, ahead of any request, with symbolic analysis | Works out each parameter's constraints as OpenAPI keywords. It found 31 of 111 constraints in all, and leaves out allowed values |
+| MioHint ([Li and others, 2025](https://arxiv.org/html/2504.05738v2)) | For a branch EvoMaster fails to reach, the method, its callers and the path of the value from the request | A language model suggests a request that reaches the branch, inside EvoMaster's search |
 | Airgap's explorer | The schema, the API description, the SQL each request caused, the messages, and the bytecode at the frame an exception was thrown | Reads the cause of each failure, and sends the change that cause calls for |
 
-RESTler and Schemathesis see only what the API description shows. Every gap in the table above is hidden from them,
-and they find the rule behind a gap only by chance. A survey of ten such tools found the same limits, and listed the
-reasons the tools miss code ([Kim, Xin, Sinha and Orso, 2022](https://ar5iv.labs.arxiv.org/html/2204.08348)).
+RESTler and Schemathesis see only what the API description shows, so they find the rule behind a gap only by chance.
+A survey of ten such tools listed the reasons they miss code ([Kim, Xin, Sinha and Orso,
+2022](https://ar5iv.labs.arxiv.org/html/2204.08348)). The newer tools read the text of a 4xx, as the explorer's third
+way does, and gain from it. None of them treats the message as possibly wrong, as Fineract's "already exists" for a
+number too large for its column was.
+
+Reading the code for the rules is not new either. Respector reads the bytecode of every endpoint ahead of time, and
+SAINT and MioHint give code to a language model. A study at Adyen found 53% of an API's constraints in its code, 23%
+in its documentation, and 68% in both ([Grent, Akimov and Aniche, 2021](https://arxiv.org/abs/2102.00871)). Respector
+found 31 of 111. So reading validators can be expected to find well under all the rules, and the other four ways
+stay needed. What the fourth way adds is narrower: it reads only the method at the frame where the application
+failed, as the agent recorded it, from outside the application's JVM, the same way each time, and with no language
+model.
 
 EvoMaster's white-box mode is the closest. It reads the code too, and it already watches the SQL a request causes.
 Three differences remain:
@@ -646,6 +660,12 @@ Three differences remain:
 * **Inside the application, or beside it.** EvoMaster's instrumentation runs inside the application while it serves
   requests. Airgap's explorer reads the class files after a failure, from outside, and the Airgap agent records only
   the frame an exception was thrown at.
+
+No tool the research found links each request field to the column its value reaches, as the unique value markers
+do, or runs a project's own tests to gather the SQL they send. EvoMaster can take seed requests from a Postman
+collection, and DBGriller seeds from the database states a project's tests set up ([the
+research](../explorer-evidence-sources-research.md)). Fineract is in none of the published benchmarks for these
+tools, so there are no figures to compare with on it.
 
 ## 6. The dimensions a general loop must cover
 
