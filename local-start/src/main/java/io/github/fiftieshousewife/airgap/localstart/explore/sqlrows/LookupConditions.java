@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
 
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Comparison;
+import io.github.fiftieshousewife.airgap.localstart.schemas.reading.FixedCondition;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Join;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
@@ -16,7 +17,8 @@ import java.util.Optional;
 /**
  * The conditions a lookup that found no row put on the row it looked for, read from its SQL and the values bound to
  * it. The row's table is the one whose column was compared with the marker; each other column compared for equality
- * with a value is a condition, on the row or, through a join, on a row it refers to.
+ * with a value, bound or written in the statement as true or false, or said to be NULL, is a condition, on the row or,
+ * through a join, on a row it refers to. A condition that a column is NULL holds null as its value.
  */
 public final class LookupConditions {
 
@@ -39,6 +41,7 @@ public final class LookupConditions {
         final LookupConditions conditions = new LookupConditions(sql);
         conditions.read.getComparisons().forEach(each -> conditions.add(each, values.get(each.getPlaceholder() + 1),
                 marker));
+        StatementReader.fixedConditions(sql).forEach(conditions::fixed);
         return Optional.ofNullable(conditions.looked).map(column -> conditions.of(conditions.tableOf(column),
                 plain(column.getColumn())));
     }
@@ -53,6 +56,14 @@ public final class LookupConditions {
         } else {
             byTable.computeIfAbsent(table, ignored -> new LinkedHashMap<>()).put(plain(comparison.getColumn()
                     .getColumn()), value);
+        }
+    }
+
+    private void fixed(final FixedCondition condition) {
+        final String table = tableOf(condition.getColumn());
+        if (table != null) {
+            byTable.computeIfAbsent(table, ignored -> new LinkedHashMap<>()).put(plain(condition.getColumn()
+                    .getColumn()), condition.getValue());
         }
     }
 

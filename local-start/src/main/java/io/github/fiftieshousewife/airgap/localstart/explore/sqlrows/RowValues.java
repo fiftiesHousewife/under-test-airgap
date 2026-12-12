@@ -12,7 +12,8 @@ import java.util.Map;
 import java.util.Optional;
 
 // The values a row made with SQL starts from: a row of its table, copied, with a fresh value in each unique column;
-// or, for an empty table, a filler in each column that may not be NULL: a foreign key the lowest value of the column
+// with a fresh value too in each column of a unique key of several columns that isn't a foreign key; or, for an empty
+// table, a filler in each column that may not be NULL: a foreign key the lowest value of the column
 // it refers to; a value the column needs, such as an enum's name, where the fillers have one; otherwise a number 1, a
 // date the run's, a true-or-false false, text a short word cut to the column's size. A column the database fills, an
 // identity, is left to it.
@@ -37,11 +38,19 @@ final class RowValues {
         for (final Column column : table.getColumns()) {
             if (column.isIdentity()) {
                 row.remove(column.getName());
-            } else if (column.isUnique()) {
+            } else if (needsFresh(table, column)) {
                 row.put(column.getName(), fresh(table, column));
             }
         }
         return row;
+    }
+
+    // A column unique on its own, or in a unique key of several columns and referring to no other table, so a fresh
+    // value in it makes the key differ from the row's it was copied from, where a fresh value in a foreign key would
+    // refer to no row
+    private static boolean needsFresh(final Table table, final Column column) {
+        return column.isUnique() || column.isInUniqueKey() && table.getKeys().stream().noneMatch(key -> key
+                .getColumn().equals(column.getName()));
     }
 
     private void fill(final Table table, final Map<String, String> row) throws SQLException {

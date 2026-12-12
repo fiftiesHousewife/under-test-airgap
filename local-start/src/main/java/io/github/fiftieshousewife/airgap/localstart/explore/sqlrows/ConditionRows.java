@@ -1,8 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
 
+import static io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.TableColumns.nameOf;
+
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
-import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -58,13 +59,13 @@ public final class ConditionRows {
     public Optional<String> find(final RowConditions conditions, final String column) throws SQLException {
         final Table table = table(conditions.getTable());
         final List<Sql> met = met(table, conditions);
-        keys.notMade(table, columnOf(table, column)).ifPresent(met::add);
+        keys.notMade(table, nameOf(table, column)).ifPresent(met::add);
         return first(table, met, column);
     }
 
     // The column's value in the first row, by that value, that meets the conditions, any row made with SQL included
     private Optional<String> first(final Table table, final List<Sql> met, final String column) throws SQLException {
-        final Sql name = Sql.name(columnOf(table, column));
+        final Sql name = Sql.name(nameOf(table, column));
         return queries.value(met.isEmpty()
                 ? Sql.of("SELECT {} FROM {} ORDER BY {} FETCH FIRST 1 ROWS ONLY", name, Sql.name(table.getName()), name)
                 : Sql.of("SELECT {} FROM {} WHERE {} ORDER BY {} FETCH FIRST 1 ROWS ONLY", name,
@@ -80,14 +81,14 @@ public final class ConditionRows {
     public String make(final RowConditions conditions, final String column) throws SQLException {
         final Table table = table(conditions.getTable());
         final Map<String, String> row = values.of(table);
-        conditions.getOwn().forEach((name, value) -> row.put(columnOf(table, name), value));
+        conditions.getOwn().forEach((name, value) -> row.put(nameOf(table, name), value));
         for (final JoinedRow joined : conditions.getJoined()) {
             final Table other = table(joined.getTable());
             first(other, met(other, RowConditions.builder().table(joined.getTable()).own(joined.getConditions())
-                    .build()), joined.getRefersTo()).ifPresent(value -> row.put(columnOf(table, joined.getColumn()),
+                    .build()), joined.getRefersTo()).ifPresent(value -> row.put(nameOf(table, joined.getColumn()),
                     value));
         }
-        final String wanted = columnOf(table, column);
+        final String wanted = nameOf(table, column);
         final String made = queries.insertRow(table.getName(), row, wanted);
         keys.identityAbove(table, row.keySet());
         keys.add(table, wanted, made);
@@ -103,22 +104,20 @@ public final class ConditionRows {
     public int set(final RowConditions where, final String column, final String value) throws SQLException {
         final Table table = table(where.getTable());
         return queries.update(Sql.of("UPDATE {} SET {} = {} WHERE {}", Sql.name(table.getName()),
-                Sql.name(columnOf(table, column)), Sql.text(value), Sql.joined(" AND ", met(table, where))));
+                Sql.name(nameOf(table, column)), Sql.text(value), Sql.joined(" AND ", met(table, where))));
     }
 
-    // The lookup's conditions, as SQL: each column of the row equal to its value, and each joined column one of the
-    // values of the other table's rows that meet the conditions on them
+    // The lookup's conditions, as SQL: each column of the row equal to its value, or NULL, and each joined column one
+    // of the values of the other table's rows that meet the conditions on them
     private List<Sql> met(final Table table, final RowConditions conditions) throws SQLException {
         final List<Sql> met = new ArrayList<>();
-        conditions.getOwn().forEach((name, value) -> met.add(Sql.of("{} = {}", Sql.name(columnOf(table, name)),
-                Sql.text(value))));
+        conditions.getOwn().forEach((name, value) -> met.add(TableColumns.equal(table, name, value)));
         for (final JoinedRow joined : conditions.getJoined()) {
             final Table other = table(joined.getTable());
             final List<Sql> onOther = new ArrayList<>();
-            joined.getConditions().forEach((name, value) -> onOther.add(Sql.of("{} = {}",
-                    Sql.name(columnOf(other, name)), Sql.text(value))));
-            met.add(Sql.of("{} IN (SELECT {} FROM {} WHERE {})", Sql.name(columnOf(table, joined.getColumn())),
-                    Sql.name(columnOf(other, joined.getRefersTo())), Sql.name(other.getName()),
+            joined.getConditions().forEach((name, value) -> onOther.add(TableColumns.equal(other, name, value)));
+            met.add(Sql.of("{} IN (SELECT {} FROM {} WHERE {})", Sql.name(nameOf(table, joined.getColumn())),
+                    Sql.name(nameOf(other, joined.getRefersTo())), Sql.name(other.getName()),
                     Sql.joined(" AND ", onOther)));
         }
         return met;
@@ -131,11 +130,5 @@ public final class ConditionRows {
             throw new SQLException("No table " + name + " in the stand-in's schema");
         }
         return table;
-    }
-
-    private static String columnOf(final Table table, final String name) {
-        return table.getColumns().stream().map(Column::getName)
-                .filter(each -> String.CASE_INSENSITIVE_ORDER.compare(each, name) == 0)
-                .findFirst().orElse(name);
     }
 }

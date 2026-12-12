@@ -18,12 +18,27 @@ public final class StatementReader {
      */
     public static ReadStatement read(final String shape) {
         final List<Word> words = Words.of(shape);
-        final ReadStatement read = new ReadStatement(Words.at(words, 0).text());
-        new Tables(words, read).find();
-        new Columns(words, read).find();
+        final ReadStatement read = named(words);
         new Comparisons(words, read).find();
         new Inserts(words, read).find();
         new Keys(words, read).find();
+        return read;
+    }
+
+    /**
+     * @param shape a statement's shape: every literal a ?, comments dropped
+     * @return each column it compares with a value written in it, true, false or NULL (see {@link FixedCondition})
+     */
+    public static List<FixedCondition> fixedConditions(final String shape) {
+        final List<Word> words = Words.of(shape);
+        return new FixedConditions(words, named(words)).find();
+    }
+
+    // The tables and columns the words name
+    private static ReadStatement named(final List<Word> words) {
+        final ReadStatement read = new ReadStatement(Words.at(words, 0).text());
+        new Tables(words, read).find();
+        new Columns(words, read).find();
         return read;
     }
 }

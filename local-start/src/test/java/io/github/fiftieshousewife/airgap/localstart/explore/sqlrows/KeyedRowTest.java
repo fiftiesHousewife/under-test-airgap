@@ -51,4 +51,16 @@ class KeyedRowTest {
             assertThat(rows.find(headOffice, "id")).isEmpty();
         }
     }
+
+    // The only code value is the client type Corporate, and a code and its value are unique together
+    @Test
+    void makesARowWhoseUniqueKeyOfSeveralColumnsDiffersFromTheRowItWasCopiedFrom() throws SQLException {
+        try (Connection connection = connection("compositeKey")) {
+            final String made = new ConditionRows(connection, Catalog.read(connection), TODAY).make(RowConditions
+                    .builder().table("m_code_value").lookedUpBy("id").own(Collections.singletonMap("code_id", "2"))
+                    .build(), "id");
+
+            assertThat(made).isNotEmpty();
+        }
+    }
 }

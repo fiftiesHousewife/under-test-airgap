@@ -553,14 +553,27 @@ a lookup that missed only by its join stops on the application's own failure, wi
 
 ### 6. Rows that meet every condition of their lookup
 
-**The problem.** `LookupConditions` keeps only `=` comparisons with a bound value. Conditions on fixed values
-(`deleted = false`, `status = 'ACTIVE'`) and `IS NULL` are dropped, so a row made with SQL can be there and still not
-be found. A unique key of several columns, and a foreign key of several columns, aren't handled.
+**The problem.** `LookupConditions` kept only `=` comparisons with a bound value. Conditions on fixed values
+(`deleted = false`, `status = 'ACTIVE'`) and `IS NULL` were dropped, so a row made with SQL could be there and still
+not be found. A unique key of several columns, and a foreign key of several columns, weren't handled.
 
-**The change.** Conditions on fixed values and `IS NULL` are kept and met. A row made with SQL gets fresh values for
-every column of a unique key it shares with another row. Composite foreign keys are read whole.
+**The change.**
 
-**Proved by.** `LookupConditionsTest` and `ConditionRowsTest`, one case for each.
+| Condition or key | What is done now |
+|---|---|
+| `= true`, `= false` | Kept as a condition. A made row sets it; a find compares a `BOOLEAN` column as one, as H2 compares no text with it |
+| `IS NULL` | Kept as a condition with no value. A made row writes NULL; a find asks for `IS NULL` |
+| `IS NOT NULL`, or a comparison after `NOT` | Left out: no one value meets it |
+| `= 'ACTIVE'`, `= 300` | Not yet. The agent records a statement's shape, each literal a `?` whose value it doesn't keep, so the value is lost before the explorer reads it. Keeping it is a change to what the agent records, which holds no literal's value today, so it waits on a decision |
+| A unique key of several columns | A made row gets a fresh value in each of its columns that isn't a foreign key, so its key differs from the row it was copied from |
+| A foreign key of several columns | Not yet: the catalog keeps each foreign key's columns one by one, without the key's name, so it can't tell one key of two columns from two keys |
+
+`StatementReader.fixedConditions` finds the fixed values, beside `read`, so the comparisons the other readers use
+still each have a placeholder.
+
+**Proved by.** `FixedConditionsTest`: true, false and NULL read, NOT and IS NOT NULL left out. `FixedConditionRowsTest`:
+the only code value inactive and the only office closed, a row made for each lookup is found by it.
+`KeyedRowTest`: a code value copied from the only one, under a unique key of the code and the value, is made.
 
 ### 7. A second application, and a mock checked on its SQL
 
