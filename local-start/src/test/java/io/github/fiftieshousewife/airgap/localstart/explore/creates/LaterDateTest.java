@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 class LaterDateTest {
 
     @Test
-    void sendsADateASentenceIsAboutAMonthLaterWrittenAsBefore() {
+    void sendsADateASentenceIsAboutAWeekLaterWrittenAsBefore() {
         assertThat(tries(fields()).after(failed(400, "The parameter `submittedOnDate` must be in the future"))
-                .getBody()).containsEntry("submittedOnDate", "11 January 2027");
+                .getBody()).containsEntry("submittedOnDate", "18 December 2026");
     }
 
     @Test
@@ -29,7 +29,7 @@ class LaterDateTest {
                 "Repayments rescheduled date should be before from date or after to date.")).getBody();
 
         assertAll(
-                () -> assertThat(body).containsEntry("repaymentsRescheduledTo", "11 January 2027"),
+                () -> assertThat(body).containsEntry("repaymentsRescheduledTo", "18 December 2026"),
                 () -> assertThat(body).containsEntry("fromDate", "11 December 2026").containsEntry("toDate",
                         "11 December 2026"));
     }

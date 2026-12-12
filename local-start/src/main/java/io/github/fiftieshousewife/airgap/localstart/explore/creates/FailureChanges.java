@@ -56,7 +56,7 @@ final class FailureChanges {
     }
 
     // A field a sentence of the failure is about: added if it wasn't sent, as a required field; its example if it
-    // holds its marker; a month later if it holds the run's date; the other value if it is true or false; else left
+    // holds its marker; a week later if it holds the run's date; the other value if it is true or false; else left
     // out. A row's id, or a date made later, is kept.
     private void fromSubject(final String field) {
         if (!sent.sends(field)) {
