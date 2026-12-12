@@ -28,7 +28,7 @@ final class FailureText {
 
     // The field each sentence of the text is about: of those named, the first its words name, as in "The parameter
     // `fullname` cannot also be provided when `firstname` is populated" (see namedAt). A single word, such as a part
-    // of a message's code or a value of its own, is no sentence
+    // of a message's code or a value of its own, is no sentence; one saying a field isn't taken is read by notTaken
     static Set<String> subjects(final String text, final Collection<String> names) {
         return subjects(text, names, ignored -> true);
     }
@@ -38,7 +38,7 @@ final class FailureText {
     static Set<String> subjects(final String text, final Collection<String> names, final Predicate<String> sending) {
         final Set<String> subjects = new LinkedHashSet<>();
         for (final String sentence : SENTENCE.split(text)) {
-            final Set<String> first = SPACE.matcher(sentence.trim()).find() ? firstNamed(sentence, names)
+            final Set<String> first = isSubjectSentence(sentence) ? firstNamed(sentence, names)
                     : Collections.emptySet();
             if (named(sentence, names).stream().allMatch(name -> first.contains(name) || sending.test(name))) {
                 subjects.addAll(first);
@@ -57,6 +57,10 @@ final class FailureText {
             code.appendReplacement(words, code.group().replace('.', ' '));
         }
         return code.appendTail(words).toString();
+    }
+
+    private static boolean isSubjectSentence(final String sentence) {
+        return SPACE.matcher(sentence.trim()).find() && !NotTaken.saidIn(sentence);
     }
 
     // An exception's message with its double quotes made single: they hold a name or a value within a sentence, as a

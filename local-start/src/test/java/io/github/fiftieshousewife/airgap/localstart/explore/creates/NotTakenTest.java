@@ -46,4 +46,16 @@ class NotTakenTest {
                 + " \"userMessageGlobalisationCode\": \"validation.msg.PRODUCT." + field
                 + ".not.allowed.for.total.strategy\", \"parameterName\": \"" + field + "\"}";
     }
+
+    @Test
+    void keepsTheFieldAPhraseEndingInAConditionNamesAfterIt() {
+        final CreateTries tries = tries(fields(field("firstDayOfMonth", "integer", "10"),
+                field("repaymentFrequencyType", "integer", "2")));
+        final String response = "{\"errors\": [{\"defaultUserMessage\": \"Failed data validation due to:"
+                + " supported.only.for.semi.monthly.repayment.frequency.\", \"userMessageGlobalisationCode\":"
+                + " \"validation.msg.product.firstDayOfMonth.supported.only.for.semi.monthly.repayment.frequency\"}]}";
+
+        assertThat(tries.after(failed(400, response)).getBody()).doesNotContainKey("firstDayOfMonth")
+                .containsKey("repaymentFrequencyType");
+    }
 }

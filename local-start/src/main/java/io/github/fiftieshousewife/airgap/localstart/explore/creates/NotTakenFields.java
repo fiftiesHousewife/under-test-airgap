@@ -8,10 +8,12 @@ import java.util.regex.Pattern;
 
 // The field a sentence saying the application doesn't take one is about: the field named before the words saying so,
 // as in "The parameter x is not supported"; else the first after them, as in "Unrecognized field x", unless a
-// condition follows them, as in "not allowed for the total strategy", which names why rather than what
+// condition follows them, as in "not allowed for the total strategy", or they end in one, as in "supported only for
+// semi-monthly repayment frequency", which names why rather than what
 final class NotTakenFields {
 
     private static final Pattern CONDITION = Pattern.compile("\\s*(?:for|when|with|in|on|if|unless)\\b");
+    private static final Pattern ENDS_IN_CONDITION = Pattern.compile("\\b(?:for|when|with)$");
 
     private NotTakenFields() {
     }
@@ -21,7 +23,7 @@ final class NotTakenFields {
         said.find();
         final Set<String> before = FailureText.firstNamed(sentence.substring(0, said.start()), names);
         final String after = sentence.substring(said.end());
-        return before.isEmpty() && !CONDITION.matcher(after).lookingAt() ? FailureText.firstNamed(after, names)
-                : before;
+        return before.isEmpty() && !CONDITION.matcher(after).lookingAt() && !ENDS_IN_CONDITION.matcher(said.group())
+                .find() ? FailureText.firstNamed(after, names) : before;
     }
 }
