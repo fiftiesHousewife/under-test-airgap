@@ -496,8 +496,15 @@ then holds that row's id, as `referenced` already does for a row a create made. 
 field can be sent another of, chosen outside the markers' range, and then the table's identity or sequence is moved
 past it.
 
+A row made with SQL for one field is never handed to another. In set 24, a tax component's debit account was
+given a row made with SQL, and its credit account, whose lookup by its own marker found nothing, then got the same
+row, as it met the credit account's lookup too. The application checks each account's type against the type the body
+sends for it, in Java rather than in the lookup's SQL, so one row can't pass both checks, and the create stopped on
+"not a valid account". Each field gets a row of its own.
+
 **Proved by.** `KeyedRowTest` and `ConditionRowsTest`: a generated key for a marker field; a given key below the
-markers' range; a sequence moved past a given key.
+markers' range; a sequence moved past a given key. `LookupChangesTest`: two fields whose lookups have the same
+conditions get two rows.
 
 ### 4. A run that survives one bad create
 
@@ -509,6 +516,12 @@ caps a create that keeps asking for rows whose conditions change each time.
 **The change.** Each create's run catches what its tries throw and ends as stopped, with the cause. "The query failed"
 is kept apart from "no row". A create may ask for rows a fixed number of times, and ends with the count when it passes
 it.
+
+To check: whether a row an INSERT made in a try that then failed stays in the stand-in. In set 24, a working-capital
+product's INSERT ran in a try that failed later, on an account that didn't exist, and a later try then failed on
+"external id 'a1' already exists". If the row stayed, the stand-in kept a write that the application's transaction
+should have undone, and the fix is in the stand-in, shown first on the small lending API with a create that inserts
+and then fails.
 
 **Proved by.** `CreateWorkListTest`: a create that throws ends as stopped and the next create still runs; a create
 that keeps asking ends at the cap. `CreatesRunTest`: a query error isn't read as no row.
