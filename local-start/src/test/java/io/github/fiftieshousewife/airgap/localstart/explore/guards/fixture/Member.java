@@ -11,12 +11,18 @@ public class Member {
     @Column(name = "display_name")
     private String name;
 
+    private Member parent;
+
     public boolean isNotActive() {
         return !isActive();
     }
 
     public boolean isActive() {
         return MemberStatus.fromInt(status).isActive();
+    }
+
+    public boolean isChild() {
+        return parent != null;
     }
 
     public String getName() {

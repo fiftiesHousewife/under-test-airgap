@@ -49,6 +49,15 @@ class GuardReaderTest {
     }
 
     @Test
+    void readsTheEnclosingCheckThatReadsAColumnWhenChecksAreNested() {
+        final Guard guard = guardOf(FIXTURE + "MemberValidator.validateChild:25").orElseThrow(AssertionError::new);
+
+        assertAll(
+                () -> assertThat(guard.getMethod()).isEqualTo("isNotActive"),
+                () -> assertThat(guard.getColumns()).containsOnly(entry("status", "status_enum")));
+    }
+
+    @Test
     void readsNothingWhenTheFrameIsNotOnTheClassPath() {
         assertThat(guardOf("com.example.Missing.check:3")).isEmpty();
     }

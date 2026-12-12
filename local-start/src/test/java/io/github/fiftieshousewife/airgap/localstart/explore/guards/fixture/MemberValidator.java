@@ -15,4 +15,12 @@ public final class MemberValidator {
             }
         });
     }
+
+    public static void validateChild(final Member member) {
+        if (member.isNotActive()) {
+            if (member.isChild()) {
+                throw new MemberNotActiveException();
+            }
+        }
+    }
 }
