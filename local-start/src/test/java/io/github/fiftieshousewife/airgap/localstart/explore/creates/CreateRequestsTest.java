@@ -36,4 +36,20 @@ class CreateRequestsTest {
                 () -> assertThat(requests.request(Collections.singletonMap("categoryname", "ag2")).getBody())
                         .isEqualTo("{\"categoryname\":\"ag2\"}"));
     }
+
+    @Test
+    void marksMissingTheNestedFieldWhoseLastPartA400Holds() throws IOException {
+        final String document = "{\"openapi\": \"3.0.3\", \"paths\": {\"/rates\": {\"post\": {\"requestBody\":"
+                + " {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"properties\":"
+                + " {\"name\": {\"type\": \"string\"}, \"periods\": {\"type\": \"array\", \"items\":"
+                + " {\"type\": \"object\", \"properties\": {\"fromDate\": {\"type\": \"string\"}, \"rate\":"
+                + " {\"type\": \"number\"}}}}}}}}}}}}}";
+        final CreateRequests requests = new CreateRequests(ApiDocument.operations(document,
+                Urls.of("http://localhost:8080/")).get(0));
+        final String missing = "{\"errors\": [{\"parameterName\": \"fromDate\", \"defaultUserMessage\":"
+                + " \"The parameter 'fromDate' is mandatory\"}, {\"parameterName\": \"rate\"}]}";
+
+        assertThat(requests.after(400, missing, Collections.singletonMap("name", "ag1")))
+                .containsExactly(entry("periods.fromDate", "string"), entry("periods.rate", "number"));
+    }
 }
