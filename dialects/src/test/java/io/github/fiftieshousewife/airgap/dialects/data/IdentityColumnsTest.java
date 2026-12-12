@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.dialects.sql.Database;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 // A state holds its table's next identity value, past an id an insert that failed used up; loading the state
@@ -40,6 +41,25 @@ class IdentityColumnsTest {
                     () -> assertThat(made).isEqualTo("7"),
                     () -> assertThat(Ranges.only("1-8#10")).isEqualTo("1-8"),
                     () -> assertThat(Ranges.nextId("1-8")).isZero());
+        }
+    }
+
+    // An application whose ids come from a sequence, as Hibernate's pooled ids do, a block of 50 below the value read,
+    // takes ids past the rows a state loaded; a sequence already past them is left as it is
+    @Test
+    void movesEachSequenceNotPastTheHighestIdLoadedPastItByItsIncrement() throws Exception {
+        try (Connection connection = DriverManager.getConnection(
+                "jdbc:h2:mem:sequences;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE")) {
+            final Database database = new DirectDatabase(connection);
+            database.run(Sql.of("create sequence sequence_generator start with 1050 increment by 50"));
+            database.run(Sql.of("create sequence invoice_numbers start with 5000"));
+            database.run(Sql.of("create table users (id bigint primary key, login varchar(9))"));
+            database.run(Sql.of("insert into users values (1001, 'a'), (1002, 'b')"));
+            new IdentityColumns(database, Sql.name("public", "users"), Collections.emptyList())
+                    .sequencesPastLoaded("public", "users");
+            final String[] next = database.rows(Sql.of("select next value for sequence_generator,"
+                    + " next value for invoice_numbers"), 2).get(0);
+            assertThat(next).containsExactly("1052", "5000");
         }
     }
 }

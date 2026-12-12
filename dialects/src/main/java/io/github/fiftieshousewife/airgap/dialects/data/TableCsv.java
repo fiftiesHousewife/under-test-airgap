@@ -13,9 +13,10 @@ import java.util.stream.Collectors;
 /**
  * One table of a stand-in database: its columns, as H2 holds them, and its rows loaded in a state the explorer met (see
  * TableRows), in place of the rows it holds, with the checks of foreign keys off meanwhile, and its identity columns
- * started past the highest id loaded. The first load of a table reads every version of its rows from its CSV file into
- * the schema AIRGAP_DATA, so a later load only picks the state's. A binary column is kept as hex. With H2's own
- * commands, CSVWRITE and CSVREAD among them, built as Sql, beneath the dialect, the same in every mode.
+ * and the sequences started past the highest id loaded (see IdentityColumns). The first load of a table reads every
+ * version of its rows from its CSV file into the schema AIRGAP_DATA, so a later load only picks the state's. A binary
+ * column is kept as hex. With H2's own commands, CSVWRITE and CSVREAD among them, built as Sql, beneath the dialect,
+ * the same in every mode.
  */
 public final class TableCsv {
 
@@ -56,7 +57,9 @@ public final class TableCsv {
         } finally {
             database.run(Sql.of("SET REFERENTIAL_INTEGRITY TRUE"));
         }
-        new IdentityColumns(database, qualified(), columns).restart(Ranges.nextId(state));
+        final IdentityColumns keys = new IdentityColumns(database, qualified(), columns);
+        keys.restart(Ranges.nextId(state));
+        keys.sequencesPastLoaded(columns.get(0)[0], name());
     }
 
     // The rows deleted and the state's inserted in one transaction, again if a background insert clashes (KeyClashes)
