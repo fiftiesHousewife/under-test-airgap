@@ -5,7 +5,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.ForeignKey;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -14,18 +13,19 @@ import java.util.Optional;
 
 // The values a row made with SQL starts from: a row of its table, copied, with a fresh value in each unique column;
 // or, for an empty table, a filler in each column that may not be NULL: a foreign key the lowest value of the column
-// it refers to, a number 1, a date the run's, a true-or-false false, text a short word cut to the column's size. A
-// column the database fills, an identity, is left to it.
+// it refers to; a value the column needs, such as an enum's name, where the fillers have one; otherwise a number 1, a
+// date the run's, a true-or-false false, text a short word cut to the column's size. A column the database fills, an
+// identity, is left to it.
 final class RowValues {
 
     private static final List<String> NUMBERS = Arrays.asList("NUMERIC", "DECIMAL", "DOUBLE", "REAL");
 
     private final RowQueries queries;
-    private final LocalDate today;
+    private final Fillers fillers;
 
-    RowValues(final RowQueries queries, final LocalDate today) {
+    RowValues(final RowQueries queries, final Fillers fillers) {
         this.queries = queries;
-        this.today = today;
+        this.fillers = fillers;
     }
 
     Map<String, String> of(final Table table) throws SQLException {
@@ -59,16 +59,18 @@ final class RowValues {
             return queries.value(Sql.of("SELECT MIN({}) FROM {}", Sql.name(key.get().getReferredColumn()),
                     Sql.name(key.get().getRefersTo()))).orElse(null);
         }
-        return fit(byType(column.getType().toUpperCase(Locale.ROOT)), column.getSize());
+        final Optional<String> needed = fillers.getColumns().valueFor(table.getName(), column.getName());
+        return needed.isPresent() ? needed.get() : fit(byType(column.getType().toUpperCase(Locale.ROOT)),
+                column.getSize());
     }
 
     private String byType(final String type) {
         if (isNumber(type)) {
             return "1";
         } else if (type.startsWith("TIMESTAMP")) {
-            return today + " 00:00:00";
+            return fillers.getToday() + " 00:00:00";
         } else if (type.startsWith("DATE")) {
-            return today.toString();
+            return fillers.getToday().toString();
         }
         return "BOOLEAN".equals(type) ? "FALSE" : "airgap";
     }

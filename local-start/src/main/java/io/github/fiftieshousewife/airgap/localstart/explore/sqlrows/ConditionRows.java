@@ -32,8 +32,17 @@ public final class ConditionRows {
      * @param today the run's date, for a date column of an empty table
      */
     public ConditionRows(final Connection connection, final Catalog catalog, final LocalDate today) {
+        this(connection, catalog, Fillers.of(today));
+    }
+
+    /**
+     * @param connection a connection to the stand-in database, over its H2 server
+     * @param catalog the database's schema
+     * @param fillers what a column of a row of an empty table is filled with
+     */
+    public ConditionRows(final Connection connection, final Catalog catalog, final Fillers fillers) {
         this.queries = new RowQueries(connection);
-        this.values = new RowValues(queries, today);
+        this.values = new RowValues(queries, fillers);
         catalog.tables().forEach(table -> tables.put(table.getName().toLowerCase(Locale.ROOT), table));
     }
 

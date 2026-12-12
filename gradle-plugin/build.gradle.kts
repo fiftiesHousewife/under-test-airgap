@@ -49,6 +49,7 @@ configurations.named("testImplementation") { extendsFrom(bundled) }
 tasks.named<Jar>("jar") {
     dependsOn(bundled)
     from(provider { bundled.map { zipTree(it) } })
+    exclude("module-info.class")
 }
 tasks.named<PluginUnderTestMetadata>("pluginUnderTestMetadata") {
     pluginClasspath.from(bundled)

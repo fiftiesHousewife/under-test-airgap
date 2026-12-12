@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.ProgramCommand;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
+import io.github.fiftieshousewife.airgap.localstart.explore.entities.EnumColumns;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.SeparateJvmPassingValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
@@ -9,6 +10,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.guards.PassingValues
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Fillers;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabase;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
@@ -66,7 +68,8 @@ public final class CreatesRun {
     public Map<String, Next> run() throws IOException, SQLException {
         try (Connection connection = largest(StandInDatabases.beside(record))) {
             final Catalog catalog = Catalog.read(connection);
-            final ConditionRows rows = new ConditionRows(connection, catalog, today);
+            final ConditionRows rows = new ConditionRows(connection, catalog, new Fillers(today,
+                    new EnumColumns(ProgramCommand.classPath(start))));
             final TryReading reading = new TryReading(catalog.tables());
             final GrowingFile lines = new GrowingFile(record);
             reading.readBefore(lines.gained());
