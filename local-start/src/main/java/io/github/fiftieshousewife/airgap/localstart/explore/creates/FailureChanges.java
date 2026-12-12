@@ -31,8 +31,8 @@ final class FailureChanges {
     Optional<Lookup> fromText(final TryOutcome outcome) {
         waitingOn = null;
         OfferedValues.of(outcome.getText(), sent.values()).forEach(this::offered);
-        final String text = outcome.getThrown() == null ? outcome.getText()
-                : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown());
+        final String text = FailureText.codesAsWords(outcome.getThrown() == null ? outcome.getText()
+                : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
         notTaken.forEach(field -> sent.moveTo(field, State.LEFT_OUT, null));
         final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());

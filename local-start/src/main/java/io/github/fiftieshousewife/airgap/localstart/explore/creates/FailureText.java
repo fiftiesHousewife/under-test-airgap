@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -19,6 +20,7 @@ final class FailureText {
 
     private static final Pattern CAMEL = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])");
     private static final Pattern SPACE = Pattern.compile("\\s");
+    private static final Pattern DOTTED_CODE = Pattern.compile("\\b[a-z]+(?:\\.[a-z]+){2,}\\b");
     private static final Pattern SENTENCE = Pattern.compile("[\".!?\\n]+");
 
     private FailureText() {
@@ -47,6 +49,17 @@ final class FailureText {
 
     // An exception's message with its double quotes made single: they hold a name or a value within a sentence, as a
     // NullPointerException's says 'because "reschedulingType" is null', and don't end it as a JSON response's do
+    // A message code of three or more dotted lowercase words, such as cannot.enable.start.type, as words; a field's
+    // path, which holds capitals, is kept
+    static String codesAsWords(final String text) {
+        final Matcher code = DOTTED_CODE.matcher(text);
+        final StringBuffer words = new StringBuffer();
+        while (code.find()) {
+            code.appendReplacement(words, code.group().replace('.', ' '));
+        }
+        return code.appendTail(words).toString();
+    }
+
     static String asProse(final String thrown) {
         return thrown.replace('"', '\'');
     }

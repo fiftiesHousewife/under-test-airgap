@@ -51,4 +51,13 @@ class FailureTextTest {
                 () -> assertThat(FailureText.named("The parameter `name` is mandatory", nested))
                         .containsExactly("datatables.name"));
     }
+
+    @Test
+    void readsAMessageCodeOfDottedWordsAsWords() {
+        final String code = FailureText.codesAsWords("Failed data validation due to: "
+                + "cannot.enable.delinquency.start.type.without.delinquency.bucket.");
+
+        assertThat(FailureText.subjects(code, Arrays.asList("delinquencyBucketId", "delinquencyStartType")))
+                .containsExactly("delinquencyStartType");
+    }
 }
