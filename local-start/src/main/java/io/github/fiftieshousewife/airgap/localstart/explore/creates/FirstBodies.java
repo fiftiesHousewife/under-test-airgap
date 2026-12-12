@@ -89,12 +89,6 @@ public final class FirstBodies {
         }
     }
 
-    // Whether a field is sent its marker rather than its example: a text or number field whose example another field
-    // gives, as the SQL couldn't tie the value to one of them
-    static boolean marksInstead(final Field field, final Collection<Field> fields) {
-        return MARKED_TYPES.contains(field.getType()) && shared(fields).contains(field.getExample());
-    }
-
     // The examples two fields or more give
     private static Set<String> shared(final Collection<Field> fields) {
         final Set<String> seen = new HashSet<>();

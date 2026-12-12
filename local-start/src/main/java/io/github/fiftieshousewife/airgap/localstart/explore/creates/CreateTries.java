@@ -14,20 +14,20 @@ import java.util.stream.Collectors;
 /**
  * A create's tries. The first sends each field its example or its marker (see {@link FirstBodies}); each later try
  * changes what the failure before showed. A value an INSERT bound that broke a unique key gets a new marker; one looked
- * up by a column a foreign key refers to, a row meeting the lookup, a row asked for if required, or is left out. A
- * field the failure is about, or whose marker it quotes, gets its example, then is left out; one it names that isn't
- * sent is added. A failure changing nothing sends the fields shown to work, once; if it comes back once some of the
- * markers that left out are sent again, those fields get their examples (see ReturnedFailure). Each field enters each
- * state once at most.
+ * up by a column a foreign key refers to, a row meeting the lookup, a row asked for if required, or is left out (see
+ * LookupChanges). A field the failure is about, or whose marker it quotes, gets its example, then is left out; one it
+ * names that isn't sent is added. A failure changing nothing sends the fields shown to work, once; if it comes back
+ * once some of the markers that left out are sent again, those fields get their examples (see ReturnedFailure). Each
+ * field enters each state once at most.
  */
 public final class CreateTries {
 
     private final Map<String, Field> fields;
-    private final Function<Lookup, Optional<String>> rows;
     private final SentBody sent;
     private final FailureChanges changes;
     private final GrownLists lists;
     private final ReturnedFailure returned = new ReturnedFailure();
+    private final LookupChanges lookups;
     private int fallBacks;
 
     /**
@@ -38,10 +38,10 @@ public final class CreateTries {
     public CreateTries(final Map<String, Field> fields, final Function<Lookup, Optional<String>> rows,
             final FirstBody first) {
         this.fields = new LinkedHashMap<>(fields);
-        this.rows = rows;
         this.sent = new SentBody(first);
+        this.lookups = new LookupChanges(rows, sent);
         fields.values().stream().filter(Field::isRequired).map(Field::getName).forEach(sent.states()::require);
-        this.changes = new FailureChanges(this.fields, sent, this::referenced);
+        this.changes = new FailureChanges(this.fields, sent, lookups::referenced);
         this.lists = new GrownLists(this.fields);
     }
 
@@ -100,33 +100,8 @@ public final class CreateTries {
 
     // The lookup the create needs a row for: the first a field's lookup needs, else one a field the failure names
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
-        return outcome.getLookups().stream().map(this::fromLookup).filter(Optional::isPresent).map(Optional::get)
+        return outcome.getLookups().stream().map(lookups::fromLookup).filter(Optional::isPresent).map(Optional::get)
                 .findFirst().map(Optional::of).orElseGet(() -> changes.fromText(outcome));
-    }
-
-    // The lookup a required field needs a row for, if it is of a marker no row meets
-    private Optional<Lookup> fromLookup(final Lookup lookup) {
-        final String field = sent.fieldHolding(lookup.getValue());
-        if (field == null || lookup.isFound() || sent.changed().contains(field)) {
-            return Optional.empty();
-        } else if (!lookup.isReferred()) {
-            sent.held().keepUnique(field);
-            return Optional.empty();
-        }
-        return referenced(field, lookup);
-    }
-
-    // A field whose marker was looked up as a row: the id of a row that meets the lookup's conditions, if one does
-    private Optional<Lookup> referenced(final String field, final Lookup lookup) {
-        final Optional<String> row = rows.apply(lookup);
-        if (row.isPresent()) {
-            sent.moveTo(field, State.ROW, row.get());
-        } else if (sent.states().isRequired(field)) {
-            return Optional.of(lookup);
-        } else {
-            sent.leaveOut(field, lookup);
-        }
-        return Optional.empty();
     }
 
     // After a failure that changed nothing: once, only the fields shown to work; once more, only the required ones;

@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.Next;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Tag;
@@ -29,17 +30,18 @@ class SmallLendingCreatesTest {
                 .as("the creates not made, each with how it ended").isEmpty();
     }
 
-    // The working-capital product's bucket shares its example with the multiple: after the fallback leaves it out, it
-    // comes back with its own marker, so each lookup that finds no row is tied to that one field
+    // The working-capital product's bucket and multiple both come back with the example 1, and the bucket's lookup by
+    // it finds no row: the next try sends the bucket its marker, and the last lookup that misses is by that marker,
+    // which a row is then made for
     @Test
-    void looksUpTheWorkingCapitalProductsBucketOnlyByItsOwnMarker(@TempDir final Path folder)
+    void narrowsTheWorkingCapitalProductsBucketLookupDownToItsOwnMarker(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
         final SmallLending lending = new SmallLending();
         CreatesOnLending.run(lending, folder);
+        final List<String> misses = RecordedMisses.in(folder.resolve("calls-sql.jsonl"), "m_delinquency_bucket");
 
-        assertThat(RecordedMisses.in(folder.resolve("calls-sql.jsonl"), "m_delinquency_bucket"))
-                .as("the bucket's lookups that found nothing, after %s", lending.served().stream()
-                        .filter(each -> each.contains("working-capital")).collect(Collectors.toList()))
-                .isNotEmpty().doesNotContain("1");
+        assertThat(misses).as("the bucket's lookups that found nothing, after %s", lending.served().stream()
+                .filter(each -> each.contains("working-capital")).collect(Collectors.toList()))
+                .contains("1").last().isNotEqualTo("1");
     }
 }

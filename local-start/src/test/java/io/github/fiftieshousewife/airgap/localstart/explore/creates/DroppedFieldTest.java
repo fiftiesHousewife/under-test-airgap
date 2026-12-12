@@ -34,16 +34,17 @@ class DroppedFieldTest {
         assertThat(next.getBody()).containsEntry("productId", "1");
     }
 
-    // An example two fields give can't be traced to one of them in the SQL, so the field comes back as first sent
+    // A count the application computes with: a marker as a loan's term made a date out of range and a 500, where its
+    // example is accepted
     @Test
-    void sendsANumberFieldLeftOutAMarkerWhenAFailureSaysItIsMandatoryAndAnotherFieldGivesItsExample() {
-        final CreateTries tries = tries(fields(field("bucketId", "integer", "1"),
-                field("inMultiplesOf", "integer", "1")));
+    void sendsANumberFieldLeftOutItsExampleWhenAFailureSaysItIsMandatoryAndAnotherFieldGivesTheSameExample() {
+        final CreateTries tries = tries(fields(field("loanTermFrequency", "integer", "1"),
+                field("numberOfRepayments", "integer", "1")));
         tries.after(failed(403, "Repayments rescheduled date should be before from date or after to date."));
         tries.after(failed(403, "Repayments rescheduled date should be before from date or after to date."));
-        final Next next = tries.after(failed(400, "The parameter `bucketId` is mandatory."));
+        final Next next = tries.after(failed(400, "The parameter `loanTermFrequency` is mandatory."));
 
-        assertThat(next.getBody().get("bucketId")).isNotEqualTo("1").containsOnlyDigits();
+        assertThat(next.getBody()).containsEntry("loanTermFrequency", "1");
     }
 
     // A true-or-false field has no marker: its example comes back, however many fields give it

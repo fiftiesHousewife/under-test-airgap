@@ -394,28 +394,47 @@ to one field, and the explorer then needs rules to cope: a lookup by a value sev
 holds the key, rows made with SQL keyed by 1. A shared key also can't meet two rules at once: one GL account row with
 id 1 can't be both the asset account and the income account a working-capital product needs.
 
-**Why the earlier attempt failed.** Bringing such a field back with a marker was tried and reverted after set 20 made
-15 creates, not 17. The cause wasn't a plain number with a marker, as first thought: the rule sent "a marker" to every
-field whose example was shared, true-or-false fields too, and a true-or-false field has no marker, so
-`isInterestRecalculationEnabled` was never added.
+**What was tried.** Bringing such a field back with its marker, when another field gives the same example, was tried
+twice.
 
-**The change.**
+- The first time, set 20 made 15 creates, not 17. The rule sent "a marker" to every field whose example was shared,
+  true-or-false fields too, and a true-or-false field has no marker, so `isInterestRecalculationEnabled` was never
+  added.
+- With the rule kept to text and number fields, set 23 made 17, not 18. A loan's term and number of repayments came
+  back as markers, Fineract computed a date millions of periods ahead, and the loan create failed on a
+  `DateTimeException`, a 500.
 
-| A field said mandatory comes back with | When |
-|---|---|
-| The value it held when it was left out | It held one |
-| A row for the lookup it was left out after | Its lookup is known |
-| Its marker | A text or number field whose example another field gives (the rule `FirstBodies` uses for the first try) |
-| Its example | Every other field, true-or-false fields included. Also a field whose marker, sent again, brings back the failure that went away while the field was left out: the marker caused it, as an order that must be between 1 and 6 shows |
+A marker suits a value the application looks up, such as an id: it ties the lookup to one field. It doesn't suit a
+value the application computes with, such as a count, a rate or an order, where the example is the value it accepts.
+When a field comes back, nothing yet shows which of the two it is.
 
-Then the rules that coped with a shared value go: the lookup by a value several fields share, `Lookup.byKeyOnly`,
-`isMissedAmong` and `SharedValueLookupTest`.
+**The change.** A field said mandatory comes back with the value it held when it was left out, else a row for the
+lookup it was left out after, else its example, the value most likely accepted, else its marker. Then the SQL
+decides:
 
-**Proved by.** `DroppedFieldTest`: a number field with a shared example comes back with a marker; a true-or-false
-field comes back with its example; a field whose returned marker brings back the earlier failure then gets its
-example. On the small lending
-API, `SmallLendingCreatesTest.makesEveryCreateAtTheTopLevel`, with the working-capital product's bucket looked up by
-its marker.
+1. A lookup by a column a foreign key refers to that found no row, by an example, gives the one field sending it the
+   id of a row that meets the lookup, if one does.
+2. Otherwise the example is narrowed down: the first field sending it that hasn't had its marker again gets it, and
+   the others keep the example. The next try's SQL shows whether the lookup followed that field. If it did, the
+   field's marker is looked up as any marker is, and a row is made for it. If not, the lookup misses by the example
+   again, and the next field gets its marker.
+3. A lookup whose key a row already holds missed only by its other conditions, as a check for an office's holidays
+   finds none, and changes nothing.
+4. A field brought back with its marker whose marker brings back the failure that went away while it was left out
+   gets its example: the marker caused the failure, as an order that must be between 1 and 6 shows
+   (`ReturnedFailure`).
+
+The rules that coped with a shared value go: the lookup by a value several fields share and `SharedValueLookupTest`.
+The lookup handling moves out of `CreateTries` into `LookupChanges`.
+
+**Proved by.**
+
+- `DroppedFieldTest`: a count with a shared example comes back with its example; a true-or-false field comes back
+  with its example; a field whose returned marker brings back the earlier failure gets its example.
+- `SharedExampleLookupTest`: a miss by a shared example gives one field its marker, then the next; a miss by a key a
+  row holds changes nothing.
+- On the small lending API, `SmallLendingCreatesTest`: the working-capital product's bucket is looked up by 1, then
+  by its own marker, and the product is made.
 
 ### 2. Each table's own create, in the order of the tables
 
@@ -426,22 +445,33 @@ run, so they get rows made with SQL that a create should have made. The order th
 code either: the creates run in the order the API document lists them, and `TableLevels` is used only for the
 console's first line.
 
-**The change.**
+**The question it raises.** A create's table shows only once its INSERT runs, and on Fineract most first tries are
+rejected by validation before any INSERT. So which create makes which table isn't known before the creates run. The
+person chose to learn it first, with a pass of its own, over making rows with SQL for tables whose create hasn't run
+yet, and over running the creates not yet run until one makes the table.
 
-1. Each create's table is learned from its first try's SQL: the table its INSERT reached, whether it succeeded or
-   failed. The creates are then run in the order of those tables' levels.
-2. The work list keeps a map from each table to the create that inserts into it. A lookup's callback runs only that
-   create, and only if it hasn't run.
-3. A table with no create gets its row made with SQL at once.
-4. A table whose create has already ended without a 2xx ends the asking create as blocked by it, not filled with SQL.
-   `Next` gains that end, and the console lists it.
+**The change.** The creates run in two passes.
+
+1. **The survey.** Each create runs its tries in the API document's order, with no row made for it: a lookup that
+   needs a row ends the create, which records the table it needed. Each create's table is the table its INSERT
+   reached, whether the INSERT succeeded or failed. A create that reaches a 2xx is done and doesn't run again.
+2. **The order.** The tables learned give a map from each table to the create that inserts into it. The creates not
+   yet done are run in the order of their tables' levels, lowest first; a create whose table wasn't learned runs
+   last.
+3. **The run.** A lookup that needs a row of a table:
+   - whose create hasn't run yet: that create runs, and only that one;
+   - whose create was made: a row is made with SQL, as the rows it made don't meet the lookup;
+   - whose create ended without a 2xx: the asking create ends as blocked by it. `Next` gains that end, and the
+     console lists it;
+   - with no create: a row is made with SQL at once.
 
 **Proved by.** `CreateWorkListTest`, with three or more creates:
 
+- the survey ends a create at its first lookup that needs a row, and keeps a create that reaches a 2xx;
+- the creates run in the order of their tables' levels after the survey;
 - a lookup runs only its table's create, and a create of another table doesn't run inside it;
 - a table with no create gets a row made with SQL, and no other create runs;
-- a create whose table's create failed ends as blocked by it;
-- creates run in the order of their tables' levels.
+- a create whose table's create failed ends as blocked by it.
 
 ### 3. Keys for rows made with SQL
 
