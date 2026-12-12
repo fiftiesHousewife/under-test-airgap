@@ -29,4 +29,16 @@ class ThrownTextTest {
         assertThat(tries.after(TryOutcome.builder().status(400).text(text).thrown("Validation errors exist.").build())
                 .getBody()).containsEntry("frequencyType", "DAYS");
     }
+
+    @Test
+    void sendsAgainADroppedFieldAnExceptionSaysIsNull() {
+        final CreateTries tries = tries(fields(field("reschedulingType", "integer", "2")));
+        tries.after(LoanCreate.failed(403, "Repayments rescheduled date should be before from date or after to date."));
+        tries.after(LoanCreate.failed(403, "Repayments rescheduled date should be before from date or after to date."));
+        final Next next = tries.after(TryOutcome.builder().status(500).text("{\"status\": 500}")
+                .thrown("java.lang.NullPointerException: Cannot invoke \"java.lang.Integer.intValue()\" because"
+                        + " \"reschedulingType\" is null").build());
+
+        assertThat(next.getBody()).containsEntry("reschedulingType", "2");
+    }
 }

@@ -38,6 +38,12 @@ final class FailureText {
         return subjects;
     }
 
+    // An exception's message with its double quotes made single: they hold a name or a value within a sentence, as a
+    // NullPointerException's says 'because "reschedulingType" is null', and don't end it as a JSON response's do
+    static String asProse(final String thrown) {
+        return thrown.replace('"', '\'');
+    }
+
     // Every field the sentences of the text name, wherever in a sentence
     static Set<String> named(final String text, final Collection<String> names) {
         final Set<String> named = new LinkedHashSet<>();

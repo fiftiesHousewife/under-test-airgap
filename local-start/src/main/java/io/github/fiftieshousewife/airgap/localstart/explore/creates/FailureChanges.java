@@ -32,7 +32,7 @@ final class FailureChanges {
         waitingOn = null;
         OfferedValues.of(outcome.getText(), sent.values()).forEach(this::offered);
         final String text = outcome.getThrown() == null ? outcome.getText()
-                : outcome.getText() + "\n" + outcome.getThrown();
+                : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown());
         final Set<String> quoted = FailureText.quoting(text, sent.held().doubted());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet());
         quoted.removeAll(sent.changed());
