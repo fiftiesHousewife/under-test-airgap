@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRow
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,6 +18,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.Builder;
 
@@ -26,6 +29,8 @@ import lombok.Builder;
 // once a run, so a check the value doesn't pass isn't tried again.
 @Builder
 final class GuardStates implements Predicate<TryOutcome> {
+
+    private static final Pattern CODE = Pattern.compile("\\b[a-z]+(?:\\.[a-z]+){2,}\\b");
 
     private final GuardReader reader;
     private final PassingValues values;
@@ -39,9 +44,25 @@ final class GuardStates implements Predicate<TryOutcome> {
         if (fault == null || outcome.getStatus() / 100 == 2) {
             return false;
         }
-        return reader.of(ThrownAt.of(fault.getAt()), fault.getException())
-                .filter(guard -> guard.getTable() != null && guard.getColumns().size() == 1)
+        return guard(outcome).filter(guard -> guard.getTable() != null && guard.getColumns().size() == 1)
                 .map(guard -> changed(guard, outcome.getReads())).orElse(false);
+    }
+
+    // The check before the throw; else the one that records a code the failure's text holds, for a validator that
+    // gathers its failures and throws for them all in another method
+    private Optional<Guard> guard(final TryOutcome outcome) {
+        final ThrownAt at = ThrownAt.of(outcome.getFault().getAt());
+        final Optional<Guard> thrown = reader.of(at, outcome.getFault().getException());
+        if (thrown.isPresent() || outcome.getText() == null) {
+            return thrown;
+        }
+        final Matcher code = CODE.matcher(outcome.getText());
+        final List<String> codes = new ArrayList<>();
+        while (code.find()) {
+            codes.add(code.group());
+        }
+        return codes.stream().map(each -> reader.ofCode(at, each)).filter(Optional::isPresent).map(Optional::get)
+                .findFirst();
     }
 
     private boolean changed(final Guard guard, final List<Lookup> reads) {

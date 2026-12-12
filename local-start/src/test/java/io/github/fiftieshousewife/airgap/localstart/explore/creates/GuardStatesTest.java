@@ -42,4 +42,17 @@ class GuardStatesTest {
             assertThat(status(connection)).isEqualTo(600);
         }
     }
+
+    @Test
+    void setsTheRowForTheCheckThatRecordsTheCodeTheFailureHoldsWhenTheExceptionIsThrownElsewhere()
+            throws SQLException, URISyntaxException {
+        try (Connection connection = database()) {
+            final TryOutcome recorded = failed("MemberRecords.throwIfFailed:25", read("m_member", "2")).toBuilder()
+                    .text("{\"errors\": [{\"defaultUserMessage\": \"Failed due to: not.an.active.member.\"}]}")
+                    .build();
+            states(connection).test(recorded);
+
+            assertThat(status(connection)).isEqualTo(300);
+        }
+    }
 }

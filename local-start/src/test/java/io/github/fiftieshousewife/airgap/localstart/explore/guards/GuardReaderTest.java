@@ -84,4 +84,21 @@ class GuardReaderTest {
     void readsNothingWhenTheFrameIsNotOnTheClassPath() {
         assertThat(guardOf("com.example.Missing.check:3")).isEmpty();
     }
+
+    @Test
+    void readsTheCheckThatKeepsAFailuresCodeFromBeingRecordedInAnotherMethodOfTheClassThatThrew() {
+        final Optional<Guard> guard = new GuardReader(GuardReaderTest::classFile)
+                .ofCode(ThrownAt.of(FIXTURE + "MemberRecords.throwIfFailed:25"), "not.an.active.member");
+
+        assertThat(guard).hasValueSatisfying(each -> assertAll(
+                () -> assertThat(each.getMethod()).isEqualTo("isNotActive"),
+                () -> assertThat(each.isPasses()).isFalse(),
+                () -> assertThat(each.getColumns()).containsOnly(entry("status", "status_enum"))));
+    }
+
+    @Test
+    void readsNoCheckForACodeNoMethodOfTheClassThatThrewLoads() {
+        assertThat(new GuardReader(GuardReaderTest::classFile)
+                .ofCode(ThrownAt.of(FIXTURE + "MemberRecords.throwIfFailed:25"), "not.a.known.code")).isEmpty();
+    }
 }

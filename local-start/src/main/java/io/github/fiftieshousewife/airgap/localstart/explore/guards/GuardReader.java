@@ -36,9 +36,28 @@ public final class GuardReader {
      * @return the check, if the method that threw it holds one of the shape read
      */
     public Optional<Guard> of(final ThrownAt thrownAt, final String exception) {
-        final List<GuardSite> sites = classFiles.node(thrownAt.path())
+        return guardOf(classFiles.node(thrownAt.path())
                 .flatMap(node -> method(node, thrownAt.getMethod()))
-                .map(method -> sites(method, exception.replace('.', '/'))).orElse(Collections.emptyList());
+                .map(method -> sites(method, exception.replace('.', '/'))).orElse(Collections.emptyList()));
+    }
+
+    /**
+     * For a check that records a failure's code and lets another method throw for it, as a validator gathering its
+     * failures does.
+     *
+     * @param thrownAt the frame the exception was thrown at
+     * @param code the code the failure's message holds, such as not.a.valid.account
+     * @return the check that keeps the code from being recorded, in the first method of the frame's class that
+     *     loads it
+     */
+    public Optional<Guard> ofCode(final ThrownAt thrownAt, final String code) {
+        return guardOf(classFiles.node(thrownAt.path()).flatMap(node -> node.methods.stream()
+                .map(method -> CodeSites.of(method, code)).filter(sites -> !sites.isEmpty()).findFirst())
+                .orElse(Collections.emptyList()));
+    }
+
+    // The first check that reads a column, else the first
+    private Optional<Guard> guardOf(final List<GuardSite> sites) {
         final List<Guard> guards = sites.stream().map(site -> new GuardReads(classFiles).of(site))
                 .filter(Optional::isPresent).map(Optional::get).collect(Collectors.toList());
         return guards.stream().filter(guard -> !guard.getColumns().isEmpty()).findFirst()
@@ -60,7 +79,7 @@ public final class GuardReader {
         return Collections.emptyList();
     }
 
-    private static List<GuardSite> sitesBefore(final MethodNode method, final AbstractInsnNode made) {
+    static List<GuardSite> sitesBefore(final MethodNode method, final AbstractInsnNode made) {
         final int at = method.instructions.indexOf(made);
         final List<GuardSite> sites = new ArrayList<>();
         for (AbstractInsnNode test = previous(made); test != null; test = previous(test)) {
@@ -74,15 +93,15 @@ public final class GuardReader {
         return sites;
     }
 
-    private static boolean isCheck(final AbstractInsnNode call) {
+    static boolean isCheck(final AbstractInsnNode call) {
         return call instanceof MethodInsnNode && "()Z".equals(((MethodInsnNode) call).desc);
     }
 
-    private static boolean isTest(final AbstractInsnNode test) {
+    static boolean isTest(final AbstractInsnNode test) {
         return test != null && (test.getOpcode() == Opcodes.IFEQ || test.getOpcode() == Opcodes.IFNE);
     }
 
-    private static AbstractInsnNode previous(final AbstractInsnNode from) {
+    static AbstractInsnNode previous(final AbstractInsnNode from) {
         AbstractInsnNode at = from.getPrevious();
         while (at != null && at.getOpcode() < 0) {
             at = at.getPrevious();
