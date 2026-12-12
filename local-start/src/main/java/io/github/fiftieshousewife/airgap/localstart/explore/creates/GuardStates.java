@@ -67,7 +67,8 @@ final class GuardStates implements Predicate<TryOutcome> {
 
     private boolean changed(final Guard guard, final List<Lookup> reads) {
         final Map.Entry<String, String> field = guard.getColumns().entrySet().iterator().next();
-        final Optional<String> passing = values.valueFor(guard, field.getKey());
+        final Optional<String> passing = guard.getPassing() == null ? values.valueFor(guard, field.getKey())
+                : Optional.of(guard.getPassing());
         final List<Lookup> found = reads.stream().filter(read -> LookupConditions.plain(read.getTable())
                 .equals(LookupConditions.plain(guard.getTable())))
                 .collect(Collectors.toList());

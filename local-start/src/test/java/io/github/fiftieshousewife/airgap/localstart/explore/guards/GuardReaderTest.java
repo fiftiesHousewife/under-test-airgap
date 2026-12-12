@@ -101,4 +101,24 @@ class GuardReaderTest {
         assertThat(new GuardReader(GuardReaderTest::classFile)
                 .ofCode(ThrownAt.of(FIXTURE + "MemberRecords.throwIfFailed:25"), "not.a.known.code")).isEmpty();
     }
+
+    @Test
+    void readsACheckThatComparesAColumnWithAConstantKeptByName() {
+        assertThat(guardOf(FIXTURE + "BucketValidator.validateWorking:11")).hasValueSatisfying(guard -> assertAll(
+                () -> assertThat(guard.getTable()).isEqualTo("m_bucket"),
+                () -> assertThat(guard.getColumns()).containsOnly(entry("type", "bucket_type")),
+                () -> assertThat(guard.getPassing()).isEqualTo("WORKING")));
+    }
+
+    @Test
+    void readsACheckThatComparesAColumnWithAConstantKeptByPosition() {
+        assertThat(guardOf(FIXTURE + "BucketValidator.validateRank:17")).hasValueSatisfying(guard -> assertAll(
+                () -> assertThat(guard.getColumns()).containsOnly(entry("rank", "rank_enum")),
+                () -> assertThat(guard.getPassing()).isEqualTo("1")));
+    }
+
+    @Test
+    void readsNoValueForACheckThatAColumnDifferFromAConstant() {
+        assertThat(guardOf(FIXTURE + "BucketValidator.validateNotLoan:23").map(Guard::getPassing)).isEmpty();
+    }
 }

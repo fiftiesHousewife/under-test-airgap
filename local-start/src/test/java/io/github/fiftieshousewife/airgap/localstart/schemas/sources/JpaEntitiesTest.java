@@ -3,6 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.schemas.sources;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.fixture.Amortization;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.fixture.Currency;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.fixture.TermLoan;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -21,6 +24,9 @@ class JpaEntitiesTest {
         final List<String> tables = JpaEntities.in(Collections.singletonList(compiled)).stream()
                 .map(HbmMappingsTest::describe).sorted().collect(Collectors.toList());
         assertThat(tables).containsExactly(
+                "m_term_loan (its JPA entity, " + TermLoan.class.getName() + "): currency_code "
+                        + Currency.class.getName() + ", loan_kind " + Amortization.class.getName() + ", repayment "
+                        + Amortization.class.getName() + ", note java.lang.String",
                 "owner_entity (its JPA entity, " + PetEntity.class.getName() + "$OwnerEntity): id java.lang.Long key"
                         + " identity, last_name java.lang.String",
                 "pets (its JPA entity, " + PetEntity.class.getName() + "): id java.lang.Long key identity, pet_name"

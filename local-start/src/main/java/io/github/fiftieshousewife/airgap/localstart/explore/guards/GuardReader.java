@@ -36,9 +36,13 @@ public final class GuardReader {
      * @return the check, if the method that threw it holds one of the shape read
      */
     public Optional<Guard> of(final ThrownAt thrownAt, final String exception) {
-        return guardOf(classFiles.node(thrownAt.path())
-                .flatMap(node -> method(node, thrownAt.getMethod()))
-                .map(method -> sites(method, exception.replace('.', '/'))).orElse(Collections.emptyList()));
+        final Optional<ClassNode> node = classFiles.node(thrownAt.path());
+        final Optional<MethodNode> method = node.flatMap(each -> method(each, thrownAt.getMethod()));
+        final Optional<AbstractInsnNode> made = method.flatMap(each -> made(each, exception.replace('.', '/')));
+        final Optional<Guard> compared = made.flatMap(at -> new Comparisons(classFiles)
+                .before(node.get(), method.get(), at).stream().findFirst());
+        return compared.isPresent() ? compared
+                : guardOf(made.map(at -> sitesBefore(method.get(), at)).orElse(Collections.emptyList()));
     }
 
     /**
@@ -68,17 +72,18 @@ public final class GuardReader {
         return node.methods.stream().filter(method -> method.name.equals(name)).findFirst();
     }
 
-    // Every check that keeps the exception from being made: the call just before each test, before making it, that
-    // jumps past it, innermost first, as nested ifs compile
-    private static List<GuardSite> sites(final MethodNode method, final String exception) {
+    // Where the exception is made; the checks before it keep it from being made
+    private static Optional<AbstractInsnNode> made(final MethodNode method, final String exception) {
         for (final AbstractInsnNode each : method.instructions) {
             if (each.getOpcode() == Opcodes.NEW && ((TypeInsnNode) each).desc.equals(exception)) {
-                return sitesBefore(method, each);
+                return Optional.of(each);
             }
         }
-        return Collections.emptyList();
+        return Optional.empty();
     }
 
+    // Every check that keeps the exception from being made: the call just before each test, before making it, that
+    // jumps past it, innermost first, as nested ifs compile
     static List<GuardSite> sitesBefore(final MethodNode method, final AbstractInsnNode made) {
         final int at = method.instructions.indexOf(made);
         final List<GuardSite> sites = new ArrayList<>();
