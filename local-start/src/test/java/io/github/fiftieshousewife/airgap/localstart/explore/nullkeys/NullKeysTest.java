@@ -38,6 +38,11 @@ class NullKeysTest {
     }
 
     @Test
+    void leavesOutTheNameOfAnObjectAValueAtTheSameLineWasReadFrom() throws URISyntaxException {
+        assertThat(keysAt("Rescheduling.overridden:22")).doesNotContainKey("allowAttributeOverrides");
+    }
+
+    @Test
     void readsNoNameOnALineThatUsesNoValueReadByName() throws URISyntaxException {
         assertThat(keysAt("Command.parameterExists:16")).isEmpty();
     }

@@ -25,7 +25,8 @@ public final class NullKeys {
     /**
      * @param thrownAt the frame the exception was thrown at
      * @return each name, longest path first, with the JSON type of what the call made on its value returns: boolean,
-     *     integer, number or string; none if the frame's class or method isn't found
+     *     integer, number or string; none if the frame's class or method isn't found. The name of an object another
+     *     value at the line was read from is left out, as it is no field of its own
      */
     public Map<String, String> at(final ThrownAt thrownAt) {
         final Map<String, String> keys = new TreeMap<>(Comparator.comparingInt(NullKeys::depth).reversed()
@@ -34,6 +35,7 @@ public final class NullKeys {
                 .filter(method -> method.name.equals(thrownAt.getMethod()))
                 .forEach(method -> new ValueSources(node.name, method).keysAt(thrownAt.getLine())
                         .forEach(keys::putIfAbsent)));
+        keys.keySet().removeIf(key -> keys.keySet().stream().anyMatch(other -> other.startsWith(key + ".")));
         return keys;
     }
 
