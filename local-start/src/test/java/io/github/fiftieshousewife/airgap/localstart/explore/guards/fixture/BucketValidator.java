@@ -30,4 +30,10 @@ public final class BucketValidator {
             throw new MemberNotActiveException(expected);
         }
     }
+
+    public static void validateWoven(final WovenBucket bucket) {
+        if (!BucketType.WORKING.equals(bucket.getType())) {
+            throw new MemberNotActiveException();
+        }
+    }
 }

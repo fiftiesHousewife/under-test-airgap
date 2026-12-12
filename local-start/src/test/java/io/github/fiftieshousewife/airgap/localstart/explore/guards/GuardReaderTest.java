@@ -126,4 +126,11 @@ class GuardReaderTest {
     void readsAComparisonAfterACheckThatTheEntityWasFound() {
         assertThat(guardOf(FIXTURE + "BucketValidator.validateFound:29").map(Guard::getPassing)).hasValue("WORKING");
     }
+
+    @Test
+    void readsTheColumnAGetterReadsThroughAnotherMethodOfItsEntity() {
+        assertThat(guardOf(FIXTURE + "BucketValidator.validateWoven:36")).hasValueSatisfying(guard -> assertAll(
+                () -> assertThat(guard.getColumns()).containsOnly(entry("type", "bucket_type")),
+                () -> assertThat(guard.getPassing()).isEqualTo("WORKING")));
+    }
 }

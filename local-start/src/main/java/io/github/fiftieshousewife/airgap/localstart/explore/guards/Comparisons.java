@@ -8,8 +8,6 @@ import java.util.Optional;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
-import org.objectweb.asm.tree.FieldInsnNode;
-import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -74,22 +72,12 @@ final class Comparisons {
         }
         final MethodInsnNode getter = (MethodInsnNode) read.insns.iterator().next();
         return classFiles.named(getter.owner).filter(entity -> Columns.table(entity) != null)
-                .flatMap(entity -> field(entity, getter).flatMap(field -> new ComparedValues(classFiles)
+                .flatMap(entity -> ReadField.of(entity, getter).flatMap(field -> new ComparedValues(classFiles)
                         .of(loaded.insns.iterator().next(), field).map(value -> Guard.builder()
                                 .entity(entity.name.replace('/', '.')).table(Columns.table(entity))
                                 .method(getter.name).descriptor(getter.desc).passes(true)
                                 .columns(Columns.of(entity, Collections.singleton(field.name))).passing(value)
                                 .build())));
-    }
-
-    // The entity's own field its getter returns
-    private static Optional<FieldNode> field(final ClassNode entity, final MethodInsnNode getter) {
-        return entity.methods.stream().filter(method -> method.name.equals(getter.name)
-                && method.desc.equals(getter.desc)).findFirst().flatMap(method -> Arrays.stream(
-                        method.instructions.toArray()).filter(each -> each.getOpcode() == Opcodes.GETFIELD
-                        && ((FieldInsnNode) each).owner.equals(entity.name)).findFirst())
-                .flatMap(read -> entity.fields.stream().filter(each -> each.name
-                        .equals(((FieldInsnNode) read).name)).findFirst());
     }
 
     private static List<Frame<SourceValue>> frames(final ClassNode owner, final MethodNode method) {
