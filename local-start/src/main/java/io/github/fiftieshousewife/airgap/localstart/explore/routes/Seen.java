@@ -6,17 +6,20 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 // The values the application has shown under each name, a few each, in a JSON response or the fields of the routes a
-// page names.
+// page names. A value made only of asterisks is one the application hid, as Spring Boot's actuator shows a secret
+// setting, ******, and is never offered.
 final class Seen {
 
     private static final int MOST = 5;
+    private static final Pattern HIDDEN = Pattern.compile("\\*{3,}");
     private final Map<String, Set<String>> shown = new HashMap<>();
 
     void offer(final String name, final String value) {
         final Set<String> values = shown.computeIfAbsent(key(name), ignoredEach -> new LinkedHashSet<>());
-        if (!Templates.value(value).isEmpty() && values.size() < MOST) {
+        if (!Templates.value(value).isEmpty() && !HIDDEN.matcher(value).matches() && values.size() < MOST) {
             values.add(value);
         }
     }

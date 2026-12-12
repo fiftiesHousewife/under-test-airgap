@@ -74,6 +74,16 @@ class CandidatesTest {
     }
 
     @Test
+    void neverOffersAValueTheApplicationHidAsAsterisks() throws MalformedURLException {
+        final Route lines = route("GET", "/order-lines.jsp");
+        lines.addField("orderId", "");
+        final Candidates candidates = of(Collections.emptyMap());
+        candidates.harvest(route("GET", "/settings"), new Page(URI.create("http://localhost:8080/settings").toURL(),
+                200, "{\"orderId\":\"******\"}"), Collections.emptyList());
+        assertThat(candidates.isReady(lines)).isFalse();
+    }
+
+    @Test
     void givesAFieldTheValuesPagesGaveAFieldOfItsName() throws MalformedURLException {
         final Route lines = route("GET", "/order-lines.jsp");
         lines.addField("orderId", "");
