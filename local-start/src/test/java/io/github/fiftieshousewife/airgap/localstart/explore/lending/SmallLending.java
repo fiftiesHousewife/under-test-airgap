@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -29,19 +30,30 @@ final class SmallLending implements TestApplications.Application {
     private static final Pattern CHARGES = Pattern.compile("/api/loans/([^/]+)/charges");
     private static final Pattern CHARGE = Pattern.compile("/api/loans/([^/]+)/charges/([^/]+)");
     private final List<String> targets;
+    private final LendingTables tables;
     private Lending lending;
     private LoanCharges charges;
     private Originators originators;
 
     SmallLending(final String... targets) {
         this.targets = Arrays.asList(targets);
+        try {
+            this.tables = new LendingTables();
+        } catch (SQLException unmade) {
+            throw new IllegalStateException(unmade);
+        }
+    }
+
+    // Its tables' database, which a test serves over H2's TCP server as the agent serves a stand-in's
+    LendingTables database() {
+        return tables;
     }
 
     @Override
     public void answer(final HttpExchange exchange, final Path record) throws IOException {
         if (lending == null) {
             final LendingRecord lines = new LendingRecord(record);
-            lending = new Lending(lines);
+            lending = new Lending(tables, lines);
             charges = new LoanCharges(lending, lines);
             originators = new Originators(lines);
         }

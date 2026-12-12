@@ -2,15 +2,13 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -20,13 +18,12 @@ final class Lending {
 
     private static final Pattern NUMBER = Pattern.compile("\\d+");
     private static final String LOAN_COLUMNS = "SELECT id, client_id, external_id FROM m_loan WHERE ";
-    private final Map<String, Map<Long, Map<String, Object>>> tables = new TreeMap<>();
-    private final Map<String, Long> lastKeys = new TreeMap<>();
+    private final LendingTables tables;
     private final LendingRecord record;
 
-    Lending(final LendingRecord record) {
+    Lending(final LendingTables tables, final LendingRecord record) {
+        this.tables = tables;
         this.record = record;
-        Arrays.asList("m_client", "m_product_loan", "m_loan").forEach(table -> tables.put(table, new TreeMap<>()));
     }
 
     Response createClient(final Map<?, ?> body) throws IOException {
@@ -84,7 +81,7 @@ final class Lending {
             return Response.missing("Loan", path.group(1));
         }
         final Long id = (Long) rows.get(0).get("m_loan.id");
-        tables.get("m_loan").remove(id);
+        delete(id);
         record.update("DELETE FROM m_loan WHERE id = ?", Collections.singletonList(id), 1);
         return Response.ok(id);
     }
@@ -123,28 +120,31 @@ final class Lending {
     }
 
     private long insert(final String table, final String sql, final Map<String, Object> columns) throws IOException {
-        final long id = lastKeys.merge(table, 1L, Long::sum);
-        final Map<String, Object> row = new LinkedHashMap<>();
-        row.put("id", id);
-        row.putAll(columns);
-        tables.get(table).put(id, row);
-        record.insert(sql, new ArrayList<>(columns.values()), id);
-        return id;
+        try {
+            final long id = tables.insert(table, columns);
+            record.insert(sql, new ArrayList<>(columns.values()), id);
+            return id;
+        } catch (SQLException refused) {
+            throw new IOException(refused);
+        }
     }
 
     private List<Map<String, Object>> found(final String sql, final String table, final Object value)
             throws IOException {
-        final String column = LendingRecord.lookedUpBy(sql);
-        final List<Map<String, Object>> rows = new ArrayList<>();
-        tables.get(table).values().stream().filter(row -> String.valueOf(value).equals(String.valueOf(row.get(column))))
-                .forEach(row -> rows.add(qualified(table, row)));
-        record.query(sql, Collections.singletonList(value), rows);
-        return rows;
+        try {
+            final List<Map<String, Object>> rows = tables.found(table, LendingRecord.lookedUpBy(sql), value);
+            record.query(sql, Collections.singletonList(value), rows);
+            return rows;
+        } catch (SQLException unread) {
+            throw new IOException(unread);
+        }
     }
 
-    private static Map<String, Object> qualified(final String table, final Map<String, Object> row) {
-        final Map<String, Object> named = new LinkedHashMap<>();
-        row.forEach((column, value) -> named.put(String.format(Locale.ROOT, "%s.%s", table, column), value));
-        return named;
+    private void delete(final long id) throws IOException {
+        try {
+            tables.delete("m_loan", id);
+        } catch (SQLException refused) {
+            throw new IOException(refused);
+        }
     }
 }

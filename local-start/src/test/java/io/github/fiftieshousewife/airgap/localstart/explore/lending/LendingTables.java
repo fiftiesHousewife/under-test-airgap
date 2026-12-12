@@ -1,0 +1,90 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+
+// The small lending API's tables, in an H2 database in memory made from lending.sql, with the foreign keys a real
+// application's schema has, so rows the explorer makes with SQL are rows the API finds
+@SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD",
+    "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING", "SQL_INJECTION_JDBC"},
+        justification = "An H2 database in memory, made for the test; statements built with Sql from the API's names")
+final class LendingTables {
+
+    private static final AtomicInteger MADE = new AtomicInteger();
+    private final String name;
+    private final Connection connection;
+
+    LendingTables() throws SQLException {
+        this.name = String.format(Locale.ROOT, "lending%d", MADE.incrementAndGet());
+        this.connection = DriverManager.getConnection(String.format(Locale.ROOT, "jdbc:h2:mem:%s;MODE=PostgreSQL;"
+                + "DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/"
+                + "airgap/localstart/explore/lending/lending.sql'", name), "sa", "");
+    }
+
+    // The database's name in memory, by which an H2 server serves it
+    String databaseName() {
+        return name;
+    }
+
+    long insert(final String table, final Map<String, Object> columns) throws SQLException {
+        final List<String> names = new ArrayList<>(columns.keySet());
+        final Sql sql = Sql.of("INSERT INTO {} ({}) VALUES ({})", Sql.name(table), Sql.joined(", ", names.stream()
+                .map(Sql::name).collect(Collectors.toList())), Sql.joined(", ", names.stream()
+                .map(ignored -> Sql.of("?")).collect(Collectors.toList())));
+        try (PreparedStatement insert = connection.prepareStatement(sql.toString(), Statement.RETURN_GENERATED_KEYS)) {
+            for (int at = 0; at < names.size(); at++) {
+                insert.setObject(at + 1, columns.get(names.get(at)));
+            }
+            insert.executeUpdate();
+            try (ResultSet keys = insert.getGeneratedKeys()) {
+                keys.next();
+                return keys.getLong(1);
+            }
+        }
+    }
+
+    // Each row whose column holds the value, its columns named table.column as the agent's record names them
+    List<Map<String, Object>> found(final String table, final String column, final Object value) throws SQLException {
+        final Sql sql = Sql.of("SELECT * FROM {} WHERE CAST({} AS VARCHAR) = ?", Sql.name(table), Sql.name(column));
+        final List<Map<String, Object>> rows = new ArrayList<>();
+        try (PreparedStatement select = connection.prepareStatement(sql.toString())) {
+            select.setString(1, String.valueOf(value));
+            try (ResultSet found = select.executeQuery()) {
+                while (found.next()) {
+                    rows.add(row(table, found));
+                }
+            }
+        }
+        return rows;
+    }
+
+    int delete(final String table, final long id) throws SQLException {
+        try (PreparedStatement delete = connection.prepareStatement(Sql.of("DELETE FROM {} WHERE {} = ?",
+                Sql.name(table), Sql.name("id")).toString())) {
+            delete.setLong(1, id);
+            return delete.executeUpdate();
+        }
+    }
+
+    private static Map<String, Object> row(final String table, final ResultSet found) throws SQLException {
+        final Map<String, Object> row = new LinkedHashMap<>();
+        for (int at = 1; at <= found.getMetaData().getColumnCount(); at++) {
+            row.put(String.format(Locale.ROOT, "%s.%s", table, found.getMetaData().getColumnName(at)),
+                    found.getObject(at));
+        }
+        return row;
+    }
+}
