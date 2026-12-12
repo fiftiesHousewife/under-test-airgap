@@ -455,6 +455,13 @@ yet, and over running the creates not yet run until one makes the table.
 1. **The survey.** Each create runs its tries in the API document's order, with no row made for it: a lookup that
    needs a row ends the create, which records the table it needed. Each create's table is the table its INSERT
    reached, whether the INSERT succeeded or failed. A create that reaches a 2xx is done and doesn't run again.
+
+   Which INSERT is the create's own: the one that binds the most of the values the try sent, the first of those that
+   bind as many. An application that also records each command it serves, as Fineract does in
+   `m_portfolio_command_source`, inserts that record first, but binds the body as one text and only a few plain
+   values on their own, such as an office's id and `false`; the create's own row binds the names, the email and the
+   rest. The earlier rule, the first INSERT that bound any value sent, took the command's record for clients,
+   holidays, both kinds of products and both kinds of loans in set 24.
 2. **The order.** The tables learned give a map from each table to the create that inserts into it. The creates not
    yet done are run in the order of their tables' levels, lowest first; a create whose table wasn't learned runs
    last.
@@ -465,7 +472,11 @@ yet, and over running the creates not yet run until one makes the table.
      console lists it;
    - with no create: a row is made with SQL at once.
 
-**Proved by.** `CreateWorkListTest`, with three or more creates:
+A create run again after the survey sends its last body again, so its lookup asks for the row again, now with the
+rows made for it.
+
+**Proved by.** `TryReadingTest`: the table of the INSERT binding the most values sent, not the command's record.
+`CreateWorkListTest`, with scripted creates:
 
 - the survey ends a create at its first lookup that needs a row, and keeps a create that reaches a 2xx;
 - the creates run in the order of their tables' levels after the survey;

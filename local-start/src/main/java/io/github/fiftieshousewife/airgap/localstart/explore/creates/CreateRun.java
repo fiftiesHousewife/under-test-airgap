@@ -6,6 +6,9 @@ public interface CreateRun {
     /** @return the create, such as {@code POST /loans} */
     String name();
 
+    /** @return the table its tries' INSERTs reached, a failed one included; empty if none did */
+    String reached();
+
     /**
      * @param rows what gives a row for a lookup no row met, after which the tries go on
      * @return how the tries ended

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 // is sent again as it was; any other failure goes to the rules for the next try
 class RequestedCreateTest {
 
-    private static final RowMaker NO_ROWS = ignored -> Optional.of("no rows");
+    private static final RowMaker NO_ROWS = ignored -> Optional.of(Next.stopped("no rows"));
     private final List<Map<String, String>> sent = new ArrayList<>();
 
     private RequestedCreate create(final List<Boolean> changed, final Integer... statuses) {

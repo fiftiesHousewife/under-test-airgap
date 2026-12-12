@@ -7,7 +7,8 @@ public interface RowMaker {
 
     /**
      * @param lookup the lookup that found no row
-     * @return why the row couldn't be had, if it couldn't
+     * @return the asking create's end, if the row can't be had: it still needs the row, it is blocked, or it stopped
+     *     with why the row couldn't be made
      */
-    Optional<String> make(Lookup lookup);
+    Optional<Next> make(Lookup lookup);
 }

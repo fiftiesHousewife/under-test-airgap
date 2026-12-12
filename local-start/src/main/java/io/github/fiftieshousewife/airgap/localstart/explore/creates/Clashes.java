@@ -30,7 +30,7 @@ final class Clashes {
     // or a marker within what it wrote
     List<String> of(final Ran ran, final Collection<String> traced) {
         final ReadStatement read = StatementReader.read(ran.getSql());
-        if (!ran.isUniqueKeyBroken() || !TryReading.Inserts.isInsert(read)) {
+        if (!ran.isUniqueKeyBroken() || !MadeIn.isInsert(read)) {
             return Collections.emptyList();
         }
         final Map<Integer, String> bound = TryReading.bound(ran);

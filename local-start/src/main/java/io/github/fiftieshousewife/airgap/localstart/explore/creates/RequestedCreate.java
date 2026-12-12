@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -14,8 +15,8 @@ import lombok.Builder;
 /**
  * A create sent to the application: each try's body sent, its SQL read, and the next try chosen by the rules (see
  * {@link CreateTries}), until the tries end. A lookup no row met is handed to the rows, and the tries go on once it has
- * one. A try that failed on a check a row's state can pass is sent again once the row is in that state (see
- * {@link GuardStates}).
+ * one; the table its INSERTs reached is kept, for the order the creates run in (see {@link CreateWorkList}). A try that
+ * failed on a check a row's state can pass is sent again once the row is in that state (see {@link GuardStates}).
  */
 @Builder
 public final class RequestedCreate implements CreateRun {
@@ -31,6 +32,7 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues =
             (ignored, ignoredNames) -> Collections.emptyMap();
+    private final AtomicReference<String> tableReached = new AtomicReference<>("");
 
     @Override
     public String name() {
@@ -38,21 +40,28 @@ public final class RequestedCreate implements CreateRun {
     }
 
     @Override
+    public String reached() {
+        return tableReached.get();
+    }
+
+    // Run again after it ended needing a row, it sends its last body again, so its lookup asks for the row again
+    @Override
     public Next run(final RowMaker rows) {
         Next next = Next.send(tries.body());
-        while (next.getStep() == Next.Step.SEND || next.getStep() == Next.Step.NEEDS_ROW) {
-            next = next.getStep() == Next.Step.NEEDS_ROW ? rowGiven(rows, next.getNeeded()) : sent(next);
+        while (next.getStep() == Next.Step.SEND) {
+            next = sent(next);
+            if (next.getStep() == Next.Step.NEEDS_ROW) {
+                next = rows.make(next.getNeeded()).orElseGet(() -> Next.send(tries.body()));
+            }
         }
         return next;
     }
 
-    // The next try once the lookup has a row, sent as the last was, as the rules then find the row
-    private Next rowGiven(final RowMaker rows, final Lookup lookup) {
-        return rows.make(lookup).map(Next::stopped).orElseGet(() -> Next.send(tries.body()));
-    }
-
     private Next sent(final Next next) {
         final TryOutcome outcome = outcomeOf(sender.apply(next.getBody()));
+        if (outcome.getReached() != null) {
+            tableReached.set(outcome.getReached());
+        }
         return states.test(outcome) ? next : tries.after(outcome);
     }
 

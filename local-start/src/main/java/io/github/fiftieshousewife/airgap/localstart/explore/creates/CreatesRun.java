@@ -14,6 +14,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Fillers;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabase;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.TableLevels;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.File;
@@ -30,12 +31,12 @@ import java.util.stream.Collectors;
 import lombok.Builder;
 
 /**
- * An API document's creates, run as a work list (see {@link CreateWorkList}) against the application under local
- * start. Rows are found and made with SQL in the stand-in database with the most tables, over its H2 server; each
- * try's SQL is read from the lines the record gained while it ran. The salt, a value of the run's own, makes the
- * markers sent where the database already holds a field's usual marker. Given the application's start command, a
- * try that failed on a check of a row's state has the row put in the state that passes it (see {@link GuardStates}),
- * the application's code that checks it run in a JVM started as the application is, under its agent.
+ * An API document's creates, surveyed and then run in the order of their tables (see {@link CreateWorkList}) against
+ * the application under local start. Rows are found and made with SQL in the stand-in database with the most tables,
+ * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, a value of the
+ * run's own, makes the markers sent where the database already holds a field's usual marker. Given the application's
+ * start command, a try that failed on a check of a row's state has the row put in the state that passes it (see {@link
+ * GuardStates}), the application's code that checks it run in a JVM started as the application is, under its agent.
  */
 @Builder
 public final class CreatesRun {
@@ -79,8 +80,8 @@ public final class CreatesRun {
                             .map(Operation::fields).collect(Collectors.toList())))
                     .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start)))
                     .codeValues(new FaultCodeValues(ProgramCommand.classPath(start))).build();
-            return new CreateWorkList(lookup -> madeWithSql(rows, lookup)).run(creates.stream()
-                    .map(made::of).collect(Collectors.toList()));
+            return new CreateWorkList(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
+                    .run(creates.stream().map(made::of).collect(Collectors.toList()));
         }
     }
 
@@ -131,12 +132,12 @@ public final class CreatesRun {
         }
     }
 
-    private static Optional<String> madeWithSql(final ConditionRows rows, final Lookup lookup) {
+    private static Optional<Next> madeWithSql(final ConditionRows rows, final Lookup lookup) {
         try {
             rows.make(lookup.getConditions().with(lookup.getValue()), lookup.getColumn());
             return Optional.empty();
-        } catch (SQLException refused) {
-            return Optional.of(refused.getMessage());
+        } catch (SQLException rejected) {
+            return Optional.of(Next.stopped(rejected.getMessage()));
         }
     }
 }

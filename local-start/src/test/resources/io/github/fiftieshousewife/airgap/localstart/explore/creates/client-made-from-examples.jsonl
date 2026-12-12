@@ -1,0 +1,6 @@
+{"line":"statement","id":"e0","sql":"INSERT INTO m_portfolio_command_source (action_name, command_as_json, office_id, made_on_behalf) VALUES (?, ?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param","param"],"run":"local-start"}
+{"line":"statement","id":"e1","sql":"INSERT INTO m_client (office_id, firstname, email_address, is_staff) VALUES (?, ?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param","param"],"run":"local-start"}
+{"line":"ran","id":"e0","thread":"http-nio-8080-exec-4","request":true}
+{"line":"values","id":"e0","how":"executeUpdate","thread":"http-nio-8080-exec-4","values":[{"position":1,"type":"String","value":"CREATE"},{"position":2,"type":"String","value":"{\"officeId\":1,\"firstname\":\"Client_FirstName\"}"},{"position":3,"type":"Long","value":"1"},{"position":4,"type":"Boolean","value":"false"}],"updated":1}
+{"line":"ran","id":"e1","thread":"http-nio-8080-exec-4","request":true}
+{"line":"values","id":"e1","how":"executeUpdate","thread":"http-nio-8080-exec-4","values":[{"position":1,"type":"Long","value":"1"},{"position":2,"type":"String","value":"Client_FirstName"},{"position":3,"type":"String","value":"test@test.com"},{"position":4,"type":"Boolean","value":"false"}],"updated":1}

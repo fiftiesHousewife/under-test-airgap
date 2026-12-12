@@ -74,6 +74,14 @@ class TryReadingTest {
                 .getMadeIn()).isEqualTo("m_client");
     }
 
+    // A body of examples: the command's own record binds the office's id and a false the body sent too, the client's
+    // row binds more of them
+    @Test
+    void readsTheTableOfTheInsertThatBoundMostOfTheValuesSent() throws IOException {
+        assertThat(new TryReading(KEYS).of(sent(200, "client-made-from-examples.jsonl"), Arrays.asList("1", "false",
+                "Client_FirstName", "test@test.com")).getMadeIn()).isEqualTo("m_client");
+    }
+
     @Test
     void readsTheTracedValueAnInsertThatBrokeAUniqueKeyWroteToAUniqueColumn() throws IOException {
         assertThat(new TryReading(KEYS).of(sent(403, "fund-clash.jsonl"), Arrays.asList("agzrsm", "agf3hh", null))

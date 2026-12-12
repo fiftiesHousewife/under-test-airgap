@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.ScriptedCreate.needing;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
@@ -10,83 +11,93 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-// The order a lending application's creates run in, each scripted to ask for a row or end as the real ones did
+// The order a lending application's creates run in, each scripted to reach its table and ask for rows or end as the
+// real ones did. A create asked for a row stays at that step, so it asks again when it runs again, as a real one
+// sends its last body again
 class CreateWorkListTest {
+
+    private static final List<String> LEVELS = Arrays.asList("m_office", "m_client", "m_loan");
 
     private final List<String> madeWithSql = new ArrayList<>();
     private final List<String> runs = new ArrayList<>();
 
-    private static Next needing(final String table) {
-        return needing(table, "1");
-    }
-
-    private static Next needing(final String table, final String value) {
-        return Next.needsRow(Lookup.builder().table(table).column("id").value(value).referred(true).build());
-    }
-
-    // A create that goes through its script once: each lookup it needs handed to the rows, until it ends
-    private CreateRun create(final String name, final Next... script) {
-        return new CreateRun() {
-            @Override
-            public String name() {
-                return name;
-            }
-
-            @Override
-            public Next run(final RowMaker rows) {
-                runs.add(name);
-                return scripted(rows, script);
-            }
-        };
-    }
-
-    private static Next scripted(final RowMaker rows, final Next... script) {
-        for (final Next next : script) {
-            if (next.getStep() != Next.Step.NEEDS_ROW) {
-                return next;
-            }
-            final Optional<String> failure = rows.make(next.getNeeded());
-            if (failure.isPresent()) {
-                return Next.stopped(failure.get());
-            }
-        }
-        return Next.stopped("the script ended");
+    private CreateRun create(final String name, final String table, final Next... script) {
+        return new ScriptedCreate(name, table, script).recordingIn(runs);
     }
 
     private Map<String, Next> run(final Optional<String> failure, final CreateRun... creates) {
         return new CreateWorkList(lookup -> {
             madeWithSql.add(lookup.getTable());
-            return failure;
-        }).run(Arrays.asList(creates));
+            return failure.map(Next::stopped);
+        }, table -> LEVELS.contains(table) ? LEVELS.indexOf(table) : Integer.MAX_VALUE).run(Arrays.asList(creates));
     }
 
     @Test
-    void runsTheCreateOfTheTableALookupNeedsThere() {
+    void surveysEachCreateUpToItsFirstLookupThatNeedsARowAndKeepsOneThatMadeARow() {
         final Map<String, Next> ends = run(Optional.empty(),
-                create("POST /loans", needing("m_client"), Next.made("m_loan")),
-                create("POST /clients", Next.made("m_client")));
+                create("POST /clients", "m_client", Next.made("m_client")),
+                create("POST /loans", "m_loan", needing("m_fund"), Next.made("m_loan")));
 
         assertAll(
-                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.MADE),
-                () -> assertThat(runs).containsExactly("POST /loans", "POST /clients"),
-                () -> assertThat(madeWithSql).isEmpty());
+                () -> assertThat(runs).containsExactly("POST /clients", "POST /loans", "POST /loans"),
+                () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.MADE));
+    }
+
+    @Test
+    void runsTheCreatesAfterTheSurveyInTheOrderOfTheirTablesLevels() {
+        run(Optional.empty(),
+                create("POST /loans", "m_loan", needing("m_fund"), Next.made("m_loan")),
+                create("POST /reports", "", needing("m_fund"), Next.made("m_report")),
+                create("POST /clients", "m_client", needing("m_fund"), Next.made("m_client")),
+                create("POST /offices", "m_office", needing("m_fund"), Next.made("m_office")));
+
+        assertThat(runs.subList(4, 8)).containsExactly("POST /offices", "POST /clients", "POST /loans",
+                "POST /reports");
+    }
+
+    // The offices' create runs first, as its table is lowest; inside it, its lookup runs the clients' create, and
+    // the loans' create only after
+    @Test
+    void runsOnlyTheCreateOfTheTableALookupNeeds() {
+        final Map<String, Next> ends = run(Optional.empty(),
+                create("POST /loans", "m_loan", needing("m_fund"), Next.made("m_loan")),
+                create("POST /offices", "m_office", needing("m_client"), Next.made("m_office")),
+                create("POST /clients", "m_client", needing("m_fund", "2"), Next.made("m_client")));
+
+        assertAll(
+                () -> assertThat(runs.subList(3, 6)).containsExactly("POST /offices", "POST /clients", "POST /loans"),
+                () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.MADE));
     }
 
     @Test
     void makesARowWithSqlWhenNoCreateMakesTheTable() {
         final Map<String, Next> ends = run(Optional.empty(),
-                create("POST /clients", needing("m_office"), Next.made("m_client")));
+                create("POST /clients", "m_client", needing("m_office"), Next.made("m_client")),
+                create("POST /loans", "m_loan", Next.made("m_loan")));
 
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_office"),
+                () -> assertThat(runs).containsExactly("POST /clients", "POST /loans", "POST /clients"),
                 () -> assertThat(ends.get("POST /clients").getStep()).isEqualTo(Next.Step.MADE));
     }
 
     @Test
-    void makesARowWithSqlWhenTheRowACreateMadeDoesNotMeetTheLookup() {
+    void endsACreateAsBlockedByTheCreateOfItsTableThatMadeNoRow() {
         final Map<String, Next> ends = run(Optional.empty(),
-                create("POST /loans", needing("m_client"), needing("m_client"), Next.made("m_loan")),
-                create("POST /clients", Next.made("m_client")));
+                create("POST /clients", "m_client", Next.stopped("The parameter `officeId` is mandatory.")),
+                create("POST /loans", "m_loan", needing("m_client"), Next.made("m_loan")));
+
+        assertAll(
+                () -> assertThat(ends.get("POST /loans").getStep()).isEqualTo(Next.Step.BLOCKED),
+                () -> assertThat(ends.get("POST /loans").getText()).isEqualTo("POST /clients"),
+                () -> assertThat(madeWithSql).isEmpty());
+    }
+
+    @Test
+    void makesARowWithSqlWhenTheRowsACreateMadeDoNotMeetTheLookup() {
+        final Map<String, Next> ends = run(Optional.empty(),
+                create("POST /clients", "m_client", Next.made("m_client")),
+                create("POST /loans", "m_loan", needing("m_client"), Next.made("m_loan")));
 
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_client"),
@@ -96,7 +107,7 @@ class CreateWorkListTest {
     @Test
     void endsACreateWhoseRowMadeWithSqlDoesNotMeetItsLookup() {
         final Map<String, Next> ends = run(Optional.empty(),
-                create("POST /clients", needing("m_office"), needing("m_office"), needing("m_office")));
+                create("POST /clients", "m_client", needing("m_office"), needing("m_office"), needing("m_office")));
 
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_office"),
@@ -108,23 +119,22 @@ class CreateWorkListTest {
     @Test
     void makesAnotherRowForTheSameConditionsByAnotherValue() {
         final Map<String, Next> ends = run(Optional.empty(),
-                create("POST /charges", needing("m_office", "2562907"), Next.made("m_charge")),
-                create("POST /products", needing("m_office", "1"), Next.made("m_product")));
+                create("POST /charges", "m_charge", needing("m_office", "2562907"), Next.made("m_charge")),
+                create("POST /products", "m_product", needing("m_office", "1"), Next.made("m_product")));
 
         assertAll(
                 () -> assertThat(madeWithSql).containsExactly("m_office", "m_office"),
                 () -> assertThat(ends.get("POST /products").getStep()).isEqualTo(Next.Step.MADE));
     }
 
-    // Each create runs once: a row of a table whose create is already running is made with SQL
+    // A row of a table whose create is running, as two tables refer to each other, is made with SQL
     @Test
     void makesARowWithSqlForATableWhoseCreateIsRunning() {
         final Map<String, Next> ends = run(Optional.empty(),
-                create("POST /offices", needing("m_client"), Next.made("m_office")),
-                create("POST /clients", needing("m_office"), Next.made("m_client")));
+                create("POST /offices", "m_office", needing("m_client"), Next.made("m_office")),
+                create("POST /clients", "m_client", needing("m_office"), Next.made("m_client")));
 
         assertAll(
-                () -> assertThat(runs).containsExactly("POST /offices", "POST /clients"),
                 () -> assertThat(madeWithSql).containsExactly("m_office"),
                 () -> assertThat(ends.values()).extracting(Next::getStep).containsOnly(Next.Step.MADE));
     }
@@ -132,7 +142,7 @@ class CreateWorkListTest {
     @Test
     void endsACreateWhoseRowCouldNotBeMade() {
         final Map<String, Next> ends = run(Optional.of("NULL not allowed for column opening_date"),
-                create("POST /clients", needing("m_office")));
+                create("POST /clients", "m_client", needing("m_office")));
 
         assertThat(ends.get("POST /clients").getText()).isEqualTo("NULL not allowed for column opening_date");
     }

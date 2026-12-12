@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.record.BoundValue;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.Got;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader;
@@ -8,8 +7,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader.
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
-import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
-import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -25,8 +22,10 @@ import java.util.stream.Collectors;
 
 /**
  * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, and
- * whether it found a row; and the table the try made a row in, the table of the first INSERT that wrote a marker, or
- * of the last INSERT if none did, as an application that also records each command it serves inserts that row too.
+ * whether it found a row; and the table the try made a row in, the table of the INSERT that bound the most of the
+ * values the try sent, the first of those that bound as many, or of the last INSERT if none bound any. An application
+ * that also records each command it serves inserts that row too, binding the body as one text and only a few values
+ * on their own, such as an office's id.
  * The SQL record holds each statement's text once a run, so one reading reads the record's lines before the first try,
  * then each try's lines in turn.
  */
@@ -63,11 +62,11 @@ public final class TryReading {
         final TryOutcome.TryOutcomeBuilder outcome = TryOutcome.builder().status(sent.getStatus())
 .text(sent.getText()).thrown(sent.getThrown()).fault(sent.getFault());
         final Map<String, Ran> last = new HashMap<>();
-        final Inserts inserts = new Inserts(markers);
+        final MadeIn made = new MadeIn(markers);
         for (final Recorded each : reader.read(sent.getLines())) {
             if (each instanceof Ran) {
                 last.put(each.getThread() + each.getSql(), (Ran) each);
-                inserts.read((Ran) each);
+                made.read((Ran) each);
                 clashes.of((Ran) each, markers).forEach(outcome::clash);
                 overflowing((Ran) each, markers).forEach(outcome::overflow);
             } else {
@@ -76,7 +75,7 @@ public final class TryReading {
                                 .reads(found(ran, (Got) each)));
             }
         }
-        return outcome.madeIn(inserts.madeIn()).build();
+        return outcome.madeIn(made.table()).reached(made.reached()).build();
     }
 
     // The traced numbers a statement bound that failed as a number was out of its column's range
@@ -117,33 +116,4 @@ public final class TryReading {
     }
 
     // The INSERTs a try ran: the table of the first that wrote a marker, else of the last
-    static final class Inserts {
-
-        private final Collection<String> markers;
-        private String marked;
-        private String latest;
-
-        Inserts(final Collection<String> markers) {
-            this.markers = markers;
-        }
-
-        void read(final Ran ran) {
-            final ReadStatement read = StatementReader.read(ran.getSql());
-            if (!isInsert(read) || !ran.isChanging()) {
-                return;
-            }
-            latest = LookupConditions.plain(read.getTables().get(0));
-            if (marked == null && ran.getBound().stream().map(BoundValue::getText).anyMatch(markers::contains)) {
-                marked = latest;
-            }
-        }
-
-        static boolean isInsert(final ReadStatement read) {
-            return "insert".equals(read.getKind()) && !read.getTables().isEmpty();
-        }
-
-        String madeIn() {
-            return marked == null ? latest : marked;
-        }
-    }
 }

@@ -9,9 +9,11 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -50,11 +52,23 @@ public final class TableLevels {
     }
 
     /**
+     * @param catalog the stand-in's tables
+     * @return each table's level by its name in any case, as an INSERT may give it, the highest int for one that isn't
+     *     a table of the catalog
+     */
+    public static ToIntFunction<String> anyCase(final Catalog catalog) {
+        final TableLevels levels = of(catalog.names(), catalog.foreignKeys());
+        final Map<String, String> names = catalog.names().stream().collect(Collectors.toMap(
+                name -> name.toLowerCase(Locale.ROOT), name -> name, (first, ignored) -> first));
+        return table -> levels.levelOf(names.getOrDefault(table.toLowerCase(Locale.ROOT), table));
+    }
+
+    /**
      * @param table a table of the stand-in
-     * @return its level
+     * @return its level, or the highest int for a table that isn't one
      */
     public int levelOf(final String table) {
-        return levels.get(table);
+        return levels.getOrDefault(table, Integer.MAX_VALUE);
     }
 
     /** @return how many levels the tables are in */
