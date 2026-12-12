@@ -121,4 +121,9 @@ class GuardReaderTest {
     void readsNoValueForACheckThatAColumnDifferFromAConstant() {
         assertThat(guardOf(FIXTURE + "BucketValidator.validateNotLoan:23").map(Guard::getPassing)).isEmpty();
     }
+
+    @Test
+    void readsAComparisonAfterACheckThatTheEntityWasFound() {
+        assertThat(guardOf(FIXTURE + "BucketValidator.validateFound:29").map(Guard::getPassing)).hasValue("WORKING");
+    }
 }

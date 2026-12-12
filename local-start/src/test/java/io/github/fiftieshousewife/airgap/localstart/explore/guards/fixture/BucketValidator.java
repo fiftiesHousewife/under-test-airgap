@@ -23,4 +23,11 @@ public final class BucketValidator {
             throw new MemberNotActiveException();
         }
     }
+
+    public static void validateFound(final Bucket bucket) {
+        if (bucket != null && !BucketType.WORKING.equals(bucket.getType())) {
+            final String expected = BucketType.WORKING.name();
+            throw new MemberNotActiveException(expected);
+        }
+    }
 }

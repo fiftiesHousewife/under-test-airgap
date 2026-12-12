@@ -20,6 +20,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Locale;
 
 // A member table of one row, id 2 with status 100, a bucket table of one row, id 2 of type LOAN, and tries that
 // failed on the fixtures' checks, for the tests of GuardStates
@@ -59,6 +60,14 @@ final class Members {
                 .conditions(LookupConditions.of(Sql.of("SELECT {} FROM {} WHERE {} = ?", Sql.name("id"),
                         Sql.name(table), Sql.name("id")).toString(), Collections.singletonMap(1, id), id)
                         .orElseThrow(IllegalStateException::new)).build();
+    }
+
+    // A read as a JPA provider writes it: every name quoted and the condition in brackets
+    static Lookup jpaRead(final String table, final String id) {
+        return Lookup.builder().table(table).column("id").value(id).found(true)
+                .conditions(LookupConditions.of(String.format(Locale.ROOT,
+                        "SELECT \"id\", \"bucket_type\" FROM \"%s\" WHERE(\"id\" = ?)", table),
+                        Collections.singletonMap(1, id), id).orElseThrow(IllegalStateException::new)).build();
     }
 
     static TryOutcome failed(final String frame, final Lookup... reads) {

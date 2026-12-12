@@ -66,4 +66,15 @@ class GuardStatesTest {
             assertThat(Members.bucketType(connection)).isEqualTo("WORKING");
         }
     }
+
+    @Test
+    void setsTheRowAJpaProviderReadWithItsNamesQuotedAndItsConditionInBrackets()
+            throws SQLException, URISyntaxException {
+        try (Connection connection = database()) {
+            states(connection, (ignoredGuard, ignoredField) -> Optional.empty())
+                    .test(failed("BucketValidator.validateFound:29", Members.jpaRead("m_bucket", "2")));
+
+            assertThat(Members.bucketType(connection)).isEqualTo("WORKING");
+        }
+    }
 }
