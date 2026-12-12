@@ -47,4 +47,16 @@ class LaterDateTest {
                 () -> assertThat(body).containsEntry("submittedOnDate", "11 December 2026"),
                 () -> assertThat(body).containsEntry("dateFormat", "dd MMMM yyyy"));
     }
+
+    @Test
+    void sendsANestedDateSentAsThePlainRunDateAWeekLaterWhenItMustBeInTheFuture() {
+        final CreateTries tries = tries(fields(field("periods.fromDate", "string", null),
+                field("periods.dateFormat", "string", "dd MMMM yyyy")));
+        tries.after(failed(400, "{\"errors\": [{\"parameterName\": \"fromDate\", \"defaultUserMessage\":"
+                + " \"The parameter 'fromDate' is invalid\"}]}"));
+        final Map<String, String> body = tries.after(failed(400, "{\"errors\": [{\"parameterName\": \"fromDate\","
+                + " \"defaultUserMessage\": \"The parameter 'fromDate' must be in the future\"}]}")).getBody();
+
+        assertThat(body).containsEntry("periods.fromDate", "2026-12-18");
+    }
 }

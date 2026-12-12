@@ -77,19 +77,24 @@ final class FailureChanges {
     }
 
     // A field a sentence of the failure is about: added if it wasn't sent, as a required field; its example if it
-    // holds its marker; a week later if it holds the run's date; the other value if it is true or false; else left
-    // out. A row's id, or a date made later, is kept.
+    // holds its marker; a week later if it holds the run's date (see holdsRunDate); the other value if it is true or
+    // false; else left out. A row's id, or a date made later, is kept.
     private void fromSubject(final String field) {
         if (!sent.sends(field)) {
             added(field);
         } else if (sent.states().isIn(field, State.MARKER)) {
             exampleOrOut(field, fields.get(field).getExample());
-        } else if (sent.states().isIn(field, State.RUN_DATE)) {
+        } else if (holdsRunDate(field)) {
             sent.firstBody().later(sent.values().get(field))
                     .ifPresent(later -> sent.moveTo(field, State.LATER_DATE, later));
         } else {
             flippedOrOut(field);
         }
+    }
+
+    // Sent the run's date, as a date in the first body, or as the plain value of a text field with no example
+    private boolean holdsRunDate(final String field) {
+        return sent.states().isIn(field, State.RUN_DATE) || sent.firstBody().isRunDate(sent.values().get(field));
     }
 
     // A field sent its example, flipped, or left out; one sent its last value tried, left out
