@@ -6,6 +6,7 @@ import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.CsrfTokenType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedRowType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
@@ -37,8 +38,7 @@ final class SupportFiles {
         files.put(BaseClassType.NAME, written(main, BaseClassType.of(setup), "What every test class shares."));
         files.put(SetupType.NAME, written(main, SetupType.of(setup, TestClass.forTesting(main)),
                 "Each test class's session, and the data each test met."));
-        files.put(WrittenRowType.NAME, written(main, WrittenRowType.of(ClassName.get(tests, WrittenRowType.NAME)),
-                "A row a test expects its request changed."));
+        files.putAll(rows(main, tests));
         files.putAll(filters(main));
         files.put(GivenType.NAME, written(main, GivenType.of(settings), "What the explore settings hold, read when"
                 + " the tests run, and the\nrequests' values made from them and from the day."));
@@ -48,6 +48,16 @@ final class SupportFiles {
                 ExpectedToFailType.NAME)), "Marks a test expected to fail, with why."));
         files.put(SETUP_REQUESTS, written(main, setupRequests(setups.names()), "The requests a test class sends"
                 + " first, by their place in the\nexplorer's run."));
+        return files;
+    }
+
+    // The rows a test's request changed, and the matcher of each a test expects
+    private static Map<String, String> rows(final String main, final String tests) {
+        final Map<String, String> files = new LinkedHashMap<>();
+        files.put(WrittenRowType.NAME, written(main, WrittenRowType.of(ClassName.get(tests, WrittenRowType.NAME)),
+                "A row a test's request changed."));
+        files.put(ExpectedRowType.NAME, written(main, ExpectedRowType.of(ClassName.get(tests,
+                ExpectedRowType.NAME)), "A row a test expects its request changed."));
         return files;
     }
 

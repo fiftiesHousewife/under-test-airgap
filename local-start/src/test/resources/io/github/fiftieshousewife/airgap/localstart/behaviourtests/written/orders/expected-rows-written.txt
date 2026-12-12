@@ -1,6 +1,7 @@
-org.assertj.core.api.Assertions.assertThat(rowsWritten()).containsExactlyInAnyOrder(
-    updated("shop/orders")
-        .with("status", "cancelled"),
-    deleted("shop/orders")
-        .with("customer", "ada")
-        .with("status", "open"));
+org.hamcrest.MatcherAssert.assertThat(rowsWritten(), org.hamcrest.Matchers.containsInAnyOrder(
+    rowUpdatedIn("shop/orders")
+        .column("status", "cancelled"),
+    rowDeletedIn("shop/orders")
+        .column("customer", "ada")
+        .column("status", "open")
+        .column("placed", org.hamcrest.Matchers.notNullValue())));

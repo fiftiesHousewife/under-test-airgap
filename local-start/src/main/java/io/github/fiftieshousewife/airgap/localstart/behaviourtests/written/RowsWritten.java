@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests.written;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +67,25 @@ public final class RowsWritten {
                         .substring(String.valueOf(table).indexOf('/') + 1)));
     }
 
+    /**
+     * @param behaviour a kept behaviour
+     * @return the rows it wrote, each holding its table, inserted, updated or deleted, and its columns
+     */
+    @SuppressWarnings("unchecked")
+    public static List<Map<?, ?>> of(final Map<?, ?> behaviour) {
+        final Object rows = behaviour.get(KEY);
+        return rows instanceof List ? (List<Map<?, ?>>) rows : Collections.emptyList();
+    }
+
+    /**
+     * @param behaviour a kept behaviour
+     * @return each table it wrote a row in, once
+     */
+    public static List<String> tablesWrittenBy(final Map<?, ?> behaviour) {
+        return of(behaviour).stream().map(row -> String.valueOf(row.get(TABLE))).distinct()
+                .collect(Collectors.toList());
+    }
+
     private List<Map<String, Object>> of(final Map<?, ?> behaviour, final List<String> afterStates) {
         final List<String> met = Values.texts(behaviour, "data");
         return afterStates.stream().flatMap(after -> {
@@ -78,7 +98,7 @@ public final class RowsWritten {
     }
 
     // One row written: its table, inserted, updated or deleted, and its columns
-    static Map<String, Object> row(final String table, final String change, final Map<String, String> columns) {
+    static Map<String, Object> row(final String table, final String change, final Map<String, ?> columns) {
         final Map<String, Object> row = new LinkedHashMap<>();
         row.put(TABLE, table);
         row.put(CHANGE, change);

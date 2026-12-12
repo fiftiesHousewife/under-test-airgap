@@ -48,6 +48,8 @@ final class SetupType {
                         Modifier.FINAL).initializer("new Object()").build())
                 .addField(ParameterizedTypeName.get(Map.class, String.class, String.class), "differences",
                         Modifier.PRIVATE, Modifier.STATIC)
+                .addField(FieldSpec.builder(String[].class, "tablesWritten", Modifier.PRIVATE, Modifier.STATIC)
+                        .initializer("new String[0]").build())
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
                 .addMethod(newSession(forTesting)).addMethod(startedAs()).addMethod(tables())
                 .addMethod(differing(forTesting)).addMethods(rowsWritten(forTesting)).addMethod(tearDown(forTesting))
@@ -82,11 +84,11 @@ final class SetupType {
                 .addStatement("return $T.running().differing(states)", forTesting).build();
     }
 
-    // Keeping the tables a request will write, and the rows it changed in them
+    // Keeping the tables the test's request will write, as its fixture lists them, and the rows it changed in them
     private static List<MethodSpec> rowsWritten(final ClassName forTesting) {
-        return Arrays.asList(MethodSpec.methodBuilder("watch").addModifiers(Modifier.STATIC).varargs()
-                        .addParameter(String[].class, "tables", Modifier.FINAL)
-                        .addStatement("$T.running().watch(tables)", forTesting).build(),
+        return Arrays.asList(MethodSpec.methodBuilder("keepRowsOfTablesWritten").addModifiers(Modifier.STATIC)
+                        .beginControlFlow("if (tablesWritten.length > 0)")
+                        .addStatement("$T.running().keepRowsOf(tablesWritten)", forTesting).endControlFlow().build(),
                 MethodSpec.methodBuilder("rowsWritten").addModifiers(Modifier.STATIC).returns(String[][].class)
                         .addStatement("return $T.running().rowsWritten()", forTesting).build());
     }

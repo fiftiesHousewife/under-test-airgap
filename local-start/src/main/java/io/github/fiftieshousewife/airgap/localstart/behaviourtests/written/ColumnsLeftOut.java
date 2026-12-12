@@ -19,9 +19,10 @@ import java.util.UUID;
 import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 
-// The columns a test's run fills afresh, which a generated test doesn't compare: each primary key, foreign key, date,
-// time and UUID column, as the stand-in logged them beside its data once the application started; and a column whose
-// value is a UUID, a salted password hash or a random key. Each table is named <database>/<table>
+// The columns a test's run fills afresh, which a generated test doesn't compare by value: each primary key, left out,
+// and each foreign key, date, time and UUID column, as the stand-in logged them beside its data once the application
+// started, compared as set; and a column whose value is a UUID, a salted password hash or a random key, compared by
+// its form (see ColumnForm). Each table is named <database>/<table>
 final class ColumnsLeftOut {
 
     private static final int UUID_LENGTH = 36;
@@ -70,12 +71,25 @@ final class ColumnsLeftOut {
         return keys.getOrDefault(table, new ArrayList<>());
     }
 
-    boolean leavesOut(final String table, final String column, final String value) {
-        return made.getOrDefault(table, new HashSet<>()).contains(column) || value != null && isMadeAfresh(value);
+    boolean leavesOut(final String table, final String column) {
+        return primaryKey(table).contains(column);
     }
 
-    private static boolean isMadeAfresh(final String value) {
-        return isUuid(value) || isSaltedHash(value) || isRandomKey(value);
+    // The form a column is compared by; none for one compared by its value
+    Optional<ColumnForm> formOf(final String table, final String column, final String value) {
+        if (value == null) {
+            return Optional.empty();
+        }
+        return made.getOrDefault(table, new HashSet<>()).contains(column) ? Optional.of(ColumnForm.made())
+                : formOf(value);
+    }
+
+    private static Optional<ColumnForm> formOf(final String value) {
+        if (isUuid(value)) {
+            return Optional.of(ColumnForm.uuid());
+        }
+        return isRandomKey(value) ? Optional.of(ColumnForm.randomKey(value.length()))
+                : hashAlgorithm(value).map(ColumnForm::startingWith);
     }
 
     private static boolean isUuid(final String value) {
@@ -101,10 +115,17 @@ final class ColumnsLeftOut {
         return character < 128 && Character.isLetterOrDigit(character);
     }
 
-    // $2a$10$..., as bcrypt writes it, with {bcrypt} before it as Spring Security's DelegatingPasswordEncoder writes
-    private static boolean isSaltedHash(final String value) {
-        final String hash = value.startsWith("{") ? value.substring(value.indexOf('}') + 1) : value;
-        final String[] parts = hash.split("\\$", 3);
-        return parts.length == 3 && parts[0].isEmpty() && (HASHES.contains(parts[1]) || parts[1].startsWith("pbkdf2"));
+    // $2a$10$..., as bcrypt writes it, with {bcrypt} before it as Spring Security's DelegatingPasswordEncoder writes:
+    // the text up to the algorithm's name and the $ after it, {bcrypt}$2a$
+    private static Optional<String> hashAlgorithm(final String value) {
+        final int start = value.startsWith("{") ? value.indexOf('}') + 1 : 0;
+        final String[] parts = value.substring(start).split("\\$", 3);
+        return parts.length == 3 && parts[0].isEmpty() && isHashAlgorithm(parts[1])
+                ? Optional.of(String.format(Locale.ROOT, "%s$%s$", value.substring(0, start), parts[1]))
+                : Optional.empty();
+    }
+
+    private static boolean isHashAlgorithm(final String name) {
+        return HASHES.contains(name) || name.startsWith("pbkdf2");
     }
 }

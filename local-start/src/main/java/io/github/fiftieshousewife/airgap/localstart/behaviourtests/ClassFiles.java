@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Collections;
@@ -13,6 +14,7 @@ import java.util.Map;
 final class ClassFiles {
 
     static final int MOST_LINES = 150;
+    static final String TABLES_WRITTEN = "~tablesWritten";
 
     private final String main;
 
@@ -34,11 +36,18 @@ final class ClassFiles {
         return files;
     }
 
-    // The fixture beside a class: the data each of its tests met, by the test's name; none if none met any
+    // The fixture beside a class: the data each of its tests met, by the test's name, and the tables its request
+    // writes, by its name with ~tablesWritten after it; none if none met any
     static String fixtureOf(final List<Map<?, ?>> behaviours) {
         final Map<String, List<String>> data = new LinkedHashMap<>();
-        behaviours.stream().filter(behaviour -> !Values.texts(behaviour, "data").isEmpty()).forEach(behaviour ->
-                data.put(Values.text(behaviour, BehaviourTests.TEST_NAME, "test"), Values.texts(behaviour, "data")));
+        behaviours.stream().filter(behaviour -> !Values.texts(behaviour, "data").isEmpty()).forEach(behaviour -> {
+            final String name = Values.text(behaviour, BehaviourTests.TEST_NAME, "test");
+            data.put(name, Values.texts(behaviour, "data"));
+            final List<String> written = RowsWritten.tablesWrittenBy(behaviour);
+            if (!written.isEmpty()) {
+                data.put(name + TABLES_WRITTEN, written);
+            }
+        });
         return data.isEmpty() ? "" : JsonWriting.of(data) + "\n";
     }
 

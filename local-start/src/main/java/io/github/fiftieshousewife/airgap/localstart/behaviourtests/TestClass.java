@@ -7,6 +7,7 @@ import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.ColumnForm;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWrittenCode;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Arrays;
@@ -28,6 +29,8 @@ final class TestClass {
     private static final String INDENT = "    ";
     private static final List<String> JSON_METHODS = Arrays.asList("json", "object", "array", "field", "number",
             "unquoted");
+    private static final List<String> MATCHERS = Arrays.asList("containsInAnyOrder", "matchesPattern",
+            "notNullValue", "nullValue", "startsWith");
 
     private TestClass() {
     }
@@ -50,13 +53,26 @@ final class TestClass {
         if (!firsts.isEmpty()) {
             file.addStaticImport(ClassName.get(parent, SupportFiles.SETUP_REQUESTS), firsts.toArray(new String[0]));
         }
-        final String code = type.toString();
-        if (code.contains(RowsWrittenCode.ASSERTIONS.canonicalName() + ".assertThat(")) {
-            file.addStaticImport(RowsWrittenCode.ASSERTIONS, "assertThat");
+        return withStaticImports(file, type.toString(), json).build();
+    }
+
+    // assertThat and Hamcrest's matchers, and Json's methods, each that the class's code uses
+    private static JavaFile.Builder withStaticImports(final JavaFile.Builder file, final String code,
+            final ClassName json) {
+        if (code.contains(RowsWrittenCode.MATCHER_ASSERT.canonicalName() + ".assertThat(")) {
+            file.addStaticImport(RowsWrittenCode.MATCHER_ASSERT, "assertThat");
         }
-        final String[] used = JSON_METHODS.stream().filter(method -> code.contains(json.canonicalName() + "."
-                + method + "(")).toArray(String[]::new);
-        return (used.length == 0 ? file : file.addStaticImport(json, used)).build();
+        final String[] matchers = usedOf(code, ColumnForm.MATCHERS, MATCHERS);
+        if (matchers.length > 0) {
+            file.addStaticImport(ColumnForm.MATCHERS, matchers);
+        }
+        final String[] used = usedOf(code, json, JSON_METHODS);
+        return used.length == 0 ? file : file.addStaticImport(json, used);
+    }
+
+    private static String[] usedOf(final String code, final ClassName type, final List<String> methods) {
+        return methods.stream().filter(method -> code.contains(type.canonicalName() + "." + method + "("))
+                .toArray(String[]::new);
     }
 
     // parent: the package of the shared classes

@@ -22,7 +22,7 @@ import java.util.stream.IntStream;
  */
 public final class TestData {
 
-    private static final List<String> WATCHED = new ArrayList<>();
+    private static final List<String> KEPT = new ArrayList<>();
 
     private TestData() {
     }
@@ -89,10 +89,10 @@ public final class TestData {
      * @param tables each {@code <database>/<table>}, or the table alone when the application started one database
      * @throws Exception what H2 throws
      */
-    public static void watch(final String... tables) throws Exception {
-        synchronized (WATCHED) {
-            WATCHED.clear();
-            WATCHED.addAll(Arrays.asList(tables));
+    public static void keepRowsOf(final String... tables) throws Exception {
+        synchronized (KEPT) {
+            KEPT.clear();
+            KEPT.addAll(Arrays.asList(tables));
         }
         for (final String table : tables) {
             TableData.onTableIn(table, parts -> lookups -> {
@@ -103,16 +103,16 @@ public final class TestData {
     }
 
     /**
-     * @return each row the request inserted, updated or deleted in the tables {@link #watch} kept: its table, as
-     *     watch was given it, then inserted, updated or deleted, then each column and its value in turn; every
+     * @return each row the request inserted, updated or deleted in the tables {@link #keepRowsOf} kept: its table, as
+     *     keepRowsOf was given it, then inserted, updated or deleted, then each column and its value in turn; every
      *     column of a row inserted or deleted, and the key and the columns an update changed
      * @throws Exception what H2 throws
      */
     public static String[][] rowsWritten() throws Exception {
         final List<String[]> written = new ArrayList<>();
         final List<String> tables;
-        synchronized (WATCHED) {
-            tables = new ArrayList<>(WATCHED);
+        synchronized (KEPT) {
+            tables = new ArrayList<>(KEPT);
         }
         for (final String table : tables) {
             TableData.onTableIn(table, parts -> lookups -> written.addAll(new RowChanges(lookups, parts[1])

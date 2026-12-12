@@ -30,6 +30,7 @@ dependencies {
     compileOnly(libs.zonky.embedded.postgres)
     testImplementation(libs.jackson2.databind)
     testImplementation(libs.gson)
+    testImplementation(libs.hamcrest)
     testImplementation(libs.jackson3.databind)
     testImplementation(libs.jackson2.jsr310)
     testImplementation(libs.jackson2.jdk8)
@@ -95,7 +96,7 @@ tasks.processResources {
     val testDependencies = mapOf("airgap" to project.version.toString(), "h2" to libs.versions.h2.get(),
             "restassuredGroovy5" to libs.versions.restassured.groovy5.get(),
             "restassuredGroovy4" to libs.versions.restassured.groovy4.get(), "junit" to libs.versions.junit5.get(),
-            "liquibase" to libs.versions.liquibase.get(), "assertj" to libs.versions.assertj.get())
+            "liquibase" to libs.versions.liquibase.get())
     inputs.properties(testDependencies)
     filesMatching("**/airgap-test-dependencies.properties") { expand(testDependencies) }
     from(postgresChecksums)
@@ -152,5 +153,4 @@ dependencies {
     "generatedSamplesImplementation"(platform(libs.junit5.bom))
     "generatedSamplesImplementation"(libs.junit5.jupiter.api)
     "generatedSamplesImplementation"(libs.liquibase.core)
-    "generatedSamplesImplementation"(libs.assertj.core)
 }

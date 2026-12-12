@@ -41,7 +41,7 @@ final class RunningType {
                                 Thread.class)
                         .addStatement("standIn(STARTED_COPIES, $S)", "keepEach").build())
                 .addMethod(address()).addMethod(reset(running)).addMethod(load(running)).addMethod(differing())
-                .addMethod(watch()).addMethod(rowsWritten())
+                .addMethod(keepRowsOf()).addMethod(rowsWritten())
                 .addMethod(standIn()).build();
     }
 
@@ -73,10 +73,10 @@ final class RunningType {
                 .addStatement("return differing == null ? new String[0] : (String[]) differing").build();
     }
 
-    private static MethodSpec watch() {
-        return MethodSpec.methodBuilder("watch").addModifiers(Modifier.PUBLIC).varargs()
+    private static MethodSpec keepRowsOf() {
+        return MethodSpec.methodBuilder("keepRowsOf").addModifiers(Modifier.PUBLIC).varargs()
                 .addParameter(String[].class, "tables", Modifier.FINAL)
-                .addStatement("standIn(TABLE_DATA, $S, (Object) tables)", "watch").build();
+                .addStatement("standIn(TABLE_DATA, $S, (Object) tables)", "keepRowsOf").build();
     }
 
     // Each row the request wrote in the tables kept, as the stand-in reads it; none without a stand-in database

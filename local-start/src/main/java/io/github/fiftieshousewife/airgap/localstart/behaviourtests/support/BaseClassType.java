@@ -43,8 +43,7 @@ public final class BaseClassType {
                         .addStatement("$L = $T.newSession()", SESSION, setup).build())
                 .addMethod(sendFirst(setup))
                 .addMethods(rowsWritten(setup))
-                .addMethod(helper(APPLICATION)
-                        .returns(RedirectsType.SPECIFICATION).addStatement("return $L", SESSION).build())
+                .addMethod(applicationSession(setup))
                 .addMethods(givenValues(setup.peerClass("Given")))
                 .addMethod(lifecycle("loadData", "BeforeEach").addParameter(ClassName.get(JUPITER, "TestInfo"),
                         "test", Modifier.FINAL).addStatement("$T.load(getClass(), test.getTestMethod().map($T::getName)"
@@ -59,21 +58,20 @@ public final class BaseClassType {
                 .addStatement("$T.send($L, places)", setup, SESSION).build();
     }
 
-    // Keeping the tables a request will write before it, the rows a test expects it to change, and those it changed,
-    // which a test compares with AssertJ
+    // The rows a test expects its request to change, and those it changed, which a test compares with Hamcrest
     private static List<MethodSpec> rowsWritten(final ClassName setup) {
-        final ClassName row = setup.peerClass(WrittenRowType.NAME);
-        return Arrays.asList(helper("watching").varargs().addParameter(String[].class, "tables", Modifier.FINAL)
-                        .addStatement("$T.watch(tables)", setup).build(),
-                changed(row, "inserted"), changed(row, "updated"), changed(row, "deleted"),
-                helper("rowsWritten").returns(ParameterizedTypeName.get(ClassName.get(List.class), row))
+        final ClassName written = setup.peerClass(WrittenRowType.NAME);
+        final ClassName expected = setup.peerClass(ExpectedRowType.NAME);
+        return Arrays.asList(started(expected, "inserted"), started(expected, "updated"), started(expected, "deleted"),
+                helper("rowsWritten").returns(ParameterizedTypeName.get(ClassName.get(List.class), written))
                         .addStatement("return $T.stream($T.rowsWritten()).map($T::of).collect($T.toList())",
-                                Arrays.class, setup, row, Collectors.class).build());
+                                Arrays.class, setup, written, Collectors.class).build());
     }
 
-    private static MethodSpec changed(final ClassName row, final String change) {
-        return helper(change).returns(row).addParameter(String.class, "table", Modifier.FINAL)
-                .addStatement("return new $T(table, $S)", row, change).build();
+    private static MethodSpec started(final ClassName expected, final String change) {
+        return helper(ExpectedRowType.startedBy(change)).returns(expected)
+                .addParameter(String.class, "table", Modifier.FINAL)
+                .addStatement("return new $T(table, $S)", expected, change).build();
     }
 
     // Every class holds one lock, so a run in parallel can't reset the rows another class is using.
@@ -88,6 +86,13 @@ public final class BaseClassType {
                 helper("today").returns(String.class).addParameter(int.class, "days", Modifier.FINAL)
                         .addStatement("return $T.today(days)", given).build(),
                 texts("encoded", "value").addStatement("return $T.encoded(value)", given).build());
+    }
+
+    // The session a test's request is sent with; the tables it writes are kept first, as they are before it
+    private static MethodSpec applicationSession(final ClassName setup) {
+        return helper(APPLICATION).returns(RedirectsType.SPECIFICATION)
+                .addStatement("$T.keepRowsOfTablesWritten()", setup)
+                .addStatement("return $L", SESSION).build();
     }
 
     private static MethodSpec.Builder lifecycle(final String name, final String annotation) {

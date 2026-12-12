@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests.written;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -10,7 +11,8 @@ import java.util.stream.Stream;
 
 // The rows of one table a request changed, from the versions it met to those after it: a version only after is a row
 // inserted, one only before a row deleted, and one of each with the same primary key a row updated, holding the
-// columns it changed. The columns a test's run fills afresh are left out, and an update changing only those with them
+// columns it changed. The primary key is left out, a column a test's run fills afresh is compared by its form, and an
+// update that only sets such columns is left out with them
 final class TableChanges {
 
     private final String table;
@@ -41,9 +43,10 @@ final class TableChanges {
             return Optional.of(RowsWritten.row(table, "inserted", compared(row)));
         }
         removed.remove(was.get());
-        final Map<String, String> changed = compared(Columns.where(row, (column, value) ->
+        final Map<String, Object> changed = compared(Columns.where(row, (column, value) ->
                 !Objects.equals(value, was.get().get(column))));
-        return changed.isEmpty() ? Optional.empty() : Optional.of(RowsWritten.row(table, "updated", changed));
+        return changed.values().stream().allMatch(TableChanges::onlySet) ? Optional.empty()
+                : Optional.of(RowsWritten.row(table, "updated", changed));
     }
 
     private List<Map<String, String>> rowsOnlyIn(final Set<Long> in, final Set<Long> notIn) {
@@ -63,7 +66,18 @@ final class TableChanges {
         return key.stream().map(row::get).collect(Collectors.toList());
     }
 
-    private Map<String, String> compared(final Map<String, String> columns) {
-        return Columns.where(columns, (column, value) -> !leftOut.leavesOut(table, column, value));
+    // Each column but the primary key: its value, or the form it is compared by
+    private Map<String, Object> compared(final Map<String, String> columns) {
+        final Map<String, Object> compared = new LinkedHashMap<>();
+        columns.forEach((column, value) -> {
+            if (!leftOut.leavesOut(table, column)) {
+                compared.put(column, leftOut.formOf(table, column, value).<Object>map(form -> form).orElse(value));
+            }
+        });
+        return compared;
+    }
+
+    private static boolean onlySet(final Object value) {
+        return value instanceof ColumnForm && ((ColumnForm) value).onlySet();
     }
 }

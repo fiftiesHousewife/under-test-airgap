@@ -32,7 +32,6 @@ final class TestDependencies {
         if (withBehaviourTests) {
             needed.add(versions.getProperty("restassured"));
             needed.add(versions.getProperty("restassured-json-path"));
-            needed.add(versions.getProperty("assertj"));
         }
         return needed;
     }

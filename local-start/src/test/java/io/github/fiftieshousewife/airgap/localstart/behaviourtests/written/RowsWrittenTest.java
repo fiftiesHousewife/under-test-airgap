@@ -42,8 +42,8 @@ class RowsWrittenTest {
         RowsWritten.namedByTableAlone(List.of(List.of(oneDatabase)), List.of("shop/orders@1-2", "shop/items@1"));
         RowsWritten.namedByTableAlone(List.of(List.of(twoDatabases)), List.of("shop/orders@1-2", "audit/log@1"));
         assertAll(
-                () -> assertThat(RowsWrittenCode.watching(oneDatabase)).hasToString("watching(\"orders\");\n"),
-                () -> assertThat(RowsWrittenCode.watching(twoDatabases)).hasToString("watching(\"shop/orders\");\n"));
+                () -> assertThat(RowsWritten.tablesWrittenBy(oneDatabase)).containsExactly("orders"),
+                () -> assertThat(RowsWritten.tablesWrittenBy(twoDatabases)).containsExactly("shop/orders"));
     }
 
     private static Map<Object, Object> cancelling() {

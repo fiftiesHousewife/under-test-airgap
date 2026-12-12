@@ -4,6 +4,7 @@ import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.CodeBlock;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.ParameterizedTypeName;
+import com.squareup.javapoet.TypeName;
 import com.squareup.javapoet.WildcardTypeName;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.CsrfTokenType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
@@ -102,16 +103,22 @@ final class SetupSending {
                         IllegalStateException.class, "airgap: no request ", " in ").build();
     }
 
-    // The fixture beside a test class, named for it, holds the data each of its tests met, by the test's name
+    // The fixture beside a test class, named for it, holds the data each of its tests met, by the test's name, and the
+    // tables its request writes, by its name with ~tablesWritten after it
     private static MethodSpec load(final ClassName forTesting) {
+        final TypeName tests = ParameterizedTypeName.get(ClassName.get(Map.class), ClassName.get(String.class),
+                ParameterizedTypeName.get(List.class, String.class));
         return MethodSpec.methodBuilder("load").addModifiers(Modifier.STATIC)
                 .addParameter(ParameterizedTypeName.get(ClassName.get(Class.class),
                         WildcardTypeName.subtypeOf(Object.class)), "test", Modifier.FINAL)
                 .addParameter(String.class, "name", Modifier.FINAL)
                 .addStatement("final $T fixture = test.getResource(test.getSimpleName() + $S)", URL.class, ".json")
-                .addStatement("final $T<String> data = fixture == null ? null$W: $T.from(fixture).<String, $T<String>>"
-                        + "getMap($S).get(name)", List.class, SetupType.JSON_PATH, List.class, "$")
-                .beginControlFlow("if (data != null)")
-                .addStatement("$T.running().load(data.toArray(new String[0]))", forTesting).endControlFlow().build();
+                .addStatement("final $T tests = fixture == null ? $T.emptyMap()$W: $T.from(fixture).getMap($S)", tests,
+                        Collections.class, SetupType.JSON_PATH, "$")
+                .beginControlFlow("if (tests.containsKey(name))")
+                .addStatement("$T.running().load(tests.get(name).toArray(new String[0]))", forTesting).endControlFlow()
+                .addStatement("tablesWritten = tests.getOrDefault(name + $S, $T.emptyList()).toArray(new String[0])",
+                        ClassFiles.TABLES_WRITTEN, Collections.class)
+                .build();
     }
 }

@@ -35,7 +35,7 @@ final class TestMethod {
             method.addAnnotation(AnnotationSpec.builder(ClassName.get(json.packageName(), ExpectedToFailType.NAME))
                     .addMember("value", "$S", fault).build());
         }
-        return method.addCode(RowsWrittenCode.watching(behaviour)).addCode(given(behaviour, json))
+        return method.addCode(given(behaviour, json))
                 .addCode(whenThen(behaviour)).addCode(RowsWrittenCode.expected(behaviour)).build();
     }
 
