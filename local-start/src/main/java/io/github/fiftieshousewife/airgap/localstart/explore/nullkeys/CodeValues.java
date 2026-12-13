@@ -64,7 +64,7 @@ public final class CodeValues {
         final Map<String, List<String>> compared = new LinkedHashMap<>();
         classes.node(at.getClassName().replace('.', '/') + ".class").ifPresent(node -> node.methods.stream()
                 .filter(method -> method.name.equals(at.getMethod()))
-                .forEach(method -> TextComparisons.in(node.name, method).forEach(compared::putIfAbsent)));
+                .forEach(method -> TextComparisons.in(node, method).forEach(compared::putIfAbsent)));
         return compared;
     }
 

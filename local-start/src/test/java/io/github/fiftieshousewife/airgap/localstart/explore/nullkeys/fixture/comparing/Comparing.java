@@ -1,11 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.comparing;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.passing.PathParam;
 import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.passing.QueryParam;
 import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.reading.Command;
 import java.util.Locale;
 
 // Code that compares a value read by name with text: a parameter a framework binds, passed to a helper with each
-// constant, and a value read from a command, compared with equals either way round
+// constant, the same passed on by a public method through private ones to one that compares it with a helper called
+// on an instance, and a value read from a command, compared with equals either way round
 public final class Comparing {
 
     private static final String START = "start";
@@ -24,12 +26,34 @@ public final class Comparing {
         throw new IllegalArgumentException(command);
     }
 
+    public static int transition(@PathParam("id") final Long id, @QueryParam("command") final String command) {
+        return routed(command, id);
+    }
+
+    private static int routed(final String command, final Long id) {
+        return transition(id, command, "");
+    }
+
+    private static int transition(final Long id, final String command, final String body) {
+        if (new Comparing().matches(command, "approve")) {
+            return body.length();
+        }
+        if (new Comparing().matches(command, "activate")) {
+            return id.intValue();
+        }
+        throw new IllegalArgumentException(command);
+    }
+
     public static int period(final Command command) {
         final String period = command.stringValueOfParameterNamed("period");
         if ("daily".equals(period)) {
             return 1;
         }
         return period.equals("weekly") ? 7 : 0;
+    }
+
+    boolean matches(final String value, final String expected) {
+        return is(value, expected);
     }
 
     static boolean is(final String value, final String expected) {
