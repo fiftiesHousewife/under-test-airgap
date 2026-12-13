@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.MissingIds;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
 import java.util.Collection;
@@ -11,8 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 
-// What a failure's text changes in the body (see CreateTries): the values it offers a field, the field each sentence
-// is about, the markers it quotes, and the fields it names that weren't sent
+// What a failure's text changes in the body (see CreateTries): the values it offers, each sentence's subject, the
+// markers it quotes and the missing rows it names (see MissingIds), and the fields it names that weren't sent
 final class FailureChanges {
 
     private static final Set<State> TRIED = EnumSet.of(State.PLAIN, State.MARKER_AGAIN, State.FRESH);
@@ -39,7 +40,7 @@ final class FailureChanges {
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
         notTaken.forEach(field -> notTaken(field, text));
-        final Set<String> quoted = FailureText.quoting(text, sent.held().unconfirmed());
+        final Set<String> quoted = MissingIds.orQuoted(text, sent.held().unconfirmed(), sent.values());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
@@ -62,8 +63,7 @@ final class FailureChanges {
         return everNotTaken.values();
     }
 
-    // A field the try lacked: added, if it wasn't sent; one the document doesn't give first made a field, its example a
-    // plain value of its type
+    // A field the try lacked: added, if not sent; one the document lacks made a field, its example a plain value
     private void missing(final String name, final String type) {
         fields.computeIfAbsent(name, made -> Field.builder().name(made).type(type)
                 .example(FirstBody.plainOfType(type)).build());
@@ -72,8 +72,8 @@ final class FailureChanges {
         }
     }
 
-    // What the code showed: each field the try lacked, added; each text field whose value isn't among those the code
-    // takes for the last part of its name, the first of them
+    // What the code showed: each field the try lacked, added; each text field the code takes only some values of, the
+    // first of them
     private void fromCode(final TryOutcome outcome) {
         outcome.getMissing().forEach(this::missing);
         TakenValues.offers(fields, sent.values(), outcome.getCodeValues()).forEach(this::offered);

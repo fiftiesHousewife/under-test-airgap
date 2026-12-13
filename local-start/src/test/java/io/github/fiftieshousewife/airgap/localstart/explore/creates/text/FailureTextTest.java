@@ -60,4 +60,11 @@ class FailureTextTest {
         assertThat(FailureText.subjects(code, Arrays.asList("delinquencyBucketId", "delinquencyStartType")))
                 .containsExactly("delinquencyStartType");
     }
+
+    // "with name AssetAccountTags" gives another thing's name: the field name isn't what the sentence is about
+    @Test
+    void readsNoSubjectFromAFieldWordThatLabelsAnotherThingsValue() {
+        assertThat(FailureText.subjects("Code value with identifier 10 does not exist for a code with name "
+                + "AssetAccountTags", Arrays.asList("name", "tagId", "glCode"))).isEmpty();
+    }
 }

@@ -26,9 +26,8 @@ public final class FailureText {
     private FailureText() {
     }
 
-    // The field each sentence of the text is about: of those named, the first its words name, as in "The parameter
-    // `fullname` cannot also be provided when `firstname` is populated" (see namedAt). A single word, such as a part
-    // of a message's code or a value of its own, is no sentence; one saying a field isn't taken is read by notTaken
+    // The field each sentence of the text is about: the first named, as `fullname` in "The parameter `fullname`
+    // cannot also be provided when `firstname` is populated". A single word is no sentence (see notTaken too)
     public static Set<String> subjects(final String text, final Collection<String> names) {
         return subjects(text, names, ignored -> true);
     }
@@ -100,11 +99,9 @@ public final class FailureText {
         return Collections.emptySet();
     }
 
-    // The fields the words from this one on name: by name, as `officeId`; by a name that holds others, as
-    // `datatables` holds `datatables.data`; by a nested name's last part, written as a name or quoted; or by the words
-    // of a name, as "Office ID"
-    // names officeId. If none, the fields whose leading words they spell out, as "Repayments rescheduled date" names
-    // repaymentsRescheduledTo
+    // The fields the words from this one on name: by name, as `officeId`; by a name holding others, as `datatables`;
+    // by a nested name's last part, written or quoted; or by a name's words, as "Office ID". Else those whose leading
+    // words they spell out. None for a word that labels another thing's value (see SentenceWords)
     private static Set<String> namedAt(final SentenceWords words, final int at, final Collection<String> names) {
         final String word = words.all().get(at);
         final Set<String> named = names.stream().filter(name -> namedBy(name, word)
