@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.console.Progress;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreateResults;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatedRoutes;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesByDepth;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
@@ -47,6 +49,8 @@ final class CreatesFirst implements Tries.FreshRows {
     private final Browser browser;
     private final Clock clock;
     private final List<String> start;
+    @Builder.Default private final Progress progress = Progress.NONE;
+    private final CreateResults results = new CreateResults();
     private final Map<String, Map<String, String>> fresh = new HashMap<>();
     private final LastMade last = new LastMade();
     private final ParentRows parents = new ParentRows(this::newestOf);
@@ -60,6 +64,7 @@ final class CreatesFirst implements Tries.FreshRows {
             this.tries = sending;
             this.made = kept;
             CreatesByDepth.run(operations().distinct().collect(Collectors.toList()), parents, this::ran);
+            results.write(record.getAbsoluteFile().getParentFile(), progress);
         }
     }
 
@@ -118,10 +123,10 @@ final class CreatesFirst implements Tries.FreshRows {
     // How each create ended, run with a salt of its own, so the markers it sends differ from an earlier run's
     private Map<String, Next> ran(final List<Operation> creates) throws IOException {
         try {
-            return new CreatedRoutes(routes::all).withRejections(parents.keep(CreatesRun.builder().creates(creates)
-                    .record(record).sender(this::sent).today(LocalDate.now(clock))
+            return results.ended(new CreatedRoutes(routes::all).withRejections(parents.keep(CreatesRun.builder()
+                    .creates(creates).record(record).sender(this::sent).today(LocalDate.now(clock))
                     .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).start(start).paths(parents::of)
-                    .faults(browser.serverFaults()).build().run()));
+                    .faults(browser.serverFaults()).build().run())));
         } catch (SQLException unread) {
             throw new IOException(unread);
         }
@@ -131,6 +136,7 @@ final class CreatesFirst implements Tries.FreshRows {
     private TrySent sent(final String route, final Map<String, String> body, final Sent request) throws IOException {
         final Route create = new CreatedRoutes(routes::all).of(route);
         routes.getBudget().created(create.key());
+        results.tried(route);
         final Map.Entry<Behaviour, Page> answered = tries.created(create, body, request);
         final int status = answered.getValue().getStatus();
         made.add(answered.getKey());

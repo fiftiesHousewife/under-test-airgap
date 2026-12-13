@@ -306,6 +306,7 @@ outside an AI assistant's sandbox only.
 | 3, 4 | The creates first, top-level ones then those under an id, each try kept as a behaviour | `CreatesFirst`, `CreatesByDepth`, `ParentRows` | `SmallLendingExploredTest` (`no-sandbox`): the nested charge create succeeds before any read |
 | 5 | A read whose lookup found no row sent again, once its value is written in the newest row of the table the lookup used | `Tries`, `NewestRows.putInNewestRow` | `NewestRowsTest`; `SmallLendingTargetedTest` (`no-sandbox`): a GET by external id |
 | 6 | An update or delete sent a row its collection's create made afresh, by its 2xx request sent again, else by the create run again | `CreatesFirst#rowFor`, `LastMade` | `LastMadeTest`; `SmallLendingExploredTest` (`no-sandbox`): a delete leaves the other routes' loan in place |
+| 7, in part | A console line and a line of `explore-results.jsonl` for each create: how it ended, its tries, its table, the create it waited on or its failure, and the fields it was told the application doesn't take | `CreateResults` | `CreateResultsTest` |
 | 9, in part | A route the creates ran isn't sent again by the old loop, unless its optional-field check is due or a chop is on for it | `Budget#created` | `BudgetTest.spendsARouteTheCreatesRanUnlessAChopIsOnForIt` |
 | 9, in part | The explorer reads no earlier run's map of which routes make rows | `Budget` | None yet: `Prerequisites` still writes the map after each run, for the generated tests |
 

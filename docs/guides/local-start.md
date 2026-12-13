@@ -585,6 +585,17 @@ A request that changes the password of the user the explorer logs in as locks it
 The agent does this with its `passwords=any` setting, which skips `DaoAuthenticationProvider`'s password check. The
 default, `checked`, leaves it on.
 
+Once the creates have run, the console shows a line for each: how it ended, its tries, and the table it made a row
+in, the create it waited on or its last failure:
+
+```
+  made     POST /loans                               10 tries  loans
+  blocked  POST /loans/{loanId}/charges               0 tries  POST /loans
+```
+
+The same is in `explore-results.jsonl` ([schema](../../schema/airgap-explore-results.schema.json)), a line for each
+create, with the fields a failure said the application doesn't take.
+
 Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
 it sent, without their values. For a 4xx or 5xx response, the line keeps the start of its body, which usually says why:
 the field the application rejected, for example. After each launch, a line names the routes that didn't get a 2xx
@@ -995,6 +1006,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `calls-requests.jsonl` | Each exception an explorer's request met, by the request's id ([schema](../../schema/airgap-requests.schema.json)) |
 | `calls-h2-servers.jsonl` | For each database standing in, the URL of the H2 server the explorer reads and makes rows through. The server accepts connections only from this machine, and only with the key made for the run ([schema](../../schema/airgap-h2-servers.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
+| `explore-results.jsonl` | How each create the explorer ran first ended |
 | `api-document.json` | The API document the explorer read its operations from |
 | `endpoint-sql-mapping.json` | For each endpoint, the columns each parameter's value reached, the tables its requests wrote, and the lookups that found no row ([schema](../../schema/airgap-endpoint-sql-mapping.schema.json)) |
 | `calls-data/`, `calls-data.jsonl` | Each version of each table's rows the explorer's requests met, as CSV, and a line for each state of a table they met, naming its versions, while the explorer ran. They hold the stand-in's rows: seed rows and what the explorer made |
