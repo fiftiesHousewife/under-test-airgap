@@ -30,16 +30,15 @@ public final class RouteTable {
     private final Set<String> starts = new HashSet<>();
     private RegisteredPaths served = RegisteredPaths.none();
     private final Set<String> anyMethod = new HashSet<>();
-    @Getter
-    private final LostLogin login = new LostLogin();
-    private final Budget budget;
+    @Getter private final LostLogin login = new LostLogin();
+    @Getter private final Budget budget;
 
     private RouteTable(final ExploreSettings settings) {
         this.settings = settings;
         this.budget = new Budget(settings, routes.values());
     }
 
-    // The start pages, the routes each page names (see PageRoutes) and those registered; makers from an earlier map
+    // The start pages, the routes each page names (see PageRoutes) and those registered
     public static RouteTable seeded(final ExploreSettings settings, final List<Resource> pages, final File routes)
             throws IOException {
         final RouteTable table = new RouteTable(settings);
@@ -75,7 +74,8 @@ public final class RouteTable {
         }
     }
 
-    // The route to try next, of those ready (whose fields have values) first: see priorityOf
+    // The route to try next, of those ready (whose fields have values) first: see priorityOf. An unspent route waits:
+    // untried with no values while one with them is untried, or for rows (see Budget)
     public Route next(final Predicate<Route> ready) {
         final List<Route> untried = routes.values().stream()
                 .filter(route -> route.isUntried() && !Words.destroys(route)).collect(Collectors.toList());
@@ -86,7 +86,6 @@ public final class RouteTable {
                 .orElseThrow(IllegalStateException::new);
     }
 
-    // An unspent route waits: untried with no values while one with them is untried, or for rows (see Budget)
     private boolean waits(final Route route, final Predicate<Route> ready, final boolean readyLeft) {
         return budget.waits(route, readyLeft && route.isUntried() && !ready.test(route));
     }

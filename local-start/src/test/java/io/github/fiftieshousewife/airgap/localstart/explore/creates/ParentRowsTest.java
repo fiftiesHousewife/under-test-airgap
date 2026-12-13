@@ -23,6 +23,7 @@ class ParentRowsTest {
                 () -> assertThat(readyBefore).isFalse(),
                 () -> assertThat(parents.of(CHARGES)).containsExactly(entry("loanId", "7")),
                 () -> assertThat(parents.isReady(CHARGES)).isTrue(),
+                () -> assertThat(parents.tableOf("POST /loans")).contains("m_loan"),
                 () -> assertThat(parents.isReady("POST /clients/{clientId}/notes")).isFalse());
     }
 
@@ -30,6 +31,8 @@ class ParentRowsTest {
     void keepsNoTableForACreateThatMadeNoRow() {
         final ParentRows parents = new ParentRows((ignoredTable, ignoredField) -> Optional.of("7"));
         parents.keep(Collections.singletonMap("POST /loans", Next.stopped("The client is not active")));
-        assertThat(parents.of(CHARGES)).isEmpty();
+        assertAll(
+                () -> assertThat(parents.of(CHARGES)).isEmpty(),
+                () -> assertThat(parents.tableOf("POST /loans")).isEmpty());
     }
 }

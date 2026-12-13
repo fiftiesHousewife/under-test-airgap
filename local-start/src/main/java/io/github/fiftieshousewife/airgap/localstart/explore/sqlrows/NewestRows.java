@@ -33,11 +33,9 @@ public final class NewestRows {
      * @param field the path field the value is for
      * @return the newest row's value for the field; none if the table has no row, no identity column, no column the
      *     field names and the field doesn't end in id, or isn't there
-     * @throws IOException if the list of databases can't be read
-     * @throws SQLException if the database can't be read
+     * @throws IOException if the list of databases or the database can't be read
      */
-    public static Optional<String> in(final File record, final String table, final String field)
-            throws IOException, SQLException {
+    public static Optional<String> in(final File record, final String table, final String field) throws IOException {
         try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
             final Optional<Table> found = Catalog.read(connection).tables().stream()
                     .filter(each -> each.getName().equalsIgnoreCase(table)).findFirst();
@@ -47,6 +45,8 @@ public final class NewestRows {
                     "SELECT {} FROM {} WHERE {} = (SELECT MAX({}) FROM {})", Sql.name(named.get()),
                     Sql.name(found.get().getName()), Sql.name(identity.get().getName()),
                     Sql.name(identity.get().getName()), Sql.name(found.get().getName()))) : Optional.empty();
+        } catch (SQLException unread) {
+            throw new IOException(unread);
         }
     }
 
@@ -54,46 +54,38 @@ public final class NewestRows {
      * @param record the SQL record, beside which the agent lists the stand-in databases it serves
      * @param columns the columns a read looked its value up by, each as table.column
      * @param value the value it sent
-     * @return whether a row now holds it in one of the columns (see the other give)
-     * @throws IOException if the list of databases can't be read
-     * @throws SQLException if the database can't be read
+     * @return whether a row now holds it in one of the columns: put in the first column the newest row of whose table
+     *     holds none, as a create that left the column out made it, so a read that looks a row up by it finds one
+     * @throws IOException if the list of databases or the database can't be read
      */
     public static boolean give(final File record, final List<String> columns, final String value)
-            throws IOException, SQLException {
-        for (final String column : columns) {
-            if (give(record, column, value)) {
-                return true;
+            throws IOException {
+        try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
+            for (final String column : columns) {
+                if (give(connection, column, value)) {
+                    return true;
+                }
             }
+            return false;
+        } catch (SQLException unread) {
+            throw new IOException(unread);
         }
-        return false;
     }
 
-    /**
-     * Puts the value in the column of the newest row in its table that holds none there, as a create that left the
-     * column out made it, so a read that looks a row up by the column finds one.
-     *
-     * @param record the SQL record, beside which the agent lists the stand-in databases it serves
-     * @param column the column, as table.column, in any case
-     * @param value the value a read sent
-     * @return whether a row now holds it; not if no row holds none, or the column can't hold the value
-     * @throws IOException if the list of databases can't be read
-     * @throws SQLException if the database can't be read
-     */
-    public static boolean give(final File record, final String column, final String value)
-            throws IOException, SQLException {
+    // Whether the newest row holding none in the column, table.column, now holds the value; not if the column can't
+    private static boolean give(final Connection connection, final String column, final String value)
+            throws SQLException {
         final String[] parts = column.split("\\.", 2);
-        try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
-            final Optional<Table> found = Catalog.read(connection).tables().stream()
-                    .filter(each -> parts.length == 2 && each.getName().equalsIgnoreCase(parts[0])).findFirst();
-            final Optional<Column> identity = found.flatMap(NewestRows::identityOf);
-            final Optional<String> named = found.flatMap(each -> columnFor(each, parts[parts.length - 1]));
-            return identity.isPresent() && named.isPresent() && !named.get().equals(identity.get().getName())
-                    && updated(new RowQueries(connection), Sql.of(
-                    "UPDATE {} SET {} = {} WHERE {} = (SELECT MAX({}) FROM {} WHERE {} IS NULL)",
-                    Sql.name(found.get().getName()), Sql.name(named.get()), Sql.text(value),
-                    Sql.name(identity.get().getName()), Sql.name(identity.get().getName()),
-                    Sql.name(found.get().getName()), Sql.name(named.get())));
-        }
+        final Optional<Table> found = Catalog.read(connection).tables().stream()
+                .filter(each -> parts.length == 2 && each.getName().equalsIgnoreCase(parts[0])).findFirst();
+        final Optional<Column> identity = found.flatMap(NewestRows::identityOf);
+        final Optional<String> named = found.flatMap(each -> columnFor(each, parts[parts.length - 1]));
+        return identity.isPresent() && named.isPresent() && !named.get().equals(identity.get().getName())
+                && updated(new RowQueries(connection), Sql.of(
+                "UPDATE {} SET {} = {} WHERE {} = (SELECT MAX({}) FROM {} WHERE {} IS NULL)",
+                Sql.name(found.get().getName()), Sql.name(named.get()), Sql.text(value),
+                Sql.name(identity.get().getName()), Sql.name(identity.get().getName()),
+                Sql.name(found.get().getName()), Sql.name(named.get())));
     }
 
     private static Optional<Column> identityOf(final Table table) {

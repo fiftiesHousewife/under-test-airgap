@@ -26,13 +26,25 @@ public final class ParentRows {
         this.newest = newest;
     }
 
-    /** @param ended how each create ended, by its route, the table of each that made a row kept */
-    public void keep(final Map<String, Next> ended) {
+    /**
+     * @param ended how each create ended, by its route, the table of each that made a row kept
+     * @return the same
+     */
+    public Map<String, Next> keep(final Map<String, Next> ended) {
         ended.forEach((create, next) -> {
             if (next.getStep() == Next.Step.MADE) {
                 tables.put(create, next.getText());
             }
         });
+        return ended;
+    }
+
+    /**
+     * @param create a create, such as {@code POST /loans}
+     * @return the table it last made a row in, if it made one
+     */
+    public Optional<String> tableOf(final String create) {
+        return Optional.ofNullable(tables.get(create));
     }
 
     /**

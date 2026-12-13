@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.servererrors;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
@@ -10,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,6 +45,16 @@ public final class ServerFaults {
     public ServerFaults(final File folder) throws IOException {
         this.thrown = new ThrownExceptions(folder);
         this.rules = readRules();
+    }
+
+    /**
+     * @param sent a request
+     * @return the request without the id it was sent with, so it gets a new one when it is sent again
+     */
+    public static Sent withoutId(final Sent sent) {
+        final Map<String, String> headers = new LinkedHashMap<>(sent.getHeaders());
+        headers.remove(ID_HEADER);
+        return sent.toBuilder().headers(headers).build();
     }
 
     /** @return the id the next request is sent with */

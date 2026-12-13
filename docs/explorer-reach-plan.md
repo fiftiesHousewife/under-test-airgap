@@ -303,12 +303,14 @@ offline tests, and the explorer runs them:
 |---|---|---|
 | The creates first, top-level ones then those under an id, each try kept as a behaviour | `CreatesFirst`, `CreatesByDepth`, `ParentRows` | `SmallLendingExploredTest`: the nested charge create succeeds before any read |
 | A read whose lookup found no row sent again once the newest made row holds its value in the column the lookup used | `Tries`, `NewestRows.give` | `SmallLendingTargetedTest`: a GET by external id |
-| An update or delete sent a row its collection's create made afresh | `CreatesFirst#rowFor` | `SmallLendingExploredTest`: a delete leaves the other routes' loan in place |
+| An update or delete sent a row its collection's create made afresh, by its 2xx request sent again | `CreatesFirst#rowFor`, `LastMade` | `SmallLendingExploredTest`: a delete leaves the other routes' loan in place |
+| A route the creates ran not sent again by the old loop, unless its optional-field check is due or a chop is on for it | `Budget#created` | the lending run falls from 141 tries to 98 |
 | An earlier run's map of which routes make rows no longer read | `Budget`, `Prerequisites` | the targeted test sends only the creates and its target |
 
 Step 4's lending case became `ConditionRowsTest` and the recorded lines in `TryReadingTest`, as the small lending
-API records made-up SQL with no database behind it. Steps 7 to 9 are next: the old explorer still sends the creates
-again after the creates have run.
+API records made-up SQL with no database behind it. Steps 7 to 9 are next. The coverage chop still runs on a
+create, as it is what finds the fields the document lists that the application rejects: the creates' tries know them
+(a failure saying a field isn't taken), and reporting them from there replaces the chop.
 
 The creates were also driven against Fineract kept running, through the new code and nothing else:
 

@@ -83,9 +83,7 @@ final class Behaviour {
     // With the request as it was made elsewhere, as a create's try is (see CreatesRun), the values the settings give
     // written as their tokens, and without the id it was sent with
     Behaviour madeAs(final Sent sent, final Map<String, String> tokens) {
-        final Map<String, String> headers = new LinkedHashMap<>(sent.getHeaders());
-        headers.remove(ServerFaults.ID_HEADER);
-        return toBuilder().request(RequestSent.of(sent.toBuilder().headers(headers).build()).tokened(tokens)).build();
+        return toBuilder().request(RequestSent.of(ServerFaults.withoutId(sent)).tokened(tokens)).build();
     }
 
     // sent: the statements the request made the application send for the first time; used, the tables it read and
