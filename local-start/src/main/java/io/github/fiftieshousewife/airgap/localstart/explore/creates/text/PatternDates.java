@@ -10,9 +10,10 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * The run's date for each field a failure names whose value doesn't read in a date pattern the try sent in another
- * field and the failure quotes, as "The parameter `transactionDate` is invalid based on the dateFormat: `dd MMMM
- * yyyy`" does: the application reads the field with that pattern, so the field is sent the run's date written in it.
+ * The run's date for each field a failure's sentences are about whose value doesn't read in a date pattern the try
+ * sent in another field and the failure quotes, as "The parameter `transactionDate` is invalid based on the
+ * dateFormat: `dd MMMM yyyy`" does: the application reads the field with that pattern, so the field is sent the run's
+ * date written in it.
  */
 public final class PatternDates {
 
@@ -31,7 +32,7 @@ public final class PatternDates {
         final Map<String, String> given = new LinkedHashMap<>();
         sent.values().stream().filter(value -> text.contains(value) && DATE_PATTERN.matcher(value).matches())
                 .map(PatternDates::formatter).filter(Optional::isPresent).map(Optional::get).findFirst()
-                .ifPresent(pattern -> FailureText.named(text, sent.keySet()).stream()
+                .ifPresent(pattern -> FailureText.subjects(text, sent.keySet(), sent::containsKey).stream()
                         .filter(field -> !reads(pattern, sent.get(field)))
                         .forEach(field -> given.put(field, pattern.format(today))));
         return given;

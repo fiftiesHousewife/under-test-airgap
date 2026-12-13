@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -46,8 +47,8 @@ final class FailureChanges {
         final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
-        subjects.removeAll(quoted);
-        subjects.removeAll(notTaken);
+        Arrays.asList(quoted, notTaken, ExampleOrOut.aboutQuotedMarkers(sent, text, fields.keySet()))
+                .forEach(subjects::removeAll);
         quoted.forEach(field -> ExampleOrOut.of(sent, field, fields.get(field).getExample()));
         subjects.forEach(this::fromSubject);
         fromCode(outcome);
@@ -78,8 +79,7 @@ final class FailureChanges {
         inside.stream().filter(field -> !sent.sends(field) && !sent.changed().contains(field)).forEach(this::added);
     }
 
-    // What the code showed: each field the try lacked, added; each text field the code takes only some values of, the
-    // first of them
+    // What the code showed: each field the try lacked, added; each text field the code takes some values of, the first
     private void fromCode(final TryOutcome outcome) {
         outcome.getMissing().forEach((name, type) -> missing(name, type, outcome.getDocumented()));
         TakenValues.offers(fields, sent.values(), outcome.getCodeValues()).forEach(given::offered);
