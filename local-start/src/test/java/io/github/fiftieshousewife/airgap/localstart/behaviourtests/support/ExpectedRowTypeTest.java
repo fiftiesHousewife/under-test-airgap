@@ -97,4 +97,12 @@ class ExpectedRowTypeTest {
                         + "        .column(\"status\", equalTo(\"cancelled\"))%n"
                         + "        .column(\"note\", nullValue())")));
     }
+
+    // A value holding quotes, such as JSON, prints escaped, as the test's code would hold it
+    @Test
+    void printsAWrittenValueWithItsQuotesEscaped(@TempDir final Path folder) throws Exception {
+        final Object read = row(compiled(folder), "orders", "inserted", "flags", "{\"active\":true}");
+        assertThat(read).hasToString(String.format(Locale.ROOT, "rowInsertedIn(\"orders\")%n"
+                + "        .column(\"flags\", equalTo(\"{\\\"active\\\":true}\"))"));
+    }
 }

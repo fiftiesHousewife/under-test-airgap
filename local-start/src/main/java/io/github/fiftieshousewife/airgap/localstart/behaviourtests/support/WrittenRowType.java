@@ -16,7 +16,7 @@ import javax.lang.model.element.Modifier;
  * The generated class WrittenRow: a row a test's request inserted, updated or deleted, as the stand-in read it, with
  * its table, its change and its columns, which a test's ExpectedRow matches (see ExpectedRowType). It prints as a
  * test's code does, {@code rowUpdatedIn("orders").column("status", equalTo("cancelled"))}, so Hamcrest's message
- * reads as the test does.
+ * reads as the test does, each value's quotes and backslashes escaped so it can be pasted into one.
  */
 public final class WrittenRowType {
 
@@ -71,8 +71,9 @@ public final class WrittenRowType {
                         StringBuilder.class, StringBuilder.class, String.class, Locale.class, "%s(\"%s\")",
                         self.peerClass(ExpectedRowType.NAME))
                 .addStatement("values.forEach((column, value) ->$W text.append($T.format($T.ROOT,$W $S, column,$W"
-                        + " value == null ? $S :$W $T.format($T.ROOT, $S, value))))", String.class, Locale.class,
-                        "%n        .column(\"%s\", %s)", "nullValue()", String.class, Locale.class, "equalTo(\"%s\")")
+                        + " value == null ? $S :$W $T.format($T.ROOT, $S,$W value.replace($S, $S).replace($S, $S)))))",
+                        String.class, Locale.class, "%n        .column(\"%s\", %s)", "nullValue()", String.class,
+                        Locale.class, "equalTo(\"%s\")", "\\", "\\\\", "\"", "\\\"")
                 .addStatement("return text.toString()").build();
     }
 }
