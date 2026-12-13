@@ -561,19 +561,13 @@
         "tags": [
           "Savings Account"
         ],
-        "summary": "Approve, undo the approval of, reject or activate a savings account",
+        "summary": "Move a savings account through its states",
         "parameters": [
           {
             "name": "command",
             "in": "query",
             "schema": {
-              "type": "string",
-              "enum": [
-                "approve",
-                "undoapproval",
-                "reject",
-                "activate"
-              ]
+              "type": "string"
             }
           }
         ],

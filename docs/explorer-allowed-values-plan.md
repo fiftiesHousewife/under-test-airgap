@@ -461,10 +461,14 @@ messages it reads today; the maintainers chose this order over the order of the 
    undid the command before it, which is sent again; one that fails changes nothing. A row's state is its columns
    but its key, dates and times. A not-found sentence that quotes the marker a field was sent ties the lookup to that
    field. The mock's interop requests show it: an account found by its external id, then approved and activated,
-   past the undo and the reject the document lists between them. Left: the commands' values where the document has
-   none, as on the API trial application, whose `command` parameter is plain text, read from the code (step 5.4); a
-   row no command can move out of a state, such as a rejected one, made again by its create; a table made in an
-   earlier depth's run; settings, a second row, and a create run again after its parent.
+   past the undo and the reject between them. Where the document lists no values for a text in the command's query,
+   the command is sent once to the row with a value no code takes, and its values are the texts the method its
+   exception was thrown in compares the parameter with, in the code's order (`CommandValues`). The parameter's name
+   is the one its framework binds, on that method or on a method of the class that passes it on, as a JAX-RS
+   resource's public method passes its `@QueryParam` to a private one. On the API trial application this reads every
+   command of its savings accounts, loans and clients. Left: a row no command can move out of a state, such as a
+   rejected one, made again by its create and the command that led there left out; a table made in an earlier
+   depth's run; settings, a second row, and a create run again after its parent.
 8. **The SQL record: the request's id and the project's frames on each run of a statement,** in the agent and its
    schema, replacing the matching by thread.
 9. **Keep what the evidence settled** (7 creates; 16 stops in the first sort). Done: a field the fallback left out

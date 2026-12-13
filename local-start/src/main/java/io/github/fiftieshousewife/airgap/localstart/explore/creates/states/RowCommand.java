@@ -11,7 +11,7 @@ import lombok.Value;
  * and one of the values the document allows a field of it, such as {@code POST /accounts/{accountId}?command=activate}.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class RowCommand {
 
     Operation operation;

@@ -37,6 +37,7 @@ public final class SmallLending implements TestApplications.Application {
     private Originators originators;
     private SavingsAccounts savings;
     private AnsweredCreates answered;
+    private ThrownRecord thrown;
 
     public SmallLending(final String... targets) {
         this.targets = Arrays.asList(targets);
@@ -65,7 +66,8 @@ public final class SmallLending implements TestApplications.Application {
             charges = new LoanCharges(lending, lines);
             originators = new Originators(lines);
             savings = new SavingsAccounts(tables, lines);
-            answered = new AnsweredCreates(new ThrownRecord(record), LendingCreates.of(tables, lending, lines));
+            thrown = new ThrownRecord(record);
+            answered = new AnsweredCreates(thrown, LendingCreates.of(tables, lending, lines));
         }
         final String path = exchange.getRequestURI().getPath();
         if ("/v3/api-docs".equals(path)) {
@@ -98,7 +100,7 @@ public final class SmallLending implements TestApplications.Application {
         }
         final Matcher account = SAVINGS.matcher(path);
         if (account.matches()) {
-            return savings.command(account.group(1), exchange.getRequestURI().getQuery());
+            return savings.command(account.group(1), exchange, thrown);
         }
         return charge.matches() ? charges.command(charge, exchange.getRequestURI().getQuery())
                 : created(path, exchange);

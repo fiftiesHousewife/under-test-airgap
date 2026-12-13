@@ -1,8 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.savings;
 
+import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.PathParam;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.QueryParam;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.ThrownRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
+import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.AbstractMap;
@@ -13,8 +19,11 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 // Savings accounts, made submitted, and moved through their states by a command on the account, named in the query,
-// as the document lists them: approve a submitted one, undo the approval of an approved one, reject a submitted one,
-// and activate an approved one. A command out of turn is a 403 that names no field
+// which the document lists no values of: approve a submitted one, undo the approval of an approved one, reject a
+// submitted one, and activate an approved one. The command is bound as a JAX-RS resource binds it and compared with
+// each in a private method, which throws for one it doesn't know, recorded as the agent records an exception. A
+// command out of turn is a 403 that names no field
+@SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 public final class SavingsAccounts {
 
     static final int SUBMITTED = 100;
@@ -26,9 +35,8 @@ public final class SavingsAccounts {
     private static final String UPDATE = "UPDATE m_savings_account SET status_enum = ? WHERE id = ?";
     private static final Pattern COMMAND_IN_QUERY = Pattern.compile("^(?:.*&)?command=([^&]*).*$");
     private static final Pattern WHOLE = Pattern.compile("\\d+");
-    private static final Map<String, List<Integer>> TURNS = Map.of("approve", List.of(SUBMITTED, APPROVED),
-            "undoapproval", List.of(APPROVED, SUBMITTED), "reject", List.of(SUBMITTED, REJECTED),
-            "activate", List.of(APPROVED, ACTIVE));
+    private static final List<List<Integer>> TURNS = List.of(List.of(SUBMITTED, APPROVED),
+            List.of(APPROVED, SUBMITTED), List.of(SUBMITTED, REJECTED), List.of(APPROVED, ACTIVE));
     private final LendingTables tables;
     private final LendingRecord record;
 
@@ -51,14 +59,38 @@ public final class SavingsAccounts {
         }
     }
 
-    public Response command(final String account, final String query) throws IOException {
-        final String command = query == null ? "" : COMMAND_IN_QUERY.matcher(query).replaceFirst("$1");
-        final List<Integer> turn = TURNS.get(command);
-        if (turn == null) {
-            return Response.unsupportedValue("command", command);
+    public Response command(final String account, final HttpExchange exchange, final ThrownRecord thrown)
+            throws IOException {
+        final String query = exchange.getRequestURI().getQuery();
+        try {
+            return transition(account, query == null ? "" : COMMAND_IN_QUERY.matcher(query).replaceFirst("$1"));
+        } catch (Response.Rejected rejected) {
+            thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), rejected);
+            return rejected.response();
         }
+    }
+
+    public Response transition(@PathParam("accountId") final String account,
+            @QueryParam("command") final String command) throws IOException {
+        final List<Integer> turn = turnOf(command);
         return WHOLE.matcher(account).matches() ? moved(Long.parseLong(account), turn)
                 : Response.missing("Savings account", account);
+    }
+
+    // The command's turn: the state it moves an account from and the one it moves it to
+    private static List<Integer> turnOf(final String command) {
+        final boolean[] named = {is(command, "approve"), is(command, "undoapproval"), is(command, "reject"),
+            is(command, "activate")};
+        for (int at = 0; at < named.length; at++) {
+            if (named[at]) {
+                return TURNS.get(at);
+            }
+        }
+        throw new Response.Rejected(Response.unsupportedValue("command", command), "Unrecognized command", null);
+    }
+
+    private static boolean is(final String command, final String expected) {
+        return command != null && command.trim().equalsIgnoreCase(expected);
     }
 
     private Response moved(final long id, final List<Integer> turn) throws IOException {

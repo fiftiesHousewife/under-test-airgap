@@ -17,10 +17,9 @@ import lombok.Getter;
 
 /**
  * One operation an API document describes, or a registered route's handler reads a body for: its method, its address
- * with the path's parameters in braces, escaped (see Urls#shown), as {@code /api/v1/clients/%7BclientId%7D}, the tag
- * it is listed under and its summary, the values it takes, in its path, query, headers and body, and whether a
- * document described it, and its body's type: the name of the schema of its body, which a document made from code
- * names after the class. {@link #sent} makes a request from values given each by name, a one-string body as text.
+ * with the path's parameters in braces, escaped (see Urls#shown), its tag and summary, the values it takes, in its
+ * path, query, headers and body, whether a document described it, and its body's type, the name of its body's schema,
+ * which a document made from code names after the class. {@link #sent} makes a request from values by name.
  */
 @Builder(toBuilder = true)
 @Getter
@@ -58,8 +57,11 @@ public final class Operation {
 
     // Whether the address holds the named value, so the operation can't be sent until it has one
     public boolean isInPath(final String name) {
-        return parameters.stream().anyMatch(field -> field.getName().equals(name)
-                && field.getPlace() == Field.Place.PATH);
+        return !at(Field.Place.PATH, Collections.singletonMap(name, "")).isEmpty();
+    }
+
+    public boolean isInQuery(final String name) {
+        return !at(Field.Place.QUERY, Collections.singletonMap(name, "")).isEmpty();
     }
 
     // The same operation with a JSON object as its body (see OpenBody), for one the document gives no body, or only a
@@ -69,8 +71,7 @@ public final class Operation {
                 ? toBuilder().body(new OpenBody(fields().keySet())).form(false).build() : this;
     }
 
-    // Whether a response's status shows the application reads a JSON object it wasn't sent: a 415 to no body, or a
-    // 400 or 5xx to a single value
+    // Whether a status shows it reads a JSON object it wasn't sent: a 415 to no body, a 400 or 5xx to a single value
     public boolean opensAfter(final int status) {
         return body == null ? status == 415 : body instanceof Field && (status == 400 || status >= 500);
     }
@@ -117,8 +118,7 @@ public final class Operation {
                     FormText.encoded(values.get(field.getName())).replace("+", "%20"));
         }
         final List<String> query = at(Field.Place.QUERY, values).stream()
-                .map(field -> FormText.encoded(field.getName()) + "="
-                        + FormText.encoded(values.get(field.getName())))
+                .map(field -> FormText.encoded(field.getName()) + "=" + FormText.encoded(values.get(field.getName())))
                 .collect(Collectors.toList());
         final Map<String, String> headers = new LinkedHashMap<>();
         at(Field.Place.HEADER, values).forEach(field -> headers.put(field.getName(), values.get(field.getName())));

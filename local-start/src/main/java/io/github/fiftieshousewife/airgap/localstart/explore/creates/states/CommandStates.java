@@ -5,7 +5,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOut
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowKeys;
 import java.sql.SQLException;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -37,15 +36,15 @@ public final class CommandStates implements Predicate<TryOutcome> {
 
     // Whether a command moved the row the lookup read; a row that can't be read is left as it is
     private boolean moved(final Lookup read) {
-        final List<RowCommand> on = commands.on(madeTables.getOrDefault(read.getTable().toLowerCase(Locale.ROOT), ""));
-        if (on.isEmpty()) {
+        final String create = madeTables.getOrDefault(read.getTable().toLowerCase(Locale.ROOT), "");
+        if (!commands.has(create)) {
             return false;
         }
         try {
             final Optional<String> key = rows.keyOf(read.getTable(), read.getColumn(), read.getValue());
             return key.isPresent() && walks.computeIfAbsent(read.getTable() + " " + key.get(), ignored -> RowWalk
-                    .builder().table(read.getTable()).key(key.get()).commands(on).rows(rows).send(send).build())
-                    .forward();
+                    .builder().table(read.getTable()).key(key.get()).commands(commands.on(create, key.get()))
+                    .rows(rows).send(send).build()).forward();
         } catch (SQLException unread) {
             return false;
         }

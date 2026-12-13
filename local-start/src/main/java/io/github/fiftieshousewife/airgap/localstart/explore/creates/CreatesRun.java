@@ -116,8 +116,9 @@ public final class CreatesRun {
     private CommandStates commands(final RowKeys keys, final ServerFaults sorted, final GrowingFile lines) {
         final List<Operation> operations = Stream.concat(creates.stream(), others.stream())
                 .collect(Collectors.toList());
-        return CommandStates.builder().commands(RowCommands.of(operations)).rows(keys)
-                .send(new SentCommands(sender::send, sorted, lines)).build();
+        final SentCommands send = new SentCommands(sender::send, sorted, lines);
+        return CommandStates.builder().commands(RowCommands.of(operations, CommandValues.builder().send(send)
+                .faults(sorted).values(new FaultCodeValues(classPath())).build())).rows(keys).send(send).build();
     }
 
     // The id of a row that meets the lookup, if one does; a query that fails isn't read as no row
