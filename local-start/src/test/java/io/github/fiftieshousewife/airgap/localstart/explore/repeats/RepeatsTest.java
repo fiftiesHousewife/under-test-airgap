@@ -44,6 +44,17 @@ class RepeatsTest {
                 () -> assertThat(repeats.unchanged(ROUTE, TERM)).isEmpty());
     }
 
+    // A route sent a fresh row's id in place of the one chosen: a repeat chosen with the same values is answered
+    @Test
+    void answersARepeatChosenWithTheValuesARouteWasGivenAFreshRowFor() throws MalformedURLException {
+        final Repeats repeats = new Repeats();
+        final Map<String, String> fresh = Collections.singletonMap("months", "7");
+        repeats.kept(ROUTE, fresh, new Page(URI.create("http://localhost:8080/api/deposits/calculate").toURL(), 400,
+                "{}"));
+        repeats.keptAs(ROUTE, TERM, fresh);
+        assertThat(repeats.unchanged(ROUTE, TERM)).isPresent();
+    }
+
     // A 403 the same request gets twice with nothing written between is the application's rule, not a lost session
     @Test
     void answersARepeatFromASecondIdenticalBlock() throws MalformedURLException {

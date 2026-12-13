@@ -12,6 +12,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerE
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
 import java.util.AbstractMap;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,13 +37,13 @@ final class Tries {
     private final ValueTokens tokens;
     private final Repeats repeats = new Repeats();
     private final Set<String> readAgain = new HashSet<>();
-    @Builder.Default private final FreshRows fresh = ignoredRoute -> Optional.empty();
+    @Builder.Default private final FreshRows fresh = ignoredRoute -> Collections.emptyMap();
 
     // A row made for a route that changes one, so the rows other routes use stay as they are (see CreatesFirst)
     interface FreshRows {
 
-        // The route's path field, with the key of a row made for it; none if it gets none
-        Optional<Map.Entry<String, String>> rowFor(Route route) throws IOException;
+        // The route's path fields, with the key of a row made for it and its parents' keys; none if it gets none
+        Map<String, String> rowFor(Route route) throws IOException;
 
         // Whether the value a read sent is now written in the newest row of a column's table, table.column, it looked
         // it up by
@@ -60,6 +61,7 @@ final class Tries {
         }
         final Map.Entry<Route, Map<String, String>> next = onFreshRow(chosen.get());
         final Behaviour behaviour = sent(next);
+        repeats.keptAs(next.getKey().key(), chosen.get().getValue(), next.getValue());
         return Optional.of(isHeldNow(next, behaviour) ? sent(next) : behaviour);
     }
 
@@ -90,7 +92,7 @@ final class Tries {
     private Map.Entry<Route, Map<String, String>> onFreshRow(final Map.Entry<Route, Map<String, String>> chosen)
             throws IOException {
         final Map<String, String> values = new LinkedHashMap<>(chosen.getValue());
-        fresh.rowFor(chosen.getKey()).ifPresent(row -> values.put(row.getKey(), row.getValue()));
+        values.putAll(fresh.rowFor(chosen.getKey()));
         return new AbstractMap.SimpleImmutableEntry<>(chosen.getKey(), values);
     }
 

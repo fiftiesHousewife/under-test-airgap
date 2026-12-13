@@ -20,6 +20,7 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.AbstractMap;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -46,7 +47,7 @@ final class CreatesFirst implements Tries.FreshRows {
     private final Browser browser;
     private final Clock clock;
     private final List<String> start;
-    private final Map<String, Optional<String>> fresh = new HashMap<>();
+    private final Map<String, Map<String, String>> fresh = new HashMap<>();
     private final LastMade last = new LastMade();
     private final ParentRows parents = new ParentRows(this::newestOf);
     private Tries tries;
@@ -62,17 +63,16 @@ final class CreatesFirst implements Tries.FreshRows {
         }
     }
 
-    // The route's own path field with a row made for it, the first time it is sent: once per route
+    // The route's own path field with a row made for it, and its parents' fields as the request that made it sent
+    // them, the first time it is sent: once per route
     @Override
-    public Optional<Map.Entry<String, String>> rowFor(final Route route) throws IOException {
+    public Map<String, String> rowFor(final Route route) throws IOException {
         final Optional<Matcher> one = changesOne(route);
-        if (!one.isPresent()) {
-            return Optional.empty();
+        if (one.isPresent() && !fresh.containsKey(route.key())) {
+            final String create = "POST " + one.get().group(1);
+            fresh.put(route.key(), last.rowOf(create, one.get().group(2), madeBy(create, one.get().group(2))));
         }
-        if (!fresh.containsKey(route.key())) {
-            fresh.put(route.key(), madeBy("POST " + one.get().group(1), one.get().group(2)));
-        }
-        return fresh.get(route.key()).map(key -> new AbstractMap.SimpleImmutableEntry<>(one.get().group(2), key));
+        return fresh.getOrDefault(route.key(), Collections.emptyMap());
     }
 
     // The route's operation's collection and path field, if it updates or deletes one row, once the creates have run

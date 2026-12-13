@@ -77,6 +77,18 @@ public final class Repeats {
         return page;
     }
 
+    /**
+     * Keeps the response a route got with values changed before it was sent, such as its path field given a fresh row,
+     * under the values chosen too, so a repeat chosen with them is found.
+     *
+     * @param route the route sent, by its key
+     * @param chosen the values chosen for it
+     * @param sent the values it was sent
+     */
+    public void keptAs(final String route, final Map<String, String> chosen, final Map<String, String> sent) {
+        Optional.ofNullable(responses.get(key(route, sent))).ifPresent(page -> responses.put(key(route, chosen), page));
+    }
+
     private boolean isKept(final String key, final Page page) {
         if (BLOCKED.contains(page.getStatus())) {
             return page.getBody().equals(blockedOnce.put(key, page.getBody()));
