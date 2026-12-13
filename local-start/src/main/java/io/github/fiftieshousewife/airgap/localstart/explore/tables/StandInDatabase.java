@@ -22,6 +22,7 @@ public final class StandInDatabase {
 
     @Getter
     private final String database;
+    @Getter(AccessLevel.PACKAGE)
     private final String url;
     private final String user;
     private final File jar;

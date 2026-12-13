@@ -11,6 +11,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -29,8 +30,8 @@ public final class StandInDatabases {
 
     /**
      * @param record the SQL record, {@code <report>-sql.jsonl}
-     * @return each database standing in, in the order the application first connected to them; none if the agent
-     *     served none
+     * @return each database standing in, in the order the application first connected to them, each at the server
+     *     its newest line gives, as the agent adds a line each time the application starts; none if it served none
      * @throws IOException if the servers' file can't be read
      */
     public static List<StandInDatabase> beside(final File record) throws IOException {
@@ -39,14 +40,15 @@ public final class StandInDatabases {
         if (!servers.isFile()) {
             return Collections.emptyList();
         }
-        final List<StandInDatabase> databases = new ArrayList<>();
+        final Map<String, StandInDatabase> databases = new LinkedHashMap<>();
         for (final String line : Files.readAllLines(servers.toPath(), StandardCharsets.UTF_8)) {
             final Map<?, ?> server = Values.object(JsonText.parse(line), servers.getName());
-            databases.add(StandInDatabase.builder().database(Values.text(server, "database", ""))
-                    .url(Values.text(server, "url", "")).user(Values.text(server, "user", "sa"))
+            final String database = Values.text(server, "database", "");
+            databases.put(database, StandInDatabase.builder().database(database).url(Values.text(server, "url", ""))
+                    .user(Values.text(server, "user", "sa"))
                     .jar(new File(Values.text(server, "h2_jar", ""))).build());
         }
-        return databases;
+        return new ArrayList<>(databases.values());
     }
 
     /**
