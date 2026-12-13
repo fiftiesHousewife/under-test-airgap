@@ -622,7 +622,7 @@ The fourth, the operation, showed two gaps:
 | Gap | What the record showed | State |
 |---|---|---|
 | A row named by a foreign key and saved with no read first, as a JPA provider saves it | The INSERT failed with H2's 23506, its foreign key's column bound to a marker the try sent; no query looked the row up | Done: the failure is read as a lookup of the table the key refers to that found nothing (`MissingParentsTest`) |
-| A create whose body holds the id of the row it makes | `error.idexists` while the body held an id; without it the try went on to the INSERT. The rules put the id back after the next failure | To fix: a field that only fails while sent, and that the INSERT writes to the made table's primary key, is left out |
+| A create whose body holds the id of the row it makes | `error.idexists` while the body held an id; without it the try went on to the INSERT. The rules put the id back after the next failure | Done: the INSERT in the failed save's exception named `id`, read as a field to send; the database's own text is now left out of an exception's message (`FailureTextTest`, `SmallLendingNotesTest`), and the operation is made |
 
 ### 8. Server errors the application should have rejected
 
