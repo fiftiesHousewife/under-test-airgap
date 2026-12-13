@@ -113,6 +113,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [A field an API document lists that the application rejects, or takes only apart from another, gets a generated test expected to fail](0114-a-field-an-api-document-lists-that-the-application-rejects-or-takes-only-apart-from-another-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
 | [A server error the explorer meets whose cause is the application gets a generated test expected to fail](0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
 | [A coverage chop keeps a rejection only once the body without the field gets a 2xx again, and never keeps a server error](0116-a-coverage-chop-keeps-a-rejection-only-once-the-body-without-the-field-gets-a-2xx-again-and-never-keeps-a-server-error.md) | proposed | Airgap maintainers |
+| [A create's prerequisites are made through the application's API where it has a request for them, and with SQL kept in the reference data only where it has none](0117-a-creates-prerequisites-are-made-through-the-applications-api-where-it-has-a-request-for-them-and-with-sql-kept-in-the-reference-data-only-where-it-has-none.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 

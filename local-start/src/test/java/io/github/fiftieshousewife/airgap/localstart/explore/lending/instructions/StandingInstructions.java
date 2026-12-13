@@ -23,7 +23,7 @@ public final class StandingInstructions {
 
     private static final String INSERT = "INSERT INTO m_standing_instruction (from_account_type, instruction_type,"
             + " amount, name) VALUES (?, ?, ?, ?)";
-    private static final String PREFIX = "org.apache.fineract.portfolio.account.standinginstruction.";
+    private static final String PREFIX = "example.lending.standinginstruction.";
     private static final Map<String, String> RANGES = Map.of("fromAccountType", "from-account-type.range",
             "instructionType", "instruction-type.range");
     private static final List<String> IN_RANGE = List.of("1", "2");

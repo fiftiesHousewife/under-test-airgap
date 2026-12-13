@@ -221,6 +221,11 @@ needed, with no name of any route or field:
 
 Each state change is sent once a row, so the tries still end.
 
+These go through the application's API wherever it has a request for them; a row is set with SQL, from the check's
+comparison (`GuardStates`), only where it has none, and is then kept in the reference data ([the
+decision](decisions/0117-a-creates-prerequisites-are-made-through-the-applications-api-where-it-has-a-request-for-them-and-with-sql-kept-in-the-reference-data-only-where-it-has-none.md);
+[prerequisites through the API](explorer-allowed-values-plan.md#7-prerequisites-through-the-api)).
+
 ## How each create ends
 
 Each create ends with one reason, shown in the console and kept in the results, so the work goes where the most
