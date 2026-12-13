@@ -1,6 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.DepositAccounts;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.hooks.Hooks;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions.StandingInstructions;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.quotes.Quotes;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
@@ -28,6 +31,9 @@ final class LendingCreates {
         creates.put("/api/templates", new Templates(tables, lines)::create);
         creates.put("/api/deposit-accounts", DepositAccounts.of(tables, lines));
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
+        creates.put("/api/hooks", Hooks.of(tables, lines));
+        creates.put("/api/interoperation/quotes", Quotes.of(tables, lines));
+        creates.put("/api/standinginstructions", StandingInstructions.of(tables, lines));
         return creates;
     }
 }

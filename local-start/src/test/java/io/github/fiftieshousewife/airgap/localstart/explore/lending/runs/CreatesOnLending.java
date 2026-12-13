@@ -35,6 +35,7 @@ import java.util.stream.Collectors;
 final class CreatesOnLending {
 
     static final String WAITING_FOR_COMPARED_VALUES = "POST /api/templates";
+    static final String WAITING_FOR_VALUES_FROM_DATA = "POST /api/hooks";
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
 

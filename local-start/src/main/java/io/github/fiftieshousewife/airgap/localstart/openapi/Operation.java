@@ -4,12 +4,13 @@ import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,14 +32,10 @@ public final class Operation {
     private final URL url;
     private final String tag;
     private final String summary;
-    @Getter(AccessLevel.NONE)
-    private final List<Field> parameters;
-    @Getter(AccessLevel.NONE)
-    private final Object body;
-    @Getter(AccessLevel.NONE)
-    private final List<Field> properties;
-    @Getter(AccessLevel.NONE)
-    private final boolean form;
+    @Getter(AccessLevel.NONE) private final List<Field> parameters;
+    @Getter(AccessLevel.NONE) private final Object body;
+    @Getter(AccessLevel.NONE) private final List<Field> properties;
+    @Getter(AccessLevel.NONE) private final boolean form;
     private final boolean described;
 
     /** @return the method and the address with its path's parameters, which no two operations share */
@@ -55,7 +52,7 @@ public final class Operation {
 
     // Whether the named value is sent only in its own turn: a parameter or property the document doesn't require
     public boolean isOptional(final String name) {
-        return all().stream().noneMatch(field -> field.getName().equals(name) && field.isRequired());
+        return all().noneMatch(field -> field.getName().equals(name) && field.isRequired());
     }
 
     // Whether the address holds the named value, so the operation can't be sent until it has one
@@ -79,13 +76,19 @@ public final class Operation {
 
     // The values the document allows a field, from its schema's enum or its operation's prose; none if it lists none
     public List<String> allowedOf(final String name) {
-        return all().stream().filter(field -> field.getName().equals(name))
-                .flatMap(field -> field.getAllowed().stream()).distinct().collect(Collectors.toList());
+        return all().filter(field -> field.getName().equals(name)).flatMap(field -> field.getAllowed().stream())
+                .distinct().collect(Collectors.toList());
+    }
+
+    // The limits the document gives a field's value, each by its schema's key, such as maximum or pattern
+    public Map<String, String> limitsOf(final String name) {
+        return all().filter(field -> field.getName().equals(name)).map(Field::getLimits).findFirst()
+                .orElse(Collections.emptyMap());
     }
 
     // The type the document gives a field, such as integer; empty for a field it doesn't describe
     public String typeOf(final String name) {
-        return all().stream().filter(field -> field.getName().equals(name)).map(Field::getType).findFirst().orElse("");
+        return all().filter(field -> field.getName().equals(name)).map(Field::getType).findFirst().orElse("");
     }
 
     // In an API that takes JSON, a POST or PUT the document gives no body is sent an empty JSON object, as one whose
@@ -98,10 +101,8 @@ public final class Operation {
         return body != null && !form;
     }
 
-    private List<Field> all() {
-        final List<Field> all = new ArrayList<>(parameters);
-        all.addAll(properties);
-        return all;
+    private Stream<Field> all() {
+        return Stream.concat(parameters.stream(), properties.stream());
     }
 
     /**

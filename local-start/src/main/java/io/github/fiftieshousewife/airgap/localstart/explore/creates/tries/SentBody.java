@@ -83,7 +83,7 @@ final class SentBody {
 
     private boolean marked(final String field, final State state, final String marker) {
         final boolean sent = moveTo(field, state, marker);
-        if (sent) {
+        if (sent && marker.equals(sending.get(field))) {
             markers.hold(field, marker);
         }
         return sent;
@@ -112,18 +112,17 @@ final class SentBody {
                 .filter(Objects::nonNull).collect(Collectors.toList());
     }
 
-    // Whether the field went to the state, sent the value, or left out for none; a state it was in once is skipped
+    // Whether the field went to the state, sent the value fitted to the values it allows (see AllowedValues), or left
+    // out for none; a state it was in once is skipped, as is a value the field allows nothing in place of
     boolean moveTo(final String field, final State state, final String value) {
-        if (!fieldStates.enter(field, state)) {
+        final Optional<String> fitted = value == null ? Optional.empty() : first.allowedOf(field).fitted(value);
+        if (value != null && !fitted.isPresent() || !fieldStates.enter(field, state)) {
             return false;
         }
         markers.release(field);
         changedInTry.add(field);
-        if (value == null) {
-            sending.remove(field);
-        } else {
-            sending.put(field, value);
-        }
+        sending.remove(field);
+        fitted.ifPresent(fit -> sending.put(field, fit));
         return true;
     }
 

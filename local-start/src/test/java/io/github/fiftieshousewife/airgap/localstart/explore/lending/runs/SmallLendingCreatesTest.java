@@ -57,10 +57,11 @@ class SmallLendingCreatesTest {
     }
 
     // Each create not made but for a rule the explorer still lacks: the template's type is one of the values its code
-    // compares with, which the explorer doesn't read yet
+    // compares with, and a hook's settings are keys a table's rows hold, which the explorer doesn't read yet
     private static Map<String, String> notMade(final Map<String, Next> ends) {
         return ends.entrySet().stream().filter(end -> end.getValue().getStep() != Next.Step.MADE)
-                .filter(end -> !CreatesOnLending.WAITING_FOR_COMPARED_VALUES.equals(end.getKey()))
+                .filter(end -> !CreatesOnLending.WAITING_FOR_COMPARED_VALUES.equals(end.getKey())
+                        && !CreatesOnLending.WAITING_FOR_VALUES_FROM_DATA.equals(end.getKey()))
                 .collect(Collectors.toMap(Map.Entry::getKey, end -> String.valueOf(end.getValue().getText())));
     }
 }

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.AllowedValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
 import java.time.LocalDate;
 import java.util.Collections;
@@ -17,26 +18,28 @@ import java.util.function.Function;
  */
 public final class FirstBody {
 
+    private static final Map<String, String> PLAIN_BY_TYPE = plainsByType();
     private final Map<String, String> sent = new LinkedHashMap<>();
     private final Map<String, String> marked = new LinkedHashMap<>();
     private final Map<String, String> given = new LinkedHashMap<>();
 
     private final Function<String, Optional<String>> freshMarkers;
     private final LocalDate today;
-    private final Map<String, String> types;
+    private final Map<String, AllowedValues> allowed;
     private final Set<String> runDated = new HashSet<>();
 
-    FirstBody(final Function<String, Optional<String>> fresh, final LocalDate today, final Map<String, String> types) {
+    FirstBody(final Function<String, Optional<String>> fresh, final LocalDate today,
+            final Map<String, AllowedValues> allowed) {
         this.freshMarkers = fresh;
         this.today = today;
-        this.types = new HashMap<>(types);
+        this.allowed = new HashMap<>(allowed);
     }
 
     // A plain value of the field's type: for a number, 1, where codes and an enum's numbers most often start; for text,
     // the run's date written in the date pattern the body holds, if it holds one, else as ISO, as a text field with no
     // example most often holds a date
     Optional<String> plain(final String field) {
-        final String type = types.get(field);
+        final String type = allowedOf(field).getType();
         if ("integer".equals(type) || "number".equals(type)) {
             return Optional.of("1");
         }
@@ -49,9 +52,22 @@ public final class FirstBody {
         return Optional.of(dated.get(field));
     }
 
-    // An example of a type, for a field the document doesn't give: true, none for text, else 1
+    // An example of a type, for a field the document doesn't give: true, none for text, an empty object or list, else 1
     static String plainOfType(final String type) {
-        return "boolean".equals(type) ? "true" : "string".equals(type) ? null : "1";
+        return PLAIN_BY_TYPE.containsKey(type) ? PLAIN_BY_TYPE.get(type) : "1";
+    }
+
+    private static Map<String, String> plainsByType() {
+        final Map<String, String> plains = new HashMap<>();
+        plains.put("boolean", "true");
+        plains.put("string", null);
+        plains.put("object", "{}");
+        plains.put("array", "[]");
+        return plains;
+    }
+
+    AllowedValues allowedOf(final String field) {
+        return allowed.getOrDefault(field, AllowedValues.any(null));
     }
 
     // A new marker for the field, none of the run's markers and none of an earlier run's

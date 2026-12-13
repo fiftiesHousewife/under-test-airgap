@@ -140,6 +140,6 @@ final class BodyShapes {
         final String given = Nodes.given(schema);
         return fields.computeIfAbsent(name, ignoredEach -> Field.builder().name(name).place(Field.Place.BODY)
                 .type(type.isEmpty() ? "string" : Nodes.typeOf(schema)).required(false).given(given)
-                .allowed(Nodes.allowed(schema)).build());
+                .allowed(Nodes.allowed(schema)).limits(Nodes.limits(schema)).build());
     }
 }

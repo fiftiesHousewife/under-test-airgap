@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.hooks.Hooks;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.Test;
 // that passed it, past the JDK's frames, to the annotation that binds it, and into a helper that read it
 class NullKeysAlongTest {
 
+    private static final String LENDING = "io.github.fiftieshousewife.airgap.localstart.explore.lending.";
+
     private static final String FIXTURE = "io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture"
             + ".passing.Passing.";
 
@@ -27,13 +31,21 @@ class NullKeysAlongTest {
         final File classes = new File(NullKeysAlongTest.class.getProtectionDomain().getCodeSource().getLocation()
                 .toURI());
         return new NullKeys(new ClassFiles(new ClassPathFiles(Collections.singletonList(classes))))
-                .along(Arrays.stream(frames).map(frame -> frame.startsWith("java.") ? frame : FIXTURE + frame)
+                .along(Arrays.stream(frames).map(frame -> frame.startsWith("java.") || frame.startsWith("io.") ? frame
+                                : FIXTURE + frame)
                         .map(ThrownAt::of).collect(Collectors.toList()));
     }
 
     @Test
     void readsTheNameAValueWasReadByWhereTheCallerPassedIt() throws URISyntaxException {
         assertThat(keysAlong("assembled:23", "hook:19")).containsExactly(entry("config", "string"));
+    }
+
+    @Test
+    void readsAMapAGetterReturnsAsAnObject() throws URISyntaxException {
+        assertThat(keysAlong(Hooks.class.getName() + ".assembled:58", Hooks.class.getName() + ".create:41",
+                LENDING + "AnsweredCreates.answer:43", SmallLending.class.getName() + ".created:114"))
+                .containsExactly(entry("config", "object"));
     }
 
     @Test

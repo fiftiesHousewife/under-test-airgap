@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,10 +12,11 @@ import java.util.regex.Pattern;
 
 // Puts values of fields the API document doesn't give into the JSON body it shapes, each at its path, a nested one in
 // the object its first parts name, an item of a list at the index a part gives, such as order[2], and typed as it
-// reads: true or false as a boolean, a whole number as a number.
+// reads: true or false as a boolean, a whole number as a number, {} or [] as an empty object or list.
 // Written with airgap's own JSON, as the application's Jackson is only compiled against
 final class NestedValues {
 
+    private static final List<String> EMPTY = Arrays.asList("{}", "[]");
     private static final Pattern WHOLE = Pattern.compile("-?\\d{1,15}");
     private static final Pattern INDEXED = Pattern.compile("(.+)\\[(\\d{1,3})]");
 
@@ -74,6 +76,9 @@ final class NestedValues {
     private static Object typed(final String value) {
         if ("true".equals(value) || "false".equals(value)) {
             return Boolean.valueOf(value);
+        }
+        if (EMPTY.contains(value)) {
+            return JsonText.parse(value);
         }
         return WHOLE.matcher(value).matches() ? (Object) Long.valueOf(value) : value;
     }

@@ -58,7 +58,8 @@ final class OperationCreates {
             if (!operation.isInPath(name)) {
                 fields.put(name, Field.builder().name(name).type(operation.typeOf(name))
                         .example(given == null || given.isEmpty() ? examples.of(name).orElse(null) : given)
-                        .allowed(operation.allowedOf(name)).required(!operation.isOptional(name)).build());
+                        .allowed(operation.allowedOf(name)).limits(operation.limitsOf(name))
+                        .required(!operation.isOptional(name)).build());
             }
         });
         return fields;

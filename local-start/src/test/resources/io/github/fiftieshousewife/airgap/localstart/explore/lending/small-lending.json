@@ -319,6 +319,57 @@
           }
         }
       }
+    },
+    "/hooks": {
+      "post": {
+        "tags": [
+          "Hooks"
+        ],
+        "summary": "Create a hook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HookCreateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/interoperation/quotes": {
+      "post": {
+        "tags": [
+          "Quotes"
+        ],
+        "summary": "Quote a payment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/standinginstructions": {
+      "post": {
+        "tags": [
+          "Standing Instructions"
+        ],
+        "summary": "Create a standing instruction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandingInstructionRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -712,6 +763,75 @@
           },
           "locale": {
             "type": "string"
+          }
+        }
+      },
+      "HookCreateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Web"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "QuoteRequest": {
+        "type": "object",
+        "properties": {
+          "transactionRole": {
+            "type": "string",
+            "enum": [
+              "PAYER",
+              "PAYEE"
+            ]
+          },
+          "transactionType": {
+            "$ref": "#/components/schemas/QuoteTransactionType"
+          }
+        }
+      },
+      "QuoteTransactionType": {
+        "type": "object",
+        "properties": {
+          "initiator": {
+            "type": "string",
+            "enum": [
+              "PAYER",
+              "PAYEE"
+            ]
+          }
+        }
+      },
+      "StandingInstructionRequest": {
+        "type": "object",
+        "properties": {
+          "fromAccountType": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2,
+            "minimum": 1
+          },
+          "instructionType": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2,
+            "minimum": 1
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 4,
+            "minLength": 0
           }
         }
       }

@@ -536,6 +536,81 @@
           }
         }
       ]
+    },
+    {
+      "path": "/interoperation/quotes",
+      "valid": {
+        "transactionRole": "PAYER",
+        "transactionType": {
+          "initiator": "PAYER"
+        }
+      },
+      "cases": [
+        {
+          "what": "a role that is no constant",
+          "about": [
+            "transactionRole",
+            "transactionType"
+          ],
+          "change": {
+            "transactionRole": "ags157"
+          }
+        },
+        {
+          "what": "an initiator that is no constant",
+          "about": [
+            "transactionRole",
+            "transactionType"
+          ],
+          "change": {
+            "transactionType": {
+              "initiator": "ags157"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "/standinginstructions",
+      "valid": {
+        "fromAccountType": 1,
+        "instructionType": 1,
+        "amount": 60,
+        "name": "Ok"
+      },
+      "cases": [
+        {
+          "what": "an account type above its maximum",
+          "about": [
+            "create.creationRequest.fromAccountType",
+            "create.creationRequest.instructionType"
+          ],
+          "change": {
+            "fromAccountType": 7
+          }
+        },
+        {
+          "what": "an instruction type above its maximum",
+          "about": [
+            "create.creationRequest.fromAccountType",
+            "create.creationRequest.instructionType"
+          ],
+          "change": {
+            "instructionType": 9
+          }
+        },
+        {
+          "what": "both",
+          "about": [
+            "create.creationRequest.fromAccountType",
+            "create.creationRequest.instructionType"
+          ],
+          "change": {
+            "fromAccountType": 7,
+            "instructionType": 9
+          }
+        }
+      ]
     }
   ]
 }

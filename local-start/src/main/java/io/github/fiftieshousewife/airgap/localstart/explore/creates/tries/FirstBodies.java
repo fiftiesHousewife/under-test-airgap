@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.AllowedValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -51,16 +52,19 @@ public final class FirstBodies {
      */
     public FirstBody of(final String create, final Collection<Field> fields) {
         final Set<String> shared = shared(fields);
-        final Map<String, String> types = new HashMap<>();
-        fields.forEach(field -> types.put(field.getName(), field.getType()));
+        final Map<String, AllowedValues> allowed = new HashMap<>();
+        fields.forEach(field -> allowed.put(field.getName(), new AllowedValues(field.getType(), field.getAllowed(),
+                field.getLimits())));
         final FirstBody first = new FirstBody(name -> markers.forField(String.join(" ", create, name, salt),
-                types.get(name), "").stream().findFirst(), today, types);
+                allowed.getOrDefault(name, AllowedValues.any(null)).getType(), "").stream().findFirst(), today,
+                allowed);
         for (final Field field : fields) {
             if (!dated(first, field) && !given(first, field, shared)) {
                 marked(first, create, field);
             }
         }
         first.inSentPattern();
+        first.values().forEach((name, value) -> first.allowedOf(name).sent(value));
         return first;
     }
 
@@ -72,22 +76,40 @@ public final class FirstBodies {
         return pattern.isPresent();
     }
 
-    // A field's example; true for a true-or-false field with none, as a flag an application requires is most often
-    // required to be set
+    // A field's example, fitted to the limits the document gives it, as an example borrowed from a field of the same
+    // name may be too long for this one; true for a true-or-false field with none, as a flag an application requires
+    // is most often required to be set. An example another field shares is sent only if it is one of the values the
+    // document lists for the field, as a marker can't be one of them
     private static boolean given(final FirstBody first, final Field field, final Set<String> shared) {
         final String example = field.getExample() == null && "boolean".equals(field.getType()) ? "true"
                 : field.getExample();
-        final boolean given = example != null && !shared.contains(example);
+        final boolean given = example != null && isOwn(example, field, shared);
         if (given) {
-            first.example(field.getName(), example);
+            final String name = field.getName();
+            first.example(name, first.allowedOf(name).fitted(example).orElse(example));
         }
         return given;
     }
 
+    private static boolean isOwn(final String example, final Field field, final Set<String> shared) {
+        return !shared.contains(example) || field.getAllowed().contains(example);
+    }
+
+    // A field's marker, fitted to the limits the document gives it; its example instead where the marker is outside
+    // the field's pattern
     private void marked(final FirstBody first, final String create, final Field field) {
         if (MARKED_TYPES.contains(field.getType())) {
+            final AllowedValues allowed = first.allowedOf(field.getName());
             markers.forField(create + " " + field.getName(), field.getType(), "").stream().findFirst()
-                    .ifPresent(marker -> first.marker(field.getName(), marker));
+                    .flatMap(allowed::fitted).ifPresent(marker -> markedOrExample(first, field, marker));
+        }
+    }
+
+    private static void markedOrExample(final FirstBody first, final Field field, final String marker) {
+        if (field.getExample() != null && !first.allowedOf(field.getName()).matches(marker)) {
+            first.example(field.getName(), field.getExample());
+        } else {
+            first.marker(field.getName(), marker);
         }
     }
 

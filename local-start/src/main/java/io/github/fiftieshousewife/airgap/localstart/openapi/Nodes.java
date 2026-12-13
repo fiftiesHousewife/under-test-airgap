@@ -13,6 +13,8 @@ import java.util.stream.Collectors;
 // documents written by hand or by old generators often hold a part of another kind
 final class Nodes {
 
+    private static final List<String> LIMIT_KEYS = Arrays.asList("minimum", "maximum", "exclusiveMinimum",
+        "exclusiveMaximum", "minLength", "maxLength", "pattern");
     private static final List<String> TYPED_BY_FORMAT = Arrays.asList("date", "date-time", "uuid", "email");
 
 
@@ -71,6 +73,14 @@ final class Nodes {
     static List<String> allowed(final Map<?, ?> schema) {
         return list(schema, "enum").stream().filter(Objects::nonNull)
                 .map(value -> text(Collections.singletonMap("value", value), "value")).collect(Collectors.toList());
+    }
+
+    // The limits a schema puts on a value, each by its key, as text: its bounds, lengths and pattern
+    static Map<String, String> limits(final Map<?, ?> schema) {
+        final Map<String, String> limits = new LinkedHashMap<>();
+        LIMIT_KEYS.stream().filter(key -> !text(schema, key).isEmpty())
+                .forEach(key -> limits.put(key, text(schema, key)));
+        return limits;
     }
 
     // An array's item schema, given the array's example where it has none of its own and the array's is one value, as

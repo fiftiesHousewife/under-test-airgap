@@ -34,4 +34,13 @@ class NullKeyTest {
                 .getBody())
                 .containsEntry("allowAttributeOverrides.inArrearsTolerance", "true");
     }
+
+    @Test
+    void addsATextFieldTheDocumentDoesNotGiveThatTheCodeReadANullBy() {
+        final CreateTries tries = tries(fields(field("name", "string", "Web")));
+
+        assertThat(tries.after(TryOutcome.builder().status(500).text("{}")
+                .missing(Collections.singletonMap("config", "string")).build()).getBody())
+                .containsKeys("name", "config");
+    }
 }

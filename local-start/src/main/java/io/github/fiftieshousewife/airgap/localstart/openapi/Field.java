@@ -4,13 +4,15 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import lombok.Builder;
 import lombok.Getter;
 
 // One value an operation takes: a parameter in its path, query or headers, or a property of its body, by its name,
 // with its schema's type and the value the document gives, if any. A required one is sent every time; any other only
-// in its own turn. The values its schema's enum or its operation's prose allow are kept too.
+// in its own turn. The values its schema's enum or its operation's prose allow are kept too, and the limits its
+// schema puts on its value, such as a maximum or a pattern.
 @Builder(toBuilder = true)
 @Getter
 final class Field {
@@ -28,6 +30,7 @@ final class Field {
     private final boolean required;
     private final String given;
     @Builder.Default private final List<String> allowed = Collections.emptyList();
+    @Builder.Default private final Map<String, String> limits = Collections.emptyMap();
 
     // A body filled with values, as it is sent: a one-string body of free text as the text, as a Java String
     // parameter reads it; any other, a date, a UUID or one of a fixed set among them, as JSON, which the server parses
