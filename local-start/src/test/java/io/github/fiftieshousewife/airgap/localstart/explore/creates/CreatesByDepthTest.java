@@ -25,8 +25,8 @@ class CreatesByDepthTest {
             "POST /api/client-visits", "POST /api/clients", "POST /api/deposit-accounts", "POST /api/email/campaign",
             "POST /api/fixeddepositproducts", "POST /api/hooks", "POST /api/interoperation/quotes",
             "POST /api/invitation-acceptances", "POST /api/loanproducts", "POST /api/loans",
-            "POST /api/officetransactions", "POST /api/originators",
-            "POST /api/provisioningcriteria", "POST /api/scheduler", "POST /api/standinginstructions",
+            "POST /api/officetransactions", "POST /api/originators", "POST /api/provisioningcriteria",
+            "POST /api/repaymentplans", "POST /api/scheduler", "POST /api/standinginstructions",
             "POST /api/standingorders",
             "POST /api/templates", "POST /api/users", "POST /api/working-capital-loan-products");
 

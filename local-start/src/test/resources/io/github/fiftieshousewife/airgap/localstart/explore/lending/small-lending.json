@@ -510,6 +510,23 @@
           }
         }
       }
+    },
+    "/repaymentplans": {
+      "post": {
+        "tags": [
+          "Repayment Plans"
+        ],
+        "summary": "Create a repayment plan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostRepaymentPlansRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1095,6 +1112,29 @@
             "type": "integer",
             "format": "int32",
             "example": 60
+          }
+        }
+      },
+      "PostRepaymentPlansRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Monthly plan"
+          },
+          "frequency": {
+            "type": "integer",
+            "format": "int32",
+            "example": 7
+          },
+          "termInMonths": {
+            "type": "integer",
+            "format": "int32",
+            "example": 60
+          },
+          "currency": {
+            "type": "string",
+            "example": "EURO"
           }
         }
       }
