@@ -1,18 +1,23 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.text;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// The words of one sentence of a failure, and those it quotes, as `name` or 'name'
+// The words of one sentence of a failure, and those it quotes, as `name` or 'name', or names after a word such as
+// "parameter", as "The parameter id is not supported" names id
 final class SentenceWords {
 
     private static final Pattern WORD = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     private static final Pattern QUOTED = Pattern.compile("[`'\"]([A-Za-z_][A-Za-z0-9_]*)[`'\"]");
     private static final Pattern CODE_NAME = Pattern.compile("[A-Za-z][a-z]*[A-Z0-9_].*");
+
+    private static final Set<String> NAMERS = new HashSet<>(Arrays.asList("parameter", "field", "property"));
 
     private final List<String> words = new ArrayList<>();
     private final Set<String> quoted = new HashSet<>();
@@ -30,6 +35,16 @@ final class SentenceWords {
         final Matcher quote = QUOTED.matcher(sentence);
         while (quote.find()) {
             quoted.add(quote.group(1));
+        }
+        namesAfterNamers();
+    }
+
+    // Each word after one such as "parameter", taken as a name as a quoted one is
+    private void namesAfterNamers() {
+        for (int at = 1; at < words.size(); at++) {
+            if (NAMERS.contains(words.get(at - 1).toLowerCase(Locale.ROOT))) {
+                quoted.add(words.get(at));
+            }
         }
     }
 

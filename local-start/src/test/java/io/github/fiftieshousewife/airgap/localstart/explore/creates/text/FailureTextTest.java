@@ -80,4 +80,18 @@ class FailureTextTest {
         assertThat(FailureText.named(FailureText.asProse(thrown), Arrays.asList("id", "date", "client.id")))
                 .isEmpty();
     }
+
+    // A field named in full is the one meant, though nested fields end in the same name; a word after "parameter" is a
+    // name whatever its case
+    @Test
+    void namesTheFieldNamedInFullAndTheWordAfterParameterAsANestedFieldsLastPart() {
+        final List<String> names = Arrays.asList("glAccountId", "credits[0].glAccountId", "definitions[0].id",
+                "definitions[0].minAge");
+
+        assertAll(
+                () -> assertThat(FailureText.notTaken("The parameter glAccountId is not supported.", names))
+                        .containsExactly("glAccountId"),
+                () -> assertThat(FailureText.notTaken("The parameter id is not supported.", names))
+                        .containsExactly("definitions[0].id"));
+    }
 }

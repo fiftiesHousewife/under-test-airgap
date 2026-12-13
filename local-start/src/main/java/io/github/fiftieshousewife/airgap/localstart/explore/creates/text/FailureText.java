@@ -18,7 +18,6 @@ import java.util.stream.Collectors;
 // field is missing or not supported does
 public final class FailureText {
 
-    private static final Pattern CAMEL = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])");
     private static final Pattern SPACE = Pattern.compile("\\s");
     private static final Pattern DOTTED_CODE = Pattern.compile("\\.?\\b[a-z]+(?:\\.[a-z]+){2,}\\b");
     private static final Pattern SENTENCE = Pattern.compile("[\".!?\\n]+");
@@ -84,7 +83,7 @@ public final class FailureText {
         for (final String sentence : SENTENCE.split(text)) {
             final SentenceWords words = new SentenceWords(sentence);
             for (int at = 0; words.all().size() > 1 && at < words.all().size(); at++) {
-                named.addAll(namedAt(words, at, names));
+                named.addAll(NamedFields.at(words, at, names));
             }
         }
         return named;
@@ -93,49 +92,12 @@ public final class FailureText {
     public static Set<String> firstNamed(final String sentence, final Collection<String> names) {
         final SentenceWords words = new SentenceWords(sentence);
         for (int at = 0; at < words.all().size(); at++) {
-            final Set<String> named = namedAt(words, at, names);
+            final Set<String> named = NamedFields.at(words, at, names);
             if (!named.isEmpty()) {
                 return named;
             }
         }
         return Collections.emptySet();
-    }
-
-    // The fields the words from this one on name: by name, as `officeId`; by a name holding others, as `datatables`;
-    // by a nested name's last part, written or quoted; or by a name's words, as "Office ID". Else those whose leading
-    // words they spell out. None for a word that labels another thing's value (see SentenceWords)
-    private static Set<String> namedAt(final SentenceWords words, final int at, final Collection<String> names) {
-        final String word = words.all().get(at);
-        final Set<String> named = names.stream().filter(name -> namedBy(name, word)
-                        || name.endsWith("." + word) && words.namesALastPart(word)
-                        || spelledOut(name, words.all(), at) == CAMEL.split(name).length)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        return named.isEmpty() ? leadingSpelledOut(words.all(), at, names) : named;
-    }
-
-    // The fields whose leading words, two at least and more than half of them, the words from this one on spell out
-    private static Set<String> leadingSpelledOut(final List<String> words, final int at,
-            final Collection<String> names) {
-        return names.stream().filter(name -> {
-            final int spelled = spelledOut(name, words, at);
-            return spelled >= 2 && spelled * 2 > CAMEL.split(name).length;
-        }).collect(Collectors.toCollection(LinkedHashSet::new));
-    }
-
-    // Whether the word is the name or the top of it
-    private static boolean namedBy(final String name, final String word) {
-        return name.equals(word) || name.startsWith(word + ".") || name.startsWith(word + "[");
-    }
-
-    // How many of the name's words, from its first, the words from this one on spell out
-    private static int spelledOut(final String name, final List<String> words, final int at) {
-        final String[] parts = CAMEL.split(name);
-        int spelled = 0;
-        while (spelled < parts.length && at + spelled < words.size()
-                && String.CASE_INSENSITIVE_ORDER.compare(parts[spelled], words.get(at + spelled)) == 0) {
-            spelled++;
-        }
-        return spelled;
     }
 
     // The fields whose markers, by field, a sentence of the text quotes: a marker that is a whole value of its own, as
