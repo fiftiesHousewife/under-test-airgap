@@ -1,0 +1,31 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.DepositAccounts;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import java.util.HashMap;
+import java.util.Map;
+
+// The small lending API's creates at the top level, by path
+final class LendingCreates {
+
+    private LendingCreates() {
+    }
+
+    static Map<String, Create> of(final LendingTables tables, final Lending lending, final LendingRecord lines) {
+        final Map<String, Create> creates = new HashMap<>();
+        creates.put("/api/clients", lending::createClient);
+        creates.put("/api/loanproducts", new Products(tables, lines)::create);
+        creates.put("/api/working-capital-loan-products", new WorkingCapitalProducts(tables, lines)::create);
+        creates.put("/api/loans", lending::createLoan);
+        creates.put("/api/client-notes", new Notes(tables, lines)::create);
+        creates.put("/api/client-visits", new Visits(tables, lines)::create);
+        creates.put("/api/invitation-acceptances", new Invitations(tables, lines)::accept);
+        creates.put("/api/templates", new Templates(tables, lines)::create);
+        creates.put("/api/deposit-accounts", DepositAccounts.of(tables, lines));
+        return creates;
+    }
+}

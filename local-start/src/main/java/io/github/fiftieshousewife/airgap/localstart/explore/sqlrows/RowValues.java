@@ -61,6 +61,14 @@ final class RowValues {
         }
     }
 
+    // The filler of a column, by its name in any case: text if the table has no such column, which the database refuses
+    String fillerFor(final Table table, final String name) throws SQLException {
+        final String named = TableColumns.nameOf(table, name);
+        final Optional<Column> column = table.getColumns().stream().filter(each -> each.getName().equals(named))
+                .findFirst();
+        return column.isPresent() ? filler(table, column.get()) : "airgap";
+    }
+
     private String filler(final Table table, final Column column) throws SQLException {
         final Optional<ForeignKey> key = table.getKeys().stream().filter(each -> each.getColumn()
                 .equals(column.getName())).findFirst();

@@ -101,6 +101,14 @@ class ServerFaultsTest {
                 + " closed", "org.example.ClientNotActiveException", "org.example.Cashiers.allocate:161"));
     }
 
+    // The browser sorts a server error's cause first, and the create that sent the request then asks for its fault
+    @Test
+    void handsBackTheLastRequestsExceptionAgainOnceItsCauseWasSorted() throws IOException {
+        read(500, thrown("org.example.ClientNotActiveException", "The Client is not active"));
+
+        assertThat(faults.lastThrown()).map(Fault::getAt).contains("org.example.Cashiers.allocate:161");
+    }
+
     @Test
     void handsBackNothingWhenTheLastRequestMetNoException() throws IOException {
         final Map<String, Object> earlier = thrown("org.example.Missing", "gone");

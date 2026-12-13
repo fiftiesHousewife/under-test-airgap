@@ -22,7 +22,8 @@ class JpaEntitiesTest {
         final File compiled = new File(JpaEntitiesTest.class.getProtectionDomain().getCodeSource().getLocation()
                 .toURI());
         final List<String> tables = JpaEntities.in(Collections.singletonList(compiled)).stream()
-                .map(HbmMappingsTest::describe).sorted().collect(Collectors.toList());
+                .map(HbmMappingsTest::describe).filter(JpaEntitiesTest::isOwnFixture).sorted()
+                .collect(Collectors.toList());
         assertThat(tables).containsExactly(
                 "m_term_loan (its JPA entity, " + TermLoan.class.getName() + "): currency_code "
                         + Currency.class.getName() + ", loan_kind " + Amortization.class.getName() + ", repayment "
@@ -32,5 +33,10 @@ class JpaEntitiesTest {
                 "pets (its JPA entity, " + PetEntity.class.getName() + "): id java.lang.Long key identity, pet_name"
                         + " java.lang.String, birth_date java.time.LocalDate, weight java.math.BigDecimal, age"
                         + " java.lang.Integer, owner_ref java.lang.Long, vet_id java.lang.Long");
+    }
+
+    // The entities this test is about, of the test classes' others
+    private static boolean isOwnFixture(final String described) {
+        return described.contains(TermLoan.class.getName()) || described.contains(PetEntity.class.getName());
     }
 }

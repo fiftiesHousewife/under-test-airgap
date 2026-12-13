@@ -31,7 +31,7 @@ final class ParameterNames {
     }
 
     // The annotation's value or name, as its values list each name then its value
-    private static Optional<String> named(final AnnotationNode annotation) {
+    static Optional<String> named(final AnnotationNode annotation) {
         final List<Object> values = annotation.values == null ? Arrays.asList() : annotation.values;
         for (int at = 0; at + 1 < values.size(); at += 2) {
             if (NAMING.contains(values.get(at)) && isText(values.get(at + 1))) {

@@ -1,11 +1,11 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+package io.github.fiftieshousewife.airgap.localstart.explore.creates.states;
 
-import static io.github.fiftieshousewife.airgap.localstart.explore.creates.Members.CHECK;
-import static io.github.fiftieshousewife.airgap.localstart.explore.creates.Members.database;
-import static io.github.fiftieshousewife.airgap.localstart.explore.creates.Members.failed;
-import static io.github.fiftieshousewife.airgap.localstart.explore.creates.Members.read;
-import static io.github.fiftieshousewife.airgap.localstart.explore.creates.Members.states;
-import static io.github.fiftieshousewife.airgap.localstart.explore.creates.Members.status;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.states.Members.CHECK;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.states.Members.database;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.states.Members.failed;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.states.Members.read;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.states.Members.states;
+import static io.github.fiftieshousewife.airgap.localstart.explore.creates.states.Members.status;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+package io.github.fiftieshousewife.airgap.localstart.explore.creates.states;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
@@ -42,7 +42,7 @@ final class Members {
     static Connection database() throws SQLException {
         return DriverManager.getConnection("jdbc:h2:mem:members;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
                 + "INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/airgap/localstart/explore/creates/"
-                + "members.sql'", "sa", "");
+                + "states/members.sql'", "sa", "");
     }
 
     static GuardStates states(final Connection connection, final PassingValues values)

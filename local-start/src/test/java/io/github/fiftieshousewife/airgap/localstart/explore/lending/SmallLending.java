@@ -2,10 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
@@ -16,15 +13,13 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// A small lending API for the explorer's tests, written as a real one behaves: its document at /v3/api-docs, clients
-// and loan products to create, loans that need both, found by id or by external id, and deleted by id
+// A small lending API for the explorer's tests, written as a real one behaves: its document at /v3/api-docs, and
+// creates and reads that each stand for a kind of rule a real application has
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 public final class SmallLending implements TestApplications.Application {
 
@@ -49,19 +44,6 @@ public final class SmallLending implements TestApplications.Application {
         }
     }
 
-    private Map<String, Create> creates(final LendingRecord lines) {
-        final Map<String, Create> creates = new HashMap<>();
-        creates.put("/api/clients", lending::createClient);
-        creates.put("/api/loanproducts", new Products(tables, lines)::create);
-        creates.put("/api/working-capital-loan-products", new WorkingCapitalProducts(tables, lines)::create);
-        creates.put("/api/loans", lending::createLoan);
-        creates.put("/api/client-notes", new Notes(tables, lines)::create);
-        creates.put("/api/client-visits", new Visits(tables, lines)::create);
-        creates.put("/api/invitation-acceptances", new Invitations(tables, lines)::accept);
-        creates.put("/api/templates", new Templates(tables, lines)::create);
-        return creates;
-    }
-
     // Each top-level create it answered: the status, the path, the body and the response
     public List<String> served() {
         return answered == null ? Collections.emptyList() : answered.served();
@@ -79,7 +61,7 @@ public final class SmallLending implements TestApplications.Application {
             lending = new Lending(tables, lines);
             charges = new LoanCharges(lending, lines);
             originators = new Originators(lines);
-            answered = new AnsweredCreates(new ThrownRecord(record), creates(lines));
+            answered = new AnsweredCreates(new ThrownRecord(record), LendingCreates.of(tables, lending, lines));
         }
         final String path = exchange.getRequestURI().getPath();
         if ("/v3/api-docs".equals(path)) {

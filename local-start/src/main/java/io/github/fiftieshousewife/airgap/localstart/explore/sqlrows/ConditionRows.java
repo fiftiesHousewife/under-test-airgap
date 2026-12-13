@@ -103,7 +103,7 @@ public final class ConditionRows {
     }
 
     /**
-     * Sets a column of the rows that meet the conditions to a value, as a check in the application's code needs it.
+     * Sets a column of the rows that meet the conditions to a value a check in the code needs, or else to its filler.
      *
      * @return the number of rows changed
      * @throws SQLException if the rows can't be changed
@@ -112,7 +112,8 @@ public final class ConditionRows {
         final Table table = table(where.getTable());
         madeIn.add(LookupConditions.plain(table.getName()));
         return queries.update(Sql.of("UPDATE {} SET {} = {} WHERE {}", Sql.name(table.getName()),
-                Sql.name(nameOf(table, column)), Sql.text(value), Sql.joined(" AND ", met(table, where))));
+                Sql.name(nameOf(table, column)), Sql.text(value == null ? values.fillerFor(table, column) : value),
+                Sql.joined(" AND ", met(table, where))));
     }
 
     /** @param tables where to note each table it makes or sets a row in, by its name @return itself */

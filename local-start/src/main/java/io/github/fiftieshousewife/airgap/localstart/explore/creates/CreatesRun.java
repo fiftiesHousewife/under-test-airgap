@@ -3,16 +3,20 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ProgramCommand;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.EmbeddedStates;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.GuardStates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.entities.EnumColumns;
+import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.PassingValuesProgram;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.SeparateJvmPassingValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.NullEmbedded;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
@@ -43,7 +47,8 @@ import lombok.Builder;
  * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, a value of the
  * run's own, makes the markers sent where the database already holds a field's usual marker. Given the application's
  * start command, a try that failed on a check of a row's state has the row put in the state that passes it (see {@link
- * GuardStates}), the application's code that checks it run in a JVM started as the application is, under its agent.
+ * GuardStates}), the application's code that checks it run in a JVM started as the application is, under its agent,
+ * and a row whose embedded object the code found null has its columns filled (see {@link EmbeddedStates}).
  * Given the name of the user its requests are logged in as, a lookup of that user that finds no row has one made.
  */
 @Builder
@@ -101,14 +106,17 @@ public final class CreatesRun {
     }
 
     // Each row put in the state a check in the application's code needs, when the application's start is given: its
-    // class files read from its class path, and the values put to the check in a JVM started as it is
+    // class files read from its class path, and the values put to the check in a JVM started as it is; and a row
+    // whose embedded object the code found null, read from the same class files
     private Predicate<TryOutcome> states(final ConditionRows rows) {
         final File folder = record.getAbsoluteFile().getParentFile();
         final List<String> program = ProgramCommand.of(start, new File(folder, "passing-values-calls.jsonl"),
                 PassingValuesProgram.class.getName());
-        return program.isEmpty() ? ignored -> false : GuardStates.builder()
-                .reader(new GuardReader(new ClassPathFiles(ProgramCommand.classPath(start))))
-                .values(new SeparateJvmPassingValues(program, folder)).rows(rows).build();
+        final ClassPathFiles classes = new ClassPathFiles(ProgramCommand.classPath(start));
+        final Predicate<TryOutcome> guards = program.isEmpty() ? ignored -> false : GuardStates.builder()
+                .reader(new GuardReader(classes)).values(new SeparateJvmPassingValues(program, folder)).rows(rows)
+                .build();
+        return guards.or(new EmbeddedStates(new NullEmbedded(new ClassFiles(classes)), rows));
     }
 
     // The id of a row that meets the lookup, if one does; a query that fails isn't read as no row

@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+package io.github.fiftieshousewife.airgap.localstart.explore.creates.states;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
@@ -8,30 +8,26 @@ import io.github.fiftieshousewife.airgap.localstart.explore.guards.PassingValues
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
-import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
-import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import lombok.Builder;
 
-// Puts a row in the state a check in the application's code needs, when a try failed on it: the check the exception
-// was thrown on (see GuardReader), the value of the one field it reads that passes it (see PassingValues), and the row
-// of the entity's table the try's SQL found, the last if it found several, set to that value. Each row's column is set
-// once a run, so a check the value doesn't pass isn't tried again on it; the same check failing again sets the row
-// before it, until each row the try found has been set.
+/**
+ * Puts a row in the state a check in the application's code needs, when a try failed on it: the check the exception
+ * was thrown on (see GuardReader), the value of the one field it reads that passes it (see PassingValues), and the row
+ * of the entity's table the try's SQL found, the last if it found several, set to that value. Each row's column is set
+ * once a run, so a check the value doesn't pass isn't tried again on it; the same check failing again sets the row
+ * before it, until each row the try found has been set.
+ */
 @Builder
-final class GuardStates implements Predicate<TryOutcome> {
+public final class GuardStates implements Predicate<TryOutcome> {
 
     private static final Pattern CODE = Pattern.compile("\\b[a-z]+(?:\\.[a-z]+){2,}\\b");
 
@@ -72,39 +68,15 @@ final class GuardStates implements Predicate<TryOutcome> {
         final Map.Entry<String, String> field = guard.getColumns().entrySet().iterator().next();
         final Optional<String> passing = guard.getPassing() == null ? values.valueFor(guard, field.getKey())
                 : Optional.of(guard.getPassing());
-        final List<Lookup> found = reads.stream().filter(read -> LookupConditions.plain(read.getTable())
-                .equals(LookupConditions.plain(guard.getTable())))
-                .collect(Collectors.toList());
+        final List<Lookup> found = FoundRows.of(reads, guard.getTable());
         if (!passing.isPresent()) {
             return false;
         }
-        final Optional<Lookup> row = notYetSet(found, field.getValue());
+        final Optional<Lookup> row = FoundRows.notYetSet(found, field.getValue(), done);
         return row.isPresent() && setTo(row.get(), field.getValue(), passing.get());
     }
 
-    // The last row found whose column hasn't been set yet, marked as set: the same check failing again, after one row
-    // passed it, is on another row the try read, as two accounts each checked for their type are
-    private Optional<Lookup> notYetSet(final List<Lookup> found, final String column) {
-        for (int at = found.size() - 1; at >= 0; at--) {
-            final Lookup row = found.get(at);
-            if (done.add(String.format(Locale.ROOT, "%s %s %s", row.getTable(), column, row.getValue()))) {
-                return Optional.of(row);
-            }
-        }
-        return Optional.empty();
-    }
-
-    // The row the lookup found, by its own conditions and the value it was looked up by; false if the database refused
-    // the change, or the table isn't in the stand-in's schema
     private boolean setTo(final Lookup row, final String column, final String value) {
-        final RowConditions found = row.getConditions();
-        final Map<String, String> own = new LinkedHashMap<>(found.getOwn());
-        own.put(found.getLookedUpBy(), row.getValue());
-        try {
-            return rows.set(RowConditions.builder().table(found.getTable()).own(own).joined(found.getJoined())
-                    .build(), column, value) > 0;
-        } catch (SQLException | IllegalArgumentException refused) {
-            return false;
-        }
+        return new FoundRows(rows).set(row, column, value);
     }
 }

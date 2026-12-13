@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,15 +16,17 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-// The first exception the agent kept for a request the explorer sent, from <report>-requests.jsonl, read as it grows:
-// the lines for earlier requests are passed over, as the agent writes each before the response is sent. A line has
-// causes only when the exception had any
+// The first exception the agent kept for a request the explorer sent, from <report>-requests.jsonl, read as it grows
+// and kept by the request's id, as the agent writes each before the response is sent: a request's may be asked for
+// more than once, by the browser sorting its cause and by the create that sent it. A line has causes only when the
+// exception had any
 final class ThrownExceptions {
 
     static final String FILE = ReportFiles.REPORT.replace(".jsonl", "-requests.jsonl");
 
     private static final Pattern CLASS_END = Pattern.compile(": ", Pattern.LITERAL);
     private final GrowingFile requests;
+    private final Map<String, Thrown> kept = new HashMap<>();
 
     ThrownExceptions(final File folder) throws IOException {
         this.requests = new GrowingFile(new File(folder, FILE));
@@ -32,14 +35,12 @@ final class ThrownExceptions {
 
     Optional<Thrown> of(final String id) throws IOException {
         for (final String line : requests.gained().split("\n")) {
-            if (line.contains(id)) {
+            if (!line.isEmpty()) {
                 final Map<?, ?> thrown = (Map<?, ?>) JsonText.parse(line);
-                if (id.equals(String.valueOf(thrown.get("id")))) {
-                    return Optional.of(read(thrown));
-                }
+                kept.putIfAbsent(String.valueOf(thrown.get("id")), read(thrown));
             }
         }
-        return Optional.empty();
+        return Optional.ofNullable(kept.get(id));
     }
 
     private static Thrown read(final Map<?, ?> thrown) {

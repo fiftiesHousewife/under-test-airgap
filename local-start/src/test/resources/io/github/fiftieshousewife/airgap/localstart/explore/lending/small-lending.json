@@ -285,6 +285,23 @@
           }
         }
       }
+    },
+    "/deposit-accounts": {
+      "post": {
+        "tags": [
+          "Deposit accounts"
+        ],
+        "summary": "Open a deposit account on a deposit product",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositAccountRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -649,6 +666,19 @@
         "required": [
           "name",
           "text"
+        ]
+      },
+      "DepositAccountRequest": {
+        "type": "object",
+        "properties": {
+          "depositProductId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          }
+        },
+        "required": [
+          "depositProductId"
         ]
       }
     }
