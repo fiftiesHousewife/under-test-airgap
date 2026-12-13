@@ -389,6 +389,35 @@ What the 27 need, by the creates each would make or bring closer:
 
 A create counts in each need it has.
 
+## What stops the creates still not made
+
+The drive that made 63 of the API trial application's 89 creates left 26, each traced through its tries and the code
+that chose each value. They fall into the causes below; a create can meet more than one.
+
+| Cause | Creates | Where it lies | What would reach them |
+|---|---|---|---|
+| A row chosen for the loosest of several lookups of one value | fixed deposit accounts | `CreatesRun.found` meets the first lookup that needs a row; a check that the product exists reads `id = ?`, the assembler after it `id = ? AND deposit_type_enum = ?` | Choose the row for every lookup of the value in the table, the conditions of each joined |
+| A row's id sent is no longer traced | fixed deposit accounts | `SentBody.traced` leaves out fields in the row state, so a stricter lookup of the id on a later try is unseen | Trace a row's id in lookups of the table it came from |
+| A request's record taken as a create's own table | the refund by transfer, journal entries | `MadeIn` gives the transfer the record of its request, the only row it inserted; `CommandStates.meeting` then walks the newest record with the transfer's commands | No create owns a table more than one create's requests write to |
+| A row walked whatever the failure | interoperation transfers, 30 tries of one body | `CommandStates.test` walks the rows a failed try read on every failure, a 500 from validation included | Walk only on a failure that names no field and no row missing |
+| Fields of a nested object or a list's items named as the body's own | interoperation quotes and requests, loan products | `ValidatorMethod` names a check by the text its value was read by, whatever object it was read from | Name a value read from a nested object or an item by its path, from the object it was read from |
+| A rule across fields | standing instructions (transfer type and account types), recurring deposit accounts (the period within the product's terms), advanced search (a group with a client) | Section 4, not built | Conditions read on a branch, held as rules |
+| A value that must come from rows and is checked in Java | rescheduled loans (an installment's due date), working-capital loan products (accounts of set types), templates (a type id), savings products earlier | The plan's step 13, sets loaded from data | Read the column the value is compared with from the code, and offer its values |
+| A list that must not be empty | the search of loans at a date | `GrownLists` grows a list only on a count a message gives | A list a check requires to hold items gets one |
+| A date read by a type, not a pattern sent | advanced search | A Jackson `LocalDate` takes ISO dates; the explorer sends the example's pattern | Read the field's Java type and send its form |
+| A feature switched off in the configuration | business date, two-factor (three routes), the credit bureau (two routes) | A setting row; the two-factor routes aren't registered | A setting through the application's own configuration API, as a prerequisite |
+| A row of a table no create reaches | entity datatable checks (a datatable), provisioning entries | Needs a create of another kind, such as a datatable's DDL | Out of reach of the creates for now |
+| A server error that hides its cause | loan reassignment, report mailing jobs, the credit report saved, external asset owners' search, office transactions | Each ends on a 404 or 500 naming no field; the server errors' sorting (see the server errors plan) | Sort each by the exception the request met |
+
+Traps found in the code while tracing these, not yet met as a stop:
+
+- A walk's commands may move a row other creates' tries already depend on, as a client walked to closed is no use
+  to the loans that follow; walks run on rows any create made, not only on rows made for the create walking them.
+- `AllowedValues.inRange` now sends the lowest value of a range; a quantity whose lowest value is valid but useless,
+  such as a term of one month where the product's minimum term is twelve, meets a rule across rows instead.
+- The bound of 20 rows asked counts every ask, so a create reached late in the order, after many asks for its
+  prerequisites, stops sooner than one reached early.
+
 ## The steps
 
 Each step is built on the mock first. It counts as done when a drive of every create, on a fresh start of each trial
