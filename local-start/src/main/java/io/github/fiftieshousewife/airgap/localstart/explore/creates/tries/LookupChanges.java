@@ -1,20 +1,24 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.NoneFound;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import java.util.Optional;
 import java.util.function.Function;
 
 // What the lookups a try's SQL made of the values it sent change in the body. A marker looked up by a column a foreign
 // key refers to gets the id of a row that meets the lookup; if none does, a required field needs a row for the lookup
-// and any other is left out. A marker a lookup checked as unique is kept. An example no row met gets the id of a row
+// and any other is left out. A marker looked up by another column, that the failure says found nothing for the field
+// (see NoneFound), needs a row holding the marker there, as a reset is found by its key; else the lookup checked it as
+// unique, and it is kept. An example no row met gets the id of a row
 // that meets the lookup, or is narrowed down to the field it belongs to (see SharedExamples). A lookup of the
-// logged-in user that no row met asks for a row holding the user's name (see Lookup#asUserRow)
+// logged-in user that no row met asks for a row holding the user's name (see Lookup#holdingItsValue)
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
     private final SentBody sent;
     private final SharedExamples examples;
     private String asking;
+    private String failure = "";
 
     LookupChanges(final Function<Lookup, Optional<String>> rows, final SentBody sent) {
         this.rows = rows;
@@ -29,11 +33,16 @@ final class LookupChanges {
         }
     }
 
+    // The text of the failure the lookups came before
+    void failedWith(final String text) {
+        failure = text == null ? "" : text;
+    }
+
     // The lookup a required field needs a row for, if the lookup is of its marker and no row meets it
     Optional<Lookup> changes(final Lookup lookup) {
         if (lookup.isUser()) {
             asking = null;
-            return lookup.isFound() ? Optional.empty() : Optional.of(lookup.asUserRow());
+            return lookup.isFound() ? Optional.empty() : Optional.of(lookup.holdingItsValue());
         }
         return fromLookup(lookup);
     }
@@ -50,6 +59,10 @@ final class LookupChanges {
     private Optional<Lookup> fromMarker(final String field, final Lookup lookup) {
         if (lookup.isReferred()) {
             return referenced(field, lookup);
+        }
+        if (NoneFound.isSaidOf(failure, field)) {
+            asking = field;
+            return Optional.of(lookup.holdingItsValue());
         }
         sent.held().keepUnique(field);
         return Optional.empty();

@@ -29,10 +29,11 @@ public class Lookup {
     RowConditions conditions;
 
     /**
-     * @return the row a lookup of the logged-in user asks for: its conditions, with the column it looked the user up by
-     *     holding the user's name, as the application reads its user's row by the name the login gave
+     * @return the row the lookup asks for holding the value it looked for: its conditions, with the column it looked
+     *     up by holding the value, as the application reads its user's row by the name the login gave, or a reset
+     *     by the key it was sent
      */
-    public Lookup asUserRow() {
+    public Lookup holdingItsValue() {
         final Map<String, String> own = new LinkedHashMap<>();
         List<JoinedRow> joined = Collections.emptyList();
         if (conditions != null) {

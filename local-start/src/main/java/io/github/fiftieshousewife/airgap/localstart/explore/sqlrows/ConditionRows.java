@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
 
 import static io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.TableColumns.nameOf;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
@@ -116,6 +117,7 @@ public final class ConditionRows {
      * @param tables where to note each table it makes or sets a row in, by its name
      * @return itself
      */
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Its tables are noted in the run's shared set")
     public ConditionRows notingIn(final Set<String> tables) {
         this.madeIn = tables;
         return this;

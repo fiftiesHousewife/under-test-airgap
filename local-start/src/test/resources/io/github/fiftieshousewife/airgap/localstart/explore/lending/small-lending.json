@@ -235,6 +235,23 @@
         }
       }
     },
+    "/invitation-acceptances": {
+      "post": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Accept an invitation by the code it was sent with",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationAcceptance"
+              }
+            }
+          }
+        }
+      }
+    },
     "/client-visits": {
       "post": {
         "tags": [
@@ -574,6 +591,17 @@
         },
         "required": [
           "firstname"
+        ]
+      },
+      "InvitationAcceptance": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "ClientVisit": {

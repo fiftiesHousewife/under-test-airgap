@@ -75,6 +75,10 @@ final class Response {
         return error(400, "", "error.idexists");
     }
 
+    static Response noneFound(final String message) {
+        return error(400, "", message);
+    }
+
     static Response ruleBroken(final String message) {
         return error(403, "", message);
     }

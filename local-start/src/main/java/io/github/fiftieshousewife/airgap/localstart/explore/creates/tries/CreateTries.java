@@ -121,6 +121,7 @@ public final class CreateTries {
 
     // The lookup the create needs a row for: the first a field's lookup needs, else one a field the failure names
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
+        lookups.failedWith(outcome.getText());
         return outcome.getLookups().stream().map(lookups::changes).filter(Optional::isPresent).map(Optional::get)
                 .findFirst().map(Optional::of).orElseGet(() -> changes.fromText(outcome));
     }

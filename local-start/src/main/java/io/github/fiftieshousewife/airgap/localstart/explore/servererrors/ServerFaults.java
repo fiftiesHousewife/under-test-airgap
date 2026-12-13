@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.servererrors;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
@@ -60,6 +61,7 @@ public final class ServerFaults {
     }
 
     /** @return the tables the explorer made or set rows in with SQL, so far; a request reading one met them */
+    @SuppressFBWarnings(value = "EI_EXPOSE_REP", justification = "The run's row makers note their tables in it")
     public Set<String> madeWithSql() {
         return tablesMadeWithSql;
     }
