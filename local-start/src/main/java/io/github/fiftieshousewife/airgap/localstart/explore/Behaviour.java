@@ -3,7 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import io.github.fiftieshousewife.airgap.shared.text.SecretNames;
 import java.io.IOException;
@@ -76,6 +78,14 @@ final class Behaviour {
         return builder().method(route.getMethod()).address(Urls.shown(plain(route.getUrl().getFile()))).values(written)
                 .given(given).request(RequestSent.of(Requests.of(route, tokened))
                         .typedAs(Requests.of(route, values).getBody(), values, tokened)).build();
+    }
+
+    // With the request as it was made elsewhere, as a create's try is (see CreatesRun), the values the settings give
+    // written as their tokens, and without the id it was sent with
+    Behaviour madeAs(final Sent sent, final Map<String, String> tokens) {
+        final Map<String, String> headers = new LinkedHashMap<>(sent.getHeaders());
+        headers.remove(ServerFaults.ID_HEADER);
+        return toBuilder().request(RequestSent.of(sent.toBuilder().headers(headers).build()).tokened(tokens)).build();
     }
 
     // sent: the statements the request made the application send for the first time; used, the tables it read and

@@ -18,7 +18,6 @@ import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
 import java.io.IOException;
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +50,7 @@ public final class Explorer implements Exerciser {
     private final File project;
     @Builder.Default private final Progress progress = Progress.NONE;
     @Builder.Default private final Map<String, String> headers = Collections.emptyMap();
+    @Builder.Default private final List<String> start = Collections.emptyList();
     private final AtomicBoolean logged = new AtomicBoolean();
 
     public static File approvedIn(final File project) {
@@ -96,11 +96,15 @@ public final class Explorer implements Exerciser {
     private List<Behaviour> explore(final Browser browser, final ExploreLog out, final RouteTable routes)
             throws IOException {
         final Statements statements = Statements.fromNow(record).meetingData().mapping();
-        final Tries tries = Tries.builder().browser(browser).out(out).routes(routes).statements(statements)
+        final CreatesFirst creates = CreatesFirst.builder().record(record).routes(routes).browser(browser).clock(clock)
+                .start(start).build();
+        final Tries tries = Tries.builder().fresh(creates).browser(browser).out(out).routes(routes)
+                .statements(statements)
                 .candidates(new Candidates(settings.getValues(), browser::cookie, statements.facts()))
                 .subjects(Subjects.of(this.routes, Urls.root(settings.getBase()))).progress(progress)
                 .tokens(given(settings.getValues())).build();
-        final List<Behaviour> sent = new ArrayList<>();
+        // the creates' own behaviours, which a row made afresh later adds to, then the other tries'
+        final List<Behaviour> sent = creates.run(tries);
         while (isWithinLimits(sent.size(), routes, out)) {
             tries.next().ifPresent(sent::add);
         }

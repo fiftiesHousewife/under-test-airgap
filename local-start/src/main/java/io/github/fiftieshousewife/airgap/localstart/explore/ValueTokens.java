@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 // The token a behaviour's request holds in place of a value the explore settings give, such as a login's,
@@ -18,6 +19,17 @@ final class ValueTokens {
 
     boolean isGiven(final String name, final String value) {
         return value.equals(settings.get(name));
+    }
+
+    // Each of the values the settings give, with its token, to write a request made elsewhere with the tokens
+    Map<String, String> tokensOf(final Map<String, String> values) {
+        final Map<String, String> tokens = new LinkedHashMap<>();
+        values.forEach((name, value) -> {
+            if (isGiven(name, value)) {
+                tokens.put(value, RequestSent.given(name));
+            }
+        });
+        return tokens;
     }
 
     // The value's token, or null if a test sends it as written

@@ -4,7 +4,6 @@ import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -12,9 +11,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -139,12 +136,11 @@ public final class SmallLending implements TestApplications.Application {
 
     @Override
     public String settings(final int port) {
-        final Map<String, Object> settings = new LinkedHashMap<>();
-        settings.put("base", String.format(Locale.ROOT, "http://127.0.0.1:%d", port));
-        settings.put("start", Collections.singletonList("/v3/api-docs"));
-        settings.put("patience_per_route", 3);
-        settings.put("requests_per_route", 10);
-        settings.put("routes", targets);
-        return JsonWriting.of(settings);
+        return LendingSettings.of(port, targets);
+    }
+
+    @Override
+    public List<String> start() throws IOException {
+        return LendingSettings.start();
     }
 }

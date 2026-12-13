@@ -35,11 +35,16 @@ class SmallLendingExploredTest {
     private static final Map<String, List<String>> TRIES = new TreeMap<>();
     private static final Map<String, List<Integer>> SENT_AT = new TreeMap<>();
     private static final String UNSERVED = "GET /api/internal/loans/{loanId}/audit";
-    private static final String WORKING_CAPITAL = "POST /api/working-capital-loan-products";
 
     @BeforeAll
     static void explore() throws IOException, InterruptedException {
-        TestApplications.explore(folder, null, new SmallLending());
+        final SmallLending lending = new SmallLending();
+        final LendingDatabase database = LendingDatabase.served(lending, folder);
+        try {
+            TestApplications.explore(folder, null, lending);
+        } finally {
+            database.stop();
+        }
         final List<Map<?, ?>> tries = TestApplications.tries(folder);
         tries.forEach(line -> TRIES.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
                 line.get("path")), ignoredRoute -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
@@ -49,14 +54,14 @@ class SmallLendingExploredTest {
                 .mapToInt(List::size).sum()));
     }
 
-    // The working-capital product is made only by the creates in the order of the tables (see
-    // SmallLendingCreatesTest): its bucket comes back as an example two fields share, and only they make a row for a
-    // lookup no one field can be tied to
+    // The creates run first, in the order of the tables (see SmallLendingCreatesTest), so the working-capital product,
+    // whose bucket comes back as an example two fields share, is made too; and the delete removes a loan made for it,
+    // so the charge's actions still find theirs
     @Test
     void everyRouteServedGetsA2xx() {
         assertThat(TRIES.entrySet().stream().filter(route -> route.getValue().stream().noneMatch(Tries::isSuccess))
                 .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES)
-                .containsExactly(UNSERVED, WORKING_CAPITAL);
+                .containsExactly(UNSERVED);
     }
 
     // The document lists a route the application doesn't serve: each try gets a 404 that runs no SQL
@@ -76,20 +81,28 @@ class SmallLendingExploredTest {
                 .isLessThan(10);
     }
 
+    // A delete removes a row made for it by its collection's create, not the first loan, which other routes use
+    @Test
+    void deletesARowMadeForIt() {
+        assertThat(TRIES.get("DELETE /api/loans/{loanId}")).isNotEmpty().noneMatch(tried -> tried.endsWith("/1"));
+    }
+
     // A delete removes a row other routes may need, so once it has its 2xx it isn't sent again
     @Test
     void sendsADeleteNoMoreOnceItHasA2xx() {
         assertThat(Tries.afterTheFirstSuccess(TRIES.get("DELETE /api/loans/{loanId}"))).isEmpty();
     }
 
-    // The loan create's document lists fields the application doesn't take: two at all, one beside another
+    // The loan create's document lists fields the application doesn't take: one at all, one beside another. The
+    // creates leave out an optional field until a failure asks for it, so a third the application rejects, the
+    // buy-down fee's type, is never sent
     @Test
     void listsTheFieldsTheDocumentHasThatTheApplicationRejects() throws IOException {
         final List<?> rejected = (List<?>) ((Map<?, ?>) summary().get("document_rejections")).get("POST /api/loans");
         assertThat(rejected.stream().map(each -> String.format(Locale.ROOT, "%s beside %s",
                 ((Map<?, ?>) ((Map<?, ?>) each).get("fields")).keySet(),
                 ((Map<?, ?>) ((Map<?, ?>) each).get("beside")).keySet()))).containsExactlyInAnyOrder(
-                "[buyDownFeeType] beside []", "[groupId] beside []", "[fixedLength] beside [fixedPrincipalPercentage]");
+                "[groupId] beside []", "[fixedLength] beside [fixedPrincipalPercentage]");
     }
 
     private static Map<?, ?> summary() throws IOException {

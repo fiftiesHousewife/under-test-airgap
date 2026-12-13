@@ -39,6 +39,8 @@ final class Exercisers {
     @Builder.Default
     private final Progress progress = Progress.NONE;
     private final boolean startOnly;
+    @Builder.Default
+    private final List<String> start = Collections.emptyList();
 
     // Both in turn; null if neither is set. In a start only, to keep each table as the application starts, neither:
     // just the data's snapshot
@@ -62,7 +64,7 @@ final class Exercisers {
         return Explorer.builder().settings(settings.getExplore()).progress(progress)
                 .record(SchemaRound.recordOf(report)).routes(RegisteredRoute.fileFor(report))
                 .log(new File(folder, Explorer.LOG))
-                .approved(Explorer.approvedIn(root)).pages(pages).project(root).headers(loggedIn())
+                .approved(Explorer.approvedIn(root)).pages(pages).project(root).headers(loggedIn()).start(start)
                 .documents(files.stream().filter(file -> ApiDocument.wants(file.getName()))
                         .collect(Collectors.toList()))
                 .build();

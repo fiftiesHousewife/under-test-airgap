@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
+import io.github.fiftieshousewife.airgap.localstart.explore.counts.StatusCounts;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ExploredServerErrors;
@@ -29,8 +30,7 @@ import java.util.stream.IntStream;
 // the start of a 4xx or 5xx response, and how many statements were new. A last line sums up each start's run: routes
 // found, tried and answered, statements, each route never answered with a 2xx, each server error with why (see
 // ServerError), and each optional field a 400 named as missing (see DocumentMismatches); or, for a replay, how many
-// answered as approved and how each other differed. The console is told each tenth of the most requests, a most that
-// grows. A loop's first run writes the file afresh; each later start's lines are added.
+// answered as approved and how each other differed. A loop's first run writes the file afresh; later starts add to it.
 final class ExploreLog implements Closeable {
 
     private static final int STEPS = 10;

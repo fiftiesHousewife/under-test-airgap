@@ -1,0 +1,136 @@
+package io.github.fiftieshousewife.airgap.localstart.explore;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.NewestRows;
+import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
+import java.io.File;
+import java.io.IOException;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import lombok.Builder;
+
+// The API document's creates at the top level, run before the explorer's other tries, in the order of their tables
+// (see CreatesRun): each try sent as the explorer sends its own (see Tries#created), so it is logged, kept as a
+// behaviour and counted against its route, and the values its response holds are offered to later tries. A route
+// that updates or deletes one row, such as DELETE /loans/{loanId}, gets a row made afresh for it by its collection's
+// create, so the rows other routes use stay as they are. Only where the agent serves a stand-in database over H2's
+// server, which the creates read and make rows in.
+@Builder
+final class CreatesFirst implements Tries.FreshRows {
+
+    private static final Pattern CHANGES_ONE = Pattern.compile("(?:PUT|PATCH|DELETE) (/.*)/\\{([^}/]+)}");
+
+    private final File record;
+    private final RouteTable routes;
+    private final Browser browser;
+    private final Clock clock;
+    private final List<String> start;
+    private final List<Behaviour> made = new ArrayList<>();
+    private final Map<String, Optional<String>> fresh = new HashMap<>();
+    private Tries tries;
+    private int runs;
+
+    // The behaviours of every try the creates sent; none if there are no creates or no stand-in database to read
+    List<Behaviour> run(final Tries sending) throws IOException {
+        this.tries = sending;
+        final List<Operation> creates = operations().filter(CreatesFirst::isTopLevelCreate).distinct()
+                .collect(Collectors.toList());
+        if (!creates.isEmpty() && !StandInDatabases.beside(record).isEmpty()) {
+            ran(creates);
+        }
+        return made;
+    }
+
+    // The route's own path field with a row made for it, the first time it is sent: once per route
+    @Override
+    public Optional<Map.Entry<String, String>> rowFor(final Route route) throws IOException {
+        final Optional<Matcher> one = changesOne(route);
+        if (!one.isPresent()) {
+            return Optional.empty();
+        }
+        if (!fresh.containsKey(route.key())) {
+            fresh.put(route.key(), madeBy("POST " + one.get().group(1)));
+        }
+        return fresh.get(route.key()).map(key -> new AbstractMap.SimpleImmutableEntry<>(one.get().group(2), key));
+    }
+
+    static boolean isTopLevelCreate(final Operation operation) {
+        return operation.key().startsWith("POST ") && !operation.key().contains("{");
+    }
+
+    // The route's operation's collection and path field, if it updates or deletes one row, once the creates have run
+    private Optional<Matcher> changesOne(final Route route) {
+        if (tries == null || route.getOperation() == null) {
+            return Optional.empty();
+        }
+        final Matcher one = CHANGES_ONE.matcher(route.getOperation().key());
+        return one.matches() ? Optional.of(one) : Optional.empty();
+    }
+
+    // The key of a row the create made afresh, if the explorer knows the create and it made one
+    private Optional<String> madeBy(final String create) throws IOException {
+        final Optional<Operation> operation = operations().filter(each -> each.key().equals(create)).findFirst();
+        if (!operation.isPresent() || StandInDatabases.beside(record).isEmpty()) {
+            return Optional.empty();
+        }
+        final Next ended = ran(Collections.singletonList(operation.get())).get(create);
+        return ended != null && ended.getStep() == Next.Step.MADE ? newestIn(ended.getText()) : Optional.empty();
+    }
+
+    private Stream<Operation> operations() {
+        return routes.all().stream().map(Route::getOperation).filter(Objects::nonNull);
+    }
+
+    private Optional<String> newestIn(final String table) throws IOException {
+        try {
+            return NewestRows.in(record, table);
+        } catch (SQLException unread) {
+            throw new IOException(unread);
+        }
+    }
+
+    // How each create ended, run with a salt of its own, so the markers it sends differ from an earlier run's
+    private Map<String, Next> ran(final List<Operation> creates) throws IOException {
+        try {
+            return CreatesRun.builder().creates(creates).record(record).sender(this::sent).today(LocalDate.now(clock))
+                    .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).start(start)
+                    .faults(browser.serverFaults()).build().run();
+        } catch (SQLException unread) {
+            throw new IOException(unread);
+        }
+    }
+    private TrySent sent(final String route, final Map<String, String> body, final Sent request) throws IOException {
+        final Map.Entry<Behaviour, Page> answered = tries.created(routeOf(route), body, request);
+        made.add(answered.getKey());
+        return TrySent.builder().status(answered.getValue().getStatus()).text(answered.getValue().getBody())
+                .lines("").build();
+    }
+
+    private Route routeOf(final String key) throws IOException {
+        return routes.all().stream()
+                .filter(route -> route.getOperation() != null && route.getOperation().key().equals(key)).findFirst()
+                .orElseThrow(() -> new IOException(String.format(Locale.ROOT,
+                        "airgap: the create %s is in the API document but not among the explorer's routes", key)));
+    }
+}

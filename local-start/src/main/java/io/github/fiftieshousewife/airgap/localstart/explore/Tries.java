@@ -9,7 +9,10 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Turns;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerError;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
+import java.util.AbstractMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,20 +33,52 @@ final class Tries {
     private final Progress progress;
     private final ValueTokens tokens;
     private final Repeats repeats = new Repeats();
+    @Builder.Default private final FreshRows fresh = ignoredRoute -> Optional.empty();
+
+    // A row made for a route that changes one, so the rows other routes use stay as they are (see CreatesFirst)
+    interface FreshRows {
+
+        // The route's path field, with the key of a row made for it; none if it gets none
+        Optional<Map.Entry<String, String>> rowFor(Route route) throws IOException;
+    }
 
     // The next behaviour; none once every route is spent
     Optional<Behaviour> next() throws IOException {
         final Optional<Map.Entry<Route, Map<String, String>>> chosen = repeats.next(routes, candidates,
                 () -> new Unfilled(routes, progress).next(candidates::isReady));
-        return chosen.isPresent() ? Optional.of(sent(chosen.get())) : Optional.empty();
+        return chosen.isPresent() ? Optional.of(sent(onFreshRow(chosen.get()))) : Optional.empty();
+    }
+
+    private Map.Entry<Route, Map<String, String>> onFreshRow(final Map.Entry<Route, Map<String, String>> chosen)
+            throws IOException {
+        final Map<String, String> values = new LinkedHashMap<>(chosen.getValue());
+        fresh.rowFor(chosen.getKey()).ifPresent(row -> values.put(row.getKey(), row.getValue()));
+        return new AbstractMap.SimpleImmutableEntry<>(chosen.getKey(), values);
+    }
+
+    // A create's try (see CreatesRun), sent as the explorer's own are, its behaviour kept with the request as the
+    // create made it; with its response
+    Map.Entry<Behaviour, Page> created(final Route route, final Map<String, String> values, final Sent request)
+            throws IOException {
+        final Behaviour behaviour = out.sending(Behaviour.sent(route, values, tokens)
+                .madeAs(request, tokens.tokensOf(values)));
+        final Map.Entry<Route, Map<String, String>> next = new AbstractMap.SimpleImmutableEntry<>(route, values);
+        final Page page = browser.answer(route, values, request);
+        return new AbstractMap.SimpleImmutableEntry<>(answered(next, behaviour, page), page);
     }
 
     private Behaviour sent(final Map.Entry<Route, Map<String, String>> next) throws IOException {
+        final Behaviour behaviour = out.sending(Behaviour.sent(next.getKey(), next.getValue(), tokens));
+        return answered(next, behaviour, browser.answer(next.getKey(), next.getValue()));
+    }
+
+    // The response read: logged, the SQL it caused read, the route counted, its values kept and the routes it names
+    // added
+    private Behaviour answered(final Map.Entry<Route, Map<String, String>> next, final Behaviour behaviour,
+            final Page answer) throws IOException {
         final Route route = next.getKey();
         final Map<String, String> values = next.getValue();
-        final Behaviour behaviour = out.sending(Behaviour.sent(route, values, tokens));
-        final Page page = repeats.kept(route.key(), values, statements.gained(route.key(), values,
-                browser.answer(route, values)));
+        final Page page = repeats.kept(route.key(), values, statements.gained(route.key(), values, answer));
         out.failed(route, ServerError.of(page, Turns.changedIn(route, values), statements.troubled()), page);
         routes.counted(route, page, statements.foundIn(page, candidates.correctionsIn(route, page, values)));
         harvested(route, page).forEach(routes::add);

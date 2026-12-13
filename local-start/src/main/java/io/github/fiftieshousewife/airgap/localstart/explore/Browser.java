@@ -3,19 +3,16 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
-import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
+import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
+import io.github.fiftieshousewife.airgap.localstart.web.HttpBodies;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -28,7 +25,6 @@ import java.util.Optional;
         + " machine, checked by ExploreSettings before each request")
 final class Browser {
 
-    private static final int MOST_BYTES = 1 << 20;
     private static final int REDIRECTS = 5;
     private static final int TIMEOUT_MILLIS = 30_000;
     private static final int AWAIT_SECONDS = 120;
@@ -83,10 +79,24 @@ final class Browser {
     // The route's answer, or status 0 and no body if it wasn't answered, so one failed request doesn't end the rest
     Page answer(final Route route, final Map<String, String> values) {
         try {
-            return faults.read(follow(Requests.of(route, values), 0), route, values);
+            return answer(route, values, Requests.of(route, values));
+        } catch (IOException unmade) {
+            return new Page(route.getUrl(), 0, "");
+        }
+    }
+
+    // The response to a request made elsewhere for the route and its values, as a create's try is (see CreatesRun)
+    Page answer(final Route route, final Map<String, String> values, final Sent sent) {
+        try {
+            return faults.read(follow(sent, 0), route, values);
         } catch (IOException unanswered) {
             return new Page(route.getUrl(), 0, "");
         }
+    }
+
+    // The ids each request is sent with, which a create's tries take from too, so no two requests share one
+    ServerFaults serverFaults() {
+        return faults;
     }
 
     // Sends the request, and follows where it is redirected, as a GET
@@ -101,7 +111,7 @@ final class Browser {
         if (status / 100 == 3 && location != null && redirects < REDIRECTS) {
             return follow(Requests.get(Urls.resolve(sent.getUrl(), location)), redirects + 1).withCookieSet(set);
         }
-        return new Page(sent.getUrl(), status, body(connection, status)).withCookieSet(set);
+        return new Page(sent.getUrl(), status, HttpBodies.read(connection, status)).withCookieSet(set);
     }
 
     private boolean isSendable(final URL url) {
@@ -119,27 +129,10 @@ final class Browser {
         cookies.headers().forEach(connection::setRequestProperty);
         headers.forEach(connection::setRequestProperty);
         sent.getHeaders().forEach(connection::setRequestProperty);
-        connection.setRequestProperty(ServerFaults.ID_HEADER, faults.nextId());
-        if (!sent.getContentType().isEmpty()) {
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", sent.getContentType());
-            try (OutputStream out = connection.getOutputStream()) {
-                out.write(sent.getBody().getBytes(StandardCharsets.UTF_8));
-            }
+        if (!sent.getHeaders().containsKey(ServerFaults.ID_HEADER)) {
+            connection.setRequestProperty(ServerFaults.ID_HEADER, faults.nextId());
         }
+        HttpBodies.write(connection, sent.getContentType(), sent.getBody());
         return connection;
-    }
-
-
-    private static String body(final HttpURLConnection connection, final int status) throws IOException {
-        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream()) {
-            final byte[] buffer = new byte[8192];
-            for (int read = in == null ? -1 : in.read(buffer); read >= 0 && bytes.size() < MOST_BYTES;
-                    read = in.read(buffer)) {
-                bytes.write(buffer, 0, read);
-            }
-        }
-        return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
     }
 }

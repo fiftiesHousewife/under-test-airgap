@@ -46,6 +46,15 @@ public final class TestApplications {
          * @return the explore settings, as JSON
          */
         String settings(int port);
+
+        /**
+         * @return the command that starts it, whose class path the explorer reads the code at a failure's frame from;
+         *     none if it has none
+         * @throws IOException if its class path can't be found
+         */
+        default List<String> start() throws IOException {
+            return Collections.emptyList();
+        }
     }
 
     /**
@@ -64,7 +73,8 @@ public final class TestApplications {
             Explorer.builder().settings(ExploreSettings.of((Map<?, ?>) JsonText.parse(application.settings(
                     server.getAddress().getPort())))).record(record.toFile())
                     .routes(folder.resolve("calls-routes.jsonl").toFile())
-                    .log(folder.resolve("explore.jsonl").toFile()).approved(approved).build().run();
+                    .log(folder.resolve("explore.jsonl").toFile()).approved(approved).start(application.start()).build()
+                    .run();
         } finally {
             server.stop(0);
         }

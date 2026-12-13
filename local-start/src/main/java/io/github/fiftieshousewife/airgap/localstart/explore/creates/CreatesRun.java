@@ -54,16 +54,19 @@ public final class CreatesRun {
     private final String salt;
     @Builder.Default
     private final List<String> start = Collections.emptyList();
+    private final ServerFaults faults;
 
     /** Sends a request to the application. */
     public interface Sender {
 
         /**
-         * @param request a try, as the API document's operation sends it
+         * @param route the create's route, as the API document's operation names it: {@code POST /clients}
+         * @param body the values of the try's fields, by their paths
+         * @param request the try, as the API document's operation sends it, with its id
          * @return its status and the text of its response and of the exceptions its request met
          * @throws IOException if it couldn't be sent
          */
-        TrySent send(Sent request) throws IOException;
+        TrySent send(String route, Map<String, String> body, Sent request) throws IOException;
     }
 
     /**
@@ -82,8 +85,9 @@ public final class CreatesRun {
             final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);
             final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
                     .reading(reading).sender(sender).record(lines)
-                    .faults(new ServerFaults(record.getParentFile())).examples(new DocumentExamples(creates.stream()
-                            .map(Operation::fields).collect(Collectors.toList())))
+                    .faults(faults == null ? new ServerFaults(record.getParentFile()) : faults)
+                    .examples(new DocumentExamples(creates.stream().map(Operation::fields)
+                            .collect(Collectors.toList())))
                     .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start)))
                     .codeValues(new FaultCodeValues(ProgramCommand.classPath(start))).build();
             return new CreatesInOrder(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))

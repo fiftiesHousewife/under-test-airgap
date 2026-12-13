@@ -145,6 +145,6 @@ public final class LoopRun implements Attempts.Attempt {
                 .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
                 .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
                 .exercise(Exercisers.builder().settings(settings).root(root).folder(folder).report(report).files(files)
-                        .progress(progress).startOnly(startOnly).build().inTurn()).build();
+                        .progress(progress).startOnly(startOnly).start(start).build().inTurn()).build();
     }
 }
