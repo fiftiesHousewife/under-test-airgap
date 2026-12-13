@@ -94,12 +94,12 @@ public final class CreateTries {
         return Next.send(body());
     }
 
-    // The field holding a value out of its column's range sent a plain value of its type, as a marker is too long for
-    // a short number
+    // The field holding a number out of its number column's range sent 1, as a marker is too long for a short number,
+    // whatever type the document gives the field
     private void plain(final String value) {
         final String field = sent.fieldHolding(value);
         if (field != null) {
-            sent.firstBody().plain(field).ifPresent(plain -> sent.moveTo(field, State.PLAIN, plain));
+            sent.moveTo(field, State.PLAIN, "1");
         }
     }
 

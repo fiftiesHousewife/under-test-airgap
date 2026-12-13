@@ -52,4 +52,15 @@ class UniqueKeyTest {
         assertThat(tries.after(TryOutcome.builder().status(403).text("").overflow(marker).build()).getBody())
                 .containsEntry("feeInterval", "1");
     }
+
+    @Test
+    void sendsAListItemsFieldWhoseMarkerWasTooLongForItsNumberColumnAPlainNumber() {
+        final CreateTries tries = tries(fields(field("criteriaName", "string", "High risk"),
+                field("definitions[0].provisioningPercentage", "number", null)));
+        final String marker = tries.body().get("definitions[0].provisioningPercentage");
+
+        assertThat(tries.after(TryOutcome.builder().status(403)
+                .text("The request caused a data integrity issue to be fired by the database.").overflow(marker)
+                .build()).getBody()).containsEntry("definitions[0].provisioningPercentage", "1");
+    }
 }

@@ -87,7 +87,7 @@ public final class TryReading {
                 made.read((Ran) each);
                 cut.putAll(tooLong.of((Ran) each, markers));
                 outcome.clashes(clashes.of((Ran) each, markers)).lookups(parents.of((Ran) each, markers))
-                        .overflows(overflowing((Ran) each, markers));
+                        .overflows(overflowing((Ran) each, markers)).overflows(tooLong.numbers((Ran) each, markers));
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql()))
                         .ifPresent(ran -> outcome.lookups(lookups(ran, (Got) each, markers))

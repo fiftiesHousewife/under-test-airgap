@@ -6,7 +6,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Lendi
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -14,9 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 // Provisioning criteria, each with a definition whose percentage the database keeps in a column of five digits, two
-// after the point: a percentage too large for it is a 403 holding the database's own message, as an application
-// that reports a data integrity issue with its cause does. The percentage is bound as a decimal of two places, as
-// such an application binds it. The document gives the percentage no example
+// after the point: a percentage too large for it is a 403 with a plain message, as an application that reports a
+// data integrity issue without its cause does, and the failed INSERT is in the SQL record. The percentage is bound
+// as the number the body sent. The document gives the percentage no example
 public final class ProvisioningCriteria {
 
     private static final String INSERT = "INSERT INTO m_provisioning_criteria_definition (criteria_name,"
@@ -43,13 +42,21 @@ public final class ProvisioningCriteria {
         }
         final Map<String, Object> row = new LinkedHashMap<>();
         row.put("criteria_name", String.valueOf(body.get("criteriaName")));
-        row.put("provision_percentage", new BigDecimal(String.valueOf(percentage)).setScale(2, RoundingMode.HALF_UP));
+        row.put("provision_percentage", new BigDecimal(new BigDecimal(String.valueOf(percentage))
+                .stripTrailingZeros().toPlainString()));
+        return made(row);
+    }
+
+    // The row inserted, or the failed INSERT recorded with the database's code and a 403 with the plain message
+    private Response made(final Map<String, Object> row) throws IOException {
+        final List<Object> values = Arrays.asList(row.get("criteria_name"), row.get("provision_percentage"));
         try {
             final long id = tables.insert("m_provisioning_criteria_definition", row);
-            record.insert(INSERT, Arrays.asList(row.get("criteria_name"), row.get("provision_percentage")), id);
+            record.insert(INSERT, values, id);
             return Response.ok(id);
         } catch (SQLException tooLong) {
-            return Response.dataIntegrity(tooLong.getMessage());
+            record.failed(INSERT, values, tooLong.getErrorCode());
+            return Response.dataIntegrity(null);
         }
     }
 

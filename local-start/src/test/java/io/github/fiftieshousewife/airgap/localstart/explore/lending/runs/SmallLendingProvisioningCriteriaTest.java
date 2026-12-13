@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 // A create whose percentage the database keeps in a column of five digits, two after the point: the marker number
-// sent first is too long for it, and the 403 quotes the database's message, so the field is sent a value that fits
+// sent first is too long for it, the 403 holds only a plain message, and the failed INSERT in the SQL record shows
+// the number column, so the field is sent a plain number, not the marker cut to five characters
 @Tag("no-sandbox")
 @Timeout(120)
 class SmallLendingProvisioningCriteriaTest {
