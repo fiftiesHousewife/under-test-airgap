@@ -57,13 +57,15 @@ public final class ConditionRows {
     /**
      * @param conditions what the row must meet
      * @param column the column whose value is wanted, such as its id
-     * @return that column's value in the first row, by that value, that meets them and wasn't made with SQL, if any
+     * @return that column's value in the first row, by that value, that meets them, holds one and wasn't made with
+     *     SQL, if any
      * @throws SQLException if the database can't be read
      */
     public Optional<String> find(final RowConditions conditions, final String column) throws SQLException {
         final Table table = table(conditions.getTable());
         final List<Sql> met = met(table, conditions);
         keys.notMade(table, nameOf(table, column)).ifPresent(met::add);
+        met.add(Sql.of("{} IS NOT NULL", Sql.name(nameOf(table, column))));
         return first(table, met, column);
     }
 
@@ -113,10 +115,7 @@ public final class ConditionRows {
                 Sql.name(nameOf(table, column)), Sql.text(value), Sql.joined(" AND ", met(table, where))));
     }
 
-    /**
-     * @param tables where to note each table it makes or sets a row in, by its name
-     * @return itself
-     */
+    /** @param tables where to note each table it makes or sets a row in, by its name @return itself */
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Its tables are noted in the run's shared set")
     public ConditionRows notingIn(final Set<String> tables) {
         this.madeIn = tables;
