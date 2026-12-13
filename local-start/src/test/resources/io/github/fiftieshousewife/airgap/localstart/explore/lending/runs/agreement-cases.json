@@ -688,6 +688,30 @@
           "change": {}
         }
       ]
+    },
+    {
+      "path": "/provisioningcriteria",
+      "valid": {
+        "criteriaName": "High Risk Products Criteria",
+        "definitions": [
+          {
+            "provisioningPercentage": 1
+          }
+        ]
+      },
+      "cases": [
+        {
+          "what": "a percentage too large for its column",
+          "about": [],
+          "change": {
+            "definitions": [
+              {
+                "provisioningPercentage": 32780
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

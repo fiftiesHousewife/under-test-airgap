@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.OfficeTransactions;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.quotes.Quotes;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.ProvisioningCriteria;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
@@ -36,6 +37,7 @@ final class LendingCreates {
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));
         creates.put("/api/officetransactions", OfficeTransactions.of(tables, lines));
+        creates.put("/api/provisioningcriteria", ProvisioningCriteria.of(tables, lines));
         creates.put("/api/interoperation/quotes", Quotes.of(tables, lines));
         creates.put("/api/standinginstructions", StandingInstructions.of(tables, lines));
         return creates;

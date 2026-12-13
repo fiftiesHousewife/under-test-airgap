@@ -427,6 +427,28 @@
           }
         }
       }
+    },
+    "/provisioningcriteria": {
+      "post": {
+        "tags": [
+          "Provisioning"
+        ],
+        "summary": "Create provisioning criteria",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostProvisioningCriteriaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -907,6 +929,29 @@
           "email": {
             "type": "string",
             "example": "whatever@example.org"
+          }
+        }
+      },
+      "PostProvisioningCriteriaRequest": {
+        "type": "object",
+        "required": [
+          "criteriaName"
+        ],
+        "properties": {
+          "criteriaName": {
+            "type": "string",
+            "example": "High Risk Products Criteria"
+          },
+          "definitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provisioningPercentage": {
+                  "type": "number"
+                }
+              }
+            }
           }
         }
       }

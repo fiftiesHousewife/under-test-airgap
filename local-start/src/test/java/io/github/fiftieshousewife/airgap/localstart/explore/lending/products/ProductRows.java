@@ -54,7 +54,7 @@ final class ProductRows {
                 throw new IOException(rejected);
             }
             record.failed(insert, new ArrayList<>(row.values()), UNIQUE_BROKEN);
-            return Response.dataIntegrity();
+            return Response.dataIntegrity(null);
         }
     }
 

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-// A status and a JSON body, the errors in the form a lending application's API writes them
+// A status and a JSON body, the errors as a lending application's API writes them, the database's own message included
 public final class Response {
 
     private final int status;
@@ -81,8 +81,9 @@ public final class Response {
     }
 
     // A unique key broken as the row was saved: the database's error, which names no field
-    public static Response dataIntegrity() {
-        return error(403, "", "The request caused a data integrity issue to be fired by the database.");
+    public static Response dataIntegrity(final String cause) {
+        return error(403, "", cause == null ? "The request caused a data integrity issue to be fired by the database."
+                : "Unknown data integrity issue with resource: " + cause);
     }
 
     // An entity sent to be made that holds an id already: the message key alone, naming no field

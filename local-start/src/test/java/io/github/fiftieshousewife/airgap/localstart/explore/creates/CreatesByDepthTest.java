@@ -37,7 +37,7 @@ class CreatesByDepthTest {
                         "POST /api/clients", "POST /api/deposit-accounts", "POST /api/hooks",
                         "POST /api/interoperation/quotes", "POST /api/invitation-acceptances",
                         "POST /api/loanproducts", "POST /api/loans", "POST /api/officetransactions",
-                        "POST /api/originators", "POST /api/scheduler",
+                        "POST /api/originators", "POST /api/provisioningcriteria", "POST /api/scheduler",
                         "POST /api/standinginstructions", "POST /api/templates", "POST /api/users",
                         "POST /api/working-capital-loan-products"),
                 List.of("POST /api/loans/{loanId}/charges"));
