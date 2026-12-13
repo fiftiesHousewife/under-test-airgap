@@ -4,20 +4,23 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The run's date for each field a failure's sentences are about whose value doesn't read in a date pattern the try
- * sent in another field and the failure quotes, as "The parameter `transactionDate` is invalid based on the
- * dateFormat: `dd MMMM yyyy`" does: the application reads the field with that pattern, so the field is sent the run's
- * date written in it.
+ * sent in another field, which the failure quotes, as "The parameter `transactionDate` is invalid based on the
+ * dateFormat: `dd MMMM yyyy`" does, or names, as "not a valid month and day for the given 'monthDayFormat'" does: the
+ * application reads the field with that pattern, so the field is sent the run's date written in it.
  */
 public final class PatternDates {
 
-    private static final Pattern DATE_PATTERN = Pattern.compile("(?=.*y)(?=.*M)(?=.*d)[yMLdEHhmsSa .,/:'-]+");
+    private static final Pattern DATE_PATTERN = Pattern.compile("(?=.*M)(?=.*d)(?=.*[ .,/:-])[yMLdEHhmsSa .,/:'-]+");
 
     private PatternDates() {
     }
@@ -30,12 +33,29 @@ public final class PatternDates {
      */
     public static Map<String, String> of(final String text, final Map<String, String> sent, final LocalDate today) {
         final Map<String, String> given = new LinkedHashMap<>();
-        sent.values().stream().filter(value -> text.contains(value) && DATE_PATTERN.matcher(value).matches())
-                .map(PatternDates::formatter).filter(Optional::isPresent).map(Optional::get).findFirst()
+        patternFields(text, sent).stream().map(field -> formatter(sent.get(field))).filter(Optional::isPresent)
+                .map(Optional::get).findFirst()
                 .ifPresent(pattern -> FailureText.subjects(text, sent.keySet(), sent::containsKey).stream()
                         .filter(field -> !reads(pattern, sent.get(field)))
                         .forEach(field -> given.put(field, pattern.format(today))));
         return given;
+    }
+
+    /**
+     * @param text the failure's text
+     * @param sent the values the try sent, by field
+     * @return the fields sent a date pattern the failure quotes or names them by, which are kept as they are, as the
+     *     pattern is what the application reads the date with and not the fault
+     */
+    public static Set<String> patternFields(final String text, final Map<String, String> sent) {
+        return sent.entrySet().stream().filter(each -> DATE_PATTERN.matcher(each.getValue()).matches()
+                        && (text.contains(each.getValue()) || namesField(text, each.getKey())))
+                .map(Map.Entry::getKey).collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    // Whether the text names the field, quoted, as "for the given 'monthDayFormat'" does
+    private static boolean namesField(final String text, final String field) {
+        return text.contains("'" + field + "'") || text.contains("`" + field + "`");
     }
 
     private static Optional<DateTimeFormatter> formatter(final String pattern) {
@@ -49,7 +69,7 @@ public final class PatternDates {
     // Whether the value reads as a date in the pattern, or is the pattern itself, which another field sent
     private static boolean reads(final DateTimeFormatter pattern, final String value) {
         try {
-            LocalDate.parse(value, pattern);
+            pattern.parse(value);
             return true;
         } catch (DateTimeParseException notADate) {
             return DATE_PATTERN.matcher(value).matches();

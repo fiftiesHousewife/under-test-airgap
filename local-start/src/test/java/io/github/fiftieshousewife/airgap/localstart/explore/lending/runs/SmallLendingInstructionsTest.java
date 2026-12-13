@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 // A create whose document gives its fields a minimum, a maximum, an exclusive minimum and a maximum length, and no
-// example: the first try's values fit each, so the create is made at once
+// example: the first try's values fit each, so it fails only on the day of the month it recurs on, which the error
+// says the pattern sent beside it can't read; the next try sends the run's day in that pattern, and is made
 @Tag("no-sandbox")
 @Timeout(120)
 class SmallLendingInstructionsTest {
@@ -25,6 +26,8 @@ class SmallLendingInstructionsTest {
         CreatesOnLending.run(lending, folder);
 
         assertThat(lending.served()).as("the tries").filteredOn(served -> served.contains("/api/standinginstructions"))
-                .singleElement().asString().startsWith("200");
+                .hasSize(2).satisfies(tries -> assertThat(tries.get(0)).contains("month-day.invalid")
+                        .doesNotContain("range", "positive", "name.size"),
+                        tries -> assertThat(tries.get(1)).startsWith("200"));
     }
 }

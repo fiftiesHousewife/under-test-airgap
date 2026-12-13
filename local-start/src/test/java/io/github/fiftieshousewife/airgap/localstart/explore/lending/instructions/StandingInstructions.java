@@ -7,6 +7,9 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Respo
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.MonthDay;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,7 +18,7 @@ import java.util.Map;
 
 // Standing instructions, as an application whose request class Bean Validation checks: each value outside its range
 // a 400 naming the field by its path in the request, as the document's minimum, maximum and lengths say, and the
-// document gives no example
+// document gives no example; and the day of the month it recurs on read with the pattern and locale sent beside it
 public final class StandingInstructions {
 
     private static final String INSERT = "INSERT INTO m_standing_instruction (from_account_type, instruction_type,"
@@ -47,6 +50,7 @@ public final class StandingInstructions {
                 : new BigDecimal(String.valueOf(body.get("amount")));
         final String name = String.valueOf(body.get("name"));
         outOfLimits(errors, amount, name);
+        monthDay(errors, body);
         return errors.isEmpty() ? made(List.of(body.get("fromAccountType"), body.get("instructionType"), amount, name))
                 : Response.invalid(errors);
     }
@@ -58,6 +62,20 @@ public final class StandingInstructions {
         }
         if (name.length() > 4) {
             errors.add(error("name", "name.size"));
+        }
+    }
+
+    // The day of the month it recurs on, read with the pattern and locale sent beside it
+    private static void monthDay(final List<Map<String, Object>> errors, final Map<?, ?> body) {
+        try {
+            final Locale locale = Locale.forLanguageTag(String.valueOf(body.get("locale")));
+            MonthDay.parse(String.valueOf(body.get("recurrenceOnMonthDay")),
+                    DateTimeFormatter.ofPattern(String.valueOf(body.get("monthDayFormat")), locale));
+        } catch (DateTimeParseException | IllegalArgumentException unread) {
+            final Map<String, Object> error = error("recurrenceOnMonthDay", "month-day.invalid");
+            error.put("developerMessage", "The parameter 'recurrenceOnMonthDay' is not a valid month and day for the"
+                    + " given 'monthDayFormat' and 'locale'");
+            errors.add(error);
         }
     }
 

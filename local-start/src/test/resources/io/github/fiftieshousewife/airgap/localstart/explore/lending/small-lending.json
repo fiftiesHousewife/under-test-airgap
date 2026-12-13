@@ -960,6 +960,17 @@
             "type": "string",
             "maxLength": 4,
             "minLength": 0
+          },
+          "recurrenceOnMonthDay": {
+            "type": "string"
+          },
+          "monthDayFormat": {
+            "type": "string",
+            "example": "dd MMMM"
+          },
+          "locale": {
+            "type": "string",
+            "example": "en"
           }
         }
       },

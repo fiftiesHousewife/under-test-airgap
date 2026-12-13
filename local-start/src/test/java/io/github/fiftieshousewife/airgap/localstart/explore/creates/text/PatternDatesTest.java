@@ -27,4 +27,17 @@ class PatternDatesTest {
                 () -> assertThat(PatternDates.of(invalid, Map.of("transactionDate", "13 December 2026",
                         "dateFormat", "dd MMMM yyyy"), TODAY)).isEmpty());
     }
+
+    @Test
+    void writesTheRunsDayAndMonthInThePatternTheFailureNamesByItsField() {
+        final Map<String, String> sent = new LinkedHashMap<>();
+        sent.put("recurrenceOnMonthDay", "20 December 2026");
+        sent.put("monthDayFormat", "dd MMMM");
+        sent.put("locale", "en");
+        final String invalid = "The parameter 'recurrenceOnMonthDay' is not a valid month and day for the given"
+                + " 'monthDayFormat' and 'locale'";
+
+        assertThat(PatternDates.of(invalid, sent, TODAY)).containsExactly(Map.entry("recurrenceOnMonthDay",
+                "13 December"));
+    }
 }

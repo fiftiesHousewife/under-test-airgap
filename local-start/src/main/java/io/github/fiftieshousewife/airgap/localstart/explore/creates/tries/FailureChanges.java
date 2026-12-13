@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.PatternDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import java.util.Arrays;
 import java.util.Collection;
@@ -34,8 +35,7 @@ final class FailureChanges {
         this.given = new GivenValues(fields, sent);
     }
 
-    // The lookup a field the failure names needs a row for, if any: values from the response, sentences from it and
-    // the exceptions the request met
+    // The lookup a field the failure names needs a row for, if any, from the response and the request's exceptions
     Optional<Lookup> fromText(final TryOutcome outcome) {
         needed = null;
         given.fromText(outcome.getText());
@@ -47,8 +47,8 @@ final class FailureChanges {
         final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());
-        Arrays.asList(quoted, notTaken, ExampleOrOut.aboutQuotedMarkers(sent, text, fields.keySet()))
-                .forEach(subjects::removeAll);
+        Arrays.asList(quoted, notTaken, ExampleOrOut.aboutQuotedMarkers(sent, text, fields.keySet()),
+                PatternDates.patternFields(text, sent.values())).forEach(subjects::removeAll);
         quoted.forEach(field -> ExampleOrOut.of(sent, field, fields.get(field).getExample()));
         subjects.forEach(this::fromSubject);
         fromCode(outcome);

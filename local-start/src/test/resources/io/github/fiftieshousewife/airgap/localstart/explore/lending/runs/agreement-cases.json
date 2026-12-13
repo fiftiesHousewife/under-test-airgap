@@ -576,7 +576,10 @@
         "fromAccountType": 1,
         "instructionType": 1,
         "amount": 60,
-        "name": "Ok"
+        "name": "Ok",
+        "recurrenceOnMonthDay": "13 December",
+        "monthDayFormat": "dd MMMM",
+        "locale": "en"
       },
       "cases": [
         {
@@ -608,6 +611,13 @@
           "change": {
             "fromAccountType": 7,
             "instructionType": 9
+          }
+        },
+        {
+          "what": "a day of the month the pattern cannot read",
+          "about": [],
+          "change": {
+            "recurrenceOnMonthDay": "2026-12-20"
           }
         }
       ]
