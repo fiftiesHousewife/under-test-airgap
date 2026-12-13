@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
-import static io.github.fiftieshousewife.airgap.localstart.explore.ValueTokens.given;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
@@ -8,6 +7,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.dates.RelativeDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Candidates;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
+import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.SchemaRows;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocuments;
@@ -18,11 +18,14 @@ import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
 import java.io.IOException;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.Builder;
+import static io.github.fiftieshousewife.airgap.localstart.explore.ValueTokens.given;
 
 /**
  * Explores a running application from outside, as a person clicking everything would, to make it send the SQL it sends
@@ -103,12 +106,23 @@ public final class Explorer implements Exerciser {
                 .candidates(new Candidates(settings.getValues(), browser::cookie, statements.facts()))
                 .subjects(Subjects.of(this.routes, Urls.root(settings.getBase()))).progress(progress)
                 .tokens(given(settings.getValues())).build();
-        // the creates' own behaviours, which a row made afresh later adds to, then the other tries'
-        final List<Behaviour> sent = creates.run(tries);
+        final List<Behaviour> sent = signedIn(tries);
+        creates.run(tries, sent);
         while (isWithinLimits(sent.size(), routes, out)) {
             tries.next().ifPresent(sent::add);
         }
         ended(out, routes, statements);
+        return sent;
+    }
+
+    // The sign-in the settings hold, sent again as the first behaviour: the explorer signed in before anything, so a
+    // test of any later behaviour signs in first too (see Setups)
+    private List<Behaviour> signedIn(final Tries tries) throws IOException {
+        final List<Behaviour> sent = new ArrayList<>();
+        final Optional<Route> login = Requests.login(settings);
+        if (login.isPresent()) {
+            sent.add(tries.sent(login.get(), settings.getValues()));
+        }
         return sent;
     }
 

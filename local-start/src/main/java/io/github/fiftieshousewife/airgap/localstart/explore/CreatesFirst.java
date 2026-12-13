@@ -16,7 +16,6 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.AbstractMap;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -46,20 +45,21 @@ final class CreatesFirst implements Tries.FreshRows {
     private final Browser browser;
     private final Clock clock;
     private final List<String> start;
-    private final List<Behaviour> made = new ArrayList<>();
     private final Map<String, Optional<String>> fresh = new HashMap<>();
     private Tries tries;
+    private List<Behaviour> made;
     private int runs;
 
-    // The behaviours of every try the creates sent; none if there are no creates or no stand-in database to read
-    List<Behaviour> run(final Tries sending) throws IOException {
+    // Adds to the behaviours the explorer kept those of every try the creates send, now and when a row is made afresh;
+    // none if there are no creates or no stand-in database to read
+    void run(final Tries sending, final List<Behaviour> kept) throws IOException {
         this.tries = sending;
+        this.made = kept;
         final List<Operation> creates = operations().filter(CreatesFirst::isTopLevelCreate).distinct()
                 .collect(Collectors.toList());
         if (!creates.isEmpty() && !StandInDatabases.beside(record).isEmpty()) {
             ran(creates);
         }
-        return made;
     }
 
     // The route's own path field with a row made for it, the first time it is sent: once per route

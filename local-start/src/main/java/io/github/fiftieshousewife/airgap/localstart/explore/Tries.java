@@ -67,6 +67,11 @@ final class Tries {
         return new AbstractMap.SimpleImmutableEntry<>(answered(next, behaviour, page), page);
     }
 
+    // The route sent with the values given, as the sign-in is
+    Behaviour sent(final Route route, final Map<String, String> values) throws IOException {
+        return sent(new AbstractMap.SimpleImmutableEntry<>(route, values));
+    }
+
     private Behaviour sent(final Map.Entry<Route, Map<String, String>> next) throws IOException {
         final Behaviour behaviour = out.sending(Behaviour.sent(next.getKey(), next.getValue(), tokens));
         return answered(next, behaviour, browser.answer(next.getKey(), next.getValue()));
