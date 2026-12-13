@@ -68,11 +68,22 @@ public final class ParentRows {
      * @return whether each of its path fields has a value: always, for a create at the top level
      */
     public boolean isReady(final String create) {
+        return unmade(create).isEmpty();
+    }
+
+    /**
+     * @param create a create, under an id or not
+     * @return the create of its first parent with no row made, as {@code POST /loans} for {@code POST
+     *     /loans/{loanId}/charges}; empty if every parent made one
+     */
+    public String unmade(final String create) {
+        final Map<String, String> values = of(create);
         final Matcher field = PATH_FIELD.matcher(create);
-        int fields = 0;
         while (field.find()) {
-            fields++;
+            if (!values.containsKey(field.group(1))) {
+                return create.substring(0, field.start());
+            }
         }
-        return of(create).size() == fields;
+        return "";
     }
 }

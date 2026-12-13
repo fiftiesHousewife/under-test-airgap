@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
@@ -79,5 +80,25 @@ class CreateResultsTest {
             }
         });
         assertThat(bars).containsExactly("creates 0.25 1 of 4: 1 made");
+    }
+
+    // A create run again, to make a fresh row for a route that changes one, keeps its first end and its tries
+    @Test
+    void keepsTheFirstEndOfACreateRunAgain(@TempDir final Path folder) throws IOException {
+        final List<String> rows = new ArrayList<>();
+        final CreateResults results = new CreateResults();
+        results.tried("POST /api/loans");
+        results.ended(Collections.singletonMap("POST /api/loans", Next.made("loans")), Progress.NONE);
+        results.tried("POST /api/loans");
+        results.ended(Collections.singletonMap("POST /api/loans", Next.stopped("Name taken")), new Progress() {
+            @Override
+            public void row(final String text) {
+                rows.add(text);
+            }
+        });
+        results.write(folder.toFile());
+        final List<String> written = Files.readAllLines(folder.resolve(CreateResults.FILE), StandardCharsets.UTF_8);
+        assertAll(() -> assertThat(rows).isEmpty(), () -> assertThat(written).containsExactly(
+                "{\"create\":\"POST /api/loans\",\"ended\":\"made\",\"tries\":1,\"table\":\"loans\"}"));
     }
 }

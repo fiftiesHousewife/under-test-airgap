@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import java.io.IOException;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -35,19 +36,23 @@ public final class CreatesByDepth {
      * @param operations every operation of the document
      * @param parents the rows the creates made, which this keeps each set's in
      * @param runner what runs each set
+     * @return each create not run, blocked by the create of its parent that made no row
      * @throws IOException if a set can't be run
      */
-    public static void run(final Collection<Operation> operations, final ParentRows parents, final Runner runner)
-            throws IOException {
+    public static Map<String, Next> run(final Collection<Operation> operations, final ParentRows parents,
+            final Runner runner) throws IOException {
         final Map<Long, List<Operation>> byDepth = new TreeMap<>(operations.stream()
                 .filter(CreatesByDepth::isCreate).collect(Collectors.groupingBy(CreatesByDepth::depthOf)));
+        final Map<String, Next> unrun = new LinkedHashMap<>();
         for (final List<Operation> creates : byDepth.values()) {
-            final List<Operation> ready = creates.stream().filter(create -> parents.isReady(create.key()))
-                    .collect(Collectors.toList());
-            if (!ready.isEmpty()) {
-                parents.keep(runner.run(ready));
+            final Map<Boolean, List<Operation>> ready = creates.stream()
+                    .collect(Collectors.partitioningBy(create -> parents.isReady(create.key())));
+            ready.get(false).forEach(create -> unrun.put(create.key(), Next.blocked(parents.unmade(create.key()))));
+            if (!ready.get(true).isEmpty()) {
+                parents.keep(runner.run(ready.get(true)));
             }
         }
+        return unrun;
     }
 
     /**

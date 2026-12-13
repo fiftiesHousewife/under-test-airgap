@@ -37,4 +37,18 @@ class CreatesByDepthTest {
                         "POST /api/working-capital-loan-products"),
                 List.of("POST /api/loans/{loanId}/charges"));
     }
+
+    @Test
+    void endsACreateUnderAnIdWhoseParentMadeNoRowBlockedByThatParent() throws IOException {
+        final List<Operation> operations = ApiDocument.operations(TestApplications.resource(SmallLending.class,
+                "small-lending.json"), Urls.of("http://localhost:1/"));
+        final Map<String, Next> unrun = CreatesByDepth.run(operations,
+                new ParentRows((ignoredTable, ignoredField) -> Optional.empty()), creates -> {
+                    final Map<String, Next> ended = new LinkedHashMap<>();
+                    creates.forEach(create -> ended.put(create.key(), Next.stopped("no")));
+                    return ended;
+                });
+        assertThat(unrun).containsExactly(
+                Map.entry("POST /api/loans/{loanId}/charges", Next.blocked("POST /api/loans")));
+    }
 }

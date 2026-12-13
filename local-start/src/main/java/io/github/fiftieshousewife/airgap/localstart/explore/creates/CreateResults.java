@@ -39,22 +39,27 @@ public final class CreateResults {
         TEXTS.put(Next.Step.SEND, "failure");
     }
 
-    /** @param create a create that sent a try, as METHOD /path */
+    /** @param create a create that sent a try, as METHOD /path; not counted once it has ended */
     public void tried(final String create) {
-        tries.merge(create, 1, Integer::sum);
+        if (!ends.containsKey(create)) {
+            tries.merge(create, 1, Integer::sum);
+        }
     }
 
     /**
-     * @param ended how each create ended, by its key, each shown in the console; a create run again ends again
+     * @param ended how each create ended, by its key, each shown in the console; a create run again, to make a fresh
+     *     row, keeps its first end
      * @param progress the console
      * @return the same ends
      */
     public Map<String, Next> ended(final Map<String, Next> ended, final Progress progress) {
         if (shared == null) {
-            shared = SharedStart.of(tries.keySet());
+            shared = SharedStart.of(ended.keySet());
         }
-        ended.forEach((create, end) -> progress.row(shown(create, end)));
-        ends.putAll(ended);
+        ended.entrySet().stream().filter(each -> !ends.containsKey(each.getKey())).forEach(each -> {
+            progress.row(shown(each.getKey(), each.getValue()));
+            ends.put(each.getKey(), each.getValue());
+        });
         progress.bar("creates", Math.min(1, (double) ends.size() / Math.max(1, expected)), counted());
         return ended;
     }
