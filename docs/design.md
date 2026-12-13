@@ -515,16 +515,17 @@ the statement it came from, so each column the application reads from results by
 recorded against that statement, with the getter, which says something of its type; the value is never read. An
 application that reads with `SELECT *` names few columns in its statements, and nearly all in its getters. After 20,000 shapes, recording stops and a line says so.
 
-In a local start only, the stand-in's driver also writes to the record each run of a statement, with the values
-bound to it by position and type, the value of each literal its shape made a `?` (`'ACTIVE'`, `300`), by its place in
-the shape, and the rows it changed, and each result read, with the rows the application moved to,
-whether it read to the end, and the first 200 values it read, each by its table and column. A lookup read to its end
-with no row is a lookup that found nothing, and a result from `getGeneratedKeys` holds the keys the database made. A
-statement whose text names a password or a secret has its values withheld, and a column so named its value. No other
-run records a value (see
-[The stand-in's driver records bound values, generated keys and row counts only in local-start runs](decisions/0098-the-stand-ins-driver-records-bound-values-generated-keys-and-row-counts-only-in-local-start-runs-and-no-value-is-ever-committed.md)). A statement
-seen before is known from its text at once, with no lexing and no stack, so recording costs little once an
-application has sent its statements once.
+In a local start only, the stand-in's driver also writes to the record each run of a statement, with the values bound
+to it by position and type. Each literal its shape made a `?`, such as `'ACTIVE'` or `300`, is written with its
+value, by its place in the shape. The record also holds the rows it changed, and each result read, with the rows the
+application moved to, whether it read to the end, and the first 200 values it read, each by its table and column. A
+lookup read to its end with no row is a lookup that found nothing, and a result from `getGeneratedKeys` holds the
+keys the database made. A statement whose text names a password or a secret has its values withheld, and a column so
+named its value. No other run records a value (see [The stand-in's driver records bound values, generated keys and
+row counts only in local-start
+runs](decisions/0098-the-stand-ins-driver-records-bound-values-generated-keys-and-row-counts-only-in-local-start-runs-and-no-value-is-ever-committed.md)).
+A statement seen before is known from its text at once, with no lexing and no stack, so recording costs little once
+an application has sent its statements once.
 
 ## Knowing which test made a call
 

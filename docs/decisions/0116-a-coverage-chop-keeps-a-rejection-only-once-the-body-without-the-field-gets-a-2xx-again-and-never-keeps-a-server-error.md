@@ -18,14 +18,14 @@ On one application tried, two kinds of failure were kept as rejections, and thei
 | What happened | Why the field wasn't at fault |
 |---|---|
 | A user create's first 2xx made a user; every try after it sent the same email, and got "email already used" | The body failed with any field added, or none |
-| An operation create sent a bank account's and a label's id that no row held, and got a 500, "Failure during data access" | The application failed on a missing row; the document listing the field was right |
+| An operation create sent a bank account's and a label's id that no row held, and got a 500, "Failure during data access" | The application failed on a missing row; the document was right to list the field |
 
 ## Considered Options
 
 * **A control before keeping a rejection, and no server error kept**  
   Before a rejection is kept, the chop sends the body that reached a 2xx with nothing added. A 2xx keeps the
   rejection. A failure shows the request fails now whatever is added, so the chop ends and keeps nothing. A 5xx is
-  never kept: [server errors](0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md)
+  not kept: [server errors](0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md)
   are sorted by their cause instead.
 * **Fresh values for the unique fields on each try**  
   The clash goes, but the explorer must know which fields are unique, and a body changed between tries is no longer
@@ -39,7 +39,7 @@ Proposed: a control before keeping a rejection, and no server error kept.
 
 ### Consequences
 
-* Good: a generated test expected to fail names a field only when the body without it still succeeds.
+* Good: a generated test expected to fail lists a field only when the body without it still succeeds.
 * Bad: each rejection costs one more try.
 * Bad: a chop that meets a clash ends, so the optional fields it hadn't sent yet aren't mapped to their columns.
 * Files: `local-start/.../explore/binarychop/CoverageChop.java` and its tests, the glossary's

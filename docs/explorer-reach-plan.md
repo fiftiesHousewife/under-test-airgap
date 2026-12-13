@@ -296,21 +296,23 @@ Each step is proved on the small lending API first, with a case that recreates t
 
 ### How far the steps are
 
-Steps 1 to 6 are built, in the packages `explore.tables`, `explore.creates` and `explore.sqlrows`, each with its
-offline tests, and the explorer runs them:
+Steps 1 to 6 are built, and step 9 in part. The code is in the packages `explore.tables`, `explore.creates` and
+`explore.sqlrows`, with `CreatesFirst` and `Tries` in `explore` and `Budget` in `explore.routes`. Each part has its
+offline tests, and the explorer runs them. The tests tagged `no-sandbox` start the small lending API, so they run
+outside an AI assistant's sandbox only.
 
-| Step | Where | Proved on the small lending API by |
-|---|---|---|
-| The creates first, top-level ones then those under an id, each try kept as a behaviour | `CreatesFirst`, `CreatesByDepth`, `ParentRows` | `SmallLendingExploredTest`: the nested charge create succeeds before any read |
-| A read whose lookup found no row sent again once the newest made row holds its value in the column the lookup used | `Tries`, `NewestRows.give` | `SmallLendingTargetedTest`: a GET by external id |
-| An update or delete sent a row its collection's create made afresh, by its 2xx request sent again | `CreatesFirst#rowFor`, `LastMade` | `SmallLendingExploredTest`: a delete leaves the other routes' loan in place |
-| A route the creates ran not sent again by the old loop, unless its optional-field check is due or a chop is on for it | `Budget#created` | the lending run falls from 141 tries to 98 |
-| An earlier run's map of which routes make rows no longer read | `Budget`, `Prerequisites` | the targeted test sends only the creates and its target |
+| Step | What | Where | Proved by |
+|---|---|---|---|
+| 3, 4 | The creates first, top-level ones then those under an id, each try kept as a behaviour | `CreatesFirst`, `CreatesByDepth`, `ParentRows` | `SmallLendingExploredTest` (`no-sandbox`): the nested charge create succeeds before any read |
+| 5 | A read whose lookup found no row sent again, once its value is written in the newest row of the table the lookup used | `Tries`, `NewestRows.putInNewestRow` | `NewestRowsTest`; `SmallLendingTargetedTest` (`no-sandbox`): a GET by external id |
+| 6 | An update or delete sent a row its collection's create made afresh, by its 2xx request sent again, else by the create run again | `CreatesFirst#rowFor`, `LastMade` | `LastMadeTest`; `SmallLendingExploredTest` (`no-sandbox`): a delete leaves the other routes' loan in place |
+| 9, in part | A route the creates ran isn't sent again by the old loop, unless its optional-field check is due or a chop is on for it | `Budget#created` | `BudgetTest.spendsARouteTheCreatesRanUnlessAChopIsOnForIt` |
+| 9, in part | The explorer reads no earlier run's map of which routes make rows | `Budget` | None yet: `Prerequisites` still writes the map after each run, for the generated tests |
 
 Step 4's lending case became `ConditionRowsTest` and the recorded lines in `TryReadingTest`, as the small lending
-API records made-up SQL with no database behind it. Steps 7 to 9 are next. The coverage chop still runs on a
-create, as it is what finds the fields the document lists that the application rejects: the creates' tries know them
-(a failure saying a field isn't taken), and reporting them from there replaces the chop.
+API records made-up SQL with no database behind it. Steps 7, 8 and the rest of 9 are next. The coverage chop still
+runs on a create: it finds the fields the document lists that the application rejects. The creates' tries' failures
+show these fields too (a failure saying a field isn't taken), and reporting them from there would replace the chop.
 
 The creates were also driven against Fineract kept running, through the new code and nothing else:
 

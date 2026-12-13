@@ -520,7 +520,7 @@ How long it explores grows with the application:
 | Setting | Default | What |
 |---|---|---|
 | `requests_per_route` | 10 | The most requests, for each route it knows |
-| `routes` | every route | The routes to explore alone, such as `GET /v1/loans/{loanId}`, with the creates an earlier run's [prerequisite map](../../GLOSSARY.md#prerequisite-map) lists as the makers of the rows they wait on. A run of a few routes takes minutes, so a fix can be tried on the routes it is for |
+| `routes` | every route | The routes to explore alone, such as `GET /v1/loans/{loanId}`, after the creates, which run first in the order of the tables to make the rows the routes need. A run of a few routes takes minutes, so a fix can be tried on the routes it is for |
 | `foundation` | false | A foundation run: only creates, updates and reads of one row by an id in the path, three tries each at most, to gather the SQL for the [prerequisite map](../../GLOSSARY.md#prerequisite-map) |
 | `patience_per_route` | 3 | How many more requests a route may get, beyond one for each of its fields, that make no progress |
 
@@ -529,14 +529,16 @@ the most requests grows as it goes, and the explore bar can go back.
 
 A request makes progress when the response corrects what the explorer sends, such as a field it names as missing, or
 when a 2xx comes with SQL the application hadn't sent before. New SQL on an error's path isn't progress. The explorer
-spends its requests in this order:
+runs the creates first, top-level ones then those under an id, each in the order of the tables, and then spends its
+requests in this order:
 
 1. A route whose optional fields are being sent in groups, by [coverage chop](../../GLOSSARY.md#coverage-chop).
-2. A create the prerequisite map lists as a maker, with no 2xx yet, for two rounds of its fields.
-3. A route with no 2xx yet whose last request made progress, such as a create being corrected.
-4. Each route not yet tried.
-5. Routes with no 2xx yet.
-6. Routes with a 2xx, for more SQL.
+2. A route with no 2xx yet whose last request made progress, such as a create being corrected.
+3. Each route not yet tried.
+4. Routes with no 2xx yet.
+5. Routes with a 2xx, for more SQL.
+
+A route the creates ran is spent, unless its optional fields are being sent in groups.
 
 A route is spent once it has used its patience, or after 20 requests, whatever they found. It is also spent after 3
 bounces, to a start page or to an address the application doesn't serve; after one try, if it has no fields; and once
@@ -727,7 +729,7 @@ shows no lookup that found no row, such as for a call the application makes to a
 | 415 to an operation the document lists no body for | `Unsupported Media Type` | Sends it a JSON object holding the values of the fields a 400 named, `{}` at first |
 | 400 or 5xx to an operation the document lists a single value as the body of, such as `type: string` | `Expected BEGIN_OBJECT but was STRING`, or an empty 500 | Sends it a JSON object in place of the value, as for a 415 |
 | 400 that changes none of the above, to a route with no 2xx | `Validation errors exist`, about a field it wasn't sent | Finds the optional field it needs by [binary chop](../../GLOSSARY.md#binary-chop): sends half the optional fields it left out, keeps the half that changes the response, and halves that again. The field found is sent every time |
-| The first 2xx | | Sends every optional field no try sent by [coverage chop](../../GLOSSARY.md#coverage-chop), so each one's column is mapped: a 2xx covers them all, a 400 naming fields drops them, and a 400 naming none halves the group. A field is kept as rejected only once the body with nothing added gets a 2xx again, and never for a 5xx |
+| The first 2xx | | Sends every optional field no try sent by [coverage chop](../../GLOSSARY.md#coverage-chop), so each one's column is mapped: a 2xx covers them all, a 400 naming fields drops them, and a 400 naming none halves the group. A field is kept as rejected only once the body with nothing added gets a 2xx again, and not for a 5xx or a broken unique key |
 | 404 whose request ran no SQL and met no exception | The framework's own 404: the application has no handler at the address, as for a route the document lists but this configuration doesn't serve. An application's own "not found" throws an exception, which the agent records | Counts it as not reached, as a request sent back to the login is, and stops after three |
 | 400 naming an object or array as missing | `The parameter allocation is mandatory`, for an array of objects | Sends every field inside it from then on, so the array holds an item |
 | 2xx to a POST under a parent, such as `/loans/11/charges` | The id made belongs to loan 11 | Sends that id with loan 11 in later paths, such as `/loans/11/charges/7`, and stops offering it once loan 11 is deleted. A delete waits until each route on or under its path has a 2xx or has used its tries |
@@ -736,8 +738,8 @@ shows no lookup that found no row, such as for a call the application makes to a
 - Behaviours keep the operation's address with its braces, `/api/clients/{clientId}`, and the values sent, so a
   replay sends each as the document says.
 - A request the same as one already sent, with no request having written since, isn't sent again: the explorer
-  counts it as a try with the earlier response. A 401, 403, 408, 429 or 5xx response can change with no write, so
-  that request is sent again.
+  counts it as a try with the earlier response. A 408, 429 or 5xx response can change with no write, so that request
+  is sent again. A 401 or 403 is sent again until the same request has had the same response twice.
 - PATCH isn't sent: the JDK's HTTP client the explorer uses can't send it, so the request gets status 0.
 
 ### Behaviours

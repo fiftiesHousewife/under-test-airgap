@@ -22,8 +22,9 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 // The explorer on a small lending API: each route that reads or deletes a loan needs a loan its creates made, and
-// the route by external id needs a loan made with one, which the create's coverage chop makes once it has found the
-// field that breaks a rule beside the others
+// the route by external id needs a loan with one: the newest loan the creates made is given the external id the
+// read looked up, or the create's coverage chop makes one once it has found the field that breaks a rule beside the
+// others
 @Tag("no-sandbox")
 @Timeout(300)
 class SmallLendingExploredTest {
