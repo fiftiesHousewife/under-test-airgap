@@ -16,7 +16,8 @@ import org.objectweb.asm.tree.ClassNode;
 
 /**
  * The values an application's code takes for a value it reads by a name, read from its class files without loading
- * them: the constants of each enum it turns the value into (see EnumReads). The classes nearest a failure are read
+ * them: the constants of each enum it turns the value into (see EnumReads), else the texts the method a failure was
+ * thrown in compares it with (see TextComparisons). The classes nearest a failure are read
  * first: those in the package of the class it was thrown in, then in the package above it, if that has three parts
  * or more. So of two enums one name is read into, the one beside the failing code is taken, and a failure in a shared
  * helper doesn't read the whole application.
@@ -39,7 +40,8 @@ public final class CodeValues {
     /**
      * @param at the frame a failure was thrown at
      * @param names the names to look for, each the last part of a field's path
-     * @return each of them the code nearest the frame turns into an enum, with the enum's constants in order
+     * @return each of them the code nearest the frame turns into an enum, with the enum's constants in order, or the
+     *     frame's method compares with texts, with the texts
      */
     public Map<String, List<String>> near(final ThrownAt at, final Collection<String> names) {
         final Map<String, List<String>> found = new LinkedHashMap<>();
@@ -48,7 +50,22 @@ public final class CodeValues {
                 constants(type).ifPresent(values -> found.put(name, values));
             }
         }));
+        compared(at).forEach((name, texts) -> {
+            if (names.contains(name)) {
+                found.putIfAbsent(name, texts);
+            }
+        });
         return found;
+    }
+
+    // The texts the method thrown in compares each name with (see TextComparisons): only that method, as a package
+    // compares a common name such as command with many other values
+    private Map<String, List<String>> compared(final ThrownAt at) {
+        final Map<String, List<String>> compared = new LinkedHashMap<>();
+        classes.node(at.getClassName().replace('.', '/') + ".class").ifPresent(node -> node.methods.stream()
+                .filter(method -> method.name.equals(at.getMethod()))
+                .forEach(method -> TextComparisons.in(node.name, method).forEach(compared::putIfAbsent)));
+        return compared;
     }
 
     // The packages read for a class a failure was thrown in, nearest first: its own, then the one above it, each

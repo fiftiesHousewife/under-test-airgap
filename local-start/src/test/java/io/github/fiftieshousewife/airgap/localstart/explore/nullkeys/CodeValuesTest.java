@@ -15,17 +15,21 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // The values the code nearest a failure turns a named value into an enum by: of two enums read by one name, the one
-// read beside the failing class
+// read beside the failing class; and the texts the method thrown in compares a named value with
 class CodeValuesTest {
 
     private static final String FIXTURE = "io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.";
     private static final String RULE = "paymentAllocationRule";
 
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test classes' own folder")
     private static Map<String, List<String>> near(final String frame) throws URISyntaxException {
+        return near(frame, RULE);
+    }
+
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test classes' own folder")
+    private static Map<String, List<String>> near(final String frame, final String name) throws URISyntaxException {
         final File classes = new File(CodeValuesTest.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         return new CodeValues(new ClassPathFiles(Collections.singletonList(classes)))
-                .near(ThrownAt.of(FIXTURE + frame), Collections.singleton(RULE));
+                .near(ThrownAt.of(FIXTURE + frame), Collections.singleton(name));
     }
 
     @Test
@@ -35,6 +39,15 @@ class CodeValuesTest {
                         .containsEntry(RULE, Arrays.asList("DUE_FEE", "DUE_PENALTY")),
                 () -> assertThat(near("other.OtherParser.rule:13"))
                         .containsEntry(RULE, Arrays.asList("PENALTY", "FEE")));
+    }
+
+    // Only the method thrown in is read for comparisons: period, compared in the same class, isn't named here
+    @Test
+    void readsTheTextsTheMethodThrownInComparesANamedValueWith() throws URISyntaxException {
+        assertAll(
+                () -> assertThat(near("comparing.Comparing.status:25", "command"))
+                        .containsEntry("command", Arrays.asList("start", "stop")),
+                () -> assertThat(near("comparing.Comparing.status:25", "period")).isEmpty());
     }
 
     @Test
