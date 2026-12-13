@@ -18,10 +18,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 // The small lending API checked against the application it stands for: each case changes a valid body of a create
 // and is sent to both, and both must give the same status and say the same about the fields it is about, as each
-// error's field and code, or say nothing about them. Run only when given the application, kept running:
-// AIRGAP_AGREEMENT_URL, the address its paths start from; AIRGAP_AGREEMENT_HEADERS, headers to send as
+// error's field and code, or say nothing about them, and, given the application's SQL record, show the same lookups
+// of the case's values and the same tables reached (see AgreedSql). Run only when given the application, kept
+// running: AIRGAP_AGREEMENT_URL, the address its paths start from; AIRGAP_AGREEMENT_HEADERS, headers to send as
 // name=value;name=value; AIRGAP_AGREEMENT_BODIES, a folder holding a valid body for each create, named for its path,
-// such as loanproducts.json
+// such as loanproducts.json; and AIRGAP_AGREEMENT_RECORD, the agent's SQL record of the application's run
 @Tag("no-sandbox")
 class LendingAgreementTest {
 

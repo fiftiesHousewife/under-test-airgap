@@ -30,6 +30,16 @@ final class Response {
         return error(400, field, String.format(Locale.ROOT, "The parameter %s is not supported%s.", field, why));
     }
 
+    // As the application's handler of a row not found writes it: the field is the row's id, and the code names it
+    static Response bucketNotFound(final long id) {
+        final Map<String, Object> error = new LinkedHashMap<>();
+        error.put("developerMessage", String.format(Locale.ROOT, "Delinquency bucket with id `%d` is not found.", id));
+        error.put("userMessageGlobalisationCode", "error.msg.delinquency.bucket.not.found");
+        error.put("parameterName", "id");
+        return new Response(404, JsonWriting.of(Collections.singletonMap("errors",
+                Collections.singletonList(error))));
+    }
+
     static Response noOffice() {
         return new Response(403, JsonWriting.of(Collections.singletonMap("developerMessage",
                 "The user has no office to record the visit at")));
@@ -49,9 +59,10 @@ final class Response {
         return new Response(400, JsonWriting.of(Collections.singletonMap("errors", errors)));
     }
 
+    // As a lending application's validator writes it, with its code
     static Response tooLong(final String field, final int most) {
-        return error(400, field, String.format(Locale.ROOT, "The parameter `%s` exceeds max length of %d.", field,
-                most));
+        return invalid(Collections.singletonList(new Errors("loanproduct").of(field, "exceeds.max.length",
+                String.format(Locale.ROOT, "The parameter `%s` exceeds max length of %d.", field, most))));
     }
 
     // A unique key broken as the row was saved: the database's error, which names no field

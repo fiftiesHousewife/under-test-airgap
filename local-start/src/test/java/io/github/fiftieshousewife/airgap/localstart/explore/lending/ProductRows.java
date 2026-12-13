@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 
 // A product saved once it has passed validation: the delinquency bucket it names, by its id, found first; a bucket
-// that doesn't exist is an exception no handler turns into an error, so the response is a bare 500
+// that doesn't exist is a 404 naming the bucket's id
 final class ProductRows {
 
     private static final String BUCKET = "delinquencyBucketId";
@@ -27,7 +27,7 @@ final class ProductRows {
     Response saved(final Map<?, ?> body, final String table, final String insert) throws IOException {
         final Optional<Long> bucket = Lending.wholeNumber(body, BUCKET);
         if (bucket.isPresent() && !bucketFound(bucket.get())) {
-            return Response.serverError();
+            return Response.bucketNotFound(bucket.get());
         }
         final Map<String, Object> row = new LinkedHashMap<>();
         row.put("name", String.valueOf(body.get("name")));

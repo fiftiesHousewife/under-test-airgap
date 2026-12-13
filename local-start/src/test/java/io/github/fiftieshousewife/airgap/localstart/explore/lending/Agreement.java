@@ -34,10 +34,12 @@ public final class Agreement implements AutoCloseable {
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
     private final HttpServer mock;
     private final String url;
+    private final List<AgreedSql> sql;
 
-    private Agreement(final HttpServer mock, final String url) {
+    private Agreement(final HttpServer mock, final String url, final List<AgreedSql> sql) {
         this.mock = mock;
         this.url = url;
+        this.sql = sql;
     }
 
     public static Agreement serving(final SmallLending lending, final Path folder, final String url)
@@ -45,7 +47,8 @@ public final class Agreement implements AutoCloseable {
         final HttpServer mock = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         mock.createContext("/", exchange -> lending.answer(exchange, folder.resolve("calls-sql.jsonl")));
         mock.start();
-        return new Agreement(mock, url);
+        return new Agreement(mock, url, AgreedSql.of(folder.resolve("calls-sql.jsonl").toFile(),
+                System.getenv("AIRGAP_AGREEMENT_RECORD")));
     }
 
     public List<String> gaps(final Map<?, ?> create) throws IOException, InterruptedException {
@@ -55,9 +58,12 @@ public final class Agreement implements AutoCloseable {
         final List<String> gaps = new ArrayList<>();
         for (final Object each : (List<?>) create.get("cases")) {
             final Map<?, ?> one = (Map<?, ?>) each;
-            final Set<String> about = new TreeSet<>(stringsOf(one.get("about")));
-            final Set<String> mocked = said(send(mockUrl(path), changed((Map<?, ?>) create.get("valid"), one)), about);
-            final Set<String> really = said(send(URI.create(url + path), changed(real, one)), about);
+            final Set<String> about = AgreedSql.namesOf((List<?>) one.get("about"));
+            final List<String> traced = AgreedSql.valuesOf(((Map<?, ?>) one.get("change")).values());
+            final Set<String> mocked = sql.get(0).during(() -> said(send(mockUrl(path), changed((Map<?, ?>) create
+                    .get("valid"), one)), about), traced);
+            final Set<String> really = sql.get(1).during(() -> said(send(URI.create(url + path), changed(real, one)),
+                    about), traced);
             if (!mocked.equals(really)) {
                 gaps.add(String.format(Locale.ROOT, "%s %s: the small API says %s, the application %s", path,
                         one.get("what"), mocked, really));
@@ -121,12 +127,6 @@ public final class Agreement implements AutoCloseable {
             }
         });
         return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private static List<String> stringsOf(final Object values) {
-        final List<String> strings = new ArrayList<>();
-        ((List<?>) values).forEach(value -> strings.add(String.valueOf(value)));
-        return strings;
     }
 
     @Override

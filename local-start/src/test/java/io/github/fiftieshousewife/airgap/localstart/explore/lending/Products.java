@@ -7,7 +7,7 @@ import java.util.Optional;
 // Loan products: a name and a short name, which must be sent, the short name 4 characters at most and unique, as
 // the table keeps it, and the repayment rules RepaymentDays checks. A product may name a
 // delinquency bucket by its id, found only once the product has passed validation, as it is saved: a bucket that
-// doesn't exist is an exception no handler turns into an error, so the response is a bare 500
+// doesn't exist is a 404 (see ProductRows)
 final class Products {
 
     static final String SHORT_NAME = "shortName";

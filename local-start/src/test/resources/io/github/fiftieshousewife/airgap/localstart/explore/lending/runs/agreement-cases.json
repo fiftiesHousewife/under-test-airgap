@@ -4,6 +4,7 @@
       "path": "/loanproducts",
       "valid": {
         "name": "Agreement product",
+        "shortName": "AGPR",
         "allocation": [
           {
             "transactionType": "DEFAULT",
@@ -95,6 +96,15 @@
           ],
           "change": {
             "delinquencyBucketId": 987654
+          }
+        },
+        {
+          "what": "a short name longer than four characters",
+          "about": [
+            "shortName"
+          ],
+          "change": {
+            "shortName": "AGRLONG7"
           }
         }
       ]
