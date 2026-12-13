@@ -429,7 +429,15 @@ messages it reads today; the maintainers chose this order over the order of the 
       check is called. A field's name comes from a setter on the chain (`parameter("name")`), from the error call's
       own argument (`rejectValue("name", ...)`), or from the path the value was read by, for checks that carry no
       name, such as `Preconditions.checkArgument`. This covers hand-made builders, Spring's `Validator`, `Assert`,
-      `Preconditions`, Commons Lang's `Validate` and an `ActionForm`'s `validate`.
+      `Preconditions`, Commons Lang's `Validate` and an `ActionForm`'s `validate`. Done: the reader, with fields of
+      a list's items named by the list and the field, bounds held in constants such as `BigDecimal.ZERO`, and the
+      methods a builder is passed to read one level deep. After a failure, the explorer reads the classes of the
+      exception's first three frames in the application's own packages, matches each field by the last part of its
+      name, and offers one of the closed set or the value fitted to the limits. On the API trial application's
+      recorded validation failures it reads rules on 621 fields in 67 of 105 classes; most of the rest are services
+      and handlers, not validators. The mock's repayment plans show it: a 400 that names no field, and every field
+      fitted on the second try. Left: a check's required flag, which the offers don't use yet, and rules across
+      fields, which step 6 covers.
    3. **Binding and JSON annotations:** `@JsonProperty(required = true)`, an enum-typed property as a closed set,
       `@JsonFormat` and `@DateTimeFormat` patterns, `@NumberFormat`, `@RequestParam(required)`, and a date editor an
       `@InitBinder` registers with its pattern.

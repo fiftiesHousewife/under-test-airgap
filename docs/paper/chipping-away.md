@@ -560,7 +560,7 @@ data](../../GLOSSARY.md#reference-data) each generated test starts from.
 |---|---|
 | The API description's rules, before the first request | Built |
 | Bean Validation's annotations on a body's class, before the first request | Built, for the body's own properties |
-| A validator's checks read from its bytecode | Built, and read on the classes in the frames of a Fineract run's validation failures: rules on 621 fields in 67 of 105 classes. Not yet used by the explorer |
+| A validator's checks read from its bytecode | Built, and read on the classes in the frames of a Fineract run's validation failures: rules on 621 fields in 67 of 105 classes. Used after a failure, on the classes in its exception's frames |
 | Each field mapped to its column by unique value markers | Built |
 | The database's rules on a field before a request fails | Planned; today they apply after an insert fails |
 | Reference data made through the API | Planned; rows are made with SQL today |
@@ -667,7 +667,7 @@ ones miss.
 | 1. Read the database schema | The foreign keys, the columns that can't be null, and the unique columns H2 holds | The order of the creates, from the outside in, and the values each table must have | Every rule the schema leaves out, such as the 232 parents that can be null | Built |
 | 2. Map each request to its SQL | The statements each request caused, with each [unique value marker](../../GLOSSARY.md#unique-value-marker) found among the values bound | The column each field reaches, the lookups that found no row, and the statements the database rejected, with the value and the column | A rule the code checks before any SQL runs | Built |
 | 3. Read the error messages | The text of a 4xx or 5xx response | The fields a sentence mentions, the fields the application doesn't accept, the values it offers, and dates that must be later | A message that mentions no field, or the wrong one | Built |
-| 4. Follow the exception into the code | The deepest application frame of each exception a request met, as the Airgap agent records it, and the bytecode of that method | The names the code read at that line. For a `NullPointerException`, these are the fields the request left out, with the type the code expected | Rules no exception's frame leads to | Built for a missing field; a validator's checks are read, and not yet used |
+| 4. Follow the exception into the code | The deepest application frame of each exception a request met, as the Airgap agent records it, and the bytecode of that method | The names the code read at that line. For a `NullPointerException`, these are the fields the request left out, with the type the code expected | Rules no exception's frame leads to | Built for a missing field, and for a validator's checks |
 | 5. Gather SQL from the project's own tests and examples | The SQL the project's tests send when run under the agent; the inserts in its migrations, fixtures and sample data; and the application's own import templates | Rows and values that the application's own developers knew were valid | Behaviour the tests don't cover | Planned |
 
 The fourth way handles the cases the first three can't. When a loan product create failed with a 500, the message
