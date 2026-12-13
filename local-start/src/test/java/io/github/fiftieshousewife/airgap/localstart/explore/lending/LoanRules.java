@@ -9,12 +9,12 @@ import java.util.Optional;
 // doesn't take, and one it takes only without another, its error naming the one field; a loan in a group the client
 // isn't in, rejected as a broken rule; and a product's allocation, an array the document marks optional, that must hold
 // an item with a transaction type and an order with a rule
-final class LoanRules {
+public final class LoanRules {
 
     private LoanRules() {
     }
 
-    static Optional<Response> broken(final Map<?, ?> body) {
+    public static Optional<Response> broken(final Map<?, ?> body) {
         if (body.containsKey("buyDownFeeType")) {
             return Optional.of(Response.unsupported("buyDownFeeType", ""));
         }
@@ -29,7 +29,7 @@ final class LoanRules {
         return Optional.empty();
     }
 
-    static Optional<Response> allocationMissing(final Map<?, ?> body) {
+    public static Optional<Response> allocationMissing(final Map<?, ?> body) {
         final Object allocation = body.get("allocation");
         final boolean held = allocation instanceof List && ((List<?>) allocation).stream()
                 .anyMatch(item -> item instanceof Map && ((Map<?, ?>) item).get("transactionType") != null

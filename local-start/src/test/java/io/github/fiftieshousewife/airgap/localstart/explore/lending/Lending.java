@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 
 // A lending application's rules over three tables: a loan needs a client and a product that exist, is found by its id
 // or by the external id it was given, and is deleted by its id. Each request runs the statements a real one would
-final class Lending {
+public final class Lending {
 
     private static final Pattern NUMBER = Pattern.compile("\\d+");
     private static final String LOAN_COLUMNS = "SELECT id, client_id, external_id FROM m_loan WHERE ";
@@ -104,7 +104,7 @@ final class Lending {
     }
 
     // A whole number, sent as a JSON number or as text, as the application's JSON reader takes it
-    static Optional<Long> wholeNumber(final Map<?, ?> body, final String field) {
+    public static Optional<Long> wholeNumber(final Map<?, ?> body, final String field) {
         final Object value = body.get(field);
         if (value instanceof Number && new BigDecimal(value.toString()).stripTrailingZeros().scale() <= 0) {
             return Optional.of(((Number) value).longValue());

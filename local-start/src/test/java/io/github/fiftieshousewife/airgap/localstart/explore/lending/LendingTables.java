@@ -21,13 +21,13 @@ import java.util.stream.Collectors;
 @SuppressFBWarnings(value = {"DMI_EMPTY_DB_PASSWORD", "HARD_CODE_PASSWORD",
     "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING", "SQL_INJECTION_JDBC"},
         justification = "An H2 database in memory, made for the test; statements built with Sql from the API's names")
-final class LendingTables {
+public final class LendingTables {
 
     private static final AtomicInteger MADE = new AtomicInteger();
     private final String name;
     private final Connection connection;
 
-    LendingTables() throws SQLException {
+    public LendingTables() throws SQLException {
         this.name = String.format(Locale.ROOT, "lending%d", MADE.incrementAndGet());
         this.connection = DriverManager.getConnection(String.format(Locale.ROOT, "jdbc:h2:mem:%s;MODE=PostgreSQL;"
                 + "DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;INIT=RUNSCRIPT FROM 'classpath:io/github/fiftieshousewife/"
@@ -35,11 +35,11 @@ final class LendingTables {
     }
 
     // The database's name in memory, by which an H2 server serves it
-    String databaseName() {
+    public String databaseName() {
         return name;
     }
 
-    long insert(final String table, final Map<String, Object> columns) throws SQLException {
+    public long insert(final String table, final Map<String, Object> columns) throws SQLException {
         final List<String> names = new ArrayList<>(columns.keySet());
         final Sql sql = Sql.of("INSERT INTO {} ({}) VALUES ({})", Sql.name(table), Sql.joined(", ", names.stream()
                 .map(Sql::name).collect(Collectors.toList())), Sql.joined(", ", names.stream()
@@ -57,13 +57,15 @@ final class LendingTables {
     }
 
     // Each row whose column holds the value, its columns named table.column as the agent's record names them
-    List<Map<String, Object>> found(final String table, final String column, final Object value) throws SQLException {
+    public List<Map<String, Object>> found(final String table, final String column, final Object value)
+            throws SQLException {
         return query(Sql.of("SELECT * FROM {} WHERE CAST({} AS VARCHAR) = ?", Sql.name(table), Sql.name(column))
                 .toString(), table, value);
     }
 
     // Each row a query of one value found, its columns named as the table's
-    List<Map<String, Object>> query(final String sql, final String table, final Object value) throws SQLException {
+    public List<Map<String, Object>> query(final String sql, final String table, final Object value)
+            throws SQLException {
         final List<Map<String, Object>> rows = new ArrayList<>();
         try (PreparedStatement select = connection.prepareStatement(sql)) {
             select.setString(1, String.valueOf(value));

@@ -20,7 +20,7 @@ import java.util.stream.IntStream;
 
 // The lines the agent writes in its SQL record as a request's statements run: each statement once, then for each run
 // the values bound and the rows read, or the count updated and the key an insert generated
-final class LendingRecord {
+public final class LendingRecord {
     private static final Pattern ONE_COLUMN = Pattern.compile(".*\\((\\w+)\\).*");
     private static final Pattern LOOKED_UP_BY = Pattern.compile(".*WHERE (\\w+) = \\?");
     private static final Pattern INSERTED = Pattern.compile("INSERT INTO (\\w+) .*");
@@ -28,11 +28,12 @@ final class LendingRecord {
     private final Path record;
     private final Set<String> written = new HashSet<>();
 
-    LendingRecord(final Path record) {
+    public LendingRecord(final Path record) {
         this.record = record;
     }
 
-    void query(final String sql, final List<Object> values, final List<Map<String, Object>> found) throws IOException {
+    public void query(final String sql, final List<Object> values, final List<Map<String, Object>> found)
+            throws IOException {
         ran(sql, line("values", sql, "how", "executeQuery", "values", bound(values)));
         final Map<String, Object> rows = line("rows", sql, "made", "executeQuery", "rows", found.size());
         rows.put("whole", true);
@@ -49,14 +50,14 @@ final class LendingRecord {
     }
 
     // A statement that failed with the database's error code, as an INSERT that broke a unique key does
-    void failed(final String sql, final List<Object> values, final int code) throws IOException {
+    public void failed(final String sql, final List<Object> values, final int code) throws IOException {
         final Map<String, Object> line = line("values", sql, "how", "executeUpdate", "values", bound(values));
         line.put("failed", code);
         ran(sql, line);
     }
 
     // The key column is the table's id, the table being the one the insert names
-    void insert(final String sql, final List<Object> values, final long key) throws IOException {
+    public void insert(final String sql, final List<Object> values, final long key) throws IOException {
         final String keyColumn = INSERTED.matcher(sql).replaceAll("$1.id");
         update(sql, values, 1);
         final Map<String, Object> rows = line("rows", sql, "made", "getGeneratedKeys", "rows", 1);
@@ -118,12 +119,12 @@ final class LendingRecord {
     }
 
     // The one column an insert names
-    static String insertedColumn(final String sql) {
+    public static String insertedColumn(final String sql) {
         return ONE_COLUMN.matcher(sql).replaceAll("$1");
     }
 
     // The column a query looks its row up by
-    static String lookedUpBy(final String sql) {
+    public static String lookedUpBy(final String sql) {
         return LOOKED_UP_BY.matcher(sql).replaceAll("$1");
     }
 }

@@ -1,5 +1,9 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.Errors;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.Response;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,17 +15,17 @@ import java.util.Optional;
 // error the validator gathers at once: a name, payment allocations and a multiple, each of which must be sent, and a
 // delinquency start type, which needs a delinquency bucket. The bucket is found only as the product is saved: one that
 // doesn't exist is an exception no handler turns into an error, so the response is a bare 500
-final class WorkingCapitalProducts {
+public final class WorkingCapitalProducts {
 
     private static final Errors PRODUCT = new Errors("WORKINGCAPITALLOANPRODUCT");
     private static final String BUCKET = "delinquencyBucketId";
     private final ProductRows rows;
 
-    WorkingCapitalProducts(final LendingTables tables, final LendingRecord record) {
+    public WorkingCapitalProducts(final LendingTables tables, final LendingRecord record) {
         this.rows = new ProductRows(tables, record);
     }
 
-    Response create(final Map<?, ?> body) throws IOException {
+    public Response create(final Map<?, ?> body) throws IOException {
         WorkingCapitalAllocations.check(body);
         final Optional<Response> wrong = invalid(body);
         if (wrong.isPresent()) {

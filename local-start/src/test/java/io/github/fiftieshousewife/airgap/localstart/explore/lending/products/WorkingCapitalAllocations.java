@@ -1,5 +1,7 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.Lending;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.Response;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;

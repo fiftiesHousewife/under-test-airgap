@@ -409,6 +409,29 @@ What the drives need next:
 * **The tax component's account type** must equal a value the request sent. Finding which field means tracing the
   value back through two or three methods, with the frames the agent now records.
 
+## The work left, in order
+
+This list joins the steps still open above with what the drives on the three trial applications showed. Each item
+starts with a case on the small lending API, and goes into the agreement check against the real application where
+there is one.
+
+| Order | Work | Where it is described | What it moves |
+|---|---|---|---|
+| 1 | A field an exception names, read from bytecode: when the null value at the throwing line is a parameter, the reading follows it to the caller's frame and reads the name there. The fault keeps every frame the agent recorded, not only the first | [Reading the application's code](#reading-the-applications-code); `a-creates-first-try-takes-the-rules-its-validators-bytecode-holds` | 12 of Fineract's server errors, where the code reads a field without checking it |
+| 2 | Rows in the state a create needs: a row made with SQL gets the columns the code reads on it, and a row is chosen to meet a second query too | [Rows in the state a create needs](#rows-in-the-state-a-create-needs) | prison-api's caseloads; Fineract's 3 server errors from rows made with SQL |
+| 3 | Values from the application's code: an enum's constants, and the constants a code is compared with | [Reading the application's code](#reading-the-applications-code); `a-value-the-code-turns-into-an-enum-is-sent-one-of-its-constants` | prison-api's categories; Fineract's allocation types |
+| 4 | A value the code parses without checking gets a value of the type the parse failure shows, not a marker | New | 6 of Fineract's server errors |
+| 5 | Server errors: send the request again to confirm the error, cut the body down to the fields that cause it, list the faults in the console | [Server errors the application should have rejected](#8-server-errors-the-application-should-have-rejected) | The generated tests expected to fail |
+| 6 | Smaller fixes: a cut marker that clashes with an earlier run's row; a password change sending the login's own password; a stand-in for mail | New | One create in each application |
+| 7 | Step 7: the console lines and `explore-results.jsonl` for reads, updates and deletes as well as creates | [The steps](#the-steps) | What a person reads during a run |
+| 8 | Step 8: the seed rows | [The seed rows](#5-the-seed-rows) | Generated tests that pass from the seed rows alone |
+| 9 | Step 9: the old loop's code removed, the coverage chop moved into a create's own run | [What the plan replaces](#what-the-plan-replaces) | `./gradlew check -Pquick` |
+| 10 | Step 10: one full run of each trial application | [Where it stands](#where-it-stands) | The counts, against the target of 90% |
+
+The dialect work the trials showed is in its own backlog items, after these: Oracle's gaps in prison-api's run, and
+Fineract on MariaDB as a second database for the same application. Fineract can't run on Oracle; it supports only
+MySQL, MariaDB and PostgreSQL.
+
 ## What the design review found, and the order of the fixes
 
 An independent review of the creates, after the callback replaced the waiting work list, checked the code against

@@ -1,5 +1,9 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.Errors;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.Lending;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.LoanRules;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.Response;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

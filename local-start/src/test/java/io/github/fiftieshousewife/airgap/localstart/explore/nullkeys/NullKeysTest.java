@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 // fixture's code that reads a request's values by name
 class NullKeysTest {
 
-    private static final String FIXTURE = "io.github.fiftieshousewife.airgap.localstart.explore.guards.fixture.";
+    private static final String FIXTURE = "io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture"
+            + ".reading.";
 
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test classes' own folder")
     private static Map<String, String> keysAt(final String frame) throws URISyntaxException {

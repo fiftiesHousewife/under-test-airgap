@@ -1,5 +1,8 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.Response;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
@@ -8,17 +11,17 @@ import java.util.Optional;
 // the table keeps it, and the repayment rules RepaymentDays checks. A product may name a
 // delinquency bucket by its id, found only once the product has passed validation, as it is saved: a bucket that
 // doesn't exist is a 404 (see ProductRows)
-final class Products {
+public final class Products {
 
     static final String SHORT_NAME = "shortName";
     private static final int SHORTEST = 4;
     private final ProductRows rows;
 
-    Products(final LendingTables tables, final LendingRecord record) {
+    public Products(final LendingTables tables, final LendingRecord record) {
         this.rows = new ProductRows(tables, record);
     }
 
-    Response create(final Map<?, ?> body) throws IOException {
+    public Response create(final Map<?, ?> body) throws IOException {
         final Optional<Response> wrong = RepaymentDays.wrong(body).map(Optional::of).orElseGet(() -> unnamed(body))
                 .map(Optional::of).orElseGet(() -> shortNameWrong(body));
         if (wrong.isPresent()) {

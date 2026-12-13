@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
 // The rules a working-capital product's payment allocation orders its payments by
 enum AllocationRule {

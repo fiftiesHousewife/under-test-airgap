@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
@@ -60,8 +62,7 @@ public final class SmallLending implements TestApplications.Application {
         return answered == null ? Collections.emptyList() : answered.served();
     }
 
-    // The name of its tables' database in memory, which a test serves over H2's TCP server as the agent serves a
-    // stand-in's
+    // Its tables' database in memory, which a test serves over H2's TCP server as the agent serves a stand-in's
     public String databaseName() {
         return tables.databaseName();
     }
