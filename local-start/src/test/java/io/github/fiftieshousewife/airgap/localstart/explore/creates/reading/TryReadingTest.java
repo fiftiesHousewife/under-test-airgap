@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // What a lending application's client create showed in the SQL it caused, as the agent recorded it
@@ -111,6 +112,17 @@ class TryReadingTest {
     void readsTheTracedValueAnInsertBoundThatWasOutOfItsColumnsRange() throws IOException {
         assertThat(new TryReading(KEYS).of(sent(403, "charge-overflow.jsonl"), Arrays.asList("6197771", "Good Friday"))
                 .getOverflows()).containsExactly("6197771");
+    }
+
+    @Test
+    void readsTheTracedTextAnInsertBoundThatWasLongerThanItsColumnHoldsWithTheColumnsSize() throws IOException {
+        final List<Table> tables = Collections.singletonList(new Table("incident_type", Arrays.asList(
+                Column.builder().name("code").type("VARCHAR").size(12).build(),
+                Column.builder().name("description").type("VARCHAR").size(40).build()), Collections.emptyList()));
+
+        assertThat(new TryReading(tables).of(sent(500, "code-too-long.jsonl"),
+                Arrays.asList("DIRTY_PROTEST_agx6nr", "Dirty protest agx7k2")).getTooLong())
+                .containsExactly(Map.entry("DIRTY_PROTEST_agx6nr", 12));
     }
 
     @Test

@@ -103,6 +103,10 @@ public final class FirstBody {
                 .map(pattern -> SentDates.rewritten(today.toString(), pattern).equals(value)).orElse(false);
     }
 
+    LocalDate runDate() {
+        return today;
+    }
+
     // A week after the run's date, written as the date sent is, for a date that must be later: later than another date
     // sent the run's date, yet within the month or so an application allows a date to be ahead
     Optional<String> later(final String sentDate) {

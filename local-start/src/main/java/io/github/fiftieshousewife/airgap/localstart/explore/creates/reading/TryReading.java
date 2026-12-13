@@ -15,6 +15,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,6 +40,7 @@ public final class TryReading {
     private final RecordReader reader = new RecordReader();
     private final Set<List<String>> referred = new HashSet<>();
     private final Clashes clashes;
+    private final TooLong tooLong;
     private final MissingParents parents;
 
     /**
@@ -47,6 +49,7 @@ public final class TryReading {
      */
     public TryReading(final Collection<Table> tables) {
         clashes = new Clashes(tables);
+        tooLong = new TooLong(tables);
         parents = new MissingParents(tables);
         for (final Table table : tables) {
             table.getKeys().forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
@@ -64,24 +67,29 @@ public final class TryReading {
      * @return what it showed
      */
     public TryOutcome of(final TrySent sent, final Collection<String> markers) {
-        final TryOutcome.TryOutcomeBuilder outcome = TryOutcome.builder().status(sent.getStatus())
-.text(sent.getText()).thrown(sent.getThrown()).fault(sent.getFault());
+        final TryOutcome.TryOutcomeBuilder outcome = started(sent);
         final Map<String, Ran> last = new HashMap<>();
         final MadeIn made = new MadeIn(markers);
+        final Map<String, Integer> cut = new LinkedHashMap<>();
         for (final Recorded each : reader.read(sent.getLines())) {
             if (each instanceof Ran) {
                 last.put(each.getThread() + each.getSql(), (Ran) each);
                 made.read((Ran) each);
-                clashes.of((Ran) each, markers).forEach(outcome::clash);
-                outcome.lookups(parents.of((Ran) each, markers));
-                overflowing((Ran) each, markers).forEach(outcome::overflow);
+                cut.putAll(tooLong.of((Ran) each, markers));
+                outcome.clashes(clashes.of((Ran) each, markers)).lookups(parents.of((Ran) each, markers))
+                        .overflows(overflowing((Ran) each, markers));
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql()))
                         .ifPresent(ran -> outcome.lookups(lookups(ran, (Got) each, markers))
                                 .reads(found(ran, (Got) each)));
             }
         }
-        return outcome.madeIn(made.table()).reached(made.reached()).build();
+        return outcome.tooLong(cut).madeIn(made.table()).reached(made.reached()).build();
+    }
+
+    private static TryOutcome.TryOutcomeBuilder started(final TrySent sent) {
+        return TryOutcome.builder().status(sent.getStatus()).text(sent.getText()).thrown(sent.getThrown())
+                .fault(sent.getFault());
     }
 
     // The traced numbers a statement bound that failed as a number was out of its column's range

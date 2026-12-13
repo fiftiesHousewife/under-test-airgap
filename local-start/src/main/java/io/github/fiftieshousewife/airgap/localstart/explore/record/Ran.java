@@ -29,6 +29,11 @@ public class Ran implements Recorded {
         return failed == 22003 || failed == 22004;
     }
 
+    /** @return whether it failed as a text it bound was longer than its column holds: 22001 in H2 */
+    public boolean isTooLong() {
+        return failed == 22001;
+    }
+
     /** @return whether it failed as a value it bound was already in a column kept unique: 23505 in H2 */
     public boolean isUniqueKeyBroken() {
         return failed == 23505;

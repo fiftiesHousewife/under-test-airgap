@@ -1,0 +1,4 @@
+{"line":"statement","id":"2a7c19e04b5d8f31","sql":"INSERT INTO \"incident_type\"(\"code\", \"description\") VALUES(?, ?)","dialect":"oracle","how":"prepareStatement","placeholders":["param","param"],"via":"hibernate","run":"local-start"}
+{"line":"ran","id":"2a7c19e04b5d8f31","thread":"http-nio-8081-exec-2","request":true}
+{"line":"failed","id":"2a7c19e04b5d8f31","code":22001}
+{"line":"values","id":"2a7c19e04b5d8f31","how":"executeBatch","thread":"http-nio-8081-exec-2","values":[{"position":1,"type":"String","value":"DIRTY_PROTEST_agx6nr"},{"position":2,"type":"String","value":"Dirty protest agx7k2"}],"failed":22001}

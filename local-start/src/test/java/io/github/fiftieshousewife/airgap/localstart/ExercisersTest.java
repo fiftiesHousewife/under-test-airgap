@@ -65,8 +65,12 @@ class ExercisersTest {
     }
 
     private static Exercisers exercisers(final Path folder, final String settings) throws IOException {
+        return inFolder(folder, settings).build();
+    }
+
+    static Exercisers.ExercisersBuilder inFolder(final Path folder, final String settings) throws IOException {
         return Exercisers.builder().settings(LocalStartSettings.parse(settings, folder.toFile())).root(folder.toFile())
                 .folder(folder.toFile()).report(folder.resolve("calls.jsonl").toFile())
-                .files(Collections.emptyList()).build();
+                .files(Collections.emptyList());
     }
 }

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -76,6 +77,7 @@ public final class CreateTries {
         returned.examplesIfBack(outcome.getText(), sent, fields);
         outcome.getClashes().forEach(sent::fresh);
         outcome.getOverflows().forEach(this::plain);
+        outcome.getTooLong().forEach(this::cut);
         final Optional<Lookup> needed = rowNeeded(outcome);
         if (needed.isPresent()) {
             return Next.needsRow(needed.get());
@@ -98,6 +100,15 @@ public final class CreateTries {
         final String field = sent.fieldHolding(value);
         if (field != null) {
             sent.firstBody().plain(field).ifPresent(plain -> sent.moveTo(field, State.PLAIN, plain));
+        }
+    }
+
+    // The field holding a value longer than its column holds sent it cut to the column's size, a marker cut short
+    // still a marker
+    private void cut(final String value, final int size) {
+        final String field = sent.fieldHolding(value);
+        if (field != null) {
+            sent.moveTo(field, State.OFFERED, UniqueValueMarkers.cut(value, size));
         }
     }
 
