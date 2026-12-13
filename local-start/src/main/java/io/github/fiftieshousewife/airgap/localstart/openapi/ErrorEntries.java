@@ -7,17 +7,21 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The errors a response's body holds, each as the field it names and its texts, in the formats frameworks give them:
 // an object holding the field's name under a naming key (Spring's field, RFC 7807's name, RFC 9457's pointer,
 // JSON:API's source), and an object whose values are lists of messages, keyed by field, as the body or under errors
 // (ASP.NET Core's errors). An object naming no field, such as a body holding only a message, is an error with an empty
-// name; one naming several, as "accountToCredit,creditTags", an error for each.
+// name; one naming several, as "accountToCredit,creditTags", an error for each. A name not written as a field's path,
+// such as a parser's message an application put in its place, names none.
 final class ErrorEntries {
 
     static final List<String> NAMING_KEYS = Arrays.asList("parameterName", "parameter", "param", "field",
             "fieldName", "property", "propertyName", "propertyPath", "name", "path", "pointer");
+
+    private static final Pattern FIELD_PATH = Pattern.compile("[\\w$.\\[\\]-]+");
 
     private ErrorEntries() {
     }
@@ -42,8 +46,8 @@ final class ErrorEntries {
         if ("errors".equals(key) && isKeyedByField(node)) {
             byField(node, entries);
         } else {
-            Arrays.stream(nameIn(node, "invalid-params".equals(key)).split(",")).forEach(name -> entries.add(
-                    new ErrorEntry(name.trim(), textsOf(node), node)));
+            Arrays.stream(nameIn(node, "invalid-params".equals(key)).split(",")).map(String::trim).forEach(name ->
+                    entries.add(new ErrorEntry(FIELD_PATH.matcher(name).matches() ? name : "", textsOf(node), node)));
             node.forEach((inner, value) -> within(inner, value, entries));
         }
     }
