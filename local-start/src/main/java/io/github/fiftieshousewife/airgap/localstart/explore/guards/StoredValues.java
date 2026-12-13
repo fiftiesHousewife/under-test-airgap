@@ -29,6 +29,8 @@ final class StoredValues {
         return value;
     }
 
+    // Release 8 can't name InaccessibleObjectException, which setAccessible throws on JDK 9 and later
+    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private static Object converted(final Annotation convert, final Object value) {
         try {
             final Class<?> converter = (Class<?>) convert.annotationType().getMethod("converter").invoke(convert);

@@ -38,12 +38,16 @@ public final class InProcessPassingValues implements PassingValues {
     }
 
     /**
+     * The broad catch is deliberate: release 8 can't name InaccessibleObjectException, which setAccessible throws on
+     * JDK 9 and later.
+     *
      * @param guard the check
      * @param field the entity's field it reads
      * @return the first candidate that passes the check, as the field's type holds it; empty if none does
      */
     @SuppressFBWarnings(value = "DP_DO_INSIDE_DO_PRIVILEGED",
             justification = "No security manager runs the loop; doPrivileged is deprecated for removal")
+    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     public Optional<Object> passing(final Guard guard, final String field) {
         try {
             final Class<?> entity = Class.forName(guard.getEntity(), false, loader);
