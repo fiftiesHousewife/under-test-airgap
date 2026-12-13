@@ -51,6 +51,20 @@ class KeptRejectionsTest {
                 .isEqualTo("{multiRow=true} " + error);
     }
 
+    // An error from a request that broke a unique key, such as a database's data integrity error, is about the run's
+    // data: the same body gets a 2xx where the value isn't taken
+    @Test
+    void keepsNoRejectionWhoseFailedTryBrokeAUniqueKey() {
+        final OptionalCheck check = new OptionalCheck();
+        final Map<String, String> failed = Collections.singletonMap("externalId", "EXT-1");
+        check.after(Answer.of(403, "{\"developerMessage\": \"The request caused a data integrity issue\"}")
+                .withUniqueKeyBroken(true), failed, Collections.emptyList());
+        check.after(Answer.of(200, "{}"), Collections.emptyMap(), Collections.emptyList());
+        check.rejected(new AbstractMap.SimpleImmutableEntry<>(Collections.singletonList("externalId"),
+                Collections.emptyList()), Collections.emptyMap(), "{}");
+        assertThat(check.getRejections()).isEmpty();
+    }
+
     private static String error(final String field, final String message) {
         return String.format(Locale.ROOT, "{\"errors\": [{\"parameterName\": \"%s\", \"developerMessage\": \"%s\"}]}",
                 field, message);

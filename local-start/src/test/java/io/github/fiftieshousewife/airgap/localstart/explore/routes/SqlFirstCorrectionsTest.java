@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.LastRequest;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
@@ -14,7 +15,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 // A value the request's SQL shows a lookup found no row for is struck for its field, as is one the response's wording
@@ -47,8 +47,8 @@ class SqlFirstCorrectionsTest {
             }
 
             @Override
-            public Set<String> lastNotFound() {
-                return new LinkedHashSet<>(Arrays.asList(fields));
+            public LastRequest last() {
+                return LastRequest.builder().notFound(new LinkedHashSet<>(Arrays.asList(fields))).build();
             }
         };
     }

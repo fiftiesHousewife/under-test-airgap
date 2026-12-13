@@ -7,7 +7,6 @@ import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +32,7 @@ public final class EndpointSqlMapping implements SqlFacts {
     private final RowValues rowValues = new RowValues();
     private final Map<String, Endpoint> endpoints = new TreeMap<>();
     private ColumnFacts columnFacts = ColumnFacts.read("", "");
-    private RequestReading last;
+    private LastRequest lastShown = LastRequest.builder().build();
 
     /**
      * @param lines what the record held before the explorer started, for each statement's SQL and the values read
@@ -65,23 +64,14 @@ public final class EndpointSqlMapping implements SqlFacts {
      * @param lines the lines the SQL record gained while the request was answered
      */
     public void sent(final String endpoint, final Map<String, String> fields, final String lines) {
-        last = new RequestReading(fields, named(endpoint), this);
-        last.read(reader.read(lines));
+        final RequestReading reading = new RequestReading(fields, named(endpoint), this);
+        reading.read(reader.read(lines));
+        lastShown = reading.shown();
     }
 
     @Override
-    public Set<String> lastNotFound() {
-        return last == null ? Collections.emptySet() : Collections.unmodifiableSet(last.fieldsNotFound());
-    }
-
-    @Override
-    public Set<String> lastKeysRefused() {
-        return last == null ? Collections.emptySet() : Collections.unmodifiableSet(last.fieldsRefused());
-    }
-
-    @Override
-    public Set<String> lastGenerated() {
-        return last == null ? Collections.emptySet() : Collections.unmodifiableSet(last.keysGenerated());
+    public LastRequest last() {
+        return lastShown;
     }
 
     /**

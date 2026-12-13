@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.record.Got;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader.Recorded;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,7 +21,8 @@ import java.util.stream.Collectors;
 // found no row is kept with the parameters whose values it was given, and so is each field sent a value it found no row
 // for by a column the field is mapped to; as are the keys inserts generated. A parameter mapped to a foreign key's
 // column is looked up by the column the key refers to; one sent a value the key refused is kept, and a failed
-// statement's values are not rows' values. Runs and results are matched by thread and SQL.
+// statement's values are not rows' values, and whether one broke a unique key is kept. Runs and results are matched by
+// thread and SQL.
 final class RequestReading {
 
     private final Map<String, String> sent;
@@ -31,6 +33,7 @@ final class RequestReading {
     private final Set<String> notFound = new LinkedHashSet<>();
     private final Set<String> refusedFields = new LinkedHashSet<>();
     private final Set<String> generated = new LinkedHashSet<>();
+    private boolean uniqueKeyBroken;
 
     RequestReading(final Map<String, String> sent, final Endpoint into, final EndpointSqlMapping run) {
         this.sent = sent;
@@ -42,6 +45,7 @@ final class RequestReading {
         into.counted();
         for (final Recorded each : lines) {
             if (each instanceof Ran) {
+                uniqueKeyBroken = uniqueKeyBroken || ((Ran) each).isUniqueKeyBroken();
                 ran((Ran) each);
             } else {
                 got((Got) each);
@@ -130,16 +134,10 @@ final class RequestReading {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    Set<String> fieldsNotFound() {
-        return notFound;
-    }
-
-    Set<String> fieldsRefused() {
-        return refusedFields;
-    }
-
-    Set<String> keysGenerated() {
-        return generated;
+    LastRequest shown() {
+        return LastRequest.builder().notFound(Collections.unmodifiableSet(notFound))
+                .keysRefused(Collections.unmodifiableSet(refusedFields))
+                .generated(Collections.unmodifiableSet(generated)).uniqueKeyBroken(uniqueKeyBroken).build();
     }
 
     private static String key(final Recorded line) {

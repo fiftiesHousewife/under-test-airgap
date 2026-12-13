@@ -38,8 +38,9 @@ public final class Candidates {
     }
 
     public void harvest(final Route sent, final Page page, final List<Route> named) {
-        made.record(sent, page, rows.lastGenerated()).forEach(corrections::rowMade);
-        AnsweredValues.of(page, rows.lastGenerated()).forEach(value -> seen.offer(value.getKey(), value.getValue()));
+        final Set<String> generated = rows.last().getGenerated();
+        made.record(sent, page, generated).forEach(corrections::rowMade);
+        AnsweredValues.of(page, generated).forEach(value -> seen.offer(value.getKey(), value.getValue()));
         named.forEach(route -> route.getFields().forEach(seen::offer));
         tokens.shown(page.getUrl().toString(), named);
     }
@@ -50,7 +51,8 @@ public final class Candidates {
 
     // How many corrections the response made that none made before (see Corrections, Made); the route's OptionalCheck
     public int correctionsIn(final Route route, final Page page, final Map<String, String> sent) {
-        route.getCheck().after(page.answer(), sent, OptionalCheck.named(route.getOperation(), route.getRequired()));
+        route.getCheck().after(page.answer().withUniqueKeyBroken(rows.last().isUniqueKeyBroken()), sent,
+                OptionalCheck.named(route.getOperation(), route.getRequired()));
         return made.answered(route, page, sent) + corrections.newIn(route, page, sent);
     }
 
@@ -71,10 +73,8 @@ public final class Candidates {
     // A value the explorer made, for one that destroys; else one a row holds in its lookup's column; else one given
     private boolean hasPathValue(final Route route, final String name) {
         final List<String> each = candidatesFor(route, name);
-        if (Made.limits(route, name)) {
-            return made.has(route, name, each.get(0));
-        }
-        return rows.apply(route.key(), name).filter(held -> !held.isEmpty()).isPresent()
+        return Made.limits(route, name) ? made.has(route, name, each.get(0))
+                : rows.apply(route.key(), name).filter(held -> !held.isEmpty()).isPresent()
                 || hasGivenValue(route, name, each);
     }
 

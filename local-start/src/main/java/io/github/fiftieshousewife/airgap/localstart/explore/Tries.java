@@ -75,7 +75,7 @@ final class Tries {
         if (readAgain.contains(sent.getKey().key())) {
             return false;
         }
-        for (final String field : statements.facts().lastNotFound()) {
+        for (final String field : statements.facts().last().getNotFound()) {
             if (sent.getValue().containsKey(field) && fresh.holds(statements.facts().lookedUpBy(sent.getKey().key(),
                     field), sent.getValue().get(field))) {
                 return true;

@@ -14,20 +14,16 @@ import java.util.stream.Collectors;
 
 /**
  * What the SQL of the explorer's requests shows: as a function, the values rows hold in the columns a field is
- * looked up by, and the most characters it may hold; for the last request, the fields whose value a lookup found no
- * row for, those whose value a foreign key refused, and the keys generated. NONE shows nothing, for a run with no SQL
- * record.
+ * looked up by, and the most characters it may hold; and what the last request's showed (see LastRequest). NONE shows
+ * nothing, for a run with no SQL record.
  */
 public interface SqlFacts extends BiFunction<String, String, Optional<List<String>>> {
 
     SqlFacts NONE = (ignoredEndpoint, ignoredField) -> Optional.empty();
 
-    default Set<String> lastNotFound() {
-        return Collections.emptySet();
-    }
-
-    default Set<String> lastKeysRefused() {
-        return Collections.emptySet();
+    /** @return what the SQL of the last request showed; nothing, for a run with no SQL record */
+    default LastRequest last() {
+        return LastRequest.builder().build();
     }
 
     /**
@@ -44,8 +40,8 @@ public interface SqlFacts extends BiFunction<String, String, Optional<List<Strin
      * @return the fields the last request's SQL shows name no row: each a foreign key refused, and each trusted
      */
     default Set<String> noRowFor(final UnaryOperator<Set<String>> trusted) {
-        final Set<String> fields = new LinkedHashSet<>(lastKeysRefused());
-        fields.addAll(trusted.apply(lastNotFound()));
+        final Set<String> fields = new LinkedHashSet<>(last().getKeysRefused());
+        fields.addAll(trusted.apply(last().getNotFound()));
         return fields;
     }
 
@@ -94,10 +90,6 @@ public interface SqlFacts extends BiFunction<String, String, Optional<List<Strin
      *     seen since: the rows it waits for
      */
     default Set<String> lacking(final String endpoint) {
-        return Collections.emptySet();
-    }
-
-    default Set<String> lastGenerated() {
         return Collections.emptySet();
     }
 }

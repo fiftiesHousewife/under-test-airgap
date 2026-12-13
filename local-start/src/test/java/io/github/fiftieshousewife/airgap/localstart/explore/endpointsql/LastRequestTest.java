@@ -28,13 +28,13 @@ class LastRequestTest {
         sent.put("page", "7");
         mapping.sent(GET, sent, new RecordLines().statement("a", CLIENT_BY_ID).values("a", "7")
                 .rows("a", "executeQuery").text());
-        final Set<String> missing = new HashSet<>(mapping.lastNotFound());
+        final Set<String> missing = new HashSet<>(mapping.last().getNotFound());
         sent.put("clientId", "8");
         mapping.sent(GET, sent, new RecordLines().statement("a", CLIENT_BY_ID).values("a", "8")
                 .rows("a", "executeQuery", "c.name", "Ann").text());
         assertAll(
                 () -> assertThat(missing).containsExactly("clientId"),
-                () -> assertThat(mapping.lastNotFound()).isEmpty());
+                () -> assertThat(mapping.last().getNotFound()).isEmpty());
     }
 
     @Test
@@ -45,6 +45,19 @@ class LastRequestTest {
                 .rows("i", Got.GENERATED_KEYS, "ID", "9")
                 .statement("n", "insert into notes (text) values (?)").values("n", "hello")
                 .statement("k", "select lastval()").rows("k", "executeQuery", "lastval", "12").text());
-        assertThat(mapping.lastGenerated()).containsExactlyInAnyOrder("9", "12");
+        assertThat(mapping.last().getGenerated()).containsExactlyInAnyOrder("9", "12");
+    }
+
+    @Test
+    void holdsWhetherAStatementOfTheLastRequestBrokeAUniqueKey() {
+        final EndpointSqlMapping mapping = EndpointSqlMapping.after("");
+        mapping.sent("POST /clients", Collections.emptyMap(), new RecordLines()
+                .statement("i", "insert into clients (name) values (?)").failed("i", 23505, "Ann").text());
+        final boolean broken = mapping.last().isUniqueKeyBroken();
+        mapping.sent("POST /clients", Collections.emptyMap(), new RecordLines()
+                .statement("i", "insert into clients (name) values (?)").values("i", "Bo").changed("i", 1).text());
+        assertAll(
+                () -> assertThat(broken).isTrue(),
+                () -> assertThat(mapping.last().isUniqueKeyBroken()).isFalse());
     }
 }

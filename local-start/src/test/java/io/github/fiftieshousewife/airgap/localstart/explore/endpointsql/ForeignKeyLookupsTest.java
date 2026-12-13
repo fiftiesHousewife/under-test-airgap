@@ -51,6 +51,6 @@ class ForeignKeyLookupsTest {
     void namesNoFieldWhenTheInsertFailedForAnotherReason(@TempDir final Path folder) throws IOException {
         final EndpointSqlMapping mapping = mapping(folder, "");
         sentWithMarker(mapping, 23505);
-        assertThat(mapping.lastKeysRefused()).isEmpty();
+        assertThat(mapping.last().getKeysRefused()).isEmpty();
     }
 }
