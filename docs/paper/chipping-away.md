@@ -88,7 +88,7 @@ run tests against the whole component:
 
 * **The vise on every build.** Characterization tests run on every build, so a change that alters the component's
   behaviour fails the build on the commit that made the change. Airgap writes these tests ([The tests Airgap
-  writes](#54-the-tests-airgap-writes)).
+  writes](#55-the-tests-airgap-writes)).
 * **A startup in every build.** The simplest test of all, "the component starts, and the home page renders", runs on
   every commit, weeks before UAT would show the same failure.
 
@@ -498,7 +498,74 @@ Fields that the code accepts together take one request. Each field the code reje
 one for each halving. Two fields that the code takes only apart end up in different halves, and each still reaches a
 success.
 
-### 5.4 The tests Airgap writes
+### 5.4 Three sets of rules, and the values that pass all three
+
+A test is worth keeping only if its request does what a real user's request does: it passes every check, reaches the
+database, and writes rows a reader recognises. A request whose values fail the first check tests only that check. So
+before the explorer can send a realistic request, it needs every rule the request must pass. Those rules are kept in
+three places, written by different people at different times:
+
+| Layer | Where its rules are kept | What it holds | Fineract's case |
+|---|---|---|---|
+| The API description | The OpenAPI document, often generated from the code | Each property's type, the required properties, the allowed values, minimum and maximum, lengths and patterns | Most of its request schemas have no `required` list, and few properties carry a limit |
+| The Java code | Bean Validation's annotations on the request classes, and validators written as code | Required fields, lengths, ranges and sets of values; rules between fields; the state a row must be in | Most creates check their body with a validator builder: `parameter("criteriaName").value(name).notBlank().notExceedingLengthOf(200)` |
+| The database | The schema | Each column's type and size, the columns that can't be null, unique keys, foreign keys and checks | A payment type's `code_name` is `VARCHAR(100)` |
+
+#### When each layer can be read
+
+The three can't all be read at once. Each needs something the one before it gives:
+
+1. **Before any request,** the explorer reads the API description, the Bean Validation annotations on each request
+   body's class, and the validator classes in the code. A body's class is found by the name the description gives
+   its schema, which tools such as springdoc take from the class. A validator's checks are read from its bytecode: the
+   comparison on the path to an error is the rule, whatever the check is called.
+2. **The database's rules apply to the API's fields only once the explorer knows which column each field reaches.**
+   The description doesn't show that, and nor does the code in any form the explorer can read cheaply. So the explorer
+   sends exploratory requests, each field holding its [unique value marker](../../GLOSSARY.md#unique-value-marker),
+   and finds each marker among the values bound in the SQL the request caused. From then on, each field has a column,
+   and the column's type, size and keys are rules on the field.
+3. **After each failure,** the Airgap agent's records add what neither description shows. The SQL record shows the
+   lookup that found no row and the insert the database blocked. The record of each exception a request met shows the
+   frames it was thrown through, and the bytecode at those frames shows the comparisons that led to the throw.
+
+#### Where the layers disagree
+
+The three layers often disagree, and each disagreement is a bug, in the code or in a description:
+
+| Disagreement | What happens | Fineract's case |
+|---|---|---|
+| The description allows what the code blocks | A client following the description gets a 400 | A loan product's eight override flags are optional in the description; the code reads all eight and fails without them |
+| The code declares a rule and doesn't check it | A value past the rule passes the code | A payment type's request class declares `@PositiveOrZero` on its position, and a position of -1 was accepted |
+| The code allows what the database blocks | The insert fails, and the response is a 500 or a misleading message | The same class declares `@Size(max = 100)` on `codeName` and doesn't check it; 150 characters reached the `VARCHAR(100)` column and failed with a 500. A charge's seven-digit `feeInterval` broke its column, and the response blamed a duplicate name |
+| The database allows what the code blocks | The schema is no guide to the order of the creates | 232 of the 583 foreign keys can be null, and the code requires a loan's product |
+
+The truth about a field is what passes all three: the values the description allows, the code accepts and the database
+stores. The explorer fits each value it sends to the narrowest of the rules it has read, so a value that passes one
+layer isn't sent to fail at the next. Where no value passes all three, as a length the code requires above a column's
+size would be, no request can succeed. The explorer reports the conflict as a [schema
+mismatch](../../GLOSSARY.md#schema-mismatch) or a [document mismatch](../../GLOSSARY.md#document-mismatch), rather than
+trying again.
+
+#### Reference data first
+
+A realistic request also refers to rows that exist: an office, a currency, a product, the codes a field's values come
+from. These rows have to be in place before the request is sent, and before the test that replays it. The explorer makes
+them through the application's own API where it has a request that makes them, so each row passes the same three
+layers. Only rows no request makes go in with SQL. Either way, the rows become part of the [reference
+data](../../GLOSSARY.md#reference-data) each generated test starts from.
+
+#### What is built
+
+| Step | State |
+|---|---|
+| The API description's rules, before the first request | Built |
+| Bean Validation's annotations on a body's class, before the first request | Built, for the body's own properties |
+| A validator's checks read from its bytecode | Built, and read on the classes in the frames of a Fineract run's validation failures: rules on 621 fields in 67 of 105 classes. Not yet used by the explorer |
+| Each field mapped to its column by unique value markers | Built |
+| The database's rules on a field before a request fails | Planned; today they apply after an insert fails |
+| Reference data made through the API | Planned; rows are made with SQL today |
+
+### 5.5 The tests Airgap writes
 
 #### Tests that check the database too
 
@@ -511,7 +578,10 @@ Each request that succeeds becomes a characterization test. Each test is a round
 3. **After the request**, the test checks each table the request wrote. Each table must hold the rows the table held after
    the explorer's request. Keys, dates and times that each run makes again are left out of the comparison.
 
-A test that only checks the response misses a request that responds correctly and writes the wrong rows. The check of
+Because each request's values pass all three layers of rules ([Three sets of
+rules](#54-three-sets-of-rules-and-the-values-that-pass-all-three)), and the rows it refers to are in the reference data,
+the test exercises the whole path a real request takes: the validation, the code and the database. A test that only
+checks the response misses a request that responds correctly and writes the wrong rows. The check of
 the tables after the request finds that fault. The loop writes tests only for requests that succeeded. A test of a
 failure would record a fault of the stand-in, and not a behaviour of the system under test.
 
@@ -558,7 +628,7 @@ The team reviews the files Airgap wrote and [adopts](../../GLOSSARY.md#adopt) th
 testing, its fixtures and its characterization tests move into the project's own source, and run in the project's build
 from then on.
 
-### 5.5 What the descriptions leave out, and five ways to find it
+### 5.6 What the descriptions leave out, and five ways to find it
 
 The explorer starts from three descriptions of the system under test: the database schema, the API description, and
 the error messages the application sends back. People wrote all three, and all three fall behind the code. A create
@@ -597,7 +667,7 @@ ones miss.
 | 1. Read the database schema | The foreign keys, the columns that can't be null, and the unique columns H2 holds | The order of the creates, from the outside in, and the values each table must have | Every rule the schema leaves out, such as the 232 parents that can be null | Built |
 | 2. Map each request to its SQL | The statements each request caused, with each [unique value marker](../../GLOSSARY.md#unique-value-marker) found among the values bound | The column each field reaches, the lookups that found no row, and the statements the database rejected, with the value and the column | A rule the code checks before any SQL runs | Built |
 | 3. Read the error messages | The text of a 4xx or 5xx response | The fields a sentence mentions, the fields the application doesn't accept, the values it offers, and dates that must be later | A message that mentions no field, or the wrong one | Built |
-| 4. Follow the exception into the code | The deepest application frame of each exception a request met, as the Airgap agent records it, and the bytecode of that method | The names the code read at that line. For a `NullPointerException`, these are the fields the request left out, with the type the code expected | Rules the validators check before the exception. Reading a validator's checks is next | Built for a missing field |
+| 4. Follow the exception into the code | The deepest application frame of each exception a request met, as the Airgap agent records it, and the bytecode of that method | The names the code read at that line. For a `NullPointerException`, these are the fields the request left out, with the type the code expected | Rules no exception's frame leads to | Built for a missing field; a validator's checks are read, and not yet used |
 | 5. Gather SQL from the project's own tests and examples | The SQL the project's tests send when run under the agent; the inserts in its migrations, fixtures and sample data; and the application's own import templates | Rows and values that the application's own developers knew were valid | Behaviour the tests don't cover | Planned |
 
 The fourth way handles the cases the first three can't. When a loan product create failed with a 500, the message
