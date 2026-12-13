@@ -20,4 +20,17 @@ class OfferedValueTest {
         assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
                 .containsEntry("reportType", "Table");
     }
+
+    // Another field gives the same example, so the first try sent a marker; the values offered hold the example
+    @Test
+    void sendsAFieldItsExampleWhenTheValuesAFailureOffersHoldIt() {
+        final CreateTries tries = tries(fields(field("interestPostingPeriodType", "integer", "4"),
+                field("interestCalculationType", "integer", "4")));
+        final String text = "{\"errors\": [{\"parameterName\": \"interestPostingPeriodType\", \"developerMessage\":"
+                + " \"The parameter `interestPostingPeriodType` must be one of [ 1, 4, 5, 6 ] .\", \"value\": \""
+                + tries.body().get("interestPostingPeriodType") + "\"}]}";
+
+        assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
+                .containsEntry("interestPostingPeriodType", "4");
+    }
 }
