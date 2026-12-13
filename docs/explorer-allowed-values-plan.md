@@ -47,7 +47,8 @@ Routes served through JAX-RS have no handler recorded, so a JAX-RS registry read
 [`SpringMvcRoutes`](../agent/src/main/java/io/github/fiftieshousewife/airgap/agent/routes/) reads Spring's, is part of
 step 7.
 
-The readers that map a getter to a column today ([`Columns`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/guards/Columns.java),
+The readers that map a getter to a column today
+([`Columns`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/guards/Columns.java),
 and through it `Comparisons`, `GuardReads` and `StoredValues`' value conversion) read JPA's `@Table`, `@Column` and
 `@Convert` only. Step 6 moves them to the run-time links above, and keeps JPA's annotations as the last, low-weight
 link.
@@ -172,7 +173,8 @@ The principle puts mapping first, so the run counts it. For each create, the log
 
 ## Proving it on the mock
 
-Each kind of constraint gets a create on [the small lending API](../local-start/src/test/java/io/github/fiftieshousewife/airgap/localstart/explore/lending/),
+Each kind of constraint gets a create on [the small lending
+API](../local-start/src/test/java/io/github/fiftieshousewife/airgap/localstart/explore/lending/),
 each also in the agreement check against the API trial application, by statuses, text and SQL:
 
 | Constraint | The mock's create |
@@ -194,32 +196,74 @@ Two of these are changes to the mock, not cases it can hold now:
 
 The mock reads its tables with plain JDBC, so no test can pass by reading one data library's annotations.
 
+## What the trial applications' stops showed
+
+A drive of every create on the three trial applications, each on a fresh start, left 36 creates without a 2xx. For each
+one, the last try was sent again with its request's id, the exceptions it met were read, and the application's source
+was followed until a body that works was found or nothing could reach it. The trial applications and each create's
+evidence are in the commit that added this section.
+
+| Cause | Stops | Where the right value was |
+|---|---|---|
+| **The search lost what it had found:** a fallback left out a field that is mandatory, a document example that worked was replaced, a date was moved past a limit, or a `readOnly` property was sent | 16 | The API document's `required`, `example` and `readOnly`, or an earlier failure |
+| **A value parsed with a field beside it:** a date read with a `dateFormat` and `locale` sent in the same body, or an ISO date where the document gives `format: date` | 6 | The bytecode, where the field is passed to a date-format or locale call; the document's `format` |
+| **A closed set from the code:** an enum's ids, `Enum.valueOf`, text compared with `equals`, or a list that must hold each of an enum's constants once | 6 | The bytecode. Its readers run today only after a NullPointerException |
+| **A value checked against rows:** a lookup by code, by foreign key or by a column the API calls an external id | 7 | The failed lookup's SQL: its table, and its conditions, constants the code binds included |
+| **A row in a state:** an active account, a loan with repayments made, a place in the user's caseload | 5 | The data, through the application's commands that change a row's state |
+| **Query parameters not sent** | 3 | The API document lists them |
+| **The run's own settings:** the current password of the user the explorer logged in as | 1 | The explorer's login |
+| **No body reaches it:** a route the application didn't register, a setting switched off in a configuration row, another system, a bug in the application, or a gap in the dialect rules | 10 | The routes record, the data, and the server-errors plan |
+
+A stop can have more than one cause. The first row matters most: when a mandatory field was left out, each later try
+failed too.
+
 ## The steps
 
 Each step is built on the mock first. It counts as done when a drive of every create, on a fresh start of each trial
 application, makes no fewer creates than the drive before it, and more on at least one. Steps that change only the
-record or the code's shape (steps 2 and 5) are exempt from "more", and still must not make fewer.
+record or the code's shape are exempt from "more", and still must not make fewer. The steps go in the order of the
+creates each makes, largest first; several are built before each drive, as each drive takes a while.
 
-1. **The document's own constraints:** send a value from its enum, and read and apply its minimum, maximum, lengths
-   and pattern, in the first try (`FirstBody`).
-2. **The request's id on each line of the SQL record,** in the agent and its schema, replacing the matching by thread.
-3. **The schema before the first try:** each column's size and NOT NULL, and a fresh marker for a unique key, applied
-   once an earlier try of the same route mapped the field. This reuses `TooLong`, the overflow rule and `Clashes`.
-4. **The request class's types before the first try,** for a Spring MVC handler's `@RequestBody`, with generic types
-   and the JSON library's annotations.
-5. **The allowed values, one reader at a time,** starting with the number and type conflict. `FieldStates` stays as it
-   is while each reader moves.
-6. **Getters to columns by values,** moving `Comparisons`, `GuardReads` and `StoredValues` off JPA's annotations.
-7. **Sets from data and the code on the request's path:**
-   - the project frames per run of a statement, and the cap per column;
-   - a request value compared with values loaded from the database;
-   - comparisons and parse calls read from the recorded frames, so a 4xx that throws nothing is read too;
-   - a JAX-RS registry read at run time.
-8. **Bean Validation,** with its groups and nested objects.
-9. **Messages last.** Message readers whose constraint now comes from a firmer source are removed, each with a test
-   showing the firmer source sends the same value.
+1. **Done: the document's own constraints:** a value from its enum, and its minimum, maximum, lengths and pattern,
+   applied in the first try (`FirstBody`, `AllowedValues`).
+2. **Keep what the evidence settled** (16 stops):
+   - a field the document marks `required`, a field a failure named, and a field the code reads stay in the body;
+   - a field left out by the fallback is sent again, with its value, when a failure names it;
+   - a document example or a value from a closed set is replaced only by a value from a firmer source;
+   - a date is moved only when the failure is a comparison on that date;
+   - the body is built from the request's schema, with its `readOnly` properties left out.
+3. **A value and the field it is parsed with** (6 stops): a field the code passes to a date-format or locale call is
+   sent a valid pattern or locale, and the date fields beside it are written in that pattern; a field the document
+   gives `format: date` or `date-time` is sent an ISO date.
+4. **Closed sets from the code on every failure** (6 stops): the enum and comparison readers run on the frames of
+   each failure that has them, not only after a NullPointerException; a list of an enum's constants is sent each
+   constant once.
+5. **A row that meets the failed lookup's conditions** (7 stops): the lookup's table and its WHERE clause, constants
+   the code binds included, choose an existing row, or a row is made with SQL to meet them. This brings forward the
+   comparison with loaded values from step 9.
+6. **Query parameters** (3 stops): the document's query parameters are sent on a create, with values from steps 1
+   and 4.
+7. **What no body reaches** (10 stops): a route the routes record lacks is left out of the drive; a switched-off
+   setting, another system or a bug in the application is reported as the cause, through
+   [the server-errors plan](server-errors-plan.md); a dialect gap is fixed in the dialect rules. The run's own login
+   is sent where the code compares a field with the user's password.
+8. **The request's id on each line of the SQL record,** in the agent and its schema, replacing the matching by thread.
+9. **What remains of the earlier steps:**
+   - the schema before the first try: each column's size and NOT NULL, and a fresh marker for a unique key, once an
+     earlier try mapped the field;
+   - the request class's types before the first try, for a Spring MVC handler's `@RequestBody`;
+   - the allowed values, one reader at a time, with `FieldStates` kept while each reader moves;
+   - getters to columns by values, moving `Comparisons`, `GuardReads` and `StoredValues` off JPA's annotations;
+   - sets from data and the code on the request's path, a 4xx that throws nothing included, and a JAX-RS registry;
+   - Bean Validation, with its groups and nested objects;
+   - messages last, each message reader removed once a firmer source sends the same value.
+10. **Rows in a state,** through the commands that change a row after its create, such as approving or activating it.
+    It needs a plan of its own.
 
 ## Open questions
+
+- **A rule across fields that the code keeps in a map.** One field's allowed values can depend on another's, held
+  in a map built from enum constants. The bytecode holds the map's entries only as the instructions that fill it.
 
 - **A field with no column.** A value the code checks but doesn't store, such as a confirmation flag, has no SQL link.
   Its constraints come from the API document and the bytecode alone.
