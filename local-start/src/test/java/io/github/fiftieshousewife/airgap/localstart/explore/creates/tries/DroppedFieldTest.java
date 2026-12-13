@@ -34,6 +34,32 @@ class DroppedFieldTest {
         assertThat(next.getBody()).containsEntry("productId", "1");
     }
 
+    // The first fallback leaves out each field holding a marker; one a failure then says is mandatory gets its marker
+    // back
+    @Test
+    void sendsAMarkerTheFirstFallbackLeftOutAgainWhenAFailureSaysItsFieldIsMandatory() {
+        final CreateTries tries = tries(fields());
+        final String marker = tries.body().get("externalId");
+        tries.after(failed(403, "Repayments rescheduled date should be before from date or after to date."));
+        tries.after(failed(403, "Repayments rescheduled date should be before from date or after to date."));
+        final Next next = tries.after(failed(400, "The parameter `externalId` is mandatory."));
+
+        assertThat(next.getBody()).containsEntry("externalId", marker);
+    }
+
+    // The document says the field is required, so the fallback after a failure that changed nothing keeps its marker
+    @Test
+    void keepsARequiredFieldsMarkerWhenTheFirstFallbackLeavesOutTheOthers() {
+        final CreateTries tries = tries(fields(Field.builder().name("accountId").type("string").required(true)
+                .build()));
+        final String marker = tries.body().get("accountId");
+        final String failure = "Repayments rescheduled date should be before from date or after to date.";
+        tries.after(failed(403, failure));
+        final Next next = tries.after(failed(403, failure));
+
+        assertThat(next.getBody()).containsEntry("accountId", marker).doesNotContainKey("externalId");
+    }
+
     // A count the application computes with: a marker as a loan's term made a date out of range and a 500, where its
     // example is accepted
     @Test

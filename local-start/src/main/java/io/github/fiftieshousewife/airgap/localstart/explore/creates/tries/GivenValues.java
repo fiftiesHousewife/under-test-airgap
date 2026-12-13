@@ -2,12 +2,14 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.GivenDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.NumberInputs;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.OtherSystems;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 // The values a failure gives fields: those it offers a field, the first of them once; a number to one it says isn't a
 // valid number (see NumberInputs); a date in the range it states or on the side of the run's date it asks for (see
@@ -21,6 +23,18 @@ final class GivenValues {
     GivenValues(final Map<String, Field> fields, final SentBody sent) {
         this.fields = fields;
         this.sent = sent;
+    }
+
+    // Whether the request failed reaching another system (see OtherSystems): then each true-or-false field sent true is
+    // sent false, as one of them switched the request onto that path
+    static boolean switchedOff(final String thrown, final Map<String, Field> fields, final SentBody sent) {
+        if (!OtherSystems.reached(thrown)) {
+            return false;
+        }
+        sent.values().entrySet().stream().filter(entry -> "true".equals(entry.getValue()))
+                .map(Map.Entry::getKey).filter(field -> "boolean".equals(fields.get(field).getType()))
+                .collect(Collectors.toList()).forEach(field -> sent.moveTo(field, State.FLIPPED, "false"));
+        return true;
     }
 
     void fromText(final String text) {

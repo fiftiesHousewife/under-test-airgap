@@ -120,9 +120,9 @@ final class FailureChanges {
                 String.valueOf(!Boolean.parseBoolean(value)));
     }
 
-    // A required field not sent: its value when dropped, else a row for the lookup it was left out after, else its
-    // example, even one another field gives too, else its marker. One said not taken stays out: another field sent
-    // makes it required, and the fallback to the required fields takes that out
+    // A required field not sent: a row for the lookup it was left out after; else its value when dropped, a marker
+    // only after its example, even one another field gives, as a marker may be the fault; else its marker. One said
+    // not taken stays out: another field sent makes it required, and the fallback to the required fields takes that out
     private void added(final String field) {
         if (!everNotTaken.containsKey(field)) {
             required(field);
@@ -131,17 +131,20 @@ final class FailureChanges {
 
     private void required(final String field) {
         sent.states().require(field);
-        if (sent.restored(field)) {
-            return;
-        }
         final Optional<Lookup> lookup = sent.states().lookupLeftOutFor(field);
         if (lookup.isPresent()) {
             needed = referenced.apply(field, lookup.get()).orElse(null);
-        } else {
-            final String example = fields.get(field).getExample();
-            if (example == null || !sent.moveTo(field, State.EXAMPLE, example)) {
-                sent.markerAgain(field);
-            }
+        } else if (!sentAgain(field)) {
+            sent.markerAgain(field);
         }
+    }
+
+    private boolean sentAgain(final String field) {
+        return !sent.held().wasKept(field) && sent.restored(field) || exampleAgain(field) || sent.restored(field);
+    }
+
+    private boolean exampleAgain(final String field) {
+        final String example = fields.get(field).getExample();
+        return example != null && sent.moveTo(field, State.EXAMPLE, example);
     }
 }

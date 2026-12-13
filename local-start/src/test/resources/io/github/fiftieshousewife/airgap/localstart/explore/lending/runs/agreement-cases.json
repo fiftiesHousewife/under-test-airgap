@@ -611,6 +611,30 @@
           }
         }
       ]
+    },
+    {
+      "path": "/users",
+      "valid": {
+        "username": "agreement",
+        "email": "agreement@example.org",
+        "sendPasswordToEmail": false
+      },
+      "cases": [
+        {
+          "what": "the choice to mail the password left out",
+          "about": [],
+          "change": {
+            "sendPasswordToEmail": null
+          }
+        },
+        {
+          "what": "the password mailed, with no mail server to reach",
+          "about": [],
+          "change": {
+            "sendPasswordToEmail": true
+          }
+        }
+      ]
     }
   ]
 }

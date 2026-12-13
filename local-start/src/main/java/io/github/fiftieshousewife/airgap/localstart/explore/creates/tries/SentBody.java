@@ -126,15 +126,15 @@ final class SentBody {
         return true;
     }
 
-    // Leaves out every field that holds a marker, but those kept as unique
+    // Leaves out each field holding a marker, but those unique or required, kept to send again (see restored)
     void keepUniqueMarkers() {
-        markers.releaseUnconfirmed().forEach(sending::remove);
+        markers.releaseUnconfirmed(fieldStates::isRequired).forEach(this::drop);
     }
 
     // Leaves the field out at once, whatever states it has been in, keeping the value it held
     void drop(final String field) {
         Optional.ofNullable(sending.remove(field)).ifPresent(value -> dropped.put(field, value));
-        markers.release(field);
+        markers.keep(field);
     }
 
     // Whether the field was sent again the value it held when dropped, as leaving it out showed it was not the fault
@@ -143,6 +143,7 @@ final class SentBody {
         if (value != null) {
             sending.put(field, value);
             changedInTry.add(field);
+            markers.holdAgain(field);
         }
         return value != null;
     }

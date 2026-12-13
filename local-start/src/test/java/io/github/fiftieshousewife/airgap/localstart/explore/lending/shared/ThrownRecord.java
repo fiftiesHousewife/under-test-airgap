@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,9 +37,19 @@ public final class ThrownRecord {
         line.put("class", thrown.getClass().getName());
         line.put("message", thrown.getMessage());
         line.put("at", frames.isEmpty() ? null : frames.get(0));
+        line.put("causes", causes(thrown));
         line.put("frames", frames);
         Files.write(file, (JsonWriting.of(line) + "\n").getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    // Each cause, outermost first, as its class and its message
+    private static List<String> causes(final Throwable thrown) {
+        final List<String> causes = new ArrayList<>();
+        for (Throwable cause = thrown.getCause(); cause != null; cause = cause.getCause()) {
+            causes.add(String.format(Locale.ROOT, "%s: %s", cause.getClass().getName(), cause.getMessage()));
+        }
+        return causes;
     }
 
     private static String frame(final StackTraceElement element) {

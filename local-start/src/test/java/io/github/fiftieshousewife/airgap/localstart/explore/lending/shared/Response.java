@@ -75,6 +75,11 @@ public final class Response {
                 String.format(Locale.ROOT, "The parameter `%s` exceeds max length of %d.", field, most))));
     }
 
+    // As a lending application writes a mail it couldn't send: the parameter is the address it was sending to
+    public static Response mailFailed(final String address) {
+        return error(400, address, "Sending email failed; is parameter email is invalid?");
+    }
+
     // A unique key broken as the row was saved: the database's error, which names no field
     public static Response dataIntegrity() {
         return error(403, "", "The request caused a data integrity issue to be fired by the database.");

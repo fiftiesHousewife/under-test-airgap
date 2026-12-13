@@ -119,11 +119,13 @@ public final class CreateTries {
                 : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
     }
 
-    // The lookup the create needs a row for: the first a field's lookup needs, else one a field the failure names
+    // The lookup the create needs a row for: none after a failure reaching another system, else the first a field's
+    // lookup needs, else one a field the failure names
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
         lookups.failedWith(outcome.getText());
-        return outcome.getLookups().stream().map(lookups::changes).filter(Optional::isPresent).map(Optional::get)
-                .findFirst().map(Optional::of).orElseGet(() -> changes.fromText(outcome));
+        return GivenValues.switchedOff(outcome.getThrown(), fields, sent) ? Optional.empty() : outcome.getLookups()
+                .stream().map(lookups::changes).filter(Optional::isPresent).map(Optional::get).findFirst()
+                .map(Optional::of).orElseGet(() -> changes.fromText(outcome));
     }
 
     // After a failure that changed nothing: once, only the fields shown to work; once more, only the required ones;

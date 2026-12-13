@@ -370,6 +370,23 @@
           }
         }
       }
+    },
+    "/users": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Create a user",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostUsersRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -832,6 +849,19 @@
             "type": "string",
             "maxLength": 4,
             "minLength": 0
+          }
+        }
+      },
+      "PostUsersRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "newuser"
+          },
+          "email": {
+            "type": "string",
+            "example": "whatever@example.org"
           }
         }
       }
