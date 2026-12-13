@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreateResult
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatedRoutes;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesByDepth;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.MadeRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.LastMade;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.ParentRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
@@ -52,6 +53,7 @@ final class CreatesFirst implements Tries.FreshRows {
     private final CreateResults results = new CreateResults();
     private final Map<String, Map<String, String>> fresh = new HashMap<>();
     private final LastMade last = new LastMade();
+    private final MadeRows madeRows = new MadeRows();
     private final ParentRows parents = new ParentRows(this::newestOf);
     private Tries tries;
     private List<Behaviour> made;
@@ -124,7 +126,7 @@ final class CreatesFirst implements Tries.FreshRows {
                     .creates(creates).others(operations().collect(Collectors.toList())).sender(this::sent).start(start)
                     .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).today(LocalDate.now(clock))
                     .record(record).paths(parents::of).faults(browser.serverFaults()).user(browser.loggedInAs())
-                    .build().run())), progress);
+                    .madeRows(madeRows).build().run())), progress);
         } catch (SQLException unread) {
             throw new IOException(unread);
         }

@@ -3,16 +3,15 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.CheckedRequired;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.MadeRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -47,7 +46,7 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default
     private final Function<String, Optional<String>> examples = ignored -> Optional.empty();
     @Builder.Default
-    private final Map<String, String> madeTables = new HashMap<>();
+    private final MadeRows made = new MadeRows();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
 
     @Override
@@ -83,14 +82,24 @@ public final class RequestedCreate implements CreateRun {
     }
 
     private Next sent(final Next next) {
-        final TryOutcome outcome = outcomeOf(sender.apply(next.getBody()));
+        final TryOutcome outcome = outcomeOf(sender.apply(made.pointed(next.getBody())));
         if (outcome.getReached() != null) {
             tableReached.set(outcome.getReached());
         }
         if (outcome.getStatus() / 100 == 2 && outcome.getMadeIn() != null) {
-            madeTables.putIfAbsent(outcome.getMadeIn().toLowerCase(Locale.ROOT), route);
+            made.made(outcome.getMadeIn(), route, this::madeAgain);
         }
         return states.test(outcome) ? next : tries.after(outcome);
+    }
+
+    // The status of the body that made a row sent again with fresh markers, and once more with a fresh marker for each
+    // value that broke a unique key, as an example a field was sent does
+    private int madeAgain() {
+        final Map<String, String> body = tries.again(Collections.emptySet());
+        final TrySent sent = sender.apply(body);
+        final Set<String> clashes = sent.getStatus() / 100 == 2 ? Collections.emptySet()
+                : reading.of(sent, body.values()).getClashes();
+        return clashes.isEmpty() ? sent.getStatus() : sender.apply(tries.again(clashes)).getStatus();
     }
 
     // The try read, with what the code shows at the frame of the exception it met: the fields it lacked, those its

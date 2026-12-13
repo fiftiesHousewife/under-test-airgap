@@ -466,9 +466,14 @@ messages it reads today; the maintainers chose this order over the order of the 
    exception was thrown in compares the parameter with, in the code's order (`CommandValues`). The parameter's name
    is the one its framework binds, on that method or on a method of the class that passes it on, as a JAX-RS
    resource's public method passes its `@QueryParam` to a private one. On the API trial application this reads every
-   command of its savings accounts, loans and clients. Left: a row no command can move out of a state, such as a
-   rejected one, made again by its create and the command that led there left out; a table made in an earlier
-   depth's run; settings, a second row, and a create run again after its parent.
+   command of its savings accounts, loans and clients. A row left where no command moves it on, such as a rejected
+   account, or found there, as an earlier run left it, is replaced (`CommandStates`): the command that led there is
+   left out on that create's rows, the create's body that made a row is sent again with fresh markers, and once more
+   with a fresh marker for each value that broke a unique key, and the try sends the fresh row's value in the place
+   of the old one's (`MadeRows`), at most three times a create. The tables each create made are kept through every
+   depth of a run. The mock's savings handler compares the reject command first, as the API trial application's
+   does, and its interop requests still reach their 2xx. Left: settings, a second row, and a create run again after
+   its parent.
 8. **The SQL record: the request's id and the project's frames on each run of a statement,** in the agent and its
    schema, replacing the matching by thread.
 9. **Keep what the evidence settled** (7 creates; 16 stops in the first sort). Done: a field the fallback left out

@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.MadeRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Field;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
@@ -16,7 +17,6 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +47,7 @@ final class OperationCreates {
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues;
     @Builder.Default private final Function<Fault, Map<String, Declared>> codeChecks =
             ignored -> Collections.emptyMap();
-    @Builder.Default private final Map<String, String> madeTables = new HashMap<>();
+    @Builder.Default private final MadeRows made = new MadeRows();
     @Builder.Default private final Function<Operation, Map<String, Declared>> declared =
             ignored -> Collections.emptyMap();
 
@@ -58,7 +58,7 @@ final class OperationCreates {
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
                 .sender(body -> sent(operation.key(), requests, body)).reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
-                .madeTables(madeTables).build();
+                .made(made).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere

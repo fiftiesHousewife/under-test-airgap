@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 // The creates in the order of the tables (see CreatesRun) run on the small lending API, as on a real application under
@@ -36,6 +37,7 @@ final class CreatesOnLending {
 
     static final String WAITING_FOR_COMPARED_VALUES = "POST /api/templates";
     static final String WAITING_FOR_VALUES_FROM_DATA = "POST /api/hooks";
+    private static final AtomicInteger RUNS = new AtomicInteger();
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
@@ -53,7 +55,8 @@ final class CreatesOnLending {
             final List<Operation> posts = posts(api.getAddress().getPort());
             return CreatesRun.builder().creates(posts.stream().filter(operation -> !operation.key().contains("{"))
                     .collect(Collectors.toList())).others(posts).record(record.toFile())
-                    .today(TODAY).salt("test").sender((ignoredRoute, ignoredBody, sent) -> send(sent))
+                    .today(TODAY).salt("test" + RUNS.incrementAndGet())
+                    .sender((ignoredRoute, ignoredBody, sent) -> send(sent))
                     .start(lending.start()).user(Login.SUBJECT).build().run();
         } finally {
             database.stop();

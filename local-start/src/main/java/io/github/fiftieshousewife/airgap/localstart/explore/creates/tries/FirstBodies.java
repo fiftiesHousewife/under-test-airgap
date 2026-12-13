@@ -55,9 +55,10 @@ public final class FirstBodies {
         final Map<String, AllowedValues> allowed = new HashMap<>();
         fields.forEach(field -> allowed.put(field.getName(), new AllowedValues(field.getType(), field.getAllowed(),
                 field.getLimits())));
-        final FirstBody first = new FirstBody(name -> markers.forField(String.join(" ", create, name, salt),
-                allowed.getOrDefault(name, AllowedValues.any(null)).getType(), "").stream().findFirst(), today,
-                allowed);
+        final Map<String, Integer> asked = new HashMap<>();
+        final FirstBody first = new FirstBody(name -> markers.forField(String.join(" ", create, name, salt)
+                + again(asked.merge(name, 1, Integer::sum)), allowed.getOrDefault(name, AllowedValues.any(null))
+                .getType(), "").stream().findFirst(), today, allowed);
         for (final Field field : fields) {
             if (!dated(first, field) && !given(first, field, shared)) {
                 marked(first, create, field);
@@ -118,5 +119,11 @@ public final class FirstBodies {
         final Set<String> seen = new HashSet<>();
         return fields.stream().map(Field::getExample).filter(Objects::nonNull).filter(example -> !seen.add(example))
                 .collect(Collectors.toSet());
+    }
+
+    // Nothing the first time a field asks for a fresh marker, so it keeps the one it always had; a count after that, so
+    // each later marker differs
+    private static String again(final int asked) {
+        return asked == 1 ? "" : " " + asked;
     }
 }

@@ -19,10 +19,10 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 // Savings accounts, made submitted, and moved through their states by a command on the account, named in the query,
-// which the document lists no values of: approve a submitted one, undo the approval of an approved one, reject a
-// submitted one, and activate an approved one. The command is bound as a JAX-RS resource binds it and compared with
-// each in a private method, which throws for one it doesn't know, recorded as the agent records an exception. A
-// command out of turn is a 403 that names no field
+// which the document lists no values of: reject a submitted one, which no command moves on from, approve a submitted
+// one, undo the approval of an approved one, and activate an approved one. The command is bound as a JAX-RS resource
+// binds it and compared with each in a private method, which throws for one it doesn't know, recorded as the agent
+// records an exception. A command out of turn is a 403 that names no field
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 public final class SavingsAccounts {
 
@@ -35,8 +35,8 @@ public final class SavingsAccounts {
     private static final String UPDATE = "UPDATE m_savings_account SET status_enum = ? WHERE id = ?";
     private static final Pattern COMMAND_IN_QUERY = Pattern.compile("^(?:.*&)?command=([^&]*).*$");
     private static final Pattern WHOLE = Pattern.compile("\\d+");
-    private static final List<List<Integer>> TURNS = List.of(List.of(SUBMITTED, APPROVED),
-            List.of(APPROVED, SUBMITTED), List.of(SUBMITTED, REJECTED), List.of(APPROVED, ACTIVE));
+    private static final List<List<Integer>> TURNS = List.of(List.of(SUBMITTED, REJECTED),
+            List.of(SUBMITTED, APPROVED), List.of(APPROVED, SUBMITTED), List.of(APPROVED, ACTIVE));
     private final LendingTables tables;
     private final LendingRecord record;
 
@@ -54,8 +54,9 @@ public final class SavingsAccounts {
             final long id = tables.insert("m_savings_account", row);
             record.insert(INSERT, Arrays.asList(row.get("external_id"), SUBMITTED), id);
             return Response.ok(id);
-        } catch (SQLException unmade) {
-            throw new IOException(unmade);
+        } catch (SQLException duplicate) {
+            record.failed(INSERT, Arrays.asList(row.get("external_id"), SUBMITTED), duplicate.getErrorCode());
+            return Response.ruleBroken("Savings account with externalId " + external + " already exists");
         }
     }
 
@@ -79,7 +80,7 @@ public final class SavingsAccounts {
 
     // The command's turn: the state it moves an account from and the one it moves it to
     private static List<Integer> turnOf(final String command) {
-        final boolean[] named = {is(command, "approve"), is(command, "undoapproval"), is(command, "reject"),
+        final boolean[] named = {is(command, "reject"), is(command, "approve"), is(command, "undoapproval"),
             is(command, "activate")};
         for (int at = 0; at < named.length; at++) {
             if (named[at]) {

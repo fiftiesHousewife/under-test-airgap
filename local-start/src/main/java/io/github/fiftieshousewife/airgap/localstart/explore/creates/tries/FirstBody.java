@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.AllowedValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -73,6 +74,19 @@ public final class FirstBody {
     // A new marker for the field, none of the run's markers and none of an earlier run's
     Optional<String> fresh(final String field) {
         return freshMarkers.apply(field);
+    }
+
+    // The body, each value that is a marker, its first or one held (see HeldMarkers), or that broke a unique key,
+    // replaced by a fresh one, so a body that made a row makes another whose unique values don't clash with the first's
+    Map<String, String> freshFor(final Map<String, String> body, final HeldMarkers held,
+            final Collection<String> clashing) {
+        final Map<String, String> fresh = new LinkedHashMap<>(body);
+        body.forEach((field, value) -> {
+            if (!held.holding(value).isEmpty() || value.equals(marked.get(field)) || clashing.contains(value)) {
+                fresh(field).ifPresent(marker -> fresh.put(field, marker));
+            }
+        });
+        return fresh;
     }
 
     Map<String, String> values() {

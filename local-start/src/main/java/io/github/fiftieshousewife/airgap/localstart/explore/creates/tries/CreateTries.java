@@ -85,6 +85,11 @@ public final class CreateTries {
         return sent.changed().isEmpty() && !grown(outcome) ? fallBackOrStop(outcome.getText()) : Next.send(body());
     }
 
+    /** @return the last body, each marker and each value given that broke a unique key fresh, to make another row */
+    public Map<String, String> again(final Collection<String> clashing) {
+        return sent.firstBody().freshFor(body(), sent.held(), clashing);
+    }
+
     /**
      * @param id the id of the row made with SQL for the lookup the last try asked a row for
      * @return the next try, the field that asked sending that id
@@ -94,8 +99,7 @@ public final class CreateTries {
         return Next.send(body());
     }
 
-    // The field holding a number out of its number column's range sent 1, as a marker is too long for a short number,
-    // whatever type the document gives the field
+    // The field holding a number out of its column's range sent 1, as a marker is too long for a short number
     private void plain(final String value) {
         final String field = sent.fieldHolding(value);
         if (field != null) {
@@ -103,8 +107,7 @@ public final class CreateTries {
         }
     }
 
-    // The field holding a value longer than its column holds sent it cut to the column's size, a marker cut short
-    // still a marker
+    // The field holding a value longer than its column holds sent it cut to the column's size, still a marker
     private void cut(final String value, final int size) {
         final String field = sent.fieldHolding(value);
         if (field != null) {
@@ -119,8 +122,7 @@ public final class CreateTries {
                 : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
     }
 
-    // The lookup the create needs a row for: none after a failure reaching another system, else the first a field's
-    // lookup needs, else one a field the failure names
+    // The lookup the create needs a row for: none after reaching another system, else a field's, else the failure's
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
         lookups.failedWith(outcome.getText());
         return GivenValues.switchedOff(outcome.getThrown(), fields, sent) ? Optional.empty() : outcome.getLookups()

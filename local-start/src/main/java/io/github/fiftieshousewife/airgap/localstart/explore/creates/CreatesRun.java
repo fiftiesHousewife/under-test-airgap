@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryR
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CodeStates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CommandStates;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.MadeRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.RowCommands;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.SentCommands;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
@@ -44,9 +45,8 @@ import lombok.Builder;
  * the application under local start. Rows are found and made with SQL in the stand-in database with the most tables,
  * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, a value of the
  * run's own, makes the markers sent where the database already holds a field's usual marker. A try that failed after
- * reading a row has the row put in the state it needs through the commands the document has on it, among the creates
- * or the other operations given (see {@link
- * CommandStates}), and with SQL where none moves it (see {@link CodeStates}).
+ * reading a row has the row put in the state it needs through the commands the document has on it, among the creates or
+ * the other operations given (see {@link CommandStates}), and with SQL where none moves it (see {@link CodeStates}).
  * Given the name of the user its requests are logged in as, a lookup of that user that finds no row has one made.
  */
 @Builder
@@ -54,6 +54,7 @@ public final class CreatesRun {
 
     private final List<Operation> creates;
     @Builder.Default private final List<Operation> others = Collections.emptyList();
+    @Builder.Default private final MadeRows madeRows = new MadeRows();
     private final File record;
     private final Sender sender;
     private final LocalDate today;
@@ -89,7 +90,7 @@ public final class CreatesRun {
             final GrowingFile lines = new GrowingFile(record);
             final CommandStates commands = commands(new RowKeys(connection, catalog), sorted, lines);
             final OperationCreates made = OperationCreates.builder().rows(lookup -> found(rows, lookup))
-                    .firsts(new FirstBodies(new UniqueValueMarkers(), today, salt)).madeTables(commands.getMadeTables())
+                    .firsts(new FirstBodies(new UniqueValueMarkers(), today, salt)).made(madeRows)
                     .reading(readingOf(catalog, lines)).sender(sender).record(lines).paths(paths).faults(sorted)
                     .examples(new DocumentExamples(creates.stream().map(Operation::fields)
                             .collect(Collectors.toList())))
@@ -118,7 +119,8 @@ public final class CreatesRun {
                 .collect(Collectors.toList());
         final SentCommands send = new SentCommands(sender::send, sorted, lines);
         return CommandStates.builder().commands(RowCommands.of(operations, CommandValues.builder().send(send)
-                .faults(sorted).values(new FaultCodeValues(classPath())).build())).rows(keys).send(send).build();
+                .faults(sorted).values(new FaultCodeValues(classPath())).build())).rows(keys).send(send)
+                .passOver(send::passOver).made(madeRows).build();
     }
 
     // The id of a row that meets the lookup, if one does; a query that fails isn't read as no row

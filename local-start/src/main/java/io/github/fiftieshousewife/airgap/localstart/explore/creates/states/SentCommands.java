@@ -44,6 +44,15 @@ public final class SentCommands implements BiFunction<RowCommand, String, Intege
         this.record = record;
     }
 
+    /** Passes over the lines the SQL record gained, as a request sent outside the tries made them. */
+    public void passOver() {
+        try {
+            record.gained();
+        } catch (IOException unread) {
+            throw new UncheckedIOException(unread);
+        }
+    }
+
     @Override
     public Integer apply(final RowCommand command, final String key) {
         try {
