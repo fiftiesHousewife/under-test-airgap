@@ -1,0 +1,662 @@
+-- allium: 3
+-- explorer.allium
+
+-- Scope: the local-start loop's explorer. It explores an application started on stand-in databases, from outside,
+--   through its API, to find requests that succeed, so characterization tests can be made from them.
+-- Includes: the run and its limits, the order of the creates, each create's tries, the rows a create needs and their
+--   states, the evidence read from the application's code and its exceptions, server errors, the behaviours kept.
+-- Excludes:
+--   - Starting the application and its stand-ins (the local-start loop's own spec)
+--   - Writing the characterization tests from the behaviours kept (the test writer's spec)
+--   - How the agent records SQL and exceptions (the agent's spec)
+--   - Inferring a schema from SQL (the schema discovery spec)
+-- Distilled from local-start's explore package. Each judgement the code alone can't settle is an open question.
+
+------------------------------------------------------------
+-- External Entities
+------------------------------------------------------------
+
+-- The application under local start, reached only on this machine
+external entity Application {
+    base: String
+}
+
+-- What the application says it serves: operations, their fields, examples and allowed values
+external entity ApiDocument {
+    operations: Set<Operation>
+}
+
+-- An H2 database in the dialect of the database the application expects
+external entity StandInDatabase {
+    tables: Set<Table>
+}
+
+-- The agent's record of each statement the application ran, with the values bound and the rows it read
+external entity SqlRecord {}
+
+-- An exception the agent kept for a request, by the request's id
+external entity Fault {
+    exception: String
+    text: String
+    thrown_at: CodeFrame
+    frames: List<CodeFrame>
+}
+
+------------------------------------------------------------
+-- Value Types
+------------------------------------------------------------
+
+value CodeFrame {
+    class_name: String
+    method: String
+    line: Integer
+}
+
+-- A row's state: its columns but its key, dates and times
+value RowState {
+    columns: Set<String>
+}
+
+-- What one source says about a field
+value Declared {
+    required: Boolean
+    limits: Set<String>
+    allowed: List<String>
+    source: bean_validation | validator_checks | enum_constants | text_comparison | document | failure_text
+}
+
+------------------------------------------------------------
+-- Enumerations
+------------------------------------------------------------
+
+enum TableClass { reference | configuration | transactional | empty }
+
+------------------------------------------------------------
+-- Entities and Variants
+------------------------------------------------------------
+
+entity Operation {
+    method: String
+    path: String
+    fields: Set<Field>
+    on_one_row: Boolean
+}
+
+entity Route {
+    operation: Operation?
+    linked: Boolean
+    tries: Integer
+    answered: Integer
+    found: Integer
+    bounces: Integer
+
+    destroys: operation.method = "DELETE"
+    untried: tries = 0 and bounces = 0
+}
+
+entity Table {
+    name: String
+    level: Integer
+    rows_at_start: Integer
+    written_by: Integer
+    -- The create whose survey's inserts reached the table first, asked for its rows; and the one that made a row
+    -- there first, whose commands move them
+    reached_by: Create?
+    owner: Create?
+
+    class: if rows_at_start > 0:
+               if written_by > 0: configuration else: reference
+           else:
+               if written_by > 0: transactional else: empty
+}
+
+entity ForeignKey {
+    table: Table
+    refers_to: Table
+    nullable: Boolean
+}
+
+entity Create {
+    operation: Operation
+    reached: Table?
+    status: pending | running | made | needs_row | blocked | stopped
+    rows_asked: Integer
+    dead_ends: Set<RowCommand>
+    blocked_by: Create? when status = blocked
+    reason: String when status = stopped
+
+    transitions status {
+        pending -> running
+        running -> made
+        running -> needs_row
+        running -> blocked
+        running -> stopped
+        needs_row -> running
+        terminal: made, blocked, stopped
+    }
+}
+
+entity Field {
+    create: Create
+    name: String
+    type: String?
+    example: String?
+    allowed: List<String>
+    required: Boolean
+    state: marker | example | row | left_out | marker_again | fresh | flipped | plain | offered | run_date
+         | later_date
+    visited: Set<String>
+}
+
+entity Try {
+    create: Create
+    status: Integer
+    lookups: Set<Lookup>
+    clashes: Set<String>
+    made_in: Table?
+    fault: Fault?
+    missing: Set<Field>
+
+    succeeded: status >= 200 and status < 300
+}
+
+entity Lookup {
+    try: Try
+    table: Table
+    column: String
+    value: String
+    found: Boolean
+    referred: Boolean
+}
+
+entity Row {
+    table: Table
+    origin: made_by_create | made_with_sql | held_at_start
+    state: RowState
+    stands_in_for: Row?
+}
+
+entity RowCommand {
+    operation: Operation
+    value: String
+    learned_from_code: Boolean
+}
+
+entity RowWalk {
+    row: Row
+    create: Create
+    tried: Set<RowCommand>
+    states_seen: List<RowState>
+    status: walking | dead_end
+
+    transitions status {
+        walking -> dead_end
+        terminal: dead_end
+    }
+}
+
+entity Guard {
+    table: Table
+    column: String
+    passing: String?
+}
+
+entity Behaviour {
+    route: Route
+    status: Integer
+    reads: Set<Table>
+    writes: Set<Table>
+    fault: Fault?
+    reads_rows_made_with_sql: Boolean
+}
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+config {
+    requests_per_route: Integer = 10
+    patience_per_route: Integer = 3
+    most_tries_per_route: Integer = 20
+    most_bounces: Integer = 3
+    lost_login_in_a_row: Integer = 25
+    lost_login_routes: Integer = 3
+    most_rows_asked: Integer = 20
+    most_fallbacks: Integer = 2
+    most_fresh_rows: Integer = 3
+    field_states: Integer = 11
+    later_date_offset: Duration = 1.week
+    plain_number: String = "1"
+    -- The plan's 30 tries a create and 5 values a field wait on the searches across fields
+    validator_frames_read: Integer = 3
+    code_values_package_levels: Integer = 2
+    declared_body_least_share: Decimal = 0.5
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- The run ------------------------------------------------
+
+rule StartExploring {
+    when: ApplicationStarted(application)
+    ensures: ApplicationAnswered(application)
+    ensures:
+        if ApprovedBehavioursExist(application):
+            ReplayBehaviours(application)
+        else:
+            Explore(application)
+}
+
+rule Explore {
+    when: Explore(application)
+    ensures: RoutesFound(application)
+    ensures: SignInSent(application)
+    ensures: CreatesRun(application)
+    ensures: RoutesTried(application)
+    ensures: BehavioursKept(application)
+}
+
+-- A further try is sent only while the run is within its limits. The limit is set per route, so it grows as routes
+-- are found. A route the creates ran is left to them, which kept its successful behaviours
+rule TryNextRoute {
+    when: RoutesTried(application)
+    let routes = Route where tries > 0 or untried
+    requires: not LoginLost(application)
+    requires: Behaviour.count < config.requests_per_route * routes.count
+    requires: routes.any(r => not RouteSpent(r))
+    ensures: RouteTried(route: HighestPriority(routes))
+}
+
+-- A route with no success that is making progress comes before an untried route, which comes before one tried
+-- with no success; a route that destroys waits while any route is untried
+rule RoutePriority {
+    when: RouteTried(route)
+    requires: not (route.destroys and Route.any(r => r.untried))
+    ensures: Behaviour.created(route: route, status: SentStatus(route))
+}
+
+rule RouteBounced {
+    when: BehaviourEndedOnStartPage(behaviour)
+    ensures: behaviour.route.bounces = behaviour.route.bounces + 1
+}
+
+rule LoginLost {
+    when: LoginRefusedInARow(application, count, routes)
+    requires: count >= config.lost_login_in_a_row and routes >= config.lost_login_routes
+    ensures: RunStopped(application, reason: "the login was lost")
+}
+
+rule ReplayBehaviours {
+    when: ReplayBehaviours(application)
+    ensures:
+        for behaviour in Behaviour:
+            BehaviourReplayed(behaviour)
+}
+
+-- The order of the creates ----------------------------------
+
+-- The survey runs each create until its first lookup that needs a row, which ends it, and learns the table its
+-- inserts reach: the create that reaches a table first is the one a row of that table is asked of
+rule SurveyCreates {
+    when: CreatesRun(application)
+    requires: StandInBesideRecord(application)
+    ensures:
+        for create in Create:
+            CreateRun(create)
+    ensures: CreatesRunByLevel(application)
+}
+
+rule SurveyEndsAtFirstNeededRow {
+    when: RowNeeded(create, lookup)
+    requires: SurveyRunning(create)
+    ensures: create.status = needs_row
+}
+
+-- The creates that needed a row run again, in the order of their tables' levels, lowest first
+rule RunCreatesByLevel {
+    when: CreatesRunByLevel(application)
+    let waiting = Create where status = needs_row
+    ensures:
+        for create in waiting:
+            CreateRun(create)
+}
+
+-- Every ask after the survey counts against the create running, the one that asked; past the limit it stops
+rule RowsAskedLimit {
+    when: RowNeeded(create, lookup)
+    requires: not SurveyRunning(create)
+    ensures: create.rows_asked = create.rows_asked + 1
+    ensures:
+        if create.rows_asked > config.most_rows_asked:
+            create.status = stopped
+}
+
+-- A row the owner made that doesn't meet the lookup is moved through the commands on the newest row before a row
+-- is made with SQL: the application's API first. A table no create reached, or whose create is the one running,
+-- gets a row made with SQL
+rule RowFromOwner {
+    when: RowNeeded(create, lookup)
+    let owner = lookup.table.reached_by
+    requires: not SurveyRunning(create)
+    requires: create.rows_asked <= config.most_rows_asked
+    ensures:
+        if owner = null or owner.status = running:
+            RowMadeWithSql(create, lookup)
+        else if owner.status = needs_row:
+            CreateRun(owner)
+        else if owner.status = made:
+            if CommandsMovedNewestRow(owner, lookup):
+                LookupAskedAgain(create, lookup)
+            else:
+                RowMadeWithSql(create, lookup)
+        else:
+            create.status = blocked
+}
+
+-- A lookup that then misses by the id of a row made with SQL stops the create: the row didn't meet it
+rule RowMadeWithSql {
+    when: RowMadeWithSql(create, lookup)
+    ensures:
+        if MadeWithSqlBefore(lookup.table, lookup.value):
+            create.status = stopped
+        else:
+            Row.created(table: lookup.table, origin: made_with_sql, state: MeetingConditions(lookup))
+}
+
+-- A create's tries --------------------------------------------
+
+-- The first body sends each field a date in the example's pattern, else its example, else a unique marker that its
+-- SQL can be traced by; a list or object with no example isn't sent until a failure names it
+rule FirstTry {
+    when: create: Create.created
+    ensures:
+        for field in create.operation.fields:
+            if IsDate(field.example):
+                field.state = run_date
+            else if field.example != null:
+                field.state = example
+            else if IsMarkedType(field.type):
+                field.state = marker
+}
+
+rule TryMade {
+    when: try: Try.created
+    requires: try.succeeded
+    ensures: try.create.status = made
+    ensures:
+        if try.made_in.owner = null:
+            try.made_in.owner = try.create
+}
+
+-- A traced value changes a field only where one field holds it
+rule UniqueKeyBroken {
+    when: try: Try.created
+    requires: not try.succeeded
+    ensures:
+        for value in try.clashes:
+            if FieldsHolding(try, value).count = 1:
+                FieldHolding(try, value).state = fresh
+}
+
+-- A number out of its column's range is sent as a plain number; a text too long is cut to the column's size
+rule ValueOutOfItsColumn {
+    when: try: Try.created
+    requires: not try.succeeded
+    ensures:
+        for value in try.overflows:
+            if FieldsHolding(try, value).count = 1:
+                FieldHolding(try, value).state = plain
+        for value in try.too_long:
+            if FieldsHolding(try, value).count = 1:
+                FieldHolding(try, value).state = offered
+}
+
+-- Only the first lookup that needs a row is acted on, and none once another system the try reached is switched off.
+-- A lookup by a column a foreign key refers to gets a row's id, or a row asked for if the field is required, else
+-- the field is left out; a lookup by another column whose failure says none was found gets a row holding the value;
+-- a lookup of the logged-in user gets a row holding the user's name
+rule LookupFoundNoRow {
+    when: lookup: Lookup.created
+    requires: not lookup.found
+    let field = FieldHolding(lookup.try, lookup.value)
+    ensures:
+        if RowMeeting(lookup) != null:
+            field.state = row
+        else if lookup.referred and field.required:
+            RowNeeded(lookup.try.create, lookup)
+        else if lookup.referred:
+            field.state = left_out
+        else if FailureSaysNoneFound(lookup.try, field):
+            RowNeeded(lookup.try.create, lookup)
+}
+
+-- What a failure says changes the fields it is about, once no lookup needed a row. The values the code takes are
+-- offered before those the failure's text gives: the code first, the messages last. A field the text names that
+-- wasn't sent is added; one sent its marker takes its example, else a plain value, else is left out; the run's date
+-- moves a week later; true is flipped; a row's id, an offered value and a later date are kept
+rule FailureText {
+    when: try: Try.created
+    requires: not try.succeeded
+    requires: not NeededARow(try)
+    ensures:
+        for field in FieldsTheFailureNames(try):
+            if not Sent(try, field):
+                FieldAdded(field)
+            else if field.state = marker:
+                field.state = example
+            else if field.state = run_date:
+                field.state = later_date
+            else if IsTrue(try, field):
+                field.state = flipped
+            else if not (field.state in {row, offered, later_date}):
+                field.state = left_out
+}
+
+-- The fields a try lacked, from the code before the response: a value its code read as null, then the fields the
+-- response names, then those the validators at the exception's frames require. A field a failure said isn't taken
+-- stays out, as two fields that exclude each other are settled by the fallback to the required fields
+rule MissingFieldAdded {
+    when: try: Try.created
+    requires: not try.succeeded
+    ensures:
+        for field in try.missing:
+            if not SaidNotTaken(field):
+                FieldAdded(field)
+}
+
+rule FieldAdded {
+    when: FieldAdded(field)
+    ensures: field.required = true
+}
+
+-- A failure that changed no field, and grew no list, falls back: first to the fields shown to work, then without
+-- the optional fields, stopping at once if none is left; then the create stops
+rule FailureChangedNothing {
+    when: FailureChangedNothing(try, fallbacks)
+    ensures:
+        if fallbacks >= config.most_fallbacks or (fallbacks = 1 and OptionalFields(try).count = 0):
+            try.create.status = stopped
+        else:
+            TrySent(create: try.create)
+}
+
+-- Evidence from the application's code ------------------------
+
+rule ReadDeclaredConstraintsFirst {
+    when: create: Create.created
+    ensures: FieldsDeclared(create, source: bean_validation)
+}
+
+-- A text field whose value the code doesn't take is offered one it does: the example if among them, else the first
+rule ClosedSetFromCode {
+    when: try: Try.created
+    requires: try.fault != null
+    ensures:
+        for field in TextFieldsTheCodeDoesNotTake(try):
+            field.state = offered
+}
+
+-- A validator's checks are read from the methods at the exception's frames alone: a validator holds the checks of
+-- every request on its rows, each in a method of its own. A check that runs only under a condition, as one on a field
+-- checked once sent, doesn't make the field required; and a lookup by a value the code read, such as a code's value
+-- found by its id, names no field
+rule ValidatorChecks {
+    when: try: Try.created
+    requires: try.fault != null
+    ensures: FieldsDeclared(try.create, source: validator_checks)
+}
+
+-- A row in the state a try needs ------------------------------
+
+-- The rows a failed try's queries found, other than those its own INSERTs made, are moved through the commands on
+-- them first; where none moves or replaces
+-- one, a check's comparison is set with SQL, and the try is sent again unchanged
+rule StatesThroughTheApiFirst {
+    when: try: Try.created
+    requires: not try.succeeded
+    ensures:
+        if RowsReadMoved(try):
+            TrySent(create: try.create)
+        else:
+            GuardStateSet(try)
+}
+
+-- The unknown value is one the application blocks, leaving the row as it was
+rule LearnCommandsFromCode {
+    when: CommandsWanted(create, row)
+    requires: CommandsOn(create).count = 0
+    requires: CommandRouteWithTextQuery(create) != null
+    ensures: CommandSentWithUnknownValue(create, row)
+    ensures:
+        for value in ValuesTheHandlerCompares(create):
+            RowCommand.created(operation: CommandRouteWithTextQuery(create), value: value, learned_from_code: true)
+}
+
+-- Each command is sent once in each state the row reaches, in the document's order, so one that failed before
+-- another moved the row is sent again after it; the first that moves the row to a state it hasn't been in has the
+-- try sent again; one that takes it back to an earlier state undid the last, which is sent again. A row's state
+-- leaves out dates and times, which move with every command. The walk ends once the row has been in one more state
+-- than there are commands
+rule RowWalked {
+    when: RowWalked(walk)
+    ensures:
+        for command in CommandsOn(walk.create) - walk.create.dead_ends - TriedIn(walk, StateOf(walk.row)):
+            CommandSent(walk, command)
+}
+
+rule CommandMovedRow {
+    when: CommandSent(walk, command)
+    requires: CommandSucceeded(walk, command)
+    requires: not (StateAfter(walk) in walk.states_seen)
+    ensures: TrySent(create: walk.create)
+}
+
+rule WalkAtDeadEnd {
+    when: CommandsExhausted(walk)
+    ensures: walk.status = dead_end
+}
+
+-- A row no command moves on, or one no command moved from the state it was found in, is replaced: the create that
+-- made it is sent again with fresh markers, the one value new to the table stands in for the old row's in the one
+-- field that sent it, and the command that led there is left out on that create's rows from then on
+rule ReplaceDeadEndRow {
+    when: walk: RowWalk.status transitions_to dead_end
+    requires: walk.create.dead_ends.count < config.most_fresh_rows
+    requires: FieldsSending(walk.row).count = 1
+    requires: CreateSentAgainMade(walk.create)
+    requires: NewValuesIn(walk.row.table).count = 1
+    ensures: walk.create.dead_ends = walk.create.dead_ends + {DeadEndOf(walk)}
+    ensures: Row.created(table: walk.row.table, origin: made_by_create, stands_in_for: walk.row)
+}
+
+rule GuardStateSet {
+    when: GuardStateSet(try)
+    let guard = GuardAt(try.fault)
+    requires: guard != null and guard.passing != null
+    ensures: RowColumnSet(table: guard.table, column: guard.column, value: guard.passing)
+    ensures: TrySent(create: try.create)
+}
+
+-- Server errors --------------------------------------------------
+
+-- A server error is sorted by the first rule its exception meets, and read as a failure the tries can act on
+rule ServerErrorSorted {
+    when: try: Try.created
+    requires: try.status >= 500 and try.fault != null
+    ensures: ServerErrorCause(try, cause: FirstCauseMet(try.fault))
+}
+
+------------------------------------------------------------
+-- Invariants
+------------------------------------------------------------
+
+invariant EachStateOnceAField {
+    for field in Field:
+        field.visited.count <= config.field_states
+}
+
+invariant RequestsStayOnThisMachine {
+    for behaviour in Behaviour:
+        IsLocal(behaviour.route)
+}
+
+invariant OwnerBeforeSql {
+    for row in Row:
+        row.origin = made_with_sql implies (row.table.reached_by = null
+            or row.table.reached_by.status = made or row.table.reached_by.status = running)
+}
+
+invariant RowMadeWithSqlServesOneField {
+    for row in Row:
+        row.origin = made_with_sql implies UsedByOneLookup(row)
+}
+
+invariant ReferenceDataIsUnwritten {
+    for table in Table:
+        table.class = reference implies table.written_by = 0
+}
+
+------------------------------------------------------------
+-- Actor Declarations
+------------------------------------------------------------
+
+actor Developer {
+    identified_by: Application where base != null
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+surface CreateResults {
+    facing developer: Developer
+    context create: Create
+
+    exposes:
+        create.status
+        create.reason
+}
+
+surface BehavioursKept {
+    facing developer: Developer
+    context behaviour: Behaviour
+
+    exposes:
+        behaviour.route
+        behaviour.status
+}
+
+------------------------------------------------------------
+-- Deferred Specifications
+------------------------------------------------------------
+
+deferred EndpointSql.map           -- see: docs/explorer-data-from-sql-plan.md
+deferred BinaryChop.find           -- see: docs/explorer-reach-plan.md
+deferred OptionalCheck.run         -- see: docs/explorer-allowed-values-plan.md
+
+------------------------------------------------------------
+-- Open Questions
+------------------------------------------------------------
+
