@@ -60,6 +60,9 @@ class DescriptionTest {
                         first, LABELS)).isEqualTo("putting labels by id updates a row in the label table"),
                 () -> assertThat(described(put(LABELS).status(200).ran("select id from label where id = ?"),
                         first, LABELS)).isEqualTo("putting labels by id writes no row"),
+                () -> assertThat(described(put(LABELS).status(200).ran("select id from label where id = ?")
+                        .wrote("db/audit_entry", "inserted"), first, LABELS))
+                        .isEqualTo("putting labels by id adds a row to the audit entry table"),
                 () -> assertThat(described(delete(LABELS).status(204).ran(
                         "delete from rel_operation__label where label_id = ?", "delete from public.label where id = ?"),
                         first, LABELS))

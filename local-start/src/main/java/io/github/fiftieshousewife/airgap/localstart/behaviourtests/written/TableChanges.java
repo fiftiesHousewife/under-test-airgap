@@ -70,7 +70,7 @@ final class TableChanges {
     private Map<String, Object> compared(final Map<String, String> columns) {
         final Map<String, Object> compared = new LinkedHashMap<>();
         columns.forEach((column, value) -> {
-            if (!leftOut.leavesOut(table, column)) {
+            if (!leftOut.leavesOut(table, column, value)) {
                 compared.put(column, leftOut.formOf(table, column, value).<Object>map(form -> form).orElse(value));
             }
         });

@@ -37,32 +37,38 @@ public final class NewestRows {
      */
     public static Optional<String> in(final File record, final String table, final String field) throws IOException {
         try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
-            final Optional<Table> found = Catalog.read(connection).tables().stream()
-                    .filter(each -> each.getName().equalsIgnoreCase(table)).findFirst();
-            final Optional<Column> identity = found.flatMap(NewestRows::identityOf);
-            final Optional<String> named = found.flatMap(each -> columnFor(each, field));
-            return identity.isPresent() && named.isPresent() ? new RowQueries(connection).value(Sql.of(
-                    "SELECT {} FROM {} WHERE {} = (SELECT MAX({}) FROM {})", Sql.name(named.get()),
-                    Sql.name(found.get().getName()), Sql.name(identity.get().getName()),
-                    Sql.name(identity.get().getName()), Sql.name(found.get().getName()))) : Optional.empty();
+            return in(connection, table, field);
         } catch (SQLException unread) {
             throw new IOException(unread);
         }
+    }
+
+    static Optional<String> in(final Connection connection, final String table, final String field)
+            throws SQLException {
+        final Optional<Table> found = Catalog.read(connection).tables().stream()
+                .filter(each -> each.getName().equalsIgnoreCase(table)).findFirst();
+        final Optional<Column> identity = found.flatMap(NewestRows::identityOf);
+        final Optional<String> named = found.flatMap(each -> columnFor(each, field));
+        return identity.isPresent() && named.isPresent() ? new RowQueries(connection).value(Sql.of(
+                "SELECT {} FROM {} WHERE {} = (SELECT MAX({}) FROM {})", Sql.name(named.get()),
+                Sql.name(found.get().getName()), Sql.name(identity.get().getName()),
+                Sql.name(identity.get().getName()), Sql.name(found.get().getName()))) : Optional.empty();
     }
 
     /**
      * @param record the SQL record, beside which the agent lists the stand-in databases it serves
      * @param columns the columns a read looked its value up by, each as table.column
      * @param value the value it sent
-     * @return whether a row now holds it in one of the columns: put in the first column the newest row of whose table
-     *     holds none, as a create that left the column out made it, so a read that looks a row up by it finds one
+     * @return whether the newest row of a column's table now holds the value there, written in the first column for
+     *     which that row held none, as a create that left the column out made it, so a read that looks a row up by it
+     *     finds one
      * @throws IOException if the list of databases or the database can't be read
      */
-    public static boolean give(final File record, final List<String> columns, final String value)
+    public static boolean putInNewestRow(final File record, final List<String> columns, final String value)
             throws IOException {
         try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
             for (final String column : columns) {
-                if (give(connection, column, value)) {
+                if (putInNewestRow(connection, column, value)) {
                     return true;
                 }
             }
@@ -72,8 +78,9 @@ public final class NewestRows {
         }
     }
 
-    // Whether the newest row holding none in the column, table.column, now holds the value; not if the column can't
-    private static boolean give(final Connection connection, final String column, final String value)
+    // Whether the newest row of the column's table, table.column, held none there and now holds the value; not if the
+    // column can't hold it
+    static boolean putInNewestRow(final Connection connection, final String column, final String value)
             throws SQLException {
         final String[] parts = column.split("\\.", 2);
         final Optional<Table> found = Catalog.read(connection).tables().stream()
@@ -82,7 +89,7 @@ public final class NewestRows {
         final Optional<String> named = found.flatMap(each -> columnFor(each, parts[parts.length - 1]));
         return identity.isPresent() && named.isPresent() && !named.get().equals(identity.get().getName())
                 && updated(new RowQueries(connection), Sql.of(
-                "UPDATE {} SET {} = {} WHERE {} = (SELECT MAX({}) FROM {} WHERE {} IS NULL)",
+                "UPDATE {} SET {} = {} WHERE {} = (SELECT MAX({}) FROM {}) AND {} IS NULL",
                 Sql.name(found.get().getName()), Sql.name(named.get()), Sql.text(value),
                 Sql.name(identity.get().getName()), Sql.name(identity.get().getName()),
                 Sql.name(found.get().getName()), Sql.name(named.get())));
@@ -92,11 +99,14 @@ public final class NewestRows {
         return table.getColumns().stream().filter(Column::isIdentity).findFirst();
     }
 
-    // Whether the statement changed a row; not if the column can't hold the value
-    private static boolean updated(final RowQueries queries, final Sql update) {
+    // Whether the statement changed a row; not if the column can't hold the value, a data error (SQL state class 22)
+    private static boolean updated(final RowQueries queries, final Sql update) throws SQLException {
         try {
             return queries.update(update) > 0;
         } catch (SQLException unheld) {
+            if (unheld.getSQLState() == null || !unheld.getSQLState().startsWith("22")) {
+                throw unheld;
+            }
             return false;
         }
     }

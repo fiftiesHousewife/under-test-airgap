@@ -21,8 +21,8 @@ import java.util.stream.Stream;
 
 // The columns a test's run fills afresh, which a generated test doesn't compare by value: each primary key, left out,
 // and each foreign key, date, time and UUID column, as the stand-in logged them beside its data once the application
-// started, compared as set; and a column whose value is a UUID, a salted password hash or a random key, compared by
-// its form (see ColumnForm). Each table is named <database>/<table>
+// started, compared as set, or left out where the explored run left it empty; and a column whose value is a UUID, a
+// salted password hash or a random key, compared by its form (see ColumnForm). Each table is named <database>/<table>
 final class ColumnsLeftOut {
 
     private static final int UUID_LENGTH = 36;
@@ -71,8 +71,10 @@ final class ColumnsLeftOut {
         return keys.getOrDefault(table, new ArrayList<>());
     }
 
-    boolean leavesOut(final String table, final String column) {
-        return primaryKey(table).contains(column);
+    // A primary key, or a column filled afresh that the explored run left empty, which a test's run may fill
+    boolean leavesOut(final String table, final String column, final String value) {
+        return primaryKey(table).contains(column)
+                || value == null && made.getOrDefault(table, new HashSet<>()).contains(column);
     }
 
     // The form a column is compared by; none for one compared by its value

@@ -85,7 +85,8 @@ final class CreatesFirst implements Tries.FreshRows {
     private Optional<String> madeBy(final String create, final String field) throws IOException {
         final Optional<Map.Entry<Map<String, String>, Sent>> again = last.request(create);
         final boolean madeAgain = again.isPresent()
-                ? sent(create, again.get().getKey(), again.get().getValue()).getStatus() / 100 == 2 : ranAgain(create);
+                && sent(create, again.get().getKey(), again.get().getValue()).getStatus() / 100 == 2
+                || ranAgain(create);
         return madeAgain ? parents.tableOf(create).flatMap(table -> newestOf(table, field)) : Optional.empty();
     }
 
@@ -109,10 +110,9 @@ final class CreatesFirst implements Tries.FreshRows {
         }
     }
 
-    // Whether the newest row a create made with none of these columns, table.column, now holds the value a read sent
     @Override
-    public boolean holds(final List<String> columns, final String value) throws IOException {
-        return NewestRows.give(record, columns, value);
+    public boolean putInNewestRow(final List<String> columns, final String value) throws IOException {
+        return NewestRows.putInNewestRow(record, columns, value);
     }
 
     // How each create ended, run with a salt of its own, so the markers it sends differ from an earlier run's

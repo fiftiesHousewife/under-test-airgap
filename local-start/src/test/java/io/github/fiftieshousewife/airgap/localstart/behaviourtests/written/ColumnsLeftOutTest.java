@@ -1,7 +1,11 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests.written;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -26,5 +30,21 @@ class ColumnsLeftOutTest {
                 "org.hamcrest.Matchers.matchesPattern(\"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}"
                         + "-[0-9a-fA-F]{12}\")",
                 "org.hamcrest.Matchers.startsWith(\"$2a$\")", "", "", "", "", "");
+    }
+
+    // A column filled afresh, such as the one who checked a command, that the explored run left empty may be filled
+    // in a test's run, so it isn't compared; one it filled is compared as set
+    @Test
+    void leavesOutAColumnFilledAfreshThatTheRunLeftEmpty(@TempDir final Path folder) throws IOException {
+        Files.write(folder.resolve("calls-made-columns.jsonl"), Arrays.asList(
+                "{\"database\":\"db\",\"table\":\"commands\",\"column\":\"id\",\"made\":\"primary-key\"}",
+                "{\"database\":\"db\",\"table\":\"commands\",\"column\":\"checked_on\",\"made\":\"time\"}"),
+                StandardCharsets.UTF_8);
+        final ColumnsLeftOut leftOut = ColumnsLeftOut.in(folder.toFile());
+        assertAll(
+                () -> assertThat(leftOut.leavesOut("db/commands", "id", "7")).isTrue(),
+                () -> assertThat(leftOut.leavesOut("db/commands", "checked_on", null)).isTrue(),
+                () -> assertThat(leftOut.leavesOut("db/commands", "checked_on", "2026-01-01")).isFalse(),
+                () -> assertThat(leftOut.leavesOut("db/commands", "action", null)).isFalse());
     }
 }

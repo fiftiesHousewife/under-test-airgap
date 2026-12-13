@@ -44,8 +44,9 @@ final class Tries {
         // The route's path field, with the key of a row made for it; none if it gets none
         Optional<Map.Entry<String, String>> rowFor(Route route) throws IOException;
 
-        // Whether a row a create made now holds the value a read sent, in a column, table.column, it looked it up by
-        default boolean holds(final List<String> columns, final String value) throws IOException {
+        // Whether the value a read sent is now written in the newest row of a column's table, table.column, it looked
+        // it up by
+        default boolean putInNewestRow(final List<String> columns, final String value) throws IOException {
             return false;
         }
     }
@@ -62,22 +63,24 @@ final class Tries {
         return Optional.of(isHeldNow(next, behaviour) ? sent(next) : behaviour);
     }
 
-    // Whether a read whose lookup by a value it sent found no row is to be sent again, once per route: a row a create
-    // made now holds the value (see FreshRows#holds)
+    // Whether a read whose lookup by a value it sent found no row is to be sent again, once per route: the value is now
+    // written in the newest row of the table it looked in (see FreshRows#putInNewestRow)
     private boolean isHeldNow(final Map.Entry<Route, Map<String, String>> sent, final Behaviour behaviour)
             throws IOException {
-        return "GET".equals(sent.getKey().getMethod()) && behaviour.getStatus() / 100 != 2 && isGiven(sent)
+        return "GET".equals(sent.getKey().getMethod()) && behaviour.getStatus() / 100 != 2 && isWritten(sent)
                 && readAgain.add(sent.getKey().key());
     }
 
-    // Whether a made row now holds a value the request sent that its lookup found no row for, if not yet read again
-    private boolean isGiven(final Map.Entry<Route, Map<String, String>> sent) throws IOException {
+    // Whether a value the request sent that its lookup found no row for is now written in a row, if not yet read again;
+    // a write, so no response kept before it answers a repeat
+    private boolean isWritten(final Map.Entry<Route, Map<String, String>> sent) throws IOException {
         if (readAgain.contains(sent.getKey().key())) {
             return false;
         }
         for (final String field : statements.facts().last().getNotFound()) {
-            if (sent.getValue().containsKey(field) && fresh.holds(statements.facts().lookedUpBy(sent.getKey().key(),
-                    field), sent.getValue().get(field))) {
+            if (sent.getValue().containsKey(field) && fresh.putInNewestRow(statements.facts()
+                    .lookedUpBy(sent.getKey().key(), field), sent.getValue().get(field))) {
+                repeats.wrote(true);
                 return true;
             }
         }

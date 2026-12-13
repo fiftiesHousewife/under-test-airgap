@@ -105,6 +105,22 @@ class BudgetTest {
                 .containsExactly("POST /loans", "PUT /loans/%7BloanId%7D", "GET /loans/%7BloanId%7D");
     }
 
+    // A route the creates ran is spent at once, unless a chop is on for it, which finds the fields it rejects
+    @Test
+    void spendsARouteTheCreatesRanUnlessAChopIsOnForIt() throws MalformedURLException {
+        final Route clients = route("/clients", "name");
+        final Route loans = route("/loans", "clientId");
+        final Budget budget = new Budget(settings(false), Arrays.asList(clients, loans));
+        final boolean before = budget.isSpent(clients);
+        budget.created(clients.key());
+        budget.created(loans.key());
+        budget.wrote(Collections.emptySet(), SqlFacts.NONE, loans.key()::equals);
+        assertAll(
+                () -> assertThat(before).isFalse(),
+                () -> assertThat(budget.isSpent(clients)).isTrue(),
+                () -> assertThat(budget.isSpent(loans)).isFalse());
+    }
+
     private static Route sent(final String method, final String path) throws MalformedURLException {
         return new Route(method, Urls.of("http://localhost:8080" + path));
     }

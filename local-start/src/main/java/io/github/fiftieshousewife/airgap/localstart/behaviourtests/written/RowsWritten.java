@@ -5,6 +5,7 @@ import java.io.File;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -75,6 +76,17 @@ public final class RowsWritten {
     public static List<Map<?, ?>> of(final Map<?, ?> behaviour) {
         final Object rows = behaviour.get(KEY);
         return rows instanceof List ? (List<Map<?, ?>>) rows : Collections.emptyList();
+    }
+
+    /**
+     * @param behaviour a kept behaviour
+     * @return each table it wrote a row in, by the change: inserted, updated or deleted
+     */
+    public static Map<String, Set<String>> tablesByChange(final Map<?, ?> behaviour) {
+        final Map<String, Set<String>> tables = new LinkedHashMap<>();
+        of(behaviour).forEach(row -> tables.computeIfAbsent(String.valueOf(row.get(CHANGE)),
+                ignoredChange -> new LinkedHashSet<>()).add(String.valueOf(row.get(TABLE))));
+        return tables;
     }
 
     /**

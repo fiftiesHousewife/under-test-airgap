@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 // A behaviour as the explorer keeps it, built field by field for a test: put("/labels/{id}").status(200)
@@ -10,6 +11,7 @@ import java.util.Map;
 final class ABehaviour {
 
     private final Map<String, Object> fields = new LinkedHashMap<>();
+    private final List<Map<String, Object>> rowsWritten = new ArrayList<>();
     private final Map<String, String> values = new LinkedHashMap<>();
 
     private ABehaviour(final String method, final String address) {
@@ -52,6 +54,16 @@ final class ABehaviour {
     // Each statement the request ran, kept as the explorer keeps it
     ABehaviour ran(final String... statements) {
         fields.put("statements", new ArrayList<>(Arrays.asList(statements)));
+        return this;
+    }
+
+    // A row its test checks, as the explorer keeps it: the table, as database/table, and inserted, updated or deleted
+    ABehaviour wrote(final String table, final String change) {
+        final Map<String, Object> row = new LinkedHashMap<>();
+        row.put("table", table);
+        row.put("change", change);
+        rowsWritten.add(row);
+        fields.put("rows_written", rowsWritten);
         return this;
     }
 
