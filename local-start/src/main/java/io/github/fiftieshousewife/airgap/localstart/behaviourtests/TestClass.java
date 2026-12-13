@@ -5,6 +5,7 @@ import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.JavaFile;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.ServerErrorTests;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.ColumnForm;
@@ -75,6 +76,11 @@ final class TestClass {
                 .toArray(String[]::new);
     }
 
+    private static String tagOf(final List<Map<?, ?>> behaviours) {
+        return behaviours.stream().anyMatch(behaviour -> behaviour.containsKey(ServerErrorTests.CLIENT_ERROR))
+                ? "server-error" : "document-mismatch";
+    }
+
     // parent: the package of the shared classes
     private static TypeSpec type(final String name, final List<Map<?, ?>> behaviours, final String parent) {
         final ClassName json = ClassName.get(parent, JsonType.NAME);
@@ -82,7 +88,7 @@ final class TestClass {
                 .addAnnotation(TestMethod.displayName(sentence(name)));
         if (behaviours.stream().anyMatch(behaviour -> behaviour.containsKey(DocumentMismatchTests.EXPECTED_TO_FAIL))) {
             type.addAnnotation(AnnotationSpec.builder(ClassName.get(BaseClassType.JUPITER, "Tag"))
-                    .addMember("value", "$S", "document-mismatch").build());
+                    .addMember("value", "$S", tagOf(behaviours)).build());
         }
         final Set<String> firsts = firstsOf(behaviours);
         if (!firsts.isEmpty()) {

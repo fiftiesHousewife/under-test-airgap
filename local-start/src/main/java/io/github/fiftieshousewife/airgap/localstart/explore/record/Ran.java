@@ -6,8 +6,8 @@ import lombok.Builder;
 import lombok.Value;
 
 /**
- * A statement run with the values bound to it, by position from 1, none if they were withheld; the rows an update,
- * insert or delete changed, null where the record holds no count; and the error code it failed with, 0 if it ran
+ * A statement run with the values bound to it, by position from 1; the rows an update, insert or delete changed, null
+ * where the record holds no count; and the error code it failed with, 0 if it ran
  */
 @Value
 @Builder

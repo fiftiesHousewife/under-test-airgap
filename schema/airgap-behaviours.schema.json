@@ -100,7 +100,7 @@
           },
           "reason": {
             "type": "string",
-            "description": "The field a 4xx response named, if it named one, for the name of its test."
+            "description": "The field a 4xx response named, if it named one, for the name of its test; for a server error, the exception the request met, where it was thrown, and its cause, if the agent kept one, for the reason its test is expected to fail."
           },
           "sets_cookie": {
             "type": "boolean",

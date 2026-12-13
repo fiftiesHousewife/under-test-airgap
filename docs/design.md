@@ -520,8 +520,8 @@ to it by position and type. Each literal its shape made a `?`, such as `'ACTIVE'
 value, by its place in the shape. The record also holds the rows it changed, and each result read, with the rows the
 application moved to, whether it read to the end, and the first 200 values it read, each by its table and column. A
 lookup read to its end with no row is a lookup that found nothing, and a result from `getGeneratedKeys` holds the
-keys the database made. A statement whose text names a password or a secret has its values withheld, and a column so
-named its value. No other run records a value (see [The stand-in's driver records bound values, generated keys and
+keys the database made. It holds every value, a password's too, since a local start's stand-ins hold only test data.
+No other run records a value (see [The stand-in's driver records bound values, generated keys and
 row counts only in local-start
 runs](decisions/0098-the-stand-ins-driver-records-bound-values-generated-keys-and-row-counts-only-in-local-start-runs-and-no-value-is-ever-committed.md)).
 A statement seen before is known from its text at once, with no lexing and no stack, so recording costs little once

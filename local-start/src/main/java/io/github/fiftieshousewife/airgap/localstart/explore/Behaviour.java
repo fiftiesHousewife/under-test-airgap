@@ -92,7 +92,16 @@ final class Behaviour {
         return toBuilder().status(page.getStatus()).endedAt(plain(page.getUrl().getFile())).statements(sent)
                 .reads(new ArrayList<>(used.getReads())).writes(new ArrayList<>(used.getWrites()))
                 .data(new ArrayList<>(used.getData())).cookieSet(page.isCookieSet())
-                .reason(page.getStatus() / 100 == 4 ? Rejections.firstNamed(page.getBody()) : "").build();
+                .reason(reasonFor(page)).build();
+    }
+
+    // Why it wasn't a success: the field a 4xx names, or the exception a server error met and its cause, if the
+    // agent kept one
+    private static String reasonFor(final Page page) {
+        if (page.getStatus() / 100 == 5) {
+            return page.getThrown() == null ? "" : page.getThrown();
+        }
+        return page.getStatus() / 100 == 4 ? Rejections.firstNamed(page.getBody()) : "";
     }
 
     // The address without a session id a server wrote into it (";jsessionid=..."), which differs on every start

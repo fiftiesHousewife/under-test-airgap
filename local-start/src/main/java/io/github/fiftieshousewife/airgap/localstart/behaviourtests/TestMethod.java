@@ -7,6 +7,7 @@ import com.squareup.javapoet.MethodSpec;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.JsonCode;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.Sending;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.Tokens;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.ServerErrorTests;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.BaseClassType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
@@ -21,6 +22,7 @@ final class TestMethod {
 
     static final ClassName REST_ASSURED = RedirectsType.REST_ASSURED;
     private static final String CONTENT_TYPE = "content_type";
+    private static final ClassName MATCHERS = ClassName.get("org.hamcrest", "Matchers");
 
     private TestMethod() {
     }
@@ -35,8 +37,9 @@ final class TestMethod {
             method.addAnnotation(AnnotationSpec.builder(ClassName.get(json.packageName(), ExpectedToFailType.NAME))
                     .addMember("value", "$S", fault).build());
         }
-        return method.addCode(given(behaviour, json))
-                .addCode(whenThen(behaviour)).addCode(RowsWrittenCode.expected(behaviour)).build();
+        method.addCode(given(behaviour, json)).addCode(whenThen(behaviour));
+        return behaviour.containsKey(ServerErrorTests.CLIENT_ERROR) ? method.build()
+                : method.addCode(RowsWrittenCode.expected(behaviour)).build();
     }
 
     private static CodeBlock given(final Map<?, ?> behaviour, final ClassName json) {
@@ -63,10 +66,17 @@ final class TestMethod {
         final String address = String.valueOf(RecordedRequest.of(behaviour).get("address"));
         final CodeBlock.Builder then = CodeBlock.builder()
                 .add(".when()$>\n.$L$<\n", Sending.of(RecordedRequest.methodOf(behaviour), address))
-                .add(".then()$>\n.statusCode($L)", Values.number(behaviour, "status", 0));
+                .add(".then()$>\n.statusCode($L)", status(behaviour));
         Sending.endedElsewhere(address, Values.text(behaviour, "ended_at", address))
                 .ifPresent(endedAt -> then.add("\n.header(ENDED_AT, $S)", endedAt));
         return then.add(";\n$<").build();
+    }
+
+    // The status the test expects: the behaviour's own, or any 4xx where it was a server error the application caused
+    private static CodeBlock status(final Map<?, ?> behaviour) {
+        return behaviour.containsKey(ServerErrorTests.CLIENT_ERROR)
+                ? CodeBlock.of("$T.allOf($T.greaterThanOrEqualTo(400), $T.lessThan(500))", MATCHERS, MATCHERS, MATCHERS)
+                : CodeBlock.of("$L", Values.number(behaviour, "status", 0));
     }
 
     static AnnotationSpec displayName(final String text) {

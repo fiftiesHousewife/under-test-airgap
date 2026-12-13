@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.GroupingPaths;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Outcomes;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.ServerErrorTests;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Subject;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWritten;
@@ -16,6 +17,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -74,10 +76,9 @@ public final class BehaviourTests {
     }
 
     // Each behaviour's rows written, each table by its name alone when the run opened one database
-    private static void withRowsWritten(final Map<String, List<Map<?, ?>>> grouped, final File kept)
-            throws IOException {
-        RowsWritten.addTo(grouped.values(), kept, RowsAfter.KEY);
-        RowsWritten.namedByTableAlone(grouped.values(), StartChecks.openedIn(kept));
+    private static void withRowsWritten(final Map<String, List<Map<?, ?>>> tests, final File kept) throws IOException {
+        RowsWritten.addTo(tests.values(), kept, RowsAfter.KEY);
+        RowsWritten.namedByTableAlone(tests.values(), StartChecks.openedIn(kept));
     }
 
     // Each test class, and the fixture beside it of the data its tests met
@@ -113,9 +114,9 @@ public final class BehaviourTests {
         return files;
     }
 
-    // Each successful behaviour under what it tests (see Subject), in the order sent, with the requests it sends first
-    // (see Setups) and its test's name, unique in the class; only the first of each outcome (see Outcomes#key) is kept,
-    // and none that sent a page template's text or left a part of its path in braces (see Unrendered)
+    // Each success, and each server error the application caused, under its class (see ServerErrorTests), in the order
+    // sent, with the requests it sends first (see Setups) and its test's name; only the first of each outcome (see
+    // Outcomes#key), and none that sent a page template's text or left a part of its path in braces (see Unrendered)
     private static Map<String, List<Map<?, ?>>> grouped(final List<?> each, final Setups setups,
             final SchemaStates schema) {
         final Map<String, List<Map<?, ?>>> bySubject = new LinkedHashMap<>();
@@ -125,17 +126,17 @@ public final class BehaviourTests {
         for (int at = 0; at < each.size(); at++) {
             final Map<Object, Object> one = new LinkedHashMap<>((Map<?, ?>) each.get(at));
             final String path = paths.of(Values.text(one, "address", "/"));
-            final String subject = Subject.of(one, path);
-            if (Outcomes.isSuccess(one) && Unrendered.isFilledIn(one) && met.add(subject + " " + Outcomes.key(one))) {
+            final Optional<String> kept = ServerErrorTests.classOf(one, Subject.of(one, path));
+            if (kept.isPresent() && Unrendered.isFilledIn(one) && met.add(kept.get() + " " + Outcomes.key(one))) {
                 setups.addTo(one, at);
                 one.put(RowsAfter.KEY, RowsAfter.of(each, at));
                 one.put(GROUPED_PATH, path);
                 schema.keptWhereMet(one);
-                bySubject.computeIfAbsent(subject, ignoredNamed -> new ArrayList<>()).add(one);
+                bySubject.computeIfAbsent(kept.get(), ignoredNamed -> new ArrayList<>()).add(one);
             }
         }
         bySubject.values().forEach(TestNames::addTo);
-        return bySubject;
+        return ServerErrorTests.markAll(bySubject);
     }
 
     // Every behaviour kept, in the order sent, so a token's place in that order finds its request

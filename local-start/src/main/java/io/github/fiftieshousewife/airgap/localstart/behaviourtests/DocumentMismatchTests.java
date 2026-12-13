@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.TemplateBody;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Description;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.ServerErrorTests;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
@@ -30,7 +31,7 @@ import java.util.stream.Collectors;
 // document marks optional that the application requires)
 final class DocumentMismatchTests {
 
-    static final String EXPECTED_TO_FAIL = "expected_to_fail";
+    static final String EXPECTED_TO_FAIL = ServerErrorTests.EXPECTED_TO_FAIL;
     static final String SUFFIX = "DocumentMismatch";
     private static final int MOST_NAMED = 3;
     private static final Pattern PARAMETER = Pattern.compile("(?i)%7B[^/]*%7D|\\{[^/]*}");

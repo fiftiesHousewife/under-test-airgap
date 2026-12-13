@@ -19,9 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // In a local start, each run of a statement on a stand-in is a line with the values bound to it and the rows it
-// changed, and each result read a line with its rows and the values read; in any other run, neither. A statement that
-// names a password has its values withheld, literals included, and a column that names one has no value. Each literal
-// the shape made a placeholder is written with its value, by its place in the shape.
+// changed, and each result read a line with its rows and the values read, a password's too; in any other run, neither.
+// Each literal the shape made a placeholder is written with its value, by its place in the shape.
 class SqlValuesTest {
 
     private static final String CLIENT_INSERT = "INSERT INTO client (id, name) VALUES (?, ?)";
@@ -62,31 +61,21 @@ class SqlValuesTest {
     }
 
     @Test
-    void withholdsTheValuesOfAStatementThatNamesAPassword(@TempDir final Path folder) throws IOException {
+    void writesTheValuesOfAStatementThatNamesAPassword(@TempDir final Path folder) throws IOException {
         final String update = "UPDATE app_user SET password = 'hunter2' WHERE id = ?";
         final Execution withLiteral = insert(update).toBuilder().literals(Arrays.asList("hunter2", null)).build();
         assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, withLiteral)))
-                .contains("\"withheld\":true").doesNotContain("7919", "hunter2");
+                .contains("7919", "hunter2").doesNotContain("withheld");
     }
 
     @Test
-    void writesAResultsRowsAndEachValueButOneNamingAPassword(@TempDir final Path folder) throws IOException {
+    void writesAResultsRowsAndEachValueAPasswordsToo(@TempDir final Path folder) throws IOException {
         final ResultRead read = ResultRead.builder().sql(CLIENT_INSERT).made("executeQuery").rows(1).whole(true)
                 .values(Arrays.asList(new ReadValue("client.name", "String", "Ada"),
                         new ReadValue("client.password", "String", "hidden"))).build();
         assertThat(last(folder, "local-start", (sql, id) -> SqlValues.read(sql, id, read)))
-                .contains("\"line\":\"rows\"", "\"rows\":1", "\"whole\":true", "\"value\":\"Ada\"")
-                .doesNotContain("hidden");
-    }
-
-    @Test
-    void withholdsAResultsValuesWhenItsStatementNamesASecretUnderAnotherLabel(@TempDir final Path folder)
-            throws IOException {
-        final ResultRead read = ResultRead.builder().sql("SELECT password AS credential_text FROM users WHERE id = ?")
-                .made("executeQuery").rows(1).whole(true)
-                .values(Arrays.asList(new ReadValue("users.word", "String", "hidden"))).build();
-        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.read(sql, id, read)))
-                .contains("\"withheld\":true").doesNotContain("hidden");
+                .contains("\"line\":\"rows\"", "\"rows\":1", "\"whole\":true", "\"value\":\"Ada\"",
+                        "\"value\":\"hidden\"");
     }
 
     @Test

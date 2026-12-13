@@ -870,6 +870,7 @@ Each test ends in one of three ways:
 |---|---|---|
 | Passed | The application responded as the explorer recorded, and wrote the same rows | Nothing |
 | Aborted, tagged `document-mismatch` | The API document marks a field optional that the application requires, or lists a field the application rejects, alone or beside another. The reason names each field, and quotes the application's message for a rejected one | Fix the document or the application. The test then fails, saying to take `@ExpectedToFail` off |
+| Aborted, tagged `server-error` | A request the explorer sent got a server error that the application caused, not a stand-in. The reason holds the exception, where it was thrown, and its cause | Fix the application to respond with a 4xx. The test then fails, saying to take `@ExpectedToFail` off |
 | Failed | The application now responds or writes otherwise than the explorer recorded, or a mismatch was fixed | Read the message: it names the request, and how the response or the rows differ |
 
 A test that passes shows the application still behaves as recorded. It doesn't check a response against the API
@@ -995,6 +996,10 @@ changelog leaves them out (see
   first success without the field, expects that success, and is marked `@ExpectedToFail` with why. JUnit counts it
   aborted while it fails. Once the application accepts the body, it fails, saying to take the annotation off. To
   make a mismatch fail the build, take the annotation off yourself.
+- A server error the application caused, such as a division by zero or a value it doesn't check, gets a test in a
+  class of its own beside its subject's, such as `SearchServerErrorTest`, tagged `server-error`. It sends the
+  request again, expects any 4xx, and is marked `@ExpectedToFail` with the exception and its cause. A server error a
+  stand-in caused, such as a statement H2 rejected, gets none.
 - A value set in the explore settings, such as a password, is written `{given.<field>}`, and comes from
   `-Dairgap.value.<field>`, else from the settings. It isn't written in a test.
 - A date kept relative to today is made on the day the test runs.
@@ -1029,11 +1034,11 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `for-testing/` | With Maven, the component written for testing, unless `automatic: apply` wrote it into the project |
 
 `calls-sql.jsonl` holds, from a local start only, the values the application bound to its statements and read from
-their results on the stand-in, so the explorer can find which parameter reached which column. It holds none of a
-statement or column that names a password or a secret.
+their results on the stand-in, so the explorer can find which parameter reached which column. It holds every value,
+passwords and keys too, since a local start's stand-ins hold only test data.
 
 > **Warning:** in a local start, the SQL record holds the values bound and read. On a copy of real data, it holds real
-> data. Only the values of secret columns, and of statements that name a password or a secret, are withheld. Your tests can write it too, with `sql: record` in
+> data, passwords included. Your tests can write it too, with `sql: record` in
 `testing/airgap.yaml`: a test run's record holds only the values your tests used.
 
 ## Keeping the application running
