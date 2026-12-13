@@ -635,6 +635,37 @@
           }
         }
       ]
+    },
+    {
+      "path": "/officetransactions",
+      "valid": {
+        "transactionDate": "13 December 2026",
+        "dateFormat": "dd MMMM yyyy",
+        "locale": "en"
+      },
+      "cases": [
+        {
+          "what": "the date without its format",
+          "about": [],
+          "change": {
+            "dateFormat": null
+          }
+        },
+        {
+          "what": "the date without its locale",
+          "about": [],
+          "change": {
+            "locale": null
+          }
+        },
+        {
+          "what": "a date its format cannot read",
+          "about": [],
+          "change": {
+            "transactionDate": "agh37o"
+          }
+        }
+      ]
     }
   ]
 }

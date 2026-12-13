@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.DepositAccounts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.hooks.Hooks;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions.StandingInstructions;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.OfficeTransactions;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.quotes.Quotes;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
@@ -34,6 +35,7 @@ final class LendingCreates {
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));
+        creates.put("/api/officetransactions", OfficeTransactions.of(tables, lines));
         creates.put("/api/interoperation/quotes", Quotes.of(tables, lines));
         creates.put("/api/standinginstructions", StandingInstructions.of(tables, lines));
         return creates;

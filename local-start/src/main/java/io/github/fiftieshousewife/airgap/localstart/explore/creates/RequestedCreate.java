@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
@@ -37,6 +38,8 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues =
             (ignored, ignoredNames) -> Collections.emptyMap();
+    @Builder.Default
+    private final Function<String, Optional<String>> examples = ignored -> Optional.empty();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
 
     @Override
@@ -79,16 +82,18 @@ public final class RequestedCreate implements CreateRun {
         return states.test(outcome) ? next : tries.after(outcome);
     }
 
-    // The try read, with what the code shows at the frame of the exception it met: the fields it lacked, and the
-    // values the code takes for each field
+    // The try read, with what the code shows at the frame of the exception it met: the fields it lacked, with the
+    // example the document gives each name elsewhere, and the values the code takes for each field
     private TryOutcome outcomeOf(final TrySent sent) {
         final TryOutcome read = reading.of(sent, tries.traced());
         final Map<String, String> missing = new LinkedHashMap<>(sent.getMissing());
-        if (read.getFault() == null) {
-            return read.toBuilder().missing(missing).build();
+        if (read.getFault() != null) {
+            nullKeys.apply(read.getFault()).forEach(missing::putIfAbsent);
         }
-        nullKeys.apply(read.getFault()).forEach(missing::putIfAbsent);
-        return read.toBuilder().missing(missing).codeValues(codeValues.apply(read.getFault(), tries.lastParts()))
-                .build();
+        final Map<String, String> documented = new LinkedHashMap<>();
+        missing.keySet().forEach(name -> examples.apply(name).ifPresent(example -> documented.put(name, example)));
+        final TryOutcome.TryOutcomeBuilder outcome = read.toBuilder().missing(missing).documented(documented);
+        return read.getFault() == null ? outcome.build()
+                : outcome.codeValues(codeValues.apply(read.getFault(), tries.lastParts())).build();
     }
 }

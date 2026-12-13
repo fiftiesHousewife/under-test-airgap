@@ -48,7 +48,7 @@ final class OperationCreates {
         return RequestedCreate.builder().route(operation.key())
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
                 .sender(body -> sent(operation.key(), requests, body)).reading(reading).states(states)
-                .nullKeys(nullKeys).codeValues(codeValues).build();
+                .nullKeys(nullKeys).codeValues(codeValues).examples(examples::of).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere

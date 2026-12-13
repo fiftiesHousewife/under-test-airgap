@@ -52,4 +52,17 @@ class CreateRequestsTest {
         assertThat(requests.after(400, missing, Collections.singletonMap("name", "ag1")))
                 .containsExactly(entry("periods.fromDate", "string"), entry("periods.rate", "number"));
     }
+
+    // The error names the field sent; the parameter it must be passed with is named only in its message
+    @Test
+    void marksMissingTheParameterA400SaysMustBePassedWithAFieldSent() throws IOException {
+        final CreateRequests requests = new CreateRequests(ApiDocument.operations(DOCUMENT,
+                Urls.of("http://localhost:8080/")).get(0));
+        requests.after(400, NOT_AN_OBJECT, Collections.singletonMap("body", "ag1"));
+        final String withFormat = "{\"errors\": [{\"parameterName\": \"transactionDate\", \"developerMessage\":"
+                + " \"The parameter `transactionDate` requires a `dateFormat` parameter to be passed with it.\"}]}";
+
+        assertThat(requests.after(400, withFormat, Collections.singletonMap("transactionDate", "ag2")))
+                .containsExactly(entry("dateFormat", "string"));
+    }
 }

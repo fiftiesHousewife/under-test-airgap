@@ -66,13 +66,13 @@ final class FailureChanges {
     }
 
     // A field the try lacked: added, if not sent, or the fields of an object the document gives them for; one the
-    // document lacks made a field, its example a plain value
-    private void missing(final String name, final String type) {
+    // document lacks made a field, its example the one the document gives its name elsewhere, else a plain value
+    private void missing(final String name, final String type, final Map<String, String> documented) {
         final List<String> inside = fields.keySet().stream().filter(field -> field.startsWith(name + "."))
                 .collect(Collectors.toList());
         if (inside.isEmpty()) {
             fields.computeIfAbsent(name, made -> Field.builder().name(made).type(type)
-                    .example(FirstBody.plainOfType(type)).build());
+                    .example(documented.getOrDefault(made, FirstBody.plainOfType(type))).build());
             inside.add(name);
         }
         inside.stream().filter(field -> !sent.sends(field) && !sent.changed().contains(field)).forEach(this::added);
@@ -81,7 +81,7 @@ final class FailureChanges {
     // What the code showed: each field the try lacked, added; each text field the code takes only some values of, the
     // first of them
     private void fromCode(final TryOutcome outcome) {
-        outcome.getMissing().forEach(this::missing);
+        outcome.getMissing().forEach((name, type) -> missing(name, type, outcome.getDocumented()));
         TakenValues.offers(fields, sent.values(), outcome.getCodeValues()).forEach(given::offered);
     }
 

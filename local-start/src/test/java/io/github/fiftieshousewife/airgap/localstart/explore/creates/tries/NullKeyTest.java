@@ -35,6 +35,17 @@ class NullKeyTest {
                 .containsEntry("allowAttributeOverrides.inArrearsTolerance", "true");
     }
 
+    // The operation's own schema lacks the field, but the document gives a field of that name an example elsewhere
+    @Test
+    void addsAFieldTheOperationDoesNotGiveTheExampleTheDocumentGivesItsNameElsewhere() {
+        final CreateTries tries = tries(fields(field("name", "string", "Web")));
+
+        assertThat(tries.after(TryOutcome.builder().status(500).text("{}")
+                .missing(Collections.singletonMap("monthDayFormat", "string"))
+                .documented(Collections.singletonMap("monthDayFormat", "dd MMMM")).build()).getBody())
+                .containsEntry("monthDayFormat", "dd MMMM");
+    }
+
     @Test
     void addsATextFieldTheDocumentDoesNotGiveThatTheCodeReadANullBy() {
         final CreateTries tries = tries(fields(field("name", "string", "Web")));

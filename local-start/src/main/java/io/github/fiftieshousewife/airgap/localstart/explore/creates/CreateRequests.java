@@ -4,10 +4,13 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The requests one create sends: its operation's, with each value of a field the document doesn't give put in the
@@ -16,6 +19,7 @@ import java.util.stream.Collectors;
 final class CreateRequests {
 
     private static final int BAD_REQUEST = 400;
+    private static final Pattern PASSED_WITH = Pattern.compile("requires an? `(\\w+)` parameter");
 
     private Operation operation;
 
@@ -44,7 +48,20 @@ final class CreateRequests {
         Rejections.toSend(operation, response, sent).stream().map(this::documented)
                 .filter(name -> !sent.containsKey(name))
                 .forEach(name -> missing.put(name, typeOf(name)));
+        passedWith(response).stream().map(this::documented).filter(name -> !sent.containsKey(name))
+                .forEach(name -> missing.putIfAbsent(name, typeOf(name)));
         return missing;
+    }
+
+    // Each parameter a 400 says must be passed with a field, as "`transactionDate` requires a `dateFormat` parameter"
+    // says, whether the error names it or the field
+    private static List<String> passedWith(final String response) {
+        final List<String> names = new ArrayList<>();
+        final Matcher with = PASSED_WITH.matcher(response);
+        while (with.find()) {
+            names.add(with.group(1));
+        }
+        return names;
     }
 
     private String typeOf(final String name) {
