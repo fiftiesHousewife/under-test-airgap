@@ -225,10 +225,11 @@ so the generated tests start with it.
 
 Each field still goes through each of its states once at most. `SentBody.State` holds eleven: its marker, its marker
 again, a fresh marker, its example, a row's id, left out, flipped, a plain value, a value offered, the run's date and
-a later date. A value from the allowed values is one more state, and each value of a closed set is sent at most once,
-up to five values for each field.
+a later date. A value from the allowed values is one more state, and each value of a closed set is sent at most once;
+the plan bounds a field at five values, which the code doesn't do yet.
 
-The searches the new sections add count against one bound for the create, 30 tries, whichever comes first:
+Today these states, the two fallbacks and the 20 rows a create may ask for are the only bounds. The searches the new
+sections add, none of them built yet, will count against one bound for the create, 30 tries, whichever comes first:
 
 - the combinations for a rule across fields, at most five, each counted as one try;
 - the closed sets tried one at a time after an empty intersection;
@@ -456,24 +457,31 @@ messages it reads today; the maintainers chose this order over the order of the 
    state found by the row's path, a setting's request, a create run again for a second row or after its parent made
    one; `GuardStates` and SQL as the fallback, kept in the reference data. Done for a row in a state: a try that
    failed after reading a row has the commands the document has on the rows of the create that made it sent, each
-   once, in the document's order (`CommandStates`). The row is read from the stand-in after each command: one that
-   takes it to a state it hasn't been in is kept and the try sent again; one that takes it back to an earlier state
-   undid the command before it, which is sent again; one that fails changes nothing. A row's state is its columns
-   but its key, dates and times. A not-found sentence that quotes the marker a field was sent ties the lookup to that
+   once in each state the row reaches, in the document's order (`CommandStates`), so a command that fails before
+   another moves the row, as a disbursal before an approval does, is sent again after it. The row is read from the
+   stand-in after each command: one that takes it to a state it hasn't been in is kept and the try sent again; one
+   that takes it back to an earlier state undid the command before it, which is sent again, and the row read again;
+   one that fails changes nothing. A row's state is its columns but its key, dates and times, as a date such as
+   when it was last changed moves with every command. A not-found sentence that quotes the marker a field was sent ties the lookup to that
    field. The mock's interop requests show it: an account found by its external id, then approved and activated,
    past the undo and the reject between them. Where the document lists no values for a text in the command's query,
-   the command is sent once to the row with a value no code takes, and its values are the texts the method its
+   the command is sent once to the row with a value no code takes, which the application blocks without changing the
+   row, and its values are the texts the method its
    exception was thrown in compares the parameter with, in the code's order (`CommandValues`). The parameter's name
    is the one its framework binds, on that method or on a method of the class that passes it on, as a JAX-RS
    resource's public method passes its `@QueryParam` to a private one. On the API trial application this reads every
    command of its savings accounts, loans and clients. A row left where no command moves it on, such as a rejected
    account, or found there, as an earlier run left it, is replaced (`CommandStates`): the command that led there is
    left out on that create's rows, the create's body that made a row is sent again with fresh markers, and once more
-   with a fresh marker for each value that broke a unique key, and the try sends the fresh row's value in the place
-   of the old one's (`MadeRows`), at most three times a create. The tables each create made are kept through every
+   with a fresh marker for each value that broke a unique key. The fresh row is the one whose key wasn't in the table
+   before, and the try sends its value in the place of the old one's (`MadeRows`), at most three times a create, only
+   in the field that sent the old row's value and only where one field sent it: another field may send the same
+   value for a row of another table. The tables each create made are kept through every
    depth of a run. The mock's savings handler compares the reject command first, as the API trial application's
-   does, and its interop requests still reach their 2xx. Left: settings, a second row, and a create run again after
-   its parent.
+   does, and its interop requests still reach their 2xx. A lookup whose table's create made rows, none of them in the
+   state the lookup needs, has the commands on that create's newest row sent until a row meets it, and a row is made
+   with SQL only if none does (`CreatesInOrder`). Left: settings, a second row, and a create run again after its
+   parent.
 8. **The SQL record: the request's id and the project's frames on each run of a statement,** in the agent and its
    schema, replacing the matching by thread.
 9. **Keep what the evidence settled** (7 creates; 16 stops in the first sort). Done: a field the fallback left out
@@ -497,6 +505,57 @@ messages it reads today; the maintainers chose this order over the order of the 
     - getters to columns by values, moving `Comparisons`, `GuardReads` and `StoredValues` off JPA's annotations;
     - sets loaded from data and checked in Java, a 4xx that throws nothing included;
     - messages last, each message reader removed once a firmer source sends the same value.
+14. **What the drives after the commands showed** (the API trial application, drives 10 to 12; the other two trial
+    applications drive 7):
+    - Done: a validator's checks are read from the methods at the exception's frames alone. Reading every method of
+      its class added the fields its close, reject and withdraw checks require to a create, and lost seven creates;
+      the mock's plan validator holds a close check that a create doesn't take, and its plan is made in two tries.
+    - Done: a fresh row stands in for the old one only in the field that sent the old row's value; standing in for
+      the value in every field sent row 5 in place of every 1, and lost thirteen creates.
+    - Done: a check on a builder that runs only under a condition, as one inside `if (parameterExists(x))`, doesn't make
+      its field required. Reading it as required added the optional fields a validator checks once sent (an account
+      number, a staff flag, a fee's day of the month, a deposit's minimum and maximum), which took creates into branches
+      with requirements of their own, and brought back a list the failures had left out; clients, two deposit products
+      and a savings product stopped. The mock's plans hold an optional reference that must name a plan made before.
+    - Done: a row a failed try's own INSERT made, read back by its generated key, isn't among the rows the try read. A
+      request that records each command it serves reads its own record back, and the walk sent a command to every such
+      row as if it were a row of the create that first made one there: some 350 requests in one drive, and with no end
+      on the mock's savings imports, which save an account before checking the request.
+    - Done: a call passed a text first that also takes a value read by a name, as a repository's
+      `findByCodeNameAndId("ChargeOffReasons", id)` does, finds a row; it reads no field, so a null check on what it
+      gives names none. Read as a field, the code's name was sent as one.
+    - Done: a number above the highest value its checks allow takes the lowest, where there is one. Clamped to the
+      highest, a marker sent a product's accounting rule accrual accounting, which needs accounts of set types no
+      message names, and a savings product and two deposit products stopped. The mock's plans hold an accounting rule
+      of 1 to 3 whose 3 needs an expense account.
+    - Done: a value cut to its column's size is held as the field's marker, so a unique key it then breaks gives the
+      field a fresh value; held as an offered value, no field was found for it, the same value was sent again, and the
+      create stopped. The mock's branches hold a code whose example is too long and whose cut example a branch holds.
+    - An example is shared by every create's field of the same name, so one create's example can be sent to another
+      create's field it means nothing to, as a branch's code was sent as an invitation's code.
+    - A create whose only INSERT is the record of its request takes that table as the one it made rows in. A later
+      lookup in that table that finds no row then walks the table's newest row, another request's record, with that
+      create's commands, some 300 requests a drive; a table more than one create's requests write to should be no
+      create's own.
+    - The checks on each item of a list, read in a loop over the items, are named as fields of the top level, as an
+      expense account read from each item of a list of mappings was added to the body.
+    - A null check in the validator's own code inside an `if` block still makes its field required; only the builder's
+      checks honour the condition. A check in an `else` branch is now taken as optional, though the field is required
+      on that branch.
+    - Each row a failed try reads starts a walk of its own, with no bound on the walks a create starts.
+    - A dead end is left out of the walks already under way on the same create's other rows, not only of those
+      built after it (`CommandStates.walkOf`).
+    - A row walk on a row a failed try read sends the try again unchanged before the next change to the body, as the
+      working-capital loan's first try was sent twice; the walk should run only once a lookup ties the row to a
+      field.
+    - An example several fields share, such as 1 for an office, a group, a legal form and a staff member, ties no
+      lookup to a field; a lookup that then finds no row, as "Staff with identifier 1 does not exist" does, has
+      nothing to ask a row for.
+    - A value cut to its column's size that then breaks a unique key is held by no field the unique-key reader looks
+      at, which takes only a marker or an example (`SentBody.fieldHolding`), so the create stops where a fresh value
+      would go in; an incident type cut to twelve characters met the row an earlier drive made.
+    - A password change needs the login's current password: the login's own password sent as both the current and
+      the new one changes nothing, and keeps the login working for the rest of the run.
 
 ## Open questions
 

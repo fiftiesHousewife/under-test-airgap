@@ -91,7 +91,7 @@ public final class TryReading {
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql()))
                         .ifPresent(ran -> outcome.lookups(lookups(ran, (Got) each, markers))
-                                .reads(found(ran, (Got) each)));
+                                .reads(made.others(ran, (Got) each, found(ran, (Got) each))));
             }
         }
         return outcome.tooLong(cut).madeIn(made.table()).reached(made.reached()).build();

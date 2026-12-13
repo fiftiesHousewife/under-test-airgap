@@ -107,11 +107,11 @@ public final class CreateTries {
         }
     }
 
-    // The field holding a value longer than its column holds sent it cut to the column's size, still a marker
+    // The field holding a value longer than its column holds sent it cut to the column's size, held as its marker
     private void cut(final String value, final int size) {
         final String field = sent.fieldHolding(value);
         if (field != null) {
-            sent.moveTo(field, State.OFFERED, UniqueValueMarkers.cut(value, size));
+            sent.marked(field, State.OFFERED, UniqueValueMarkers.cut(value, size));
         }
     }
 

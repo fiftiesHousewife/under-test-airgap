@@ -61,18 +61,19 @@ final class CreatesFirst implements Tries.FreshRows {
 
     // Adds to the behaviours the explorer kept those of every try the creates send, now and for each fresh row
     void run(final Tries sending, final List<Behaviour> kept) throws IOException {
-        if (!StandInDatabases.beside(record).isEmpty()) {
-            this.tries = sending;
-            this.made = kept;
-            final List<Operation> creates = operations().distinct().collect(Collectors.toList());
-            results.expecting((int) creates.stream().filter(CreatesByDepth::isCreate).count());
-            results.ended(CreatesByDepth.run(creates, parents, this::ran), progress);
-            results.write(record.getAbsoluteFile().getParentFile());
+        if (StandInDatabases.beside(record).isEmpty()) {
+            progress.row("The creates didn't run: the SQL record has no stand-in database beside it");
+            return;
         }
+        this.tries = sending;
+        this.made = kept;
+        final List<Operation> creates = operations().distinct().collect(Collectors.toList());
+        results.expecting((int) creates.stream().filter(CreatesByDepth::isCreate).count());
+        results.ended(CreatesByDepth.run(creates, parents, this::ran), progress);
+        results.write(record.getAbsoluteFile().getParentFile());
     }
 
-    // The route's own path field with a row made for it, and its parents' fields as the request that made it sent
-    // them, the first time it is sent: once per route
+    // The route's path field with a row made for it, and its parents' as the request that made it sent them, once
     @Override
     public Map<String, String> rowFor(final Route route) throws IOException {
         final Optional<Matcher> one = changesOne(route);

@@ -7,16 +7,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 // The constraints one method of a validator puts on each field: its own checks, each named by the text the error
 // rejects it by, else by the name its value was read by; and each check it calls on a builder, its bounds read from
 // the call's arguments, named by the setter nearest it on the chain, such as parameter("name"), and a setter with an
-// index nearer it, which names a field of the list's items, such as charges.amount
+// index nearer it, which names a field of the list's items, such as charges.amount. A check on a builder that runs only
+// under a condition, as one on a field the code checks only once it is sent, doesn't make the field required
 final class ValidatorMethod {
 
     private static final int LONGEST_CHAIN = 30;
@@ -58,12 +61,29 @@ final class ValidatorMethod {
     }
 
     private void chained(final MethodInsnNode call, final Map<String, Declared> found) {
-        final List<Failing> failings = checks.of(call);
+        final boolean guarded = isGuarded(call);
+        final List<Failing> failings = checks.of(call).stream()
+                .filter(failing -> !guarded || !Failing.REQUIRED.equals(failing.getKey())).collect(Collectors.toList());
         if (!failings.isEmpty()) {
             chainName(call).ifPresent(name -> failings.forEach(failing -> bounds.declared(failing,
                     argument(call, failing.getBound()), call)
                     .ifPresent(declared -> found.merge(name, declared, Declared::and))));
         }
+    }
+
+    // Whether the call runs only under a condition: a branch before it jumps past it, as an if block's test does when
+    // the block checks a field only once it is sent
+    private boolean isGuarded(final MethodInsnNode call) {
+        final int at = method.instructions.indexOf(call);
+        for (final AbstractInsnNode each : method.instructions) {
+            if (method.instructions.indexOf(each) >= at) {
+                return false;
+            }
+            if (Jumps.isConditional(each) && method.instructions.indexOf(((JumpInsnNode) each).label) > at) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The bound as the call passes it: the argument in the parameter's place, or the check's own constant

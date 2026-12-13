@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.Dep
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.DepositProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.hooks.Hooks;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions.StandingInstructions;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.Branches;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.OfficeTransactions;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.quotes.Quotes;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
@@ -12,6 +13,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Pro
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.plans.RepaymentPlans;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.InteropRequests;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsImports;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsAccounts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.standingorders.StandingOrders;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
@@ -51,6 +53,8 @@ final class LendingCreates {
         creates.put("/api/fixeddepositproducts", DepositProducts.of(tables, lines));
         creates.put("/api/savingsaccounts", new SavingsAccounts(tables, lines)::create);
         creates.put("/api/interoperation/requests", InteropRequests.of(tables, lines));
+        creates.put("/api/savingsimports", SavingsImports.of(tables, lines));
+        creates.put("/api/branches", Branches.of(tables, lines));
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));

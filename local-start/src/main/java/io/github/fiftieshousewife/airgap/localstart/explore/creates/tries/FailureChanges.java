@@ -38,7 +38,7 @@ final class FailureChanges {
     // The lookup a field the failure names needs a row for, if any, from the response and the request's exceptions
     Optional<Lookup> fromText(final TryOutcome outcome) {
         needed = null;
-        given.fromText(outcome.getText());
+        offered(outcome);
         final String text = FailureText.codesAsWords(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
@@ -51,10 +51,16 @@ final class FailureChanges {
                 PatternDates.patternFields(text, sent.values())).forEach(subjects::removeAll);
         quoted.forEach(field -> ExampleOrOut.of(sent, field, fields.get(field).getExample()));
         subjects.forEach(this::fromSubject);
-        fromCode(outcome);
+        outcome.getMissing().forEach((name, type) -> missing(name, type, outcome.getDocumented()));
         FailureText.named(text, fields.keySet()).stream().filter(field -> !sent.sends(field)
                 && !sent.changed().contains(field) && !notTaken.contains(field)).forEach(this::added);
         return Optional.ofNullable(needed);
+    }
+
+    // The values the code takes, offered before those the failure's text gives
+    private void offered(final TryOutcome outcome) {
+        TakenValues.offers(fields, sent.values(), outcome).forEach(given::offered);
+        given.fromText(outcome.getText());
     }
 
     private void notTaken(final String field, final String text) {
@@ -66,8 +72,7 @@ final class FailureChanges {
         return everNotTaken.values();
     }
 
-    // A field the try lacked: added, if not sent, or the fields of an object the document gives them for; one the
-    // document lacks made a field, its example the one the document gives its name elsewhere, else a plain value
+    // A field the try lacked, or the fields of the object it names, added; one the document lacks made, with an example
     private void missing(final String name, final String type, final Map<String, String> documented) {
         final List<String> inside = fields.keySet().stream().filter(field -> field.startsWith(name + "."))
                 .collect(Collectors.toList());
@@ -77,12 +82,6 @@ final class FailureChanges {
             inside.add(name);
         }
         inside.stream().filter(field -> !sent.sends(field) && !sent.changed().contains(field)).forEach(this::added);
-    }
-
-    // What the code showed: each field the try lacked, added; each text field the code takes some values of, the first
-    private void fromCode(final TryOutcome outcome) {
-        outcome.getMissing().forEach((name, type) -> missing(name, type, outcome.getDocumented()));
-        TakenValues.offers(fields, sent.values(), outcome).forEach(given::offered);
     }
 
     // A field a sentence is about: added if not sent; its example if it holds its marker; a week later if it holds the

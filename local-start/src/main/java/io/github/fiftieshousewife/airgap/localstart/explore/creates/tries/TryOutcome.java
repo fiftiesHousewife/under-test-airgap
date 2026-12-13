@@ -49,4 +49,6 @@ public class TryOutcome {
     Map<String, String> documented = Collections.emptyMap();
     @Builder.Default
     Map<String, Declared> codeChecks = Collections.emptyMap();
+    @Builder.Default
+    Map<String, String> body = Collections.emptyMap();
 }

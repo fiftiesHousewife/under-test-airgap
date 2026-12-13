@@ -25,14 +25,14 @@ class AllowedValuesTest {
     }
 
     @Test
-    void bringsANumberWithinItsBoundsAndAboveAnExclusiveMinimum() {
+    void bringsANumberWithinItsBoundsToTheLowestAndAboveAnExclusiveMinimum() {
         final AllowedValues type = new AllowedValues("integer", Collections.emptyList(), limits("minimum", "1",
                 "maximum", "2"));
         final AllowedValues amount = new AllowedValues("number", Collections.emptyList(), limits("minimum", "0",
                 "exclusiveMinimum", "true"));
 
         assertAll(
-                () -> assertThat(type.fitted("8358227")).contains("2"),
+                () -> assertThat(type.fitted("8358227")).contains("1"),
                 () -> assertThat(type.fitted("-3")).contains("1"),
                 () -> assertThat(type.fitted("1")).contains("1"),
                 () -> assertThat(amount.fitted("0")).contains("1"),

@@ -7,10 +7,12 @@ import java.sql.SQLException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Builder;
@@ -39,12 +41,13 @@ public final class CommandStates implements Predicate<TryOutcome> {
 
     @Override
     public boolean test(final TryOutcome outcome) {
-        return outcome.getStatus() / 100 != 2 && outcome.getReads().stream().anyMatch(this::moved);
+        return outcome.getStatus() / 100 != 2
+                && outcome.getReads().stream().anyMatch(read -> moved(read, outcome.getBody()));
     }
 
     // Whether a command moved the row the lookup read, or a fresh row stands in for it; a row that can't be read is
     // left as it is
-    private boolean moved(final Lookup read) {
+    private boolean moved(final Lookup read, final Map<String, String> body) {
         final String create = made.createOf(read.getTable());
         if (!commands.has(create)) {
             return false;
@@ -54,34 +57,77 @@ public final class CommandStates implements Predicate<TryOutcome> {
             if (!key.isPresent()) {
                 return false;
             }
-            final RowWalk walk = walks.computeIfAbsent(read.getTable() + " " + key.get(), ignored -> walkOf(read,
-                    create, key.get()));
-            return walk.forward() || fresh(read, create, walk.ledHere());
+            final RowWalk walk = walkOf(read.getTable(), create, key.get());
+            return walk.forward() || fresh(read, sending(body, read.getValue()), walk.ledHere());
         } catch (SQLException unread) {
             return false;
         }
     }
 
-    private RowWalk walkOf(final Lookup read, final String create, final String key) {
-        final Set<String> left = deadEnds.getOrDefault(create, Collections.emptySet());
-        return RowWalk.builder().table(read.getTable()).key(key).rows(rows).send(send)
-                .commands(commands.on(create, key).stream().filter(command -> !left.contains(command.name()))
-                        .collect(Collectors.toList())).build();
+    /**
+     * Moves the newest row of the lookup's table through the commands on the rows of the create that made it, until a
+     * row meets the lookup, before one is made with SQL.
+     *
+     * @param lookup a lookup that found no row, in a table a create made rows in
+     * @param meets the id of a row that meets the lookup, if one does
+     * @return whether a command moved the row so that one meets it
+     */
+    public boolean meeting(final Lookup lookup, final Function<Lookup, Optional<String>> meets) {
+        final String create = made.createOf(lookup.getTable());
+        try {
+            final Optional<String> key = rows.newestKey(lookup.getTable());
+            return commands.has(create) && key.isPresent()
+                    && walkedUntil(walkOf(lookup.getTable(), create, key.get()), lookup, meets);
+        } catch (SQLException unread) {
+            return false;
+        }
+    }
+
+    private static boolean walkedUntil(final RowWalk walk, final Lookup lookup,
+            final Function<Lookup, Optional<String>> meets) throws SQLException {
+        boolean met = false;
+        while (!met && walk.forward()) {
+            met = meets.apply(lookup).isPresent();
+        }
+        return met;
+    }
+
+    private RowWalk walkOf(final String table, final String create, final String key) {
+        return walks.computeIfAbsent(table + " " + key, ignored -> {
+            final Set<String> left = deadEnds.getOrDefault(create, Collections.emptySet());
+            return RowWalk.builder().table(table).key(key).rows(rows).send(send)
+                    .commands(commands.on(create, key).stream().filter(command -> !left.contains(command.name()))
+                            .collect(Collectors.toList())).build();
+        });
     }
 
     // Whether a fresh row stands in for the one the lookup read, which the command given led to a dead end, or which
-    // was at one before any command moved it, as a row an earlier run left
-    private boolean fresh(final Lookup read, final String create, final Optional<RowCommand> led)
+    // was at one before any command moved it, as a row an earlier run left; only where one field sent the row's value
+    private boolean fresh(final Lookup read, final Optional<String> field, final Optional<RowCommand> led)
             throws SQLException {
+        final String create = made.createOf(read.getTable());
         final Set<String> left = deadEnds.computeIfAbsent(create, ignored -> new HashSet<>());
-        if (left.size() >= MOST_FRESH_ROWS || made.another(create) / 100 != 2) {
+        if (!field.isPresent() || left.size() >= MOST_FRESH_ROWS) {
+            return false;
+        }
+        final Set<String> before = rows.values(read.getTable(), read.getColumn());
+        if (made.another(create) / 100 != 2) {
+            return false;
+        }
+        passOver.run();
+        final Set<String> added = new HashSet<>(rows.values(read.getTable(), read.getColumn()));
+        added.removeAll(before);
+        if (added.size() != 1) {
             return false;
         }
         left.add(led.map(RowCommand::name).orElse(read.getTable() + " " + read.getValue()));
-        passOver.run();
-        final Optional<String> value = rows.newestValue(read.getTable(), read.getColumn())
-                .filter(newest -> !newest.equals(read.getValue()));
-        value.ifPresent(newest -> made.point(read.getValue(), newest));
-        return value.isPresent();
+        made.point(field.get(), read.getValue(), added.iterator().next());
+        return true;
+    }
+
+    private static Optional<String> sending(final Map<String, String> body, final String value) {
+        final List<String> fields = body.entrySet().stream().filter(sent -> value.equals(sent.getValue()))
+                .map(Map.Entry::getKey).collect(Collectors.toList());
+        return fields.size() == 1 ? Optional.of(fields.get(0)) : Optional.empty();
     }
 }

@@ -22,10 +22,11 @@ import org.objectweb.asm.tree.analysis.Frame;
 import org.objectweb.asm.tree.analysis.SourceInterpreter;
 import org.objectweb.asm.tree.analysis.SourceValue;
 
-// Where each value on one method's stack came from (see Origin), from ASM's analysis of the instructions that made
-// it: a local followed back to what was stored in it, a copy or cast to what it copied, a parse or a list made of an
-// array to what it was given, and any other call on a value to that value. A getter, or a call passed a text first,
-// such as get("name"), reads a value by that name. A method that can't be analysed gives only checked values
+// Where each value on one method's stack came from (see Origin), from ASM's analysis of the instructions that made it:
+// a local followed back to what was stored in it, a copy or cast to what it copied, a parse or a list made of an array
+// to what it was given, and any other call on a value to that value. A getter, or a call passed a text first, such as
+// get("name"), reads a value by that name, unless it also takes a value read by a name, as a lookup does. A method that
+// can't be analysed gives only checked values
 final class Origins {
 
     private static final int MOST_STEPS = 12;
@@ -100,6 +101,9 @@ final class Origins {
             return arguments > 0 && PASSED_ON.contains(call.name)
                     ? onStack(call, arguments - 1, steps).through(call.name) : Origin.checked();
         }
+        if (isLookupBy(call, arguments, steps)) {
+            return Origin.checked();
+        }
         return readBy(call, arguments).map(name -> Origin.builder().path(name).build())
                 .orElseGet(() -> onStack(call, arguments, steps).through(call.name));
     }
@@ -113,6 +117,17 @@ final class Origins {
         }
         return source(call, arguments - 1).filter(LdcInsnNode.class::isInstance)
                 .map(written -> ((LdcInsnNode) written).cst).filter(String.class::isInstance).map(String.class::cast);
+    }
+
+    // Whether a call passed a text first also takes a value read by a name, as a repository's find("Purposes", id)
+    // does: what it gives is a row found by that value, not a value the request was read for
+    private boolean isLookupBy(final MethodInsnNode call, final int arguments, final int steps) {
+        for (int place = 0; place < arguments - 1; place++) {
+            if (!onStack(call, place, steps).getPath().isEmpty()) {
+                return readBy(call, arguments).isPresent();
+            }
+        }
+        return false;
     }
 
     private static boolean isCopy(final AbstractInsnNode made) {

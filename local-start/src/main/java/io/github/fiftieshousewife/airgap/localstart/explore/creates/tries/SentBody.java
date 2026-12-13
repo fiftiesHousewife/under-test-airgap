@@ -81,7 +81,7 @@ final class SentBody {
         }
     }
 
-    private boolean marked(final String field, final State state, final String marker) {
+    boolean marked(final String field, final State state, final String marker) {
         final boolean sent = moveTo(field, state, marker);
         if (sent && marker.equals(sending.get(field))) {
             markers.hold(field, marker);

@@ -82,17 +82,27 @@ public final class RowKeys {
     }
 
     /**
-     * @return the value the table's column holds in the row of the highest key, the one made last, if it has a key
-     * @throws SQLException if the row can't be read
+     * @return the values the table's column holds, in every row; none if the table isn't in the catalog
+     * @throws SQLException if the rows can't be read
      */
-    public Optional<String> newestValue(final String table, final String column) throws SQLException {
+    public Set<String> values(final String table, final String column) throws SQLException {
+        final Optional<Table> found = table(table);
+        if (!found.isPresent()) {
+            return Collections.emptySet();
+        }
+        return queries.values(Sql.of("SELECT {} FROM {}", Sql.name(nameOf(found.get(), column)),
+                Sql.name(found.get().getName())));
+    }
+
+    /**
+     * @return the key of the table's row of the highest key, the one made last where keys count up; empty if none
+     * @throws SQLException if the rows can't be read
+     */
+    public Optional<String> newestKey(final String table) throws SQLException {
         final Optional<Table> found = table(table);
         final Optional<String> key = found.flatMap(this::keyColumn);
-        if (!key.isPresent()) {
-            return Optional.empty();
-        }
-        return queries.value(Sql.of("SELECT {} FROM {} ORDER BY {} DESC FETCH FIRST 1 ROWS ONLY",
-                Sql.name(nameOf(found.get(), column)), Sql.name(found.get().getName()), Sql.name(key.get())));
+        return key.isPresent() ? queries.value(Sql.of("SELECT {} FROM {} ORDER BY {} DESC FETCH FIRST 1 ROWS ONLY",
+                Sql.name(key.get()), Sql.name(found.get().getName()), Sql.name(key.get()))) : Optional.empty();
     }
 
     private Optional<Table> table(final String name) {

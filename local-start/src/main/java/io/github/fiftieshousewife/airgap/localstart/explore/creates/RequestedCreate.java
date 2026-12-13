@@ -82,7 +82,8 @@ public final class RequestedCreate implements CreateRun {
     }
 
     private Next sent(final Next next) {
-        final TryOutcome outcome = outcomeOf(sender.apply(made.pointed(next.getBody())));
+        final Map<String, String> body = made.pointed(next.getBody());
+        final TryOutcome outcome = outcomeOf(sender.apply(body)).toBuilder().body(body).build();
         if (outcome.getReached() != null) {
             tableReached.set(outcome.getReached());
         }
@@ -109,10 +110,9 @@ public final class RequestedCreate implements CreateRun {
         final TryOutcome read = reading.of(sent, tries.traced());
         final Map<String, Declared> checks = read.getFault() == null ? Collections.emptyMap()
                 : codeChecks.apply(read.getFault());
-        final Map<String, String> missing = new LinkedHashMap<>(sent.getMissing());
-        if (read.getFault() != null) {
-            nullKeys.apply(read.getFault()).forEach(missing::putIfAbsent);
-        }
+        final Map<String, String> missing = read.getFault() == null ? new LinkedHashMap<>()
+                : new LinkedHashMap<>(nullKeys.apply(read.getFault()));
+        sent.getMissing().forEach(missing::putIfAbsent);
         CheckedRequired.of(tries.body().keySet(), checks).forEach(missing::putIfAbsent);
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));

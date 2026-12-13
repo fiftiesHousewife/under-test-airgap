@@ -44,10 +44,10 @@ import lombok.Builder;
  * An API document's creates, surveyed and then run in the order of their tables (see {@link CreatesInOrder}) against
  * the application under local start. Rows are found and made with SQL in the stand-in database with the most tables,
  * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, a value of the
- * run's own, makes the markers sent where the database already holds a field's usual marker. A try that failed after
- * reading a row has the row put in the state it needs through the commands the document has on it, among the creates or
- * the other operations given (see {@link CommandStates}), and with SQL where none moves it (see {@link CodeStates}).
- * Given the name of the user its requests are logged in as, a lookup of that user that finds no row has one made.
+ * run's own, makes the markers sent where the database already holds a field's usual marker. A row a try read, or one
+ * a lookup needs, is put in the state it needs through the commands the document has on it, among the creates or the
+ * other operations (see {@link CommandStates}), and with SQL where none moves it (see {@link CodeStates}). A lookup of
+ * the user the requests are logged in as that finds no row has one made.
  */
 @Builder
 public final class CreatesRun {
@@ -66,12 +66,11 @@ public final class CreatesRun {
 
     /** Sends a request to the application. */
     public interface Sender {
-
         /**
-         * @param route the create's route, as the API document's operation names it: {@code POST /clients}
+         * @param route the create's route, as the document's operation names it: {@code POST /clients}
          * @param body the values of the try's fields, by their paths
          * @param request the try, as the API document's operation sends it, with its id
-         * @return its status and the text of its response and of the exceptions its request met
+         * @return its status, and the text of its response and of the exceptions its request met
          * @throws IOException if it couldn't be sent
          */
         TrySent send(String route, Map<String, String> body, Sent request) throws IOException;
@@ -98,7 +97,8 @@ public final class CreatesRun {
                     .codeChecks(new FaultChecks(classPath())).codeValues(new FaultCodeValues(classPath()))
                     .declared(new BodyConstraints(new ClassPathFiles(classPath()))::of).build();
             return new CreatesInOrder(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
-                    .run(creates.stream().map(made::of).collect(Collectors.toList()));
+                    .commanding(lookup -> commands.meeting(lookup, asked -> found(rows, asked))).run(creates.stream()
+                    .map(made::of).collect(Collectors.toList()));
         }
     }
 
@@ -106,7 +106,6 @@ public final class CreatesRun {
         return ProgramCommand.classPath(start);
     }
 
-    // The SQL a try caused read from the record's lines, those before the first try read now
     private TryReading readingOf(final Catalog catalog, final GrowingFile lines) throws IOException {
         final TryReading reading = new TryReading(catalog.tables()).loggedInAs(user);
         reading.readBefore(lines.gained());

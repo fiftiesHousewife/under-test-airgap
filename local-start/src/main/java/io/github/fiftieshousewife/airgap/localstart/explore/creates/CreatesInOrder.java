@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
@@ -22,7 +23,8 @@ import java.util.stream.Collectors;
  * learns from each the table its INSERTs reached. Then the creates that ended needing a row run again, in the order of
  * their tables' levels, lowest first, one whose table wasn't learned last. A lookup that needs a row of a table whose
  * create hasn't run again yet runs that create, and only that one; a lookup of a table whose create made a row, but
- * not a row that meets it, or of a table no create reached, or whose create is running, gets a row made with SQL; and
+ * not a row that meets it, has the commands on the newest row sent until it does (see {@link #commanding}), else, as
+ * a lookup of a table no create reached, or whose create is running, gets a row made with SQL; and
  * a lookup of a table whose create ended without a row ends the asking create, blocked by it. A row made with SQL goes
  * to the field that asked for it; a lookup that then misses by that row's id ends the asking create there. A create
  * that asks for rows more than {@link #MOST_ROWS_ASKED} times after the survey, or whose rows couldn't be read, ends
@@ -40,6 +42,7 @@ public final class CreatesInOrder implements RowMaker {
     private final Map<String, Integer> asked = new HashMap<>();
     private final Set<List<String>> madeWithSql = new HashSet<>();
     private final Map<String, Next> ends = new LinkedHashMap<>();
+    private Predicate<Lookup> commanded = ignored -> false;
     private boolean surveying;
 
     /**
@@ -49,6 +52,15 @@ public final class CreatesInOrder implements RowMaker {
     public CreatesInOrder(final RowMaker withSql, final ToIntFunction<String> levels) {
         this.withSql = withSql;
         this.levels = levels;
+    }
+
+    /**
+     * @param moved whether the commands on a table's rows moved one so that it meets the lookup
+     * @return these creates, which try the commands before making a row with SQL
+     */
+    public CreatesInOrder commanding(final Predicate<Lookup> moved) {
+        this.commanded = moved;
+        return this;
     }
 
     /**
@@ -84,12 +96,16 @@ public final class CreatesInOrder implements RowMaker {
     }
 
     // The row from the create of the lookup's table: it runs if it hasn't yet; if it made a row before, the rows it
-    // made don't meet the lookup, so one is made with SQL
+    // made don't meet the lookup, so the commands on them are sent first, and a row made with SQL only if none moves
+    // one so that it meets it
     private GivenRow fromOwner(final CreateRun owner, final Lookup lookup) {
         if (pending.remove(owner)) {
             return isMade(runOne(owner)) ? GivenRow.lookAgain() : GivenRow.ended(Next.blocked(owner.name()));
         }
-        return isMade(ends.get(owner.name())) ? sql(lookup) : GivenRow.ended(Next.blocked(owner.name()));
+        if (!isMade(ends.get(owner.name()))) {
+            return GivenRow.ended(Next.blocked(owner.name()));
+        }
+        return commanded.test(lookup) ? GivenRow.lookAgain() : sql(lookup);
     }
 
     // A row made with SQL, unless the lookup is by the id of one made before, which then didn't meet it

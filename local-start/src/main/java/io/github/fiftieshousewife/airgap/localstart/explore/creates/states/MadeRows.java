@@ -1,7 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.states;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntSupplier;
@@ -15,7 +17,7 @@ public final class MadeRows {
 
     private final Map<String, String> creates = new HashMap<>();
     private final Map<String, IntSupplier> again = new HashMap<>();
-    private final Map<String, String> standIns = new HashMap<>();
+    private final Map<List<String>, String> standIns = new HashMap<>();
 
     /**
      * @param table the table a create made a row in
@@ -38,7 +40,7 @@ public final class MadeRows {
      */
     public Map<String, String> pointed(final Map<String, String> body) {
         final Map<String, String> sent = new LinkedHashMap<>(body);
-        sent.replaceAll((ignored, value) -> latest(value));
+        sent.replaceAll(this::latest);
         return sent;
     }
 
@@ -48,14 +50,16 @@ public final class MadeRows {
         return made == null ? 0 : made.getAsInt();
     }
 
-    void point(final String from, final String to) {
-        standIns.put(from, to);
+    // The fresh row's value stands in for the old one's only in the field that sent it, as another field may send the
+    // same value for a row of another table
+    void point(final String field, final String from, final String to) {
+        standIns.put(Arrays.asList(field, from), to);
     }
 
-    private String latest(final String value) {
+    private String latest(final String field, final String value) {
         String latest = value;
-        while (latest != null && standIns.containsKey(latest)) {
-            latest = standIns.get(latest);
+        while (latest != null && standIns.containsKey(Arrays.asList(field, latest))) {
+            latest = standIns.get(Arrays.asList(field, latest));
         }
         return latest;
     }

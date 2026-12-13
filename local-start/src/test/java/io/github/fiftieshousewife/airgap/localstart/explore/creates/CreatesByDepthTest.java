@@ -21,12 +21,14 @@ import org.junit.jupiter.api.Test;
 // made, and never a POST that acts on one charge
 class CreatesByDepthTest {
 
-    private static final List<String> TOP_LEVEL = List.of("POST /api/accounttransfers", "POST /api/client-notes",
+    private static final List<String> TOP_LEVEL = List.of("POST /api/accounttransfers", "POST /api/branches",
+            "POST /api/client-notes",
             "POST /api/client-visits", "POST /api/clients", "POST /api/deposit-accounts", "POST /api/email/campaign",
             "POST /api/fixeddepositproducts", "POST /api/hooks", "POST /api/interoperation/quotes",
             "POST /api/interoperation/requests", "POST /api/invitation-acceptances", "POST /api/loanproducts",
             "POST /api/loans", "POST /api/officetransactions", "POST /api/originators",
             "POST /api/provisioningcriteria", "POST /api/repaymentplans", "POST /api/savingsaccounts",
+            "POST /api/savingsimports",
             "POST /api/scheduler", "POST /api/standinginstructions", "POST /api/standingorders", "POST /api/templates",
             "POST /api/users", "POST /api/working-capital-loan-products");
 

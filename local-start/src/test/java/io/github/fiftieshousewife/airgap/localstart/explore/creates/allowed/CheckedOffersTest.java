@@ -36,7 +36,7 @@ class CheckedOffersTest {
         assertThat(CheckedOffers.of(pairs("frequency", "integer", "loan.termInMonths", "string", "currency", "string"),
                 pairs("frequency", "7", "loan.termInMonths", "6037", "currency", "agpsa6", "graceDays", "4",
                         "note", "agqbt2"), checks)).containsOnly(
-                entry("frequency", Set.of("0", "1", "2")), entry("loan.termInMonths", Set.of("36")),
+                entry("frequency", Set.of("0", "1", "2")), entry("loan.termInMonths", Set.of("1")),
                 entry("currency", new LinkedHashSet<>(List.of("agp"))));
     }
 }

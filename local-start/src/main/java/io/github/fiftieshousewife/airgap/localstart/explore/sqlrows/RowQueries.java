@@ -9,10 +9,12 @@ import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 // The explorer's statements on a stand-in database, each built with Sql, so every name and value in it is quoted
 @SuppressFBWarnings(value = {"SQL_INJECTION_JDBC", "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE",
@@ -32,6 +34,18 @@ final class RowQueries {
                 query.toString())) {
             return rows.next() ? Optional.ofNullable(rows.getString(1)) : Optional.empty();
         }
+    }
+
+    // The first column of every row the query gives that isn't NULL
+    Set<String> values(final Sql query) throws SQLException {
+        final Set<String> values = new HashSet<>();
+        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
+                query.toString())) {
+            while (rows.next()) {
+                Optional.ofNullable(rows.getString(1)).ifPresent(values::add);
+            }
+        }
+        return values;
     }
 
     // The query's first row, each column's value as text by its name, or empty if it has no row

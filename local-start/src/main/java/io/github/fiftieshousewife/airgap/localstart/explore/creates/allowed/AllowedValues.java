@@ -77,15 +77,17 @@ public final class AllowedValues {
         return !limits.containsKey("pattern") || Pattern.compile(limits.get("pattern")).matcher(value).find();
     }
 
-    // A number below the lowest value allowed, that value; above the highest, the highest
+    // A number below the lowest value allowed, that value; above the highest, the lowest too where there is one, else
+    // the highest: a code's range often ends with its most demanding choice, such as accrual accounting
     private String inRange(final String value) {
         final BigDecimal number = new BigDecimal(value);
         final Optional<BigDecimal> lowest = bound("minimum", "exclusiveMinimum", BigDecimal.ONE);
-        if (lowest.filter(low -> number.compareTo(low) < 0).isPresent()) {
+        final Optional<BigDecimal> highest = bound("maximum", "exclusiveMaximum", BigDecimal.ONE.negate());
+        if (lowest.filter(low -> number.compareTo(low) < 0).isPresent()
+                || lowest.isPresent() && highest.filter(high -> number.compareTo(high) > 0).isPresent()) {
             return lowest.get().toPlainString();
         }
-        return bound("maximum", "exclusiveMaximum", BigDecimal.ONE.negate())
-                .filter(high -> number.compareTo(high) > 0).map(BigDecimal::toPlainString).orElse(value);
+        return highest.filter(high -> number.compareTo(high) > 0).map(BigDecimal::toPlainString).orElse(value);
     }
 
     // The bound a schema gives, moved by the step where it is exclusive: by a flag beside the bound, as OpenAPI 3.0

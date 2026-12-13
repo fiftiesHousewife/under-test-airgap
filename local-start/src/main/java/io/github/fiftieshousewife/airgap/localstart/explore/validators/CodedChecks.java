@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * The constraints the checks a validator's code makes put on each field, read from its class file without loading
@@ -29,9 +30,19 @@ public final class CodedChecks {
      * @return each field its methods check, with what the checks hold; none if the class isn't on the class path
      */
     public Map<String, Declared> in(final String className) {
+        return in(className, ignored -> true);
+    }
+
+    /**
+     * @param className the validator's class, such as {@code org.example.LoanValidator}
+     * @param methods whether to read a method of it, by its name, as the one an exception was thrown in: a validator
+     *     often holds the checks of every request on its rows, each in a method of its own
+     * @return each field those methods check, with what the checks hold; none if the class isn't on the class path
+     */
+    public Map<String, Declared> in(final String className, final Predicate<String> methods) {
         final Map<String, Declared> found = new LinkedHashMap<>();
         classes.named(className.replace('.', '/')).ifPresent(node -> node.methods.stream()
-                .filter(method -> method.instructions.size() > 0).forEach(method -> {
+                .filter(method -> method.instructions.size() > 0 && methods.test(method.name)).forEach(method -> {
                     final ValidatorMethod read = new ValidatorMethod(checks, node.name, method);
                     merge(read, found);
                     read.passingBuilders().forEach(call -> checks.method(call)
