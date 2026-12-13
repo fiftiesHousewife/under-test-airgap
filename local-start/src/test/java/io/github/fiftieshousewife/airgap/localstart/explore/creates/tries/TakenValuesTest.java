@@ -30,7 +30,7 @@ class TakenValuesTest {
         taken.put("kind", Arrays.asList("FEE", "PENALTY"));
         taken.put("accountingRule", Collections.singletonList("NONE"));
 
-        assertThat(TakenValues.offers(fields, sent, taken))
+        assertThat(TakenValues.offers(fields, sent, TryOutcome.builder().codeValues(taken).build()))
                 .containsOnlyKeys("items.rule").containsEntry("items.rule",
                         new LinkedHashSet<>(Arrays.asList("DUE_FEE", "DUE_PENALTY")));
     }

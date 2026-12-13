@@ -60,12 +60,10 @@ public final class CreatesRun {
     private final Sender sender;
     private final LocalDate today;
     private final String salt;
-    @Builder.Default
-    private final List<String> start = Collections.emptyList();
+    @Builder.Default private final List<String> start = Collections.emptyList();
     private final ServerFaults faults;
     private final String user;
-    @Builder.Default
-    private final Function<String, Map<String, String>> paths = ignoredCreate -> Collections.emptyMap();
+    @Builder.Default private final Function<String, Map<String, String>> paths = ignored -> Collections.emptyMap();
 
     /** Sends a request to the application. */
     public interface Sender {
@@ -98,12 +96,16 @@ public final class CreatesRun {
                     .reading(reading).sender(sender).record(lines).paths(paths).faults(sorted)
                     .examples(new DocumentExamples(creates.stream().map(Operation::fields)
                             .collect(Collectors.toList())))
-                    .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start)))
-                    .codeValues(new FaultCodeValues(ProgramCommand.classPath(start)))
-                    .declared(new BodyConstraints(new ClassPathFiles(ProgramCommand.classPath(start)))::of).build();
+                    .states(states(rows)).nullKeys(new FaultNullKeys(classPath()))
+                    .codeChecks(new FaultChecks(classPath())).codeValues(new FaultCodeValues(classPath()))
+                    .declared(new BodyConstraints(new ClassPathFiles(classPath()))::of).build();
             return new CreatesInOrder(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
                     .run(creates.stream().map(made::of).collect(Collectors.toList()));
         }
+    }
+
+    private List<File> classPath() {
+        return ProgramCommand.classPath(start);
     }
 
     // Each row put in the state a check in the application's code needs, when the application's start is given: its
@@ -113,7 +115,7 @@ public final class CreatesRun {
         final File folder = record.getAbsoluteFile().getParentFile();
         final List<String> program = ProgramCommand.of(start, new File(folder, "passing-values-calls.jsonl"),
                 PassingValuesProgram.class.getName());
-        final ClassPathFiles classes = new ClassPathFiles(ProgramCommand.classPath(start));
+        final ClassPathFiles classes = new ClassPathFiles(classPath());
         final Predicate<TryOutcome> guards = program.isEmpty() ? ignored -> false : GuardStates.builder()
                 .reader(new GuardReader(classes)).values(new SeparateJvmPassingValues(program, folder)).rows(rows)
                 .build();
@@ -142,7 +144,6 @@ public final class CreatesRun {
     }
 
     private ConditionRows rowsIn(final Connection connection, final Catalog catalog) {
-        return new ConditionRows(connection, catalog, new Fillers(today,
-                new EnumColumns(ProgramCommand.classPath(start))));
+        return new ConditionRows(connection, catalog, new Fillers(today, new EnumColumns(classPath())));
     }
 }

@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
@@ -38,6 +39,8 @@ public final class RequestedCreate implements CreateRun {
     @Builder.Default
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues =
             (ignored, ignoredNames) -> Collections.emptyMap();
+    @Builder.Default
+    private final Function<Fault, Map<String, Declared>> codeChecks = ignored -> Collections.emptyMap();
     @Builder.Default
     private final Function<String, Optional<String>> examples = ignored -> Optional.empty();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
@@ -94,6 +97,7 @@ public final class RequestedCreate implements CreateRun {
         missing.keySet().forEach(name -> examples.apply(name).ifPresent(example -> documented.put(name, example)));
         final TryOutcome.TryOutcomeBuilder outcome = read.toBuilder().missing(missing).documented(documented);
         return read.getFault() == null ? outcome.build()
-                : outcome.codeValues(codeValues.apply(read.getFault(), tries.lastParts())).build();
+                : outcome.codeValues(codeValues.apply(read.getFault(), tries.lastParts()))
+                        .codeChecks(codeChecks.apply(read.getFault())).build();
     }
 }

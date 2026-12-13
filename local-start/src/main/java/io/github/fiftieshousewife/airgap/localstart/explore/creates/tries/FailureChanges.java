@@ -82,7 +82,7 @@ final class FailureChanges {
     // What the code showed: each field the try lacked, added; each text field the code takes some values of, the first
     private void fromCode(final TryOutcome outcome) {
         outcome.getMissing().forEach((name, type) -> missing(name, type, outcome.getDocumented()));
-        TakenValues.offers(fields, sent.values(), outcome.getCodeValues()).forEach(given::offered);
+        TakenValues.offers(fields, sent.values(), outcome).forEach(given::offered);
     }
 
     // A field a sentence is about: added if not sent; its example if it holds its marker; a week later if it holds the

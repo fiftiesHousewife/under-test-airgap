@@ -44,6 +44,8 @@ final class OperationCreates {
     private final Function<String, Map<String, String>> paths;
     private final Function<Fault, Map<String, String>> nullKeys;
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues;
+    @Builder.Default private final Function<Fault, Map<String, Declared>> codeChecks =
+            ignored -> Collections.emptyMap();
     @Builder.Default private final Function<Operation, Map<String, Declared>> declared =
             ignored -> Collections.emptyMap();
 
@@ -53,7 +55,7 @@ final class OperationCreates {
         return RequestedCreate.builder().route(operation.key())
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
                 .sender(body -> sent(operation.key(), requests, body)).reading(reading).states(states)
-                .nullKeys(nullKeys).codeValues(codeValues).examples(examples::of).build();
+                .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.util.Collections;
 import java.util.List;
@@ -17,7 +18,8 @@ import lombok.Value;
  * caused found, by each value bound; and the fields it lacked, with their types: those the application's code read a
  * null by at the line a NullPointerException it met was thrown at (see NullKeys), and those a 400 holds the names of
  * (see CreateRequests), with the example the API document gives each of their names elsewhere, if it gives one; and
- * the values the code nearest its exception's frame takes for a name (see CodeValues).
+ * the values the code nearest its exception's frame takes for a name (see CodeValues), and what the validators at its
+ * frames check on each name (see CodedChecks).
  */
 @Value
 @Builder(toBuilder = true)
@@ -45,4 +47,6 @@ public class TryOutcome {
     Map<String, List<String>> codeValues = Collections.emptyMap();
     @Builder.Default
     Map<String, String> documented = Collections.emptyMap();
+    @Builder.Default
+    Map<String, Declared> codeChecks = Collections.emptyMap();
 }
