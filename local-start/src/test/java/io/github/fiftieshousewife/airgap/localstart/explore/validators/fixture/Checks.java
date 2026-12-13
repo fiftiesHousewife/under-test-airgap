@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.validators.fixture;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 
@@ -10,6 +11,8 @@ public final class Checks {
     private final List<String> errors;
     private String parameterName;
     private Object checkedValue;
+    private String itemField;
+    private Integer itemIndex;
     private boolean ignoreNullValue;
 
     public Checks(final List<String> errors) {
@@ -25,6 +28,12 @@ public final class Checks {
 
     public Checks parameter(final String name) {
         this.parameterName = name;
+        return this;
+    }
+
+    public Checks parameterAtIndexArray(final String field, final Integer index) {
+        this.itemField = field;
+        this.itemIndex = index;
         return this;
     }
 
@@ -71,6 +80,13 @@ public final class Checks {
             if (number < 1) {
                 errors.add(parameterName + " must be greater than 0");
             }
+        }
+        return this;
+    }
+
+    public Checks zeroOrPositiveAmount() {
+        if (this.checkedValue != null && new BigDecimal(this.checkedValue.toString()).compareTo(BigDecimal.ZERO) < 0) {
+            errors.add(parameterName + " " + itemField + " " + itemIndex + " must be zero or more");
         }
         return this;
     }

@@ -1,10 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.validators;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -12,7 +15,8 @@ import org.objectweb.asm.tree.MethodNode;
 
 // The constraints one method of a validator puts on each field: its own checks, each named by the text the error
 // rejects it by, else by the name its value was read by; and each check it calls on a builder, its bounds read from
-// the call's arguments, named by the setter nearest it on the chain, such as parameter("name")
+// the call's arguments, named by the setter nearest it on the chain, such as parameter("name"), and a setter with an
+// index nearer it, which names a field of the list's items, such as charges.amount
 final class ValidatorMethod {
 
     private static final int LONGEST_CHAIN = 30;
@@ -70,19 +74,57 @@ final class ValidatorMethod {
         return origins.onStack(call, Type.getArgumentTypes(call.desc).length - 1 - bound.getParameter());
     }
 
-    // The text the nearest setter back along the chain the call is made on was passed
-    private Optional<String> chainName(final MethodInsnNode call) {
-        MethodInsnNode at = call;
-        for (int steps = 0; steps < LONGEST_CHAIN; steps++) {
-            final Optional<AbstractInsnNode> receiver = origins.source(at, Type.getArgumentTypes(at.desc).length);
-            if (!receiver.filter(MethodInsnNode.class::isInstance).isPresent()) {
-                return Optional.empty();
-            }
-            at = (MethodInsnNode) receiver.get();
-            if (checks.isSetter(at)) {
-                return Optional.ofNullable(origins.onStack(at, 0).getConstant());
+    // The calls this method passes a builder to, whose own chains check the same body
+    List<MethodInsnNode> passingBuilders() {
+        final List<MethodInsnNode> passing = new ArrayList<>();
+        for (final AbstractInsnNode each : method.instructions) {
+            if (each instanceof MethodInsnNode && passesABuilder((MethodInsnNode) each)) {
+                passing.add((MethodInsnNode) each);
             }
         }
-        return Optional.empty();
+        return passing;
+    }
+
+    private boolean passesABuilder(final MethodInsnNode call) {
+        return !checks.isBuilder(Type.getObjectType(call.owner))
+                && Arrays.stream(Type.getArgumentTypes(call.desc)).anyMatch(checks::isBuilder);
+    }
+
+    // The text the nearest setter back along the chain the call is made on was passed, after the text of a setter
+    // with an index nearer it, which names a field of the list's items
+    private Optional<String> chainName(final MethodInsnNode call) {
+        String item = null;
+        for (final MethodInsnNode each : chainBack(call)) {
+            final Optional<String> named = setterText(each);
+            if (named.isPresent() && !checks.isIndexed(each)) {
+                return Optional.of(joined(named.get(), item));
+            }
+            item = item == null ? named.orElse(null) : item;
+        }
+        return Optional.ofNullable(item);
+    }
+
+    private List<MethodInsnNode> chainBack(final MethodInsnNode call) {
+        final List<MethodInsnNode> back = new ArrayList<>();
+        Optional<AbstractInsnNode> receiver = receiverOf(call);
+        while (receiver.filter(MethodInsnNode.class::isInstance).isPresent() && back.size() < LONGEST_CHAIN) {
+            back.add((MethodInsnNode) receiver.get());
+            receiver = receiverOf((MethodInsnNode) receiver.get());
+        }
+        return back;
+    }
+
+    private Optional<AbstractInsnNode> receiverOf(final MethodInsnNode call) {
+        return call.getOpcode() == Opcodes.INVOKESTATIC ? Optional.empty()
+                : origins.source(call, Type.getArgumentTypes(call.desc).length);
+    }
+
+    private Optional<String> setterText(final MethodInsnNode call) {
+        return checks.isSetter(call) ? Optional.ofNullable(origins.onStack(call,
+                Type.getArgumentTypes(call.desc).length - 1).getConstant()) : Optional.empty();
+    }
+
+    private static String joined(final String outer, final String item) {
+        return item == null ? outer : outer + "." + item;
     }
 }
