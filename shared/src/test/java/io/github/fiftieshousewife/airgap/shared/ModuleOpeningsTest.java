@@ -45,7 +45,8 @@ class ModuleOpeningsTest {
     }
 
     private String jdk(final String name, final String version) throws IOException {
-        final Path home = Files.createDirectories(jdks.resolve(name).resolve("bin")).getParent();
+        final Path home = jdks.resolve(name);
+        Files.createDirectories(home.resolve("bin"));
         Files.write(home.resolve("release"), ("JAVA_VERSION=\"" + version + "\"\n").getBytes(StandardCharsets.UTF_8));
         return home.resolve("bin").resolve("java").toString();
     }

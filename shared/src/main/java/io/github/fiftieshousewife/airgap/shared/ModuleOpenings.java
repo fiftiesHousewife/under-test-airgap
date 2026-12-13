@@ -54,7 +54,7 @@ public final class ModuleOpenings {
      *     later; else the command as it is
      */
     public static List<String> added(final List<String> command, final List<String> openings) {
-        if (command.isEmpty() || openings.isEmpty() || !withModules(new File(command.get(0)))) {
+        if (command.isEmpty() || openings.isEmpty() || !withModules(command.get(0))) {
             return command;
         }
         final List<String> started = new ArrayList<>(command.subList(0, 1));
@@ -65,8 +65,8 @@ public final class ModuleOpenings {
 
     // Whether the JDK of the java program is 9 or later, as its release file gives its version: 1.8.0 is 8
     @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The java program of the build's own start task")
-    static boolean withModules(final File java) {
-        final File release = new File(java.getAbsoluteFile().getParentFile().getParentFile(), "release");
+    static boolean withModules(final String java) {
+        final File release = new File(new File(java).getAbsoluteFile().getParentFile().getParentFile(), "release");
         try {
             final Matcher version = VERSION.matcher(release.isFile()
                     ? new String(Files.readAllBytes(release.toPath()), StandardCharsets.UTF_8) : "");
