@@ -51,7 +51,7 @@ final class BodyProperties {
             final Optional<String> name = ConstraintLimits.nameOf(each);
             if (name.isPresent()) {
                 declared = declared.and(new Declared(ConstraintLimits.isRequired(name.get()),
-                        ConstraintLimits.of(name.get(), each, TEXT.equals(field.desc))));
+                        ConstraintLimits.of(name.get(), each, TEXT.equals(field.desc)), Collections.emptyList()));
             }
         }
         return declared;

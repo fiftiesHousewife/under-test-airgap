@@ -10,6 +10,7 @@ import java.net.URISyntaxException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -38,18 +39,18 @@ class BodyConstraintsTest {
     void readsEachConstrainedPropertyOfTheClassHoldingTheBodysFieldsAndItsSuperclass() throws URISyntaxException {
         assertThat(constraints().of(BODY, Arrays.asList("officeId", "currencyCode", "termInMonths", "amount",
                 "count", "country", "tags", "note"))).containsOnly(
-                entry("officeId", new Declared(true, limits())),
-                entry("currencyCode", new Declared(true, limits("minLength", "1", "maxLength", "3"))),
-                entry("termInMonths", new Declared(false, limits("minimum", "1", "maximum", "36"))),
-                entry("amount", new Declared(false, limits("exclusiveMinimum", "0"))),
-                entry("count", new Declared(false, limits("exclusiveMinimum", "0"))),
-                entry("country", new Declared(false, limits("pattern", "[A-Z]{2}"))));
+                entry("officeId", new Declared(true, limits(), List.of())),
+                entry("currencyCode", new Declared(true, limits("minLength", "1", "maxLength", "3"), List.of())),
+                entry("termInMonths", new Declared(false, limits("minimum", "1", "maximum", "36"), List.of())),
+                entry("amount", new Declared(false, limits("exclusiveMinimum", "0"), List.of())),
+                entry("count", new Declared(false, limits("exclusiveMinimum", "0"), List.of())),
+                entry("country", new Declared(false, limits("pattern", "[A-Z]{2}"), List.of())));
     }
 
     @Test
     void readsTheOtherClassOfTheSameNameWhenItHoldsTheFields() throws URISyntaxException {
         assertThat(constraints().of(BODY, Arrays.asList("reference", "channel")))
-                .containsOnly(entry("reference", new Declared(true, limits())));
+                .containsOnly(entry("reference", new Declared(true, limits(), List.of())));
     }
 
     @Test

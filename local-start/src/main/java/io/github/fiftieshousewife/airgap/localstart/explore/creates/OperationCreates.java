@@ -60,16 +60,21 @@ final class OperationCreates {
     private Map<String, Field> fieldsOf(final Operation operation) {
         final Map<String, Field> fields = new LinkedHashMap<>();
         final Map<String, Declared> code = declared.apply(operation);
-        operation.fields().forEach((name, given) -> {
+        operation.fields().keySet().forEach(name -> {
             if (!operation.isInPath(name)) {
-                final Declared own = code.getOrDefault(name, Declared.none());
-                fields.put(name, Field.builder().name(name).type(operation.typeOf(name))
-                        .example(given == null || given.isEmpty() ? examples.of(name).orElse(null) : given)
-                        .allowed(operation.allowedOf(name)).limits(own.over(operation.limitsOf(name)))
-                        .required(own.isRequired() || !operation.isOptional(name)).build());
+                fields.put(name, field(operation, name, code.getOrDefault(name, Declared.none())));
             }
         });
         return fields;
+    }
+
+    private Field field(final Operation operation, final String name, final Declared own) {
+        final String given = operation.fields().get(name);
+        return Field.builder().name(name).type(operation.typeOf(name))
+                .example(given == null || given.isEmpty() ? examples.of(name).orElse(null) : given)
+                .allowed(own.getAllowed().isEmpty() ? operation.allowedOf(name) : own.getAllowed())
+                .limits(own.over(operation.limitsOf(name))).required(own.isRequired() || !operation.isOptional(name))
+                .build();
     }
 
     // The try sent with an id, its response read with the exception its request met, if the agent kept one
