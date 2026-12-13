@@ -54,6 +54,11 @@ final class Response {
         return error(403, "", "The request caused a data integrity issue to be fired by the database.");
     }
 
+    // An entity sent to be made that holds an id already: the message key alone, naming no field
+    static Response idExists() {
+        return error(400, "", "error.idexists");
+    }
+
     static Response ruleBroken(final String message) {
         return error(403, "", message);
     }
@@ -94,7 +99,11 @@ final class Response {
         private final transient Response answer;
 
         Rejected(final Response answer, final Throwable cause) {
-            super("Validation errors exist.", cause);
+            this(answer, "Validation errors exist.", cause);
+        }
+
+        Rejected(final Response answer, final String message, final Throwable cause) {
+            super(message, cause);
             this.answer = answer;
         }
 

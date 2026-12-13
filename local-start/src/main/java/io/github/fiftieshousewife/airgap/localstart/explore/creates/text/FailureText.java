@@ -64,9 +64,10 @@ public final class FailureText {
     }
 
     // An exception's message with its double quotes made single: they hold a name or a value within a sentence, as a
-    // NullPointerException's says 'because "reschedulingType" is null', and don't end it as a JSON response's do
+    // NullPointerException's says 'because "reschedulingType" is null', and don't end it as a JSON response's do. The
+    // database's own text is left out (see DatabaseText)
     public static String asProse(final String thrown) {
-        return thrown.replace('"', '\'');
+        return DatabaseText.without(thrown).replace('"', '\'');
     }
 
     // The field each sentence of the text saying the application doesn't take it is about (see NotTakenFields)

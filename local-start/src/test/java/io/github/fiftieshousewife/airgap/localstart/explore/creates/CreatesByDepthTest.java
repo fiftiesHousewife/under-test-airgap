@@ -33,8 +33,8 @@ class CreatesByDepthTest {
             return ended;
         });
         assertThat(sets).containsExactly(
-                List.of("POST /api/clients", "POST /api/loanproducts", "POST /api/loans", "POST /api/originators",
-                        "POST /api/working-capital-loan-products"),
+                List.of("POST /api/client-notes", "POST /api/clients", "POST /api/loanproducts", "POST /api/loans",
+                        "POST /api/originators", "POST /api/working-capital-loan-products"),
                 List.of("POST /api/loans/{loanId}/charges"));
     }
 

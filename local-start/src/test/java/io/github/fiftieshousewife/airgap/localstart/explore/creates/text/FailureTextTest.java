@@ -67,4 +67,17 @@ class FailureTextTest {
         assertThat(FailureText.subjects("Code value with identifier 10 does not exist for a code with name "
                 + "AssetAccountTags", Arrays.asList("name", "tagId", "glCode"))).isEmpty();
     }
+
+    // A JPA provider's exception on a broken foreign key: the database's description of the key and the INSERT name
+    // columns, not fields the request lacked
+    @Test
+    void readsNoFieldFromTheSqlOrTheKeyInAnExceptionsMessage() {
+        final String thrown = "could not execute batch [Referential integrity constraint violation: "
+                + "\"fk_note__client_id: public.note FOREIGN KEY(client_id) REFERENCES public.client(id) "
+                + "(CAST(4964129 AS BIGINT))\"; SQL statement:\ninsert into note (amount,client_id,date,id) "
+                + "values (?,?,?,?) [23506-252]] [insert into note (amount,client_id,date,id) values (?,?,?,?)]";
+
+        assertThat(FailureText.named(FailureText.asProse(thrown), Arrays.asList("id", "date", "client.id")))
+                .isEmpty();
+    }
 }

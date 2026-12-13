@@ -6,10 +6,12 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBo
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 
 // What a failure's text changes in the body (see CreateTries): the values it gives (see GivenValues), each sentence's
 // subject, the markers it quotes, the missing rows it names (see MissingIds), and the fields it names not sent
@@ -64,13 +66,17 @@ final class FailureChanges {
         return everNotTaken.values();
     }
 
-    // A field the try lacked: added, if not sent; one the document lacks made a field, its example a plain value
+    // A field the try lacked: added, if not sent, or the fields of an object the document gives them for; one the
+    // document lacks made a field, its example a plain value
     private void missing(final String name, final String type) {
-        fields.computeIfAbsent(name, made -> Field.builder().name(made).type(type)
-                .example(FirstBody.plainOfType(type)).build());
-        if (!sent.sends(name) && !sent.changed().contains(name)) {
-            added(name);
+        final List<String> inside = fields.keySet().stream().filter(field -> field.startsWith(name + "."))
+                .collect(Collectors.toList());
+        if (inside.isEmpty()) {
+            fields.computeIfAbsent(name, made -> Field.builder().name(made).type(type)
+                    .example(FirstBody.plainOfType(type)).build());
+            inside.add(name);
         }
+        inside.stream().filter(field -> !sent.sends(field) && !sent.changed().contains(field)).forEach(this::added);
     }
 
     // What the code showed: each field the try lacked, added; each text field the code takes only some values of, the

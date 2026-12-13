@@ -217,6 +217,23 @@
           }
         }
       }
+    },
+    "/client-notes": {
+      "post": {
+        "tags": [
+          "Client notes"
+        ],
+        "summary": "Create a client note",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientNote"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -508,6 +525,39 @@
             "example": "PENALTY"
           }
         }
+      },
+      "ClientNote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": "string"
+          },
+          "client": {
+            "$ref": "#/components/schemas/NoteClient"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "NoteClient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "firstname": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstname"
+        ]
       }
     }
   }
