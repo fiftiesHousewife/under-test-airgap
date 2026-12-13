@@ -25,23 +25,27 @@ final class Invitations {
     }
 
     Response accept(final Map<?, ?> body) throws IOException {
-        if (body.get("code") == null) {
+        final Object sent = body.get("code");
+        if (sent == null) {
             return Response.mandatory("code");
         }
-        final String code = String.valueOf(body.get("code"));
         try {
-            final List<Map<String, Object>> found = tables.query(BY_CODE, "m_client_invitation", code);
-            record.query(BY_CODE, Collections.singletonList(code), found);
-            if (found.isEmpty()) {
-                return Response.noneFound("No invitation was found for this code");
-            }
-            final Object invitation = found.get(0).get("m_client_invitation.id");
-            final long id = tables.insert("m_invitation_acceptance", Collections.singletonMap("invitation_id",
-                    invitation));
-            record.insert(INSERT, Collections.singletonList(invitation), id);
-            return Response.ok(id);
+            return accepted(String.valueOf(sent));
         } catch (SQLException unread) {
             throw new IOException(unread);
         }
+    }
+
+    private Response accepted(final String code) throws SQLException, IOException {
+        final List<Map<String, Object>> found = tables.query(BY_CODE, "m_client_invitation", code);
+        record.query(BY_CODE, Collections.singletonList(code), found);
+        if (found.isEmpty()) {
+            return Response.noneFound("No invitation was found for this code");
+        }
+        final Object invitation = found.get(0).get("m_client_invitation.id");
+        final long id = tables.insert("m_invitation_acceptance", Collections.singletonMap("invitation_id",
+                invitation));
+        record.insert(INSERT, Collections.singletonList(invitation), id);
+        return Response.ok(id);
     }
 }

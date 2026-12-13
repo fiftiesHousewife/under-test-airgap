@@ -48,8 +48,9 @@ public final class CreatesByDepth {
             final Map<Boolean, List<Operation>> ready = creates.stream()
                     .collect(Collectors.partitioningBy(create -> parents.isReady(create.key())));
             ready.get(false).forEach(create -> unrun.put(create.key(), Next.blocked(parents.unmade(create.key()))));
-            if (!ready.get(true).isEmpty()) {
-                parents.keep(runner.run(ready.get(true)));
+            final List<Operation> runnable = ready.get(true);
+            if (!runnable.isEmpty()) {
+                parents.keep(runner.run(runnable));
             }
         }
         return unrun;

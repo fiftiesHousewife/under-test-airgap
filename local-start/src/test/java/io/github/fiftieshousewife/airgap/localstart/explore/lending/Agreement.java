@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -121,10 +122,8 @@ public final class Agreement implements AutoCloseable {
         final HttpRequest.Builder request = HttpRequest.newBuilder(to).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(JsonWriting.of(body)));
         Optional.ofNullable(System.getenv("AIRGAP_AGREEMENT_HEADERS")).ifPresent(headers -> {
-            for (final String header : headers.split(";")) {
-                final String[] parts = header.split("=", 2);
-                request.header(parts[0].trim(), parts[1].trim());
-            }
+            Arrays.stream(headers.split(";")).map(header -> header.split("=", 2))
+                    .forEach(parts -> request.header(parts[0].trim(), parts[1].trim()));
         });
         return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }

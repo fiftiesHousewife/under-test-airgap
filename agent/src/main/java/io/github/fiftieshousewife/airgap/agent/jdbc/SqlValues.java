@@ -56,8 +56,9 @@ final class SqlValues {
     private static List<Json> literals(final List<String> values) {
         final List<Json> literals = new ArrayList<>();
         for (int at = 0; at < values.size(); at++) {
-            if (values.get(at) != null) {
-                literals.add(new Json().number("position", at + 1).field("value", values.get(at)));
+            final String value = values.get(at);
+            if (value != null) {
+                literals.add(new Json().number("position", at + 1).field("value", value));
             }
         }
         return literals;

@@ -23,11 +23,8 @@ final class WorkingCapitalAllocations {
 
     static void check(final Map<?, ?> body) {
         final Object allocations = body.get("paymentAllocation");
-        for (final Object each : allocations instanceof List ? (List<?>) allocations : Collections.emptyList()) {
-            if (each instanceof Map) {
-                checkOne((Map<?, ?>) each);
-            }
-        }
+        (allocations instanceof List ? (List<?>) allocations : Collections.emptyList()).stream()
+                .filter(Map.class::isInstance).forEach(each -> checkOne((Map<?, ?>) each));
     }
 
     private static void checkOne(final Map<?, ?> allocation) {

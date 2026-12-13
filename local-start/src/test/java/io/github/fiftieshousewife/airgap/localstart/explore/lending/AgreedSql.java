@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
@@ -80,10 +79,9 @@ final class AgreedSql {
     private Set<String> after(final Collection<String> sent) throws IOException {
         final TryOutcome outcome = reading.of(TrySent.builder().text("").lines(record.gained()).build(), sent);
         final Set<String> read = new TreeSet<>();
-        for (final Lookup lookup : outcome.getLookups()) {
-            read.add(String.format(Locale.ROOT, "lookup %s.%s=%s %s", lower(lookup.getTable()),
-                    lower(lookup.getColumn()), lookup.getValue(), lookup.isFound() ? "found" : "not found"));
-        }
+        outcome.getLookups().forEach(lookup -> read.add(String.format(Locale.ROOT, "lookup %s.%s=%s %s",
+                lower(lookup.getTable()), lower(lookup.getColumn()), lookup.getValue(),
+                lookup.isFound() ? "found" : "not found")));
         tables(outcome, read);
         return read;
     }

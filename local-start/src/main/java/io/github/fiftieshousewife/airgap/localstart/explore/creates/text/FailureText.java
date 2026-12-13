@@ -36,15 +36,16 @@ public final class FailureText {
     // `dateFormat` parameter" is about the field missing, not the one it names first
     public static Set<String> subjects(final String text, final Collection<String> names,
             final Predicate<String> sending) {
-        final Set<String> subjects = new LinkedHashSet<>();
-        for (final String sentence : SENTENCE.split(text)) {
-            final Set<String> first = isSubjectSentence(sentence) ? firstNamed(sentence, names)
-                    : Collections.emptySet();
-            if (named(sentence, names).stream().allMatch(name -> first.contains(name) || sending.test(name))) {
-                subjects.addAll(first);
-            }
-        }
-        return subjects;
+        return SENTENCE.splitAsStream(text).flatMap(sentence -> subjectsOf(sentence, names, sending).stream())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    // The names a sentence is about first, if every other name it holds is one of them or is being sent; else none
+    private static Set<String> subjectsOf(final String sentence, final Collection<String> names,
+            final Predicate<String> sending) {
+        final Set<String> first = isSubjectSentence(sentence) ? firstNamed(sentence, names) : Collections.emptySet();
+        return named(sentence, names).stream().allMatch(name -> first.contains(name) || sending.test(name)) ? first
+                : Collections.emptySet();
     }
 
     // A message code of three or more dotted lowercase words, such as cannot.enable.start.type, as words, joined to

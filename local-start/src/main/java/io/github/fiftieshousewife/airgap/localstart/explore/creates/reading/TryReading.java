@@ -52,9 +52,8 @@ public final class TryReading {
         clashes = new Clashes(tables);
         tooLong = new TooLong(tables);
         parents = new MissingParents(tables);
-        for (final Table table : tables) {
-            table.getKeys().forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
-        }
+        tables.stream().flatMap(table -> table.getKeys().stream())
+                .forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
     }
 
     /**
