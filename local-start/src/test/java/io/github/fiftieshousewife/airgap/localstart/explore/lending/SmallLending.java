@@ -89,6 +89,9 @@ public final class SmallLending implements TestApplications.Application {
         if ("/api/originators".equals(path)) {
             return originators.create(BodyValues.of(exchange));
         }
+        if ("/api/scheduler".equals(path)) {
+            return Scheduler.command(exchange.getRequestURI().getQuery());
+        }
         return charge.matches() ? charges.command(charge, exchange.getRequestURI().getQuery())
                 : created(path, exchange);
     }

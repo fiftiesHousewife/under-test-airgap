@@ -404,6 +404,29 @@
           }
         }
       }
+    },
+    "/scheduler": {
+      "post": {
+        "tags": [
+          "Scheduler"
+        ],
+        "summary": "Start or stop the scheduler",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "command",
+            "description": "command",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "POST :  scheduler?command=start\n\nPOST : scheduler?command=stop"
+          }
+        }
+      }
     }
   },
   "components": {

@@ -666,6 +666,28 @@
           }
         }
       ]
+    },
+    {
+      "path": "/scheduler",
+      "valid": {},
+      "cases": [
+        {
+          "what": "no command",
+          "about": [],
+          "change": {}
+        }
+      ]
+    },
+    {
+      "path": "/scheduler?command=agh37o",
+      "valid": {},
+      "cases": [
+        {
+          "what": "a command the code lacks",
+          "about": [],
+          "change": {}
+        }
+      ]
     }
   ]
 }

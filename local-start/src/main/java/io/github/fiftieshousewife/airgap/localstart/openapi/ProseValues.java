@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.openapi;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -17,6 +18,16 @@ final class ProseValues {
     private static final Pattern TRAILING_STOPS = Pattern.compile("[.,:]+$");
 
     private ProseValues() {
+    }
+
+    // The operation's description and summary, and each response's description, as one names the request it
+    // responds to (scheduler?command=start)
+    static String proseOf(final Map<?, ?> operation) {
+        final StringBuilder prose = new StringBuilder(Nodes.text(operation, "description")).append('\n')
+                .append(Nodes.text(operation, "summary"));
+        Nodes.map(operation, "responses").values().forEach(response -> prose.append('\n')
+                .append(Nodes.text(response, "description")));
+        return prose.toString();
     }
 
     static String of(final String prose, final String name) {

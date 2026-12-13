@@ -44,7 +44,7 @@ final class Operations {
         Nodes.list(path, "parameters").forEach(each -> declared.add(resolved(each)));
         Nodes.list(operation, "parameters").forEach(each -> declared.add(resolved(each)));
         final BodyShapes shapes = new BodyShapes(document);
-        final String prose = Nodes.text(operation, "description") + "\n" + Nodes.text(operation, "summary");
+        final String prose = ProseValues.proseOf(operation);
         final List<Field> formData = in(declared, "formData", prose);
         final Optional<String> sentAs = sentAs(Nodes.map(operation, "requestBody"));
         final Object body = formData.isEmpty() ? bodyOf(declared, operation, shapes) : Collections.emptyMap();

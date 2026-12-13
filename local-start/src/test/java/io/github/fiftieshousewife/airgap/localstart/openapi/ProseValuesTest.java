@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 // A parameter's value is the first its operation's prose writes as name=value, in an example request or in backticks,
@@ -36,5 +37,13 @@ class ProseValuesTest {
                 () -> assertThat(operation.fields()).containsEntry("command", "approve")
                         .containsEntry("status", "OPEN"),
                 () -> assertThat(operation.allowedOf("loanId")).isEmpty());
+    }
+
+    @Test
+    void readsAValueAResponsesDescriptionWrites() {
+        final Map<String, Object> operation = Map.of("summary", "Start or stop the scheduler", "responses", Map.of(
+                "202", Map.of("description", "POST :  scheduler?command=start\n\nPOST : scheduler?command=stop")));
+
+        assertThat(ProseValues.all(ProseValues.proseOf(operation), "command")).containsExactly("start", "stop");
     }
 }
