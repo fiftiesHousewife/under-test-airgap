@@ -436,7 +436,8 @@ messages it reads today; the maintainers chose this order over the order of the 
       name, and offers one of the closed set or the value fitted to the limits. On the API trial application's
       recorded validation failures it reads rules on 621 fields in 67 of 105 classes; most of the rest are services
       and handlers, not validators. The mock's repayment plans show it: a 400 that names no field, and every field
-      fitted on the second try. Left: a check's required flag, which the offers don't use yet, and rules across
+      fitted on the second try. A field the code requires and the try lacked is added, at
+      the top level only, with a value its checks take when they bound a number or close a set. Left: rules across
       fields, which step 6 covers.
    3. **Binding and JSON annotations:** `@JsonProperty(required = true)`, an enum-typed property as a closed set,
       `@JsonFormat` and `@DateTimeFormat` patterns, `@NumberFormat`, `@RequestParam(required)`, and a date editor an

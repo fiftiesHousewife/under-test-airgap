@@ -14,8 +14,8 @@ import java.util.Map;
 // document shows only types, and the currency's column holds more than the code takes
 public final class RepaymentPlans {
 
-    private static final String INSERT = "INSERT INTO m_repayment_plan (name, frequency, term_in_months, currency)"
-            + " VALUES (?, ?, ?, ?)";
+    private static final String INSERT = "INSERT INTO m_repayment_plan (name, frequency, term_in_months, start_day,"
+            + " currency) VALUES (?, ?, ?, ?, ?)";
     private final LendingTables tables;
     private final LendingRecord record;
 
@@ -34,6 +34,7 @@ public final class RepaymentPlans {
         row.put("name", String.valueOf(body.get("name")));
         row.put("frequency", PlanValidator.whole(body, "frequency"));
         row.put("term_in_months", PlanValidator.whole(body, "termInMonths"));
+        row.put("start_day", PlanValidator.whole(body, "startDay"));
         row.put("currency", body.get("currency") == null ? null : String.valueOf(body.get("currency")));
         try {
             final long id = tables.insert("m_repayment_plan", row);

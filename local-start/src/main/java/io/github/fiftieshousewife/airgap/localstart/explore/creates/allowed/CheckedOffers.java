@@ -25,16 +25,22 @@ public final class CheckedOffers {
     /**
      * @param types each field's type, by its name, as the document gives it
      * @param sent each field's value the last try sent, by its name
-     * @param checks what the code checks, by the last part of a field's name
+     * @param checks what the code checks, by each field's name, matched to a field sent by the last part of both
      * @return the values to offer each field the code doesn't take its value for
      */
     public static Map<String, Set<String>> of(final Map<String, String> types, final Map<String, String> sent,
             final Map<String, Declared> checks) {
+        final Map<String, Declared> byPart = new LinkedHashMap<>();
+        checks.forEach((name, declared) -> byPart.putIfAbsent(lastPart(name), declared));
         final Map<String, Set<String>> offers = new LinkedHashMap<>();
-        sent.forEach((name, value) -> Optional.ofNullable(value).flatMap(given -> Optional.ofNullable(checks.get(name
-                .substring(name.lastIndexOf('.') + 1))).flatMap(declared -> offered(types.get(name), given, declared)))
+        sent.forEach((name, value) -> Optional.ofNullable(value).flatMap(given -> Optional.ofNullable(byPart.get(
+                lastPart(name))).flatMap(declared -> offered(types.get(name), given, declared)))
                 .ifPresent(offered -> offers.put(name, offered)));
         return offers;
+    }
+
+    private static String lastPart(final String name) {
+        return name.substring(name.lastIndexOf('.') + 1);
     }
 
     private static Optional<Set<String>> offered(final String type, final String value, final Declared declared) {

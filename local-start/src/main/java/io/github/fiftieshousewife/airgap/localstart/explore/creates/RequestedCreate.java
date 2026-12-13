@@ -1,11 +1,12 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.CheckedRequired;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
-import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.CreateTries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -85,19 +86,29 @@ public final class RequestedCreate implements CreateRun {
         return states.test(outcome) ? next : tries.after(outcome);
     }
 
-    // The try read, with what the code shows at the frame of the exception it met: the fields it lacked, with the
-    // example the document gives each name elsewhere, and the values the code takes for each field
+    // The try read, with what the code shows at the frame of the exception it met: the fields it lacked, those its
+    // validators require among them, with a value each needs (see CheckedRequired), the values the code takes for
+    // each field, and what its validators check on each
     private TryOutcome outcomeOf(final TrySent sent) {
         final TryOutcome read = reading.of(sent, tries.traced());
+        final Map<String, Declared> checks = read.getFault() == null ? Collections.emptyMap()
+                : codeChecks.apply(read.getFault());
         final Map<String, String> missing = new LinkedHashMap<>(sent.getMissing());
         if (read.getFault() != null) {
             nullKeys.apply(read.getFault()).forEach(missing::putIfAbsent);
         }
+        CheckedRequired.of(tries.body().keySet(), checks).forEach(missing::putIfAbsent);
         final Map<String, String> documented = new LinkedHashMap<>();
-        missing.keySet().forEach(name -> examples.apply(name).ifPresent(example -> documented.put(name, example)));
-        final TryOutcome.TryOutcomeBuilder outcome = read.toBuilder().missing(missing).documented(documented);
+        missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
+        final TryOutcome.TryOutcomeBuilder outcome = read.toBuilder().missing(missing).documented(documented)
+                .codeChecks(checks);
         return read.getFault() == null ? outcome.build()
-                : outcome.codeValues(codeValues.apply(read.getFault(), tries.lastParts()))
-                        .codeChecks(codeChecks.apply(read.getFault())).build();
+                : outcome.codeValues(codeValues.apply(read.getFault(), tries.lastParts())).build();
+    }
+
+    // A value meeting the code's checks on a field the try lacked, else the example the document gives its name
+    private Optional<String> exampleOf(final String name, final Map<String, Declared> checks) {
+        final Optional<String> checked = CheckedRequired.example(checks.get(name));
+        return checked.isPresent() ? checked : examples.apply(name);
     }
 }

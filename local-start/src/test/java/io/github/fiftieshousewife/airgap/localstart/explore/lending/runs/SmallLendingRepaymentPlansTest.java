@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 // A create whose validator's code holds a closed set, a range and a length the document leaves out, its examples
-// outside all three, and whose 400 names no field: the checks read from the validator at the exception's frames fit
-// every field on the second try
+// outside all three, and a field it requires that the document lacks, and whose 400 names no field: the checks read
+// from the validator at the exception's frames fit every field, and add the one lacking, on the second try
 @Tag("no-sandbox")
 @Timeout(120)
 class SmallLendingRepaymentPlansTest {

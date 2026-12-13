@@ -13,10 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-// The constraints the validators at the frames of the exception a try met put on each field, by the last part of its
-// name (see CodedChecks): the classes of its first frames in the application's own packages, those sharing the first
-// three parts of the package of the class it was thrown in, each read once, the nearest first. None for a fault with
-// no frame
+// The constraints the validators at the frames of the exception a try met put on each field, by its name as the code
+// writes it (see CodedChecks): the classes of its first frames in the application's own packages, those sharing the
+// first three parts of the package of the class it was thrown in, each read once, the nearest first. None for a fault
+// with no frame
 final class FaultChecks implements Function<Fault, Map<String, Declared>> {
 
     private static final int FRAMES = 3;
@@ -35,8 +35,7 @@ final class FaultChecks implements Function<Fault, Map<String, Declared>> {
         if (!frames.isEmpty()) {
             final String own = ownRoot(classOf(frames.get(0)));
             frames.stream().limit(FRAMES).map(FaultChecks::classOf).filter(name -> name.startsWith(own)).distinct()
-                    .forEach(name -> byClass.computeIfAbsent(name, checks::in).forEach((field, declared) -> found
-                            .putIfAbsent(field.substring(field.lastIndexOf('.') + 1), declared)));
+                    .forEach(name -> byClass.computeIfAbsent(name, checks::in).forEach(found::putIfAbsent));
         }
         return found;
     }
