@@ -105,6 +105,7 @@ Ordered by horizon (now, next, later), then items that are ready before items wa
 | #256 | [Each shipped skill's eval case runs the steps the skill describes, so a skill can't describe a command or a file that doesn't exist](https://github.com/fiftiesHousewife/under-test-airgap/issues/256) | deliverable | Technical Architect | ai | – |
 | #314 | [No method leaves more than two of its paths untested, java-conventions' limit](https://github.com/fiftiesHousewife/under-test-airgap/issues/314) | deliverable | Toolkit Owner | ai | – |
 | #298 | [The duplications the copy-paste detector advises on are worked through, and its limit lowered so they don't come back](https://github.com/fiftiesHousewife/under-test-airgap/issues/298) | deliverable | Toolkit Owner | ai | – |
+| #330 | [Local start's integration tests move into its tests, tagged slow, and its integrationTest source set goes](https://github.com/fiftiesHousewife/under-test-airgap/issues/330) | task | Toolkit Owner | ai | – |
 | #319 | [The explorer is the API explorer, a module of its own beside a core module the local-start loop and it share](https://github.com/fiftiesHousewife/under-test-airgap/issues/319) | deliverable | Toolkit Owner | ai | – |
 | #78 | [The Maven try-it script keeps the jars it fetches in a folder only the engineer can write, and checks their checksums](https://github.com/fiftiesHousewife/under-test-airgap/issues/78) | task | Toolkit Owner | ai | – |
 
