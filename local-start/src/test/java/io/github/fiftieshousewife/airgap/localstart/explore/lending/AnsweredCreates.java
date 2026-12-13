@@ -17,7 +17,8 @@ import java.util.Map;
 import java.util.Optional;
 
 // The small lending API's creates at the top level, by path: a failure their code throws recorded as the agent records
-// an application's, by the request's id, and each answer kept as its status, path, body and response
+// an application's, by the request's id, any other exception a 500 as a servlet container gives, and each answer kept
+// as its status, path, body and response
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 final class AnsweredCreates {
 
@@ -43,6 +44,9 @@ final class AnsweredCreates {
         } catch (Response.Rejected rejected) {
             thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), rejected);
             made = rejected.response();
+        } catch (RuntimeException unhandled) {
+            thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), unhandled);
+            made = Response.serverError();
         }
         answers.add(String.format(Locale.ROOT, "%d %s %s -> %s", made.getStatus(), path, JsonWriting.of(body),
                 made.getBody()));

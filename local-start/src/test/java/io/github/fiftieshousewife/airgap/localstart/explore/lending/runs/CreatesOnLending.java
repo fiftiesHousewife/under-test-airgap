@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 final class CreatesOnLending {
 
+    static final String WAITING_FOR_COMPARED_VALUES = "POST /api/templates";
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
 

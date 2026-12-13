@@ -58,6 +58,7 @@ public final class SmallLending implements TestApplications.Application {
         creates.put("/api/client-notes", new Notes(tables, lines)::create);
         creates.put("/api/client-visits", new Visits(tables, lines)::create);
         creates.put("/api/invitation-acceptances", new Invitations(tables, lines)::accept);
+        creates.put("/api/templates", new Templates(tables, lines)::create);
         return creates;
     }
 

@@ -379,6 +379,85 @@
           }
         }
       ]
+    },
+    {
+      "path": "/templates",
+      "valid": {
+        "name": "Agreement template",
+        "text": "Dear client",
+        "entity": 0,
+        "type": 2
+      },
+      "cases": [
+        {
+          "what": "all it needs",
+          "about": [
+            "type",
+            "entity"
+          ],
+          "change": {}
+        },
+        {
+          "what": "no type",
+          "about": [
+            "type",
+            "entity"
+          ],
+          "change": {
+            "type": null
+          }
+        },
+        {
+          "what": "no entity",
+          "about": [
+            "type",
+            "entity"
+          ],
+          "change": {
+            "entity": null
+          }
+        },
+        {
+          "what": "a type not offered",
+          "about": [
+            "type",
+            "entity"
+          ],
+          "change": {
+            "type": 99
+          }
+        },
+        {
+          "what": "a type of text",
+          "about": [
+            "type",
+            "entity"
+          ],
+          "change": {
+            "type": "x"
+          }
+        },
+        {
+          "what": "an entity past the last",
+          "about": [
+            "type",
+            "entity"
+          ],
+          "change": {
+            "entity": 99
+          }
+        },
+        {
+          "what": "no name",
+          "about": [
+            "type",
+            "entity"
+          ],
+          "change": {
+            "name": null
+          }
+        }
+      ]
     }
   ]
 }

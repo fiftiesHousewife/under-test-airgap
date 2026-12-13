@@ -49,6 +49,16 @@ public final class Response {
         return error(404, "id", String.format(Locale.ROOT, "%s with identifier %s does not exist", what, id));
     }
 
+    // As a JSON reader writes a number it couldn't parse: one error, at the top level
+    public static Response notANumber(final String field, final String value) {
+        final Map<String, Object> error = new LinkedHashMap<>();
+        error.put("developerMessage", String.format(Locale.ROOT,
+                "The parameter `%s` has value: %s which is not a valid number.", field, value));
+        error.put("userMessageGlobalisationCode", "validation.msg.invalid.decimal.format");
+        error.put("parameterName", field);
+        return new Response(400, JsonWriting.of(error));
+    }
+
     public static Response unsupportedValue(final String field, final String value) {
         return error(400, field, String.format(Locale.ROOT, "The query parameter %s has an unsupported value of: %s",
                 field, value));

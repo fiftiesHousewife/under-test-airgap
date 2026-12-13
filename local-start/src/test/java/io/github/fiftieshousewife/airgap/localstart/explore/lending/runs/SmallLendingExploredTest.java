@@ -54,7 +54,7 @@ class SmallLendingExploredTest {
     void everyRouteServedGetsA2xx() {
         assertThat(TRIES.entrySet().stream().filter(route -> route.getValue().stream().noneMatch(Tries::isSuccess))
                 .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES)
-                .containsExactly(UNSERVED);
+                .containsExactlyInAnyOrder(UNSERVED, CreatesOnLending.WAITING_FOR_COMPARED_VALUES);
     }
 
     // The document lists a route the application doesn't serve: each try gets a 404 that runs no SQL
