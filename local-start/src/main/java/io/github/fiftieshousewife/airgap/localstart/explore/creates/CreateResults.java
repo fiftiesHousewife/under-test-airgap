@@ -98,7 +98,7 @@ public final class CreateResults {
     }
 
     private static String textOf(final Next end) {
-        return end.getText() == null ? "" : end.getText();
+        return end.getText() == null ? "" : FailureMessage.of(end.getText());
     }
 
     Map<String, Object> line(final String create, final Next end) {
