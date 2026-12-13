@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -34,10 +35,17 @@ class PatternDatesTest {
         sent.put("recurrenceOnMonthDay", "20 December 2026");
         sent.put("monthDayFormat", "dd MMMM");
         sent.put("locale", "en");
+        sent.put("validFrom", "20 December 2026");
         final String invalid = "The parameter 'recurrenceOnMonthDay' is not a valid month and day for the given"
                 + " 'monthDayFormat' and 'locale'";
+        final String withAnother = String.format(Locale.ROOT, "{\"errors\": [{\"developerMessage\": \"%s\"},"
+                + " {\"developerMessage\": \"The parameter 'validFrom' is mandatory and must be a valid date\"}]}",
+                invalid);
 
-        assertThat(PatternDates.of(invalid, sent, TODAY)).containsExactly(Map.entry("recurrenceOnMonthDay",
-                "13 December"));
+        assertAll(
+                () -> assertThat(PatternDates.of(invalid, sent, TODAY))
+                        .containsExactly(Map.entry("recurrenceOnMonthDay", "13 December")),
+                () -> assertThat(PatternDates.of(withAnother, sent, TODAY))
+                        .containsExactly(Map.entry("recurrenceOnMonthDay", "13 December")));
     }
 }

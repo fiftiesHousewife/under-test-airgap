@@ -13,13 +13,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * The run's date for each field a failure's sentences are about whose value doesn't read in a date pattern the try
- * sent in another field, which the failure quotes, as "The parameter `transactionDate` is invalid based on the
+ * The run's date for each field a failure's sentence is about whose value doesn't read in a date pattern the try
+ * sent in another field, which the sentence quotes, as "The parameter `transactionDate` is invalid based on the
  * dateFormat: `dd MMMM yyyy`" does, or names, as "not a valid month and day for the given 'monthDayFormat'" does: the
  * application reads the field with that pattern, so the field is sent the run's date written in it.
  */
 public final class PatternDates {
 
+    private static final Pattern SENTENCE = Pattern.compile("[\".!?\\n]+");
     private static final Pattern DATE_PATTERN = Pattern.compile("(?=.*M)(?=.*d)(?=.*[ .,/:-])[yMLdEHhmsSa .,/:'-]+");
 
     private PatternDates() {
@@ -33,12 +34,17 @@ public final class PatternDates {
      */
     public static Map<String, String> of(final String text, final Map<String, String> sent, final LocalDate today) {
         final Map<String, String> given = new LinkedHashMap<>();
-        patternFields(text, sent).stream().map(field -> formatter(sent.get(field))).filter(Optional::isPresent)
-                .map(Optional::get).findFirst()
-                .ifPresent(pattern -> FailureText.subjects(text, sent.keySet(), sent::containsKey).stream()
+        SENTENCE.splitAsStream(text).forEach(sentence -> patternIn(sentence, sent).ifPresent(pattern ->
+                FailureText.subjects(sentence, sent.keySet(), sent::containsKey).stream()
                         .filter(field -> !reads(pattern, sent.get(field)))
-                        .forEach(field -> given.put(field, pattern.format(today))));
+                        .forEach(field -> given.putIfAbsent(field, pattern.format(today)))));
         return given;
+    }
+
+    // The first date pattern the sentence quotes or names the field of
+    private static Optional<DateTimeFormatter> patternIn(final String sentence, final Map<String, String> sent) {
+        return patternFields(sentence, sent).stream().map(field -> formatter(sent.get(field)))
+                .filter(Optional::isPresent).map(Optional::get).findFirst();
     }
 
     /**

@@ -971,6 +971,13 @@
           "locale": {
             "type": "string",
             "example": "en"
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "dateFormat": {
+            "type": "string",
+            "example": "dd MMMM yyyy"
           }
         }
       },

@@ -7,7 +7,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Respo
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.time.MonthDay;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -18,7 +17,8 @@ import java.util.Map;
 
 // Standing instructions, as an application whose request class Bean Validation checks: each value outside its range
 // a 400 naming the field by its path in the request, as the document's minimum, maximum and lengths say, and the
-// document gives no example; and the day of the month it recurs on read with the pattern and locale sent beside it
+// document gives no example; and the day of the month it recurs on and the date it is valid from, each read with
+// the pattern and locale sent beside it
 public final class StandingInstructions {
 
     private static final String INSERT = "INSERT INTO m_standing_instruction (from_account_type, instruction_type,"
@@ -43,7 +43,8 @@ public final class StandingInstructions {
         final List<Map<String, Object>> errors = new ArrayList<>();
         RANGES.forEach((field, code) -> {
             if (!IN_RANGE.contains(String.valueOf(body.get(field)).replace(".0", ""))) {
-                errors.add(error(field, code));
+                errors.add(error(field, code, String.format(Locale.ROOT, "The parameter '%s' is out of its range",
+                        field)));
             }
         });
         final BigDecimal amount = body.get("amount") == null ? BigDecimal.ZERO
@@ -58,32 +59,41 @@ public final class StandingInstructions {
     private static void outOfLimits(final List<Map<String, Object>> errors, final BigDecimal amount,
             final String name) {
         if (amount.signum() <= 0) {
-            errors.add(error("amount", "amount.positive"));
+            errors.add(error("amount", "amount.positive", "The parameter 'amount' must be positive"));
         }
         if (name.length() > 4) {
-            errors.add(error("name", "name.size"));
+            errors.add(error("name", "name.size", "The parameter 'name' is too long"));
         }
     }
 
-    // The day of the month it recurs on, read with the pattern and locale sent beside it
+    // The day of the month it recurs on, and the date it is valid from, read with the patterns and locale sent
     private static void monthDay(final List<Map<String, Object>> errors, final Map<?, ?> body) {
+        if (!reads(body, "recurrenceOnMonthDay", "monthDayFormat")) {
+            errors.add(error("recurrenceOnMonthDay", "month-day.invalid", "The parameter 'recurrenceOnMonthDay' is"
+                    + " not a valid month and day for the given 'monthDayFormat' and 'locale'"));
+        }
+        if (!reads(body, "validFrom", "dateFormat")) {
+            errors.add(error("validFrom", "valid-from.invalid", "The parameter 'validFrom' is mandatory and must be"
+                    + " a valid date"));
+        }
+    }
+
+    private static boolean reads(final Map<?, ?> body, final String field, final String patternField) {
         try {
             final Locale locale = Locale.forLanguageTag(String.valueOf(body.get("locale")));
-            MonthDay.parse(String.valueOf(body.get("recurrenceOnMonthDay")),
-                    DateTimeFormatter.ofPattern(String.valueOf(body.get("monthDayFormat")), locale));
+            DateTimeFormatter.ofPattern(String.valueOf(body.get(patternField)), locale)
+                    .parse(String.valueOf(body.get(field)));
+            return true;
         } catch (DateTimeParseException | IllegalArgumentException unread) {
-            final Map<String, Object> error = error("recurrenceOnMonthDay", "month-day.invalid");
-            error.put("developerMessage", "The parameter 'recurrenceOnMonthDay' is not a valid month and day for the"
-                    + " given 'monthDayFormat' and 'locale'");
-            errors.add(error);
+            return false;
         }
     }
 
-    private static Map<String, Object> error(final String field, final String code) {
+    private static Map<String, Object> error(final String field, final String code, final String message) {
         final Map<String, Object> error = new LinkedHashMap<>();
         error.put("parameterName", "create.creationRequest." + field);
         error.put("userMessageGlobalisationCode", PREFIX + code);
-        error.put("developerMessage", String.format(Locale.ROOT, "The parameter '%s' is out of its range", field));
+        error.put("developerMessage", message);
         return error;
     }
 
