@@ -59,11 +59,13 @@ final class GivenValues {
         });
     }
 
-    // The field's example if the values offered hold it, as the document's example is evidence too; else the first
+    // The field's example if the values offered hold it and it wasn't sent it, as the document's example is evidence
+    // too; else the first
     void offered(final String field, final Set<String> values) {
         if (fields.containsKey(field) && !sent.changed().contains(field)) {
             final String example = fields.get(field).getExample();
-            (values.contains(example) ? Optional.of(example) : values.stream().findFirst())
+            (values.contains(example) && !sent.states().wasIn(field, State.EXAMPLE) ? Optional.of(example)
+                    : values.stream().findFirst())
                     .ifPresent(value -> sent.moveTo(field, State.OFFERED, value));
         }
     }

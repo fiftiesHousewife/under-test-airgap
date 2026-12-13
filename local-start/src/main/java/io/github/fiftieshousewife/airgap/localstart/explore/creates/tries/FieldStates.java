@@ -53,6 +53,10 @@ final class FieldStates {
         return Optional.ofNullable(leftOutFor.get(field));
     }
 
+    boolean wasIn(final String field, final State state) {
+        return visited.getOrDefault(field, EnumSet.noneOf(State.class)).contains(state);
+    }
+
     boolean isIn(final String field, final State state) {
         return current.get(field) == state;
     }

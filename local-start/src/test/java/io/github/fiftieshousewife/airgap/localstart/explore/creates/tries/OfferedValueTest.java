@@ -33,4 +33,15 @@ class OfferedValueTest {
         assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
                 .containsEntry("interestPostingPeriodType", "4");
     }
+
+    // The example was sent first and failed, so the first value offered is sent instead
+    @Test
+    void sendsTheFirstValueOfferedWhenTheFieldWasSentItsExampleBefore() {
+        final CreateTries tries = tries(fields(field("financialActivityId", "integer", "200")));
+        final String text = "{\"errors\": [{\"parameterName\": \"financialActivityId\", \"developerMessage\":"
+                + " \"The parameter `financialActivityId` must be one of [ 100, 101, 200 ] .\", \"value\": \"200\"}]}";
+
+        assertThat(tries.after(TryOutcome.builder().status(400).text(text).build()).getBody())
+                .containsEntry("financialActivityId", "100");
+    }
 }
