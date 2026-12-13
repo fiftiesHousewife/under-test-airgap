@@ -33,7 +33,7 @@ class ServerErrorTestsTest {
                         + " zero at org.example.Reports.percent:42 (the application's own fault), where it should"
                         + " respond with a 4xx\")",
                 ".statusCode(Matchers.allOf(Matchers.greaterThanOrEqualTo(400), Matchers.lessThan(500)))",
-                "\"loans\"");
+                "\"loans\"", "RespondsWithAClientError()");
     }
 
     @Test

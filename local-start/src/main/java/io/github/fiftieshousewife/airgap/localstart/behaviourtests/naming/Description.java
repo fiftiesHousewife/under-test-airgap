@@ -12,7 +12,8 @@ import java.util.stream.Collectors;
 // (creating an accounting closure), since one word such as login may not be a verb; else its method and path as a
 // sentence (see PathSentences); what it sent that tells it apart (see Differences); and, for one that succeeded, the
 // rows it wrote and the tables it wrote them to (see Effects): "putting labels by id updates a row in the label
-// table"; else how it went: "creating an accounting closure with closing date 2000-01-01 succeeds", or "redirects".
+// table"; else how it went: "creating an accounting closure with closing date 2000-01-01 succeeds", "redirects", or,
+// for a server error, "responds with a client error".
 // Its method's name is the same in camel case, without the values.
 public final class Description {
 
@@ -67,7 +68,11 @@ public final class Description {
         return differences + " " + (effects.isEmpty() ? outcome(status) : effects);
     }
 
+    // A server error's test expects the 4xx the application should have responded with (see ServerErrorTests)
     private static String outcome(final int status) {
+        if (status / 100 == 5) {
+            return "responds with a client error";
+        }
         return status < REDIRECT ? "succeeds" : "redirects";
     }
 }
