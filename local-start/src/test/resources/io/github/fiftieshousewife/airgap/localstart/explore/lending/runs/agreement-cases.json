@@ -712,6 +712,23 @@
           }
         }
       ]
+    },
+    {
+      "path": "/email/campaign",
+      "valid": {
+        "campaignName": "Client numbers",
+        "dateFormat": "dd MMMM yyyy",
+        "locale": "en"
+      },
+      "cases": [
+        {
+          "what": "no locale",
+          "about": [],
+          "change": {
+            "locale": null
+          }
+        }
+      ]
     }
   ]
 }

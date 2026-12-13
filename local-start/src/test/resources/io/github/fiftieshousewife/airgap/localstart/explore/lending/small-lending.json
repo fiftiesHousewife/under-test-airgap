@@ -449,6 +449,28 @@
           }
         }
       }
+    },
+    "/email/campaign": {
+      "post": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Create an email campaign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostEmailCampaignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -952,6 +974,19 @@
                 }
               }
             }
+          }
+        }
+      },
+      "PostEmailCampaignRequest": {
+        "type": "object",
+        "properties": {
+          "campaignName": {
+            "type": "string",
+            "example": "Client numbers"
+          },
+          "dateFormat": {
+            "type": "string",
+            "example": "dd MMMM yyyy"
           }
         }
       }

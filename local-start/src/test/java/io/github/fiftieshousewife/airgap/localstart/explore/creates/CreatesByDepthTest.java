@@ -21,6 +21,13 @@ import org.junit.jupiter.api.Test;
 // made, and never a POST that acts on one charge
 class CreatesByDepthTest {
 
+    private static final List<String> TOP_LEVEL = List.of("POST /api/accounttransfers", "POST /api/client-notes",
+            "POST /api/client-visits", "POST /api/clients", "POST /api/deposit-accounts", "POST /api/email/campaign",
+            "POST /api/hooks", "POST /api/interoperation/quotes", "POST /api/invitation-acceptances",
+            "POST /api/loanproducts", "POST /api/loans", "POST /api/officetransactions", "POST /api/originators",
+            "POST /api/provisioningcriteria", "POST /api/scheduler", "POST /api/standinginstructions",
+            "POST /api/templates", "POST /api/users", "POST /api/working-capital-loan-products");
+
     @Test
     void runsTheTopLevelCreatesThenThoseUnderAnIdOnTheRowsTheirParentsMade() throws IOException {
         final List<Operation> operations = ApiDocument.operations(TestApplications.resource(SmallLending.class,
@@ -33,13 +40,7 @@ class CreatesByDepthTest {
             return ended;
         });
         assertThat(sets).containsExactly(
-                List.of("POST /api/accounttransfers", "POST /api/client-notes", "POST /api/client-visits",
-                        "POST /api/clients", "POST /api/deposit-accounts", "POST /api/hooks",
-                        "POST /api/interoperation/quotes", "POST /api/invitation-acceptances",
-                        "POST /api/loanproducts", "POST /api/loans", "POST /api/officetransactions",
-                        "POST /api/originators", "POST /api/provisioningcriteria", "POST /api/scheduler",
-                        "POST /api/standinginstructions", "POST /api/templates", "POST /api/users",
-                        "POST /api/working-capital-loan-products"),
+                TOP_LEVEL,
                 List.of("POST /api/loans/{loanId}/charges"));
     }
 

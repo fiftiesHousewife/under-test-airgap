@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.campaigns.EmailCampaigns;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.DepositAccounts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.hooks.Hooks;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions.StandingInstructions;
@@ -32,12 +33,20 @@ final class LendingCreates {
         creates.put("/api/client-visits", new Visits(tables, lines)::create);
         creates.put("/api/invitation-acceptances", new Invitations(tables, lines)::accept);
         creates.put("/api/templates", new Templates(tables, lines)::create);
+        creates.putAll(made(tables, lines));
+        return creates;
+    }
+
+    // Those each made by a class of its own in a package beside
+    private static Map<String, Create> made(final LendingTables tables, final LendingRecord lines) {
+        final Map<String, Create> creates = new HashMap<>();
         creates.put("/api/deposit-accounts", DepositAccounts.of(tables, lines));
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));
         creates.put("/api/officetransactions", OfficeTransactions.of(tables, lines));
         creates.put("/api/provisioningcriteria", ProvisioningCriteria.of(tables, lines));
+        creates.put("/api/email/campaign", EmailCampaigns.of(tables, lines));
         creates.put("/api/interoperation/quotes", Quotes.of(tables, lines));
         creates.put("/api/standinginstructions", StandingInstructions.of(tables, lines));
         return creates;
