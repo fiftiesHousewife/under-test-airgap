@@ -86,6 +86,16 @@ public final class LendingTables {
         }
     }
 
+    // The row's column set to the value, the row found by its id
+    public int set(final String table, final long id, final Map.Entry<String, Object> column) throws SQLException {
+        try (PreparedStatement update = connection.prepareStatement(Sql.of("UPDATE {} SET {} = ? WHERE {} = ?",
+                Sql.name(table), Sql.name(column.getKey()), Sql.name("id")).toString())) {
+            update.setObject(1, column.getValue());
+            update.setLong(2, id);
+            return update.executeUpdate();
+        }
+    }
+
     private static Map<String, Object> row(final String table, final ResultSet found) throws SQLException {
         final Map<String, Object> row = new LinkedHashMap<>();
         for (int at = 1; at <= found.getMetaData().getColumnCount(); at++) {

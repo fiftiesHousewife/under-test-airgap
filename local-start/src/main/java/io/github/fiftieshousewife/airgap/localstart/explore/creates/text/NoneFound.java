@@ -6,7 +6,8 @@ import java.util.regex.Pattern;
 
 /**
  * Whether a failure says no row was found for a field: a sentence saying nothing was found, or that something doesn't
- * exist, that names the field, as "No user was found for this reset key" names {@code key}.
+ * exist, that names the field, as "No user was found for this reset key" names {@code key}, or quotes the marker the
+ * field was sent, as "Savings account with identifier agpsa6 does not exist" quotes {@code agpsa6}.
  */
 public final class NoneFound {
 
@@ -25,5 +26,15 @@ public final class NoneFound {
     public static boolean isSaidOf(final String text, final String field) {
         return Arrays.stream(SENTENCE.split(text)).anyMatch(sentence -> NONE.matcher(sentence).find()
                 && FailureText.named(sentence, Collections.singleton(field)).contains(field));
+    }
+
+    /**
+     * @param text the failure's text
+     * @param value a unique value marker sent, which no other field was sent
+     * @return whether a sentence of the text says nothing was found, and quotes the marker
+     */
+    public static boolean isSaidOfValue(final String text, final String value) {
+        return value != null && !value.isEmpty() && Arrays.stream(SENTENCE.split(text))
+                .anyMatch(sentence -> NONE.matcher(sentence).find() && sentence.contains(value));
     }
 }

@@ -18,7 +18,6 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -110,11 +109,7 @@ final class CreatesFirst implements Tries.FreshRows {
     }
 
     private Optional<String> newestOf(final String table, final String field) {
-        try {
-            return NewestRows.in(record, table, field);
-        } catch (IOException unread) {
-            throw new UncheckedIOException(unread);
-        }
+        return NewestRows.newestIn(record, table, field);
     }
 
     @Override
@@ -126,9 +121,10 @@ final class CreatesFirst implements Tries.FreshRows {
     private Map<String, Next> ran(final List<Operation> creates) throws IOException {
         try {
             return results.ended(new CreatedRoutes(routes::all).withRejections(parents.keep(CreatesRun.builder()
-                    .creates(creates).record(record).sender(this::sent).today(LocalDate.now(clock))
-                    .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).start(start).paths(parents::of)
-                    .faults(browser.serverFaults()).user(browser.loggedInAs()).build().run())), progress);
+                    .creates(creates).others(operations().collect(Collectors.toList())).sender(this::sent).start(start)
+                    .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).today(LocalDate.now(clock))
+                    .record(record).paths(parents::of).faults(browser.serverFaults()).user(browser.loggedInAs())
+                    .build().run())), progress);
         } catch (SQLException unread) {
             throw new IOException(unread);
         }

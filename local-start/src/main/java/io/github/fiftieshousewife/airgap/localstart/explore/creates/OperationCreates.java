@@ -16,6 +16,7 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,7 @@ final class OperationCreates {
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues;
     @Builder.Default private final Function<Fault, Map<String, Declared>> codeChecks =
             ignored -> Collections.emptyMap();
+    @Builder.Default private final Map<String, String> madeTables = new HashMap<>();
     @Builder.Default private final Function<Operation, Map<String, Declared>> declared =
             ignored -> Collections.emptyMap();
 
@@ -55,7 +57,8 @@ final class OperationCreates {
         return RequestedCreate.builder().route(operation.key())
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
                 .sender(body -> sent(operation.key(), requests, body)).reading(reading).states(states)
-                .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of).build();
+                .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
+                .madeTables(madeTables).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere

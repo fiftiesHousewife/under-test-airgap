@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDataba
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -40,6 +41,22 @@ public final class NewestRows {
             return in(connection, table, field);
         } catch (SQLException unread) {
             throw new IOException(unread);
+        }
+    }
+
+    /**
+     * As {@link #in(File, String, String)}, for a caller that can't throw a checked exception.
+     *
+     * @param record the SQL record, beside which the agent lists the stand-in databases it serves
+     * @param table the table, by its name in any case
+     * @param field the path field the value is for
+     * @return the newest row's value for the field
+     */
+    public static Optional<String> newestIn(final File record, final String table, final String field) {
+        try {
+            return in(record, table, field);
+        } catch (IOException unread) {
+            throw new UncheckedIOException(unread);
         }
     }
 

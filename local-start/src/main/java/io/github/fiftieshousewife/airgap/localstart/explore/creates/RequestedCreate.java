@@ -9,8 +9,10 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOut
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -44,6 +46,8 @@ public final class RequestedCreate implements CreateRun {
     private final Function<Fault, Map<String, Declared>> codeChecks = ignored -> Collections.emptyMap();
     @Builder.Default
     private final Function<String, Optional<String>> examples = ignored -> Optional.empty();
+    @Builder.Default
+    private final Map<String, String> madeTables = new HashMap<>();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
 
     @Override
@@ -82,6 +86,9 @@ public final class RequestedCreate implements CreateRun {
         final TryOutcome outcome = outcomeOf(sender.apply(next.getBody()));
         if (outcome.getReached() != null) {
             tableReached.set(outcome.getReached());
+        }
+        if (outcome.getStatus() / 100 == 2 && outcome.getMadeIn() != null) {
+            madeTables.putIfAbsent(outcome.getMadeIn().toLowerCase(Locale.ROOT), route);
         }
         return states.test(outcome) ? next : tries.after(outcome);
     }

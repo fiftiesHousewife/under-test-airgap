@@ -3,26 +3,23 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.classpath.ProgramCommand;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.EmbeddedStates;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.GuardStates;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CodeStates;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CommandStates;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.RowCommands;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.SentCommands;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.entities.EnumColumns;
-import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.BodyConstraints;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
-import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
-import io.github.fiftieshousewife.airgap.localstart.explore.guards.PassingValuesProgram;
-import io.github.fiftieshousewife.airgap.localstart.explore.guards.SeparateJvmPassingValues;
-import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.NullEmbedded;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Fillers;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowKeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.StandInDatabases;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.TableLevels;
@@ -38,24 +35,25 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
  * An API document's creates, surveyed and then run in the order of their tables (see {@link CreatesInOrder}) against
  * the application under local start. Rows are found and made with SQL in the stand-in database with the most tables,
  * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, a value of the
- * run's own, makes the markers sent where the database already holds a field's usual marker. Given the application's
- * start command, a try that failed on a check of a row's state has the row put in the state that passes it (see {@link
- * GuardStates}), the application's code that checks it run in a JVM started as the application is, under its agent,
- * and a row whose embedded object the code found null has its columns filled (see {@link EmbeddedStates}).
+ * run's own, makes the markers sent where the database already holds a field's usual marker. A try that failed after
+ * reading a row has the row put in the state it needs through the commands the document has on it, among the creates
+ * or the other operations given (see {@link
+ * CommandStates}), and with SQL where none moves it (see {@link CodeStates}).
  * Given the name of the user its requests are logged in as, a lookup of that user that finds no row has one made.
  */
 @Builder
 public final class CreatesRun {
 
     private final List<Operation> creates;
+    @Builder.Default private final List<Operation> others = Collections.emptyList();
     private final File record;
     private final Sender sender;
     private final LocalDate today;
@@ -88,15 +86,14 @@ public final class CreatesRun {
             final Catalog catalog = Catalog.read(connection);
             final ServerFaults sorted = faults == null ? new ServerFaults(record.getParentFile()) : faults;
             final ConditionRows rows = rowsIn(connection, catalog).notingIn(sorted.madeWithSql());
-            final TryReading reading = new TryReading(catalog.tables()).loggedInAs(user);
             final GrowingFile lines = new GrowingFile(record);
-            reading.readBefore(lines.gained());
-            final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);
-            final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
-                    .reading(reading).sender(sender).record(lines).paths(paths).faults(sorted)
+            final CommandStates commands = commands(new RowKeys(connection, catalog), sorted, lines);
+            final OperationCreates made = OperationCreates.builder().rows(lookup -> found(rows, lookup))
+                    .firsts(new FirstBodies(new UniqueValueMarkers(), today, salt)).madeTables(commands.getMadeTables())
+                    .reading(readingOf(catalog, lines)).sender(sender).record(lines).paths(paths).faults(sorted)
                     .examples(new DocumentExamples(creates.stream().map(Operation::fields)
                             .collect(Collectors.toList())))
-                    .states(states(rows)).nullKeys(new FaultNullKeys(classPath()))
+                    .states(commands.or(CodeStates.of(start, record, rows))).nullKeys(new FaultNullKeys(classPath()))
                     .codeChecks(new FaultChecks(classPath())).codeValues(new FaultCodeValues(classPath()))
                     .declared(new BodyConstraints(new ClassPathFiles(classPath()))::of).build();
             return new CreatesInOrder(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
@@ -108,18 +105,19 @@ public final class CreatesRun {
         return ProgramCommand.classPath(start);
     }
 
-    // Each row put in the state a check in the application's code needs, when the application's start is given: its
-    // class files read from its class path, and the values put to the check in a JVM started as it is; and a row
-    // whose embedded object the code found null, read from the same class files
-    private Predicate<TryOutcome> states(final ConditionRows rows) {
-        final File folder = record.getAbsoluteFile().getParentFile();
-        final List<String> program = ProgramCommand.of(start, new File(folder, "passing-values-calls.jsonl"),
-                PassingValuesProgram.class.getName());
-        final ClassPathFiles classes = new ClassPathFiles(classPath());
-        final Predicate<TryOutcome> guards = program.isEmpty() ? ignored -> false : GuardStates.builder()
-                .reader(new GuardReader(classes)).values(new SeparateJvmPassingValues(program, folder)).rows(rows)
-                .build();
-        return guards.or(new EmbeddedStates(new NullEmbedded(new ClassFiles(classes)), rows));
+    // The SQL a try caused read from the record's lines, those before the first try read now
+    private TryReading readingOf(final Catalog catalog, final GrowingFile lines) throws IOException {
+        final TryReading reading = new TryReading(catalog.tables()).loggedInAs(user);
+        reading.readBefore(lines.gained());
+        return reading;
+    }
+
+    // The commands on the rows a failed try read, through the application's API, the stand-in read for their keys
+    private CommandStates commands(final RowKeys keys, final ServerFaults sorted, final GrowingFile lines) {
+        final List<Operation> operations = Stream.concat(creates.stream(), others.stream())
+                .collect(Collectors.toList());
+        return CommandStates.builder().commands(RowCommands.of(operations)).rows(keys)
+                .send(new SentCommands(sender::send, sorted, lines)).build();
     }
 
     // The id of a row that meets the lookup, if one does; a query that fails isn't read as no row

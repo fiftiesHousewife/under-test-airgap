@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsAccounts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
@@ -28,11 +29,13 @@ public final class SmallLending implements TestApplications.Application {
     private static final Pattern EXTERNAL = Pattern.compile("/api/loans/external-id/([^/]+)");
     private static final Pattern CHARGES = Pattern.compile("/api/loans/([^/]+)/charges");
     private static final Pattern CHARGE = Pattern.compile("/api/loans/([^/]+)/charges/([^/]+)");
+    private static final Pattern SAVINGS = Pattern.compile("/api/savingsaccounts/([^/]+)");
     private final List<String> targets;
     private final LendingTables tables;
     private Lending lending;
     private LoanCharges charges;
     private Originators originators;
+    private SavingsAccounts savings;
     private AnsweredCreates answered;
 
     public SmallLending(final String... targets) {
@@ -61,6 +64,7 @@ public final class SmallLending implements TestApplications.Application {
             lending = new Lending(tables, lines);
             charges = new LoanCharges(lending, lines);
             originators = new Originators(lines);
+            savings = new SavingsAccounts(tables, lines);
             answered = new AnsweredCreates(new ThrownRecord(record), LendingCreates.of(tables, lending, lines));
         }
         final String path = exchange.getRequestURI().getPath();
@@ -91,6 +95,10 @@ public final class SmallLending implements TestApplications.Application {
         }
         if ("/api/scheduler".equals(path)) {
             return Scheduler.command(exchange.getRequestURI().getQuery());
+        }
+        final Matcher account = SAVINGS.matcher(path);
+        if (account.matches()) {
+            return savings.command(account.group(1), exchange.getRequestURI().getQuery());
         }
         return charge.matches() ? charges.command(charge, exchange.getRequestURI().getQuery())
                 : created(path, exchange);

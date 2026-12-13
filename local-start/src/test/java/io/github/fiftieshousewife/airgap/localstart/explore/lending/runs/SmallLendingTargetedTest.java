@@ -15,12 +15,13 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 // The explorer sends only the routes the settings list, after the creates in the order of the tables, which make the
-// rows the routes wait on
+// rows the routes wait on, and the commands on rows the creates send to put a row in the state a create needs
 @Tag("no-sandbox")
 @Timeout(300)
 class SmallLendingTargetedTest {
 
     private static final String TARGET = "GET /api/loans/external-id/{loanExternalId}";
+    private static final String COMMAND = "POST /api/savingsaccounts/{accountId}";
 
     @Test
     void sendsOnlyTheTargetAfterTheCreates(@TempDir final Path folder) throws IOException, InterruptedException {
@@ -28,7 +29,8 @@ class SmallLendingTargetedTest {
                 new SmallLending("GET /loans/external-id/{loanExternalId}"), folder);
         assertAll(
                 () -> assertThat(tries.stream().map(SmallLendingTargetedTest::route).distinct()
-                        .filter(route -> !route.startsWith("POST ") || route.endsWith("}"))).containsExactly(TARGET),
+                        .filter(route -> !route.startsWith("POST ") || route.endsWith("}")))
+                        .containsExactly(COMMAND, TARGET),
                 () -> assertThat(tries.stream().filter(each -> ((Number) each.get("status")).intValue() == 200)
                         .map(SmallLendingTargetedTest::route)).contains(TARGET));
     }

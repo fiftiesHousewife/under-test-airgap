@@ -527,6 +527,83 @@
           }
         }
       }
+    },
+    "/savingsaccounts": {
+      "post": {
+        "tags": [
+          "Savings Account"
+        ],
+        "summary": "Submit a savings account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostSavingsAccountsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/savingsaccounts/{accountId}": {
+      "parameters": [
+        {
+          "name": "accountId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Savings Account"
+        ],
+        "summary": "Approve, undo the approval of, reject or activate a savings account",
+        "parameters": [
+          {
+            "name": "command",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "approve",
+                "undoapproval",
+                "reject",
+                "activate"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/interoperation/requests": {
+      "post": {
+        "tags": [
+          "Inter Operation"
+        ],
+        "summary": "Request a payment from an account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteropTransactionRequestRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1137,6 +1214,25 @@
             "example": "EURO"
           }
         }
+      },
+      "PostSavingsAccountsRequest": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string"
+          }
+        }
+      },
+      "InteropTransactionRequestRequest": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId"
+        ]
       }
     }
   }

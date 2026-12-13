@@ -50,7 +50,9 @@ final class CreatesOnLending {
         api.start();
         final LendingDatabase database = LendingDatabase.served(lending, folder);
         try {
-            return CreatesRun.builder().creates(creates(api.getAddress().getPort())).record(record.toFile())
+            final List<Operation> posts = posts(api.getAddress().getPort());
+            return CreatesRun.builder().creates(posts.stream().filter(operation -> !operation.key().contains("{"))
+                    .collect(Collectors.toList())).others(posts).record(record.toFile())
                     .today(TODAY).salt("test").sender((ignoredRoute, ignoredBody, sent) -> send(sent))
                     .start(lending.start()).user(Login.SUBJECT).build().run();
         } finally {
@@ -59,10 +61,10 @@ final class CreatesOnLending {
         }
     }
 
-    private static List<Operation> creates(final int port) throws IOException {
+    private static List<Operation> posts(final int port) throws IOException {
         return ApiDocument.operations(TestApplications.resource(SmallLending.class, "small-lending.json"),
                 Urls.of(String.format(Locale.ROOT, "http://localhost:%d/", port))).stream()
-                .filter(operation -> operation.key().startsWith("POST ") && !operation.key().contains("{"))
+                .filter(operation -> operation.key().startsWith("POST "))
                 .collect(Collectors.toList());
     }
 

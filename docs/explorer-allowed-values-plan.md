@@ -454,8 +454,17 @@ messages it reads today; the maintainers chose this order over the order of the 
    field compared with a row's columns, and combinations tried for a sentence that names fields together.
 7. **Prerequisites through the API** ([section 7](#7-prerequisites-through-the-api)): the requests that change a row's
    state found by the row's path, a setting's request, a create run again for a second row or after its parent made
-   one; `GuardStates` and SQL as the fallback, kept in the reference data. Its mock case is written and set aside: it
-   also needs a lookup by a column such as an external id to send a value a row holds.
+   one; `GuardStates` and SQL as the fallback, kept in the reference data. Done for a row in a state: a try that
+   failed after reading a row has the commands the document has on the rows of the create that made it sent, each
+   once, in the document's order (`CommandStates`). The row is read from the stand-in after each command: one that
+   takes it to a state it hasn't been in is kept and the try sent again; one that takes it back to an earlier state
+   undid the command before it, which is sent again; one that fails changes nothing. A row's state is its columns
+   but its key, dates and times. A not-found sentence that quotes the marker a field was sent ties the lookup to that
+   field. The mock's interop requests show it: an account found by its external id, then approved and activated,
+   past the undo and the reject the document lists between them. Left: the commands' values where the document has
+   none, as on the API trial application, whose `command` parameter is plain text, read from the code (step 5.4); a
+   row no command can move out of a state, such as a rejected one, made again by its create; a table made in an
+   earlier depth's run; settings, a second row, and a create run again after its parent.
 8. **The SQL record: the request's id and the project's frames on each run of a statement,** in the agent and its
    schema, replacing the matching by thread.
 9. **Keep what the evidence settled** (7 creates; 16 stops in the first sort). Done: a field the fallback left out

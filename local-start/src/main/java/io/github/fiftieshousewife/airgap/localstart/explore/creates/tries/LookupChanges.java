@@ -8,10 +8,10 @@ import java.util.function.Function;
 // What the lookups a try's SQL made of the values it sent change in the body. A marker looked up by a column a foreign
 // key refers to gets the id of a row that meets the lookup; if none does, a required field needs a row for the lookup
 // and any other is left out. A marker looked up by another column, that the failure says found nothing for the field
-// (see NoneFound), sends a value a row holds there, else needs a row holding the marker, as a reset is found by its
-// key; else the lookup checked it as unique, and it is kept. An example no row met gets the id of a row that meets the
-// lookup, or is narrowed down to the field it belongs to (see SharedExamples). A lookup of the logged-in user that no
-// row met asks for a row holding the user's name (see Lookup#holdingItsValue)
+// or quotes the marker of (see NoneFound), sends a value a row holds there, else needs a row holding the marker, as a
+// reset is found by its key; else the lookup checked it as unique, and it is kept. An example no row met gets the id
+// of a row that meets the lookup, or is narrowed down to the field it belongs to (see SharedExamples). A lookup of the
+// logged-in user that no row met asks for a row holding the user's name (see Lookup#holdingItsValue)
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
@@ -60,7 +60,7 @@ final class LookupChanges {
         if (lookup.isReferred()) {
             return referenced(field, lookup);
         }
-        if (NoneFound.isSaidOf(failure, field)) {
+        if (NoneFound.isSaidOf(failure, field) || NoneFound.isSaidOfValue(failure, lookup.getValue())) {
             return foundBy(field, lookup);
         }
         sent.held().keepUnique(field);

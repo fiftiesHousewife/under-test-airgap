@@ -11,6 +11,8 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Pro
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.ProvisioningCriteria;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.plans.RepaymentPlans;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.InteropRequests;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsAccounts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.standingorders.StandingOrders;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
@@ -47,6 +49,8 @@ final class LendingCreates {
         final Map<String, Create> creates = new HashMap<>();
         creates.put("/api/deposit-accounts", DepositAccounts.of(tables, lines));
         creates.put("/api/fixeddepositproducts", DepositProducts.of(tables, lines));
+        creates.put("/api/savingsaccounts", new SavingsAccounts(tables, lines)::create);
+        creates.put("/api/interoperation/requests", InteropRequests.of(tables, lines));
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));
