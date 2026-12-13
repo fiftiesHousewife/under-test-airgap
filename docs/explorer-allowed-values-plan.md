@@ -241,9 +241,13 @@ creates each makes, largest first; several are built before each drive, as each 
 5. **A row that meets the failed lookup's conditions** (7 stops): the lookup's table and its WHERE clause, constants
    the code binds included, choose an existing row, or a row is made with SQL to meet them. This brings forward the
    comparison with loaded values from step 9.
-6. **Query parameters** (3 stops): the document's query parameters are sent on a create, with values from steps 1
-   and 4.
-7. **What no body reaches** (10 stops): a route the routes record lacks is left out of the drive; a switched-off
+6. **Query parameters** (3 stops): looked at again, none was a query parameter left out. The explorer sends a
+   create's query parameters with its body's fields, but the replay that sorted the stops sent only the logged body.
+   One parameter takes only values the document writes in a response's description (`scheduler?command=start`) and
+   the code compares it with, now read from both; one waits on a real drive; one is a row in a state, a division by
+   zero the real database raises too.
+7. **What no body reaches** (10 stops): a route the routes record lacks is left out of the drive, once the record
+   holds JAX-RS routes (step 9); a switched-off
    setting, another system or a bug in the application is reported as the cause, through
    [the server-errors plan](server-errors-plan.md); a dialect gap is fixed in the dialect rules. The run's own login
    is sent where the code compares a field with the user's password.
