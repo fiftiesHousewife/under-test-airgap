@@ -25,7 +25,16 @@ public final class InProcessPassingValues implements PassingValues {
 
     @Override
     public Optional<String> valueFor(final Guard guard, final String field) {
-        return passing(guard, field).map(String::valueOf);
+        return passing(guard, field).map(value -> String.valueOf(stored(guard, field, value)));
+    }
+
+    // The value as the field's column holds it (see StoredValues)
+    private Object stored(final Guard guard, final String field, final Object value) {
+        try {
+            return StoredValues.of(fieldOf(Class.forName(guard.getEntity(), false, loader), field), value);
+        } catch (ReflectiveOperationException | LinkageError unusable) {
+            return value;
+        }
     }
 
     /**
@@ -44,7 +53,8 @@ public final class InProcessPassingValues implements PassingValues {
             held.setAccessible(true);
             final Method method = entity.getMethod(guard.getMethod());
             final EntityCheck check = new EntityCheck(made, held, method);
-            return guard.getCandidates().stream().map(each -> Candidates.as(each, held.getType()))
+            return Candidates.with(guard.getCandidates(), held.getType()).stream()
+                    .map(each -> Candidates.as(each, held.getType()))
                     .filter(Optional::isPresent).map(Optional::get)
                     .filter(value -> check.passes(value) == guard.isPasses()).findFirst();
         } catch (ReflectiveOperationException | LinkageError | RuntimeException unusable) {

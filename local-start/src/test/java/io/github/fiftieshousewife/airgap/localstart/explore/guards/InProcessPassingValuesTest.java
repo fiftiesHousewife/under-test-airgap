@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +45,12 @@ class InProcessPassingValuesTest {
         assertThat(values().valueFor(Guard.builder()
                 .entity(MEMBER).method("isActive").passes(true).candidates(Arrays.asList(100, 300)).build(), "status"))
                 .contains("300");
+    }
+
+    @Test
+    void findsTheTrueOrFalseThatPassesWrittenAsTheFieldsConverterWritesIt() {
+        assertThat(values().valueFor(Guard.builder().entity(FIXTURE + "Booking").method("isActive").passes(false)
+                .candidates(Collections.emptyList()).build(), "active")).contains("N");
     }
 
     @Test

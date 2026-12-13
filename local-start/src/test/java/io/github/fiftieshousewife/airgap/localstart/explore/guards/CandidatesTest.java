@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.guards;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 class CandidatesTest {
@@ -41,6 +42,13 @@ class CandidatesTest {
         assertAll(
                 () -> assertThat(Candidates.as(1, Boolean.class)).isEmpty(),
                 () -> assertThat(Candidates.as(1, Object.class)).isEmpty(),
-                () -> assertThat(Candidates.as(true, Boolean.class)).isEmpty());
+                () -> assertThat(Candidates.as(true, Integer.class)).isEmpty());
+    }
+
+    @Test
+    void holdsTrueOrFalseInATrueOrFalseFieldWhoseCandidatesAreBothValues() {
+        assertAll(
+                () -> assertThat(Candidates.as(false, boolean.class)).contains(false),
+                () -> assertThat(Candidates.with(Collections.emptyList(), Boolean.class)).containsExactly(true, false));
     }
 }
