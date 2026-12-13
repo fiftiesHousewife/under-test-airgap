@@ -78,7 +78,7 @@ public final class ForTesting {
         }
         final Layout layout = Layout.of(runsIn());
         final TestSettings standing = TestSettings.builder().fixtures(Fixtures.of(root, project)).folder(folder)
-                .layout(layout).inProcess(inProcess::apply).build();
+                .layout(layout).inProcess(inProcess::apply).rules(new ProjectRules(root, runsIn())).build();
         for (final ExternalSystem system : settings.getSystems()) {
             standing.add(system, SettingHolding.of(system, files, environment));
         }

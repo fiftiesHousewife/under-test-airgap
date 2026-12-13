@@ -18,8 +18,8 @@ import lombok.Builder;
 
 // The settings that stand in for each system in a component written for testing, each with why, and a row for each
 // system they can't stand in for yet, with no tests written if the application would reach it. A database H2 stood in
-// for inside the application keeps local start's value; one H2 stood in for in its dialect gets airgap's driver, and
-// its schema from a changelog fixture, which the component runs with Liquibase before the application starts.
+// for inside the application keeps local start's value; one H2 stood in for in its dialect gets airgap's driver, with
+// the project's own rules, and its schema from a changelog fixture, run with Liquibase before the application starts.
 @Builder
 final class TestSettings {
 
@@ -31,6 +31,7 @@ final class TestSettings {
     @Builder.Default
     private final Layout layout = Layout.GENERATED;
     private final InProcess inProcess;
+    private final ProjectRules rules;
     private final Map<String, String[]> written = new TreeMap<>();
     private final List<String> notWritten = new ArrayList<>();
     private final List<String> notStoodInFor = new ArrayList<>();
@@ -121,7 +122,7 @@ final class TestSettings {
         final boolean hasSchema = hasSchema(system);
         final String stubs = stubsOf(system);
         final String url = "jdbc:airgap:" + Dialects.of(system) + ":" + system.getId()
-                + (stubs == null ? "" : ";stubs=classpath:" + stubs);
+                + (stubs == null ? "" : ";stubs=classpath:" + stubs) + ProjectRules.option(rules, Dialects.of(system));
         final Map<String, String> each = new TreeMap<>();
         names.forEach(name -> each.putAll(DriverSettings.forName(name, url, hasSchema)));
         if (hasSchema) {
