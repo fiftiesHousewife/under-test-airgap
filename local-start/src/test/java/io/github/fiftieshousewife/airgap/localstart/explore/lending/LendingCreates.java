@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.campaigns.EmailCampaigns;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.DepositAccounts;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.DepositProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.hooks.Hooks;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions.StandingInstructions;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.OfficeTransactions;
@@ -41,6 +42,7 @@ final class LendingCreates {
     private static Map<String, Create> made(final LendingTables tables, final LendingRecord lines) {
         final Map<String, Create> creates = new HashMap<>();
         creates.put("/api/deposit-accounts", DepositAccounts.of(tables, lines));
+        creates.put("/api/fixeddepositproducts", DepositProducts.of(tables, lines));
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));

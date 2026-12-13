@@ -729,6 +729,42 @@
           }
         }
       ]
+    },
+    {
+      "path": "/fixeddepositproducts",
+      "valid": {
+        "name": "Fixed deposit product",
+        "charts": [
+          {
+            "chartSlabs": [
+              {
+                "fromPeriod": 0,
+                "amountRangeFrom": 0,
+                "amountRangeTo": 5000
+              }
+            ]
+          }
+        ]
+      },
+      "cases": [
+        {
+          "what": "a first range that starts at 1000",
+          "about": [],
+          "change": {
+            "charts": [
+              {
+                "chartSlabs": [
+                  {
+                    "fromPeriod": 0,
+                    "amountRangeFrom": 1000,
+                    "amountRangeTo": 5000
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

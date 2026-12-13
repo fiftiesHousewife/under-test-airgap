@@ -471,6 +471,28 @@
           }
         }
       }
+    },
+    "/fixeddepositproducts": {
+      "post": {
+        "tags": [
+          "Deposits"
+        ],
+        "summary": "Create a fixed deposit product",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostFixedDepositProductsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -987,6 +1009,43 @@
           "dateFormat": {
             "type": "string",
             "example": "dd MMMM yyyy"
+          }
+        }
+      },
+      "PostFixedDepositProductsRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Fixed deposit product"
+          },
+          "charts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chartSlabs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "fromPeriod": {
+                        "type": "integer",
+                        "example": 0
+                      },
+                      "amountRangeFrom": {
+                        "type": "number",
+                        "example": 1000
+                      },
+                      "amountRangeTo": {
+                        "type": "number",
+                        "example": 5000
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

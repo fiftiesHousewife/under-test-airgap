@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.ColumnFits;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.ExpectedValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.GivenDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.NumberInputs;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.OtherSystems;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 // GivenDates), or written in a date pattern another field sent that it quotes (see PatternDates); and the most
 // characters it says a field takes, as "`shortName` exceeds max length of 4" does, the field's value cut to that many,
 // a marker cut short still a marker (see UniqueValueMarkers#cut); and a value that fits the column the database said a
-// field's value was too long for (see ColumnFits)
+// field's value was too long for (see ColumnFits); the value an error that names no field expected (see ExpectedValues)
 final class GivenValues {
 
     private final Map<String, Field> fields;
@@ -54,6 +55,7 @@ final class GivenValues {
         PatternDates.of(text, sent.values(), sent.firstBody().runDate())
                 .forEach((field, day) -> sent.moveTo(field, State.RUN_DATE, day));
         ColumnFits.of(text, sent.values()).forEach((field, fit) -> sent.moveTo(field, State.OFFERED, fit));
+        ExpectedValues.of(text, sent.values()).forEach((field, value) -> sent.moveTo(field, State.OFFERED, value));
         Rejections.mostCharacters(text, sent.values()).forEach((field, most) -> {
             final String value = sent.values().get(field);
             if (fields.containsKey(field) && value != null && value.length() > most) {
