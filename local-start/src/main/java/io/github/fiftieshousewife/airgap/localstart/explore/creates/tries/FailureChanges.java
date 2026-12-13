@@ -3,8 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
+import java.util.Collection;
 import java.util.EnumSet;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -19,7 +20,7 @@ final class FailureChanges {
     private final Map<String, Field> fields;
     private final SentBody sent;
     private final BiFunction<String, Lookup, Optional<Lookup>> referenced;
-    private final Set<String> everNotTaken = new HashSet<>();
+    private final Map<String, NotTaken> everNotTaken = new LinkedHashMap<>();
     private Lookup needed;
 
     FailureChanges(final Map<String, Field> fields, final SentBody sent,
@@ -37,7 +38,7 @@ final class FailureChanges {
         final String text = FailureText.codesAsWords(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
-        notTaken.forEach(this::notTaken);
+        notTaken.forEach(field -> notTaken(field, text));
         final Set<String> quoted = FailureText.quoting(text, sent.held().unconfirmed());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
         quoted.removeAll(sent.changed());
@@ -52,9 +53,13 @@ final class FailureChanges {
         return Optional.ofNullable(needed);
     }
 
-    private void notTaken(final String field) {
+    private void notTaken(final String field, final String text) {
+        everNotTaken.putIfAbsent(field, new NotTaken(field, sent.values().get(field), text));
         sent.moveTo(field, State.LEFT_OUT, null);
-        everNotTaken.add(field);
+    }
+
+    Collection<NotTaken> notTaken() {
+        return everNotTaken.values();
     }
 
     // A field the try lacked: added, if it wasn't sent; one the document doesn't give first made a field, its example a
@@ -122,7 +127,7 @@ final class FailureChanges {
     // marker again. One a failure said isn't taken stays out: what makes it required is another field sent, which
     // falling back to leaving out the optional fields takes out
     private void added(final String field) {
-        if (!everNotTaken.contains(field)) {
+        if (!everNotTaken.containsKey(field)) {
             required(field);
         }
     }

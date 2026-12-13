@@ -69,7 +69,8 @@ public final class CreateTries {
      */
     public Next after(final TryOutcome outcome) {
         if (outcome.getStatus() / 100 == 2) {
-            return Next.made(outcome.getMadeIn());
+            return Next.made(outcome.getMadeIn()).withNotTaken(changes.notTaken().stream()
+                    .filter(field -> !body().containsKey(field.getField())).collect(Collectors.toList()));
         }
         sent.startTry();
         returned.examplesIfBack(outcome.getText(), sent, fields);

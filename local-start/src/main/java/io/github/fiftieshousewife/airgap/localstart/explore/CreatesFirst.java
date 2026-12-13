@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatedRoutes;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesByDepth;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.LastMade;
@@ -23,7 +24,6 @@ import java.util.AbstractMap;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -118,10 +118,10 @@ final class CreatesFirst implements Tries.FreshRows {
     // How each create ended, run with a salt of its own, so the markers it sends differ from an earlier run's
     private Map<String, Next> ran(final List<Operation> creates) throws IOException {
         try {
-            return parents.keep(CreatesRun.builder().creates(creates).record(record).sender(this::sent)
-                    .today(LocalDate.now(clock)).salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++)
-                    .start(start).paths(parents::of)
-                    .faults(browser.serverFaults()).build().run());
+            return new CreatedRoutes(routes::all).withRejections(parents.keep(CreatesRun.builder().creates(creates)
+                    .record(record).sender(this::sent).today(LocalDate.now(clock))
+                    .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).start(start).paths(parents::of)
+                    .faults(browser.serverFaults()).build().run()));
         } catch (SQLException unread) {
             throw new IOException(unread);
         }
@@ -129,7 +129,7 @@ final class CreatesFirst implements Tries.FreshRows {
 
     // A create's try, sent as the explorer's own; its route is the creates' alone from then on
     private TrySent sent(final String route, final Map<String, String> body, final Sent request) throws IOException {
-        final Route create = routeOf(route);
+        final Route create = new CreatedRoutes(routes::all).of(route);
         routes.getBudget().created(create.key());
         final Map.Entry<Behaviour, Page> answered = tries.created(create, body, request);
         final int status = answered.getValue().getStatus();
@@ -138,12 +138,5 @@ final class CreatesFirst implements Tries.FreshRows {
             last.succeeded(route, new AbstractMap.SimpleImmutableEntry<>(body, request));
         }
         return TrySent.builder().status(status).text(answered.getValue().getBody()).lines("").build();
-    }
-
-    private Route routeOf(final String key) throws IOException {
-        return routes.all().stream()
-                .filter(route -> route.getOperation() != null && route.getOperation().key().equals(key)).findFirst()
-                .orElseThrow(() -> new IOException(String.format(Locale.ROOT,
-                        "airgap: the create %s is in the API document but not among the explorer's routes", key)));
     }
 }

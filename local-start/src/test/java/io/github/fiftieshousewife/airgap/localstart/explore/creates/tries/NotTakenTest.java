@@ -71,4 +71,16 @@ class NotTakenTest {
 
         assertThat(body).doesNotContainKeys("firstDay", "secondDay");
     }
+
+    // A create made without a field the application said it doesn't take ends holding it, with what was sent: a field
+    // the document lists that the application rejects
+    @Test
+    void endsAMadeCreateHoldingTheFieldsItWasSaidNotToTake() {
+        final CreateTries tries = tries(fields(field("capitalizedIncomeType.code", "string", "FEE"),
+                field("name", "string", "Rent")));
+        tries.after(failed(400, NOT_SUPPORTED));
+
+        assertThat(tries.after(TryOutcome.builder().status(200).madeIn("m_product").build()).getNotTaken())
+                .containsExactly(new NotTaken("capitalizedIncomeType.code", "FEE", NOT_SUPPORTED));
+    }
 }
