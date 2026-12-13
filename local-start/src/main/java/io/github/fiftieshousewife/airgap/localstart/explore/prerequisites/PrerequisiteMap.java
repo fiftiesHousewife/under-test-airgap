@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.prerequisites;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -50,23 +49,6 @@ public final class PrerequisiteMap {
             }
         });
         return map;
-    }
-
-    /**
-     * Keeps the needs an earlier run's map found too, since every run starts from the same data: a run that made a
-     * row first by chance finds no need for it, and the next run would send its endpoint before its maker.
-     *
-     * @param earlier the earlier run's map, as it is written; empty if there is none
-     * @return this map, holding each endpoint's needs from both, this run's first
-     */
-    public PrerequisiteMap with(final Map<?, ?> earlier) {
-        Values.map(earlier, "endpoints").forEach((endpoint, chain) -> {
-            final List<Need> kept = needs.computeIfAbsent(String.valueOf(endpoint), ignoredKey -> new ArrayList<>());
-            ((List<?>) chain).stream().map(each -> Need.from((Map<?, ?>) each))
-                    .filter(need -> kept.stream().noneMatch(each -> each.getTable().equals(need.getTable())))
-                    .forEach(kept::add);
-        });
-        return this;
     }
 
     /**

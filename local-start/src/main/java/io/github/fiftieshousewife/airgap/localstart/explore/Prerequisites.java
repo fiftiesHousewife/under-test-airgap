@@ -8,7 +8,6 @@ import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -16,7 +15,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 // The prerequisite map, made from the endpoint-to-SQL mapping once the explorer's run ends and written beside it, with
-// the tables that held rows as the run started, keeping the needs the map an earlier run wrote there found
+// the tables that held rows as the run started
 final class Prerequisites {
 
     private static final Pattern STATE_PARTS = Pattern.compile("[/@]");
@@ -30,12 +29,9 @@ final class Prerequisites {
     static List<String> written(final Statements statements, final File folder, final File record) throws IOException {
         statements.writeMapping(folder);
         final File mapping = new File(folder, EndpointSqlMapping.FILE);
-        final File earlier = new File(folder, PrerequisiteMap.FILE);
         final PrerequisiteMap map = PrerequisiteMap.of(Values.object(JsonText.parse(TextFiles.read(mapping)),
-                mapping.getName()), heldAtStart(record)).with(earlier.isFile()
-                        ? Values.object(JsonText.parse(TextFiles.read(earlier)), earlier.getName())
-                        : Collections.emptyMap());
-        TextFiles.write(earlier, map.json() + "\n");
+                mapping.getName()), heldAtStart(record));
+        TextFiles.write(new File(folder, PrerequisiteMap.FILE), map.json() + "\n");
         final List<String> first = map.firstRows();
         return first.subList(0, Math.min(MOST_LINES, first.size())).stream().map(line -> "explore: " + line)
                 .collect(Collectors.toList());

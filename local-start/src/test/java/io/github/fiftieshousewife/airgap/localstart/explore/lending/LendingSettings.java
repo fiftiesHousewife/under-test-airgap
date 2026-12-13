@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.util.Map;
 
 // The small lending API's explore settings, and the command that starts it, whose class path is the test's classes,
 // so the code at a failure's frame is read as an application's
+@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The jar H2 is loaded from")
 final class LendingSettings {
 
     private LendingSettings() {

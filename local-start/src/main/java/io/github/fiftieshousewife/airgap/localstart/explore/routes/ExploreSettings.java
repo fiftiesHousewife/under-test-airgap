@@ -26,7 +26,7 @@ import lombok.Getter;
  * claims of the token the explorer sends where a login server's signing keys are stood in for; the bodies to send
  * creates the explorer can't make itself, by method and path (see GivenBody); a login no page holds, the path a form
  * is posted to and its fields, whose values are in values; whether it is a foundation run (see Budget); and the routes
- * to send alone, with the makers an earlier map names for them (see MakersFirst#sends).
+ * to send alone, after the creates (see CreatesFirst).
  */
 @Getter
 @SuppressFBWarnings(value = "HARD_CODE_PASSWORD", justification = "The passwords setting's name and its two values,"

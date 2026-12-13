@@ -4,9 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
-import io.github.fiftieshousewife.airgap.localstart.explore.prerequisites.MakersFirst;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -55,7 +53,7 @@ class BudgetTest {
     void spendsOnProgressThenUntriedThenRoutesWithNo2xx() throws MalformedURLException {
         final Route clients = route("/clients", "name");
         final Route loans = route("/loans", "clientId");
-        final Budget budget = new Budget(settings(false), Arrays.asList(clients, loans), MakersFirst.none());
+        final Budget budget = new Budget(settings(false), Arrays.asList(clients, loans));
         spend(budget, loans);
         final boolean spent = budget.isSpent(loans);
         tried(budget, clients, 200);
@@ -87,8 +85,8 @@ class BudgetTest {
     void spendsARouteAfterTwentyTriesUnlessChoppingAndInAFoundationRunAfterThree() throws MalformedURLException {
         final Route loans = route("/loans", "clientId");
         final Route orders = route("/orders", "clientId");
-        final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
-        final Budget foundation = new Budget(settings(true), Collections.singletonList(orders), MakersFirst.none());
+        final Budget budget = new Budget(settings(false), Collections.singletonList(loans));
+        final Budget foundation = new Budget(settings(true), Collections.singletonList(orders));
         progressed(budget, loans, Budget.MOST_TRIES);
         progressed(foundation, orders, Budget.MOST_FOUNDATION_TRIES);
         final boolean spent = budget.isSpent(loans);
@@ -112,26 +110,9 @@ class BudgetTest {
     }
 
     @Test
-    void sendsTheMakersAnEarlierMapNamesFirstAndTheMakersTheyNeedBeforeThem() throws MalformedURLException {
-        final Route clients = route("/clients", "name");
-        final Route loans = route("/loans", "clientId");
-        final Route groups = route("/groups", "name");
-        final Budget budget = new Budget(settings(false), Arrays.asList(clients, loans, groups), MakersFirst.of(
-                (Map<?, ?>) JsonText.parse("{\"endpoints\": {\"GET /loans/{loanId}\": [{\"made_by\": [\"POST /loans\"],"
-                        + " \"needs\": [{\"made_by\": [\"POST /clients\"]}]}]}}")));
-        final boolean clientsFirst = budget.priority(clients) > budget.priority(groups);
-        final boolean loansWait = budget.priority(loans) <= budget.priority(groups);
-        tried(budget, clients, 200);
-        assertAll(
-                () -> assertThat(clientsFirst).isTrue(),
-                () -> assertThat(loansWait).isTrue(),
-                () -> assertThat(budget.priority(loans)).isGreaterThan(budget.priority(groups)));
-    }
-
-    @Test
     void putsARouteInFrontOnceForEachTableItLackedThatAnotherRouteWrites() throws MalformedURLException {
         final Route loans = route("/loans", "productId");
-        final Budget budget = new Budget(settings(false), Collections.singletonList(loans), MakersFirst.none());
+        final Budget budget = new Budget(settings(false), Collections.singletonList(loans));
         final SqlFacts lacked = ChainedCreatesReachA2xxTest.Facts.foundEmpty("clients", "products");
         spend(budget, loans);
         budget.wrote(Collections.singleton("clients"), lacked, ignoredRoute -> false);

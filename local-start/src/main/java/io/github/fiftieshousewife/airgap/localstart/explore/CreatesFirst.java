@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesByDepth;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.ParentRows;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.RowsUnread;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
@@ -73,7 +74,7 @@ final class CreatesFirst implements Tries.FreshRows {
             return Optional.empty();
         }
         if (!fresh.containsKey(route.key())) {
-            fresh.put(route.key(), madeBy("POST " + one.get().group(1)));
+            fresh.put(route.key(), madeBy("POST " + one.get().group(1), one.get().group(2)));
         }
         return fresh.get(route.key()).map(key -> new AbstractMap.SimpleImmutableEntry<>(one.get().group(2), key));
     }
@@ -87,31 +88,36 @@ final class CreatesFirst implements Tries.FreshRows {
         return one.matches() ? Optional.of(one) : Optional.empty();
     }
 
-    // The key of a row the create made afresh, if the explorer knows the create and it made one
-    private Optional<String> madeBy(final String create) throws IOException {
+    // The field's value in a row the create made afresh, if the explorer knows the create and it made one
+    private Optional<String> madeBy(final String create, final String field) throws IOException {
         final Optional<Operation> operation = operations().filter(each -> each.key().equals(create)).findFirst();
         if (!operation.isPresent() || StandInDatabases.beside(record).isEmpty()) {
             return Optional.empty();
         }
         final Next ended = ran(Collections.singletonList(operation.get())).get(create);
-        return ended != null && ended.getStep() == Next.Step.MADE ? newestIn(ended.getText()) : Optional.empty();
+        return ended != null && ended.getStep() == Next.Step.MADE ? newestOf(ended.getText(), field)
+                : Optional.empty();
     }
 
     private Stream<Operation> operations() {
         return routes.all().stream().map(Route::getOperation).filter(Objects::nonNull);
     }
 
-    private Optional<String> newestOf(final String table) {
+    private Optional<String> newestOf(final String table, final String field) {
         try {
-            return newestIn(table);
+            return NewestRows.in(record, table, field);
         } catch (IOException unread) {
             throw new UncheckedIOException(unread);
+        } catch (SQLException unread) {
+            throw new RowsUnread(unread);
         }
     }
 
-    private Optional<String> newestIn(final String table) throws IOException {
+    // Whether the newest row a create made with none of these columns, table.column, now holds the value a read sent
+    @Override
+    public boolean holds(final List<String> columns, final String value) throws IOException {
         try {
-            return NewestRows.in(record, table);
+            return NewestRows.give(record, columns, value);
         } catch (SQLException unread) {
             throw new IOException(unread);
         }

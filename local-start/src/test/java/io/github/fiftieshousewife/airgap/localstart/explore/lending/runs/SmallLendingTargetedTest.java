@@ -3,23 +3,19 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
-// The explorer sends only the routes the settings list, with the creates an earlier run's prerequisite map names as
-// the makers of the rows they wait on, and the makers those need
+// The explorer sends only the routes the settings list, after the creates in the order of the tables, which make the
+// rows the routes wait on
 @Tag("no-sandbox")
 @Timeout(300)
 class SmallLendingTargetedTest {
@@ -27,16 +23,12 @@ class SmallLendingTargetedTest {
     private static final String TARGET = "GET /api/loans/external-id/{loanExternalId}";
 
     @Test
-    void sendsOnlyTheTargetAndTheCreatesItNeeds(@TempDir final Path folder) throws IOException, InterruptedException {
-        try (InputStream map = SmallLendingTargetedTest.class.getResourceAsStream("prerequisite-map.json")) {
-            Files.copy(Objects.requireNonNull(map), folder.resolve("prerequisite-map.json"));
-        }
-        TestApplications.explore(folder, null, new SmallLending("GET /loans/external-id/{loanExternalId}"));
-        final List<Map<?, ?>> tries = TestApplications.tries(folder);
+    void sendsOnlyTheTargetAfterTheCreates(@TempDir final Path folder) throws IOException, InterruptedException {
+        final List<Map<?, ?>> tries = LendingDatabase.explored(
+                new SmallLending("GET /loans/external-id/{loanExternalId}"), folder);
         assertAll(
-                () -> assertThat(tries.stream().map(SmallLendingTargetedTest::route).distinct())
-                        .containsExactlyInAnyOrder("POST /api/clients", "POST /api/loanproducts", "POST /api/loans",
-                                TARGET),
+                () -> assertThat(tries.stream().map(SmallLendingTargetedTest::route).distinct()
+                        .filter(route -> !route.startsWith("POST ") || route.endsWith("}"))).containsExactly(TARGET),
                 () -> assertThat(tries.stream().filter(each -> ((Number) each.get("status")).intValue() == 200)
                         .map(SmallLendingTargetedTest::route)).contains(TARGET));
     }

@@ -67,12 +67,12 @@ final class WorkingCapitalAllocations {
         }
     }
 
-    private static Rejected rejected(final String code, final String message, final Throwable cause) {
+    private static Response.Rejected rejected(final String code, final String message, final Throwable cause) {
         final Map<String, Object> error = new LinkedHashMap<>();
         error.put("developerMessage", message);
         error.put("defaultUserMessage", message);
         error.put("userMessageGlobalisationCode", code);
         error.put("parameterName", "id");
-        return new Rejected(Response.invalid(Collections.singletonList(error)), cause);
+        return new Response.Rejected(Response.invalid(Collections.singletonList(error)), cause);
     }
 }

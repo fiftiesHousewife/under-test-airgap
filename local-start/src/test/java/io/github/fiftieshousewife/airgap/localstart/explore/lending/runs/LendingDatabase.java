@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import java.io.File;
 import java.io.IOException;
@@ -10,7 +11,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.h2.Driver;
 import org.h2.tools.Server;
 
@@ -34,6 +37,18 @@ final class LendingDatabase {
         } catch (SQLException unserved) {
             throw new IOException(unserved);
         }
+    }
+
+    // The tries the explorer logged, exploring the API with its database served for the run
+    static List<Map<?, ?>> explored(final SmallLending lending, final Path folder)
+            throws IOException, InterruptedException {
+        final LendingDatabase database = served(lending, folder);
+        try {
+            TestApplications.explore(folder, null, lending);
+        } finally {
+            database.stop();
+        }
+        return TestApplications.tries(folder);
     }
 
     void stop() {

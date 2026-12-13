@@ -4,7 +4,6 @@ import io.github.fiftieshousewife.airgap.localstart.classpath.Resource;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredPaths;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
-import io.github.fiftieshousewife.airgap.localstart.explore.prerequisites.MakersFirst;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
 import java.io.IOException;
@@ -35,15 +34,15 @@ public final class RouteTable {
     private final LostLogin login = new LostLogin();
     private final Budget budget;
 
-    private RouteTable(final ExploreSettings settings, final MakersFirst makers) {
+    private RouteTable(final ExploreSettings settings) {
         this.settings = settings;
-        this.budget = new Budget(settings, routes.values(), makers);
+        this.budget = new Budget(settings, routes.values());
     }
 
     // The start pages, the routes each page names (see PageRoutes) and those registered; makers from an earlier map
     public static RouteTable seeded(final ExploreSettings settings, final List<Resource> pages, final File routes)
             throws IOException {
-        final RouteTable table = new RouteTable(settings, MakersFirst.beside(routes));
+        final RouteTable table = new RouteTable(settings);
         table.served = RegisteredPaths.in(routes, Urls.root(settings.getBase()));
         table.seed(pages);
         RegisteredRoute.read(routes, Urls.root(settings.getBase())).forEach(table::addRegistered);

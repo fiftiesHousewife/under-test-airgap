@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
@@ -38,14 +37,7 @@ class SmallLendingExploredTest {
 
     @BeforeAll
     static void explore() throws IOException, InterruptedException {
-        final SmallLending lending = new SmallLending();
-        final LendingDatabase database = LendingDatabase.served(lending, folder);
-        try {
-            TestApplications.explore(folder, null, lending);
-        } finally {
-            database.stop();
-        }
-        final List<Map<?, ?>> tries = TestApplications.tries(folder);
+        final List<Map<?, ?>> tries = LendingDatabase.explored(new SmallLending(), folder);
         tries.forEach(line -> TRIES.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
                 line.get("path")), ignoredRoute -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
                 ((Number) line.get("status")).intValue(), line.get("ended_at"))));

@@ -19,6 +19,7 @@ import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import javax.tools.ToolProvider;
 import org.hamcrest.Matcher;
 import org.hamcrest.StringDescription;
@@ -89,9 +90,9 @@ class ExpectedRowTypeTest {
                 () -> assertThat(expected(loader, "deleted", "status", CANCELLED).matches(read)).isFalse(),
                 () -> assertThat(expected(loader, "updated", "total", CANCELLED).matches(read)).isFalse(),
                 () -> assertThat(mismatch(otherValue, read)).isEqualTo("column status was \"cancelled\""),
-                () -> assertThat(byValue.toString()).isEqualTo(String.format("rowUpdatedIn(\"orders\")%n"
+                () -> assertThat(byValue.toString()).isEqualTo(String.format(Locale.ROOT, "rowUpdatedIn(\"orders\")%n"
                         + "        .column(\"status\", \"cancelled\")")),
-                () -> assertThat(read).hasToString(String.format("rowUpdatedIn(\"orders\")%n"
+                () -> assertThat(read).hasToString(String.format(Locale.ROOT, "rowUpdatedIn(\"orders\")%n"
                         + "        .column(\"id\", equalTo(\"7\"))%n"
                         + "        .column(\"status\", equalTo(\"cancelled\"))%n"
                         + "        .column(\"note\", nullValue())")));

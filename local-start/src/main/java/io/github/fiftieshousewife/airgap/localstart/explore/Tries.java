@@ -12,10 +12,12 @@ import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerE
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
 import java.util.AbstractMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import lombok.Builder;
 
 // The explorer's tries, one request each: the next route and its values (see Repeats, which answers a request the
@@ -33,6 +35,7 @@ final class Tries {
     private final Progress progress;
     private final ValueTokens tokens;
     private final Repeats repeats = new Repeats();
+    private final Set<String> readAgain = new HashSet<>();
     @Builder.Default private final FreshRows fresh = ignoredRoute -> Optional.empty();
 
     // A row made for a route that changes one, so the rows other routes use stay as they are (see CreatesFirst)
@@ -40,13 +43,45 @@ final class Tries {
 
         // The route's path field, with the key of a row made for it; none if it gets none
         Optional<Map.Entry<String, String>> rowFor(Route route) throws IOException;
+
+        // Whether a row a create made now holds the value a read sent, in a column, table.column, it looked it up by
+        default boolean holds(final List<String> columns, final String value) throws IOException {
+            return false;
+        }
     }
 
     // The next behaviour; none once every route is spent
     Optional<Behaviour> next() throws IOException {
         final Optional<Map.Entry<Route, Map<String, String>>> chosen = repeats.next(routes, candidates,
                 () -> new Unfilled(routes, progress).next(candidates::isReady));
-        return chosen.isPresent() ? Optional.of(sent(onFreshRow(chosen.get()))) : Optional.empty();
+        if (!chosen.isPresent()) {
+            return Optional.empty();
+        }
+        final Map.Entry<Route, Map<String, String>> next = onFreshRow(chosen.get());
+        final Behaviour behaviour = sent(next);
+        return Optional.of(isHeldNow(next, behaviour) ? sent(next) : behaviour);
+    }
+
+    // Whether a read whose lookup by a value it sent found no row is to be sent again, once per route: a row a create
+    // made now holds the value (see FreshRows#holds)
+    private boolean isHeldNow(final Map.Entry<Route, Map<String, String>> sent, final Behaviour behaviour)
+            throws IOException {
+        return "GET".equals(sent.getKey().getMethod()) && behaviour.getStatus() / 100 != 2 && isGiven(sent)
+                && readAgain.add(sent.getKey().key());
+    }
+
+    // Whether a made row now holds a value the request sent that its lookup found no row for, if not yet read again
+    private boolean isGiven(final Map.Entry<Route, Map<String, String>> sent) throws IOException {
+        if (readAgain.contains(sent.getKey().key())) {
+            return false;
+        }
+        for (final String field : statements.facts().lastNotFound()) {
+            if (sent.getValue().containsKey(field) && fresh.holds(statements.facts().lookedUpBy(sent.getKey().key(),
+                    field), sent.getValue().get(field))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Map.Entry<Route, Map<String, String>> onFreshRow(final Map.Entry<Route, Map<String, String>> chosen)

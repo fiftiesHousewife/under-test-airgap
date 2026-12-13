@@ -31,6 +31,15 @@ public interface SqlFacts extends BiFunction<String, String, Optional<List<Strin
     }
 
     /**
+     * @param endpoint the endpoint, as the explorer names it
+     * @param field one of its parameters
+     * @return the columns its value was looked up by, each as table.column; none while it has reached no lookup
+     */
+    default List<String> lookedUpBy(final String endpoint, final String field) {
+        return Collections.emptyList();
+    }
+
+    /**
      * @param trusted those of the fields a lookup found no row for that the response trusts (see MissingRows#trusted)
      * @return the fields the last request's SQL shows name no row: each a foreign key refused, and each trusted
      */

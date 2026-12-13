@@ -296,10 +296,19 @@ Each step is proved on the small lending API first, with a case that recreates t
 
 ### How far the steps are
 
-Steps 1 to 4 are built, in the packages `explore.tables`, `explore.creates` and `explore.sqlrows`, each with its
-offline tests. The explorer doesn't run them yet: that waits on steps 5 to 9. Step 4's lending case became
-`ConditionRowsTest` and the recorded lines in `TryReadingTest`, as the small lending API records made-up SQL with
-no database behind it.
+Steps 1 to 6 are built, in the packages `explore.tables`, `explore.creates` and `explore.sqlrows`, each with its
+offline tests, and the explorer runs them:
+
+| Step | Where | Proved on the small lending API by |
+|---|---|---|
+| The creates first, top-level ones then those under an id, each try kept as a behaviour | `CreatesFirst`, `CreatesByDepth`, `ParentRows` | `SmallLendingExploredTest`: the nested charge create succeeds before any read |
+| A read whose lookup found no row sent again once the newest made row holds its value in the column the lookup used | `Tries`, `NewestRows.give` | `SmallLendingTargetedTest`: a GET by external id |
+| An update or delete sent a row its collection's create made afresh | `CreatesFirst#rowFor` | `SmallLendingExploredTest`: a delete leaves the other routes' loan in place |
+| An earlier run's map of which routes make rows no longer read | `Budget`, `Prerequisites` | the targeted test sends only the creates and its target |
+
+Step 4's lending case became `ConditionRowsTest` and the recorded lines in `TryReadingTest`, as the small lending
+API records made-up SQL with no database behind it. Steps 7 to 9 are next: the old explorer still sends the creates
+again after the creates have run.
 
 The creates were also driven against Fineract kept running, through the new code and nothing else:
 

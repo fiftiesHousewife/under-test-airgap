@@ -1,29 +1,27 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts;
-import io.github.fiftieshousewife.airgap.localstart.explore.prerequisites.MakersFirst;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-// How the explorer spends its requests. First a route whose OptionalCheck is due, spent or not; then a create an
-// earlier run's prerequisite map names as a maker (see MakersFirst), with no 2xx yet, once the makers it needs are
-// done, for two rounds of its fields. Then a route with no 2xx whose last try made progress (a correction taken from
-// its response, or new SQL on a 2xx), so a create being corrected gets its 2xx before the routes that need its rows;
-// then each route not yet tried; then routes with no 2xx; last, routes with a 2xx that don't destroy, for more SQL. A
-// route is spent once it makes no progress for a round of its fields and the settings' patience; a write to a table in
-// which its queries found no row puts it in front again, each time rows offer its fields a newer value. A route sent
-// back to a start page again and again, or tried 20 times (three in a foundation run, and most routes with a 2xx have
-// had it by then), or twice as many while a chop is on for it (BinaryChops, whose tries each find more), is spent for
-// good, as is one with no fields once tried, or one that destroys with a 2xx (see Words). One with no 2xx waits while
-// a value it sent found no row in a still empty table, unless its last try made progress: it may leave the value out,
-// and the lookup may be a create's check on its own table. The exploring ends when every route is spent.
+// How the explorer spends its requests, after the creates in the order of the tables (see CreatesFirst). First a route
+// whose OptionalCheck is due, spent or not; then a route with no 2xx whose last try made progress (a correction taken
+// from its response, or new SQL on a 2xx), so a create being corrected gets its 2xx before the routes that need its
+// rows; then each route not yet tried; then routes with no 2xx; last, routes with a 2xx that don't destroy, for more
+// SQL. A route is spent once it makes no progress for a round of its fields and the settings' patience; a write to a
+// table in which its queries found no row puts it in front again, each time rows offer its fields a newer value. A
+// route sent back to a start page again and again, or tried 20 times (three in a foundation run, and most routes with a
+// 2xx have had it by then), or twice as many while a chop is on for it (BinaryChops, whose tries each find more), is
+// spent for good, as is one with no fields once tried, or one that destroys with a 2xx (see Words). One with no 2xx
+// waits while a value it sent found no row in a still empty table, unless its last try made progress: it may leave the
+// value out, and the lookup may be a create's check on its own table. The exploring ends when every route is spent.
 final class Budget {
 
     static final int SPENT = Integer.MIN_VALUE / 2;
@@ -37,17 +35,15 @@ final class Budget {
     private final Map<String, Integer> from = new HashMap<>();
     private final Set<String> progressing = new HashSet<>();
     private final Set<String> wokenFor = new HashSet<>();
-    private final MakersFirst makers;
+    private final List<String> targets;
     private SqlFacts facts = SqlFacts.NONE;
     private Predicate<String> chopping = ignoredKey -> false;
-    private Map<String, Route> byKey = Collections.emptyMap();
-    private int indexed = -1;
 
-    Budget(final ExploreSettings settings, final Collection<Route> all, final MakersFirst makers) {
+    Budget(final ExploreSettings settings, final Collection<Route> all) {
         this.patience = settings.getPatiencePerRoute();
         this.mostTries = settings.isFoundation() ? MOST_FOUNDATION_TRIES : MOST_TRIES;
         this.all = all;
-        this.makers = makers.targeting(settings.getRoutes());
+        this.targets = settings.getRoutes();
     }
 
     // Notes a try: progress if it found something
@@ -93,12 +89,8 @@ final class Budget {
     }
 
     private int tier(final Route route) {
-        final String key = Urls.shown(route.key());
         if (route.getCheck().isDue()) {
             return 5 * STEP;
-        }
-        if (makers.goesFirst(key, this::isMaking)) {
-            return 4 * STEP + makers.rank(key);
         }
         return route.getAnswered() > 0 ? 0 : unansweredTier(route);
     }
@@ -124,18 +116,6 @@ final class Budget {
         return all.stream().allMatch(this::isSpent);
     }
 
-    // Whether a maker is still to be sent first: no 2xx, two rounds of its fields not yet tried, and not spent
-    private boolean isMaking(final String key) {
-        if (indexed != all.size()) {
-            byKey = all.stream().collect(Collectors.toMap(each -> Urls.shown(each.key()), each -> each,
-                    (one, ignoredOther) -> one));
-            indexed = all.size();
-        }
-        final Route route = byKey.get(key);
-        return route != null && route.getAnswered() == 0 && route.getTries() < 2 * (route.getFields().size() + 1)
-                && !isSpent(route);
-    }
-
     boolean isSpent(final Route route) {
         final int allowed = route.getFields().isEmpty() ? 1 : patience + route.getFields().size() + 1;
         return !route.getCheck().isDue() && (isSpentForGood(route)
@@ -145,6 +125,12 @@ final class Budget {
     private boolean isSpentForGood(final Route route) {
         final int most = mostTries * (chopping.test(route.key()) ? 2 : 1);
         return route.getBounces() >= MOST_BOUNCES || route.getTries() >= most || Words.destroyedOnce(route)
-                || !makers.sends(Urls.shown(route.key()));
+                || !isSent(Urls.shown(route.key()));
+    }
+
+    // Whether the route is sent at all: each is, unless the settings name the routes to send, as METHOD /path-ending
+    private boolean isSent(final String endpoint) {
+        return targets.isEmpty() || targets.stream().map(target -> target.split(" ", 2)).anyMatch(target ->
+                target.length == 2 && endpoint.startsWith(target[0] + " ") && endpoint.endsWith(target[1]));
     }
 }

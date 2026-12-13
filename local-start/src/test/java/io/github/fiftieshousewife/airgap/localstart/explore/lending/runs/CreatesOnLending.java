@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs;
 
 import com.sun.net.httpserver.HttpServer;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
@@ -32,7 +31,6 @@ import java.util.stream.Collectors;
 // local start: the API served over HTTP, its tables' database over H2's TCP server, listed beside its SQL record as
 // the agent lists a stand-in's, and each create at the top level of its document sent in turn
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test's own folder and the jar H2 is loaded from")
 final class CreatesOnLending {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);

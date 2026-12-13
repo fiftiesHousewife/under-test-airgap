@@ -36,7 +36,7 @@ final class AnsweredCreates {
         Response made;
         try {
             made = create.made(body);
-        } catch (Rejected rejected) {
+        } catch (Response.Rejected rejected) {
             thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), rejected);
             made = rejected.response();
         }

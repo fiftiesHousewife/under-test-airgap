@@ -15,7 +15,7 @@ class ParentRowsTest {
 
     @Test
     void givesAPathFieldTheNewestRowOfTheTableItsParentMadeARowIn() {
-        final ParentRows parents = new ParentRows(table -> "m_loan".equals(table) ? Optional.of("7")
+        final ParentRows parents = new ParentRows((table, ignoredField) -> "m_loan".equals(table) ? Optional.of("7")
                 : Optional.empty());
         final boolean readyBefore = parents.isReady(CHARGES);
         parents.keep(Collections.singletonMap("POST /loans", Next.made("m_loan")));
@@ -28,7 +28,7 @@ class ParentRowsTest {
 
     @Test
     void keepsNoTableForACreateThatMadeNoRow() {
-        final ParentRows parents = new ParentRows(ignoredTable -> Optional.of("7"));
+        final ParentRows parents = new ParentRows((ignoredTable, ignoredField) -> Optional.of("7"));
         parents.keep(Collections.singletonMap("POST /loans", Next.stopped("The client is not active")));
         assertThat(parents.of(CHARGES)).isEmpty();
     }

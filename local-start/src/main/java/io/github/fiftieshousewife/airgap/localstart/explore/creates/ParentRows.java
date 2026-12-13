@@ -5,24 +5,24 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * The rows the creates made, by the table each made a row in, for the path of a create under an id: each of its path
- * fields given the key of the newest row the create of the collection before it made. {@code POST
+ * fields given the value of the newest row the create of the collection before it made (see NewestRows). {@code POST
  * /loans/{loanId}/charges} gets the newest row of the table {@code POST /loans} made a row in.
  */
 public final class ParentRows {
 
     private static final Pattern PATH_FIELD = Pattern.compile("/\\{([^}/]+)}");
 
-    private final Function<String, Optional<String>> newest;
+    private final BiFunction<String, String, Optional<String>> newest;
     private final Map<String, String> tables = new HashMap<>();
 
-    /** @param newest the key of the newest row in a table, by its name, if it has a row (see NewestRows) */
-    public ParentRows(final Function<String, Optional<String>> newest) {
+    /** @param newest the newest row's value for a path field, by the table's name and the field's (see NewestRows) */
+    public ParentRows(final BiFunction<String, String, Optional<String>> newest) {
         this.newest = newest;
     }
 
@@ -45,7 +45,7 @@ public final class ParentRows {
         while (field.find()) {
             final String table = tables.get(create.substring(0, field.start()));
             if (table != null) {
-                newest.apply(table).ifPresent(key -> values.put(field.group(1), key));
+                newest.apply(table, field.group(1)).ifPresent(key -> values.put(field.group(1), key));
             }
         }
         return values;

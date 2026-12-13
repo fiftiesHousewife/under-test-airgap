@@ -26,7 +26,7 @@ class CreatesByDepthTest {
         final List<Operation> operations = ApiDocument.operations(TestApplications.resource(SmallLending.class,
                 "small-lending.json"), Urls.of("http://localhost:1/"));
         final List<List<String>> sets = new ArrayList<>();
-        CreatesByDepth.run(operations, new ParentRows(ignoredTable -> Optional.of("3")), creates -> {
+        CreatesByDepth.run(operations, new ParentRows((ignoredTable, ignoredField) -> Optional.of("3")), creates -> {
             sets.add(creates.stream().map(Operation::key).sorted().collect(Collectors.toList()));
             final Map<String, Next> ended = new LinkedHashMap<>();
             creates.forEach(create -> ended.put(create.key(), Next.made(create.key())));

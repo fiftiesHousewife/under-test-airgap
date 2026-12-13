@@ -3,11 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.explore.endpointsql;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.Got;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.keys.ColumnFacts;
+import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,8 +54,7 @@ public final class EndpointSqlMapping implements SqlFacts {
      * @throws IOException if it can't be read
      */
     public static EndpointSqlMapping after(final File record) throws IOException {
-        final EndpointSqlMapping map = after(record.isFile()
-                ? new String(Files.readAllBytes(record.toPath()), StandardCharsets.UTF_8) : "");
+        final EndpointSqlMapping map = after(TextFiles.readOr(record, ""));
         map.columnFacts = ColumnFacts.beside(record);
         return map;
     }
@@ -94,12 +92,9 @@ public final class EndpointSqlMapping implements SqlFacts {
         named(endpoint).responded(status);
     }
 
-    // The values rows hold in the columns the parameter's value was looked up by, newest first; none while its value
-    // has reached no lookup
     @Override
     public Optional<List<String>> apply(final String endpoint, final String field) {
-        final Endpoint way = endpoints.get(Endpoint.nameOf(endpoint));
-        final List<String> columns = way == null ? Collections.emptyList() : way.lookedUpBy(field);
+        final List<String> columns = lookedUpBy(endpoint, field);
         return columns.isEmpty() ? Optional.empty() : Optional.of(columns.stream()
                 .flatMap(column -> rowValues.of(column).stream()).distinct().collect(Collectors.toList()));
     }
@@ -111,14 +106,17 @@ public final class EndpointSqlMapping implements SqlFacts {
 
     @Override
     public Set<String> lacking(final String endpoint) {
-        final Endpoint way = endpoints.get(Endpoint.nameOf(endpoint));
-        return way == null ? Collections.emptySet() : way.lacking(rowValues::holdsRows);
+        return endpoints.getOrDefault(Endpoint.nameOf(endpoint), new Endpoint()).lacking(rowValues::holdsRows);
     }
 
     @Override
     public Set<String> foundEmpty(final String endpoint) {
-        final Endpoint way = endpoints.get(Endpoint.nameOf(endpoint));
-        return way == null ? Collections.emptySet() : way.foundEmpty();
+        return endpoints.getOrDefault(Endpoint.nameOf(endpoint), new Endpoint()).foundEmpty();
+    }
+
+    @Override
+    public List<String> lookedUpBy(final String endpoint, final String field) {
+        return endpoints.getOrDefault(Endpoint.nameOf(endpoint), new Endpoint()).lookedUpBy(field);
     }
 
     private Endpoint named(final String endpoint) {
