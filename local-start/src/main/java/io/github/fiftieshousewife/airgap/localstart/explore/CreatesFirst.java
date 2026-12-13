@@ -63,7 +63,9 @@ final class CreatesFirst implements Tries.FreshRows {
         if (!StandInDatabases.beside(record).isEmpty()) {
             this.tries = sending;
             this.made = kept;
-            CreatesByDepth.run(operations().distinct().collect(Collectors.toList()), parents, this::ran);
+            final List<Operation> creates = operations().distinct().collect(Collectors.toList());
+            results.expecting((int) creates.stream().filter(each -> "POST".equals(each.getMethod())).count());
+            CreatesByDepth.run(creates, parents, this::ran);
             results.write(record.getAbsoluteFile().getParentFile());
         }
     }

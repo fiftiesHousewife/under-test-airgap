@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -63,5 +64,20 @@ class CreateResultsTest {
         ended.put("POST /api/fees", Next.made(null));
         results.ended(ended, progress);
         return results;
+    }
+
+    // The bar moves as each level of creates ends, with how many ended each way so far
+    @Test
+    void movesTheCreatesBarAsEachLevelEnds() {
+        final List<String> bars = new ArrayList<>();
+        final CreateResults results = new CreateResults();
+        results.expecting(4);
+        results.ended(Collections.singletonMap("POST /api/loans", Next.made("loans")), new Progress() {
+            @Override
+            public void bar(final String label, final double share, final String text) {
+                bars.add(String.format(Locale.ROOT, "%s %.2f %s", label, share, text));
+            }
+        });
+        assertThat(bars).containsExactly("creates 0.25 1 of 4: 1 made");
     }
 }

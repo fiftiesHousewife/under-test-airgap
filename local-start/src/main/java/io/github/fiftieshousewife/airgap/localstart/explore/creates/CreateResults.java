@@ -29,6 +29,7 @@ public final class CreateResults {
     private final Map<String, Integer> tries = new LinkedHashMap<>();
     private final Map<String, Next> ends = new LinkedHashMap<>();
     private String shared;
+    private int expected;
 
     static {
         TEXTS.put(Next.Step.MADE, "table");
@@ -54,7 +55,21 @@ public final class CreateResults {
         }
         ended.forEach((create, end) -> progress.row(shown(create, end)));
         ends.putAll(ended);
+        progress.bar("creates", Math.min(1, (double) ends.size() / Math.max(1, expected)), counted());
         return ended;
+    }
+
+    /** @param creates how many creates the API document has, for the console's bar */
+    public void expecting(final int creates) {
+        expected = creates;
+    }
+
+    // "12 of 254: 8 made, 3 stopped, 1 blocked"
+    private String counted() {
+        final Map<String, Long> by = ends.values().stream()
+                .collect(Collectors.groupingBy(CreateResults::ended, LinkedHashMap::new, Collectors.counting()));
+        return String.format(Locale.ROOT, "%d of %d: %s", ends.size(), expected, by.entrySet().stream()
+                .map(each -> each.getValue() + " " + each.getKey()).collect(Collectors.joining(", ")));
     }
 
     /**
