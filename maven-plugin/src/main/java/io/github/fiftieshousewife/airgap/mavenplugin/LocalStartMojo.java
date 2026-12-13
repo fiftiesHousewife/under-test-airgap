@@ -9,11 +9,14 @@ import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.console.Steps;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.shared.ModuleOpenings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import io.github.fiftieshousewife.airgap.shared.RunningJava;
 import io.github.fiftieshousewife.airgap.shared.ShippedSkills;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Collections;
 import java.util.List;
 import org.apache.maven.artifact.Artifact;
@@ -103,9 +106,17 @@ public final class LocalStartMojo extends AbstractMojo {
                 .arguments(settings.getArguments()).profileFolder(folder).build().toList();
         final Progress progress = drawn ? new Steps(new KeptLines(folder, line -> getLog().info(line))) : Progress.NONE;
         return LoopFailure.kept(folder, () -> LoopRun.builder().settings(settings).root(root).folder(folder)
-                .command(command)
+                .command(ModuleOpenings.added(command, openings(root)))
                 .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
                 .libraries(libraries()).progress(progress).keptRunning(keepRunning).build().run());
+    }
+
+    // The options opening the JDK's modules that the build gives Maven's own JVM, in .mvn/jvm.config, which the
+    // application may need as much (see ModuleOpenings)
+    private static List<String> openings(final File root) throws IOException {
+        final File config = new File(root, ".mvn/jvm.config");
+        return ModuleOpenings.declared(config.isFile()
+                ? new String(Files.readAllBytes(config.toPath()), StandardCharsets.UTF_8) : "");
     }
 
     // Maven's resolver, through the project's repositories; none where Maven gave the goal none, as in its tests.

@@ -7,11 +7,16 @@ import io.github.fiftieshousewife.airgap.localstart.console.KeptLines;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.console.Steps;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.shared.ModuleOpenings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import org.gradle.api.Action;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
@@ -52,10 +57,24 @@ final class RunLocalStart implements Action<Task> {
         final Map<String, String> environment = new LinkedHashMap<>();
         start.getEnvironment().forEach((name, value) -> environment.put(name, String.valueOf(value)));
         return LoopFailure.kept(folder, () -> LoopRun.builder().settings(settings).root(project.getRootDir())
-                .folder(folder).command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
+                .folder(folder).command(StartCommand.of(ModuleOpenings.added(JavaProgram.commandOf(start), openings()),
+                        settings.getArguments(), folder))
                 .directory(start.getWorkingDir()).environment(environment).libraries(new GradleLibraries(project))
                 .report(report).progress(settings.isShownAsItGoes() ? shown(task, folder) : Progress.NONE)
                 .keptRunning(project.hasProperty(KEEP_RUNNING)).build().run());
+    }
+
+    // The options opening the JDK's modules that the build gives Gradle's own JVM, in org.gradle.jvmargs, which the
+    // application may need as much (see ModuleOpenings)
+    private List<String> openings() throws IOException {
+        final File file = new File(project.getRootDir(), "gradle.properties");
+        final Properties properties = new Properties();
+        if (file.isFile()) {
+            try (InputStream in = Files.newInputStream(file.toPath())) {
+                properties.load(in);
+            }
+        }
+        return ModuleOpenings.declared(properties.getProperty("org.gradle.jvmargs"));
     }
 
     // The loop's lines at the quiet level, so ./gradlew -q shows them and nothing else, kept in console.txt, and what

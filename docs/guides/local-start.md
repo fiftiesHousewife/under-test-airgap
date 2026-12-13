@@ -39,6 +39,10 @@ Put the settings in `testing/airgap-local-start.json` ([schema](../../schema/air
 - With Maven, it starts the main class: the one annotated `@SpringBootApplication`, or `-Dairgap.mainClass=...`.
   `-Dairgap.java=...` names the `java` to run it with.
 - The agent must be on the start task. Local start fails if `guardJavaExec = false`.
+- On JDK 9 or later, the application also gets the `--add-opens` and `--add-exports` options your build gives its own
+  JVM: Gradle's `org.gradle.jvmargs` in `gradle.properties`, or Maven's `.mvn/jvm.config`. Without them, a library
+  that reads the JDK's classes, such as a JSON writer reading an exception's message, may fail, and an error becomes a
+  bare 500.
 
 ## How local start works
 
