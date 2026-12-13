@@ -585,16 +585,23 @@ A request that changes the password of the user the explorer logs in as locks it
 The agent does this with its `passwords=any` setting, which skips `DaoAuthenticationProvider`'s password check. The
 default, `checked`, leaves it on.
 
-Once the creates have run, the console shows a line for each: how it ended, its tries, and the table it made a row
-in, the create it waited on or its last failure:
+As each level of creates ends, the console shows a line for each create in it, and a bar with how many have ended
+each way. A line has how the create ended, its tries, and one of these:
+
+- the table it made a row in;
+- for a create under an id whose parent made no row, the parent's create;
+- for a create that stopped, its last failure. Where the response is JSON, the line has the message of the first error
+  it lists.
 
 ```
   made     POST /loans                               10 tries  loans
+  stopped  POST /charges                              6 tries  The parameter `chargeTimeType` is mandatory.
   blocked  POST /loans/{loanId}/charges               0 tries  POST /loans
 ```
 
 The same is in `explore-results.jsonl` ([schema](../../schema/airgap-explore-results.schema.json)), a line for each
-create, with the fields a failure said the application doesn't take.
+create, with the fields a failure said the application doesn't take. A create that is run again later, to make a fresh
+row for a route that updates or deletes one, keeps its first line.
 
 Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
 it sent, without their values. For a 4xx or 5xx response, the line keeps the start of its body, which usually says why:
