@@ -1,5 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -50,7 +54,7 @@ final class Notes {
 
     private static Optional<Long> clientId(final Map<?, ?> body) {
         final Object client = body.get("client");
-        return client instanceof Map ? Lending.wholeNumber((Map<?, ?>) client, "id") : Optional.empty();
+        return client instanceof Map ? BodyValues.wholeNumber((Map<?, ?>) client, "id") : Optional.empty();
     }
 
     private Response saved(final Map<String, Object> row) throws IOException {

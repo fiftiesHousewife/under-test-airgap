@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,7 +45,7 @@ final class Originators {
 
     private static Optional<Long> codeValue(final Map<?, ?> body) {
         return Arrays.asList("channelTypeId", "originatorTypeId").stream()
-                .map(field -> Lending.wholeNumber(body, field)).filter(Optional::isPresent).map(Optional::get)
+                .map(field -> BodyValues.wholeNumber(body, field)).filter(Optional::isPresent).map(Optional::get)
                 .findFirst();
     }
 }

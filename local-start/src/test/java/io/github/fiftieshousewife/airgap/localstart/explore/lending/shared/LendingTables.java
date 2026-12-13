@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.shared;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
@@ -78,7 +78,7 @@ public final class LendingTables {
         return rows;
     }
 
-    int delete(final String table, final long id) throws SQLException {
+    public int delete(final String table, final long id) throws SQLException {
         try (PreparedStatement delete = connection.prepareStatement(Sql.of("DELETE FROM {} WHERE {} = ?",
                 Sql.name(table), Sql.name("id")).toString())) {
             delete.setLong(1, id);

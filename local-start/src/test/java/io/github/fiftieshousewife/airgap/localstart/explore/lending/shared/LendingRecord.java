@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.shared;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.IOException;
@@ -43,7 +43,7 @@ public final class LendingRecord {
         write(rows);
     }
 
-    void update(final String sql, final List<Object> values, final int updated) throws IOException {
+    public void update(final String sql, final List<Object> values, final int updated) throws IOException {
         final Map<String, Object> line = line("values", sql, "how", "executeUpdate", "values", bound(values));
         line.put("updated", updated);
         ran(sql, line);

@@ -4,10 +4,14 @@ import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.ThrownRecord;
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Arrays;
@@ -100,7 +104,7 @@ public final class SmallLending implements TestApplications.Application {
     private Response posted(final String path, final HttpExchange exchange) throws IOException {
         final Matcher charge = CHARGE.matcher(path);
         if ("/api/originators".equals(path)) {
-            return originators.create(body(exchange));
+            return originators.create(BodyValues.of(exchange));
         }
         return charge.matches() ? charges.command(charge, exchange.getRequestURI().getQuery())
                 : created(path, exchange);
@@ -129,13 +133,7 @@ public final class SmallLending implements TestApplications.Application {
             return made.get();
         }
         final Matcher loan = CHARGES.matcher(path);
-        return loan.matches() ? charges.create(loan, body(exchange)) : Response.notFound();
-    }
-
-    static Map<?, ?> body(final HttpExchange exchange) throws IOException {
-        final String text = new String(TestApplications.readAll(exchange.getRequestBody()), StandardCharsets.UTF_8);
-        final Object parsed = text.isEmpty() ? null : JsonText.parse(text);
-        return parsed instanceof Map ? (Map<?, ?>) parsed : Collections.emptyMap();
+        return loan.matches() ? charges.create(loan, BodyValues.of(exchange)) : Response.notFound();
     }
 
     @Override

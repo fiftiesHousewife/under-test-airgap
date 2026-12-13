@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.Errors;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.Lending;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.LoanRules;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Errors;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LoanRules;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -34,7 +34,7 @@ final class RepaymentDays {
 
     private static List<Map<String, Object>> frequencyErrors(final Map<?, ?> body) {
         final List<Map<String, Object>> errors = new ArrayList<>();
-        final Optional<Long> frequency = Lending.wholeNumber(body, FREQUENCY_TYPE);
+        final Optional<Long> frequency = BodyValues.wholeNumber(body, FREQUENCY_TYPE);
         if (!frequency.isPresent()) {
             errors.add(PRODUCT.mandatory(FREQUENCY_TYPE));
         }
@@ -61,7 +61,7 @@ final class RepaymentDays {
 
     // The days are taken only for a semi-monthly frequency: the error names the first day if it was sent
     private static Optional<Map<String, Object>> notSemiMonthly(final Map<?, ?> body) {
-        return Lending.wholeNumber(body, FREQUENCY_TYPE).orElse(0L) == SEMI_MONTHLY ? Optional.empty()
+        return BodyValues.wholeNumber(body, FREQUENCY_TYPE).orElse(0L) == SEMI_MONTHLY ? Optional.empty()
                 : Optional.of(PRODUCT.failed((Day.FIRST.isSent(body) ? Day.FIRST : Day.SECOND).field,
                         "supported.only.for.semi.monthly.repayment.frequency"));
     }
@@ -85,7 +85,7 @@ final class RepaymentDays {
         }
 
         Optional<Long> of(final Map<?, ?> body) {
-            return Lending.wholeNumber(body, field);
+            return BodyValues.wholeNumber(body, field);
         }
 
         Optional<Map<String, Object>> error(final Map<?, ?> body) {

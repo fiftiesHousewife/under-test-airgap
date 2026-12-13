@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.shared;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.IOException;
@@ -15,16 +15,16 @@ import java.util.stream.Collectors;
 
 // The exceptions the small lending API's requests met, written beside its SQL record as the agent writes an
 // application's: by the request's id, with the frame it was thrown at and the frames outside the JDK, innermost first
-final class ThrownRecord {
+public final class ThrownRecord {
 
     private static final int FRAMES = 8;
     private final Path file;
 
-    ThrownRecord(final Path record) {
+    public ThrownRecord(final Path record) {
         this.file = record.resolveSibling("calls-requests.jsonl");
     }
 
-    void write(final String request, final Throwable thrown) throws IOException {
+    public void write(final String request, final Throwable thrown) throws IOException {
         if (request == null) {
             return;
         }

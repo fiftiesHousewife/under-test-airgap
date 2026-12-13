@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,7 +39,7 @@ final class LoanCharges {
         if (!lending.loanExists(path.group(1))) {
             return Response.missing("Loan", path.group(1));
         }
-        final Optional<Long> amount = Lending.wholeNumber(body, "amount");
+        final Optional<Long> amount = BodyValues.wholeNumber(body, "amount");
         if (!amount.isPresent()) {
             return Response.mandatory("amount");
         }

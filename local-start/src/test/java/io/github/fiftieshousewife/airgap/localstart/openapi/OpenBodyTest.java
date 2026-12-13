@@ -36,7 +36,7 @@ class OpenBodyTest {
                 () -> assertThat(categories.opensAfter(500)).isTrue(),
                 () -> assertThat(categories.opensAfter(404)).isFalse(),
                 () -> assertThat(categories.opensAfter(415)).isFalse(),
-                () -> assertThat(categories.sent(values).getBody()).isEqualTo("\"text\""),
+                () -> assertThat(categories.sent(values).getBody()).isEqualTo("text"),
                 () -> assertThat(sent.getBody()).isEqualTo("{\"categoryName\":\"Standard\"}"),
                 () -> assertThat(sent.getUrl().getPath()).isEqualTo("/categories/7"),
                 () -> assertThat(sent.getContentType()).isEqualTo("application/json"));

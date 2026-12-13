@@ -12,6 +12,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -23,6 +24,7 @@ public final class CreateResults {
 
     public static final String FILE = "explore-results.jsonl";
 
+    private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final Map<Next.Step, String> TEXTS = new EnumMap<>(Next.Step.class);
 
     private static final int LONGEST_SHOWN = 100;
@@ -92,7 +94,7 @@ public final class CreateResults {
     // out, and a failure cut short
     String shown(final String create, final Next end) {
         final int sent = tries.getOrDefault(create, 0);
-        final String text = textOf(end).replaceAll("\\s+", " ");
+        final String text = SPACES.matcher(textOf(end)).replaceAll(" ");
         return String.format(Locale.ROOT, "  %-8s %-48s %3d %-5s  %s", ended(end), SharedStart.without(create, shared),
                 sent, sent == 1 ? "try" : "tries",
                 text.length() > LONGEST_SHOWN ? text.substring(0, LONGEST_SHOWN) + "..." : text);

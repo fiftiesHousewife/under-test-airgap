@@ -1,6 +1,10 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import com.sun.net.httpserver.HttpExchange;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.ThrownRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
@@ -32,7 +36,7 @@ final class AnsweredCreates {
         if (create == null) {
             return Optional.empty();
         }
-        final Map<?, ?> body = SmallLending.body(exchange);
+        final Map<?, ?> body = BodyValues.of(exchange);
         Response made;
         try {
             made = create.made(body);

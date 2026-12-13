@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.shared;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.util.Collections;
@@ -103,7 +103,7 @@ public final class Response {
                 Collections.singletonList(error))));
     }
 
-    int getStatus() {
+    public int getStatus() {
         return status;
     }
 
@@ -122,12 +122,12 @@ public final class Response {
             this(answer, "Validation errors exist.", cause);
         }
 
-        Rejected(final Response answer, final String message, final Throwable cause) {
+        public Rejected(final Response answer, final String message, final Throwable cause) {
             super(message, cause);
             this.answer = answer;
         }
 
-        Response response() {
+        public Response response() {
             return answer;
         }
     }

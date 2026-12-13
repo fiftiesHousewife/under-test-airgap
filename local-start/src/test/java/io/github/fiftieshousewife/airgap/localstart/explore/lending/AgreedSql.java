@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 // What the explorer reads from the SQL one request caused, read from one side's record as the explorer reads a try's:
 // each lookup of a value the request sent, by table and column and whether a row held it, and the table its INSERT
@@ -26,6 +27,7 @@ import java.util.TreeSet;
 final class AgreedSql {
 
     private static final int DISTINCTIVE = 4;
+    private static final Pattern QUOTES = Pattern.compile("^\"|\"$");
     private final GrowingFile record;
     private final TryReading reading = new TryReading(Collections.emptyList());
 
@@ -52,7 +54,7 @@ final class AgreedSql {
     // match. A shorter value, such as a code of 2, is left out, as unrelated statements bind it too
     static List<String> valuesOf(final Collection<?> values) {
         final List<String> strings = new ArrayList<>();
-        values.stream().filter(Objects::nonNull).map(value -> JsonWriting.of(value).replaceAll("^\"|\"$", ""))
+        values.stream().filter(Objects::nonNull).map(value -> QUOTES.matcher(JsonWriting.of(value)).replaceAll(""))
                 .filter(text -> text.length() >= DISTINCTIVE).forEach(strings::add);
         return strings;
     }

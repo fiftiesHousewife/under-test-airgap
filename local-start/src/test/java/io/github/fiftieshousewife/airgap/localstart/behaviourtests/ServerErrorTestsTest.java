@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,7 +26,7 @@ class ServerErrorTestsTest {
     @Test
     void writesTheRequestExpectingA4xxExpectedToFailWithTheException(@TempDir final Path folder)
             throws IOException {
-        final Map<String, String> sources = BehaviourTestsTest.written(folder, String.format(SEARCH,
+        final Map<String, String> sources = BehaviourTestsTest.written(folder, String.format(Locale.ROOT, SEARCH,
                 "java.lang.ArithmeticException: / by zero at org.example.Reports.percent:42 (the application's own"
                         + " fault)"));
         assertThat(serverErrorTest(sources)).contains("@Tag(\"server-error\")",
@@ -38,13 +39,13 @@ class ServerErrorTestsTest {
 
     @Test
     void writesNoTestForAServerErrorAStandInCaused(@TempDir final Path folder) throws IOException {
-        assertThat(serverErrorTest(BehaviourTestsTest.written(folder, String.format(SEARCH,
+        assertThat(serverErrorTest(BehaviourTestsTest.written(folder, String.format(Locale.ROOT, SEARCH,
                 "JdbcSQLSyntaxErrorException: Syntax error (a statement H2 rejected)")))).isEmpty();
     }
 
     @Test
     void writesNoTestForAServerErrorThatReadRowsTheExplorerMadeWithSql(@TempDir final Path folder) throws IOException {
-        assertThat(serverErrorTest(BehaviourTestsTest.written(folder, String.format(SEARCH,
+        assertThat(serverErrorTest(BehaviourTestsTest.written(folder, String.format(Locale.ROOT, SEARCH,
                 "java.lang.ArithmeticException: / by zero (the application's own fault); it read m_loan, where the"
                         + " explorer made rows with SQL")))).isEmpty();
     }

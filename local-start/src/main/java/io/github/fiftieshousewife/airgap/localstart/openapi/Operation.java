@@ -2,7 +2,6 @@ package io.github.fiftieshousewife.airgap.localstart.openapi;
 
 import io.github.fiftieshousewife.airgap.localstart.web.FormText;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
@@ -19,7 +18,8 @@ import lombok.Getter;
  * One operation an API document describes, or a registered route's handler reads a body for: its method, its address
  * with the path's parameters in braces, escaped (see Urls#shown), as {@code /api/v1/clients/%7BclientId%7D}, the tag
  * it is listed under and its summary, the values it takes, in its path, query, headers and body, and whether a
- * document described it. {@link #sent} makes a request from values given each by its name, a one-string body as text.
+ * document described it. {@link #sent} makes a request from values given each by its name, a one-string body of free
+ * text as text.
  */
 @Builder(toBuilder = true)
 @Getter
@@ -144,7 +144,6 @@ public final class Operation {
         if (body == null || form) {
             return body == null ? "" : Shapes.form(properties, values);
         }
-        final Object filled = Shapes.filled(body, values);
-        return filled instanceof String ? (String) filled : JsonWriting.of(filled);
+        return Field.bodyText(Shapes.filled(body, values), body);
     }
 }

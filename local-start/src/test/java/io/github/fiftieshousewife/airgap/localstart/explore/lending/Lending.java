@@ -1,7 +1,11 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LoanRules;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,8 +41,8 @@ public final class Lending {
         if (wrong.isPresent()) {
             return wrong.get();
         }
-        final long client = wholeNumber(body, "clientId").orElse(0L);
-        final long product = wholeNumber(body, "productId").orElse(0L);
+        final long client = BodyValues.wholeNumber(body, "clientId").orElse(0L);
+        final long product = BodyValues.wholeNumber(body, "productId").orElse(0L);
         if (found("SELECT id FROM m_client WHERE id = ?", "m_client", client).isEmpty()) {
             return Response.missing("Client", client);
         }
@@ -100,17 +104,8 @@ public final class Lending {
     }
 
     private static Optional<Response> mandatoryNumber(final Map<?, ?> body, final String field) {
-        return wholeNumber(body, field).isPresent() ? Optional.empty() : Optional.of(Response.mandatory(field));
-    }
-
-    // A whole number, sent as a JSON number or as text, as the application's JSON reader takes it
-    public static Optional<Long> wholeNumber(final Map<?, ?> body, final String field) {
-        final Object value = body.get(field);
-        if (value instanceof Number && new BigDecimal(value.toString()).stripTrailingZeros().scale() <= 0) {
-            return Optional.of(((Number) value).longValue());
-        }
-        return NUMBER.matcher(String.valueOf(value)).matches() ? Optional.of(Long.parseLong(String.valueOf(value)))
-                : Optional.empty();
+        return BodyValues.wholeNumber(body, field).isPresent() ? Optional.empty()
+                : Optional.of(Response.mandatory(field));
     }
 
     private long insert(final String table, final String sql, final Map<String, Object> columns) throws IOException {

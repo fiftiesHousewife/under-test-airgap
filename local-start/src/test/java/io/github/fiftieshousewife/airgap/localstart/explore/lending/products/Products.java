@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.LendingRecord;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.LendingTables;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;

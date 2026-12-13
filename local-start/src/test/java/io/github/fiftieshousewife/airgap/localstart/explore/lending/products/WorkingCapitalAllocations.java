@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.Lending;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -54,7 +54,7 @@ final class WorkingCapitalAllocations {
             throw rejected("wc-payment-allocation-order.order.required",
                     "Each paymentAllocationOrder entry must have an 'order' field.", null);
         }
-        if (!Lending.wholeNumber(rule, "order").filter(value -> value >= 1 && value <= RULE_COUNT).isPresent()) {
+        if (!BodyValues.wholeNumber(rule, "order").filter(value -> value >= 1 && value <= RULE_COUNT).isPresent()) {
             throw rejected("wc-payment-allocation.invalid.order", "The provided orders must be between 1 and 6", null);
         }
         checkName(rule);

@@ -1,5 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import io.github.fiftieshousewife.airgap.localstart.servers.Login;
 import java.io.IOException;
 import java.sql.SQLException;

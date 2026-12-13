@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
  */
 public final class GivenDates {
 
+    private static final Pattern FULL_STOP = Pattern.compile("\\.$");
     private static final Pattern RANGE = Pattern.compile("\\bmust be between ([\\w/.-]+) and ([\\w/.-]+)");
     private static final Pattern DIRECTION = Pattern.compile(
             "([\\w.\\[\\]]+): must be (?:a |in the )?(future|past)\\b");
@@ -55,7 +56,7 @@ public final class GivenDates {
         final Matcher range = RANGE.matcher(text);
         while (range.find()) {
             final Optional<LocalDate> from = day(range.group(1));
-            final Optional<LocalDate> to = day(range.group(2).replaceAll("\\.$", ""));
+            final Optional<LocalDate> to = day(FULL_STOP.matcher(range.group(2)).replaceAll(""));
             final Set<String> named = FailureText.firstNamed(subjectBefore(text, range.start()), sent.keySet());
             if (from.isPresent() && to.isPresent() && named.size() == 1) {
                 final String field = named.iterator().next();

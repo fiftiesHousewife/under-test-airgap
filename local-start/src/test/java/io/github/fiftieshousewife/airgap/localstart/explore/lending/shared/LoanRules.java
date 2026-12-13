@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.lending;
+package io.github.fiftieshousewife.airgap.localstart.explore.lending.shared;
 
 import java.util.List;
 import java.util.Locale;

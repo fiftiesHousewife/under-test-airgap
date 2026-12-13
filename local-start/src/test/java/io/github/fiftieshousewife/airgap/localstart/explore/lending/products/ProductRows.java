@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.products;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.Lending;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.LendingRecord;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.LendingTables;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -29,7 +29,7 @@ final class ProductRows {
 
     // The product saved in the table, by the INSERT the record shows
     Response saved(final Map<?, ?> body, final String table, final String insert) throws IOException {
-        final Optional<Long> bucket = Lending.wholeNumber(body, BUCKET);
+        final Optional<Long> bucket = BodyValues.wholeNumber(body, BUCKET);
         if (bucket.isPresent() && !bucketFound(bucket.get())) {
             return Response.bucketNotFound(bucket.get());
         }

@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.guards;
 
+import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -10,6 +11,7 @@ import java.util.List;
 // A field's value as its column holds it: through the converter its @Convert names, jakarta's or javax's, as the
 // persistence provider writes it, such as false kept as N; the value as it is where the field has none, or the
 // converter fails
+@SuppressForbidden("Makes the application's own converter, as the persistence provider itself does")
 final class StoredValues {
 
     private static final List<String> CONVERTS = Arrays.asList("jakarta.persistence.Convert",
