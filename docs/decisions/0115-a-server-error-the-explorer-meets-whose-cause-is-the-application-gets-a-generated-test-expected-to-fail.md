@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 decision-makers: Airgap maintainers
 group: How it works
 ---
@@ -46,7 +46,7 @@ How should the generated tests show a server error whose cause is the applicatio
 
 ## Decision Outcome
 
-Proposed: a test expected to fail, for a server error whose cause is the application, and only that.
+Chosen by the maintainers in conversation: a test expected to fail, for a server error whose cause is the application, and only that.
 
 * Causes that count: a value the application doesn't validate, and a missing row it doesn't check for, from the
   server errors plan's rules. A dialect gap, a blocked call, a procedure with no stub, or a row made with SQL in a

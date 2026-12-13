@@ -612,7 +612,8 @@ run on no other. The mock is checked against Fineract on two creates, by status 
 not by the SQL it records, which is what the explorer reads.
 
 **The change.** Drive the new creates on prison-api and the JHipster sample before adding more rules from Fineract.
-Extend the agreement check to each create's statements and which values each compares, recorded from the application.
+Extend the agreement check to each create's statements and which values each compares, recorded from the application,
+with a distinctive value in each case so the values compared can be told apart. The maintainers agreed both.
 
 The JHipster sample's first two drives made 6 of its 10 creates. Three of the four stops aren't the explorer's: two
 account actions need a key sent by mail or the current password, and the password reset takes an email as plain text.
@@ -630,7 +631,7 @@ bucket that doesn't exist gets a bare 500, and a loan with a term of millions of
 server error a create meets is kept with the create's results, with its request, its exception and frames, and its
 cause. One whose cause is the application, a value it doesn't validate or a missing row it doesn't check for, is
 confirmed, cut down to the fields that cause it, and gets a generated test expected to fail, which expects a 4xx.
-The explorer still doesn't look for server errors. The decision is
+The explorer still doesn't look for server errors. The maintainers accepted the decision,
 [A server error the explorer meets whose cause is the application gets a generated test expected to fail](decisions/0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md);
 keeping the evidence comes now, the tests with the generated tests' steps.
 
