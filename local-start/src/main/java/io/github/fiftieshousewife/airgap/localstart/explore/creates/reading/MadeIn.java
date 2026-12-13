@@ -13,8 +13,9 @@ import java.util.Optional;
 
 // The tables a try's INSERTs wrote to: the table it made a row in, of the INSERTs that ran, and the table it reached,
 // of those too that failed, such as on a unique key. Each is the table of the INSERT that bound the most of the values
-// the try sent, the first of those that bound as many, or of the last INSERT if none bound any (see TryReading). An
-// INSERT that inserted no row counts for neither
+// the try sent, the first of those that bound as many (see TryReading). None if none bound any: an application may
+// write a record of the request before the row and a notification after it. An INSERT that inserted no row counts for
+// neither
 final class MadeIn {
 
     private final Collection<String> sent;
@@ -67,10 +68,8 @@ final class MadeIn {
 
         private String most;
         private long bound;
-        private String latest;
 
         void see(final String table, final long count) {
-            latest = table;
             if (count > bound) {
                 most = table;
                 bound = count;
@@ -78,7 +77,7 @@ final class MadeIn {
         }
 
         String table() {
-            return most == null ? latest : most;
+            return most;
         }
     }
 }

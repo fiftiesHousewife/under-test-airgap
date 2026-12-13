@@ -75,6 +75,13 @@ class TryReadingTest {
                 .getMadeIn()).isEqualTo("m_client");
     }
 
+    // Neither the command's record, written before the client's row, nor a row written after it is the row made
+    @Test
+    void readsNoTableWhereNoInsertBoundAValueSent() throws IOException {
+        assertThat(new TryReading(KEYS).of(sent(200, "client-made.jsonl"), Collections.singleton("unsent"))
+                .getMadeIn()).isNull();
+    }
+
     // A body of examples: the command's own record binds the office's id and a false the body sent too, the client's
     // row binds more of them
     @Test
