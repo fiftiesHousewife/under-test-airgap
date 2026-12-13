@@ -59,6 +59,13 @@
           <description>The application's main class; by default, the class annotated @SpringBootApplication.</description>
         </parameter>
         <parameter>
+          <name>keepRunning</name>
+          <type>boolean</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Keeps the ready application running for requests, until target/airgap/local-start/running.json is deleted, instead of exploring it.</description>
+        </parameter>
+        <parameter>
           <name>java</name>
           <type>java.lang.String</type>
           <required>false</required>
@@ -72,6 +79,7 @@
         <pluginArtifacts implementation="java.util.List" default-value="${plugin.artifacts}"/>
         <mainClass implementation="java.lang.String">${airgap.mainClass}</mainClass>
         <java implementation="java.lang.String">${airgap.java}</java>
+        <keepRunning implementation="boolean" default-value="false">${airgap.keepRunning}</keepRunning>
       </configuration>
       <requirements>
         <!-- Maven's resolver, which fetches a stand-in database server's jars only when a system needs one. -->

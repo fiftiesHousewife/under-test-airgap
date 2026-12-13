@@ -1020,6 +1020,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `calls-data-start.jsonl` | Each table's state as the explorer started, its versions in `calls-data/` |
 | `calls-tables.json` | Each table's class, the rows it held at the start, how many of the explorer's requests read and wrote it, and the columns a second start set afresh ([schema](../../schema/airgap-tables.schema.json)) |
 | `second-start/` | The second start's report, start log and tables, kept to compare with the explorer's start |
+| `running.json` | While a start is kept running: where the application serves, the login headers, and its SQL record ([schema](../../schema/airgap-running.schema.json)) |
 | `chosen-systems.proposed.json` | What local start would choose, with `automatic: propose` |
 | `for-testing/` | With Maven, the component written for testing, unless `automatic: apply` wrote it into the project |
 
@@ -1030,6 +1031,39 @@ statement or column that names a password or a secret.
 > **Warning:** in a local start, the SQL record holds the values bound and read. On a copy of real data, it holds real
 > data. Only the values of secret columns, and of statements that name a password or a secret, are withheld. Your tests can write it too, with `sql: record` in
 `testing/airgap.yaml`: a test run's record holds only the values your tests used.
+
+## Keeping the application running
+
+To send the application requests yourself, on the same stand-ins the loop uses, keep it running:
+
+```
+./gradlew airgapLocalStart -Pairgap.keepRunning
+mvn io.github.fiftieshousewife:airgap-maven-plugin:local-start -Dairgap.keepRunning=true
+```
+
+- The loop starts the application as it always does: under the agent, with each stand-in, each database redirected
+  to H2 in its dialect, and a login server's signing keys stood in for where the settings say so.
+- Once the application is ready, the loop writes `running.json` in its folder
+  ([schema](../../schema/airgap-running.schema.json)) and waits. Nothing else runs: no exercise, no explorer, no
+  second start, and no files accepted or written for testing.
+
+`running.json` holds:
+
+| Field | What |
+|---|---|
+| `base` | The address the application serves at, from the explore settings |
+| `headers` | The headers that log a request in, such as a token signed with the loop's own key |
+| `record` | The SQL record of this start. `calls-h2-servers.jsonl` beside it holds each stand-in database's H2 server, to read its rows |
+| `report` | The agent's report of this start |
+
+```
+curl -H "Authorization: $(jq -r '.headers.Authorization' build/airgap/local-start/running.json)" \
+    "$(jq -r .base build/airgap/local-start/running.json)api/clients"
+```
+
+Delete `running.json` to stop the application; stopping the build stops it too. Run the loop without the option at
+least once first: a start kept running stands in for what earlier runs found, and stops for a person as any start
+does if the application reaches something new.
 
 ## When it stops
 

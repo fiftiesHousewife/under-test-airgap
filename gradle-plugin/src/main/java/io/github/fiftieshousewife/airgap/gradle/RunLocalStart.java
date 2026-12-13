@@ -20,9 +20,11 @@ import org.gradle.api.tasks.JavaExec;
 
 // The action of airgapLocalStart: starts the application as its start task would, with the agent refusing, the local
 // profile written under build/airgap/local-start, and the settings' arguments, until it starts on its own or the loop
-// stops for a person, which fails the task with why.
+// stops for a person, which fails the task with why. With -Pairgap.keepRunning, the ready application is kept
+// running for requests until build/airgap/local-start/running.json is deleted.
 final class RunLocalStart implements Action<Task> {
 
+    static final String KEEP_RUNNING = "airgap.keepRunning";
     private final Project project;
 
     RunLocalStart(final Project project) {
@@ -53,7 +55,7 @@ final class RunLocalStart implements Action<Task> {
                 .folder(folder).command(StartCommand.of(JavaProgram.commandOf(start), settings.getArguments(), folder))
                 .directory(start.getWorkingDir()).environment(environment).libraries(new GradleLibraries(project))
                 .report(report).progress(settings.isShownAsItGoes() ? shown(task, folder) : Progress.NONE)
-                .build().run());
+                .keptRunning(project.hasProperty(KEEP_RUNNING)).build().run());
     }
 
     // The loop's lines at the quiet level, so ./gradlew -q shows them and nothing else, kept in console.txt, and what

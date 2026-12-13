@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 
 // Client notes, as a JPA application saves an entity: the body validated first, then a new note must hold no id of
-// its own, an error naming no field, as a JHipster application's does; and it names its client as an object holding
+// its own, an error naming no field, as a JPA application's may; and it names its client as an object holding
 // the client's id. The note is saved with no read first, its id taken from a sequence, so a client that doesn't exist
 // breaks the foreign key as the row is inserted: the exception's message holds the INSERT, and the response is a 500
 final class Notes {

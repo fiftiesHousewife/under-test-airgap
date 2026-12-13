@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-running.schema.json",
+  "title": "The application kept running (running.json)",
+  "description": "Written in the local-start loop's folder by a start kept running (airgapLocalStart -Pairgap.keepRunning, or local-start -Dairgap.keepRunning=true) once the application is ready, for a person or a tool to send it requests on its stand-ins. The loop keeps the application running until the file is deleted or the build is stopped, then deletes it. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["record", "report", "headers"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "base": {
+      "type": ["string", "null"],
+      "format": "uri",
+      "description": "The address the application serves at, from the explore settings' base; null where the settings have no explore section."
+    },
+    "headers": {
+      "type": "object",
+      "additionalProperties": {"type": "string"},
+      "description": "The headers each request sends to be logged in, such as an Authorization header holding a token signed with the loop's own key where a login server's signing keys are stood in for. Empty where the application needs none, or logs in through its own route."
+    },
+    "record": {
+      "type": "string",
+      "description": "The agent's SQL record of this start, calls-sql.jsonl, with the H2 servers' file (calls-h2-servers.jsonl) beside it, through which a tool reads the stand-in databases' rows."
+    },
+    "report": {
+      "type": "string",
+      "description": "The agent's report of this start, calls.jsonl, beside which it writes its other files."
+    }
+  }
+}

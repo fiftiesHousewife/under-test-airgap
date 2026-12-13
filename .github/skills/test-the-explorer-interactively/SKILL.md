@@ -30,38 +30,22 @@ minutes instead, against the application kept running, and fixed against a small
 
 ## Keeping the application running
 
-The generated component for testing has a `main` that starts the application on its stand-ins, as the generated
-tests do. Run it from an init script kept outside the project, which borrows the `characterizationTest` task's class
-path and JVM arguments, the agent's included:
-
-```groovy
-allprojects {
-    afterEvaluate { project ->
-        def tests = project.tasks.findByName('characterizationTest')
-        if (tests == null) return
-        project.tasks.register('runForTesting', JavaExec) {
-            dependsOn tests.taskDependencies
-            classpath = tests.classpath
-            mainClass = '<the application main class>ForTesting'
-            javaLauncher = tests.javaLauncher
-            doFirst {
-                jvmArgs tests.allJvmArgs.findAll { !it.startsWith('-Xm') }
-                systemProperties tests.systemProperties
-                environment tests.environment
-                workingDir tests.workingDir
-            }
-        }
-    }
-}
-```
+Keep the application running as the loop starts it, with the kept-running start (see the local-start guide's
+"Keeping the application running"):
 
 ```
-./gradlew --init-script <that file> :<module>:runForTesting
+./gradlew :<module>:airgapLocalStart -Pairgap.keepRunning
 ```
 
-Run it in the background, and wait until the application's health address responds. Its database starts empty
-of what the explorer made, so create what a replay needs first. Stop it before a local-start run, which needs the
-same port.
+Run it in the background. Once the application is ready, the loop writes `build/airgap/local-start/running.json`
+([schema](../../../schema/airgap-running.schema.json)): the base address, the login headers, the SQL record, and
+the report. Send replays to `base` with `headers`. Read the stand-in databases' rows through the H2 servers listed in
+`calls-h2-servers.jsonl` beside the record. Its databases start empty of what the explorer made, so create what a
+replay needs first. Delete `running.json` to stop it, before a full local-start run, which needs the same port.
+
+Don't start the generated component's `<main class>ForTesting` for this. It points the application at airgap's JDBC
+driver rather than the agent's redirects, so no H2 server is listed for the explorer, and the login server's
+signing keys aren't stood in for.
 
 ## What the small API's record must hold
 
@@ -77,7 +61,7 @@ nothing:
 
 ## Pitfalls
 
-- A run in test mode, such as the kept-running application's, withholds bound values from its record. Only a
-  local-start run's record maps a field to a column.
+- A run in test mode withholds bound values from its record. Only a local-start run's record, a kept-running start's
+  included, maps a field to a column.
 - JSON numbers reach the small API as decimals (`1.0`): read them as the application's JSON reader would.
 - A laptop that sleeps pauses the run. Keep it awake (`caffeinate -i`) during a long run.

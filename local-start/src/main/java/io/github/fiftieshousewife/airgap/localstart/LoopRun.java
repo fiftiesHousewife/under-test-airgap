@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 
-/** One run of local start, as both plugins make it. The libraries fetch what a database server runs on. */
+/** One run of local start, as both plugins make it; kept running, the application serves until told to stop. */
 @Builder(toBuilder = true)
 public final class LoopRun implements Attempts.Attempt {
 
@@ -63,6 +63,7 @@ public final class LoopRun implements Attempts.Attempt {
     @Builder.Default
     private final Progress progress = Progress.NONE;
     private final boolean startOnly;
+    private final boolean keptRunning;
 
     /**
      * @return how the loop ended, after any attempts again with stand-ins it chose itself
@@ -73,10 +74,10 @@ public final class LoopRun implements Attempts.Attempt {
         Fixtures.of(root, directory).movedFromTesting().forEach(progress::row);
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
                 .build());
-        progress.ended(ended.isFinished() ? "finished" : "stopped", Afterwards.builder().settings(settings).root(root)
-                .folder(folder).relaunch(this::attempt).startOnly(arguments -> toBuilder().startOnly(true)
-                        .command(Stream.concat(command.stream(), arguments.stream()).collect(Collectors.toList()))
-                        .build().attempt())
+        progress.ended(ended.isFinished() ? "finished" : "stopped", keptRunning ? ended.endingRows()
+                : Afterwards.builder().settings(settings).root(root).folder(folder).relaunch(this::attempt)
+                .startOnly(arguments -> toBuilder().startOnly(true).command(Stream.concat(command.stream(),
+                        arguments.stream()).collect(Collectors.toList())).build().attempt())
                 .command(command).project(directory).environment(environment).build().rows(ended));
         return ended;
     }
@@ -125,8 +126,8 @@ public final class LoopRun implements Attempts.Attempt {
                         .schemas(new SchemaFiles(root, directory, folder)).build())) {
             return LocalStart.builder().standIns(new StandIns(settings, servers, databases)).report(report)
                     .maxStarts(settings.getMaxStarts()).profile(new File(folder, "application-local.properties"))
-                    .rounds(Arrays.asList(schemaRound, AnswerRound.builder().servers(servers)
-                            .parsed(ParsedRequest.fileFor(report)).folder(folder)
+                    .rounds(keptRunning ? Collections.emptyList() : Arrays.asList(schemaRound, AnswerRound.builder()
+                            .servers(servers).parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
                     .localPorts(LocalPorts.of(servers, databases, settings.getLocalPorts())).progress(progress)
                     .starter(starter.toBuilder().before(SettingsFiles.putBackBefore(SchemaRound.markingEachLaunch(
@@ -141,10 +142,8 @@ public final class LoopRun implements Attempts.Attempt {
     }
 
     private ProcessStarter starter(final List<String> start, final List<Resource> files) throws IOException {
-        return ProcessStarter.builder().command(start).directory(directory).environment(environment)
-                .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
-                .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log"))
-                .exercise(Exercisers.builder().settings(settings).root(root).folder(folder).report(report).files(files)
-                        .progress(progress).startOnly(startOnly).start(start).build().inTurn()).build();
+        return Exercisers.builder().settings(settings).root(root).folder(folder).report(report).files(files)
+                .progress(progress).startOnly(startOnly).keptRunning(keptRunning).start(start).build()
+                .starter(directory, environment);
     }
 }

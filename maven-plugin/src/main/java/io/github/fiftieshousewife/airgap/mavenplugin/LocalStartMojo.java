@@ -30,7 +30,9 @@ import org.eclipse.aether.RepositorySystem;
  * runs the module's main class on its runtime class path, with the airgap agent refusing every call to another
  * machine; the local profile is written under {@code target/airgap/local-start}. The settings are
  * {@code testing/airgap-local-start.json} at the build's root. A loop that stops for a person fails the build, saying
- * why. Its parameters are set by Maven, as {@code plugin.xml} says.
+ * why. With {@code -Dairgap.keepRunning=true}, the ready application is kept running for requests until
+ * {@code target/airgap/local-start/running.json} is deleted. Its parameters are set by Maven, as {@code plugin.xml}
+ * says.
  */
 @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD",
         justification = "Maven sets each parameter field from the plugin's descriptor")
@@ -43,6 +45,7 @@ public final class LocalStartMojo extends AbstractMojo {
     private String java;
     private RepositorySystem repositorySystem;
     private boolean drawn;
+    private boolean keepRunning;
 
     // The parameters Maven sets, given directly, as the goal's tests do.
     LocalStartMojo with(final MavenProject module, final List<Artifact> artifacts, final String main) {
@@ -102,7 +105,7 @@ public final class LocalStartMojo extends AbstractMojo {
         return LoopFailure.kept(folder, () -> LoopRun.builder().settings(settings).root(root).folder(folder)
                 .command(command)
                 .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
-                .libraries(libraries()).progress(progress).build().run());
+                .libraries(libraries()).progress(progress).keptRunning(keepRunning).build().run());
     }
 
     // Maven's resolver, through the project's repositories; none where Maven gave the goal none, as in its tests.

@@ -11,6 +11,8 @@ import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exercise;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.starting.InTurn;
+import io.github.fiftieshousewife.airgap.localstart.starting.KeptRunning;
+import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
 import io.github.fiftieshousewife.airgap.localstart.web.ServedPages;
 import java.io.File;
@@ -39,14 +41,36 @@ final class Exercisers {
     @Builder.Default
     private final Progress progress = Progress.NONE;
     private final boolean startOnly;
+    private final boolean keptRunning;
     @Builder.Default
     private final List<String> start = Collections.emptyList();
 
+    // The application's start, running these once it is ready
+    ProcessStarter starter(final File directory, final Map<String, String> environment) throws IOException {
+        return ProcessStarter.builder().command(start).directory(directory).environment(environment)
+                .readyLog(settings.getReadyLog()).timeLimitSeconds(settings.getTimeLimitSeconds())
+                .settleSeconds(settings.getSettleSeconds()).log(new File(folder, "start.log")).exercise(inTurn())
+                .build();
+    }
+
     // Both in turn; null if neither is set. In a start only, to keep each table as the application starts, neither:
-    // just the data's snapshot
+    // just the data's snapshot. In a start kept running, neither: the application waits for a person's requests
     Exerciser inTurn() throws IOException {
+        if (keptRunning) {
+            return new KeptRunning(folder, running());
+        }
         return startOnly ? new StartSnapshot(SchemaRound.recordOf(report))
                 : InTurn.of(Arrays.asList(exercise(), explorer()));
+    }
+
+    // Where the application serves, how to log in, and where its SQL record and report are
+    private Map<String, Object> running() throws IOException {
+        final Map<String, Object> running = new LinkedHashMap<>();
+        running.put("base", settings.getExplore() == null ? null : settings.getExplore().getBase().toString());
+        running.put("headers", settings.getExplore() == null ? Collections.emptyMap() : loggedIn());
+        running.put("record", SchemaRound.recordOf(report).getAbsolutePath());
+        running.put("report", report.getAbsolutePath());
+        return running;
     }
 
     private Exerciser exercise() {
