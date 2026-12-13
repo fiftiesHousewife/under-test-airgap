@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.MissingIds;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -43,7 +42,7 @@ final class FailureChanges {
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
         notTaken.forEach(field -> notTaken(field, text));
-        final Set<String> quoted = MissingIds.orQuoted(text, sent.held().unconfirmed(), sent.values());
+        final Set<String> quoted = ExampleOrOut.quoted(sent, text, outcome.getThrown());
         final Set<String> subjects = FailureText.subjects(text, fields.keySet(), sent::sends);
         quoted.removeAll(sent.changed());
         subjects.removeAll(sent.changed());

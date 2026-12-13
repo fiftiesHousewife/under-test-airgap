@@ -302,6 +302,23 @@
           }
         }
       }
+    },
+    "/accounttransfers": {
+      "post": {
+        "tags": [
+          "Account transfers"
+        ],
+        "summary": "Transfer between accounts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountTransferRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -680,6 +697,23 @@
         "required": [
           "depositProductId"
         ]
+      },
+      "AccountTransferRequest": {
+        "type": "object",
+        "properties": {
+          "fromOfficeId": {
+            "type": "string"
+          },
+          "transferDescription": {
+            "type": "string"
+          },
+          "transferAmount": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          }
+        }
       }
     }
   }

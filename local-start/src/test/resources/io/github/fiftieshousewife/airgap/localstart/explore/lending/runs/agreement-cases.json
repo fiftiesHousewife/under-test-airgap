@@ -458,6 +458,84 @@
           }
         }
       ]
+    },
+    {
+      "path": "/accounttransfers",
+      "valid": {
+        "fromOfficeId": 1,
+        "transferAmount": 100,
+        "locale": "en",
+        "transferDescription": "Agreement transfer"
+      },
+      "cases": [
+        {
+          "what": "an office id of text",
+          "about": [
+            "fromOfficeId",
+            "transferAmount",
+            "transferDescription"
+          ],
+          "change": {
+            "fromOfficeId": "x"
+          }
+        },
+        {
+          "what": "no office id",
+          "about": [
+            "fromOfficeId",
+            "transferAmount",
+            "transferDescription"
+          ],
+          "change": {
+            "fromOfficeId": null
+          }
+        },
+        {
+          "what": "no description",
+          "about": [
+            "fromOfficeId",
+            "transferAmount",
+            "transferDescription"
+          ],
+          "change": {
+            "transferDescription": null
+          }
+        },
+        {
+          "what": "neither",
+          "about": [
+            "fromOfficeId",
+            "transferAmount",
+            "transferDescription"
+          ],
+          "change": {
+            "fromOfficeId": null,
+            "transferDescription": null
+          }
+        },
+        {
+          "what": "an amount of text",
+          "about": [
+            "fromOfficeId",
+            "transferAmount",
+            "transferDescription"
+          ],
+          "change": {
+            "transferAmount": "x"
+          }
+        },
+        {
+          "what": "no amount",
+          "about": [
+            "fromOfficeId",
+            "transferAmount",
+            "transferDescription"
+          ],
+          "change": {
+            "transferAmount": null
+          }
+        }
+      ]
     }
   ]
 }

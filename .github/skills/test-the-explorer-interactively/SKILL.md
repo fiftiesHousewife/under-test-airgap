@@ -114,7 +114,8 @@ The small lending API is in `local-start/src/test/java/.../explore/lending/`:
 | `runs/LendingAgreementTest` | Sends each case in `runs/agreement-cases.json` to the real application too, and checks both respond alike |
 
 Add the route and the rule the application applies, and a test that fails as the run did. Add the case to the
-agreement cases, so the mock is checked against the real application.
+agreement cases, so the mock is checked against the real application. Run the agreement check on a fresh start too: its cases
+make rows, and a second run meets them, as a template whose name is taken does.
 
 ### What the small API's record must hold
 
@@ -132,6 +133,7 @@ nothing says so:
 
 - A run in test mode leaves bound values out of its record. Only a local-start run's record, a kept-running start's
   included, maps a field to a column.
-- A run on a database an earlier run used counts fewer creates made: restart first.
+- A run on a database an earlier run used counts fewer creates made, and the agreement check's cases fail: restart
+  first.
 - JSON numbers reach the small API as decimals (`1.0`): read them as the application's JSON reader would.
 - A laptop that sleeps pauses the run. Keep it awake (`caffeinate -i`) during a long run.

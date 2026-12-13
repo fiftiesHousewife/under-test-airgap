@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Wor
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.transfers.AccountTransfers;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -26,6 +27,7 @@ final class LendingCreates {
         creates.put("/api/invitation-acceptances", new Invitations(tables, lines)::accept);
         creates.put("/api/templates", new Templates(tables, lines)::create);
         creates.put("/api/deposit-accounts", DepositAccounts.of(tables, lines));
+        creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
         return creates;
     }
 }
