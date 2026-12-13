@@ -1,0 +1,40 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
+import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+
+// On the small lending API's document: its creates at the top level first, then the loan's charges once a loan is
+// made, and never a POST that acts on one charge
+class CreatesByDepthTest {
+
+    @Test
+    void runsTheTopLevelCreatesThenThoseUnderAnIdOnTheRowsTheirParentsMade() throws IOException {
+        final List<Operation> operations = ApiDocument.operations(TestApplications.resource(SmallLending.class,
+                "small-lending.json"), Urls.of("http://localhost:1/"));
+        final List<List<String>> sets = new ArrayList<>();
+        CreatesByDepth.run(operations, new ParentRows(ignoredTable -> Optional.of("3")), creates -> {
+            sets.add(creates.stream().map(Operation::key).sorted().collect(Collectors.toList()));
+            final Map<String, Next> ended = new LinkedHashMap<>();
+            creates.forEach(create -> ended.put(create.key(), Next.made(create.key())));
+            return ended;
+        });
+        assertThat(sets).containsExactly(
+                List.of("POST /api/clients", "POST /api/loanproducts", "POST /api/loans", "POST /api/originators",
+                        "POST /api/working-capital-loan-products"),
+                List.of("POST /api/loans/{loanId}/charges"));
+    }
+}

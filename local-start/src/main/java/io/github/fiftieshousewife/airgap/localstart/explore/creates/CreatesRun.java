@@ -32,6 +32,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.Builder;
@@ -55,6 +56,8 @@ public final class CreatesRun {
     @Builder.Default
     private final List<String> start = Collections.emptyList();
     private final ServerFaults faults;
+    @Builder.Default
+    private final Function<String, Map<String, String>> paths = ignoredCreate -> Collections.emptyMap();
 
     /** Sends a request to the application. */
     public interface Sender {
@@ -84,7 +87,7 @@ public final class CreatesRun {
             reading.readBefore(lines.gained());
             final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);
             final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
-                    .reading(reading).sender(sender).record(lines)
+                    .reading(reading).sender(sender).record(lines).paths(paths)
                     .faults(faults == null ? new ServerFaults(record.getParentFile()) : faults)
                     .examples(new DocumentExamples(creates.stream().map(Operation::fields)
                             .collect(Collectors.toList())))

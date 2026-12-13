@@ -38,6 +38,7 @@ final class OperationCreates {
     private final ServerFaults faults;
     private final DocumentExamples examples;
     private final Predicate<TryOutcome> states;
+    private final Function<String, Map<String, String>> paths;
     private final Function<Fault, Map<String, String>> nullKeys;
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues;
 
@@ -66,10 +67,12 @@ final class OperationCreates {
     // The try sent with an id, its response read with the exception its request met, if the agent kept one
     private TrySent sent(final String route, final CreateRequests requests, final Map<String, String> body) {
         try {
-            final Sent request = requests.request(body);
+            final Map<String, String> sending = new LinkedHashMap<>(paths.apply(route));
+            sending.putAll(body);
+            final Sent request = requests.request(sending);
             final Map<String, String> headers = new LinkedHashMap<>(request.getHeaders());
             headers.put(ServerFaults.ID_HEADER, faults.nextId());
-            final TrySent sent = sender.send(route, body, request.toBuilder().headers(headers).build());
+            final TrySent sent = sender.send(route, sending, request.toBuilder().headers(headers).build());
             final Optional<Fault> thrown = sent.getStatus() / 100 == 2 ? Optional.empty() : faults.lastThrown();
             return sent.toBuilder().thrown(thrown.map(Fault::getText).orElse(null)).fault(thrown.orElse(null))
                     .missing(requests.after(sent.getStatus(), sent.getText(), body)).lines(record.gained()).build();

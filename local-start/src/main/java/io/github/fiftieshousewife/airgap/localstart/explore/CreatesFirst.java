@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesByDepth;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.ParentRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
@@ -12,6 +14,7 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -29,12 +32,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 
-// The API document's creates at the top level, run before the explorer's other tries, in the order of their tables
-// (see CreatesRun): each try sent as the explorer sends its own (see Tries#created), so it is logged, kept as a
-// behaviour and counted against its route, and the values its response holds are offered to later tries. A route
-// that updates or deletes one row, such as DELETE /loans/{loanId}, gets a row made afresh for it by its collection's
-// create, so the rows other routes use stay as they are. Only where the agent serves a stand-in database over H2's
-// server, which the creates read and make rows in.
+// The API document's creates, run before the explorer's other tries, those at the top level first, then those under an
+// id on the rows their parents made (see CreatesByDepth), each set in the order of its tables (see CreatesRun): each
+// try sent as the explorer sends its own (see Tries#created), so it is logged, kept as a behaviour and counted against
+// its route, and the values its response holds are offered to later tries. A route that updates or deletes one row,
+// such as DELETE /loans/{loanId}, gets a row made afresh for it by its collection's create, so the rows other routes
+// use stay as they are. Only where the agent serves a stand-in database over H2's server, which the creates read and
+// make rows in.
 @Builder
 final class CreatesFirst implements Tries.FreshRows {
 
@@ -46,6 +50,7 @@ final class CreatesFirst implements Tries.FreshRows {
     private final Clock clock;
     private final List<String> start;
     private final Map<String, Optional<String>> fresh = new HashMap<>();
+    private final ParentRows parents = new ParentRows(this::newestOf);
     private Tries tries;
     private List<Behaviour> made;
     private int runs;
@@ -55,10 +60,8 @@ final class CreatesFirst implements Tries.FreshRows {
     void run(final Tries sending, final List<Behaviour> kept) throws IOException {
         this.tries = sending;
         this.made = kept;
-        final List<Operation> creates = operations().filter(CreatesFirst::isTopLevelCreate).distinct()
-                .collect(Collectors.toList());
-        if (!creates.isEmpty() && !StandInDatabases.beside(record).isEmpty()) {
-            ran(creates);
+        if (!StandInDatabases.beside(record).isEmpty()) {
+            CreatesByDepth.run(operations().distinct().collect(Collectors.toList()), parents, this::ran);
         }
     }
 
@@ -73,10 +76,6 @@ final class CreatesFirst implements Tries.FreshRows {
             fresh.put(route.key(), madeBy("POST " + one.get().group(1)));
         }
         return fresh.get(route.key()).map(key -> new AbstractMap.SimpleImmutableEntry<>(one.get().group(2), key));
-    }
-
-    static boolean isTopLevelCreate(final Operation operation) {
-        return operation.key().startsWith("POST ") && !operation.key().contains("{");
     }
 
     // The route's operation's collection and path field, if it updates or deletes one row, once the creates have run
@@ -102,6 +101,14 @@ final class CreatesFirst implements Tries.FreshRows {
         return routes.all().stream().map(Route::getOperation).filter(Objects::nonNull);
     }
 
+    private Optional<String> newestOf(final String table) {
+        try {
+            return newestIn(table);
+        } catch (IOException unread) {
+            throw new UncheckedIOException(unread);
+        }
+    }
+
     private Optional<String> newestIn(final String table) throws IOException {
         try {
             return NewestRows.in(record, table);
@@ -114,7 +121,7 @@ final class CreatesFirst implements Tries.FreshRows {
     private Map<String, Next> ran(final List<Operation> creates) throws IOException {
         try {
             return CreatesRun.builder().creates(creates).record(record).sender(this::sent).today(LocalDate.now(clock))
-                    .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).start(start)
+                    .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).start(start).paths(parents::of)
                     .faults(browser.serverFaults()).build().run();
         } catch (SQLException unread) {
             throw new IOException(unread);

@@ -1,0 +1,66 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.creates;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The rows the creates made, by the table each made a row in, for the path of a create under an id: each of its path
+ * fields given the key of the newest row the create of the collection before it made. {@code POST
+ * /loans/{loanId}/charges} gets the newest row of the table {@code POST /loans} made a row in.
+ */
+public final class ParentRows {
+
+    private static final Pattern PATH_FIELD = Pattern.compile("/\\{([^}/]+)}");
+
+    private final Function<String, Optional<String>> newest;
+    private final Map<String, String> tables = new HashMap<>();
+
+    /** @param newest the key of the newest row in a table, by its name, if it has a row (see NewestRows) */
+    public ParentRows(final Function<String, Optional<String>> newest) {
+        this.newest = newest;
+    }
+
+    /** @param ended how each create ended, by its route, the table of each that made a row kept */
+    public void keep(final Map<String, Next> ended) {
+        ended.forEach((create, next) -> {
+            if (next.getStep() == Next.Step.MADE) {
+                tables.put(create, next.getText());
+            }
+        });
+    }
+
+    /**
+     * @param create a create, such as {@code POST /loans/{loanId}/charges}
+     * @return the values of each of its path fields whose parent made a row, by the field's name
+     */
+    public Map<String, String> of(final String create) {
+        final Map<String, String> values = new LinkedHashMap<>();
+        final Matcher field = PATH_FIELD.matcher(create);
+        while (field.find()) {
+            final String table = tables.get(create.substring(0, field.start()));
+            if (table != null) {
+                newest.apply(table).ifPresent(key -> values.put(field.group(1), key));
+            }
+        }
+        return values;
+    }
+
+    /**
+     * @param create a create, under an id or not
+     * @return whether each of its path fields has a value: always, for a create at the top level
+     */
+    public boolean isReady(final String create) {
+        final Matcher field = PATH_FIELD.matcher(create);
+        int fields = 0;
+        while (field.find()) {
+            fields++;
+        }
+        return of(create).size() == fields;
+    }
+}

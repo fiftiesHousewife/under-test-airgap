@@ -81,6 +81,16 @@ class SmallLendingExploredTest {
                 .isLessThan(10);
     }
 
+    // The creates run before every other try, those under an id once the rows their paths name are made: a loan's
+    // charge is made on a loan the loan's create made, before any loan is read
+    @Test
+    void makesACreateUnderAnIdOnARowItsParentMadeBeforeAnyRead() {
+        final List<String> charges = TRIES.get("POST /api/loans/{loanId}/charges");
+        assertThat(SENT_AT.get("POST /api/loans/{loanId}/charges").get(charges.indexOf(charges.stream()
+                .filter(Tries::isSuccess).findFirst().orElse("")))).as("tries: %s", charges)
+                .isLessThan(SENT_AT.get("GET /api/loans/{loanId}").get(0));
+    }
+
     // A delete removes a row made for it by its collection's create, not the first loan, which other routes use
     @Test
     void deletesARowMadeForIt() {
