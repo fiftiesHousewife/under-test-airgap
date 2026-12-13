@@ -43,4 +43,21 @@ class RepeatsTest {
                 () -> assertThat(signedOut).isFalse(),
                 () -> assertThat(repeats.unchanged(ROUTE, TERM)).isEmpty());
     }
+
+    // A 403 the same request gets twice with nothing written between is the application's rule, not a lost session
+    @Test
+    void answersARepeatFromASecondIdenticalBlock() throws MalformedURLException {
+        final Repeats repeats = new Repeats();
+        final URI address = URI.create("http://localhost:8080/api/deposits/calculate");
+        repeats.kept(ROUTE, TERM, new Page(address.toURL(), 403, "{\"error\":\"closed\"}"));
+        final boolean once = repeats.unchanged(ROUTE, TERM).isPresent();
+        repeats.kept(ROUTE, TERM, new Page(address.toURL(), 403, "{\"error\":\"closed\"}"));
+        final boolean twice = repeats.unchanged(ROUTE, TERM).isPresent();
+        repeats.wrote(true);
+        repeats.kept(ROUTE, TERM, new Page(address.toURL(), 403, "{\"error\":\"closed\"}"));
+        assertAll(
+                () -> assertThat(once).isFalse(),
+                () -> assertThat(twice).isTrue(),
+                () -> assertThat(repeats.unchanged(ROUTE, TERM)).isEmpty());
+    }
 }

@@ -18,14 +18,18 @@ import java.util.function.Supplier;
  * The response each request got, by its route and values, kept so a request sent again with the same values while no
  * request has written to the database since is answered from here, not sent: the application would respond the same,
  * and a slow route would cost its time again. A request that wrote makes every request worth sending again. A response
- * that can change with no write, as a lost session's 401 or 403, a timeout's 408, a 429 or a server error, isn't kept.
+ * that can change with no write, as a timeout's 408, a 429 or a server error, isn't kept. Nor is a 401 or 403 the
+ * first time, as a lost session gives one: only once the same request gets the same one again, as a rule of the
+ * application's does.
  */
 public final class Repeats {
 
-    private static final Set<Integer> PASSING = new HashSet<>(Arrays.asList(0, 401, 403, 408, 429));
+    private static final Set<Integer> PASSING = new HashSet<>(Arrays.asList(0, 408, 429));
+    private static final Set<Integer> BLOCKED = new HashSet<>(Arrays.asList(401, 403));
     private static final int SERVER_ERROR = 500;
 
     private final Map<String, Page> responses = new HashMap<>();
+    private final Map<String, String> blockedOnce = new HashMap<>();
 
     /**
      * @param routes the routes, each counted a try when answered from here
@@ -66,16 +70,25 @@ public final class Repeats {
      * @return the response
      */
     public Page kept(final String route, final Map<String, String> values, final Page page) {
-        if (page.getStatus() < SERVER_ERROR && !PASSING.contains(page.getStatus())) {
-            responses.put(key(route, values), page);
+        final String key = key(route, values);
+        if (isKept(key, page)) {
+            responses.put(key, page);
         }
         return page;
+    }
+
+    private boolean isKept(final String key, final Page page) {
+        if (BLOCKED.contains(page.getStatus())) {
+            return page.getBody().equals(blockedOnce.put(key, page.getBody()));
+        }
+        return page.getStatus() < SERVER_ERROR && !PASSING.contains(page.getStatus());
     }
 
     /** @param wrote whether the last request sent wrote to the database */
     public void wrote(final boolean wrote) {
         if (wrote) {
             responses.clear();
+            blockedOnce.clear();
         }
     }
 
