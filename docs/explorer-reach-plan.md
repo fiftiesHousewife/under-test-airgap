@@ -267,7 +267,7 @@ on a port chosen at start, with a user and password made for the run and written
 |---|---|
 | The budget's priorities and the route table's scores | The order of the tables, then reads, updates and deletes |
 | The caps on tries (`MOST_TRIES`, patience) and routes set aside to wake on writes | A create's tries, bounded by its fields; a row asked for only by a named lookup |
-| The binary and coverage chops | The marker try, and the rules above |
+| The binary chop | The marker try, and the rules above |
 | The prerequisite map read from an earlier run | The schema's foreign keys and the run's own SQL |
 | Deletes of rows other routes read | A fresh row for each update and delete |
 
@@ -310,9 +310,17 @@ outside an AI assistant's sandbox only.
 | 9, in part | The explorer reads no earlier run's map of which routes make rows | `Budget` | None yet: `Prerequisites` still writes the map after each run, for the generated tests |
 
 Step 4's lending case became `ConditionRowsTest` and the recorded lines in `TryReadingTest`, as the small lending
-API records made-up SQL with no database behind it. Steps 7, 8 and the rest of 9 are next. The coverage chop still
-runs on a create: it finds the fields the document lists that the application rejects. The creates' tries' failures
-show these fields too (a failure saying a field isn't taken), and reporting them from there would replace the chop.
+API records made-up SQL with no database behind it. Steps 7, 8 and the rest of 9 are next.
+
+The fields the document lists that the application rejects come from two places:
+
+- A create that made a row reports each field a failure said isn't taken and its 2xx was sent without
+  (`CreatedRoutes`, `NotTakenTest`).
+- The [coverage chop](../GLOSSARY.md#coverage-chop) finds the rest. A create leaves an optional field out until a
+  failure asks for it, so its tries never send a field such as the small lending API's group id, and only the chop
+  does. Sending every left-out field in one try after the 2xx is the chop's first step: when that try fails, finding
+  the field takes the chop's halving and its check without the field. So the chop stays, with its rules and tests,
+  and moves into the create's own run, straight after its 2xx, when step 9 removes the old loop.
 
 The creates were also driven against Fineract kept running, through the new code and nothing else:
 
