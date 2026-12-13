@@ -55,7 +55,7 @@ step 11.
 The readers that map a getter to a column today
 ([`Columns`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/guards/Columns.java),
 and through it `Comparisons`, `GuardReads` and `StoredValues`' value conversion) read JPA's `@Table`, `@Column` and
-`@Convert` only. Step 14 moves them to the run-time links above, and keeps JPA's annotations as the last, low-weight
+`@Convert` only. Step 13 moves them to the run-time links above, and keeps JPA's annotations as the last, low-weight
 link.
 
 ## 2. The constraints each layer holds
@@ -333,7 +333,7 @@ applications were unchanged at their last drive. Most of those fixes read error 
 | `FaultNullKeys` | A NullPointerException whose message is a name alone | The null check on the handler's path |
 
 Each is kept until the reader of the firmer source sends the same value on the same create, and is then removed
-(step 14). The stops left on the API trial application include a rule across fields (a transfer type and the
+(step 13). The stops left on the API trial application include a rule across fields (a transfer type and the
 account types), a list read as an array where the document gives text, and rows in a state. The next section
 replays each of them.
 
@@ -377,9 +377,9 @@ What the 27 need, by the creates each would make or bring closer:
 
 | Need | Creates | Where |
 |---|---|---|
-| Prerequisites through the API: rows in a state through commands, settings, a second row, a create run again after its parent | 10 | [Section 7](#7-prerequisites-through-the-api) |
-| Keep what the evidence settled: the document's required fields and body kept through the fallback | 7 | Step 6 |
-| Closed sets, types and ranges from the code before the first try | 5 | [Section 3](#3-reading-the-code-before-the-first-try) |
+| Prerequisites through the API: rows in a state through commands, settings, a second row, a create run again after its parent | 10 | [Section 7](#7-prerequisites-through-the-api), step 7 |
+| Keep what the evidence settled: the document's required fields and body kept through the fallback | 7 | Step 9 |
+| Closed sets, types and ranges from the code before the first try | 5 | [Section 3](#3-reading-the-code-before-the-first-try), step 5 |
 | Rules across fields, and fields compared with a row's columns | 5 | [Section 4](#4-rules-across-fields) |
 | A value from rows: a datatable, an external id, a report | 3 | Step 10 |
 | `ColumnFits` sending a plain number for a number column | 1 | A fix to the reader |
@@ -404,33 +404,40 @@ Done:
    state, a division by zero the real database raises too.
 3. **From messages, a value and the field it is parsed with** (6 stops): a date is written in the pattern a sentence
    quotes or names the field of, and a field the document gives `format: date` is sent an ISO date. Reading it from
-   the parse call is part of step 8.
+   the parse call is part of step 5.
 
-To do, in the order of the creates each makes or brings closer in [the stops behind the
-first](#the-stops-behind-the-first):
+To do. The code's constraints come first, ahead of the rest, so the explorer reads the firmer source before the
+messages it reads today; the maintainers chose this order over the order of the creates each step makes:
 
-4. **`ColumnFits` sends a plain number for a number column** (1 create), with the mock's case changed to a value that
-   cutting doesn't fit.
-5. **Prerequisites through the API** (10 creates, [section 7](#7-prerequisites-through-the-api)): the requests that
-   change a row's state found by the row's path, a setting's request, a create run again for a second row or after
-   its parent made one; `GuardStates` and SQL as the fallback, kept in the reference data.
-6. **Keep what the evidence settled** (7 creates; 16 stops in the first sort). Done: a field the fallback left out
+4. **`ColumnFits` sends a plain number for a number column.** Done: a value too long for a number column is sent 1.
+5. **The code's constraints** ([section 3](#3-reading-the-code-before-the-first-try)), in this order:
+   1. **A validator read whole.** A failure whose frames pass through a validator method reads every chain in that
+      method, not only the line that failed, so one failure gives every field's constraints. A check's meaning is
+      read from its own bytecode: the comparison between the value and the check's arguments that leads to an error,
+      such as `value.length() > max`, is a maximum length, whatever the check is called.
+   2. **Types:** the type each name is read as, from the call that reads it (`extractLongNamed`, `new BigDecimal`,
+      `LocalDate.parse` with a pattern another field holds), for every name, not only after a null.
+   3. **Closed sets:** `Enum.valueOf`, an enum's lookup from a number, a `switch` on text, `equals` with a constant,
+      and a list of an enum's constants sent each constant once.
+   4. **Before the first try:** the same readers from the handler, or from the first try's frames where a dispatcher
+      looks the handler up by a string. This needs the SQL record's change (step 8).
+   5. **Bean Validation,** with its groups and nested objects, starting from the `@RequestBody` property names the
+      agent already records.
+6. **Rules across fields** ([section 4](#4-rules-across-fields)): constraints read on a branch held as conditions, a
+   field compared with a row's columns, and combinations tried for a sentence that names fields together.
+7. **Prerequisites through the API** ([section 7](#7-prerequisites-through-the-api)): the requests that change a row's
+   state found by the row's path, a setting's request, a create run again for a second row or after its parent made
+   one; `GuardStates` and SQL as the fallback, kept in the reference data. Its mock case is written and set aside: it
+   also needs a lookup by a column such as an external id to send a value a row holds.
+8. **The SQL record: the request's id and the project's frames on each run of a statement,** in the agent and its
+   schema, replacing the matching by thread.
+9. **Keep what the evidence settled** (7 creates; 16 stops in the first sort). Done: a field the fallback left out
    comes back with its value when a failure names it; an example is offered again only if the field wasn't sent it
    before. Left:
    - a field the document marks `required`, a field a failure named, and a field the code reads stay in the body;
    - a document example or a value from a closed set is replaced only by a value from a firmer source;
    - a date is moved only when the failure is a comparison on that date;
    - the body is built from the request's schema, with its `readOnly` properties left out.
-7. **The SQL record: the request's id and the project's frames on each run of a statement,** in the agent and its
-   schema, replacing the matching by thread. It makes no creates itself; step 8 needs it for a handler reached
-   through a dispatcher.
-8. **The code's constraints before the first try** (5 creates, [section 3](#3-reading-the-code-before-the-first-try)):
-   the names the body is read by, with the ranges, parse calls, closed sets, null checks and a project validator's
-   arguments on each, from the handler and from the first try's frames; a list of an enum's constants sent each
-   constant once.
-9. **Rules across fields** (5 creates, [section 4](#4-rules-across-fields)): constraints read on a branch held as
-   conditions, a field compared with a row's columns, and combinations tried for a sentence that names fields
-   together.
 10. **A value from rows** (3 creates; 7 stops in the first sort). Done: a field a row is found by is sent a value a
     row holds there, and a marker looked up by a column no foreign key refers to gets a row holding it. Left: the
     lookup's WHERE clause with the constants the code binds.
@@ -440,9 +447,7 @@ first](#the-stops-behind-the-first):
     compares a field with the user's password.
 12. **The schema before the first try:** each column's size and NOT NULL, a CHECK constraint, and a fresh marker for a
     unique key, once an earlier try mapped the field.
-13. **Bean Validation,** with its groups and nested objects, starting from the `@RequestBody` property names the
-    agent already records, and their types.
-14. **What remains:**
+13. **What remains:**
     - the allowed values, one reader at a time, with `FieldStates` kept while each reader moves;
     - getters to columns by values, moving `Comparisons`, `GuardReads` and `StoredValues` off JPA's annotations;
     - sets loaded from data and checked in Java, a 4xx that throws nothing included;
