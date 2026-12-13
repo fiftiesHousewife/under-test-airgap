@@ -13,8 +13,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import lombok.Builder;
@@ -102,6 +104,13 @@ final class Behaviour {
             return page.getThrown() == null ? "" : page.getThrown();
         }
         return page.getStatus() / 100 == 4 ? Rejections.firstNamed(page.getBody()) : "";
+    }
+
+    // A server error that read a table the explorer made rows in with SQL says so, and gets no test (ServerErrorTests)
+    Behaviour readingRowsOf(final Set<String> madeWithSql) {
+        final Optional<String> met = reads.stream().filter(table -> madeWithSql.contains(table)).findFirst();
+        return status / 100 == 5 && met.isPresent() ? toBuilder().reason(String.format(Locale.ROOT,
+                "%s; it read %s, where the explorer made rows with SQL", reason, met.get())).build() : this;
     }
 
     // The address without a session id a server wrote into it (";jsessionid=..."), which differs on every start

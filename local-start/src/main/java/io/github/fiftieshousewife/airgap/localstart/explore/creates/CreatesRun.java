@@ -82,15 +82,15 @@ public final class CreatesRun {
     public Map<String, Next> run() throws IOException, SQLException {
         try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
             final Catalog catalog = Catalog.read(connection);
-            final ConditionRows rows = new ConditionRows(connection, catalog, new Fillers(today,
-                    new EnumColumns(ProgramCommand.classPath(start))));
+            final ServerFaults sorted = faults == null ? new ServerFaults(record.getParentFile()) : faults;
+            final ConditionRows rows = rowsIn(connection, catalog).notingIn(sorted.madeWithSql());
             final TryReading reading = new TryReading(catalog.tables()).loggedInAs(user);
             final GrowingFile lines = new GrowingFile(record);
             reading.readBefore(lines.gained());
             final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);
             final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
                     .reading(reading).sender(sender).record(lines).paths(paths)
-                    .faults(faults == null ? new ServerFaults(record.getParentFile()) : faults)
+                    .faults(sorted)
                     .examples(new DocumentExamples(creates.stream().map(Operation::fields)
                             .collect(Collectors.toList())))
                     .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start)))
@@ -130,5 +130,10 @@ public final class CreatesRun {
         } catch (SQLException rejected) {
             return GivenRow.ended(Next.stopped(rejected.getMessage()));
         }
+    }
+
+    private ConditionRows rowsIn(final Connection connection, final Catalog catalog) {
+        return new ConditionRows(connection, catalog, new Fillers(today,
+                new EnumColumns(ProgramCommand.classPath(start))));
     }
 }

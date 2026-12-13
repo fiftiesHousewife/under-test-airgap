@@ -9,11 +9,11 @@ import java.util.Optional;
 
 /**
  * The tests of the server errors the application caused: a request the explorer sent that met an exception the
- * application threw, not one the stand-ins caused, is sent again expecting a 4xx, and marked expected to fail with
- * the exception and its cause. Each is in a class of its own beside its subject's, such as
- * {@code PlaceAnOrderServerErrorTest} (see the decision record on a server error whose cause is the application).
- * {@link #EXPECTED_TO_FAIL} is the key of why a test is expected to fail, {@link #CLIENT_ERROR} the key marking a test
- * that expects a 4xx, and {@link #SUFFIX} the end of a server error test class's name.
+ * application threw, not one the stand-ins or rows the explorer made with SQL caused, is sent again expecting a 4xx,
+ * and marked expected to fail with the exception and its cause. Each is in a class of its own beside its subject's,
+ * such as {@code PlaceAnOrderServerErrorTest} (see the decision record on a server error whose cause is the
+ * application). {@link #EXPECTED_TO_FAIL} is the key of why a test is expected to fail, {@link #CLIENT_ERROR} the key
+ * marking a test that expects a 4xx, and {@link #SUFFIX} the end of a server error test class's name.
  */
 public final class ServerErrorTests {
 
@@ -22,7 +22,8 @@ public final class ServerErrorTests {
     public static final String SUFFIX = "ServerError";
 
     private static final List<String> STAND_INS = Arrays.asList("(a statement H2 rejected)",
-            "(a value the explorer sent reached the SQL's text", "(a constraint the values sent break)");
+            "(a value the explorer sent reached the SQL's text", "(a constraint the values sent break)",
+            "where the explorer made rows with SQL");
 
     private ServerErrorTests() {
     }

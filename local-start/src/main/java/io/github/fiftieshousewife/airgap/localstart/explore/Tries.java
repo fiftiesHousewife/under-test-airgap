@@ -117,8 +117,7 @@ final class Tries {
         return answered(next, behaviour, browser.answer(next.getKey(), next.getValue()));
     }
 
-    // The response read: logged, the SQL it caused read, the route counted, its values kept and the routes it names
-    // added
+    // The response read: logged, its SQL read, the route counted, its values kept and the routes it names added
     private Behaviour answered(final Map.Entry<Route, Map<String, String>> next, final Behaviour behaviour,
             final Page answer) throws IOException {
         final Route route = next.getKey();
@@ -128,7 +127,8 @@ final class Tries {
         routes.counted(route, page, statements.foundIn(page, candidates.correctionsIn(route, page, values)));
         harvested(route, page).forEach(routes::add);
         out.sent(route, page, statements.fresh());
-        return subjects.about(behaviour, route).answered(page, statements.lastGained(), wrote());
+        return subjects.about(behaviour, route).answered(page, statements.lastGained(), wrote())
+                .readingRowsOf(browser.serverFaults().madeWithSql());
     }
 
     private TableUse wrote() {

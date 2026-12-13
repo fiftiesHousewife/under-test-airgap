@@ -41,4 +41,11 @@ class ServerErrorTestsTest {
         assertThat(serverErrorTest(BehaviourTestsTest.written(folder, String.format(SEARCH,
                 "JdbcSQLSyntaxErrorException: Syntax error (a statement H2 rejected)")))).isEmpty();
     }
+
+    @Test
+    void writesNoTestForAServerErrorThatReadRowsTheExplorerMadeWithSql(@TempDir final Path folder) throws IOException {
+        assertThat(serverErrorTest(BehaviourTestsTest.written(folder, String.format(SEARCH,
+                "java.lang.ArithmeticException: / by zero (the application's own fault); it read m_loan, where the"
+                        + " explorer made rows with SQL")))).isEmpty();
+    }
 }

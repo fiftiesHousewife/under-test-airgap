@@ -10,10 +10,12 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Rows of a stand-in database that meet a lookup's conditions: one found, or one made with SQL. A row made starts
@@ -28,6 +30,7 @@ public final class ConditionRows {
     private final RowValues values;
     private final MadeKeys keys;
     private final Map<String, Table> tables = new HashMap<>();
+    private Set<String> madeIn = new HashSet<>();
 
     /**
      * @param connection a connection to the stand-in database, over its H2 server
@@ -90,6 +93,7 @@ public final class ConditionRows {
         }
         final String wanted = nameOf(table, column);
         final String made = queries.insertRow(table.getName(), row, wanted);
+        madeIn.add(LookupConditions.plain(table.getName()));
         keys.identityAbove(table, row.keySet());
         keys.add(table, wanted, made);
         return made;
@@ -103,8 +107,18 @@ public final class ConditionRows {
      */
     public int set(final RowConditions where, final String column, final String value) throws SQLException {
         final Table table = table(where.getTable());
+        madeIn.add(LookupConditions.plain(table.getName()));
         return queries.update(Sql.of("UPDATE {} SET {} = {} WHERE {}", Sql.name(table.getName()),
                 Sql.name(nameOf(table, column)), Sql.text(value), Sql.joined(" AND ", met(table, where))));
+    }
+
+    /**
+     * @param tables where to note each table it makes or sets a row in, by its name
+     * @return itself
+     */
+    public ConditionRows notingIn(final Set<String> tables) {
+        this.madeIn = tables;
+        return this;
     }
 
     // The lookup's conditions, as SQL: each column of the row equal to its value, or NULL, and each joined column one

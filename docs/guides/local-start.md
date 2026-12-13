@@ -999,7 +999,8 @@ changelog leaves them out (see
 - A server error the application caused, such as a division by zero or a value it doesn't check, gets a test in a
   class of its own beside its subject's, such as `SearchServerErrorTest`, tagged `server-error`. It sends the
   request again, expects any 4xx, and is marked `@ExpectedToFail` with the exception and its cause. A server error a
-  stand-in caused, such as a statement H2 rejected, gets none.
+  stand-in caused, such as a statement H2 rejected, gets none, and nor does one whose request read a table the
+  explorer made rows in with SQL: such a row may be one the application itself couldn't make.
 - A value set in the explore settings, such as a password, is written `{given.<field>}`, and comes from
   `-Dairgap.value.<field>`, else from the settings. It isn't written in a test.
 - A date kept relative to today is made on the day the test runs.

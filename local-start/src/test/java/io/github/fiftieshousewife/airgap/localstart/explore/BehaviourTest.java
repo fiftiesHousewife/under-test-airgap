@@ -97,4 +97,17 @@ class BehaviourTest {
                 () -> assertThat(failed.differenceFrom(login)).isEqualTo("POST /login.action: status 500, approved 200;"
                         + " ended at /error, approved /index.jsp"));
     }
+
+    @Test
+    void saysAServerErrorReadATableTheExplorerMadeRowsInWithSql() {
+        final Behaviour failed = Behaviour.builder().method("POST").address("/search").status(500)
+                .reads(Arrays.asList("m_office", "m_loan")).reason("ArithmeticException").build();
+        assertAll(
+                () -> assertThat(failed.readingRowsOf(Collections.singleton("m_loan")).getReason())
+                        .isEqualTo("ArithmeticException; it read m_loan, where the explorer made rows with SQL"),
+                () -> assertThat(failed.readingRowsOf(Collections.singleton("m_client")).getReason())
+                        .isEqualTo("ArithmeticException"),
+                () -> assertThat(failed.toBuilder().status(200).build().readingRowsOf(Collections.singleton("m_loan"))
+                        .getReason()).isEqualTo("ArithmeticException"));
+    }
 }

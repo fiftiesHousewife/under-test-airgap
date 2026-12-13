@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Scanner;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -36,6 +37,7 @@ public final class ServerFaults {
 
     private final ThrownExceptions thrown;
     private final List<CauseRule> rules;
+    private final Set<String> tablesMadeWithSql = new HashSet<>();
     private int sent;
 
     /**
@@ -55,6 +57,11 @@ public final class ServerFaults {
         final Map<String, String> headers = new LinkedHashMap<>(sent.getHeaders());
         headers.remove(ID_HEADER);
         return sent.toBuilder().headers(headers).build();
+    }
+
+    /** @return the tables the explorer made or set rows in with SQL, so far; a request reading one met them */
+    public Set<String> madeWithSql() {
+        return tablesMadeWithSql;
     }
 
     /** @return the id the next request is sent with */
