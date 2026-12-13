@@ -410,19 +410,30 @@ To do. The code's constraints come first, ahead of the rest, so the explorer rea
 messages it reads today; the maintainers chose this order over the order of the creates each step makes:
 
 4. **`ColumnFits` sends a plain number for a number column.** Done: a value too long for a number column is sent 1.
-5. **The code's constraints** ([section 3](#3-reading-the-code-before-the-first-try)), in this order:
-   1. **A validator read whole.** A failure whose frames pass through a validator method reads every chain in that
-      method, not only the line that failed, so one failure gives every field's constraints. A check's meaning is
-      read from its own bytecode: the comparison between the value and the check's arguments that leads to an error,
-      such as `value.length() > max`, is a maximum length, whatever the check is called.
-   2. **Types:** the type each name is read as, from the call that reads it (`extractLongNamed`, `new BigDecimal`,
-      `LocalDate.parse` with a pattern another field holds), for every name, not only after a null.
-   3. **Closed sets:** `Enum.valueOf`, an enum's lookup from a number, a `switch` on text, `equals` with a constant,
-      and a list of an enum's constants sent each constant once.
-   4. **Before the first try:** the same readers from the handler, or from the first try's frames where a dispatcher
-      looks the handler up by a string. This needs the SQL record's change (step 8).
-   5. **Bean Validation,** with its groups and nested objects, starting from the `@RequestBody` property names the
-      agent already records.
+5. **The code's constraints** ([section 3](#3-reading-the-code-before-the-first-try)), each kind of validator read
+   the way it is written, in this order:
+   1. **Bean Validation,** read before the first try from the annotations on the request body's type and its nested
+      types: `@NotNull`, `@Size`, `@Min`, `@Max`, `@DecimalMin`, `@Digits`, `@Pattern`, `@Email`, `@Past`, `@Future`,
+      Hibernate Validator's own, and groups. Every API trial application uses it, and it needs no reading of flow.
+   2. **A coded validator read whole.** A failure's frames, nearest first, give the classes whose checks are read,
+      every check in them, so one failure gives every field's constraints. A check's meaning is read from its own
+      bytecode: the comparison between the value and a bound on the path to an error (a `throw`, an `add` to a list
+      of errors, or a call such as `rejectValue`), such as `value.length() > max`, is a maximum length, whatever the
+      check is called. A field's name comes from a setter on the chain (`parameter("name")`), from the error call's
+      own argument (`rejectValue("name", ...)`), or from the path the value was read by, for checks that carry no
+      name, such as `Preconditions.checkArgument`. This covers hand-made builders, Spring's `Validator`, `Assert`,
+      `Preconditions`, Commons Lang's `Validate` and an `ActionForm`'s `validate`.
+   3. **Binding and JSON annotations:** `@JsonProperty(required = true)`, an enum-typed property as a closed set,
+      `@JsonFormat` and `@DateTimeFormat` patterns, `@NumberFormat`, `@RequestParam(required)`, and a date editor an
+      `@InitBinder` registers with its pattern.
+   4. **Types and closed sets from the code's reads:** the type each name is read as, from the call that reads it
+      (`extractLongNamed`, `new BigDecimal`, `LocalDate.parse` with a pattern another field holds), for every name,
+      not only after a null; `Enum.valueOf`, an enum's lookup from a number, a `switch` on text, `equals` with a
+      constant, and a list of an enum's constants sent each constant once.
+   5. **Before the first try for coded validators:** the readers of 2 and 4 from the handler, or from the first try's
+      frames where a dispatcher looks the handler up by a string. This needs the SQL record's change (step 8).
+   6. **Validation declared in files,** once a trial application has them: Commons Validator's and Struts 2's XML,
+      Bean Validation's XML mappings, XSD for SOAP and JAXB services, JSON Schema files.
 6. **Rules across fields** ([section 4](#4-rules-across-fields)): constraints read on a branch held as conditions, a
    field compared with a row's columns, and combinations tried for a sentence that names fields together.
 7. **Prerequisites through the API** ([section 7](#7-prerequisites-through-the-api)): the requests that change a row's
