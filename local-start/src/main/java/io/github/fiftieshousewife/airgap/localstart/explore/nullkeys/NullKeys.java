@@ -2,7 +2,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -33,10 +35,21 @@ public final class NullKeys {
                 .thenComparing(Comparator.naturalOrder()));
         classFiles.named(thrownAt.getClassName().replace('.', '/')).ifPresent(node -> node.methods.stream()
                 .filter(method -> method.name.equals(thrownAt.getMethod()))
-                .forEach(method -> new ValueSources(node.name, method).keysAt(thrownAt.getLine())
-                        .forEach(keys::putIfAbsent)));
+                .forEach(method -> new ValueSources(node.name, method, new Called(classFiles, 0))
+                        .keysAt(thrownAt.getLine()).forEach(keys::putIfAbsent)));
         keys.keySet().removeIf(key -> keys.keySet().stream().anyMatch(other -> other.startsWith(key + ".")));
         return keys;
+    }
+
+    /**
+     * @param frames the frames of the exception, the one it was thrown at first, as the agent keeps them
+     * @return the names, as {@link #at} gives them, of the first frame in the application's own classes that reads one,
+     *     following a value its method was passed to where the caller passed it, or to the annotation that names it in
+     *     a request; none if no frame reads one
+     */
+    public Map<String, String> along(final List<ThrownAt> frames) {
+        final Map<String, String> thrown = frames.isEmpty() ? Collections.emptyMap() : at(frames.get(0));
+        return thrown.isEmpty() ? new FrameWalk(classFiles).along(frames) : thrown;
     }
 
     private static int depth(final String path) {

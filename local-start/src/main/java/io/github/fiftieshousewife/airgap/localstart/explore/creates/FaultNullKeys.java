@@ -10,9 +10,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
-// The names, with their types, the application's code read a value by at the line a NullPointerException a try met
-// was thrown at (see NullKeys), read from the class files on its class path; none for any other fault
+// The names, with their types, the application's code read a value by that a NullPointerException a try met was null
+// for, down its frames (see NullKeys#along), read from the class files on its class path; none for any other fault
 final class FaultNullKeys implements Function<Fault, Map<String, String>> {
 
     private static final String NULL_POINTER = "java.lang.NullPointerException";
@@ -26,6 +27,7 @@ final class FaultNullKeys implements Function<Fault, Map<String, String>> {
     @Override
     public Map<String, String> apply(final Fault fault) {
         return NULL_POINTER.equals(fault.getException()) && fault.getAt() != null
-                ? keys.at(ThrownAt.of(fault.getAt())) : Collections.emptyMap();
+                ? keys.along(fault.getFrames().stream().map(ThrownAt::of).collect(Collectors.toList()))
+                : Collections.emptyMap();
     }
 }

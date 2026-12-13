@@ -23,4 +23,8 @@ public final class Command {
     public Settings settings() {
         return new Settings(values);
     }
+
+    public String stringValueOfParameterNamed(final String name) {
+        return (String) values.get(name);
+    }
 }

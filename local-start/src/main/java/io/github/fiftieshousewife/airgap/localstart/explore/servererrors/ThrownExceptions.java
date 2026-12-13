@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 // The first exception the agent kept for a request the explorer sent, from <report>-requests.jsonl, read as it grows:
 // the lines for earlier requests are passed over, as the agent writes each before the response is sent. A line has
@@ -57,7 +58,16 @@ final class ThrownExceptions {
                 : String.format(Locale.ROOT, ", caused by %s", causes.get(causes.size() - 1));
         return new Thrown(classes, String.format(Locale.ROOT, "%s: %s%s at %s", thrownClass,
                 Values.text(thrown, "message", ""), deepest, thrown.get("at")),
-                new Fault(text.toString(), String.valueOf(thrownClass), String.valueOf(thrown.get("at"))));
+                new Fault(text.toString(), String.valueOf(thrownClass), String.valueOf(thrown.get("at")))
+                        .withFrames(framesOf(thrown)));
+    }
+
+    // Every frame the agent kept, the one the exception was thrown at first; that one alone for a record without them
+    private static List<String> framesOf(final Map<?, ?> thrown) {
+        final Object frames = thrown.get("frames");
+        return frames instanceof List && !((List<?>) frames).isEmpty()
+                ? ((List<?>) frames).stream().map(String::valueOf).collect(Collectors.toList())
+                : Collections.singletonList(String.valueOf(thrown.get("at")));
     }
 
     private static String simple(final String name) {
