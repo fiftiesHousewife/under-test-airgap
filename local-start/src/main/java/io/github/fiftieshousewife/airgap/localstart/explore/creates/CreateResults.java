@@ -24,8 +24,11 @@ public final class CreateResults {
 
     private static final Map<Next.Step, String> TEXTS = new EnumMap<>(Next.Step.class);
 
+    private static final int LONGEST_SHOWN = 100;
+
     private final Map<String, Integer> tries = new LinkedHashMap<>();
     private final Map<String, Next> ends = new LinkedHashMap<>();
+    private String shared;
 
     static {
         TEXTS.put(Next.Step.MADE, "table");
@@ -41,31 +44,41 @@ public final class CreateResults {
     }
 
     /**
-     * @param ended how each create ended, by its key; a create run again ends again
+     * @param ended how each create ended, by its key, each shown in the console; a create run again ends again
+     * @param progress the console
      * @return the same ends
      */
-    public Map<String, Next> ended(final Map<String, Next> ended) {
+    public Map<String, Next> ended(final Map<String, Next> ended, final Progress progress) {
+        if (shared == null) {
+            shared = SharedStart.of(tries.keySet());
+        }
+        ended.forEach((create, end) -> progress.row(shown(create, end)));
         ends.putAll(ended);
         return ended;
     }
 
     /**
      * @param folder the loop's folder
-     * @param progress the console
      * @throws IOException if the file can't be written
      */
-    public void write(final File folder, final Progress progress) throws IOException {
-        ends.forEach((create, end) -> progress.row(shown(create, end)));
+    public void write(final File folder) throws IOException {
         TextFiles.write(new File(folder, FILE), ends.entrySet().stream()
                 .map(each -> JsonWriting.of(line(each.getKey(), each.getValue())) + "\n")
                 .collect(Collectors.joining()));
     }
 
-    // "  made     POST /loans                          10 tries  loans"
+    // "  made     POST /loans                          10 tries  loans", the start every create's address shares left
+    // out, and a failure cut short
     String shown(final String create, final Next end) {
         final int sent = tries.getOrDefault(create, 0);
-        return String.format(Locale.ROOT, "  %-8s %-40s %3d %-5s  %s", ended(end), create, sent,
-                sent == 1 ? "try" : "tries", end.getText().replaceAll("\\s+", " "));
+        final String text = textOf(end).replaceAll("\\s+", " ");
+        return String.format(Locale.ROOT, "  %-8s %-48s %3d %-5s  %s", ended(end), SharedStart.without(create, shared),
+                sent, sent == 1 ? "try" : "tries",
+                text.length() > LONGEST_SHOWN ? text.substring(0, LONGEST_SHOWN) + "..." : text);
+    }
+
+    private static String textOf(final Next end) {
+        return end.getText() == null ? "" : end.getText();
     }
 
     Map<String, Object> line(final String create, final Next end) {
@@ -73,7 +86,7 @@ public final class CreateResults {
         line.put("create", create);
         line.put("ended", ended(end));
         line.put("tries", tries.getOrDefault(create, 0));
-        line.put(TEXTS.get(end.getStep()), end.getText());
+        line.put(TEXTS.get(end.getStep()), textOf(end));
         if (!end.getNotTaken().isEmpty()) {
             line.put("not_taken", end.getNotTaken().stream().map(NotTaken::getField).collect(Collectors.toList()));
         }

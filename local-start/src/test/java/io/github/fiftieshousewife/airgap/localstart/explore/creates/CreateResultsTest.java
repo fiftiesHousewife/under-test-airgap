@@ -20,43 +20,48 @@ import org.junit.jupiter.api.io.TempDir;
 // Each create's end, with its tries, as a console line and a line of explore-results.jsonl
 class CreateResultsTest {
 
+    // Shown as each ends, the start every create's address shares left out; a 2xx whose table isn't known shows none
     @Test
-    void showsHowEachCreateEndedWithItsTries(@TempDir final Path folder) throws IOException {
+    void showsHowEachCreateEndedWithItsTries() {
         final List<String> rows = new ArrayList<>();
-        results().write(folder.toFile(), new Progress() {
+        results(new Progress() {
             @Override
             public void row(final String text) {
                 rows.add(text);
             }
         });
         assertThat(rows).containsExactly(
-                "  made     POST /loans                                2 tries  loans",
-                "  stopped  POST /charges                              1 try    Charge type is closed",
-                "  blocked  POST /payments                             0 tries  POST /loans");
+                "  made     POST /loans                                        2 tries  loans",
+                "  stopped  POST /charges                                      1 try    Charge type is closed",
+                "  blocked  POST /payments                                     0 tries  POST /api/loans",
+                "  made     POST /fees                                         0 tries  ");
     }
 
     @Test
     void writesHowEachCreateEndedAsALineOfJson(@TempDir final Path folder) throws IOException {
-        results().write(folder.toFile(), Progress.NONE);
+        results(Progress.NONE).write(folder.toFile());
         assertThat(Files.readAllLines(folder.resolve(CreateResults.FILE), StandardCharsets.UTF_8)).containsExactly(
-                "{\"create\":\"POST /loans\",\"ended\":\"made\",\"tries\":2,\"table\":\"loans\","
+                "{\"create\":\"POST /api/loans\",\"ended\":\"made\",\"tries\":2,\"table\":\"loans\","
                         + "\"not_taken\":[\"groupId\"]}",
-                "{\"create\":\"POST /charges\",\"ended\":\"stopped\",\"tries\":1,"
+                "{\"create\":\"POST /api/charges\",\"ended\":\"stopped\",\"tries\":1,"
                         + "\"failure\":\"Charge  type\\u000ais closed\"}",
-                "{\"create\":\"POST /payments\",\"ended\":\"blocked\",\"tries\":0,\"blocked_by\":\"POST /loans\"}");
+                "{\"create\":\"POST /api/payments\",\"ended\":\"blocked\",\"tries\":0,"
+                        + "\"blocked_by\":\"POST /api/loans\"}",
+                "{\"create\":\"POST /api/fees\",\"ended\":\"made\",\"tries\":0,\"table\":\"\"}");
     }
 
-    private static CreateResults results() {
+    private static CreateResults results(final Progress progress) {
         final CreateResults results = new CreateResults();
-        results.tried("POST /loans");
-        results.tried("POST /loans");
-        results.tried("POST /charges");
+        results.tried("POST /api/loans");
+        results.tried("POST /api/loans");
+        results.tried("POST /api/charges");
         final Map<String, Next> ended = new LinkedHashMap<>();
-        ended.put("POST /loans", Next.made("loans").withNotTaken(Collections.singletonList(
+        ended.put("POST /api/loans", Next.made("loans").withNotTaken(Collections.singletonList(
                 new NotTaken("groupId", "4", "The parameter groupId is not supported."))));
-        ended.put("POST /charges", Next.stopped("Charge  type\nis closed"));
-        ended.put("POST /payments", Next.blocked("POST /loans"));
-        results.ended(ended);
+        ended.put("POST /api/charges", Next.stopped("Charge  type\nis closed"));
+        ended.put("POST /api/payments", Next.blocked("POST /api/loans"));
+        ended.put("POST /api/fees", Next.made(null));
+        results.ended(ended, progress);
         return results;
     }
 }

@@ -64,7 +64,7 @@ final class CreatesFirst implements Tries.FreshRows {
             this.tries = sending;
             this.made = kept;
             CreatesByDepth.run(operations().distinct().collect(Collectors.toList()), parents, this::ran);
-            results.write(record.getAbsoluteFile().getParentFile(), progress);
+            results.write(record.getAbsoluteFile().getParentFile());
         }
     }
 
@@ -126,7 +126,7 @@ final class CreatesFirst implements Tries.FreshRows {
             return results.ended(new CreatedRoutes(routes::all).withRejections(parents.keep(CreatesRun.builder()
                     .creates(creates).record(record).sender(this::sent).today(LocalDate.now(clock))
                     .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).start(start).paths(parents::of)
-                    .faults(browser.serverFaults()).build().run())));
+                    .faults(browser.serverFaults()).build().run())), progress);
         } catch (SQLException unread) {
             throw new IOException(unread);
         }
