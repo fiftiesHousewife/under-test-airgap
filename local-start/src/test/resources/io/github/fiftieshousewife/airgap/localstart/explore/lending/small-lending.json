@@ -493,6 +493,23 @@
           }
         }
       }
+    },
+    "/standingorders": {
+      "post": {
+        "tags": [
+          "Standing Orders"
+        ],
+        "summary": "Create a standing order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostStandingOrdersRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1064,6 +1081,20 @@
                 }
               }
             }
+          }
+        }
+      },
+      "PostStandingOrdersRequest": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "EURO"
+          },
+          "months": {
+            "type": "integer",
+            "format": "int32",
+            "example": 60
           }
         }
       }

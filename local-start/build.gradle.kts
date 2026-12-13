@@ -38,6 +38,7 @@ dependencies {
     testImplementation(libs.h2)
     testCompileOnly(libs.spotbugs.annotations)
     testImplementation(libs.jakarta.persistence.api)
+    testImplementation(libs.jakarta.validation.api)
     // The inferred schema's changelog is run by Liquibase itself in a test, on a real Postgres.
     testImplementation(libs.liquibase.core)
     // The Postgres stand-in's test starts a real one, with the binaries for the machine the build runs on.

@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Field;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
@@ -14,6 +15,7 @@ import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +28,8 @@ import lombok.Builder;
 
 // Each create of the API document as a create the work list runs: its fields from the document, each try's body sent
 // as its requests send it (see CreateRequests), with an id, and the lines the SQL record gained while it ran and the
-// exception the request met read with the try's response
+// exception the request met read with the try's response. Each field's limits are the document's with the code's
+// declared constraints over them, as the code is what the application checks, and a field either marks required is
 @Builder
 final class OperationCreates {
 
@@ -41,6 +44,8 @@ final class OperationCreates {
     private final Function<String, Map<String, String>> paths;
     private final Function<Fault, Map<String, String>> nullKeys;
     private final BiFunction<Fault, Set<String>, Map<String, List<String>>> codeValues;
+    @Builder.Default private final Function<Operation, Map<String, Declared>> declared =
+            ignored -> Collections.emptyMap();
 
     CreateRun of(final Operation operation) {
         final Map<String, Field> fields = fieldsOf(operation);
@@ -54,12 +59,14 @@ final class OperationCreates {
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere
     private Map<String, Field> fieldsOf(final Operation operation) {
         final Map<String, Field> fields = new LinkedHashMap<>();
+        final Map<String, Declared> code = declared.apply(operation);
         operation.fields().forEach((name, given) -> {
             if (!operation.isInPath(name)) {
+                final Declared own = code.getOrDefault(name, Declared.none());
                 fields.put(name, Field.builder().name(name).type(operation.typeOf(name))
                         .example(given == null || given.isEmpty() ? examples.of(name).orElse(null) : given)
-                        .allowed(operation.allowedOf(name)).limits(operation.limitsOf(name))
-                        .required(!operation.isOptional(name)).build());
+                        .allowed(operation.allowedOf(name)).limits(own.over(operation.limitsOf(name)))
+                        .required(own.isRequired() || !operation.isOptional(name)).build());
             }
         });
         return fields;

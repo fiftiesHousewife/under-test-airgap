@@ -19,8 +19,8 @@ import lombok.Getter;
  * One operation an API document describes, or a registered route's handler reads a body for: its method, its address
  * with the path's parameters in braces, escaped (see Urls#shown), as {@code /api/v1/clients/%7BclientId%7D}, the tag
  * it is listed under and its summary, the values it takes, in its path, query, headers and body, and whether a
- * document described it. {@link #sent} makes a request from values given each by its name, a one-string body of free
- * text as text.
+ * document described it, and its body's type: the name of the schema of its body, which a document made from code
+ * names after the class. {@link #sent} makes a request from values given each by name, a one-string body as text.
  */
 @Builder(toBuilder = true)
 @Getter
@@ -37,6 +37,7 @@ public final class Operation {
     @Getter(AccessLevel.NONE) private final List<Field> properties;
     @Getter(AccessLevel.NONE) private final boolean form;
     private final boolean described;
+    @Builder.Default private final String bodyType = "";
 
     /** @return the method and the address with its path's parameters, which no two operations share */
     public String key() {
@@ -86,13 +87,12 @@ public final class Operation {
                 .orElse(Collections.emptyMap());
     }
 
-    // The type the document gives a field, such as integer; empty for a field it doesn't describe
+    // The type the document gives a field, such as integer; empty for one it doesn't describe
     public String typeOf(final String name) {
         return all().filter(field -> field.getName().equals(name)).map(Field::getType).findFirst().orElse("");
     }
 
-    // In an API that takes JSON, a POST or PUT the document gives no body is sent an empty JSON object, as one whose
-    // body the document left out takes; an empty form would be read as no body at all
+    // In a JSON API, a POST or PUT given no body is sent an empty JSON object, as an empty form reads as no body
     Operation inAJsonApi() {
         return body == null && MAY_HAVE_A_BODY.contains(method) ? withAnOpenJsonBody() : this;
     }

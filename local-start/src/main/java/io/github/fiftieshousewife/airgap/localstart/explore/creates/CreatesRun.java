@@ -12,6 +12,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOut
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.entities.EnumColumns;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.BodyConstraints;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.GuardReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.PassingValuesProgram;
@@ -94,12 +95,12 @@ public final class CreatesRun {
             reading.readBefore(lines.gained());
             final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);
             final OperationCreates made = OperationCreates.builder().firsts(firsts).rows(lookup -> found(rows, lookup))
-                    .reading(reading).sender(sender).record(lines).paths(paths)
-                    .faults(sorted)
+                    .reading(reading).sender(sender).record(lines).paths(paths).faults(sorted)
                     .examples(new DocumentExamples(creates.stream().map(Operation::fields)
                             .collect(Collectors.toList())))
                     .states(states(rows)).nullKeys(new FaultNullKeys(ProgramCommand.classPath(start)))
-                    .codeValues(new FaultCodeValues(ProgramCommand.classPath(start))).build();
+                    .codeValues(new FaultCodeValues(ProgramCommand.classPath(start)))
+                    .declared(new BodyConstraints(new ClassPathFiles(ProgramCommand.classPath(start)))::of).build();
             return new CreatesInOrder(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
                     .run(creates.stream().map(made::of).collect(Collectors.toList()));
         }

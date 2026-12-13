@@ -45,7 +45,7 @@ public final class ClassPathFiles implements Function<String, Optional<byte[]>> 
     }
 
     /**
-     * @param packagePath a package's path, such as {@code org/example/loans}
+     * @param packagePath a package's path, such as {@code org/example/loans}; empty for every package
      * @return the path of each class file in it or in a package under it, from every place on the class path
      */
     public Set<String> classesUnder(final String packagePath) {
@@ -55,10 +55,14 @@ public final class ClassPathFiles implements Function<String, Optional<byte[]>> 
                 found.addAll(inFolderUnder(place, packagePath));
             } else {
                 names.computeIfAbsent(place, ClassPathFiles::namesIn).stream()
-                        .filter(name -> name.startsWith(packagePath + "/") && name.endsWith(CLASS)).forEach(found::add);
+                        .filter(name -> isUnder(name, packagePath)).forEach(found::add);
             }
         }
         return found;
+    }
+
+    private static boolean isUnder(final String name, final String packagePath) {
+        return (packagePath.isEmpty() || name.startsWith(packagePath + "/")) && name.endsWith(CLASS);
     }
 
     private Optional<byte[]> first(final String path) {

@@ -53,7 +53,7 @@ final class Operations {
                 .parameters(parameters(declared, url, prose)).body(body)
                 .properties(formData.isEmpty() ? shapes.found() : formData)
                 .form(!formData.isEmpty() || sentAs.map(type -> type.contains("x-www-form-urlencoded")).orElse(false))
-                .described(true).build();
+                .described(true).bodyType(BodyTypes.of(declared, operation)).build();
     }
 
     // Whether the operation takes only an upload: a multipart body, or a file among its form's fields

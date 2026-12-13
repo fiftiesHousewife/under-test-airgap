@@ -75,7 +75,7 @@ What each layer holds, and when the explorer reads it today:
 | Bytecode | a value parsed as a number or a date, and the pattern and locale it is parsed with | Only from a message or an exception's text (`NumberInputs`, `GivenDates`, `PatternDates`) | Read from the parse call on the value's path |
 | Bytecode | a comparison with values loaded from the database: `equals`, `contains`, `containsKey`, a `switch` on text, `anyMatch` | No | New: the set is the column's values ([section 6](#6-failures-narrow-the-allowed-values)) |
 | Bytecode | the check a row must pass before a throw, on an entity's column or on an object it embeds (`GuardStates`, `EmbeddedStates`, `NullEmbedded`) | After a failure: the value that passes is worked out and the row is set with SQL | The fallback, where the API has no request that puts the row in that state ([prerequisites](#7-prerequisites-through-the-api)) |
-| Bytecode | Bean Validation's annotations, such as `@NotNull`, `@Size`, `@Pattern`, `@Min` and `@Email`, with their groups (`@Validated(Create.class)`) and `@Valid` on nested objects | No | New: read from the request class |
+| Bytecode | Bean Validation's annotations, such as `@NotNull`, `@Size`, `@Pattern`, `@Min` and `@Email`, with their groups (`@Validated(Create.class)`) and `@Valid` on nested objects | Before the first try, on the body's class found by its schema's name: the top-level properties' constraints, the code's over the document's | Left: the class from the handler, nested `@Valid` objects, getters, groups |
 | Bytecode | a constraint on one field read on a branch whose condition is another field's value | No | New: a rule across fields ([section 4](#4-rules-across-fields)) |
 | SQL schema | a column's type and size, NOT NULL, a default | Only after a failure: an INSERT the database blocked (`TooLong`, overflows), or a message giving the column's type (`ColumnFits`) | Applied before the first try, once the field's column is mapped |
 | SQL schema | a foreign key: the value is a parent row's key | Yes, by lookups (`LookupChanges`) | Kept, as a closed set |
@@ -293,8 +293,8 @@ each also in the agreement check against the API trial application, by statuses,
 Two of these are changes to the mock, not cases it can hold now:
 
 - its record writes only the first row a result set returned (`LendingRecord.query`), and has to write every row;
-- it parses JSON by hand on the JDK's own HTTP server, so the Bean Validation case needs a request class bound by a
-  JSON library and a validator in the test dependencies.
+- its Bean Validation case declares the constraints on a request class beside it, read from its class file, and checks
+  the same limits by hand, as no validator is in the test dependencies.
 
 The mock reads its tables with plain JDBC, so no test can pass by reading one data library's annotations.
 
@@ -415,6 +415,13 @@ messages it reads today; the maintainers chose this order over the order of the 
    1. **Bean Validation,** read before the first try from the annotations on the request body's type and its nested
       types: `@NotNull`, `@Size`, `@Min`, `@Max`, `@DecimalMin`, `@Digits`, `@Pattern`, `@Email`, `@Past`, `@Future`,
       Hibernate Validator's own, and groups. Every API trial application uses it, and it needs no reading of flow.
+      Done: the body's class is found by the name of the document's schema for the body, which springdoc and
+      swagger-core take from the class, among the classes of that name the one holding the body's fields; each top-level
+      property's constraints are its field's, by the name Jackson or Gson sends it, up through its superclasses, and
+      are put over the document's limits. On the API trial application, 21 creates' bodies are named after such a
+      class; there the constraints mirror the columns and the application doesn't check them, so a value past one
+      fails at the insert. Left: the class from the routes record's handler where the document names no schema,
+      nested `@Valid` objects and lists, constraints on getters, and groups.
    2. **A coded validator read whole.** A failure's frames, nearest first, give the classes whose checks are read,
       every check in them, so one failure gives every field's constraints. A check's meaning is read from its own
       bytecode: the comparison between the value and a bound on the path to an error (a `throw`, an `add` to a list

@@ -27,6 +27,7 @@ class CreatesByDepthTest {
             "POST /api/invitation-acceptances", "POST /api/loanproducts", "POST /api/loans",
             "POST /api/officetransactions", "POST /api/originators",
             "POST /api/provisioningcriteria", "POST /api/scheduler", "POST /api/standinginstructions",
+            "POST /api/standingorders",
             "POST /api/templates", "POST /api/users", "POST /api/working-capital-loan-products");
 
     @Test
