@@ -26,9 +26,7 @@ class SmallLendingCreatesTest {
             throws IOException, SQLException, InterruptedException {
         final Map<String, Next> ends = CreatesOnLending.run(new SmallLending(), folder);
 
-        assertThat(ends.entrySet().stream().filter(end -> end.getValue().getStep() != Next.Step.MADE)
-                .collect(Collectors.toMap(Map.Entry::getKey, end -> String.valueOf(end.getValue().getText()))))
-                .as("the creates not made, each with how it ended").isEmpty();
+        assertThat(notMade(ends)).as("the creates not made, each with how it ended").isEmpty();
     }
 
     // The working-capital product's bucket and multiple both come back with the example 1, and the bucket's lookup by
@@ -44,5 +42,22 @@ class SmallLendingCreatesTest {
         assertThat(misses).as("the bucket's lookups that found nothing, after %s", lending.served().stream()
                 .filter(each -> each.contains("working-capital")).collect(Collectors.toList()))
                 .contains("1").last().isNotEqualTo("1");
+    }
+
+    // A create run again on the same database, as a fresh row for an update or a delete is made: the loan product's
+    // documented short name is taken, and a fresh one must fit its 4 characters
+    @Test
+    void makesEveryCreateAtTheTopLevelAgainOnTheSameDatabase(@TempDir final Path folder)
+            throws IOException, SQLException, InterruptedException {
+        final SmallLending lending = new SmallLending();
+        CreatesOnLending.run(lending, folder);
+        final Map<String, Next> again = CreatesOnLending.run(lending, folder);
+
+        assertThat(notMade(again)).as("the creates not made the second time, each with how it ended").isEmpty();
+    }
+
+    private static Map<String, String> notMade(final Map<String, Next> ends) {
+        return ends.entrySet().stream().filter(end -> end.getValue().getStep() != Next.Step.MADE)
+                .collect(Collectors.toMap(Map.Entry::getKey, end -> String.valueOf(end.getValue().getText())));
     }
 }

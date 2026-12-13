@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.MissingIds;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
-import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -12,8 +11,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 
-// What a failure's text changes in the body (see CreateTries): the values it offers, each sentence's subject, the
-// markers it quotes and the missing rows it names (see MissingIds), and the fields it names that weren't sent
+// What a failure's text changes in the body (see CreateTries): the values it gives (see GivenValues), each sentence's
+// subject, the markers it quotes, the missing rows it names (see MissingIds), and the fields it names not sent
 final class FailureChanges {
 
     private static final Set<State> TRIED = EnumSet.of(State.PLAIN, State.MARKER_AGAIN, State.FRESH);
@@ -22,6 +21,7 @@ final class FailureChanges {
     private final SentBody sent;
     private final BiFunction<String, Lookup, Optional<Lookup>> referenced;
     private final Map<String, NotTaken> everNotTaken = new LinkedHashMap<>();
+    private final GivenValues given;
     private Lookup needed;
 
     FailureChanges(final Map<String, Field> fields, final SentBody sent,
@@ -29,13 +29,14 @@ final class FailureChanges {
         this.fields = fields;
         this.sent = sent;
         this.referenced = referenced;
+        this.given = new GivenValues(fields, sent);
     }
 
-    // The lookup a field the failure names needs a row for, if one does. The values offered are read from the
-    // response; the sentences from it and the messages of the exceptions the request met
+    // The lookup a field the failure names needs a row for, if any: values from the response, sentences from it and
+    // the exceptions the request met
     Optional<Lookup> fromText(final TryOutcome outcome) {
         needed = null;
-        OfferedValues.of(outcome.getText(), sent.values()).forEach(this::offered);
+        given.fromText(outcome.getText());
         final String text = FailureText.codesAsWords(outcome.getThrown() == null ? outcome.getText()
                 : outcome.getText() + "\n" + FailureText.asProse(outcome.getThrown()));
         final Set<String> notTaken = FailureText.notTaken(text, fields.keySet());
@@ -76,19 +77,11 @@ final class FailureChanges {
     // first of them
     private void fromCode(final TryOutcome outcome) {
         outcome.getMissing().forEach(this::missing);
-        TakenValues.offers(fields, sent.values(), outcome.getCodeValues()).forEach(this::offered);
+        TakenValues.offers(fields, sent.values(), outcome.getCodeValues()).forEach(given::offered);
     }
 
-    // A field a failure offers values: the first of them, once
-    private void offered(final String field, final Set<String> values) {
-        if (fields.containsKey(field) && !sent.changed().contains(field)) {
-            values.stream().findFirst().ifPresent(value -> sent.moveTo(field, State.OFFERED, value));
-        }
-    }
-
-    // A field a sentence of the failure is about: added if it wasn't sent, as a required field; its example if it
-    // holds its marker; a week later if it holds the run's date (see holdsRunDate); the other value if it is true or
-    // false; else left out. A row's id, or a date made later, is kept.
+    // A field a sentence is about: added if not sent; its example if it holds its marker; a week later if it holds the
+    // run's date; the other value if true or false; else left out. A row's id, or a date made later, is kept
     private void fromSubject(final String field) {
         if (!sent.sends(field)) {
             added(field);
@@ -122,10 +115,9 @@ final class FailureChanges {
                 String.valueOf(!Boolean.parseBoolean(value)));
     }
 
-    // A required field not sent: the value it held when dropped, else a row for the lookup it was left out after, else
-    // its example, the value most likely accepted, even if another field gives it too (see SharedExamples), else its
-    // marker again. One a failure said isn't taken stays out: what makes it required is another field sent, which
-    // falling back to leaving out the optional fields takes out
+    // A required field not sent: its value when dropped, else a row for the lookup it was left out after, else its
+    // example, even one another field gives too, else its marker. One said not taken stays out: another field sent
+    // makes it required, and the fallback to the required fields takes that out
     private void added(final String field) {
         if (!everNotTaken.containsKey(field)) {
             required(field);

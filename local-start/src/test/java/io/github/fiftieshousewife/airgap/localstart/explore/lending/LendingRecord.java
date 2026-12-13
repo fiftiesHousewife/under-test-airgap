@@ -48,6 +48,13 @@ final class LendingRecord {
         ran(sql, line);
     }
 
+    // A statement that failed with the database's error code, as an INSERT that broke a unique key does
+    void failed(final String sql, final List<Object> values, final int code) throws IOException {
+        final Map<String, Object> line = line("values", sql, "how", "executeUpdate", "values", bound(values));
+        line.put("failed", code);
+        ran(sql, line);
+    }
+
     // The key column is the table's id, the table being the one the insert names
     void insert(final String sql, final List<Object> values, final long key) throws IOException {
         final String keyColumn = INSERTED.matcher(sql).replaceAll("$1.id");

@@ -44,6 +44,16 @@ final class Response {
         return new Response(400, JsonWriting.of(Collections.singletonMap("errors", errors)));
     }
 
+    static Response tooLong(final String field, final int most) {
+        return error(400, field, String.format(Locale.ROOT, "The parameter `%s` exceeds max length of %d.", field,
+                most));
+    }
+
+    // A unique key broken as the row was saved: the database's error, which names no field
+    static Response dataIntegrity() {
+        return error(403, "", "The request caused a data integrity issue to be fired by the database.");
+    }
+
     static Response ruleBroken(final String message) {
         return error(403, "", message);
     }

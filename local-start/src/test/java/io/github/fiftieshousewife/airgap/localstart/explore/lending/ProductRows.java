@@ -14,6 +14,7 @@ import java.util.Optional;
 final class ProductRows {
 
     private static final String BUCKET = "delinquencyBucketId";
+    private static final int UNIQUE_BROKEN = 23_505;
     private final LendingTables tables;
     private final LendingRecord record;
 
@@ -30,13 +31,26 @@ final class ProductRows {
         }
         final Map<String, Object> row = new LinkedHashMap<>();
         row.put("name", String.valueOf(body.get("name")));
+        if (body.containsKey(Products.SHORT_NAME)) {
+            row.put("short_name", String.valueOf(body.get(Products.SHORT_NAME)));
+        }
         row.put("delinquency_bucket_id", bucket.orElse(null));
+        return inserted(table, insert, row);
+    }
+
+    // A row that breaks a unique key fails as the database's error, recorded as the agent records a failed INSERT
+    private Response inserted(final String table, final String insert, final Map<String, Object> row)
+            throws IOException {
         try {
             final long id = tables.insert(table, row);
             record.insert(insert, new ArrayList<>(row.values()), id);
             return Response.ok(id);
         } catch (SQLException rejected) {
-            throw new IOException(rejected);
+            if (rejected.getErrorCode() != UNIQUE_BROKEN) {
+                throw new IOException(rejected);
+            }
+            record.failed(insert, new ArrayList<>(row.values()), UNIQUE_BROKEN);
+            return Response.dataIntegrity();
         }
     }
 

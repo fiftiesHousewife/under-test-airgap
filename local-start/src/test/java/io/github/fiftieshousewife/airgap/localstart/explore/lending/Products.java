@@ -4,11 +4,14 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-// Loan products: a name, which must be sent, and the repayment rules RepaymentDays checks. A product may name a
+// Loan products: a name and a short name, which must be sent, the short name 4 characters at most and unique, as
+// the table keeps it, and the repayment rules RepaymentDays checks. A product may name a
 // delinquency bucket by its id, found only once the product has passed validation, as it is saved: a bucket that
 // doesn't exist is an exception no handler turns into an error, so the response is a bare 500
 final class Products {
 
+    static final String SHORT_NAME = "shortName";
+    private static final int SHORTEST = 4;
     private final ProductRows rows;
 
     Products(final LendingTables tables, final LendingRecord record) {
@@ -16,12 +19,22 @@ final class Products {
     }
 
     Response create(final Map<?, ?> body) throws IOException {
-        final Optional<Response> wrong = RepaymentDays.wrong(body).map(Optional::of).orElseGet(() -> unnamed(body));
+        final Optional<Response> wrong = RepaymentDays.wrong(body).map(Optional::of).orElseGet(() -> unnamed(body))
+                .map(Optional::of).orElseGet(() -> shortNameWrong(body));
         if (wrong.isPresent()) {
             return wrong.get();
         }
         return rows.saved(body, "m_product_loan",
-                "INSERT INTO m_product_loan (name, delinquency_bucket_id) VALUES (?, ?)");
+                "INSERT INTO m_product_loan (name, short_name, delinquency_bucket_id) VALUES (?, ?, ?)");
+    }
+
+    private static Optional<Response> shortNameWrong(final Map<?, ?> body) {
+        final Object shortName = body.get(SHORT_NAME);
+        if (shortName == null || String.valueOf(shortName).isEmpty()) {
+            return Optional.of(Response.mandatory(SHORT_NAME));
+        }
+        return String.valueOf(shortName).length() > SHORTEST ? Optional.of(Response.tooLong(SHORT_NAME, SHORTEST))
+                : Optional.empty();
     }
 
     private static Optional<Response> unnamed(final Map<?, ?> body) {

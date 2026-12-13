@@ -245,11 +245,16 @@
       "Product": {
         "type": "object",
         "required": [
-          "name"
+          "name",
+          "shortName"
         ],
         "properties": {
           "name": {
             "type": "string"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "LP1"
           },
           "allocation": {
             "type": "array",
