@@ -30,6 +30,11 @@ final class Response {
         return error(400, field, String.format(Locale.ROOT, "The parameter %s is not supported%s.", field, why));
     }
 
+    static Response noOffice() {
+        return new Response(403, JsonWriting.of(Collections.singletonMap("developerMessage",
+                "The user has no office to record the visit at")));
+    }
+
     static Response missing(final String what, final Object id) {
         return error(404, "id", String.format(Locale.ROOT, "%s with identifier %s does not exist", what, id));
     }

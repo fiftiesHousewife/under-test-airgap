@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
+import io.github.fiftieshousewife.airgap.localstart.servers.Login;
 import io.github.fiftieshousewife.airgap.localstart.web.HttpBodies;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
@@ -33,13 +34,15 @@ final class Browser {
     private final Map<String, String> headers = new LinkedHashMap<>();
     private final Cookies cookies = new Cookies();
     private final ServerFaults faults;
+    private final String user;
 
-    // headers: sent with every request before the settings' own, which replace one of the same name: a login's token.
+    // login: its headers sent with every request before the settings' own, which replace one of the same name.
     // Each request is sent with an id, under which the agent keeps the exceptions it meets (see ServerFaults)
-    Browser(final ExploreSettings settings, final Map<String, String> headers, final File folder) throws IOException {
+    Browser(final ExploreSettings settings, final Login login, final File folder) throws IOException {
         this.settings = settings;
         this.faults = new ServerFaults(folder);
-        this.headers.putAll(headers);
+        this.headers.putAll(login.getHeaders());
+        this.user = login.getUser();
         this.headers.putAll(settings.getHeaders());
     }
 
@@ -95,6 +98,11 @@ final class Browser {
     }
 
     // The ids each request is sent with, which a create's tries take from too, so no two requests share one
+    // The name of the user the requests are logged in as, if a login gave one
+    String loggedInAs() {
+        return user;
+    }
+
     ServerFaults serverFaults() {
         return faults;
     }

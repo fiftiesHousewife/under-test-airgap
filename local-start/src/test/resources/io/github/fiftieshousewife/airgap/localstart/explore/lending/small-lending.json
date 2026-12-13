@@ -234,6 +234,23 @@
           }
         }
       }
+    },
+    "/client-visits": {
+      "post": {
+        "tags": [
+          "Client visits"
+        ],
+        "summary": "Record a visit at the logged-in user's office",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientVisit"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -557,6 +574,17 @@
         },
         "required": [
           "firstname"
+        ]
+      },
+      "ClientVisit": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
         ]
       }
     }

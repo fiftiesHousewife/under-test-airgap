@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.Explorer;
 import io.github.fiftieshousewife.airgap.localstart.explore.StartSnapshot;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.schemas.SchemaRound;
+import io.github.fiftieshousewife.airgap.localstart.servers.Login;
 import io.github.fiftieshousewife.airgap.localstart.servers.SigningKeys;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exercise;
@@ -67,7 +68,9 @@ final class Exercisers {
     private Map<String, Object> running() throws IOException {
         final Map<String, Object> running = new LinkedHashMap<>();
         running.put("base", settings.getExplore() == null ? null : settings.getExplore().getBase().toString());
-        running.put("headers", settings.getExplore() == null ? Collections.emptyMap() : loggedIn());
+        final Login login = settings.getExplore() == null ? Login.NONE : loggedIn();
+        running.put("headers", login.getHeaders());
+        running.put("user", login.getUser());
         running.put("record", SchemaRound.recordOf(report).getAbsolutePath());
         running.put("report", report.getAbsolutePath());
         return running;
@@ -88,7 +91,7 @@ final class Exercisers {
         return Explorer.builder().settings(settings.getExplore()).progress(progress)
                 .record(SchemaRound.recordOf(report)).routes(RegisteredRoute.fileFor(report))
                 .log(new File(folder, Explorer.LOG))
-                .approved(Explorer.approvedIn(root)).pages(pages).project(root).headers(loggedIn()).start(start)
+                .approved(Explorer.approvedIn(root)).pages(pages).project(root).login(loggedIn()).start(start)
                 .documents(files.stream().filter(file -> ApiDocument.wants(file.getName()))
                         .collect(Collectors.toList()))
                 .build();
@@ -96,14 +99,14 @@ final class Exercisers {
 
     // The explorer's login where a login server's signing keys are stood in for: a token signed with the loop's key,
     // holding the explore settings' token_claims after a subject of its own
-    private Map<String, String> loggedIn() throws IOException {
+    private Login loggedIn() throws IOException {
         if (settings.getSystems().stream().noneMatch(system -> SigningKeys.APPROACH.equals(system.getApproach()))) {
-            return Collections.emptyMap();
+            return Login.NONE;
         }
         final Map<String, Object> claims = new LinkedHashMap<>();
-        claims.put("sub", "airgap");
+        claims.put("sub", Login.SUBJECT);
         settings.getExplore().getTokenClaims().forEach((name, value) -> claims.put(String.valueOf(name), value));
-        return Collections.singletonMap("Authorization", "Bearer " + SigningKeys.in(folder).token(claims,
-                Clock.systemUTC()));
+        return new Login(Collections.singletonMap("Authorization", "Bearer " + SigningKeys.in(folder).token(claims,
+                Clock.systemUTC())), Login.SUBJECT);
     }
 }

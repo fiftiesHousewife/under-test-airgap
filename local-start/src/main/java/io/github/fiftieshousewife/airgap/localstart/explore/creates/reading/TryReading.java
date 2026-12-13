@@ -42,6 +42,7 @@ public final class TryReading {
     private final Clashes clashes;
     private final TooLong tooLong;
     private final MissingParents parents;
+    private String user;
 
     /**
      * @param tables the stand-in schema's tables, so a lookup by a column a foreign key refers to is a reference, and
@@ -54,6 +55,16 @@ public final class TryReading {
         for (final Table table : tables) {
             table.getKeys().forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
         }
+    }
+
+    /**
+     * @param name the name of the user the explorer's requests are logged in as, which a try's SQL may look up as a
+     *     value it sent
+     * @return this reading
+     */
+    public TryReading loggedInAs(final String name) {
+        user = name;
+        return this;
     }
 
     /** @param lines the record's lines before the first try, for the text of the statements they record */
@@ -114,14 +125,15 @@ public final class TryReading {
     private List<Lookup> lookups(final Ran ran, final Got got, final Collection<String> markers) {
         final Map<Integer, String> bound = bound(ran);
         final List<Lookup> lookups = new ArrayList<>();
-        bound.values().stream().filter(markers::contains).distinct().forEach(marker -> LookupConditions.of(
-                ran.getSql(), bound, marker).ifPresent(conditions -> lookups.add(lookup(conditions, marker, got))));
+        bound.values().stream().filter(value -> markers.contains(value) || value.equals(user)).distinct()
+                .forEach(marker -> LookupConditions.of(ran.getSql(), bound, marker)
+                        .ifPresent(conditions -> lookups.add(lookup(conditions, marker, got))));
         return got.isGeneratedKeys() ? Collections.<Lookup>emptyList() : lookups;
     }
 
     private Lookup lookup(final RowConditions conditions, final String marker, final Got got) {
         return Lookup.builder().table(conditions.getTable()).column(conditions.getLookedUpBy()).value(marker)
-                .found(!got.isEmpty()).referred(referred.contains(pair(conditions.getTable(),
+                .found(!got.isEmpty()).user(marker.equals(user)).referred(referred.contains(pair(conditions.getTable(),
                         conditions.getLookedUpBy()))).conditions(conditions).build();
     }
 

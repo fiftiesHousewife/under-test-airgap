@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
+import io.github.fiftieshousewife.airgap.localstart.servers.Login;
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.ByteArrayOutputStream;
@@ -73,8 +74,8 @@ public final class TestApplications {
             Explorer.builder().settings(ExploreSettings.of((Map<?, ?>) JsonText.parse(application.settings(
                     server.getAddress().getPort())))).record(record.toFile())
                     .routes(folder.resolve("calls-routes.jsonl").toFile())
-                    .log(folder.resolve("explore.jsonl").toFile()).approved(approved).start(application.start()).build()
-                    .run();
+                    .log(folder.resolve("explore.jsonl").toFile()).approved(approved).start(application.start())
+                    .login(new Login(Collections.emptyMap(), Login.SUBJECT)).build().run();
         } finally {
             server.stop(0);
         }

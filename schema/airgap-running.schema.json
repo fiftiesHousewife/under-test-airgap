@@ -15,6 +15,10 @@
       "format": "uri",
       "description": "The address the application serves at, from the explore settings' base; null where the settings have no explore section."
     },
+    "user": {
+      "type": ["string", "null"],
+      "description": "The name of the user the login headers are for, where the loop signs them: the application may look it up in its own tables"
+    },
     "headers": {
       "type": "object",
       "additionalProperties": {"type": "string"},

@@ -1,17 +1,23 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.JoinedRow;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.Builder;
 import lombok.Value;
 
 /**
  * A value a try sent, as the SQL the try caused looked it up: the table and column, and whether a row held it. A
  * lookup by a column a foreign key refers to, such as a table's id, is a reference to a row of that table; any other
- * is a check that the value is unique. Its conditions are what the row it looked for had to meet, if its SQL could
+ * is a check that the value is unique. A lookup of the logged-in user's name, which the login sent rather than the
+ * try, asks for a row holding that name. Its conditions are what the row it looked for had to meet, if its SQL could
  * be read.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class Lookup {
 
     String table;
@@ -19,5 +25,22 @@ public class Lookup {
     String value;
     boolean found;
     boolean referred;
+    boolean user;
     RowConditions conditions;
+
+    /**
+     * @return the row a lookup of the logged-in user asks for: its conditions, with the column it looked the user up by
+     *     holding the user's name, as the application reads its user's row by the name the login gave
+     */
+    public Lookup asUserRow() {
+        final Map<String, String> own = new LinkedHashMap<>();
+        List<JoinedRow> joined = Collections.emptyList();
+        if (conditions != null) {
+            own.putAll(conditions.getOwn());
+            joined = conditions.getJoined();
+        }
+        own.put(column, value);
+        return toBuilder().conditions(RowConditions.builder().table(table).lookedUpBy(column).own(own).joined(joined)
+                .build()).build();
+    }
 }

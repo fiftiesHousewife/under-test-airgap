@@ -13,6 +13,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.tables.SchemaRows;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocuments;
 import io.github.fiftieshousewife.airgap.localstart.openapi.GivenBody;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import io.github.fiftieshousewife.airgap.localstart.servers.Login;
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.File;
@@ -21,7 +22,6 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.Builder;
@@ -52,7 +52,7 @@ public final class Explorer implements Exerciser {
     @Builder.Default private final List<Resource> documents = Collections.emptyList();
     private final File project;
     @Builder.Default private final Progress progress = Progress.NONE;
-    @Builder.Default private final Map<String, String> headers = Collections.emptyMap();
+    @Builder.Default private final Login login = Login.NONE;
     @Builder.Default private final List<String> start = Collections.emptyList();
     private final AtomicBoolean logged = new AtomicBoolean();
 
@@ -62,7 +62,7 @@ public final class Explorer implements Exerciser {
 
     @Override
     public void run() throws IOException, InterruptedException {
-        final Browser browser = new Browser(settings, headers, log.getAbsoluteFile().getParentFile());
+        final Browser browser = new Browser(settings, login, log.getAbsoluteFile().getParentFile());
         browser.awaitAnswer(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
         browser.logIn(Urls.resolve(settings.getBase(), settings.getStart().get(0)));
         final File behaviours = new File(log.getAbsoluteFile().getParentFile(), Behaviours.FILE);

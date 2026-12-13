@@ -108,6 +108,14 @@ one. The row is built from three sources:
 3. **Fillers, for an empty table.** A column that may not be NULL gets a filler for its type, a foreign key the
    lowest id of the table it refers to, and a unique column a marker.
 
+**The logged-in user.** An application may look up the user a request is logged in as in its own tables, by the
+name the login gave, which the request didn't send. The explorer traces that name as a value it sent. When a lookup
+of it finds nothing, the explorer makes a row in which the looked-up column holds the name, and fills the row's joins
+from the rows the lookup's conditions allow. The user's rights then follow from those rows: a user given the first
+group of sites can act only on that group's sites. Choosing the group that holds the site a create sends is a check
+in the application's code, comparing two queries' results, so it waits for [rows in the state a create
+needs](#rows-in-the-state-a-create-needs).
+
 ### 4. Reads, updates and deletes
 
 | Request | Row it is sent | How its path value is found |

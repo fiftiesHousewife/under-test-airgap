@@ -50,6 +50,7 @@ public final class SmallLending implements TestApplications.Application {
         creates.put("/api/working-capital-loan-products", new WorkingCapitalProducts(tables, lines)::create);
         creates.put("/api/loans", lending::createLoan);
         creates.put("/api/client-notes", new Notes(tables, lines)::create);
+        creates.put("/api/client-visits", new Visits(tables, lines)::create);
         return creates;
     }
 

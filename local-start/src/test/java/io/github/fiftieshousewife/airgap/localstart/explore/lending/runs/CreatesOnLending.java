@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
+import io.github.fiftieshousewife.airgap.localstart.servers.Login;
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import java.io.IOException;
@@ -49,7 +50,7 @@ final class CreatesOnLending {
         try {
             return CreatesRun.builder().creates(creates(api.getAddress().getPort())).record(record.toFile())
                     .today(TODAY).salt("test").sender((ignoredRoute, ignoredBody, sent) -> send(sent))
-                    .start(lending.start()).build().run();
+                    .start(lending.start()).user(Login.SUBJECT).build().run();
         } finally {
             database.stop();
             api.stop(0);

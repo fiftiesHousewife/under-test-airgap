@@ -44,6 +44,7 @@ import lombok.Builder;
  * run's own, makes the markers sent where the database already holds a field's usual marker. Given the application's
  * start command, a try that failed on a check of a row's state has the row put in the state that passes it (see {@link
  * GuardStates}), the application's code that checks it run in a JVM started as the application is, under its agent.
+ * Given the name of the user its requests are logged in as, a lookup of that user that finds no row has one made.
  */
 @Builder
 public final class CreatesRun {
@@ -56,6 +57,7 @@ public final class CreatesRun {
     @Builder.Default
     private final List<String> start = Collections.emptyList();
     private final ServerFaults faults;
+    private final String user;
     @Builder.Default
     private final Function<String, Map<String, String>> paths = ignoredCreate -> Collections.emptyMap();
 
@@ -82,7 +84,7 @@ public final class CreatesRun {
             final Catalog catalog = Catalog.read(connection);
             final ConditionRows rows = new ConditionRows(connection, catalog, new Fillers(today,
                     new EnumColumns(ProgramCommand.classPath(start))));
-            final TryReading reading = new TryReading(catalog.tables());
+            final TryReading reading = new TryReading(catalog.tables()).loggedInAs(user);
             final GrowingFile lines = new GrowingFile(record);
             reading.readBefore(lines.gained());
             final FirstBodies firsts = new FirstBodies(new UniqueValueMarkers(), today, salt);

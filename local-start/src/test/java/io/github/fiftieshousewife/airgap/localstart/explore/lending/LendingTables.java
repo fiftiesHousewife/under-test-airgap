@@ -58,9 +58,14 @@ final class LendingTables {
 
     // Each row whose column holds the value, its columns named table.column as the agent's record names them
     List<Map<String, Object>> found(final String table, final String column, final Object value) throws SQLException {
-        final Sql sql = Sql.of("SELECT * FROM {} WHERE CAST({} AS VARCHAR) = ?", Sql.name(table), Sql.name(column));
+        return query(Sql.of("SELECT * FROM {} WHERE CAST({} AS VARCHAR) = ?", Sql.name(table), Sql.name(column))
+                .toString(), table, value);
+    }
+
+    // Each row a query of one value found, its columns named as the table's
+    List<Map<String, Object>> query(final String sql, final String table, final Object value) throws SQLException {
         final List<Map<String, Object>> rows = new ArrayList<>();
-        try (PreparedStatement select = connection.prepareStatement(sql.toString())) {
+        try (PreparedStatement select = connection.prepareStatement(sql)) {
             select.setString(1, String.valueOf(value));
             try (ResultSet found = select.executeQuery()) {
                 while (found.next()) {

@@ -1053,6 +1053,7 @@ mvn io.github.fiftieshousewife:airgap-maven-plugin:local-start -Dairgap.keepRunn
 |---|---|
 | `base` | The address the application serves at, from the explore settings |
 | `headers` | The headers that log a request in, such as a token signed with the loop's own key |
+| `user` | The user that token is for, where the loop signs it. If the application looks the user up in its own tables, the explorer adds a row for them |
 | `record` | The SQL record of this start. `calls-h2-servers.jsonl` beside it holds each stand-in database's H2 server, to read its rows |
 | `report` | The agent's report of this start |
 

@@ -7,7 +7,8 @@ import java.util.function.Function;
 // What the lookups a try's SQL made of the values it sent change in the body. A marker looked up by a column a foreign
 // key refers to gets the id of a row that meets the lookup; if none does, a required field needs a row for the lookup
 // and any other is left out. A marker a lookup checked as unique is kept. An example no row met gets the id of a row
-// that meets the lookup, or is narrowed down to the field it belongs to (see SharedExamples)
+// that meets the lookup, or is narrowed down to the field it belongs to (see SharedExamples). A lookup of the
+// logged-in user that no row met asks for a row holding the user's name (see Lookup#asUserRow)
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
@@ -29,7 +30,15 @@ final class LookupChanges {
     }
 
     // The lookup a required field needs a row for, if the lookup is of its marker and no row meets it
-    Optional<Lookup> fromLookup(final Lookup lookup) {
+    Optional<Lookup> changes(final Lookup lookup) {
+        if (lookup.isUser()) {
+            asking = null;
+            return lookup.isFound() ? Optional.empty() : Optional.of(lookup.asUserRow());
+        }
+        return fromLookup(lookup);
+    }
+
+    private Optional<Lookup> fromLookup(final Lookup lookup) {
         final String field = sent.fieldHolding(lookup.getValue());
         if (field == null || sent.states().isIn(field, State.EXAMPLE)) {
             fromExample(field, lookup);
