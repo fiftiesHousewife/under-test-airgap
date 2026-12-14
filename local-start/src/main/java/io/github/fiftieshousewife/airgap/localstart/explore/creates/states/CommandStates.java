@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.states;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowKeys;
@@ -24,12 +25,13 @@ import lombok.Builder;
  * left at a dead end is replaced: the command that led there is left out on that create's rows from then on, the
  * create is sent again for a fresh row, and the try sends the fresh row's value in place of the old one's (see
  * MadeRows), at most {@link #MOST_FRESH_ROWS} times a create. A row no command moves from the state it was found in is
- * replaced the same way.
+ * replaced the same way. A failure about the body, a 400 or a server error naming a field sent, moves no row.
  */
 @Builder
 public final class CommandStates implements Predicate<TryOutcome> {
 
     public static final int MOST_FRESH_ROWS = 3;
+    private static final int BAD_REQUEST = 400;
     private final RowCommands commands;
     private final RowKeys rows;
     private final BiFunction<RowCommand, String, Integer> send;
@@ -41,8 +43,14 @@ public final class CommandStates implements Predicate<TryOutcome> {
 
     @Override
     public boolean test(final TryOutcome outcome) {
-        return outcome.getStatus() / 100 != 2
+        return outcome.getStatus() / 100 != 2 && !isAboutTheBody(outcome)
                 && outcome.getReads().stream().anyMatch(read -> moved(read, outcome.getBody()));
+    }
+
+    // A 400, or a server error whose text names a field the try sent, is about the body, not a row's state
+    private static boolean isAboutTheBody(final TryOutcome outcome) {
+        return outcome.getStatus() == BAD_REQUEST || outcome.getStatus() / 100 == 5
+                && !FailureText.named(outcome.getText(), outcome.getBody().keySet()).isEmpty();
     }
 
     // Whether a command moved the row the lookup read, or a fresh row stands in for it; a row that can't be read is
