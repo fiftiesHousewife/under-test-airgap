@@ -3,17 +3,24 @@
 # first with a progress bar, its output in a file, then runs airgapLocalStart with only airgap's lines on screen, and
 # keeps each run's console and build log, numbered, in the results folder.
 #
-#   local-start-trial.sh [-x <task>]... <project folder> <module, such as :app, or : for the root> [results folder]
+#   local-start-trial.sh [-x <task>]... [-P<property>]... <project folder> <module, such as :app> [results folder]
 #
-# -x skips a task in both builds, such as a code generator whose output is already there. The results folder defaults
+# -x skips a task in both builds, such as a code generator whose output is already there. -P sets a property for the
+# loop alone, such as -Pairgap.createsOnly to measure the creates. The results folder defaults
 # to airgap-trial-results/<project folder's name> in the current folder. Set JAVA_HOME, and any settings the
 # application reads from the environment, before running it.
 set -u
 
 skips=()
-while [ "${1:-}" = "-x" ]; do
-    skips+=(-x "$2")
-    shift 2
+properties=()
+while [ "${1:-}" = "-x" ] || [ "${1#-P}" != "${1:-}" ]; do
+    if [ "$1" = "-x" ]; then
+        skips+=(-x "$2")
+        shift 2
+    else
+        properties+=("$1")
+        shift
+    fi
 done
 if [ $# -lt 2 ]; then
     sed -n '6p' "$0" | sed 's/^# *//'
@@ -74,7 +81,8 @@ fi
 echo "starting the local loop: Gradle is configuring $name"
 # -q shows only airgap's lines, which the loop draws itself, and Gradle's status line; one worker draws one status
 # line, and with no pipe Gradle keeps its live console
-./gradlew -q --warning-mode none --max-workers=1 "${skips[@]+"${skips[@]}"}" "$prefix:airgapLocalStart"
+./gradlew -q --warning-mode none --max-workers=1 "${skips[@]+"${skips[@]}"}" \
+    "${properties[@]+"${properties[@]}"}" "$prefix:airgapLocalStart"
 exit_status=$?
 log="$results/local-start-$run.log"
 cp "$folder/build/airgap/local-start/console.txt" "$log" 2>/dev/null
