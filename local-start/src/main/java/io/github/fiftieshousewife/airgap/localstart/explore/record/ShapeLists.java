@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.record;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -7,6 +8,7 @@ import java.util.regex.Pattern;
 
 // The placeholder of a statement's shape that stands for a list. The agent's shape writes a list as one placeholder,
 // IN (?), while the application binds a value for each of its items, so a run binds more values than the shape holds
+@SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "SQL's words matched in any case, as SQL reads them")
 final class ShapeLists {
 
     static final int NONE = -1;

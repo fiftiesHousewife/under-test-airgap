@@ -30,7 +30,7 @@ public final class CreateTries {
     private final GrownLists lists;
     private final ReturnedFailure returned = new ReturnedFailure();
     private final LookupChanges lookups;
-    private final OtherValues others = new OtherValues();
+    private final OtherValues others;
     private int fallBacks;
 
     /**
@@ -46,6 +46,7 @@ public final class CreateTries {
         fields.values().stream().filter(Field::isRequired).map(Field::getName).forEach(sent.states()::require);
         this.changes = new FailureChanges(this.fields, sent, lookups::referenced);
         this.lists = new GrownLists(this.fields.keySet(), name -> this.fields.get(name).getType());
+        this.others = new OtherValues(sent, this.fields);
     }
 
     /** @return the body of the next try */
@@ -112,7 +113,6 @@ public final class CreateTries {
                 .ifPresent(field -> sent.marked(field, State.OFFERED, UniqueValueMarkers.cut(value, size)));
     }
 
-    // Whether the failure changed the items of a list it says must hold a count of them (see GrownLists)
     private boolean grown(final TryOutcome outcome) {
         lists.take(outcome.getCodeValues());
         return lists.grow(outcome.getThrown() == null ? outcome.getText()
@@ -130,7 +130,7 @@ public final class CreateTries {
 
     // After a failure changing nothing: other values (OtherValues), the fields shown to work, the required ones, a stop
     private Next fallBackOrStop(final String failure) {
-        if (others.next(sent, fields, failure)) {
+        if (others.next(failure)) {
             return Next.send(body());
         }
         fallBacks++;

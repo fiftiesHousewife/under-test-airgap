@@ -4,6 +4,7 @@ import static io.github.fiftieshousewife.airgap.localstart.explore.creates.state
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowKeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.Test;
 
 // A command that fails before another moves the row, as a disbursal does before an approval, is sent again in the
 // state the other leads to: a member in status 100 is approved to 200, then disbursed to 300
+@SuppressFBWarnings(value = {"SQL_INJECTION_JDBC", "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"},
+        justification = "The SQL is the test's own, made with the dialects' Sql")
 class RowWalkTest {
 
     @Test

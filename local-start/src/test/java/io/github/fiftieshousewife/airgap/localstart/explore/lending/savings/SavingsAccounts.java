@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.savings;
 
 import com.sun.net.httpserver.HttpExchange;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.PathParam;
@@ -23,6 +24,8 @@ import java.util.regex.Pattern;
 // one, undo the approval of an approved one, and activate an approved one. The command is bound as a JAX-RS resource
 // binds it and compared with each in a private method, which throws for one it doesn't know, recorded as the agent
 // records an exception. A command out of turn is a 403 that names no field
+@SuppressFBWarnings(value = {"EI_EXPOSE_REP2", "IMPROPER_UNICODE"}, justification = "The API's own tables and record,"
+        + " shared on purpose; commands matched in any case, as the application matches them")
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 public final class SavingsAccounts {
 

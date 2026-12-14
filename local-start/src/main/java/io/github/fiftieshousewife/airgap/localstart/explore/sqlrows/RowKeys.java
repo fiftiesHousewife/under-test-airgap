@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
 
 import static io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.TableColumns.nameOf;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Catalog;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Column;
@@ -23,6 +24,8 @@ import java.util.stream.Collectors;
  * else of the column another table's foreign key refers to; and its state, the values of its other columns but its
  * dates and times, which a change to the row writes again whatever the change is.
  */
+@SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Tables' and columns' names matched ignoring case, as"
+        + " SQL does")
 public final class RowKeys {
 
     private static final Pattern WHEN = Pattern.compile("DATE|TIME");

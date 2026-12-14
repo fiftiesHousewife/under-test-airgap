@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -29,8 +30,10 @@ class LookupConditionsTest {
 
     @Test
     void holdsTheTypeOfAProductReadByAnOrmByItsIdAndAListOfTypes() throws IOException {
-        final String sql = new String(LookupConditionsTest.class.getResourceAsStream("product-by-id-and-type.sql")
-                .readAllBytes(), StandardCharsets.UTF_8);
+        final String sql;
+        try (InputStream in = LookupConditionsTest.class.getResourceAsStream("product-by-id-and-type.sql")) {
+            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
 
         assertThat(LookupConditions.of(sql, Map.of(1, MARKER, 2, "200", 3, "300"), MARKER)
                 .map(RowConditions::getOwn)).hasValueSatisfying(own -> assertThat(own)

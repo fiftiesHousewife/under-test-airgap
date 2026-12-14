@@ -28,12 +28,12 @@ public final class GrownLists {
      * @param typeOf each field's type in the API document, by its name
      */
     public GrownLists(final Set<String> fields, final Function<String, String> typeOf) {
-        this.fields = fields;
+        this.fields = Collections.unmodifiableSet(fields);
         this.typeOf = typeOf;
     }
 
     Set<String> names() {
-        return Collections.unmodifiableSet(fields);
+        return fields;
     }
 
     /** @param values the values the application's code takes for each field, by the last part of its name */

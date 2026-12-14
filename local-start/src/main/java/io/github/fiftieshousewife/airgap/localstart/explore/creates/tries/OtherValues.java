@@ -25,22 +25,28 @@ final class OtherValues {
     private final Map<String, Deque<String>> left = new LinkedHashMap<>();
     private final Map<String, String> first = new LinkedHashMap<>();
     private final Map<String, State> firstState = new LinkedHashMap<>();
-    private SentBody sent;
+    private final SentBody sent;
+    private final Map<String, Field> fields;
     private int values;
 
+    OtherValues(final SentBody sent, final Map<String, Field> fields) {
+        this.sent = sent;
+        this.fields = fields;
+    }
+
     // Whether a field was sent another of its values, or its first again with another to follow
-    boolean next(final SentBody body, final Map<String, Field> fields, final String failure) {
-        sent = body;
+    boolean next(final String failure) {
         if (failures.size() < MOST_SWEEPS && failures.add(String.valueOf(failure))) {
-            take(fields);
+            take();
         }
         return values < MOST_VALUES && sentNext();
     }
 
     private boolean sentNext() {
         while (!left.isEmpty()) {
-            final String field = left.keySet().iterator().next();
-            final String value = left.get(field).poll();
+            final Map.Entry<String, Deque<String>> next = left.entrySet().iterator().next();
+            final String field = next.getKey();
+            final String value = next.getValue().poll();
             if (value == null) {
                 left.remove(field);
                 sentInstead(field, firstState.get(field), first.get(field));
@@ -57,7 +63,7 @@ final class OtherValues {
         return sent.moveTo(field, state, value);
     }
 
-    private void take(final Map<String, Field> fields) {
+    private void take() {
         left.clear();
         values = 0;
         sent.states().in(EnumSet.of(State.EXAMPLE, State.MARKER)).forEach(name -> Optional.ofNullable(fields.get(name))

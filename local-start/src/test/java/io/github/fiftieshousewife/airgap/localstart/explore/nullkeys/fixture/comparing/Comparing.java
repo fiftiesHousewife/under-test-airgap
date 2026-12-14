@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.comparing;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.passing.PathParam;
 import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.passing.QueryParam;
 import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.fixture.reading.Command;
@@ -8,6 +9,7 @@ import java.util.Locale;
 // Code that compares a value read by name with text: a parameter a framework binds, passed to a helper with each
 // constant, the same passed on by a public method through private ones to one that compares it with a helper called
 // on an instance, and a value read from a command, compared with equals either way round
+@SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Code as an application writes it, read as bytecode")
 public final class Comparing {
 
     private static final String START = "start";

@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.Collections;
 import java.util.List;
 
 /** How one create ended in a run on the small lending API, and the requests the API served during the run. */
@@ -47,7 +48,7 @@ public final class OneCreate {
 
     /** @return each request the API served, as its status, path and body */
     public List<String> getServed() {
-        return served;
+        return Collections.unmodifiableList(served);
     }
 
     @Override

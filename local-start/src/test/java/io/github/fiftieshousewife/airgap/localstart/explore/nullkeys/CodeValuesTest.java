@@ -45,9 +45,9 @@ class CodeValuesTest {
     @Test
     void readsTheTextsTheMethodThrownInComparesANamedValueWith() throws URISyntaxException {
         assertAll(
-                () -> assertThat(near("comparing.Comparing.status:25", "command"))
+                () -> assertThat(near("comparing.Comparing.status:27", "command"))
                         .containsEntry("command", Arrays.asList("start", "stop")),
-                () -> assertThat(near("comparing.Comparing.status:25", "period")).isEmpty());
+                () -> assertThat(near("comparing.Comparing.status:27", "period")).isEmpty());
     }
 
     @Test

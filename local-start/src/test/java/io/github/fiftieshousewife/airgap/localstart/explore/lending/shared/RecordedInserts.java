@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.shared;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.Map;
  * A mock create's INSERT of one row, recorded as the application's would be: with the key the database generated, or,
  * when the database blocks it, with the database's code, and a response holding only a plain message.
  */
+@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The API's own tables and record, shared on purpose")
 public final class RecordedInserts {
 
     private final LendingTables tables;

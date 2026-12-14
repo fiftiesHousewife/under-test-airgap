@@ -1,11 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.validators.fixture;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 
 // A validator builder as a lending application writes one: the name and value of the parameter checked are held in
 // the builder, and each check compares the value with its arguments, adding an error when it fails
+@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The validator adds each error to its caller's list")
 public final class Checks {
 
     private final List<String> errors;
