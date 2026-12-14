@@ -1423,10 +1423,14 @@
         "properties": {
           "accountId": {
             "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/InteropMoney"
           }
         },
         "required": [
-          "accountId"
+          "accountId",
+          "amount"
         ]
       },
       "PostTermDepositsRequest": {

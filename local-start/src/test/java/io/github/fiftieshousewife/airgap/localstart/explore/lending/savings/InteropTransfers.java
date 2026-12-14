@@ -16,15 +16,15 @@ import java.util.Map;
 public final class InteropTransfers {
 
     private static final String ACCOUNT = "SELECT * FROM m_savings_account WHERE external_id = ?";
-    private static final String BY_CODE = "SELECT * FROM m_currency WHERE code = ?";
-    private static final String CODE = "m_currency.code";
     private static final String INSERT = "INSERT INTO m_interop_transfer (account_id, currency) VALUES (?, ?)";
     private final LendingTables tables;
     private final LendingRecord record;
+    private final Currencies currencies;
 
     InteropTransfers(final LendingTables tables, final LendingRecord record) {
         this.tables = tables;
         this.record = record;
+        this.currencies = new Currencies(tables, record);
     }
 
     public static Create of(final LendingTables tables, final LendingRecord record) {
@@ -45,22 +45,15 @@ public final class InteropTransfers {
     }
 
     private Response transferred(final Object account, final Map<?, ?> body) throws IOException, SQLException {
-        final Map<String, Object> requestCurrency = currency(body.get("amount"));
-        final Map<String, Object> feeCurrency = currency(body.get("fspFee"));
-        if (!requestCurrency.get(CODE).equals(feeCurrency.get(CODE))) {
+        final Map<String, Object> requestCurrency = currencies.of(body.get("amount"));
+        final Map<String, Object> feeCurrency = currencies.of(body.get("fspFee"));
+        if (!requestCurrency.get(Currencies.CODE).equals(feeCurrency.get(Currencies.CODE))) {
             return Response.ruleBroken("The fee's currency is not the amount's");
         }
         final long id = tables.insert("m_interop_transfer", Map.of("account_id", account, "currency",
-                requestCurrency.get(CODE)));
-        record.insert(INSERT, List.of(account, requestCurrency.get(CODE)), id);
+                requestCurrency.get(Currencies.CODE)));
+        record.insert(INSERT, List.of(account, requestCurrency.get(Currencies.CODE)), id);
         return Response.ok(id);
-    }
-
-    // The currency row of the money's code, or null where none holds it
-    private Map<String, Object> currency(final Object money) throws IOException, SQLException {
-        final Object code = money instanceof Map ? ((Map<?, ?>) money).get("currency") : null;
-        final List<Map<String, Object>> rows = found(BY_CODE, "m_currency", code);
-        return rows.isEmpty() ? null : rows.get(0);
     }
 
     private List<Map<String, Object>> found(final String sql, final String table, final Object value)
