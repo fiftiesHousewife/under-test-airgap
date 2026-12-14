@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // A 4xx whose request met an exception the agent kept, as a body the application's JSON reader couldn't read: the
-// page shows the exception, for the explore log, and is read as it was, with no cause sorted
+// page shows the exception and the request's id, for the explore log, and is read as it was, with no cause sorted
 class ClientErrorExceptionsTest {
 
     private static final String DOCUMENT = "{\"openapi\": \"3.0.1\", \"paths\": {\"/centers\": {\"post\":"
@@ -30,7 +30,8 @@ class ClientErrorExceptionsTest {
             + " \"properties\": {\"groupMembers\": {\"type\": \"string\"}}}}}}}}}}";
 
     @Test
-    void showsTheExceptionA4xxsRequestMetAndReadsThePageAsItWas(@TempDir final Path folder) throws IOException {
+    void showsTheExceptionA4xxsRequestMetWithItsIdAndReadsThePageAsItWas(@TempDir final Path folder)
+            throws IOException {
         final ServerFaults faults = new ServerFaults(folder.toFile());
         final Route route = Requests.of(ApiDocument.operations(DOCUMENT, Urls.of("http://localhost:8080/")).get(0),
                 Collections.emptySet());
@@ -46,6 +47,7 @@ class ClientErrorExceptionsTest {
 
         assertAll(
                 () -> assertThat(page.getThrown()).contains("from String \"aglhkv\""),
-                () -> assertThat(page.getErrors()).isEmpty());
+                () -> assertThat(page.getErrors()).isEmpty(),
+                () -> assertThat(page.shown()).containsEntry("request_id", "1"));
     }
 }

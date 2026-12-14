@@ -10,12 +10,13 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Value;
+import lombok.With;
 
 // What one request got back: the address it ended at, after any redirect, its status, and its body as text; and, for a
 // server error the agent kept an exception for, the exception and its cause, and the errors a 400 would have held for
 // the cause, if the explorer can act on it (see ServerFaults), which the corrections read in place of the body; and
 // whether the request ran any SQL, as a 404 that ran none is from an address the application doesn't serve; and
-// whether a response on the way set a cookie
+// whether a response on the way set a cookie; and the id it was sent with, by which the agent keeps what it met
 @Value
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Page {
@@ -32,28 +33,29 @@ public class Page {
     @Getter(AccessLevel.PACKAGE) boolean sqlRan;
     boolean handled;
     boolean cookieSet;
+    @With String requestId;
 
     public Page(final URL url, final int status, final String body) {
-        this(url, status, body, "", "", true, false, false);
+        this(url, status, body, "", "", true, false, false, "");
     }
 
     // This page, with the exception its request met, shown, and the errors it reads as
     public Page threw(final String shown, final String readAs) {
-        return new Page(url, status, body, shown, readAs, sqlRan, handled, cookieSet);
+        return new Page(url, status, body, shown, readAs, sqlRan, handled, cookieSet, requestId);
     }
 
     public Page withSqlRan(final boolean ran) {
-        return new Page(url, status, body, thrown, errors, ran, handled, cookieSet);
+        return new Page(url, status, body, thrown, errors, ran, handled, cookieSet, requestId);
     }
 
     // This page, its request having met an exception the agent kept, so the application handled it
     public Page metAnException() {
-        return new Page(url, status, body, thrown, errors, sqlRan, true, cookieSet);
+        return new Page(url, status, body, thrown, errors, sqlRan, true, cookieSet, requestId);
     }
 
     // This page, a cookie having been set on the way to it, as a sign-in sets the session's
     public Page withCookieSet(final boolean set) {
-        return new Page(url, status, body, thrown, errors, sqlRan, handled, cookieSet || set);
+        return new Page(url, status, body, thrown, errors, sqlRan, handled, cookieSet || set, requestId);
     }
 
     // A 404 whose request ran no SQL and met no exception: the application has no handler at the address, whatever
@@ -101,6 +103,9 @@ public class Page {
     // What the explore log keeps of the page: its response (see logged) and the exception its request met, if any
     public Map<String, String> shown() {
         final Map<String, String> shown = new LinkedHashMap<>();
+        if (!requestId.isEmpty()) {
+            shown.put("request_id", requestId);
+        }
         logged().ifPresent(text -> shown.put("response", text));
         if (!thrown.isEmpty()) {
             shown.put("thrown", thrown);

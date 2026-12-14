@@ -625,7 +625,8 @@ Each server error also shows the first exception the request met, with its deepe
 cause came from. The explorer sends each request with an id in an `X-Airgap-Request` header. The agent reads the id
 where the request enters the servlet container, and keeps each exception the request meets in `calls-requests.jsonl`:
 one a JAX-RS `ExceptionMapper` or Spring MVC turns into a response, or one the container sees thrown. An application
-served another way shows the first stack trace it logged during the request instead.
+served another way shows the first stack trace it logged during the request instead. Each line of `explore.jsonl`
+holds its request's id as `request_id`, and the exception a 4xx or 5xx met as `thrown`.
 
 The explorer sorts each exception into a cause by the rules in
 [`server-error-causes.json`](../../local-start/src/main/resources/io/github/fiftieshousewife/airgap/localstart/explore/servererrors/server-error-causes.json)
