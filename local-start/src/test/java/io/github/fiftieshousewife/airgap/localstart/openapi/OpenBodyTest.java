@@ -43,6 +43,16 @@ class OpenBodyTest {
     }
 
     @Test
+    void leavesAPathIntoTheBodyToTheExplorerThatWritesItAsAListOrAnObject() throws IOException {
+        final Map<String, String> values = new LinkedHashMap<>();
+        values.put("id", "7");
+        values.put("loans[0]", "12");
+        values.put("terms.rate", "5");
+        values.put("locale", "en");
+        assertThat(operations().get(0).withAnOpenJsonBody().sent(values).getBody()).isEqualTo("{\"locale\":\"en\"}");
+    }
+
+    @Test
     void sendsTheValuesGivenAsAnObjectToAWriteTheDocumentGivesNoBody() throws IOException {
         final Operation run = operations().get(2);
         final Map<String, String> values = new LinkedHashMap<>();

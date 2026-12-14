@@ -6,18 +6,24 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Lendi
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 // Loans reassigned in bulk, as an application whose document gives the body as a single string: the loans are a list
 // of loan ids, read through a JSON helper that throws when the value is text, so a body sending loans as text is a
-// server error. Each loan is a loan's id, which must exist
+// server error. Each loan is a loan's id, which must exist, and a field it doesn't take is a 400 naming it
 public final class LoanReassignments {
 
     private static final String LOANS = "loans";
+    private static final Set<String> TAKEN = new HashSet<>(Arrays.asList(LOANS, "fromLoanOfficerId",
+            "toLoanOfficerId", "assignmentDate", "dateFormat", "locale"));
     private static final Pattern WHOLE = Pattern.compile("\\d{1,18}");
     private static final String LOAN = "SELECT * FROM m_loan WHERE id = ?";
     private static final String INSERT = "INSERT INTO m_loan_reassignment (loan_id) VALUES (?)";
@@ -34,6 +40,11 @@ public final class LoanReassignments {
     }
 
     Response create(final Map<?, ?> body) throws IOException {
+        final Optional<?> unsupported = body.keySet().stream().filter(field -> !TAKEN.contains(field)).findFirst();
+        return unsupported.isPresent() ? Response.unsupported(String.valueOf(unsupported.get()), "") : listed(body);
+    }
+
+    private Response listed(final Map<?, ?> body) throws IOException {
         final List<?> loans = JsonArrays.arrayNamed(LOANS, body);
         if (loans == null || loans.isEmpty()) {
             return Response.mandatory(LOANS);
