@@ -8,8 +8,8 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.OtherSy
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.PatternDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
-import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
-import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.OfferedValues;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;

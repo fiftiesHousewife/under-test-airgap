@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.FaultCodeValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.RowCommand;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import java.io.IOException;

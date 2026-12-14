@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.text;
 
-import io.github.fiftieshousewife.airgap.localstart.openapi.Mentions;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Mentions;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;

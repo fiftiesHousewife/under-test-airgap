@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.localstart.explore.struck;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck.Answer;
-import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
-import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.OfferedValues;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;

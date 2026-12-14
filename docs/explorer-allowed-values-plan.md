@@ -243,7 +243,7 @@ Three steps of the search aren't readers, and stay as ways of searching the allo
 - the fallback after a failure that changed nothing: only the fields shown to work, then only the required ones
   (`CreateTries.fallBackOrStop`);
 - a failure seen before, which sends the fields back to what worked ([`ReturnedFailure`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/tries/ReturnedFailure.java));
-- a list grown to the count a failure holds ([`GrownLists`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/tries/GrownLists.java)).
+- a list grown to the count a failure holds ([`GrownLists`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/tries/lists/GrownLists.java)).
 
 ## What the agent's SQL record needs
 

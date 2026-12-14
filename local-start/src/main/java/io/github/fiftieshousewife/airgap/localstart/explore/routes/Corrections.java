@@ -5,10 +5,10 @@ import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SqlFacts
 import io.github.fiftieshousewife.airgap.localstart.explore.offers.Offers;
 import io.github.fiftieshousewife.airgap.localstart.explore.struck.Blame;
 import io.github.fiftieshousewife.airgap.localstart.explore.struck.StruckValues;
-import io.github.fiftieshousewife.airgap.localstart.openapi.Mentions;
-import io.github.fiftieshousewife.airgap.localstart.openapi.MissingRows;
-import io.github.fiftieshousewife.airgap.localstart.openapi.OfferedValues;
-import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Mentions;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.MissingRows;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.OfferedValues;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
 import java.util.AbstractMap;
 import java.util.Arrays;
 import java.util.Collection;

@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
-import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
 import io.github.fiftieshousewife.airgap.shared.text.SecretNames;

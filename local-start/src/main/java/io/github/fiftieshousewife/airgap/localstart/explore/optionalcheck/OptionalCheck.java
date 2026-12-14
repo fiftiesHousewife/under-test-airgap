@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
-import io.github.fiftieshousewife.airgap.localstart.openapi.Rejections;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;

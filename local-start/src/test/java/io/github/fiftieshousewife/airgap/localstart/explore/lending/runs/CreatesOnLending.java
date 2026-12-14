@@ -29,11 +29,13 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
-// The creates in the order of the tables (see CreatesRun) run on the small lending API, as on a real application under
-// local start: the API served over HTTP, its tables' database over H2's TCP server, listed beside its SQL record as
-// the agent lists a stand-in's, and each create at the top level of its document sent in turn
+/**
+ * The creates in the order of the tables (see CreatesRun) run on the small lending API, as on a real application under
+ * local start: the API served over HTTP, its tables' database over H2's TCP server, listed beside its SQL record as
+ * the agent lists a stand-in's, and each create at the top level of its document sent in turn.
+ */
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
-final class CreatesOnLending {
+public final class CreatesOnLending {
 
     static final String WAITING_FOR_COMPARED_VALUES = "POST /api/templates";
     static final String WAITING_FOR_VALUES_FROM_DATA = "POST /api/hooks";
@@ -44,7 +46,12 @@ final class CreatesOnLending {
     private CreatesOnLending() {
     }
 
-    static Map<String, Next> run(final SmallLending lending, final Path folder)
+    /**
+     * @param lending the small lending API, served for the run
+     * @param folder where the run's records are written
+     * @return how each create ended, by its method and path
+     */
+    public static Map<String, Next> run(final SmallLending lending, final Path folder)
             throws IOException, SQLException, InterruptedException {
         final Path record = folder.resolve("calls-sql.jsonl");
         final HttpServer api = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);

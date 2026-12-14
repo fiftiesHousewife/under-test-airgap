@@ -1,6 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
 import io.github.fiftieshousewife.airgap.localstart.classpath.ProgramCommand;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.FaultChecks;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.FaultCodeValues;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.faults.FaultNullKeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryReading;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.CodeStates;
@@ -11,9 +14,9 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.states.SentC
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.BodyConstraints;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import io.github.fiftieshousewife.airgap.localstart.explore.entities.EnumColumns;
-import io.github.fiftieshousewife.airgap.localstart.explore.declared.BodyConstraints;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
@@ -43,11 +46,10 @@ import lombok.Builder;
 /**
  * An API document's creates, surveyed and then run in the order of their tables (see {@link CreatesInOrder}) against
  * the application under local start. Rows are found and made with SQL in the stand-in database with the most tables,
- * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, a value of the
- * run's own, makes the markers sent where the database already holds a field's usual marker. A row a try read, or one
- * a lookup needs, is put in the state it needs through the commands the document has on it, among the creates or the
- * other operations (see {@link CommandStates}), and with SQL where none moves it (see {@link CodeStates}). A lookup of
- * the user the requests are logged in as that finds no row has one made.
+ * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, the run's own,
+ * makes the markers sent where the database holds a field's usual one. A row a try read or a lookup needs is put in
+ * the state it needs through the document's commands on it (see {@link CommandStates}), else with SQL (see
+ * {@link CodeStates}). A lookup of the user the requests are logged in as that finds no row has one made.
  */
 @Builder
 public final class CreatesRun {
@@ -114,10 +116,9 @@ public final class CreatesRun {
 
     // The commands on the rows a failed try read, through the application's API, the stand-in read for their keys
     private CommandStates commands(final RowKeys keys, final ServerFaults sorted, final GrowingFile lines) {
-        final List<Operation> operations = Stream.concat(creates.stream(), others.stream())
-                .collect(Collectors.toList());
+        final List<Operation> all = Stream.concat(creates.stream(), others.stream()).collect(Collectors.toList());
         final SentCommands send = new SentCommands(sender::send, sorted, lines);
-        return CommandStates.builder().commands(RowCommands.of(operations, CommandValues.builder().send(send)
+        return CommandStates.builder().commands(RowCommands.of(all, CommandValues.builder().send(send)
                 .faults(sorted).values(new FaultCodeValues(classPath())).build())).rows(keys).send(send)
                 .passOver(send::passOver).made(madeRows).build();
     }
