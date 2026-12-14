@@ -6,8 +6,9 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 // Finds the column each placeholder is compared with (status = ?, name LIKE ?, id IN (?), total BETWEEN ? AND ?,
-// SET total = ?), and the columns compared with each other (o.customer_id = c.id), which may be joins. A placeholder
-// compared with nothing, or written into an INSERT's values, is left to Inserts.
+// SET total = ?), and how, with not before a negated one; and the columns compared with each other
+// (o.customer_id = c.id), which may be joins. A placeholder compared with nothing, or written into an INSERT's values,
+// is left to Inserts.
 final class Comparisons {
 
     private static final Map<String, String> HOW = new HashMap<>();
@@ -45,15 +46,17 @@ final class Comparisons {
         while (Words.at(words, before).is("(")) {
             before--;
         }
-        final String how = howOf(Words.at(words, before));
-        final Reference reference = read.referenceAt(Words.at(words, before - 1).is("not") ? before - 2 : before - 1);
+        final boolean negated = Words.at(words, before - 1).is("not");
+        final String how = howOf(Words.at(words, before), negated);
+        final Reference reference = read.referenceAt(negated ? before - 2 : before - 1);
         if (how != null && reference != null) {
             read.addComparison(new Comparison(reference, placeholder, how));
         }
     }
 
-    private static String howOf(final Word operator) {
-        return operator.isName() ? null : HOW.get(operator.text());
+    private static String howOf(final Word operator, final boolean negated) {
+        final String how = operator.isName() ? null : HOW.get(operator.text());
+        return how != null && negated ? "not " + how : how;
     }
 
     private void join(final int at) {

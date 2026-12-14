@@ -26,13 +26,16 @@ public final class Comparison {
         return placeholder;
     }
 
-    /** @return how: an operator, {@code like}, {@code in}, {@code between}, or {@code value} for one written */
+    /**
+     * @return how: an operator, {@code like}, {@code in}, {@code between}, any of those three with {@code not } before
+     *     it, or {@code value} for one written
+     */
     public String getHow() {
         return how;
     }
 
     /** @return whether the comparison converts what it is given, as LIKE does, so says little of the column's type */
     public boolean isLoose() {
-        return "like".equals(how);
+        return how.endsWith("like");
     }
 }

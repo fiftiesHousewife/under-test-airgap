@@ -36,7 +36,7 @@ class StatementReaderTest {
                 () -> assertThat(columns(read)).containsExactly("o.id", "c.name", "o.total", "o.customer_id", "c.id",
                         "o.status", "c.name", "o.kind", "Placed"),
                 () -> assertThat(read.namesResult("who")).isTrue(),
-                () -> assertThat(compared(read)).containsExactly("status = 0", "name like 1", "kind in 2",
+                () -> assertThat(compared(read)).containsExactly("status = 0", "name not like 1", "kind not in 2",
                         "Placed between 3"),
                 () -> assertThat(read.getComparisons().get(1).isLoose()).isTrue(),
                 () -> assertThat(read.getJoins()).hasSize(1),

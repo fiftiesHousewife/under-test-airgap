@@ -13,12 +13,12 @@ import java.util.Optional;
 
 // Term deposits, opened on a product of the table savings products share, told apart by a type: the product is
 // checked to exist by its id alone, then read by its id and the term type, so the first product of the table, a
-// savings product, passes the first lookup and fails the second
+// savings product, passes the first lookup and fails the second, which holds the type in a list of one
 public final class TermDeposits {
 
     private static final int TERM = 2;
     private static final String EXISTS = "SELECT id FROM m_shared_product WHERE id = ?";
-    private static final String OF_TYPE = "SELECT * FROM m_shared_product WHERE id = ? AND product_type = ?";
+    private static final String OF_TYPE = "SELECT * FROM m_shared_product WHERE id = ? AND product_type IN (?)";
     private static final String INSERT = "INSERT INTO m_term_deposit (product_id) VALUES (?)";
     private final LendingTables tables;
     private final LendingRecord record;

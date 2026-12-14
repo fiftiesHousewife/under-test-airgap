@@ -96,7 +96,7 @@
         },
         "how": {
           "type": "string",
-          "description": "How the value reached it: an operator, like, in, between, or value for one written."
+          "description": "How the value reached it: an operator, like, in, between, any of those three with not before it, or value for one written."
         },
         "statement": {
           "type": "string",

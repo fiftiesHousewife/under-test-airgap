@@ -7,21 +7,26 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatemen
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The conditions a lookup that found no row put on the row it looked for, read from its SQL and the values bound to
  * it. The row's table is the one whose column was compared with the marker; each other column compared for equality
  * with a value, bound or written in the statement as true or false, or said to be NULL, is a condition, on the row or,
- * through a join, on a row it refers to. A condition that a column is NULL holds null as its value.
+ * through a join, on a row it refers to. A column IN a list is held to the list's first value, which a row holding it
+ * meets; NOT IN is no condition. A condition that a column is NULL holds null as its value.
  */
 public final class LookupConditions {
 
+    private static final Set<String> EQUAL = new HashSet<>(Arrays.asList("=", "in"));
     private final ReadStatement read;
     private final Map<String, Map<String, String>> byTable = new LinkedHashMap<>();
     private Reference looked;
@@ -48,7 +53,7 @@ public final class LookupConditions {
 
     private void add(final Comparison comparison, final String value, final String marker) {
         final String table = tableOf(comparison.getColumn());
-        if (table == null || value == null || !"=".equals(comparison.getHow())) {
+        if (table == null || value == null || !EQUAL.contains(comparison.getHow())) {
             return;
         }
         if (value.equals(marker)) {
