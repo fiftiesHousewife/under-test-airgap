@@ -18,9 +18,11 @@ import java.util.stream.Stream;
 
 // Centers, as an application that reads its body with Jackson into a class whose groupMembers is a set of longs: a
 // single value is taken as the set's one item, an item that isn't a number makes the body invalid JSON, a 400 whose
-// exception names the item's path, and each group must exist
+// exception names the item's path, and each group must exist: a missing one is thrown from the method passed the
+// list's name. Its office is looked up first
 public final class Centers {
 
+    private static final String OFFICE = "SELECT * FROM m_office WHERE id = ?";
     private static final String GROUP = "SELECT * FROM m_group WHERE id = ?";
     private static final String INSERT = "INSERT INTO m_group (office_id, name) VALUES (?, ?)";
     private static final String INVALID = "The JSON provided in the body of the request is invalid or missing.";
@@ -37,30 +39,46 @@ public final class Centers {
     }
 
     Response create(final Map<?, ?> body) throws IOException {
-        final List<Long> members = membersOf(body.get("groupMembers"));
         final Optional<String> mandatory = Stream.of("name", "officeId").filter(name -> body.get(name) == null)
                 .findFirst();
         if (mandatory.isPresent()) {
             return Response.mandatory(mandatory.get());
         }
+        final Long office = numberAt(body.get("officeId"), 0);
         try {
-            final Optional<Long> missing = firstMissing(members);
-            return missing.isPresent() ? Response.missing("Group", missing.get())
-                    : made(numberAt(body.get("officeId"), 0), String.valueOf(body.get("name")));
-        } catch (SQLException unread) {
-            throw new IOException(unread);
+            final List<Map<String, Object>> found = tables.query(OFFICE, "m_office", office);
+            record.query(OFFICE, List.of(String.valueOf(office)), found);
+            if (found.isEmpty()) {
+                return Response.missing("Office", office);
+            }
+            groupsNamed("groupMembers", body);
+            return made(office, String.valueOf(body.get("name")));
+        } catch (SQLException unmade) {
+            throw new IOException(unmade);
         }
     }
 
-    private Optional<Long> firstMissing(final List<Long> members) throws SQLException, IOException {
+    // The groups a list in the body names, each looked up, as a service passed the request's list does: a group
+    // missing is thrown from here, so the frame above passes the list's name
+    private List<Long> groupsNamed(final String name, final Map<?, ?> body) throws IOException {
+        final List<Long> members = membersOf(body.get(name));
         for (final Long member : members) {
-            final List<Map<String, Object>> group = tables.query(GROUP, "m_group", member);
-            record.query(GROUP, List.of(String.valueOf(member)), group);
-            if (group.isEmpty()) {
-                return Optional.of(member);
+            if (!found(member)) {
+                throw new Response.Rejected(Response.missing("Group", member), String.format(Locale.ROOT,
+                        "Group with identifier %d does not exist", member), null);
             }
         }
-        return Optional.empty();
+        return members;
+    }
+
+    private boolean found(final Long group) throws IOException {
+        try {
+            final List<Map<String, Object>> rows = tables.query(GROUP, "m_group", group);
+            record.query(GROUP, List.of(String.valueOf(group)), rows);
+            return !rows.isEmpty();
+        } catch (SQLException unread) {
+            throw new IOException(unread);
+        }
     }
 
     private static List<Long> membersOf(final Object value) {

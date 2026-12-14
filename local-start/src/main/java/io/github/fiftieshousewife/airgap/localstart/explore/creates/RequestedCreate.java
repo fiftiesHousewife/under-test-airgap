@@ -135,9 +135,9 @@ public final class RequestedCreate implements CreateRun {
     }
 
     // A name nested under a field the try sent a value for is no field of the body: what was null was read from
-    // something the application found by that value
-    private static boolean underSentValue(final String name, final Set<String> sent) {
-        return sent.stream().anyMatch(field -> name.startsWith(field + "."));
+    // something the application found by that value. A list the try sent items of, as groupMembers[0], was sent
+    static boolean underSentValue(final String name, final Set<String> sent) {
+        return sent.stream().anyMatch(field -> name.startsWith(field + ".") || field.startsWith(name + "["));
     }
 
     // A value meeting the code's checks on a field the try lacked, else the example the document gives its name

@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 // subject, the markers it quotes, the missing rows it names (see MissingIds), and the fields it names not sent
 final class FailureChanges {
 
-    private static final Set<State> TRIED = EnumSet.of(State.PLAIN, State.MARKER_AGAIN, State.FRESH);
+    private static final Set<State> TRIED = EnumSet.of(State.PLAIN, State.MARKER_AGAIN, State.FRESH, State.NUMBER);
 
     private final Map<String, Field> fields;
     private final SentBody sent;

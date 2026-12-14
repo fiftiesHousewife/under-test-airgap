@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 final class SentBody {
 
     enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED, PLAIN, OFFERED, OTHER, RUN_DATE,
-        LATER_DATE }
+        LATER_DATE, NUMBER }
 
     private final Map<String, String> sending;
     private final HeldMarkers markers = new HeldMarkers();
