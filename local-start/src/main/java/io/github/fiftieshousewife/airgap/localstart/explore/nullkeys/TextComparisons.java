@@ -6,8 +6,11 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -30,17 +33,66 @@ final class TextComparisons {
 
     // Each name, by the last part of its path, with the texts it is compared with, in the order the code compares them
     static Map<String, List<String>> in(final ClassNode owner, final MethodNode method) {
-        final Map<String, List<String>> compared = new LinkedHashMap<>();
-        final List<MethodInsnNode> calls = StreamSupport.stream(method.instructions.spliterator(), false)
-                .filter(MethodInsnNode.class::isInstance).map(MethodInsnNode.class::cast)
-                .filter(TextComparisons::comparesTwo).collect(Collectors.toList());
-        if (!calls.isEmpty()) {
-            final ValueSources sources = new ValueSources(owner.name, method);
-            calls.forEach(call -> comparison(owner, sources, call).ifPresent(found -> compared
-                    .computeIfAbsent(found.getKey(), ignored -> new ArrayList<>()).add(found.getValue())));
-        }
-        compared.replaceAll((ignored, texts) -> texts.stream().distinct().collect(Collectors.toList()));
+        return in(owner, method, true);
+    }
+
+    // With texts, as above; else each name compared with a value that isn't a constant, as a code the application
+    // made and holds is compared with the one a request sends, each with no texts
+    static Map<String, List<String>> in(final ClassNode owner, final MethodNode method, final boolean texts) {
+        final ValueSources sources = new ValueSources(owner.name, method);
+        return grouped(comparisons(sources, texts).stream().map(found -> nameOf(owner, sources, found.getKey())
+                .map(name -> new AbstractMap.SimpleEntry<>(name, found.getValue()))));
+    }
+
+    // Each parameter, from 0, the method compares with texts, with the texts, as a service compares a value its
+    // caller read and passed it
+    static Map<Integer, List<String>> byParameter(final ClassNode owner, final MethodNode method,
+            final boolean texts) {
+        final ValueSources sources = new ValueSources(owner.name, method);
+        return grouped(comparisons(sources, texts).stream().map(found -> Parameters.of(sources, found.getKey())
+                .map(parameter -> new AbstractMap.SimpleEntry<>(parameter, found.getValue()))));
+    }
+
+    // The name the caller gives each value it passes, by the parameter's place from 0, to a call of a method of the
+    // called one's name taking as many values, as a resource reads a value by its name and passes it to a service
+    // through an interface
+    static Map<Integer, String> passedTo(final ClassNode owner, final MethodNode caller, final MethodNode called) {
+        final ValueSources sources = new ValueSources(owner.name, caller);
+        final int taken = Type.getArgumentTypes(called.desc).length;
+        final Map<Integer, String> names = new LinkedHashMap<>();
+        calls(caller).filter(call -> call.name.equals(called.name) && Type.getArgumentTypes(call.desc).length == taken)
+                .map(sources::frameOf).filter(Objects::nonNull).forEach(frame -> IntStream.range(0, taken)
+                        .forEach(at -> nameOf(owner, sources, frame.getStack(frame.getStackSize() - taken + at))
+                                .ifPresent(name -> names.putIfAbsent(at, name))));
+        return names;
+    }
+
+    private static <K> Map<K, List<String>> grouped(final Stream<Optional<Map.Entry<K, String>>> found) {
+        final Map<K, List<String>> compared = new LinkedHashMap<>();
+        found.filter(Optional::isPresent).map(Optional::get).forEach(each -> compared
+                .computeIfAbsent(each.getKey(), ignored -> new ArrayList<>()).add(each.getValue()));
+        compared.replaceAll((ignored, texts) -> texts.stream().filter(Objects::nonNull).distinct()
+                .collect(Collectors.toList()));
         return compared;
+    }
+
+    // Each value compared with a text, with the text; or each of two values compared with neither a text, with null
+    private static List<Map.Entry<SourceValue, String>> comparisons(final ValueSources sources, final boolean texts) {
+        return calls(sources.node()).filter(TextComparisons::comparesTwo).map(sources::frameOf)
+                .filter(Objects::nonNull).flatMap(frame -> texts ? comparison(frame) : bothValues(frame))
+                .collect(Collectors.toList());
+    }
+
+    private static Stream<Map.Entry<SourceValue, String>> bothValues(final Frame<SourceValue> frame) {
+        final SourceValue first = frame.getStack(frame.getStackSize() - 2);
+        final SourceValue second = frame.getStack(frame.getStackSize() - 1);
+        return textOf(first).isPresent() || textOf(second).isPresent() ? Stream.empty()
+                : Stream.of(new AbstractMap.SimpleEntry<>(first, null), new AbstractMap.SimpleEntry<>(second, null));
+    }
+
+    private static Stream<MethodInsnNode> calls(final MethodNode method) {
+        return StreamSupport.stream(method.instructions.spliterator(), false)
+                .filter(MethodInsnNode.class::isInstance).map(MethodInsnNode.class::cast);
     }
 
     // A call returning true or false from two objects: the one it is called on and its argument, or two arguments, as
@@ -52,18 +104,13 @@ final class TextComparisons {
                 && Arrays.stream(arguments).allMatch(argument -> argument.getSort() == Type.OBJECT);
     }
 
-    private static Optional<Map.Entry<String, String>> comparison(final ClassNode owner, final ValueSources sources,
-            final MethodInsnNode call) {
-        final Frame<SourceValue> frame = sources.frameOf(call);
-        if (frame == null) {
-            return Optional.empty();
-        }
+    private static Stream<Map.Entry<SourceValue, String>> comparison(final Frame<SourceValue> frame) {
         final SourceValue first = frame.getStack(frame.getStackSize() - 2);
         final SourceValue second = frame.getStack(frame.getStackSize() - 1);
         final Optional<String> text = textOf(first).map(Optional::of).orElseGet(() -> textOf(second));
         final SourceValue other = textOf(first).isPresent() ? second : first;
-        return text.flatMap(constant -> nameOf(owner, sources, other)
-                .map(name -> new AbstractMap.SimpleEntry<>(name, constant)));
+        return text.map(constant -> Stream.<Map.Entry<SourceValue, String>>of(new AbstractMap.SimpleEntry<>(other,
+                constant))).orElseGet(Stream::empty);
     }
 
     private static Optional<String> textOf(final SourceValue value) {

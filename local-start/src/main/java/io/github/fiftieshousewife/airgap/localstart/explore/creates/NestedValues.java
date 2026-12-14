@@ -23,14 +23,23 @@ final class NestedValues {
     private NestedValues() {
     }
 
+    // The body with the extra values; as it is if it isn't a JSON object, as a single value sent as text isn't
     static String with(final String body, final Map<String, String> extra) {
-        final Object read = body == null || body.isEmpty() ? new LinkedHashMap<>() : JsonText.parse(body);
+        final Object read = body == null || body.isEmpty() ? new LinkedHashMap<>() : parsed(body);
         if (!(read instanceof Map)) {
             return body;
         }
         final Map<String, Object> root = copy((Map<?, ?>) read);
         extra.forEach((path, value) -> put(root, path.split("\\."), value));
         return JsonWriting.of(root);
+    }
+
+    private static Object parsed(final String body) {
+        try {
+            return JsonText.parse(body);
+        } catch (IllegalArgumentException notJson) {
+            return body;
+        }
     }
 
     private static void put(final Map<String, Object> root, final String[] parts, final String value) {

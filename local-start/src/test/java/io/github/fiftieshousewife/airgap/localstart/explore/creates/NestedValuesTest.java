@@ -30,4 +30,9 @@ class NestedValuesTest {
                 + "\"position\":1}]}]}", extra)).isEqualTo("{\"allocations\":[{\"kind\":\"DEFAULT\",\"order\":["
                 + "{\"rule\":\"DUE_PENALTY\",\"position\":1},{\"rule\":\"DUE_FEE\",\"position\":2}]}]}");
     }
+
+    @Test
+    void leavesABodyThatIsntJsonAsItIs() {
+        assertThat(NestedValues.with("7K2QX", Map.of("token", "7K2QX"))).isEqualTo("7K2QX");
+    }
 }

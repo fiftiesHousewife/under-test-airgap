@@ -44,13 +44,15 @@ public final class Response {
         error.put("developerMessage", String.format(Locale.ROOT, "Delinquency bucket with id `%d` is not found.", id));
         error.put("userMessageGlobalisationCode", "error.msg.delinquency.bucket.not.found");
         error.put("parameterName", "id");
-        return new Response(404, JsonWriting.of(Collections.singletonMap("errors",
-                Collections.singletonList(error))));
+        return json(404, Collections.singletonMap("errors", Collections.singletonList(error)));
     }
 
     public static Response noOffice() {
-        return new Response(403, JsonWriting.of(Collections.singletonMap("developerMessage",
-                "The user has no office to record the visit at")));
+        return json(403, Collections.singletonMap("developerMessage", "The user has no office to record the visit at"));
+    }
+
+    public static Response json(final int status, final Map<String, ?> body) {
+        return new Response(status, JsonWriting.of(body));
     }
 
     public static Response missing(final String what, final Object id) {
@@ -115,8 +117,7 @@ public final class Response {
         final Map<String, Object> error = new LinkedHashMap<>();
         error.put("parameterName", field);
         error.put("developerMessage", message);
-        return new Response(status, JsonWriting.of(Collections.singletonMap("errors",
-                Collections.singletonList(error))));
+        return json(status, Collections.singletonMap("errors", Collections.singletonList(error)));
     }
 
     public int getStatus() {
@@ -127,8 +128,7 @@ public final class Response {
         return body;
     }
 
-    // A failure the small lending API's code throws where it finds it, carrying the response it gives, so the frame it
-    // was thrown at is recorded as the agent records an application's (see ThrownRecord)
+    // A failure the code throws where it finds it, with its response, so its frame is recorded (see ThrownRecord)
     public static final class Rejected extends RuntimeException {
 
         private static final long serialVersionUID = 1L;

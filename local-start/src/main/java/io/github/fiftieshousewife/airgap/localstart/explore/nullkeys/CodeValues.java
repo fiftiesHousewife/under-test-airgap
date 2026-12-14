@@ -3,24 +3,30 @@ package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
 
 /**
  * The values an application's code takes for a value it reads by a name, read from its class files without loading
  * them: the constants of each enum it turns the value into (see EnumReads), else the texts the method a failure was
- * thrown in compares it with (see TextComparisons). The classes nearest a failure are read
- * first: those in the package of the class it was thrown in, then in the package above it, if that has three parts
- * or more. So of two enums one name is read into, the one beside the failing code is taken, and a failure in a shared
- * helper doesn't read the whole application.
+ * thrown in compares it with (see TextComparisons). The classes nearest a failure are read first: those in the
+ * package of the class it was thrown in, then in the package above it, if that has three parts or more. So of two
+ * enums one name is read into, the one beside the failing code is taken, and a failure in a shared helper doesn't read
+ * the whole application.
  */
 public final class CodeValues {
 
@@ -39,18 +45,20 @@ public final class CodeValues {
 
     /**
      * @param at the frame a failure was thrown at
+     * @param caller the frame that called it, if known, which names a value the method compares and was passed
      * @param names the names to look for, each the last part of a field's path
      * @return each of them the code nearest the frame turns into an enum, with the enum's constants in order, or the
-     *     frame's method compares with texts, with the texts
+     *     frame's method compares with texts, with the texts, a parameter by the name its caller read the value by
      */
-    public Map<String, List<String>> near(final ThrownAt at, final Collection<String> names) {
+    public Map<String, List<String>> near(final ThrownAt at, final ThrownAt caller,
+            final Collection<String> names) {
         final Map<String, List<String>> found = new LinkedHashMap<>();
         places(at.getClassName()).forEach(place -> readsUnder(place).forEach((name, type) -> {
             if (names.contains(name) && !found.containsKey(name)) {
                 constants(type).ifPresent(values -> found.put(name, values));
             }
         }));
-        compared(at).forEach((name, texts) -> {
+        compared(at, caller, true).forEach((name, texts) -> {
             if (names.contains(name)) {
                 found.putIfAbsent(name, texts);
             }
@@ -59,13 +67,39 @@ public final class CodeValues {
     }
 
     // The texts the method thrown in compares each name with (see TextComparisons): only that method, as a package
-    // compares a common name such as command with many other values
-    private Map<String, List<String>> compared(final ThrownAt at) {
+    // compares a common name such as command with many other values; a parameter by the name its caller passed it by
+    private Map<String, List<String>> compared(final ThrownAt at, final ThrownAt caller, final boolean texts) {
         final Map<String, List<String>> compared = new LinkedHashMap<>();
-        classes.node(at.getClassName().replace('.', '/') + ".class").ifPresent(node -> node.methods.stream()
-                .filter(method -> method.name.equals(at.getMethod()))
-                .forEach(method -> TextComparisons.in(node, method).forEach(compared::putIfAbsent)));
+        methods(at).forEach(each -> {
+            TextComparisons.in(each.getKey(), each.getValue(), texts).forEach(compared::putIfAbsent);
+            TextComparisons.byParameter(each.getKey(), each.getValue(), texts).forEach((parameter, found) -> passedBy(
+                    caller, each.getValue(), parameter).ifPresent(name -> compared.putIfAbsent(name, found)));
+        });
         return compared;
+    }
+
+    private Optional<String> passedBy(final ThrownAt caller, final MethodNode called, final int parameter) {
+        return caller == null ? Optional.empty() : methods(caller).stream().map(each -> TextComparisons.passedTo(
+                each.getKey(), each.getValue(), called).get(parameter)).filter(Objects::nonNull).findFirst();
+    }
+
+    // The methods of the frame's name in its class, each with the class
+    private List<Map.Entry<ClassNode, MethodNode>> methods(final ThrownAt at) {
+        return classes.node(at.getClassName().replace('.', '/') + ".class").map(node -> node.methods.stream()
+                .filter(method -> method.name.equals(at.getMethod()))
+                .map(method -> (Map.Entry<ClassNode, MethodNode>) new AbstractMap.SimpleEntry<>(node, method))
+                .collect(Collectors.toList())).orElse(Collections.emptyList());
+    }
+
+    /**
+     * @param at the frame a failure was thrown at
+     * @param caller the frame that called it, if known
+     * @param names the names to look for
+     * @return those the method thrown in compares with a value that isn't a constant, as a code it made and holds
+     */
+    public Set<String> comparedWithValues(final ThrownAt at, final ThrownAt caller, final Collection<String> names) {
+        return compared(at, caller, false).keySet().stream().filter(names::contains)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     // The packages read for a class a failure was thrown in, nearest first: its own, then the one above it, each

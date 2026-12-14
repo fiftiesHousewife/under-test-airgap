@@ -1,18 +1,15 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.users;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingMailer;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
-import io.github.fiftieshousewife.airgap.localstart.servers.SmtpClient;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 
 // A password reset, as an application that mails a key held only in its memory: a forgotten password's request mails
@@ -20,7 +17,6 @@ import java.util.concurrent.ConcurrentHashMap;
 // with a new password. A key it didn't make is a 400, thrown from the method that compares it with those it made
 public final class PasswordResets {
 
-    private static final String PROFILE = "application-local.properties";
     private static final SecureRandom RANDOM = new SecureRandom();
     private final Map<String, String> keys = new ConcurrentHashMap<>();
     private final Path folder;
@@ -65,18 +61,9 @@ public final class PasswordResets {
     }
 
     private void mail(final String to, final String key) throws IOException {
-        final Properties profile = new Properties();
-        try (InputStream in = Files.newInputStream(folder.resolve(PROFILE))) {
-            profile.load(in);
-        } catch (IOException unread) {
-            throw new Response.Rejected(Response.mailFailed(to), new IllegalStateException("No mail server is set",
-                    unread));
-        }
-        SmtpClient.send(String.format(Locale.ROOT, "smtp://%s:%s", profile.getProperty("lending.mail.host"),
-                profile.getProperty("lending.mail.port")), Arrays.asList("EHLO lending",
-                "MAIL FROM:<lending@example.invalid>", String.format(Locale.ROOT, "RCPT TO:<%s>", to), "DATA",
-                "Subject: Reset your password", "Content-Transfer-Encoding: quoted-printable", "",
-                String.format(Locale.ROOT, "<a href=3D\"http://lending.example.invalid/account/reset/finish?key=3D%s=",
-                        key), "&amp;lang=3Den\">Reset</a>", ".", "QUIT"));
+        LendingMailer.send(folder, to, Arrays.asList("Subject: Reset your password",
+                "Content-Transfer-Encoding: quoted-printable", "", String.format(Locale.ROOT,
+                        "<a href=3D\"http://lending.example.invalid/account/reset/finish?key=3D%s=", key),
+                "&amp;lang=3Den\">Reset</a>"));
     }
 }

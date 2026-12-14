@@ -46,6 +46,11 @@ final class Browser {
         this.headers.putAll(settings.getHeaders());
     }
 
+    // Sends the header with every request from now on, unless one of its name is sent already
+    boolean keepHeader(final String name, final String value) {
+        return headers.putIfAbsent(name, value) == null;
+    }
+
     // The cookie of this name the application last set, if any
     Optional<String> cookie(final String name) {
         return cookies.named(name);
@@ -126,8 +131,7 @@ final class Browser {
         return settings.allows(url) && Urls.unfilled(url.getPath()).isEmpty();
     }
 
-    // A connection sending the request, with the cookies kept and the settings' headers, which a request's own
-    // headers, an operation's, are sent beside
+    // A connection sending the request, with the cookies and headers kept, and the request's own headers beside
     private HttpURLConnection open(final Sent sent) throws IOException {
         final HttpURLConnection connection = (HttpURLConnection) sent.getUrl().openConnection();
         connection.setInstanceFollowRedirects(false);

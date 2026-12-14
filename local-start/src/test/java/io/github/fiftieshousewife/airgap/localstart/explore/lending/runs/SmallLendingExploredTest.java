@@ -57,7 +57,8 @@ class SmallLendingExploredTest {
         assertThat(TRIES.entrySet().stream().filter(route -> route.getValue().stream().noneMatch(Tries::isSuccess))
                 .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES)
                 .containsExactlyInAnyOrder(UNSERVED, CreatesOnLending.WAITING_FOR_COMPARED_VALUES,
-                        CreatesOnLending.WAITING_FOR_VALUES_FROM_DATA);
+                        CreatesOnLending.WAITING_FOR_VALUES_FROM_DATA, CreatesOnLending.SERVED_WITH_TWO_FACTOR.get(0),
+                        CreatesOnLending.SERVED_WITH_TWO_FACTOR.get(1));
     }
 
     // The search, once made, is sent with only its required fields, none: its report divides by zero on the loans the

@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
+import io.github.fiftieshousewife.airgap.localstart.explore.login.HeaderLogin;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
@@ -26,6 +27,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -39,6 +41,7 @@ public final class CreatesOnLending {
 
     static final String WAITING_FOR_COMPARED_VALUES = "POST /api/templates";
     static final String WAITING_FOR_VALUES_FROM_DATA = "POST /api/hooks";
+    static final List<String> SERVED_WITH_TWO_FACTOR = List.of("POST /api/twofactor", "POST /api/twofactor/validate");
     private static final AtomicInteger RUNS = new AtomicInteger();
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
@@ -54,21 +57,29 @@ public final class CreatesOnLending {
     public static Map<String, Next> run(final SmallLending lending, final Path folder)
             throws IOException, SQLException, InterruptedException {
         final Path record = folder.resolve("calls-sql.jsonl");
-        final HttpServer api = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        api.createContext("/", exchange -> lending.answer(exchange, record));
-        api.start();
+        final HttpServer api = served(lending, record);
         final LendingDatabase database = LendingDatabase.served(lending, folder);
+        final Map<String, String> kept = new ConcurrentHashMap<>();
+        final HeaderLogin login = HeaderLogin.of(lending.start(),
+                (name, value) -> kept.putIfAbsent(name, value) == null);
         try {
             final List<Operation> posts = posts(api.getAddress().getPort());
-            return CreatesRun.builder().creates(posts.stream().filter(operation -> !operation.key().contains("{"))
-                    .collect(Collectors.toList())).others(posts).record(record.toFile())
-                    .today(TODAY).salt("test" + RUNS.incrementAndGet())
-                    .sender((ignoredRoute, ignoredBody, sent) -> send(sent))
-                    .start(lending.start()).user(Login.SUBJECT).build().run();
+            return login.after(posts.stream().filter(operation -> !operation.key().contains("{"))
+                    .collect(Collectors.toList()), creates -> ran(CreatesRun.builder().creates(creates).others(posts)
+                    .record(record.toFile()).today(TODAY).salt("test" + RUNS.incrementAndGet())
+                    .sender(login.watching((ignoredRoute, ignoredBody, sent) -> send(sent, kept)))
+                    .start(lending.start()).user(Login.SUBJECT).build()));
         } finally {
             database.stop();
             api.stop(0);
         }
+    }
+
+    private static HttpServer served(final SmallLending lending, final Path record) throws IOException {
+        final HttpServer api = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        api.createContext("/", exchange -> lending.answer(exchange, record));
+        api.start();
+        return api;
     }
 
     private static List<Operation> posts(final int port) throws IOException {
@@ -78,9 +89,19 @@ public final class CreatesOnLending {
                 .collect(Collectors.toList());
     }
 
-    private static TrySent send(final Sent sent) throws IOException {
+    // How each create ended, as the explorer runs them (see CreatesFirst)
+    private static Map<String, Next> ran(final CreatesRun run) throws IOException {
+        try {
+            return run.run();
+        } catch (SQLException unread) {
+            throw new IOException(unread);
+        }
+    }
+
+    private static TrySent send(final Sent sent, final Map<String, String> kept) throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(toUri(sent))
                 .method(sent.getMethod(), HttpRequest.BodyPublishers.ofString(sent.getBody()));
+        kept.forEach(request::header);
         sent.getHeaders().forEach(request::header);
         if (sent.getContentType() != null) {
             request.header("Content-Type", sent.getContentType());

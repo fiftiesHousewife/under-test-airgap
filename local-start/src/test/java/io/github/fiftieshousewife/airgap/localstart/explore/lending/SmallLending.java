@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsAccounts;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.security.TwoFactor;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
@@ -25,8 +26,6 @@ import java.util.regex.Pattern;
 public final class SmallLending implements TestApplications.Application {
 
     private static final Pattern LOAN = Pattern.compile("/api/loans/([^/]+)");
-    private static final Pattern APPROVED = Pattern.compile("/api/loans/([^/]+)/approved-amount");
-    private static final Pattern EXTERNAL = Pattern.compile("/api/loans/external-id/([^/]+)");
     private static final Pattern CHARGES = Pattern.compile("/api/loans/([^/]+)/charges");
     private static final Pattern CHARGE = Pattern.compile("/api/loans/([^/]+)/charges/([^/]+)");
     private static final Pattern SAVINGS = Pattern.compile("/api/savingsaccounts/([^/]+)");
@@ -38,6 +37,8 @@ public final class SmallLending implements TestApplications.Application {
     private SavingsAccounts savings;
     private AnsweredCreates answered;
     private ThrownRecord thrown;
+    private TwoFactor twoFactor;
+    private boolean twoFactorOn;
 
     public SmallLending(final String... targets) {
         this.targets = Arrays.asList(targets);
@@ -46,6 +47,12 @@ public final class SmallLending implements TestApplications.Application {
         } catch (SQLException unmade) {
             throw new IllegalStateException(unmade);
         }
+    }
+
+    // With two-factor login on (see TwoFactor), as its setting turns it on
+    public SmallLending withTwoFactor() {
+        twoFactorOn = true;
+        return this;
     }
 
     // Each top-level create it answered: the status, the path, the body and the response
@@ -61,13 +68,7 @@ public final class SmallLending implements TestApplications.Application {
     @Override
     public void answer(final HttpExchange exchange, final Path record) throws IOException {
         if (lending == null) {
-            final LendingRecord lines = new LendingRecord(record);
-            lending = new Lending(tables, lines);
-            charges = new LoanCharges(lending, lines);
-            originators = new Originators(lines);
-            savings = new SavingsAccounts(tables, lines);
-            thrown = new ThrownRecord(record);
-            answered = new AnsweredCreates(thrown, LendingCreates.of(tables, lending, lines));
+            started(record);
         }
         final String path = exchange.getRequestURI().getPath();
         if ("/v3/api-docs".equals(path)) {
@@ -75,8 +76,21 @@ public final class SmallLending implements TestApplications.Application {
                     TestApplications.resource(SmallLending.class, "small-lending.json"));
             return;
         }
-        final Response response = handled(exchange.getRequestMethod(), path, exchange);
+        final Optional<Response> stopped = twoFactor == null ? Optional.empty() : twoFactor.answer(path, exchange);
+        final Response response = stopped.isPresent() ? stopped.get() : handled(exchange.getRequestMethod(), path,
+                exchange);
         TestApplications.respond(exchange, response.getStatus(), response.getBody());
+    }
+
+    private void started(final Path record) {
+        final LendingRecord lines = new LendingRecord(record);
+        lending = new Lending(tables, lines);
+        charges = new LoanCharges(lending, lines);
+        originators = new Originators(lines);
+        savings = new SavingsAccounts(tables, lines);
+        thrown = new ThrownRecord(record);
+        answered = new AnsweredCreates(thrown, LendingCreates.of(tables, lending, lines));
+        twoFactor = twoFactorOn ? new TwoFactor(tables, lines) : null;
     }
 
     private Response handled(final String method, final String path, final HttpExchange exchange) throws IOException {
@@ -84,7 +98,7 @@ public final class SmallLending implements TestApplications.Application {
             return posted(path, exchange);
         }
         if ("GET".equals(method)) {
-            return read(path);
+            return LendingReads.read(path, lending, charges);
         }
         final Matcher loan = LOAN.matcher(path);
         return "DELETE".equals(method) && loan.matches() ? lending.deleteLoan(loan) : Response.notFound();
@@ -104,23 +118,6 @@ public final class SmallLending implements TestApplications.Application {
         }
         return charge.matches() ? charges.command(charge, exchange.getRequestURI().getQuery())
                 : created(path, exchange);
-    }
-
-    private Response read(final String path) throws IOException {
-        final Matcher charge = CHARGE.matcher(path);
-        if (charge.matches()) {
-            return charges.read(charge);
-        }
-        final Matcher external = EXTERNAL.matcher(path);
-        if (external.matches()) {
-            return lending.loanByExternalId(external);
-        }
-        final Matcher approved = APPROVED.matcher(path);
-        if (approved.matches()) {
-            return lending.loan(approved);
-        }
-        final Matcher loan = LOAN.matcher(path);
-        return loan.matches() ? lending.loan(loan) : Response.notFound();
     }
 
     private Response created(final String path, final HttpExchange exchange) throws IOException {

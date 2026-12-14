@@ -554,7 +554,10 @@ To reach these routes, and any application whose login sends a code through anot
    setting the report names and the port setting beside it; a shipped choosing rule picks it for a call through
    JavaMail with its address in a setting (`MailServersTest`). Left: a mail server whose address an application keeps
    in its database, as Fineract keeps its SMTP settings in `c_external_service_properties`, which needs the row
-   changed in the reference data.
+   changed in the reference data; and TLS. Many company applications set `mail.smtp.starttls.required`, and fail on a
+   server that offers no STARTTLS. Next: the loop makes a key and a certificate of its own, the stand-in offers
+   STARTTLS and takes SMTPS on a second port, and the start's settings trust the certificate, as
+   `spring.mail.properties.mail.smtp.ssl.trust` does.
 3. **Values another system was sent, offered to a field.** The stand-ins' logs show what the application sent out
    during each request: a mail, an SMS, an HTTP call. A field the code compares with a value it made and sent out, as
    the bytecode of `/twofactor/validate` compares its `token` parameter with the code it mailed, is offered the value
@@ -563,16 +566,28 @@ To reach these routes, and any application whose login sends a code through anot
    of a link in the mail stand-in's log, read decoded where the message is quoted-printable, gives its value to the
    field of that name, newest first, before the values the code takes (`MailedValues`). The small lending API's
    password reset mails a key held only in memory, and the reset is made with it (`SmallLendingPasswordResetsTest`);
-   with the mailed values off, it is sent a marker and then the run's date, and stops. Left: a code in a mail's text
-   with no link naming it, as Fineract's two-factor mail is, which needs the comparison read from the bytecode; and
-   values sent by SMS or over HTTP.
+   with the mailed values off, it is sent a marker and then the run's date, and stops. Built for a code in a mail's
+   text with no link naming it, as Fineract's two-factor mail is: a field the code thrown in compares with a value
+   that isn't a constant, a parameter named by the value its caller passed (`CodeValues#comparedWithValues`), is
+   offered first the code-like words of the newest message's text, of letters and digits with a digit or in capitals
+   (`MailedWords`). Left: values sent by SMS. An SMS goes to a gateway over HTTP, as Fineract's scheduled job posts
+   each row of `m_sms_message`, so the `recorded-responses` stand-in takes it; next, its log of exchanges is read as
+   the mail log is. SMPP, the telecoms protocol, waits for an application that uses it.
 4. **A login step that carries a token.** When every request fails the same way once the feature is on, the explorer
    runs the token's create (asks for a code, validates it) and sends the token it returns as a header on every later
    request. The header's name is the constant the application's filter passes to `getHeader`, read from its bytecode.
+   Built (`HeaderLogin`, `FilterHeaders`): the creates denied with a 401 or a 403 run again once, after all the
+   creates, with a header the application's filters read by a constant name and the explorer doesn't send, set to the
+   newest token a 2xx returned (16 characters or more, no spaces, not a value the try sent). A filter is a class that
+   is or extends a servlet filter, Spring's filters or the JDK HTTP server's, under the main class's first three
+   package parts. The value a comparison names is also followed to the caller's frame now, so `/twofactor`'s
+   `deliveryMethod`, compared with `"email"` in a service the resource calls through an interface, is offered `email`.
 5. **Two runs.** One with the feature off, as now, its routes counted as not served; one with it on, to reach them and
    check every other route behind the token.
 6. **The small lending API first:** a two-factor mode whose code is held only in memory and sent through the mail
-   stand-in, and whose every request needs the token.
+   stand-in, and whose every request needs the token. Built: `SmallLending#withTwoFactor`, a resource calling a
+   service through an interface, a `TokenFilter` reading `Lending-TFA-Token`, and a token table; with it on, the
+   creates request the code, validate it and make the creates behind the login (`SmallLendingTwoFactorTest`).
 
 Two shortcuts are left out. A token written into the token table with SQL would pass the filter, but the two-factor
 routes would still fail, and a prerequisite goes through the API where there is one. Reading the SMS row from the

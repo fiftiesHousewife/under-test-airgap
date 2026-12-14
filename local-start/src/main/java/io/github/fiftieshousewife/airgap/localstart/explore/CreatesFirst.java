@@ -10,6 +10,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.LastMade;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.ParentRows;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.localstart.explore.login.HeaderLogin;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.RouteTable;
@@ -35,10 +36,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 
-// The API document's creates, run before the explorer's other tries, top-level ones first, then those under an id on
-// the rows their parents made (see CreatesByDepth), each in the order of its tables (see CreatesRun), each try sent as
-// the explorer's own (see Tries#created). A route that updates or deletes one row, such as DELETE /loans/{loanId},
-// gets a row made afresh by its collection's create. Only where the agent serves a stand-in database over H2's server.
+// The document's creates, first by depth (see CreatesByDepth) and tables (see CreatesRun), those denied again after a
+// login (see HeaderLogin); a route changing one row gets a row made afresh by its create. With a stand-in database.
 @Builder
 final class CreatesFirst implements Tries.FreshRows {
 
@@ -56,6 +55,7 @@ final class CreatesFirst implements Tries.FreshRows {
     private final MadeRows madeRows = new MadeRows();
     private final ParentRows parents = new ParentRows(this::newestOf);
     private Tries tries;
+    private HeaderLogin login;
     private List<Behaviour> made;
     private int runs;
 
@@ -69,7 +69,8 @@ final class CreatesFirst implements Tries.FreshRows {
         this.made = kept;
         final List<Operation> creates = operations().distinct().collect(Collectors.toList());
         results.expecting((int) creates.stream().filter(CreatesByDepth::isCreate).count());
-        results.ended(CreatesByDepth.run(creates, parents, this::ran), progress);
+        login = HeaderLogin.of(start, browser::keepHeader);
+        results.ended(login.after(creates, each -> CreatesByDepth.run(each, parents, this::ran)), progress);
         results.write(record.getAbsoluteFile().getParentFile()).forEach(progress::row);
     }
 
@@ -93,9 +94,8 @@ final class CreatesFirst implements Tries.FreshRows {
     // The field's value in a row the create made afresh: its 2xx request sent again, else the create run again
     private Optional<String> madeBy(final String create, final String field) throws IOException {
         final Optional<Map.Entry<Map<String, String>, Sent>> again = last.request(create);
-        final boolean madeAgain = again.isPresent()
-                && sent(create, again.get().getKey(), again.get().getValue()).getStatus() / 100 == 2
-                || ranAgain(create);
+        final boolean madeAgain = again.isPresent() && sent(create, again.get().getKey(), again.get().getValue())
+                .getStatus() / 100 == 2 || ranAgain(create);
         return madeAgain ? parents.tableOf(create).flatMap(table -> newestOf(table, field)) : Optional.empty();
     }
 
@@ -124,10 +124,10 @@ final class CreatesFirst implements Tries.FreshRows {
     private Map<String, Next> ran(final List<Operation> creates) throws IOException {
         try {
             return results.ended(new CreatedRoutes(routes::all).withRejections(parents.keep(CreatesRun.builder()
-                    .creates(creates).others(operations().collect(Collectors.toList())).sender(this::sent).start(start)
+                    .creates(creates).others(operations().collect(Collectors.toList())).start(start).record(record)
                     .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).today(LocalDate.now(clock))
-                    .record(record).paths(parents::of).faults(browser.serverFaults()).user(browser.loggedInAs())
-                    .madeRows(madeRows).build().run())), progress);
+                    .sender(login.watching(this::sent)).paths(parents::of).faults(browser.serverFaults())
+                    .user(browser.loggedInAs()).madeRows(madeRows).build().run())), progress);
         } catch (SQLException unread) {
             throw new IOException(unread);
         }

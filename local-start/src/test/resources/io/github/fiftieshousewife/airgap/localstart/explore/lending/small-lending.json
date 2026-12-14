@@ -6,6 +6,40 @@
     }
   ],
   "paths": {
+    "/twofactor": {
+      "post": {
+        "tags": [
+          "Two Factor"
+        ],
+        "summary": "Request a code, sent by the delivery method named",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "deliveryMethod",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/twofactor/validate": {
+      "post": {
+        "tags": [
+          "Two Factor"
+        ],
+        "summary": "Validate a code for an access token",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/account/reset-password/init": {
       "post": {
         "tags": [

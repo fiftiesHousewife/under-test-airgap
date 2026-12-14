@@ -32,7 +32,7 @@ final class MailedLinks {
         return given;
     }
 
-    private static String decoded(final String message) {
+    static String decoded(final String message) {
         if (!message.toLowerCase(Locale.ROOT).contains("quoted-printable")) {
             return message;
         }

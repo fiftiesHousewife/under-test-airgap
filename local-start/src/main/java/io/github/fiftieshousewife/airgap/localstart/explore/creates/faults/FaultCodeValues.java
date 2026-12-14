@@ -32,11 +32,25 @@ public final class FaultCodeValues implements BiFunction<Fault, Set<String>, Map
      */
     public static BiFunction<Fault, Set<String>, Map<String, List<String>>> of(final List<File> classPath,
             final File record) {
-        return new MailedValues(new FaultCodeValues(classPath), new File(record.getParentFile(), MailServers.LOG));
+        final FaultCodeValues values = new FaultCodeValues(classPath);
+        return new MailedValues(values, values::held, new File(record.getParentFile(), MailServers.LOG));
     }
 
     @Override
     public Map<String, List<String>> apply(final Fault fault, final Set<String> names) {
-        return fault.getAt() == null ? Collections.emptyMap() : values.near(ThrownAt.of(fault.getAt()), names);
+        return fault.getAt() == null ? Collections.emptyMap() : values.near(ThrownAt.of(fault.getAt()), caller(fault),
+                names);
+    }
+
+    // The names the code the fault was thrown in compares with a value it holds
+    Set<String> held(final Fault fault, final Set<String> names) {
+        return fault == null || fault.getAt() == null ? Collections.emptySet()
+                : values.comparedWithValues(ThrownAt.of(fault.getAt()), caller(fault), names);
+    }
+
+    // The frame that called the one the fault was thrown at, the next of its frames, innermost first
+    private static ThrownAt caller(final Fault fault) {
+        final List<String> frames = fault.getFrames();
+        return frames == null || frames.size() < 2 ? null : ThrownAt.of(frames.get(1));
     }
 }

@@ -19,6 +19,9 @@ import org.junit.jupiter.api.io.TempDir;
 // newest message's first; a quoted-printable message is read decoded, and an HTML link's &amp; as &
 class MailedValuesTest {
 
+    private static final BiFunction<Fault, Set<String>, Set<String>> NONE_HELD =
+            (ignoredFault, ignoredNames) -> Set.of();
+
     private static final BiFunction<Fault, Set<String>, Map<String, List<String>>> CODED =
             (ignoredFault, ignoredNames) -> Map.of("key", List.of("coded"));
 
@@ -31,7 +34,7 @@ class MailedValuesTest {
     void offersTheNewestMailedValueFirstThenTheCodes(@TempDir final Path folder) throws IOException {
         final Path log = folder.resolve("stand-in-mail.jsonl");
         Files.write(log, List.of(OLDER, NEWER), StandardCharsets.UTF_8);
-        final Map<String, List<String>> values = new MailedValues(CODED, log.toFile())
+        final Map<String, List<String>> values = new MailedValues(CODED, NONE_HELD, log.toFile())
                 .apply(null, Set.of("key", "lang"));
         assertAll(
                 () -> assertThat(values.get("key")).containsExactly("second", "first+1", "coded"),
@@ -40,7 +43,8 @@ class MailedValuesTest {
 
     @Test
     void offersOnlyTheCodesWhileNoMailWasTaken(@TempDir final Path folder) {
-        assertThat(new MailedValues(CODED, folder.resolve("stand-in-mail.jsonl").toFile()).apply(null, Set.of("key")))
+        assertThat(new MailedValues(CODED, NONE_HELD, folder.resolve("stand-in-mail.jsonl").toFile())
+                .apply(null, Set.of("key")))
                 .containsExactly(Map.entry("key", List.of("coded")));
     }
 }
