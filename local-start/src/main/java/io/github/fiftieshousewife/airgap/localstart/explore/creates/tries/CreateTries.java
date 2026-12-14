@@ -130,7 +130,7 @@ public final class CreateTries {
     // After a failure that changed nothing: a field's other documented values (see OtherValues); once, only the fields
     // shown to work; once more, only the required ones; then the failure ends the tries
     private Next fallBackOrStop(final String failure) {
-        if (others.next(sent, fields)) {
+        if (others.next(sent, fields, failure)) {
             return Next.send(body());
         }
         fallBacks++;
