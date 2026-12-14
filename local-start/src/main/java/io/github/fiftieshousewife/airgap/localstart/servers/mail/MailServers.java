@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.servers;
+package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import javax.net.ssl.SSLContext;
 
 /**
  * The mail stand-ins the loop runs on this machine for its length: an SMTP server for each system whose approach is
@@ -26,28 +27,43 @@ public final class MailServers implements Closeable {
         this.servers = Collections.unmodifiableMap(servers);
     }
 
-    static MailServers none() {
+    /** @return no mail stand-ins, for a loop that stands in for no systems */
+    public static MailServers none() {
         return new MailServers(Collections.<String, MailServer>emptyMap());
     }
 
-    // Starts a server for each system whose approach is APPROACH, each noting what it takes in the log
-    static MailServers start(final LocalStartSettings settings, final MailLog log) throws IOException {
+    /**
+     * Starts a server for each system whose approach is {@link #APPROACH}, each taking TLS with one certificate made
+     * for the run (see LocalCertificate).
+     *
+     * @param settings the loop's settings
+     * @param log where each server notes what it takes
+     * @return the servers started
+     * @throws IOException if a server couldn't listen, or the certificate couldn't be made
+     */
+    public static MailServers start(final LocalStartSettings settings, final MailLog log) throws IOException {
         final Map<String, MailServer> started = new LinkedHashMap<>();
+        SSLContext tls = null;
         for (final ExternalSystem system : settings.getSystems()) {
             if (APPROACH.equals(system.getApproach())) {
-                started.put(system.getId(), MailServer.start(log.named(system.getId())));
+                tls = tls == null ? LocalCertificate.context(log.timeSource()) : tls;
+                started.put(system.getId(), MailServer.start(log.named(system.getId()), tls));
             }
         }
         return new MailServers(started);
     }
 
-    // Where the system's server listens, as smtp://host:port, or null if it has none
-    String address(final String system) {
+    /**
+     * @param system the system's id
+     * @return where the system's server listens, as smtp://host:port, or null if it has none
+     */
+    public String address(final String system) {
         final MailServer server = servers.get(system);
         return server == null ? null : server.address();
     }
 
-    Set<Integer> ports() {
+    /** @return the ports the servers listen on */
+    public Set<Integer> ports() {
         return servers.values().stream().map(MailServer::port).collect(Collectors.toSet());
     }
 

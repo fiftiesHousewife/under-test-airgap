@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.servers;
+package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
@@ -15,9 +15,11 @@ import java.util.Map;
 
 // Every message the mail stand-ins were sent: one JSON line each, in the order they came, in MailServers.LOG in the
 // loop's folder, started afresh for each run of the loop (schema/airgap-stand-in-mail.schema.json). A message longer
-// than Exchanges.LONGEST characters is cut there. It is kept whole otherwise, as the codes and keys an application
-// mails are what the explorer reads it for.
-final class MailLog {
+// than LONGEST characters is cut there, as the exchanges' log cuts a body. It is kept whole otherwise, as the codes
+// and keys an application mails are what the explorer reads it for.
+public final class MailLog {
+
+    private static final int LONGEST = 65_536;
 
     private final File file;
     private final Clock clock;
@@ -29,13 +31,22 @@ final class MailLog {
         this.system = system;
     }
 
-    // Takes folder, the loop's folder, or null to write nothing. Throws IOException if the file can't be emptied.
-    static MailLog into(final File folder, final Clock clock) throws IOException {
+    /**
+     * @param folder the loop's folder, or null to write nothing
+     * @param clock the clock each message's time is read from
+     * @return the log, emptied for the run
+     * @throws IOException if the file can't be emptied
+     */
+    public static MailLog into(final File folder, final Clock clock) throws IOException {
         final File file = folder == null ? null : new File(folder, MailServers.LOG);
         if (file != null) {
             TextFiles.write(file, Collections.<String>emptyList());
         }
         return new MailLog(file, clock, "");
+    }
+
+    Clock timeSource() {
+        return clock;
     }
 
     // This log, for one system's server
@@ -54,7 +65,7 @@ final class MailLog {
         line.put("from", from);
         line.put("to", to);
         line.put("subject", MailText.subjectOf(message));
-        line.put("message", Exchanges.cut(message));
+        line.put("message", message.length() > LONGEST ? message.substring(0, LONGEST) : message);
         synchronized (MailLog.class) {
             try {
                 Files.write(file.toPath(), Collections.singletonList(JsonWriting.of(line)), StandardCharsets.UTF_8,

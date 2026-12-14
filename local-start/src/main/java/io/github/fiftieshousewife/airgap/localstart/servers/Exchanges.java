@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.servers;
 
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.servers.mail.MailLog;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;

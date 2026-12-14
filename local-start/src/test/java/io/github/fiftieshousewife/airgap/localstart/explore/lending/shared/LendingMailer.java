@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.shared;
 
-import io.github.fiftieshousewife.airgap.localstart.servers.SmtpClient;
+import io.github.fiftieshousewife.airgap.localstart.servers.mail.SmtpClient;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;

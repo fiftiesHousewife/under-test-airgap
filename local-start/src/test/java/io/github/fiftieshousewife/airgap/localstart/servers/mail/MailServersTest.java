@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.servers;
+package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.localstart.StandIn;
 import io.github.fiftieshousewife.airgap.localstart.StandIns;
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
+import io.github.fiftieshousewife.airgap.localstart.servers.Exchanges;
+import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
@@ -52,7 +54,8 @@ class MailServersTest {
     }
 
     @Test
-    void pointsTheHostSettingAndThePortBesideItAtTheServer(@TempDir final Path root) throws IOException {
+    void pointsTheHostSettingAndThePortBesideItAtTheServerAndTrustsItsCertificate(@TempDir final Path root)
+            throws IOException {
         try (StandInServers servers = started(root)) {
             final Map<String, StandIn> written = new StandIns(LocalStartSettings.parse(SETTINGS, root.toFile()),
                     servers, DatabaseServers.none()).firstPass();
@@ -61,11 +64,13 @@ class MailServersTest {
                     () -> assertThat(servers.address("mail")).matches("smtp://127\\.0\\.0\\.1:[0-9]+"),
                     () -> assertThat(written.get("spring.mail.host").getValue()).isEqualTo("127.0.0.1"),
                     () -> assertThat(written.get("spring.mail.port").getValue()).isEqualTo(String.valueOf(port)),
+                    () -> assertThat(written.get("spring.mail.properties.mail.smtp.ssl.trust").getValue())
+                            .isEqualTo("127.0.0.1"),
                     () -> assertThat(servers.ports()).contains(port));
         }
     }
 
-    private static StandInServers started(final Path root) throws IOException {
+    static StandInServers started(final Path root) throws IOException {
         return StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()), Fixtures.of(root.toFile(),
                 null), Exchanges.into(root.resolve(Exchanges.FILE).toFile(), Clock.systemUTC()));
     }

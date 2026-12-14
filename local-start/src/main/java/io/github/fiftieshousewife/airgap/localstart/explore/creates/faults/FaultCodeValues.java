@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFile
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
 import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.CodeValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
-import io.github.fiftieshousewife.airgap.localstart.servers.MailServers;
+import io.github.fiftieshousewife.airgap.localstart.servers.mail.MailServers;
 import java.io.File;
 import java.util.Collections;
 import java.util.List;

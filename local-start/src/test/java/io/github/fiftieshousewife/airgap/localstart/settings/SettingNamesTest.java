@@ -34,4 +34,14 @@ class SettingNamesTest {
                 () -> assertThat(SettingNames.portBeside("smtpHost")).isEqualTo("smtpPort"),
                 () -> assertThat(SettingNames.portBeside("mail.url")).isEqualTo("mail.url"));
     }
+
+    @Test
+    void namesTheSettingThatTrustsTheMailServersCertificateBesideItsHost() {
+        assertAll(
+                () -> assertThat(SettingNames.trustBeside("spring.mail.host"))
+                        .isEqualTo("spring.mail.properties.mail.smtp.ssl.trust"),
+                () -> assertThat(SettingNames.trustBeside("mail.smtp.host")).isEqualTo("mail.smtp.ssl.trust"),
+                () -> assertThat(SettingNames.trustBeside("app.mail.smtps.host")).isEqualTo("app.mail.smtps.ssl.trust"),
+                () -> assertThat(SettingNames.trustBeside("MAIL_HOSTNAME")).isNull());
+    }
 }

@@ -550,14 +550,15 @@ To reach these routes, and any application whose login sends a code through anot
    records, pass through JavaMail's or Jakarta Mail's classes; an address with no `smtp:` scheme, a host and a port,
    is one too. The start's settings point the application's mail at the stand-in. It also gets the
    JHipster sample past the mail its user create sends. Built: the `mail-server` approach (`MailServers`), whose
-   server takes any login and offers no STARTTLS, logs each message to `stand-in-mail.jsonl`, and writes the host
+   server takes any login, logs each message to `stand-in-mail.jsonl`, and writes the host
    setting the report names and the port setting beside it; a shipped choosing rule picks it for a call through
    JavaMail with its address in a setting (`MailServersTest`). Left: a mail server whose address an application keeps
    in its database, as Fineract keeps its SMTP settings in `c_external_service_properties`, which needs the row
-   changed in the reference data; and TLS. Many company applications set `mail.smtp.starttls.required`, and fail on a
-   server that offers no STARTTLS. Next: the loop makes a key and a certificate of its own, the stand-in offers
-   STARTTLS and takes SMTPS on a second port, and the start's settings trust the certificate, as
-   `spring.mail.properties.mail.smtp.ssl.trust` does.
+   changed in the reference data. Built for TLS, as many company applications set `mail.smtp.starttls.required`: the
+   loop makes a key and a certificate of its own for the run (`LocalCertificate`, written in DER by `Der`, as the
+   JDK has no public API for one); the stand-in offers STARTTLS and, on the same port, takes TLS from the start, told
+   by the client's first byte, 0x16 (`TlsOpening`); and the setting trusting the certificate is written beside the
+   host setting (`SettingNames#trustBeside`, `MailTlsTest`).
 3. **Values another system was sent, offered to a field.** The stand-ins' logs show what the application sent out
    during each request: a mail, an SMS, an HTTP call. A field the code compares with a value it made and sent out, as
    the bytecode of `/twofactor/validate` compares its `token` parameter with the code it mailed, is offered the value
@@ -570,9 +571,10 @@ To reach these routes, and any application whose login sends a code through anot
    text with no link naming it, as Fineract's two-factor mail is: a field the code thrown in compares with a value
    that isn't a constant, a parameter named by the value its caller passed (`CodeValues#comparedWithValues`), is
    offered first the code-like words of the newest message's text, of letters and digits with a digit or in capitals
-   (`MailedWords`). Left: values sent by SMS. An SMS goes to a gateway over HTTP, as Fineract's scheduled job posts
-   each row of `m_sms_message`, so the `recorded-responses` stand-in takes it; next, its log of exchanges is read as
-   the mail log is. SMPP, the telecoms protocol, waits for an application that uses it.
+   (`MailedWords`). Built for SMS: a message goes to a gateway over HTTP, as Fineract's scheduled job posts each row
+   of `m_sms_message`, so the `recorded-responses` stand-in takes it, and the text of each request in its log, the
+   body's and query's values that hold a space, is read beside the mail, newest first (`SentMessages`). SMPP, the
+   telecoms protocol, waits for an application that uses it.
 4. **A login step that carries a token.** When every request fails the same way once the feature is on, the explorer
    runs the token's create (asks for a code, validates it) and sends the token it returns as a header on every later
    request. The header's name is the constant the application's filter passes to `getHeader`, read from its bytecode.

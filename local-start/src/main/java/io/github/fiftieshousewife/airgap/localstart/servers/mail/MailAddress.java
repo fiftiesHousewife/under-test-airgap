@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.servers;
+package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 
 // The address in a MAIL FROM or RCPT TO command's argument, as FROM:<a@b> SIZE=10 is
 final class MailAddress {

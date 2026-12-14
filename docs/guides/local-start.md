@@ -384,8 +384,21 @@ application reads it into:
 - Each message is kept in `stand-in-mail.jsonl`, codes and keys included. The explorer reads the links in it: a
   link such as `/account/reset/finish?key=Xq81` gives a field named `key` the value `Xq81`, so a create that takes a
   key the application mailed, such as a password reset or an activation, can be made.
-- It doesn't offer STARTTLS. An application that requires it, as `spring.mail.properties.mail.smtp.starttls.required`
-  does, sends nothing: set that to `false` in its local profile.
+- A code in a message's text, such as "Your login token is X7K2Q", is offered to a field the application compares
+  with a value it holds, as two-factor login compares the code it sent. A message sent to an SMS gateway's HTTP API
+  is read the same way, from the HTTP stand-in's `stand-in-exchanges.jsonl`.
+- It takes TLS, both ways a client asks for it: STARTTLS on a plain connection, and TLS from the start, as SMTPS
+  sends. Its certificate is made for the run, for `localhost` and `127.0.0.1`. Local start writes the setting that
+  trusts it beside the host setting:
+
+  | Host setting | Trust setting written |
+  |---|---|
+  | `spring.mail.host` | `spring.mail.properties.mail.smtp.ssl.trust` |
+  | `mail.smtp.host` | `mail.smtp.ssl.trust` |
+  | `mail.smtps.host` | `mail.smtps.ssl.trust` |
+
+  For a host setting of another form, add the setting your application passes to JavaMail as `mail.smtp.ssl.trust`
+  to the system's `also`, with the value `127.0.0.1`.
 - A mail server whose address the application reads from its database, not a setting, isn't stood in for yet.
 
 ### `keep-refused`

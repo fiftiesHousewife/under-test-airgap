@@ -1,4 +1,4 @@
-package io.github.fiftieshousewife.airgap.localstart.servers;
+package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 
 import java.util.Locale;
 
