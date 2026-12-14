@@ -44,4 +44,12 @@ public class Lookup {
         return toBuilder().conditions(RowConditions.builder().table(table).lookedUpBy(column).own(own).joined(joined)
                 .build()).build();
     }
+
+    /**
+     * @return whether the lookup is a reference with conditions beside its key, as a product read by its id and its
+     *     type, which a row holding the key alone may fail
+     */
+    public boolean isStricterThanItsKey() {
+        return referred && conditions != null && !conditions.getOwn().isEmpty();
+    }
 }

@@ -18,6 +18,14 @@ class LookupConditionsTest {
     }
 
     @Test
+    void holdsAQuotedColumnInAListWhoseRecordedShapeHasOnePlaceholderForTwoValues() {
+        assertThat(LookupConditions.of("SELECT \"id\", \"name\" FROM \"m_product\" WHERE((\"id\" = ?) AND"
+                + "(\"product_type\" IN(?)))", Map.of(1, MARKER, 2, "200", 3, "300"), MARKER)
+                .map(RowConditions::getOwn)).hasValueSatisfying(own -> assertThat(own)
+                .containsEntry("product_type", "200"));
+    }
+
+    @Test
     void holdsAColumnInAListAsAConditionAndAColumnNotInOneAsNone() {
         assertAll(
                 () -> assertThat(own("SELECT * FROM m_product WHERE id = ? AND product_type IN (?)"))

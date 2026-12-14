@@ -13,7 +13,9 @@ import java.util.Optional;
 
 // Term deposits, opened on a product of the table savings products share, told apart by a type: the product is
 // checked to exist by its id alone, then read by its id and the term type, so the first product of the table, a
-// savings product, passes the first lookup and fails the second, which holds the type in a list of one
+// savings product, passes the first lookup and fails the second, which holds the type in a list of one. No term
+// product is kept until the term products' create makes one, and the document's example of the product is the savings
+// product's id
 public final class TermDeposits {
 
     private static final int TERM = 2;

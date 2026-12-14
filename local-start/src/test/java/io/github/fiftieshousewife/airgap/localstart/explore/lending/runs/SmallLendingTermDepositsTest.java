@@ -23,7 +23,9 @@ class SmallLendingTermDepositsTest {
             throws IOException, SQLException, InterruptedException {
         final SmallLending lending = new SmallLending();
 
-        assertThat(CreatesOnLending.run(lending, folder).get("POST /api/termdeposits"))
-                .as("the tries: %s", lending.served()).extracting(Next::getStep).isEqualTo(Next.Step.MADE);
+        final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/termdeposits");
+
+        assertThat(ended).as("%s after the tries: %s", ended, lending.served()).extracting(Next::getStep)
+                .isEqualTo(Next.Step.MADE);
     }
 }

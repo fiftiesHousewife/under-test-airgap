@@ -650,6 +650,23 @@
         }
       }
     },
+    "/termproducts": {
+      "post": {
+        "tags": [
+          "Term deposits"
+        ],
+        "summary": "Make a term deposit product",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostTermProductsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/payments": {
       "post": {
         "tags": [
@@ -1383,7 +1400,19 @@
         "properties": {
           "termProductId": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "example": 1
+          }
+        }
+      },
+      "PostTermProductsRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
           }
         }
       },
