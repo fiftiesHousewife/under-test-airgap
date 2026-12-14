@@ -25,7 +25,7 @@ final class MissingParents {
     }
 
     List<Lookup> of(final Ran ran, final Collection<String> markers) {
-        return MadeIn.failedInsert(ran, ran.isKeyRefused()).entrySet().stream()
+        return MadeIn.insertedIf(ran, ran.isKeyRefused()).entrySet().stream()
                 .filter(column -> keys.containsKey(column.getKey()) && markers.contains(column.getValue()))
                 .map(column -> missing(keys.get(column.getKey()), column.getValue())).collect(Collectors.toList());
     }

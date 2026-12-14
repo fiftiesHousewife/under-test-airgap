@@ -8,6 +8,8 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.hooks.Hooks;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions.StandingInstructions;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.Branches;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.OfficeTransactions;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.payments.Payments;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.payments.Receipts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.quotes.Quotes;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.ProvisioningCriteria;
@@ -44,7 +46,14 @@ final class LendingCreates {
         creates.put("/api/invitation-acceptances", new Invitations(tables, lines)::accept);
         creates.put("/api/templates", new Templates(tables, lines)::create);
         creates.putAll(made(tables, lines));
+        creates.putAll(recorded(tables, lines));
         return creates;
+    }
+
+    // Those that record each request they serve, and the command on a payment
+    private static Map<String, Create> recorded(final LendingTables tables, final LendingRecord lines) {
+        return Map.of("/api/payments", Payments.of(tables, lines), "/api/payments/{id}",
+                Payments.settling(tables, lines), "/api/receipts", Receipts.of(tables, lines));
     }
 
     // Those each made by a class of its own in a package beside

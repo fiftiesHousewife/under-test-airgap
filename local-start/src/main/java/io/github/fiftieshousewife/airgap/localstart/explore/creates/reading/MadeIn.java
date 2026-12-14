@@ -27,6 +27,7 @@ final class MadeIn {
     private final Most rowMade = new Most();
     private final Most anyInsert = new Most();
     private final Set<List<String>> ownKeys = new HashSet<>();
+    private final OwnRows own = new OwnRows();
 
     MadeIn(final Collection<String> sent) {
         this.sent = sent;
@@ -42,17 +43,21 @@ final class MadeIn {
         anyInsert.see(table, bound);
         if (ran.isChanging()) {
             rowMade.see(table, bound);
+            own.inserted(insertedIf(ran, true));
         }
     }
 
-    // The rows a query found that the try didn't make itself: a row read back by the key its own INSERT generated is
-    // no row the try needed, and a command sent to it moves only the try's own row
+    // The rows a query found that the try didn't make itself: a row read back by the key its own INSERT generated, or
+    // holding the values it bound (see OwnRows), is no row the try needed, and a command sent to it moves only the
+    // try's own row
     List<Lookup> others(final Ran ran, final Got got, final List<Lookup> lookups) {
         final ReadStatement read = StatementReader.read(ran.getSql());
         if (got.isGeneratedKeys() && isInsert(read)) {
             got.getValues().forEach(key -> ownKeys.add(TryReading.pair(read.getTables().get(0), key.getText())));
         }
+        final Set<String> ownTables = own.tablesOf(got);
         return lookups.stream().filter(Lookup::isFound)
+                .filter(lookup -> !ownTables.contains(LookupConditions.plain(lookup.getTable())))
                 .filter(lookup -> !ownKeys.contains(TryReading.pair(lookup.getTable(), lookup.getValue())))
                 .collect(Collectors.toList());
     }
@@ -61,11 +66,12 @@ final class MadeIn {
         return "insert".equals(read.getKind()) && !read.getTables().isEmpty();
     }
 
-    // Each column an INSERT that failed so wrote, with the value it bound there, by the table's and column's names
-    static Map<List<String>, String> failedInsert(final Ran ran, final boolean failedSo) {
+    // Each column an INSERT wrote, if the condition holds, with the value it bound there, by the table's and
+    // column's names
+    static Map<List<String>, String> insertedIf(final Ran ran, final boolean holds) {
         final ReadStatement read = StatementReader.read(ran.getSql());
         final Map<List<String>, String> written = new LinkedHashMap<>();
-        if (failedSo && isInsert(read)) {
+        if (holds && isInsert(read)) {
             final Map<Integer, String> bound = TryReading.bound(ran);
             read.getComparisons().forEach(each -> Optional.ofNullable(bound.get(each.getPlaceholder() + 1))
                     .ifPresent(value -> written.put(TryReading.pair(read.getTables().get(0),

@@ -25,7 +25,7 @@ final class Clashes {
     // The traced values an INSERT that broke a unique key wrote to a column a unique key holds, alone or with others,
     // or a marker within what it wrote
     List<String> of(final Ran ran, final Collection<String> traced) {
-        return MadeIn.failedInsert(ran, ran.isUniqueKeyBroken()).entrySet().stream()
+        return MadeIn.insertedIf(ran, ran.isUniqueKeyBroken()).entrySet().stream()
                 .filter(column -> unique.contains(column.getKey())).map(Map.Entry::getValue)
                 .flatMap(written -> traced.stream().filter(value -> isIn(value, written))).distinct()
                 .collect(Collectors.toList());

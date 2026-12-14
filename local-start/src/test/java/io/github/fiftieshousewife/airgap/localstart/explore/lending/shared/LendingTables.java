@@ -69,6 +69,16 @@ public final class LendingTables {
         return query(sql, table, List.of(value));
     }
 
+    // The count of rows an UPDATE of the values, bound in order, changed
+    public int update(final String sql, final List<?> values) throws SQLException {
+        try (PreparedStatement update = connection.prepareStatement(sql)) {
+            for (int at = 0; at < values.size(); at++) {
+                update.setString(at + 1, String.valueOf(values.get(at)));
+            }
+            return update.executeUpdate();
+        }
+    }
+
     // Each row a query of the values, bound in order, found
     public List<Map<String, Object>> query(final String sql, final String table, final List<?> values)
             throws SQLException {

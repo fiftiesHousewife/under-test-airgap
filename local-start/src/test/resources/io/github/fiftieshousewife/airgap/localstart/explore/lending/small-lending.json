@@ -649,6 +649,80 @@
           }
         }
       }
+    },
+    "/payments": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Make a payment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostPaymentsRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{paymentId}": {
+      "parameters": [
+        {
+          "name": "paymentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Settle a payment",
+        "parameters": [
+          {
+            "name": "command",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "settle"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/receipts": {
+      "post": {
+        "tags": [
+          "Receipts"
+        ],
+        "summary": "Take a receipt at a till",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostReceiptsRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1308,6 +1382,26 @@
         "type": "object",
         "properties": {
           "termProductId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PostPaymentsRequest": {
+        "type": "object",
+        "properties": {
+          "paymentReference": {
+            "type": "string"
+          }
+        }
+      },
+      "PostReceiptsRequest": {
+        "type": "object",
+        "required": [
+          "tillId"
+        ],
+        "properties": {
+          "tillId": {
             "type": "integer",
             "format": "int64"
           }

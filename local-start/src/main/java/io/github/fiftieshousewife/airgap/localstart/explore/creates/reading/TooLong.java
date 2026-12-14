@@ -60,7 +60,7 @@ final class TooLong {
 
     private Map<List<String>, String> written(final Ran ran, final Collection<String> traced) {
         final Map<List<String>, String> written = new LinkedHashMap<>();
-        MadeIn.failedInsert(ran, ran.isTooLong()).forEach((column, value) -> {
+        MadeIn.insertedIf(ran, ran.isTooLong()).forEach((column, value) -> {
             final Integer size = sizes.get(column);
             if (size != null && value.length() > size && traced.contains(value)) {
                 written.put(column, value);
