@@ -11,13 +11,17 @@ import java.util.function.Function;
 // or quotes the marker of (see NoneFound), sends a value a row holds there, else needs a row holding the marker, as a
 // reset is found by its key; else the lookup checked it as unique, and it is kept. An example no row met gets the id
 // of a row that meets the lookup, or is narrowed down to the field it belongs to (see SharedExamples). A lookup of the
-// logged-in user that no row met asks for a row holding the user's name (see Lookup#holdingItsValue)
+// logged-in user that no row met asks for a row holding the user's name (see Lookup#holdingItsValue). A row sent that
+// fails a stricter lookup of its id is replaced (see ChosenRows)
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
     private final SentBody sent;
     private final SharedExamples examples;
+    private final ChosenRows chosen = new ChosenRows();
     private String asking;
+    private Lookup askingFor;
+    private boolean askingAgain;
     private String failure = "";
 
     LookupChanges(final Function<Lookup, Optional<String>> rows, final SentBody sent) {
@@ -28,9 +32,39 @@ final class LookupChanges {
 
     // The field that last asked for a row sent the id of the row made for it, so no other field is
     void rowMade(final String id) {
-        if (asking != null) {
-            sent.moveTo(asking, State.ROW, id);
+        if (asking != null && askingAgain) {
+            sent.states().reopen(asking, State.ROW);
         }
+        if (asking != null) {
+            toRow(asking, id, askingFor);
+        }
+    }
+
+    // A row the field was sent that failed a stricter lookup of its id: a row that meets that lookup, else one asked
+    // for if the field is required (see ChosenRows)
+    Optional<Lookup> stricter(final Lookup missed) {
+        final Optional<String> field = chosen.replacing(missed, sent);
+        final Optional<String> row = field.flatMap(ignored -> rows.apply(missed));
+        if (row.isPresent()) {
+            sent.states().reopen(field.get(), State.ROW);
+            toRow(field.get(), row.get(), missed);
+        } else if (field.isPresent() && sent.states().isRequired(field.get())) {
+            ask(field.get(), missed, true);
+            return Optional.of(missed);
+        }
+        return Optional.empty();
+    }
+
+    private void toRow(final String field, final String id, final Lookup lookup) {
+        if (sent.moveTo(field, State.ROW, id)) {
+            chosen.chose(field, lookup);
+        }
+    }
+
+    private void ask(final String field, final Lookup lookup, final boolean again) {
+        asking = field;
+        askingFor = lookup;
+        askingAgain = again;
     }
 
     // The text of the failure the lookups came before
@@ -72,10 +106,10 @@ final class LookupChanges {
     private Optional<Lookup> foundBy(final String field, final Lookup lookup) {
         final Optional<String> held = rows.apply(lookup);
         if (held.isPresent()) {
-            sent.moveTo(field, State.ROW, held.get());
+            toRow(field, held.get(), lookup);
             return Optional.empty();
         }
-        asking = field;
+        ask(field, lookup, false);
         return Optional.of(lookup.holdingItsValue());
     }
 
@@ -84,7 +118,7 @@ final class LookupChanges {
     private void fromExample(final String field, final Lookup lookup) {
         final Optional<String> row = field == null || lookup.isFound() ? Optional.empty() : rows.apply(lookup);
         if (row.isPresent()) {
-            sent.moveTo(field, State.ROW, row.get());
+            toRow(field, row.get(), lookup);
         } else {
             examples.narrowed(lookup, sent);
         }
@@ -94,9 +128,9 @@ final class LookupChanges {
     Optional<Lookup> referenced(final String field, final Lookup lookup) {
         final Optional<String> row = rows.apply(lookup);
         if (row.isPresent()) {
-            sent.moveTo(field, State.ROW, row.get());
+            toRow(field, row.get(), lookup);
         } else if (sent.states().isRequired(field)) {
-            asking = field;
+            ask(field, lookup, false);
             return Optional.of(lookup);
         } else {
             sent.leaveOut(field, lookup);

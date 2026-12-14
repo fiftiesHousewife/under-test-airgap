@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A create's tries. The first sends each field its example or its marker (see {@link FirstBodies}); each later try
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
  * LookupChanges). A field the failure is about, or whose marker it quotes, gets its example, then is left out; one it
  * names that isn't sent is added. A failure changing nothing sends the fields shown to work, once; if it comes back
  * once some of the markers that left out are sent again, those fields get their examples (see ReturnedFailure). Each
- * field enters each state once at most.
+ * field enters each state once at most, but a row's id is replaced for each stricter lookup it fails (see ChosenRows).
  */
 public final class CreateTries {
 
@@ -101,18 +102,13 @@ public final class CreateTries {
 
     // The field holding a number out of its column's range sent 1, as a marker is too long for a short number
     private void plain(final String value) {
-        final String field = sent.fieldHolding(value);
-        if (field != null) {
-            sent.moveTo(field, State.PLAIN, "1");
-        }
+        Optional.ofNullable(sent.fieldHolding(value)).ifPresent(field -> sent.moveTo(field, State.PLAIN, "1"));
     }
 
     // The field holding a value longer than its column holds sent it cut to the column's size, held as its marker
     private void cut(final String value, final int size) {
-        final String field = sent.fieldHolding(value);
-        if (field != null) {
-            sent.marked(field, State.OFFERED, UniqueValueMarkers.cut(value, size));
-        }
+        Optional.ofNullable(sent.fieldHolding(value))
+                .ifPresent(field -> sent.marked(field, State.OFFERED, UniqueValueMarkers.cut(value, size)));
     }
 
     // Whether the failure changed the items of a list it says must hold a count of them (see GrownLists)
@@ -125,8 +121,9 @@ public final class CreateTries {
     // The lookup the create needs a row for: none after reaching another system, else a field's, else the failure's
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
         lookups.failedWith(outcome.getText());
-        return GivenValues.switchedOff(outcome.getThrown(), fields, sent) ? Optional.empty() : outcome.getLookups()
-                .stream().map(lookups::changes).filter(Optional::isPresent).map(Optional::get).findFirst()
+        return GivenValues.switchedOff(outcome.getThrown(), fields, sent) ? Optional.empty()
+                : Stream.concat(outcome.getLookups().stream().map(lookups::changes), outcome.getMisses().stream()
+                .map(lookups::stricter)).filter(Optional::isPresent).map(Optional::get).findFirst()
                 .map(Optional::of).orElseGet(() -> changes.fromText(outcome));
     }
 

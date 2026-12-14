@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -34,8 +33,6 @@ import java.util.stream.Collectors;
  * then each try's lines in turn.
  */
 public final class TryReading {
-
-    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
 
     private final RecordReader reader = new RecordReader();
     private final Set<List<String>> referred = new HashSet<>();
@@ -85,16 +82,25 @@ public final class TryReading {
             if (each instanceof Ran) {
                 last.put(each.getThread() + each.getSql(), (Ran) each);
                 made.read((Ran) each);
-                cut.putAll(tooLong.of((Ran) each, markers));
-                outcome.clashes(clashes.of((Ran) each, markers)).lookups(parents.of((Ran) each, markers))
-                        .overflows(overflowing((Ran) each, markers)).overflows(tooLong.numbers((Ran) each, markers));
+                cut.putAll(ran(outcome, (Ran) each, markers));
             } else {
-                Optional.ofNullable(last.get(each.getThread() + each.getSql()))
-                        .ifPresent(ran -> outcome.lookups(lookups(ran, (Got) each, markers))
-                                .reads(made.others(ran, (Got) each, found(ran, (Got) each))));
+                Optional.ofNullable(last.get(each.getThread() + each.getSql())).ifPresent(ran -> {
+                    final List<Lookup> all = lookups(ran, (Got) each, bound(ran).values());
+                    outcome.lookups(lookups(ran, (Got) each, markers)).misses(missed(all))
+                            .reads(made.others(ran, (Got) each, all));
+                });
             }
         }
         return outcome.tooLong(cut).madeIn(made.table()).reached(made.reached()).build();
+    }
+
+    // What a statement showed of the markers: those that broke a unique key, named a parent row that wasn't there or
+    // were out of their column's range; and those longer than their column holds, with its size
+    private Map<String, Integer> ran(final TryOutcome.TryOutcomeBuilder outcome, final Ran ran,
+            final Collection<String> markers) {
+        outcome.clashes(clashes.of(ran, markers)).lookups(parents.of(ran, markers))
+                .overflows(TooLong.outOfRange(ran, markers)).overflows(tooLong.numbers(ran, markers));
+        return tooLong.of(ran, markers);
     }
 
     private static TryOutcome.TryOutcomeBuilder started(final TrySent sent) {
@@ -102,16 +108,9 @@ public final class TryReading {
                 .fault(sent.getFault());
     }
 
-    // The traced numbers a statement bound that failed as a number was out of its column's range
-    private static List<String> overflowing(final Ran ran, final Collection<String> traced) {
-        return ran.isOutOfRange() ? bound(ran).values().stream().filter(traced::contains)
-                .filter(value -> NUMBER.matcher(value).matches()).collect(Collectors.toList())
-                : Collections.emptyList();
-    }
-
-    // Each row the query found, by any value bound
-    private List<Lookup> found(final Ran ran, final Got got) {
-        return lookups(ran, got, bound(ran).values()).stream().filter(Lookup::isFound).collect(Collectors.toList());
+    // Each reference by any value bound that found no row, as a row a try was sent may fail a stricter lookup
+    private static List<Lookup> missed(final List<Lookup> all) {
+        return all.stream().filter(lookup -> !lookup.isFound() && lookup.isReferred()).collect(Collectors.toList());
     }
 
     static Map<Integer, String> bound(final Ran ran) {

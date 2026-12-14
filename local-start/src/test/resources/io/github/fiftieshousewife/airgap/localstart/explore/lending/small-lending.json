@@ -632,6 +632,23 @@
           }
         }
       }
+    },
+    "/termdeposits": {
+      "post": {
+        "tags": [
+          "Term deposits"
+        ],
+        "summary": "Open a term deposit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostTermDepositsRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1286,6 +1303,15 @@
         "required": [
           "accountId"
         ]
+      },
+      "PostTermDepositsRequest": {
+        "type": "object",
+        "properties": {
+          "termProductId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       }
     }
   }

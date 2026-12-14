@@ -36,6 +36,11 @@ final class FieldStates {
         return true;
     }
 
+    // The field may enter the state again, as a row it was sent failed a stricter lookup
+    void reopen(final String field, final State state) {
+        Optional.ofNullable(visited.get(field)).ifPresent(states -> states.remove(state));
+    }
+
     void require(final String field) {
         required.add(field);
     }

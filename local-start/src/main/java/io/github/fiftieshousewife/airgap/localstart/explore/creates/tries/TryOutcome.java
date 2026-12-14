@@ -15,7 +15,8 @@ import lombok.Value;
  * lookups the SQL it caused made of the values it sent, the values it sent that broke a unique key or were out of their
  * column's range, those longer than their column holds, with its size, the table its INSERT made a row in, if it made
  * one, and the table an INSERT reached, a failed one included (see MadeIn); the exception it met; each row a query it
- * caused found, by each value bound; and the fields it lacked, with their types: those the application's code read a
+ * caused found, by each value bound, and each reference by any value bound that found none; and the
+ * fields it lacked, with their types: those the application's code read a
  * null by at the line a NullPointerException it met was thrown at (see NullKeys), and those a 400 holds the names of
  * (see CreateRequests), with the example the API document gives each of their names elsewhere, if it gives one; and
  * the values the code nearest its exception's frame takes for a name (see CodeValues), and what the validators at its
@@ -41,6 +42,8 @@ public class TryOutcome {
     Fault fault;
     @Singular("read")
     List<Lookup> reads;
+    @Singular
+    List<Lookup> misses;
     @Builder.Default
     Map<String, String> missing = Collections.emptyMap();
     @Builder.Default

@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.reading;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 // it; for a number column, whose size is its digits, not its characters, each to be sent a plain number instead
 final class TooLong {
 
+    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
     private static final Pattern NUMBER_TYPE = Pattern.compile("DECIMAL|NUMERIC|INT|DOUBLE|REAL|FLOAT|NUMBER");
     private final Map<List<String>, Integer> sizes = new HashMap<>();
     private final Set<List<String>> numberColumns = new HashSet<>();
@@ -41,6 +43,13 @@ final class TooLong {
             }
         });
         return tooLong;
+    }
+
+    // The traced numbers a statement bound that failed as a number was out of its column's range
+    static List<String> outOfRange(final Ran ran, final Collection<String> traced) {
+        return ran.isOutOfRange() ? TryReading.bound(ran).values().stream().filter(traced::contains)
+                .filter(value -> NUMBER.matcher(value).matches()).collect(Collectors.toList())
+                : Collections.emptyList();
     }
 
     // Each traced value the failed INSERT wrote to a number column with too few digits for it

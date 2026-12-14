@@ -66,9 +66,17 @@ public final class LendingTables {
     // Each row a query of one value found, its columns named as the table's
     public List<Map<String, Object>> query(final String sql, final String table, final Object value)
             throws SQLException {
+        return query(sql, table, List.of(value));
+    }
+
+    // Each row a query of the values, bound in order, found
+    public List<Map<String, Object>> query(final String sql, final String table, final List<?> values)
+            throws SQLException {
         final List<Map<String, Object>> rows = new ArrayList<>();
         try (PreparedStatement select = connection.prepareStatement(sql)) {
-            select.setString(1, String.valueOf(value));
+            for (int at = 0; at < values.size(); at++) {
+                select.setString(at + 1, String.valueOf(values.get(at)));
+            }
             try (ResultSet found = select.executeQuery()) {
                 while (found.next()) {
                     rows.add(row(table, found));

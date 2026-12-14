@@ -47,12 +47,13 @@ final class MadeIn {
 
     // The rows a query found that the try didn't make itself: a row read back by the key its own INSERT generated is
     // no row the try needed, and a command sent to it moves only the try's own row
-    List<Lookup> others(final Ran ran, final Got got, final List<Lookup> found) {
+    List<Lookup> others(final Ran ran, final Got got, final List<Lookup> lookups) {
         final ReadStatement read = StatementReader.read(ran.getSql());
         if (got.isGeneratedKeys() && isInsert(read)) {
             got.getValues().forEach(key -> ownKeys.add(TryReading.pair(read.getTables().get(0), key.getText())));
         }
-        return found.stream().filter(lookup -> !ownKeys.contains(TryReading.pair(lookup.getTable(), lookup.getValue())))
+        return lookups.stream().filter(Lookup::isFound)
+                .filter(lookup -> !ownKeys.contains(TryReading.pair(lookup.getTable(), lookup.getValue())))
                 .collect(Collectors.toList());
     }
 
