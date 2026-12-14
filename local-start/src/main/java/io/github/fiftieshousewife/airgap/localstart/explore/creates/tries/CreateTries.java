@@ -6,7 +6,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueVa
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -18,7 +17,7 @@ import java.util.stream.Stream;
  * A create's tries. The first sends each field its example or its marker ({@link FirstBodies}); each later try changes
  * what the failure before showed: a new marker for a value that broke a unique key, a row for a lookup that found none
  * (LookupChanges), the example for a field the failure is about, then the field left out. A failure changing nothing
- * sends other documented values (OtherValues), the fields shown to work (ReturnedFailure), then the required ones.
+ * sends other documented values (OtherValues), the fields shown to work, then the required ones (FallBacks).
  */
 public final class CreateTries {
 
@@ -26,10 +25,8 @@ public final class CreateTries {
     private final SentBody sent;
     private final FailureChanges changes;
     private final GrownLists lists;
-    private final ReturnedFailure returned = new ReturnedFailure();
     private final LookupChanges lookups;
-    private final OtherValues others;
-    private int fallBacks;
+    private final FallBacks fallBacks;
 
     /**
      * @param fields the create's fields, by name
@@ -44,7 +41,7 @@ public final class CreateTries {
         fields.values().stream().filter(Field::isRequired).map(Field::getName).forEach(sent.states()::require);
         this.changes = new FailureChanges(this.fields, sent, lookups::referenced);
         this.lists = new GrownLists(this.fields.keySet(), name -> this.fields.get(name).getType());
-        this.others = new OtherValues(sent, this.fields);
+        this.fallBacks = new FallBacks(sent, new OtherValues(sent, this.fields), this.fields);
     }
 
     /** @return the body of the next try */
@@ -75,7 +72,7 @@ public final class CreateTries {
                     .filter(field -> !body().containsKey(field.getField())).collect(Collectors.toList()));
         }
         sent.startTry();
-        returned.examplesIfBack(outcome.getText(), sent, fields);
+        fallBacks.examplesIfBack(outcome.getText());
         outcome.getClashes().forEach(sent::fresh);
         outcome.getOverflows().forEach(this::plain);
         outcome.getTooLong().forEach(this::cut);
@@ -83,7 +80,8 @@ public final class CreateTries {
         if (needed.isPresent()) {
             return Next.needsRow(needed.get());
         }
-        return sent.changed().isEmpty() && !grown(outcome) ? fallBackOrStop(outcome.getText()) : Next.send(body());
+        return sent.changed().isEmpty() && !grown(outcome) ? fallBacks.after(outcome.getText(), this::body)
+                : Next.send(body());
     }
 
     /** @return the last body, each marker and each value given that broke a unique key fresh, to make another row */
@@ -124,27 +122,5 @@ public final class CreateTries {
                 : Stream.concat(outcome.getLookups().stream().map(lookups::changes), outcome.getMisses().stream()
                 .map(lookups::stricter)).filter(Optional::isPresent).map(Optional::get).findFirst()
                 .map(Optional::of).orElseGet(() -> changes.fromText(outcome));
-    }
-
-    // After a failure changing nothing: other values (OtherValues), the fields shown to work, the required ones, a stop
-    private Next fallBackOrStop(final String failure) {
-        if (others.next(failure) || shownToWork(failure)) {
-            return Next.send(body());
-        }
-        final List<String> optional = body().keySet().stream().filter(field -> !sent.states().isRequired(field))
-                .collect(Collectors.toList());
-        if (fallBacks > 2 || optional.isEmpty()) {
-            return Next.stopped(failure);
-        }
-        optional.forEach(sent::drop);
-        return Next.send(body());
-    }
-
-    // The first fallback, unless leaving out the markers the tries didn't confirm leaves the body as it was
-    private boolean shownToWork(final String failure) {
-        fallBacks++;
-        final boolean changed = fallBacks == 1 && returned.fellBack(failure, sent);
-        fallBacks = changed ? fallBacks : Math.max(fallBacks, 2);
-        return changed;
     }
 }

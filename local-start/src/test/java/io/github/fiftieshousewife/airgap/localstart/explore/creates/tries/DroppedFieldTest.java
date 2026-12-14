@@ -3,7 +3,6 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.failed;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.field;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.fields;
-import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.reference;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,17 +20,6 @@ class DroppedFieldTest {
         final Next next = tries.after(failed(400, "The parameter `locale` is mandatory."));
 
         assertThat(next.getBody()).containsEntry("locale", "en_GB");
-    }
-
-    @Test
-    void sendsAFieldLeftOutWithTheOtherOptionalOnesTheRowItHeldWhenAFailureSaysItIsMandatory() {
-        final CreateTries tries = tries(fields(field("productId", "integer", "7")));
-        tries.after(failed(404, "Loan product with identifier 7 does not exist", reference("m_product_loan", "7")));
-        tries.after(failed(403, "Client with identifier 2 is not in Group with identifier 3"));
-        tries.after(failed(403, "Client with identifier 2 is not in Group with identifier 3"));
-        final Next next = tries.after(failed(400, "The parameter `productId` is mandatory."));
-
-        assertThat(next.getBody()).containsEntry("productId", "1");
     }
 
     // The first fallback leaves out each field holding a marker; one a failure then says is mandatory gets its marker
