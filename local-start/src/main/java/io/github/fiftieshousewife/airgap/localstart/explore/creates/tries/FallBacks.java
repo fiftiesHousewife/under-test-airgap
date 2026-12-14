@@ -12,11 +12,12 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 // After a failure changing nothing: a field's other documented values (OtherValues), then the markers the tries didn't
-// confirm left out, then only the required fields and those holding a row's id, then a stop. A fallback that leaves
-// the body as it was is skipped. If the failure the first fallback followed comes back once some of the fields it
-// left out are sent their markers again, the markers caused it: the fields get their examples, as an order that must
-// be between 1 and 6 does. A stop on the body cut down to its required fields reports the failure the whole body met,
-// as the cut-down body meets failures of the explorer's own making
+// confirm left out, then only the required fields and those holding a row's id, then only the required ones, as a row a
+// lookup found may still be of the wrong kind, then a stop. A fallback that leaves the body as it was is skipped. If
+// the failure the first fallback followed comes back once some of the fields it left out are sent their markers again,
+// the markers caused it: the fields get their examples, as an order that must be between 1 and 6 does. A stop on the
+// body cut down to its required fields reports the failure the whole body met, as the cut-down body meets failures of
+// the explorer's own making
 final class FallBacks {
 
     private final SentBody sent;
@@ -52,13 +53,18 @@ final class FallBacks {
         }
         final List<String> optional = body.get().keySet().stream().filter(this::droppable)
                 .collect(Collectors.toList());
-        if (count > 2 || optional.isEmpty()) {
+        if (count > 3 || optional.isEmpty()) {
             return Next.stopped(stopText(text));
         }
-        optional.forEach(sent::drop);
-        whole = text;
-        sinceCutDown = 0;
+        cutDown(optional, text);
         return Next.send(body.get());
+    }
+
+    // The fields left out, and the failure the whole body met kept from the first cut-down
+    private void cutDown(final List<String> optional, final String text) {
+        optional.forEach(sent::drop);
+        whole = whole.isEmpty() ? text : whole;
+        sinceCutDown = 0;
     }
 
     private String stopText(final String text) {
@@ -66,7 +72,7 @@ final class FallBacks {
     }
 
     private boolean droppable(final String field) {
-        return !sent.states().isRequired(field) && !sent.states().isIn(field, State.ROW);
+        return !sent.states().isRequired(field) && (count > 2 || !sent.states().isIn(field, State.ROW));
     }
 
     // The first fallback, unless leaving out the markers the tries didn't confirm leaves the body as it was

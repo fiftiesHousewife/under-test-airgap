@@ -453,9 +453,10 @@ A fix counts once a drive makes more.
 | 20 | 63 of 89 | 822 | A field's other documented values, tried at every level of the body |
 | 21 | 64 | 631 | The other values tried only at the body's top level, eight at most |
 | 22 | 65 | 596 | Each failure not met before gets its own try of the other values |
+| 23 | 65 | 517 POSTs, from 616 | A try's own row matched by a time written with a Z; a record of the request counted as no create's table |
 
-Drive 22 may count two creates as made that made no row: `accounttransfers` and `interoperation/transfers` counted
-the application's record of the command as the row made. That is fixed below, so drive 23 measures it.
+Drive 23 made the same 65 creates as drive 22. It sent no command to a try's own record of the request (102 in drive
+22), and counted `accounttransfers` and `interoperation/transfers` as made in no table rather than in the record's.
 
 ### Fixed after drive 22
 
@@ -518,34 +519,60 @@ An independent review read drive 22's record and the explorer's code. Beside the
 | The agent keeps only 8 frames, all inside Spring Data for `findById(null)` | The application's frame that passed the null is lost | A fault with more frames than the agent keeps |
 | A create that stops in the survey isn't run again once the rows it missed exist | Creates later in the order stay stopped | A create whose parent's create comes after it |
 
-### Two-factor login, stood in for
+### Codes sent by mail: two-factor login, activation and password resets
 
-Fineract serves its three two-factor routes only with `fineract.security.2fa.enabled` set. With it set, each request
-needs a token in a header, and the code that gets the token goes to the user by mail or SMS. Local start already
-counts `smtp` and `smtps` addresses as a mail system, but its stand-in servers answer only HTTP. To reach these routes,
-and any application that logs in this way:
+Fineract serves its three two-factor routes, and checks a token on every request, only with
+`fineract.security.2fa.enabled` set. Its code shows what the stand-ins must do:
+
+- every request needs a token in the `Fineract-Platform-TFA-Token` header, checked against tokens kept in the
+  database;
+- `POST /twofactor` makes a one-time code and sends it by mail, through an SMTP server, or by SMS, written as a row
+  of `m_sms_message` that a scheduled job sends to an outside gateway over HTTP;
+- `POST /twofactor/validate` takes the code and returns the token;
+- the code is held only in the application's memory, not in the database, so the run can't read it from the stand-in
+  database: it is caught on its way out.
+
+To reach these routes, and any application whose login sends a code through another system:
 
 1. **A setting that turns a feature on.** A route the code holds behind a property the running application doesn't
    set gets that property in the start's settings.
 2. **A stand-in for mail.** An SMTP server, started as the HTTP stand-ins are, that takes every message and keeps it
-   in its log of what it was sent. Nothing leaves the machine.
-3. **A login step whose code comes through another system.** The explorer asks for a code, reads it from the mail
-   stand-in's log, sends it back for the token, and sends the token on every later request.
-4. **The small lending API first:** a two-factor mode in which a request without a valid token is a 401, asking for a
-   code sends it through the mail stand-in, and the code returns a token.
+   in its log of what it was sent. Nothing leaves the machine. Local start already counts `smtp` and `smtps`
+   addresses as a mail system; the start's settings point the application's mail at the stand-in. It also gets the
+   JHipster sample past the mail its user create sends.
+3. **Values another system was sent, offered to a field.** The stand-ins' logs show what the application sent out
+   during each request: a mail, an SMS, an HTTP call. A field a later try fails on is offered a value from those logs,
+   as `token` on `/twofactor/validate` is offered the code. It is the rule for a row's value after a lookup that found
+   none, with the stand-ins' logs as the source in place of the database.
+4. **A login step that carries a token.** When every request fails the same way once the feature is on, the explorer
+   runs the token's create (asks for a code, validates it) and sends the token it returns as a header on every later
+   request. The header's name comes from the application's code or the failure's text.
+5. **Two runs.** One with the feature off, as now, its routes counted as not served; one with it on, to reach them and
+   check every other route behind the token.
+6. **The small lending API first:** a two-factor mode whose code is held only in memory and sent through the mail
+   stand-in, and whose every request needs the token.
 
-The property is small; the stand-in, the login step and the mock are each medium. A drive with two-factor on and one
-with it off show what it changes.
+Two shortcuts are left out. A token written into the token table with SQL would pass the filter, but the two-factor
+routes would still fail, and a prerequisite goes through the API where there is one. Reading the SMS row from the
+stand-in database works only for an application that keeps outgoing messages in a table.
+
+The JHipster sample needs the same parts. Registering mails an activation key, which `GET /api/activate?key=` takes;
+a user an administrator creates is mailed a reset key; and a password reset mails a key, which
+`POST /api/account/reset-password/finish` takes with the new password. The mail stand-in gets its user creates past
+the mail server, and the values offered from the stand-in's log reach the activation and the reset. Its run stopped
+for a person on that mail server, so these parts come before its next run.
+
+The property is small; the stand-in, the offered values, the login step and the mock are each medium.
 
 ### The order of the next work
 
 | Order | Work | Proved by |
 |---|---|---|
-| 1 | Drive 23, to measure the two fixes above on their own | 65 or more of 89, and fewer than 596 requests |
-| 2 | Every 500 looks new; the same body sent twice; the second fallback leaving out format fields and ids | Mock cases above, then a drive |
+| 1 | Done. Drive 23, to measure the two fixes above on their own | 65 of 89, in 517 POSTs rather than 616 |
+| 2 | Done, to be measured by drive 24. A failure is compared without its dates and times; a fallback that leaves the body as it was is skipped; the fallback to the required fields keeps a field holding a row's id, and a stop on it reports the failure the whole body met | `ServerErrorTimeTest`, `SameBodyTest`, `SecondFallBackTest`, then drive 24 |
 | 3 | A column that holds codes of another table gets a code that exists, for rows made with SQL | A mock savings account with a filler currency; the interoperation creates in a drive |
 | 4 | The small rules: date pattern, a list sent as text, one value in several fields, a lookup dropped | A mock case each, then a drive; up to 6 creates' first blockers |
-| 5 | Two-factor login, stood in for | The mock's two-factor mode, then drives with it on and off |
+| 5 | Codes sent by mail: the mail stand-in and values another system was sent first, then the two-factor login step | The mock's two-factor mode and a mailed reset key, then drives with two-factor on and off, and a JHipster run |
 | 6 | A row's state behind a 400; the explorer's own dates; a setting found by its constant | A mock case each |
 | 7 | Rules across fields, rows and code | The deposits, standing instructions and templates in the mock first |
 
