@@ -107,6 +107,11 @@ public final class Response {
         return error(403, "", message);
     }
 
+    // As an application's mapper writes a body its JSON reader couldn't read, naming no field
+    public static Response invalidJson(final String message) {
+        return error(400, "id", message);
+    }
+
     public static Response notFound() {
         return new Response(404, "");
     }

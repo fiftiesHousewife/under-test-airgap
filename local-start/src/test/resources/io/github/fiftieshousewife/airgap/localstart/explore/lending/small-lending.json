@@ -337,6 +337,23 @@
         }
       }
     },
+    "/centers": {
+      "post": {
+        "tags": [
+          "Centers"
+        ],
+        "summary": "Create a center",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostCentersRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/hooks": {
       "post": {
         "tags": [
@@ -1191,6 +1208,26 @@
           },
           "toClientId": {
             "type": "string"
+          }
+        }
+      },
+      "PostCentersRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "First Center (No groups)"
+          },
+          "officeId": {
+            "type": "integer",
+            "example": 1
+          },
+          "groupMembers": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         }
       },

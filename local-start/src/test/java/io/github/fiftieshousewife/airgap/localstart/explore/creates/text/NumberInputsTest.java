@@ -20,6 +20,15 @@ class NumberInputsTest {
                 .containsExactly("colour");
     }
 
+    // A list's item read into a set of numbers, as Jackson names it in the item's path
+    @Test
+    void findsTheFieldWhoseValueJacksonFailedToReadAsANumber() {
+        assertThat(NumberInputs.in("InvalidFormatException: Cannot deserialize value of type `java.lang.Long` from"
+                + " String \"aglhkv\": not a valid `java.lang.Long` value (through reference chain:"
+                + " org.example.CenterRequest[\"groupMembers\"]->java.util.HashSet[0])",
+                Map.of("groupMembers[0]", "aglhkv", "name", "agx1yz"))).containsExactly("groupMembers[0]");
+    }
+
     @Test
     void findsNoneWhenTheQuotedValueWasNotSent() {
         assertThat(NumberInputs.in("For input string: \"13 December 2026\"", Map.of("fromOfficeId", "ag57yc")))

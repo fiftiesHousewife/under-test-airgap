@@ -11,6 +11,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.Ter
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.hooks.Hooks;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions.StandingInstructions;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.Branches;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.Centers;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.OfficeTransactions;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.payments.Payments;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.payments.Receipts;
@@ -77,6 +78,7 @@ final class LendingCreates {
         creates.put("/api/interoperation/requests", InteropRequests.of(tables, lines));
         creates.put("/api/savingsimports", SavingsImports.of(tables, lines));
         creates.put("/api/branches", Branches.of(tables, lines));
+        creates.put("/api/centers", Centers.of(tables, lines));
         creates.put("/api/termdeposits", TermDeposits.of(tables, lines));
         creates.put("/api/termproducts", TermProducts.of(tables, lines));
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));

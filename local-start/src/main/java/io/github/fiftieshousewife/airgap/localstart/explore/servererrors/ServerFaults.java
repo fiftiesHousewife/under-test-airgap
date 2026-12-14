@@ -84,14 +84,17 @@ public final class ServerFaults {
      * @param route the route sent
      * @param values the values it was sent
      * @return the page, with the exception its request met and the cause, if it is a server error the agent kept one
-     *     for; a 404 marked if its request met one
+     *     for; a 404 marked if its request met one; any other 4xx with the exception it met shown, read as it was
      * @throws IOException if the agent's record can't be read
      */
     public Page read(final Page page, final Route route, final Map<String, String> values) throws IOException {
         if (page.getStatus() == NOT_FOUND) {
             return thrown.of(String.valueOf(sent)).isPresent() ? page.metAnException() : page;
         }
-        final Optional<Thrown> met = page.getStatus() / 100 == 5 ? thrown.of(String.valueOf(sent)) : Optional.empty();
+        final Optional<Thrown> met = page.getStatus() / 100 == 2 ? Optional.empty() : thrown.of(String.valueOf(sent));
+        if (met.isPresent() && page.getStatus() / 100 != 5) {
+            return page.threw(met.get().getShown(), "");
+        }
         return met.isPresent() ? sorted(page, met.get(), new Sending(route.getFields().keySet(), values)) : page;
     }
 
