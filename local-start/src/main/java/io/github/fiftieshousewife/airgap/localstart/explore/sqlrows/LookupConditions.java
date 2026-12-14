@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.schemas.reading.Reference;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -16,6 +17,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * The conditions a lookup that found no row put on the row it looked for, read from its SQL and the values bound to
@@ -27,12 +30,17 @@ import java.util.Set;
 public final class LookupConditions {
 
     private static final Set<String> EQUAL = new HashSet<>(Arrays.asList("=", "in"));
-    private final ReadStatement read;
+    private final String sql;
+    private final ReadStatement statement;
+    private final Function<String, Set<String>> holding;
     private final Map<String, Map<String, String>> byTable = new LinkedHashMap<>();
     private Reference looked;
 
-    private LookupConditions(final String sql) {
-        this.read = StatementReader.read(sql);
+    // A lookup, with the tables of the schema that hold each column, by its plain name, for a column written alone
+    LookupConditions(final String sql, final Function<String, Set<String>> holding) {
+        this.sql = sql;
+        this.statement = StatementReader.read(sql);
+        this.holding = holding;
     }
 
     /**
@@ -43,12 +51,13 @@ public final class LookupConditions {
      */
     public static Optional<RowConditions> of(final String sql, final Map<Integer, String> values,
             final String marker) {
-        final LookupConditions conditions = new LookupConditions(sql);
-        conditions.read.getComparisons().forEach(each -> conditions.add(each, values.get(each.getPlaceholder() + 1),
-                marker));
-        StatementReader.fixedConditions(sql).forEach(conditions::fixed);
-        return Optional.ofNullable(conditions.looked).map(column -> conditions.of(conditions.tableOf(column),
-                plain(column.getColumn())));
+        return new LookupConditions(sql, ignored -> Collections.emptySet()).read(values, marker);
+    }
+
+    Optional<RowConditions> read(final Map<Integer, String> values, final String marker) {
+        statement.getComparisons().forEach(each -> add(each, values.get(each.getPlaceholder() + 1), marker));
+        StatementReader.fixedConditions(sql).forEach(this::fixed);
+        return Optional.ofNullable(looked).map(column -> of(tableOf(column), plain(column.getColumn())));
     }
 
     private void add(final Comparison comparison, final String value, final String marker) {
@@ -74,7 +83,7 @@ public final class LookupConditions {
 
     private RowConditions of(final String table, final String column) {
         final List<JoinedRow> joined = new ArrayList<>();
-        read.getJoins().forEach(join -> joined(table, join, joined));
+        statement.getJoins().forEach(join -> joined(table, join, joined));
         return RowConditions.builder().table(table).lookedUpBy(column).own(byTable.getOrDefault(table,
                 new HashMap<>())).joined(joined).build();
     }
@@ -97,10 +106,16 @@ public final class LookupConditions {
 
     private String tableOf(final Reference column) {
         if (column.getQualifier() != null) {
-            final String table = read.tableOf(column.getQualifier());
+            final String table = statement.tableOf(column.getQualifier());
             return table == null ? null : plain(table);
         }
-        return read.getTables().size() == 1 ? plain(read.getTables().get(0)) : null;
+        if (statement.getTables().size() == 1) {
+            return plain(statement.getTables().get(0));
+        }
+        final Set<String> holders = holding.apply(plain(column.getColumn()));
+        final List<String> named = statement.getTables().stream().map(LookupConditions::plain).filter(holders::contains)
+                .distinct().collect(Collectors.toList());
+        return named.size() == 1 ? named.get(0) : null;
     }
 
     /** @param name a table or column as a statement names it @return the name lowercased, without quotes */

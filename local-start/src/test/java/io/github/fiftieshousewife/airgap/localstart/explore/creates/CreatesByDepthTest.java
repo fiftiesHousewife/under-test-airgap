@@ -24,6 +24,7 @@ class CreatesByDepthTest {
     private static final List<String> TOP_LEVEL = List.of("POST /api/accounttransfers", "POST /api/branches",
             "POST /api/client-notes",
             "POST /api/client-visits", "POST /api/clients", "POST /api/deposit-accounts", "POST /api/email/campaign",
+            "POST /api/entityDatatableChecks",
             "POST /api/feeproducts",
             "POST /api/fixeddepositproducts", "POST /api/hooks", "POST /api/interoperation/quotes",
             "POST /api/interoperation/requests", "POST /api/interoperation/transfers",

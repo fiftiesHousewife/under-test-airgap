@@ -799,6 +799,24 @@
           }
         }
       ]
+    },
+    {
+      "path": "/entityDatatableChecks",
+      "valid": {
+        "datatableName": "Additional Details",
+        "entity": "m_loan"
+      },
+      "cases": [
+        {
+          "what": "a datatable no row registers",
+          "about": [
+            "datatableName"
+          ],
+          "change": {
+            "datatableName": "agx1yz"
+          }
+        }
+      ]
     }
   ]
 }

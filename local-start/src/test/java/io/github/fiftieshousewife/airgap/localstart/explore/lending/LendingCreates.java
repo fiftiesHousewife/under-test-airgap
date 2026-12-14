@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.campaigns.EmailCampaigns;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.datatables.DatatableChecks;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.reassignments.LoanReassignments;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.accounting.FeeProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.deposits.DepositAccounts;
@@ -51,6 +52,7 @@ final class LendingCreates {
         creates.put("/api/templates", new Templates(tables, lines)::create);
         creates.put("/api/feeproducts", FeeProducts.of(tables, lines));
         creates.put("/api/loans/loanreassignment", LoanReassignments.of(tables, lines));
+        creates.put("/api/entityDatatableChecks", DatatableChecks.of(tables, lines));
         creates.putAll(made(tables, lines));
         creates.putAll(recorded(tables, lines));
         return creates;

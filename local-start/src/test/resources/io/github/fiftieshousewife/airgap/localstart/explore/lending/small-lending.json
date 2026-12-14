@@ -388,6 +388,7 @@
         }
       }
     },
+    "/entityDatatableChecks": {"post": {"tags": ["Entity datatable checks"], "summary": "Check an entity's datatable", "requestBody": {"content": {"application/json": {"schema": {"type": "object", "properties": {"datatableName": {"type": "string", "example": "Additional Details"}, "entity": {"type": "string", "example": "m_loan"}}}}}}}},
     "/loans/loanreassignment": {"post": {"tags": ["Loans"], "summary": "Reassign loans in bulk", "requestBody": {"content": {"application/json": {"schema": {"type": "string"}}}}}},
     "/officetransactions": {
       "post": {

@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.record.Ran;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.RecordReader.Recorded;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.Lookups;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import java.util.ArrayList;
@@ -39,16 +40,19 @@ public final class TryReading {
     private final Clashes clashes;
     private final TooLong tooLong;
     private final MissingParents parents;
+    private final Lookups conditions;
     private String user;
 
     /**
      * @param tables the stand-in schema's tables, so a lookup by a column a foreign key refers to is a reference, and
-     *     a value an INSERT that broke a unique key wrote to a unique column is a clash
+     *     a value an INSERT that broke a unique key wrote to a unique column is a clash, and a column a lookup over
+     *     several tables writes without its table has the table that holds it (see Lookups)
      */
     public TryReading(final Collection<Table> tables) {
         clashes = new Clashes(tables);
         tooLong = new TooLong(tables);
         parents = new MissingParents(tables);
+        conditions = new Lookups(tables);
         tables.stream().flatMap(table -> table.getKeys().stream())
                 .forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
     }
@@ -125,7 +129,7 @@ public final class TryReading {
         final Map<Integer, String> bound = bound(ran);
         final List<Lookup> lookups = new ArrayList<>();
         bound.values().stream().filter(value -> markers.contains(value) || value.equals(user)).distinct()
-                .forEach(marker -> LookupConditions.of(ran.getSql(), bound, marker)
+                .forEach(marker -> conditions.of(ran.getSql(), bound, marker)
                         .ifPresent(conditions -> lookups.add(lookup(conditions, marker, got))));
         return got.isGeneratedKeys() ? Collections.<Lookup>emptyList() : lookups;
     }
