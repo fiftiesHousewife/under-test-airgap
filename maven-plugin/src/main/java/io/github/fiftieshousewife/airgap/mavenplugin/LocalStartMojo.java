@@ -38,8 +38,6 @@ import org.eclipse.aether.RepositorySystem;
  * {@code target/airgap/local-start/running.json} is deleted; with {@code -Dairgap.createsOnly=true}, the explorer
  * runs only the API document's creates first. Its parameters are set by Maven, as {@code plugin.xml} says.
  */
-@SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD",
-        justification = "Maven sets each parameter field from the plugin's descriptor")
 public final class LocalStartMojo extends AbstractMojo {
 
     private MavenProject project;
