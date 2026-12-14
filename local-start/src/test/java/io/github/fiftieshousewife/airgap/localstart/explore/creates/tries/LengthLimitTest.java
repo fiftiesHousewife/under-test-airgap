@@ -6,6 +6,7 @@ import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +23,6 @@ class LengthLimitTest {
                 + "\"The parameter `shortName` exceeds max length of 4.\",\"parameterName\":\"shortName\"}]}"))
                 .getBody();
 
-        assertThat(body).containsEntry("shortName", marker.substring(0, 4));
+        assertThat(body).containsEntry("shortName", UniqueValueMarkers.cut(marker, 4));
     }
 }

@@ -40,6 +40,7 @@ public final class UniqueValueMarkers {
     private static final DateTimeFormatter MIDNIGHT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'00:00:00'Z'",
             Locale.ROOT);
     private static final Set<String> ISSUED = ConcurrentHashMap.newKeySet();
+    private static final MarkerCuts CUTS = new MarkerCuts(ISSUED);
     private static final Map<String, List<Kind>> BY_TYPE = new HashMap<>();
     private static final List<Kind> ANY = Arrays.asList(Kind.TEXT, Kind.NUMBER, Kind.DATE, Kind.EMAIL);
     private static final List<Kind> DATE_FIRST = Arrays.asList(Kind.DATE, Kind.TEXT, Kind.NUMBER, Kind.EMAIL);
@@ -79,17 +80,11 @@ public final class UniqueValueMarkers {
     /**
      * @param value a value to send a field
      * @param most the most characters the columns its value reaches hold
-     * @return it cut to fit; a marker cut short is a marker too, so the mapping still links it
+     * @return it cut to fit; a marker cut short is a marker too, so the mapping still links it, and unique (see
+     *     MarkerCuts)
      */
     public static String cut(final String value, final int most) {
-        if (value.length() <= most) {
-            return value;
-        }
-        final String cut = value.substring(0, most);
-        if (isMarker(value)) {
-            ISSUED.add(cut);
-        }
-        return cut;
+        return CUTS.of(value, most);
     }
 
     private List<String> made(final String parameter, final String type, final String example) {

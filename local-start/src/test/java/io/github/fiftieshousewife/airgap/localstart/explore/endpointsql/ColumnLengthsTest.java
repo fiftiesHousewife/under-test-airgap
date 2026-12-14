@@ -37,7 +37,7 @@ class ColumnLengthsTest {
         final List<String> fitted = sent(folder, "PBSV").fitting(POST, "shortName",
                 Arrays.asList(marker, "PB", "Passbook"));
         assertAll(
-                () -> assertThat(fitted).containsExactly(marker.substring(0, 4), "PB", "Pass"),
+                () -> assertThat(fitted).containsExactly(UniqueValueMarkers.cut(marker, 4), "PB", "Pass"),
                 () -> assertThat(UniqueValueMarkers.isMarker(fitted.get(0))).isTrue());
     }
 

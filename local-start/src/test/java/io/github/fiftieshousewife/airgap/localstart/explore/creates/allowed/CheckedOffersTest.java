@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
+import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -37,6 +38,6 @@ class CheckedOffersTest {
                 pairs("frequency", "7", "loan.termInMonths", "6037", "currency", "agpsa6", "graceDays", "4",
                         "note", "agqbt2"), checks)).containsOnly(
                 entry("frequency", Set.of("0", "1", "2")), entry("loan.termInMonths", Set.of("1")),
-                entry("currency", new LinkedHashSet<>(List.of("agp"))));
+                entry("currency", new LinkedHashSet<>(List.of(UniqueValueMarkers.cut("agpsa6", 3)))));
     }
 }
