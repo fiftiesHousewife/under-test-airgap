@@ -491,7 +491,7 @@ by its code and used unchecked, so a code no row holds is a bare 500 (a `NullPoi
 | Cause | Creates | The general rule that would get past it | Evidence it reads | Size |
 |---|---|---|---|---|
 | Out of the explorer's reach | 8: the three two-factor routes (served only with a property set), `lastCobRun` (a test profile only), `officetransactions` (an entity's column missing from every changelog), `creditReport` (calls an outside bureau), and the interoperation quotes and requests above | Tell a route not served from one that fails, and leave it out of the count; the agent reads no JAX-RS routes yet. Two-factor is below | Routes, response | S |
-| Date pattern | `search/advance` ("validate date format as yyyy-MM-dd" names no field); `reportmailingjobs` (a `DateTimeParseException` quotes the ISO value, and the body's own `dateFormat` is the pattern) | Send every date field in a pattern a failure states; use the body's `dateFormat` when an exception quotes a date sent | Messages, exception, body | S |
+| Date pattern | `search/advance` ("validate date format as yyyy-MM-dd" names no field); `reportmailingjobs` (a `DateTimeParseException` quotes the ISO value, and the body's own `dateFormat` is the pattern) | Send every date field in the pattern the code passes to its date parser, read from bytecode; the body's `dateFormat` where the code reads it | Bytecode, body | S |
 | A list sent as text | `loanreassignment` ("Not a JSON Array" from `extractArrayNamed`); `loans/at-date/search/external-id` | A field the code reads as an array is sent a list of one item | Frames, bytecode | S |
 | One value in several fields | `refundByTransfer`: the loan lookup by `1` fails, nine fields sent `1`, and the shared examples are narrowed only for fields in the EXAMPLE state | Narrow a shared value in any state; a 404 after such a miss asks for the row | SQL | S |
 | A lookup dropped | `entityDatatableChecks`: a column with no table named, in a lookup over several tables, gives no table | Find the column's table through the catalog | Schema | S |
@@ -534,19 +534,22 @@ Fineract serves its three two-factor routes, and checks a token on every request
 
 To reach these routes, and any application whose login sends a code through another system:
 
-1. **A setting that turns a feature on.** A route the code holds behind a property the running application doesn't
-   set gets that property in the start's settings.
+1. **A setting that turns a feature on.** A route whose class carries a condition on a property, as
+   `@ConditionalOnProperty` in its class file, that the running application doesn't set gets that property in the
+   start's settings.
 2. **A stand-in for mail.** An SMTP server, started as the HTTP stand-ins are, that takes every message and keeps it
-   in its log of what it was sent. Nothing leaves the machine. Local start already counts `smtp` and `smtps`
-   addresses as a mail system; the start's settings point the application's mail at the stand-in. It also gets the
+   in its log of what it was sent. Nothing leaves the machine. A blocked call is mail when its frames, which the agent
+   records, pass through JavaMail's or Jakarta Mail's classes; an address with no `smtp:` scheme, a host and a port,
+   is one too. The start's settings point the application's mail at the stand-in. It also gets the
    JHipster sample past the mail its user create sends.
 3. **Values another system was sent, offered to a field.** The stand-ins' logs show what the application sent out
-   during each request: a mail, an SMS, an HTTP call. A field a later try fails on is offered a value from those logs,
-   as `token` on `/twofactor/validate` is offered the code. It is the rule for a row's value after a lookup that found
+   during each request: a mail, an SMS, an HTTP call. A field the code compares with a value it made and sent out, as
+   the bytecode of `/twofactor/validate` compares its `token` parameter with the code it mailed, is offered the value
+   from those logs. It is the rule for a row's value after a lookup that found
    none, with the stand-ins' logs as the source in place of the database.
 4. **A login step that carries a token.** When every request fails the same way once the feature is on, the explorer
    runs the token's create (asks for a code, validates it) and sends the token it returns as a header on every later
-   request. The header's name comes from the application's code or the failure's text.
+   request. The header's name is the constant the application's filter passes to `getHeader`, read from its bytecode.
 5. **Two runs.** One with the feature off, as now, its routes counted as not served; one with it on, to reach them and
    check every other route behind the token.
 6. **The small lending API first:** a two-factor mode whose code is held only in memory and sent through the mail
