@@ -77,6 +77,16 @@ local-start's compiled classes that:
 Before counting, restart the application. Its database keeps every row an earlier run made, and a create sent again
 meets its own earlier row ("already exists"), so a second run on the same database counts fewer creates made.
 
+Each drive, in this order:
+
+1. Compile local-start (its tests run do) before the drive, not during it: the program reads the compiled classes.
+2. Stop the application, delete `calls-sql.jsonl` and `calls-requests.jsonl`, and start it again in the background.
+3. Wait for it on the address in `running.json`'s `base`, with its login headers, until a GET of a list returns 200.
+   Don't guess the scheme or the port: a wait on the wrong one never ends, and the time is lost.
+4. Send every create, with the drive's JVM recorded by Flight Recorder.
+5. Compare with the drive before: creates made, requests sent, commands sent to a try's own rows, and creates counted
+   as made in a table that only records requests.
+
 ## Replaying one try
 
 1. **List the routes that never got a 2xx** from the last run's `explore.jsonl`, with the status and error each try
@@ -136,4 +146,6 @@ nothing says so:
 - A run on a database an earlier run used counts fewer creates made, and the agreement check's cases fail: restart
   first.
 - JSON numbers reach the small API as decimals (`1.0`): read them as the application's JSON reader would.
+- A wait for the application on an address it doesn't serve, HTTPS where it serves HTTP or the wrong port, never
+  ends. Read the address from `running.json`.
 - A laptop that sleeps pauses the run. Keep it awake (`caffeinate -i`) during a long run.
