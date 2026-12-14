@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck.Answer;
 import java.net.URL;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import lombok.AccessLevel;
@@ -94,5 +96,15 @@ public class Page {
         }
         final String text = SPACES.matcher(body).replaceAll(" ").trim();
         return Optional.of(text.length() > KEPT ? text.substring(0, KEPT) : text);
+    }
+
+    // What the explore log keeps of the page: its response (see logged) and the exception its request met, if any
+    public Map<String, String> shown() {
+        final Map<String, String> shown = new LinkedHashMap<>();
+        logged().ifPresent(text -> shown.put("response", text));
+        if (!thrown.isEmpty()) {
+            shown.put("thrown", thrown);
+        }
+        return shown;
     }
 }

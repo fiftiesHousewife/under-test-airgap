@@ -610,8 +610,10 @@ row for a route that updates or deletes one, keeps its first line.
 Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields it
 sent and the values it gave them. For a 4xx or 5xx response, the line keeps the start of its body, which usually says
 why: the field the application rejected, for example. For a 2xx response whose body is JSON, it keeps the body, which
-holds the id of a row made; a page's HTML is left out. After each launch, a line names the routes that didn't get a 2xx
-response, and those that responded with a server error (5xx), with why:
+holds the id of a row made; a page's HTML is left out. For a 5xx response, the line also keeps the exception the
+request met, with its deepest cause, such as the database's own error, and the cause the loop gave it. After each
+launch, a line names the routes that didn't get a 2xx response, and those that responded with a server error (5xx),
+with why:
 
 | Why a page failed | What to do |
 |---|---|
@@ -1091,7 +1093,7 @@ mvn io.github.fiftieshousewife:airgap-maven-plugin:local-start -Dairgap.createsO
 - Each create's line shows in the console as it ends: made, and in which table, or stopped, and why.
 - `explore-results.jsonl` in the loop's folder ([schema](../../schema/airgap-explore-results.schema.json)) holds a line
   for each create, with its tries.
-- `explore.jsonl` holds each try: the request, the status and the response.
+- `explore.jsonl` holds each try: the request, the status, the response and, for a server error, the exception.
 - When an earlier run wrote `explore-results.jsonl`, the console then compares the two: how many creates each run
   made, in how many tries, and each create whose ending changed, such as `made -> stopped  POST /taxes/component`.
 - The application is then kept running, with `running.json` written, so you can send a create's try again by hand.

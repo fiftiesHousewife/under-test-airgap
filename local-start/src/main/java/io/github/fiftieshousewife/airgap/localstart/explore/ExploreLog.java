@@ -27,10 +27,10 @@ import java.util.stream.IntStream;
 
 // What the explorer did, one JSON line a request (schema/airgap-explore.schema.json): the route, the fields sent and
 // their values, a secret's and the settings' withheld (see Behaviour), the button pressed, the status, where it ended,
-// the start of a 4xx or 5xx response, and how many statements were new. A last line sums up each start's run: routes
-// found, tried and answered, statements, each route never answered with a 2xx, each server error with why (see
-// ServerError), and each optional field a 400 named as missing (see DocumentMismatches); or, for a replay, how many
-// answered as approved and how each other differed. A loop's first run writes the file afresh; later starts add to it.
+// the start of a 4xx or 5xx response and a 5xx's exception, and how many statements were new. A last line sums up each
+// start's run: routes found, tried and answered, statements, each route never answered with a 2xx, each server error
+// with why (see ServerError), and each optional field a 400 named as missing (see DocumentMismatches); or, for a
+// replay, how many as approved and how each other differed. A loop's first run writes it afresh; later starts add.
 final class ExploreLog implements Closeable {
 
     private static final int STEPS = 10;
@@ -99,7 +99,7 @@ final class ExploreLog implements Closeable {
         line.put("status", page.getStatus());
         line.put("ended_at", page.getUrl().getPath());
         line.put("new_statements", found);
-        page.logged().ifPresent(text -> line.put("response", text));
+        line.putAll(page.shown());
         write(line);
     }
 
