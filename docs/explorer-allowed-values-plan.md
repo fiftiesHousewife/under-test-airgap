@@ -240,9 +240,10 @@ A field in a combination doesn't also go through its own five values while the c
 
 Three steps of the search aren't readers, and stay as ways of searching the allowed values:
 
-- the fallback after a failure that changed nothing: only the fields shown to work, then only the required ones
-  (`CreateTries.fallBackOrStop`);
-- a failure seen before, which sends the fields back to what worked ([`ReturnedFailure`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/tries/ReturnedFailure.java));
+- the fallback after a failure that changed nothing: a field's other documented values, then the markers no try
+  confirmed left out, then only the required fields; and a failure that comes back once the left-out fields are sent
+  their markers again, which gives those fields their examples
+  ([`FallBacks`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/tries/FallBacks.java));
 - a list grown to the count a failure holds ([`GrownLists`](../local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/explore/creates/tries/lists/GrownLists.java)).
 
 ## What the agent's SQL record needs
