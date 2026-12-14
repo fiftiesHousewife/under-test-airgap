@@ -1,6 +1,6 @@
 # A field's allowed values, from the API, the code and the database: the plan
 
-The draft plan for how the explorer chooses the value of each field it sends. Before it guesses, it does two things:
+The agreed plan for how the explorer chooses the value of each field it sends. Before it guesses, it does two things:
 
 1. It maps each field through the three layers it passes: from the API, to the Java field or name the application
    reads it by, to the SQL column it reaches or is checked against.
@@ -13,7 +13,9 @@ words of error messages come last, as guesses.
 This plan changes how a create's tries are chosen, which is set out in
 [the explorer in the order of the tables](explorer-reach-plan.md#the-rules-for-a-creates-tries). The order of the
 tables, the rows made with SQL and the way of working stay as they are there. The sources of evidence, and the tools
-each borrows from, are in [the explorer's sources of evidence](explorer-evidence-sources-research.md).
+each borrows from, are in [the explorer's sources of evidence](explorer-evidence-sources-research.md). Every case a
+field's value can meet, with what the explorer does today, is in [the cases a field's value can
+meet](explorer-value-cases-research.md); the general rules in [step 15](#the-steps) come from it.
 
 ## Why
 
@@ -160,17 +162,23 @@ read on. Combining them makes the field's allowed values:
 | Unique, by a key or by a lookup that must find nothing | Values no row holds | A fresh marker |
 | A type alone | Open | A marker |
 
-Sources are ranked, firmest first:
+Sources are ranked, firmest first, as [the bytecode, the SQL a request ran and the database schema rank
+together](decisions/0120-the-bytecode-the-sql-a-request-ran-and-the-database-schema-rank-together-as-a-fields-firmest-evidence-and-the-api-documents-schema-ranks-below-them.md) sets out:
 
-1. the SQL schema the stand-in was made from, and the rows the request read;
-2. the bytecode;
-3. a schema inferred from SQL (see [schema discovery](schema-discovery-plan.md)), or changed by a dialect rule;
-4. the API document;
+1. the bytecode, the SQL the request ran with the rows it read, and the schema the stand-in was made from, together;
+2. a schema inferred from SQL (see [schema discovery](schema-discovery-plan.md)), or changed by a dialect rule;
+3. a message the framework wrote that quotes a value sent and names its Java type;
+4. the API document's schema;
 5. the document's example;
 6. names;
-7. the text of error messages.
+7. the words of error messages.
 
-Where two sources disagree, the firmer one is used, and the run's log keeps both. For example, the document lists a
+The API document's schema ranks below the code and the database because nothing enforces it: the application doesn't
+check a body against it, and its types and required fields can be wrong.
+
+Where the sources of the first rank disagree, the SQL and the database schema decide which row a value names and what
+its column takes, and the bytecode decides a value's type and the application's checks; a value has to pass both.
+Where any two other sources disagree, the firmer one is used. The run's log keeps both. For example, the document lists a
 field as text, and the code reads it with `Long.valueOf`, so the field is sent a number.
 
 A firm source can still be wrong for this request, as a comparison on a branch the request doesn't take is. So:
@@ -539,6 +547,28 @@ messages it reads today; the maintainers chose this order over the order of the 
     - getters to columns by values, moving `Comparisons`, `GuardReads` and `StoredValues` off JPA's annotations;
     - sets loaded from data and checked in Java, a 4xx that throws nothing included;
     - messages last, each message reader removed once a firmer source sends the same value.
+15. **The general rules,** from [the cases a field's value can
+    meet](explorer-value-cases-research.md#the-general-rules-the-grids-suggest). Each replaces several special cases
+    with one table kept as data and one piece of code, and each table's rows are tested on the mock. In this order:
+    1. **Read the body's class before the first try:** each field's Java type, a list's item class, an enum's
+       constants or `@JsonValue` codes, `@JsonFormat` and `@DateTimeFormat` patterns,
+       `@JsonProperty(required = true)`, read-only access, `@JsonTypeInfo` subtypes, nested `@Valid` classes and
+       custom constraints. The class is found for a Spring `@RequestBody` too, from the routes record's handler.
+    2. **One table from a Java type to its values:** for each type, its JSON shape, a marker that fits it, a plain
+       value, and the document formats that mean it. It replaces the four views held now, so a text field falling
+       back gets a value of its type rather than the run's date, and `char`, `UUID`, the java.time types,
+       `Currency`, `Locale`, `byte[]` and `BigInteger` are rows of it.
+    3. **One table of messages that quote a value and name a type:** the JDK's, Jackson's, Spring's, Gson's and
+       org.json's wordings, each a pattern with named groups tested on two wordings. A match sets the field's type,
+       and its closed set where the message lists one; the type table then chooses the value.
+    4. **One table of database error codes by kind,** for each database: unique, parent missing, not null, check,
+       too long, out of range, conversion, date and time, division by zero. A NOT NULL failure makes its column's
+       field required through the markers; a CHECK failure reads the check's expression from the stand-in's catalog.
+    5. **One parser for a field's path,** taking Bean Validation's, Spring's, Jackson's, Gson's and RFC 7807's forms
+       and a word in a sentence, used by every reader.
+    6. **Closed sets meet in one place:** the document's enum, the enum type, `Enum.valueOf`, text comparisons, a
+       message's list, a CHECK constraint and a parent table's keys, combined as [section
+       5](#5-combining-the-constraints) sets out.
 14. **What the drives after the commands showed** (the API trial application, drives 10 to 12; the other two trial
     applications drive 7):
     - Done: a validator's checks are read from the methods at the exception's frames alone. Reading every method of

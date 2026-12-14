@@ -116,6 +116,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [A create's prerequisites are made through the application's API where it has a request for them, and with SQL kept in the reference data only where it has none](0117-a-creates-prerequisites-are-made-through-the-applications-api-where-it-has-a-request-for-them-and-with-sql-kept-in-the-reference-data-only-where-it-has-none.md) | accepted | Airgap maintainers |
 | [A made create is sent once more with only its required fields, and a server error from a calculation on its rows gets a test expecting a 2xx](0118-a-made-create-is-sent-once-more-with-only-its-required-fields-and-a-server-error-from-a-calculation-on-its-rows-gets-a-test-expecting-a-2xx.md) | accepted | Airgap maintainers |
 | [A field an operation's description gives as mandatory that its schema doesn't list and the application doesn't read gets a generated test expected to fail](0119-a-field-an-operations-description-gives-as-mandatory-that-its-schema-doesnt-list-and-the-application-doesnt-read-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
+| [The bytecode, the SQL a request ran and the database schema rank together as a field's firmest evidence, and the API document's schema ranks below them](0120-the-bytecode-the-sql-a-request-ran-and-the-database-schema-rank-together-as-a-fields-firmest-evidence-and-the-api-documents-schema-ranks-below-them.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 
