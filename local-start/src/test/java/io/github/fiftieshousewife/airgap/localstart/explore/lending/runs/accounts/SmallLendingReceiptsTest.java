@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.Creates
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -21,6 +22,8 @@ import org.junit.jupiter.api.io.TempDir;
 @Timeout(120)
 class SmallLendingReceiptsTest {
 
+    private static final Pattern PAYMENT_COMMAND = Pattern.compile("\\d{3} /api/payments/\\d+ .*");
+
     @Test
     void sendsNoCommandToTheRowATryWroteAndReadBack(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
@@ -29,6 +32,6 @@ class SmallLendingReceiptsTest {
 
         assertAll(() -> assertThat(ended).as("the tries: %s", lending.served()).extracting(Next::getStep)
                 .isEqualTo(Next.Step.MADE), () -> assertThat(lending.served())
-                .filteredOn(served -> served.matches("\\d{3} /api/payments/\\d+ .*")).isEmpty());
+                .filteredOn(served -> PAYMENT_COMMAND.matcher(served).matches()).isEmpty());
     }
 }

@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 public final class AllowedValues {
 
     private static final Pattern NUMBER = Pattern.compile("-?\\d{1,18}(\\.\\d{1,18})?");
+    private static final Pattern DIGITS = Pattern.compile("\\d+");
     private static final List<String> NUMBERS = Arrays.asList("integer", "number");
     private final String type;
     private final List<String> constants;
@@ -117,7 +118,7 @@ public final class AllowedValues {
     // A length the schema gives, at most the largest a Java string holds, as a schema written from @Size(min = 3)
     // gives that as its maximum
     private Optional<Integer> lengthOf(final String key) {
-        return Optional.ofNullable(limits.get(key)).filter(text -> text.matches("\\d+"))
+        return Optional.ofNullable(limits.get(key)).filter(text -> DIGITS.matcher(text).matches())
                 .map(text -> text.length() > 9 ? Integer.MAX_VALUE : Integer.parseInt(text));
     }
 }
