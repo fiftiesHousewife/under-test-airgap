@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 /**
  * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, and
  * whether it found a row; and the table the try made a row in, the table of the INSERT that bound the most of the
- * values the try sent, the first of those that bound as many, or of the last INSERT if none bound any. A row an INSERT
+ * values the try sent, the first of those that bound as many, and none if none bound any. A row an INSERT
  * named by a foreign key that wasn't there is a lookup that found nothing (see MissingParents). An application
  * that also records each command it serves inserts that row too, binding the body as one text and only a few values
  * on their own, such as an office's id.
@@ -89,7 +89,7 @@ public final class TryReading {
                 cut.putAll(ran(outcome, (Ran) each, markers));
             } else {
                 Optional.ofNullable(last.get(each.getThread() + each.getSql())).ifPresent(ran -> {
-                    final List<Lookup> all = lookups(ran, (Got) each, bound(ran).values());
+                    final List<Lookup> all = lookups(ran, (Got) each, MadeIn.bound(ran).values());
                     outcome.lookups(lookups(ran, (Got) each, markers)).misses(missed(all))
                             .reads(made.others(ran, (Got) each, all));
                 });
@@ -107,6 +107,18 @@ public final class TryReading {
         return tooLong.of(ran, markers);
     }
 
+    /**
+     * @param sent a try that made a row, though none of its INSERTs bound a value it traced, as a body of rows' ids
+     *     and examples alone is
+     * @param values every value its body sent
+     * @return the table of the INSERT that bound the most of them, if it bound two: one, such as a 1, may be any id
+     */
+    public Optional<String> madeBy(final TrySent sent, final Collection<String> values) {
+        final MadeIn made = new MadeIn(values);
+        reader.read(sent.getLines()).stream().filter(Ran.class::isInstance).forEach(each -> made.read((Ran) each));
+        return made.boundTwice();
+    }
+
     private static TryOutcome.TryOutcomeBuilder started(final TrySent sent) {
         return TryOutcome.builder().status(sent.getStatus()).text(sent.getText()).thrown(sent.getThrown())
                 .fault(sent.getFault());
@@ -117,16 +129,8 @@ public final class TryReading {
         return all.stream().filter(lookup -> !lookup.isFound() && lookup.isReferred()).collect(Collectors.toList());
     }
 
-    // The value bound at each place in the shape: a list's first, as a lookup holds a list to its first item
-    static Map<Integer, String> bound(final Ran ran) {
-        final Map<Integer, String> bound = new HashMap<>();
-        ran.getBound().stream().filter(each -> each.getText() != null).forEach(each -> bound.putIfAbsent(
-                each.getPosition(), each.getText()));
-        return bound;
-    }
-
     private List<Lookup> lookups(final Ran ran, final Got got, final Collection<String> markers) {
-        final Map<Integer, String> bound = bound(ran);
+        final Map<Integer, String> bound = MadeIn.bound(ran);
         final List<Lookup> lookups = new ArrayList<>();
         bound.values().stream().filter(value -> markers.contains(value) || value.equals(user)).distinct()
                 .forEach(marker -> conditions.of(ran.getSql(), bound, marker)
@@ -143,6 +147,4 @@ public final class TryReading {
     static List<String> pair(final String table, final String column) {
         return Arrays.asList(LookupConditions.plain(table), LookupConditions.plain(column));
     }
-
-    // The INSERTs a try ran: the table of the first that wrote a marker, else of the last
 }

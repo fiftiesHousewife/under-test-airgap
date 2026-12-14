@@ -47,7 +47,7 @@ final class TooLong {
 
     // The traced numbers a statement bound that failed as a number was out of its column's range
     static List<String> outOfRange(final Ran ran, final Collection<String> traced) {
-        return ran.isOutOfRange() ? TryReading.bound(ran).values().stream().filter(traced::contains)
+        return ran.isOutOfRange() ? MadeIn.bound(ran).values().stream().filter(traced::contains)
                 .filter(value -> NUMBER.matcher(value).matches()).collect(Collectors.toList())
                 : Collections.emptyList();
     }

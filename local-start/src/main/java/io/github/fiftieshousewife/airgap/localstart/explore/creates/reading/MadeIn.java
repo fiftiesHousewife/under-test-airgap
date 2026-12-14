@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupCondit
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -78,6 +79,14 @@ final class MadeIn {
                 .anyMatch(text -> sent.stream().anyMatch(value -> value != null && text.contains("\"" + value + "\"")));
     }
 
+    // The value bound at each place in the shape: a list's first, as a lookup holds a list to its first item
+    static Map<Integer, String> bound(final Ran ran) {
+        final Map<Integer, String> bound = new HashMap<>();
+        ran.getBound().stream().filter(each -> each.getText() != null).forEach(each -> bound.putIfAbsent(
+                each.getPosition(), each.getText()));
+        return bound;
+    }
+
     static boolean isInsert(final ReadStatement read) {
         return "insert".equals(read.getKind()) && !read.getTables().isEmpty();
     }
@@ -88,7 +97,7 @@ final class MadeIn {
         final ReadStatement read = StatementReader.read(ran.getSql());
         final Map<List<String>, String> written = new LinkedHashMap<>();
         if (holds && isInsert(read)) {
-            final Map<Integer, String> bound = TryReading.bound(ran);
+            final Map<Integer, String> bound = bound(ran);
             read.getComparisons().forEach(each -> Optional.ofNullable(bound.get(each.getPlaceholder() + 1))
                     .ifPresent(value -> written.put(TryReading.pair(read.getTables().get(0),
                             each.getColumn().getColumn()), value)));
@@ -98,6 +107,11 @@ final class MadeIn {
 
     String table() {
         return rowMade.table();
+    }
+
+    // The table of the row made, if its INSERT bound two or more of the values
+    Optional<String> boundTwice() {
+        return rowMade.bound >= 2 ? Optional.of(rowMade.table()) : Optional.empty();
     }
 
     String reached() {

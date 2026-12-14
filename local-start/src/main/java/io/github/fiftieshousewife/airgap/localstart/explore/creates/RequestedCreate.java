@@ -107,7 +107,7 @@ public final class RequestedCreate implements CreateRun {
     // validators require among them, with a value each needs (see CheckedRequired), the values the code takes for
     // each field, and what its validators check on each
     private TryOutcome outcomeOf(final TrySent sent) {
-        final TryOutcome read = reading.of(sent, tries.traced());
+        final TryOutcome read = withTable(sent, reading.of(sent, tries.traced()));
         final Map<String, Declared> checks = read.getFault() == null ? Collections.emptyMap()
                 : codeChecks.apply(read.getFault());
         final Map<String, String> missing = read.getFault() == null ? new LinkedHashMap<>()
@@ -121,6 +121,13 @@ public final class RequestedCreate implements CreateRun {
                 .codeChecks(checks);
         return read.getFault() == null ? outcome.build()
                 : outcome.codeValues(codeValues.apply(read.getFault(), tries.lastParts())).build();
+    }
+
+    // A try that made a row though its INSERTs bound none of its traced values, as a body of rows' ids alone is, made
+    // it in the table whose INSERT bound the body's values (see TryReading#madeBy)
+    private TryOutcome withTable(final TrySent sent, final TryOutcome read) {
+        return read.getStatus() / 100 != 2 || read.getMadeIn() != null ? read
+                : read.toBuilder().madeIn(reading.madeBy(sent, tries.body().values()).orElse(null)).build();
     }
 
     // A name nested under a field the try sent a value for is no field of the body: what was null was read from
