@@ -84,7 +84,7 @@ Each drive, in this order:
 3. Wait for it, with its login headers, until a GET of a list returns 200, on the address the start writes: `base` in
    `running.json` for the kept-running start, or the address its log prints for a start of your own, which writes no
    `running.json`. Check that the file or the address is there before waiting on it, and give the wait an end that
-   prints what it last saw: a wait on an address the start doesn't serve, or on a file it doesn't write, never ends.
+   prints what it last saw: a wait on an address the start doesn't serve, or on a file it doesn't write, runs until it is stopped.
 4. Send every create, with the drive's JVM recorded by Flight Recorder.
 5. Compare with the drive before: creates made, requests sent, commands sent to a try's own rows, and creates counted
    as made in a table that only records requests.
@@ -149,5 +149,5 @@ nothing says so:
   first.
 - JSON numbers reach the small API as decimals (`1.0`): read them as the application's JSON reader would.
 - A wait for the application on an address it doesn't serve, HTTPS where it serves HTTP or the wrong port, or on a
-  `running.json` a start of your own doesn't write, never ends. Read the address from what this start writes.
+  `running.json` a start of your own doesn't write, runs until it is stopped. Read the address from what this start writes.
 - A laptop that sleeps pauses the run. Keep it awake (`caffeinate -i`) during a long run.
