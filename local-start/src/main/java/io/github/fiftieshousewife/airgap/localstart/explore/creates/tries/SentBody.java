@@ -11,11 +11,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// The body a create sends next: each field's value, the markers it still holds, the states each field has been in,
-// so a field goes through each state once at most, and the fields the try being chosen changed
+// The body a create sends next: each field's value and markers, the states it went through, the fields a try changed
 final class SentBody {
 
-    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED, PLAIN, OFFERED, RUN_DATE, LATER_DATE }
+    enum State { MARKER, EXAMPLE, ROW, LEFT_OUT, MARKER_AGAIN, FRESH, FLIPPED, PLAIN, OFFERED, OTHER, RUN_DATE,
+        LATER_DATE }
 
     private final Map<String, String> sending;
     private final HeldMarkers markers = new HeldMarkers();

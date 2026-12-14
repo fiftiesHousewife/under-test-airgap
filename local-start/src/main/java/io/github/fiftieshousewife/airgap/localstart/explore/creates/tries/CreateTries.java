@@ -18,9 +18,8 @@ import java.util.stream.Stream;
  * changes what the failure before showed. A value an INSERT bound that broke a unique key gets a new marker; one looked
  * up by a column a foreign key refers to, a row meeting the lookup, a row asked for if required, or is left out (see
  * LookupChanges). A field the failure is about, or whose marker it quotes, gets its example, then is left out; one it
- * names that isn't sent is added. A failure changing nothing sends the fields shown to work, once; if it comes back
- * once some of the markers that left out are sent again, those fields get their examples (see ReturnedFailure). Each
- * field enters each state once at most, but a row's id is replaced for each stricter lookup it fails (see ChosenRows).
+ * names that isn't sent is added. A failure changing nothing sends a field's other documented values (OtherValues),
+ * then the fields shown to work, once (ReturnedFailure). A field enters each state once; ChosenRows says when not.
  */
 public final class CreateTries {
 
@@ -30,6 +29,7 @@ public final class CreateTries {
     private final GrownLists lists;
     private final ReturnedFailure returned = new ReturnedFailure();
     private final LookupChanges lookups;
+    private final OtherValues others = new OtherValues();
     private int fallBacks;
 
     /**
@@ -127,9 +127,12 @@ public final class CreateTries {
                 .map(Optional::of).orElseGet(() -> changes.fromText(outcome));
     }
 
-    // After a failure that changed nothing: once, only the fields shown to work; once more, only the required ones;
-    // then the failure ends the tries
+    // After a failure that changed nothing: a field's other documented values (see OtherValues); once, only the fields
+    // shown to work; once more, only the required ones; then the failure ends the tries
     private Next fallBackOrStop(final String failure) {
+        if (others.next(sent, fields)) {
+            return Next.send(body());
+        }
         fallBacks++;
         if (fallBacks == 1) {
             returned.fellBack(failure, sent.held().unconfirmed().keySet());
