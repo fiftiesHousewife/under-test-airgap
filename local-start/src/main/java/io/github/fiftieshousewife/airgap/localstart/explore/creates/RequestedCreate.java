@@ -114,12 +114,19 @@ public final class RequestedCreate implements CreateRun {
                 : new LinkedHashMap<>(nullKeys.apply(read.getFault()));
         sent.getMissing().forEach(missing::putIfAbsent);
         CheckedRequired.of(tries.body().keySet(), checks).forEach(missing::putIfAbsent);
+        missing.keySet().removeIf(name -> underSentValue(name, tries.body().keySet()));
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
         final TryOutcome.TryOutcomeBuilder outcome = read.toBuilder().missing(missing).documented(documented)
                 .codeChecks(checks);
         return read.getFault() == null ? outcome.build()
                 : outcome.codeValues(codeValues.apply(read.getFault(), tries.lastParts())).build();
+    }
+
+    // A name nested under a field the try sent a value for is no field of the body: what was null was read from
+    // something the application found by that value
+    private static boolean underSentValue(final String name, final Set<String> sent) {
+        return sent.stream().anyMatch(field -> name.startsWith(field + "."));
     }
 
     // A value meeting the code's checks on a field the try lacked, else the example the document gives its name

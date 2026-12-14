@@ -24,7 +24,7 @@ class NullKeysTest {
     private static Map<String, String> keysAt(final String frame) throws URISyntaxException {
         final File classes = new File(NullKeysTest.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         return new NullKeys(new ClassFiles(new ClassPathFiles(Collections.singletonList(classes))))
-                .at(ThrownAt.of(FIXTURE + frame));
+                .at(ThrownAt.of(FIXTURE + frame), null);
     }
 
     @Test

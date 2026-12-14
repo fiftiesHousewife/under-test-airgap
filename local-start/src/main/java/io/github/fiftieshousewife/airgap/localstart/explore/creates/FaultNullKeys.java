@@ -38,7 +38,7 @@ final class FaultNullKeys implements Function<Fault, Map<String, String>> {
             named.put(fault.getText().trim(), "string");
         }
         if (fault.getAt() != null) {
-            keys.along(fault.getFrames().stream().map(ThrownAt::of).collect(Collectors.toList()))
+            keys.along(fault.getFrames().stream().map(ThrownAt::of).collect(Collectors.toList()), fault.getText())
                     .forEach(named::putIfAbsent);
         }
         return named;

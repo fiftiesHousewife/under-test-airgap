@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
@@ -47,11 +48,11 @@ final class ValueSources {
         }
     }
 
-    // The names of each value a call on the line is made on, with the JSON type of what the call returns
-    Map<String, String> keysAt(final int line) {
+    // The names of each value that may have been null a call on the line is made on, with the JSON type it returns
+    Map<String, String> keysAt(final int line, final Predicate<SourceValue> nulled) {
         final Map<String, String> keys = new LinkedHashMap<>();
         for (final AbstractInsnNode each : Instructions.onLine(method, line)) {
-            receiver(each).map(value -> path(value, 0)).filter(path -> !path.isEmpty())
+            receiver(each).filter(nulled).map(value -> path(value, 0)).filter(path -> !path.isEmpty())
                     .ifPresent(path -> keys.putIfAbsent(path, JsonTypes.returnedBy(((MethodInsnNode) each).desc)));
         }
         return keys;

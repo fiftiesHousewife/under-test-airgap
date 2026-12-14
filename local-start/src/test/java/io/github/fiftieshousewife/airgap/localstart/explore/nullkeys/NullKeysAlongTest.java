@@ -33,7 +33,7 @@ class NullKeysAlongTest {
         return new NullKeys(new ClassFiles(new ClassPathFiles(Collections.singletonList(classes))))
                 .along(Arrays.stream(frames).map(frame -> frame.startsWith("java.") || frame.startsWith("io.") ? frame
                                 : FIXTURE + frame)
-                        .map(ThrownAt::of).collect(Collectors.toList()));
+                        .map(ThrownAt::of).collect(Collectors.toList()), null);
     }
 
     @Test

@@ -50,7 +50,8 @@ final class FrameWalk {
     private Optional<Map<String, String>> keysAt(final ValueSources sources, final ThrownAt frame) {
         final List<Argument> passed = callee == null ? Collections.emptyList()
                 : Calls.to(sources, frame.getLine(), callee);
-        final Map<String, String> keys = callee == null ? sources.keysAt(frame.getLine()) : named(sources, passed);
+        final Map<String, String> keys = callee == null ? sources.keysAt(frame.getLine(), ignored -> true)
+                : named(sources, passed);
         final List<Integer> parameters = parametersOf(sources, frame, passed);
         walked.add(new Ending(sources, nullValues(sources, frame, passed)));
         if (!keys.isEmpty() || parameters.isEmpty()) {

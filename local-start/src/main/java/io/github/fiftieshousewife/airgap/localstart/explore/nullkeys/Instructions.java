@@ -2,6 +2,10 @@ package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -13,8 +17,10 @@ import org.objectweb.asm.tree.analysis.Frame;
 import org.objectweb.asm.tree.analysis.SourceValue;
 
 // What a method's instructions hold, read without analysing them: those on a line, the text a value is, where a call's
-// arguments start on the stack, and which parameter a local's slot holds
+// arguments start on the stack, which parameter a local's slot holds, and the local a null's message names
 final class Instructions {
+
+    private static final Pattern NULL_LOCAL = Pattern.compile("because \"(?:<local(\\d+)>|([^\"<]+))\" is null");
 
     private Instructions() {
     }
@@ -63,5 +69,24 @@ final class Instructions {
             next += parameters[index].getSize();
         }
         return -1;
+    }
+
+    // The values that may have been the null a NullPointerException's message names, as the JDK writes it from Java 14:
+    // those loaded from the local it names, by its name or, where the class keeps no names, by its slot; any value
+    // where it names no local
+    static Predicate<SourceValue> nulled(final MethodNode method, final String message) {
+        final Optional<Integer> slot = slotNamed(method, message);
+        return value -> !slot.isPresent() || value.insns.stream().anyMatch(made -> made.getOpcode() == Opcodes.ALOAD
+                && ((VarInsnNode) made).var == slot.get());
+    }
+
+    static Optional<Integer> slotNamed(final MethodNode method, final String message) {
+        final Matcher named = NULL_LOCAL.matcher(message == null ? "" : message);
+        if (!named.find()) {
+            return Optional.empty();
+        }
+        return named.group(1) != null ? Optional.of(Integer.valueOf(named.group(1)))
+                : Optional.ofNullable(method.localVariables).flatMap(locals -> locals.stream()
+                .filter(local -> local.name.equals(named.group(2))).map(local -> local.index).findFirst());
     }
 }
