@@ -1,7 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.states;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.dialects.sql.Sql;
@@ -24,6 +23,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 // A try that failed on a NullPointerException at the fixture's read of an embedded object: the row of its entity's
@@ -39,22 +39,32 @@ class EmbeddedStatesTest {
 
     @Test
     void fillsTheEmbeddedColumnsOfTheRowTheTryFoundOnce() throws SQLException, URISyntaxException {
+        assertThat(triedTwice(Sql.of("1, NULL, NULL"))).isEqualTo("true false FALSE 1");
+    }
+
+    // A NullPointerException at the read of an embedded object may come from another null on the same line: columns
+    // that hold values keep them
+    @Test
+    void leavesColumnsThatHoldValuesAsTheyAre() throws SQLException, URISyntaxException {
+        assertThat(triedTwice(Sql.of("1, TRUE, 7"))).isEqualTo("false false TRUE 7");
+    }
+
+    // Whether the first try and the second changed the row, then the row's embedded columns
+    private static String triedTwice(final Sql row) throws SQLException, URISyntaxException {
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:embedded;MODE=PostgreSQL;"
                 + "DATABASE_TO_LOWER=TRUE", "sa", "");
                 Statement statement = connection.createStatement()) {
             statement.execute(Sql.of("CREATE TABLE {} ({} BIGINT PRIMARY KEY, {} BOOLEAN, {} INT)", Sql.name(TABLE),
                     Sql.name("id"), Sql.name("pre_closure_penal_applicable"), Sql.name("penaltype")).toString());
-            statement.execute(Sql.of("INSERT INTO {} ({}) VALUES (1)", Sql.name(TABLE), Sql.name("id")).toString());
+            statement.execute(Sql.of("INSERT INTO {} VALUES ({})", Sql.name(TABLE), row).toString());
             final EmbeddedStates states = new EmbeddedStates(new NullEmbedded(new ClassFiles(new ClassPathFiles(
                     Collections.singletonList(classes())))), new ConditionRows(connection, Catalog.read(connection),
                     LocalDate.of(2026, 12, 13)));
             final boolean changed = states.test(failed());
             final boolean again = states.test(failed());
-
-            assertAll(
-                    () -> assertThat(changed).isTrue(),
-                    () -> assertThat(again).isFalse(),
-                    () -> assertThat(filled(statement)).isEqualTo("FALSE 1"));
+            final String filled = filled(statement);
+            statement.execute(Sql.of("DROP TABLE {}", Sql.name(TABLE)).toString());
+            return String.format(Locale.ROOT, "%s %s %s", changed, again, filled);
         }
     }
 

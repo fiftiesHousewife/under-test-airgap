@@ -478,10 +478,13 @@ by its code and used unchecked, so a code no row holds is a bare 500 (a `NullPoi
 - **The rule for that 500 didn't act once in drive 22.** The application looked the marker codes up 11 times and found no
   row each time. After each 500 the explorer sent commands to the try's own record of the request, or the same body
   again. The own-row fix above should end that; drive 23 shows it.
-- **Behind it is a second blocker.** The savings account made with SQL for these creates holds the currency `air`, a
-  filler value. A request in any real currency is a 403, "Trying to transfer from air to USD", and `air` itself is the
-  500 again. The rule needed: a column that holds codes of another table, with no foreign key to it, as a currency
-  code does, gets a code a row of that table holds, not a filler.
+- **Behind it is a second blocker.** The savings account these creates find holds the currency `air`, a filler value.
+  A request in any real currency is a 403, "Trying to transfer from air to USD", and `air` itself is the 500 again.
+  Drive 25's record shows the cause: the account was made through the API, in `USD`, and read once so. The 500 on a
+  request's unknown currency is a `NullPointerException` on the line that also reads the account's embedded currency,
+  so the rule for a null embedded object set the account's currency columns to their fillers. The record holds no
+  join or lookup that ties the column to the currencies, so a rule for codes would have had no evidence to act on.
+  The fix: that rule fills only columns that are NULL.
 - **Transfers passed in drive 22 only by its other values:** `transactionRole` PAYEE takes a path with no currency
   check.
 - **The mock doesn't fail this way yet.** Its savings accounts made with SQL hold a real currency, and its transfers
@@ -573,8 +576,8 @@ The property is small; the stand-in, the offered values, the login step and the 
 | Order | Work | Proved by |
 |---|---|---|
 | 1 | Done. Drive 23, to measure the two fixes above on their own | 65 of 89, in 517 POSTs rather than 616 |
-| 2 | Done. A failure is compared without its dates and times; a fallback that leaves the body as it was is skipped; a stop on the body cut down to its required fields reports the failure the whole body met. Keeping rows' ids in the cut-down body lost two creates in drive 24 and was taken out | `ServerErrorTimeTest`, `SameBodyTest`, `SecondFallBackTest`; drive 25 measures it without the rows' ids |
-| 3 | A column that holds codes of another table gets a code that exists, for rows made with SQL | A mock savings account with a filler currency; the interoperation creates in a drive |
+| 2 | Done. A failure is compared without its dates and times; a fallback that leaves the body as it was is skipped; a stop on the body cut down to its required fields reports the failure the whole body met. Keeping rows' ids in the cut-down body lost two creates in drive 24 and was taken out | `ServerErrorTimeTest`, `SameBodyTest`, `SecondFallBackTest`; drive 25, run by the loop with `-Pairgap.createsOnly`: 65 of 89 again, and 77 of all 146 creates |
+| 3 | Done, with another cause than first thought: the account's currency was the API's `USD` until the rule for a null embedded object overwrote it with its filler. That rule now fills only columns that are NULL | `EmbeddedStatesTest`; the interoperation creates in the next drive |
 | 4 | The small rules: date pattern, a list sent as text, one value in several fields, a lookup dropped | A mock case each, then a drive; up to 6 creates' first blockers |
 | 5 | Codes sent by mail: the mail stand-in and values another system was sent first, then the two-factor login step | The mock's two-factor mode and a mailed reset key, then drives with two-factor on and off, and a JHipster run |
 | 6 | A row's state behind a 400; the explorer's own dates; a setting found by its constant | A mock case each |

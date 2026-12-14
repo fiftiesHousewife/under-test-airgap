@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  * that object (see NullEmbedded): a row whose embedded columns are all NULL, as a row made with SQL holds in each
  * column that may be NULL, gives a null object. Each column of the last row of the entity's table the try's SQL found
  * is set to the filler a row made with SQL holds in such a column, once a run, so the same failure again sets the row
- * before it.
+ * before it. A column that holds a value keeps it: the null may have been another value read on the same line.
  */
 public final class EmbeddedStates implements Predicate<TryOutcome> {
 
@@ -54,6 +54,6 @@ public final class EmbeddedStates implements Predicate<TryOutcome> {
         final Optional<Lookup> row = embedding.getColumns().isEmpty() ? Optional.empty()
                 : FoundRows.notYetSet(found, embedding.getColumns().get(0), done);
         return row.isPresent() && embedding.getColumns().stream()
-                .map(column -> rows.set(row.get(), column, null)).reduce(false, Boolean::logicalOr);
+                .map(column -> rows.fill(row.get(), column)).reduce(false, Boolean::logicalOr);
     }
 }

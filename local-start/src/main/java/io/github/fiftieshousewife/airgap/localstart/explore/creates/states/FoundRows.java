@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.ConditionRow
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.RowConditions;
 import java.sql.SQLException;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -42,12 +43,25 @@ final class FoundRows {
     // The row the lookup found, by its own conditions and the value it was looked up by, its column set to the value,
     // or to its filler given none; false if the database refused the change, or the table isn't in the schema
     boolean set(final Lookup row, final String column, final String value) {
+        return set(where(row, Collections.emptyMap()), column, value);
+    }
+
+    // The row's column set to its filler, only where it is NULL: a value it holds is kept
+    boolean fill(final Lookup row, final String column) {
+        return set(where(row, Collections.singletonMap(column, null)), column, null);
+    }
+
+    private static RowConditions where(final Lookup row, final Map<String, String> also) {
         final RowConditions found = row.getConditions();
         final Map<String, String> own = new LinkedHashMap<>(found.getOwn());
         own.put(found.getLookedUpBy(), row.getValue());
+        own.putAll(also);
+        return RowConditions.builder().table(found.getTable()).own(own).joined(found.getJoined()).build();
+    }
+
+    private boolean set(final RowConditions where, final String column, final String value) {
         try {
-            return rows.set(RowConditions.builder().table(found.getTable()).own(own).joined(found.getJoined())
-                    .build(), column, value) > 0;
+            return rows.set(where, column, value) > 0;
         } catch (SQLException | IllegalArgumentException refused) {
             return false;
         }
