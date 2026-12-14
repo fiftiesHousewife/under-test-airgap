@@ -18,6 +18,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Pro
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.plans.RepaymentPlans;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.InteropRequests;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.InteropTransfers;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsImports;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsAccounts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.standingorders.StandingOrders;
@@ -53,10 +54,11 @@ final class LendingCreates {
         return creates;
     }
 
-    // Those that record each request they serve, and the command on a payment
+    // Those that record each request they serve, the command on a payment, and transfers, which record an exception
     private static Map<String, Create> recorded(final LendingTables tables, final LendingRecord lines) {
         return Map.of("/api/payments", Payments.of(tables, lines), "/api/payments/{id}",
-                Payments.settling(tables, lines), "/api/receipts", Receipts.of(tables, lines));
+                Payments.settling(tables, lines), "/api/receipts", Receipts.of(tables, lines),
+                "/api/interoperation/transfers", InteropTransfers.of(tables, lines));
     }
 
     // Those each made by a class of its own in a package beside

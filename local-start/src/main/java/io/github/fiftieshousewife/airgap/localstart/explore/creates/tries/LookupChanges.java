@@ -6,14 +6,12 @@ import java.util.Optional;
 import java.util.function.Function;
 
 // What the lookups a try's SQL made of the values it sent change in the body. A marker looked up by a column a foreign
-// key refers to gets the id of a row that meets the lookup; if none does, a required field needs a row for the lookup
-// and any other is left out. A marker looked up by another column, that the failure says found nothing for the field
-// or quotes the marker of (see NoneFound), sends a value a row holds there, else needs a row holding the marker, as a
-// reset is found by its key; else the lookup checked it as unique, and it is kept. An example no row met gets the id
-// of a row that meets the lookup, or is narrowed down to the field it belongs to (see SharedExamples), or else, a row
-// holding it by its key alone, a required field asks for a row that meets the stricter lookup. A lookup of the
-// logged-in user that no row met asks for a row holding the user's name (see Lookup#holdingItsValue). A row sent that
-// fails a stricter lookup of its id is replaced (see ChosenRows)
+// key refers to gets the id of a row meeting the lookup, else a required field asks for a row and any other is left
+// out. A marker looked up by another column, that the failure says found nothing (see NoneFound) or that is the last
+// lookup before a server error, sends a value a row holds there, else asks for a row holding it; else it was checked
+// as unique, and is kept. An example no row met gets the id of a row meeting the lookup, or is narrowed down to its
+// field (see SharedExamples), or asks for a row meeting the stricter lookup. A lookup of the logged-in user no row met
+// asks for a row holding the user's name (see Lookup#holdingItsValue); a row failing a stricter lookup, see ChosenRows
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
@@ -23,6 +21,7 @@ final class LookupChanges {
     private String asking;
     private Lookup askingFor;
     private String failure = "";
+    private Lookup lastBeforeError;
 
     LookupChanges(final Function<Lookup, Optional<String>> rows, final SentBody sent) {
         this.rows = rows;
@@ -32,9 +31,7 @@ final class LookupChanges {
 
     // The field that last asked for a row sent the id of the row made for it, so no other field is
     void rowMade(final String id) {
-        if (asking != null) {
-            toRow(asking, id, askingFor);
-        }
+        Optional.ofNullable(asking).ifPresent(field -> toRow(field, id, askingFor));
     }
 
     // A row the field was sent that failed a stricter lookup of its id: a row that meets that lookup, else one asked
@@ -65,9 +62,10 @@ final class LookupChanges {
         askingFor = lookup;
     }
 
-    // The text of the failure the lookups came before
-    void failedWith(final String text) {
-        failure = text == null ? "" : text;
+    // The failure the lookups came before
+    void failedWith(final TryOutcome outcome) {
+        failure = outcome.getText() == null ? "" : outcome.getText();
+        lastBeforeError = outcome.lastLookupBeforeServerError();
     }
 
     // The lookup a required field needs a row for, if the lookup is of its marker and no row meets it
@@ -91,7 +89,8 @@ final class LookupChanges {
         if (lookup.isReferred()) {
             return referenced(field, lookup);
         }
-        if (NoneFound.isSaidOf(failure, field) || NoneFound.isSaidOfValue(failure, lookup.getValue())) {
+        if (lookup.equals(lastBeforeError) || NoneFound.isSaidOf(failure, field)
+                || NoneFound.isSaidOfValue(failure, lookup.getValue())) {
             return foundBy(field, lookup);
         }
         sent.held().keepUnique(field);

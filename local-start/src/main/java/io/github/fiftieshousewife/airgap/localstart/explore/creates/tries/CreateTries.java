@@ -120,7 +120,7 @@ public final class CreateTries {
 
     // The lookup the create needs a row for: none after reaching another system, else a field's, else the failure's
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
-        lookups.failedWith(outcome.getText());
+        lookups.failedWith(outcome);
         return GivenValues.switchedOff(outcome.getThrown(), fields, sent) ? Optional.empty()
                 : Stream.concat(outcome.getLookups().stream().map(lookups::changes), outcome.getMisses().stream()
                 .map(lookups::stricter)).filter(Optional::isPresent).map(Optional::get).findFirst()

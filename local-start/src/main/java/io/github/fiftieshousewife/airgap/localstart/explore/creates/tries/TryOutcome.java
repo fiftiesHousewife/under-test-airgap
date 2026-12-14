@@ -54,4 +54,12 @@ public class TryOutcome {
     Map<String, Declared> codeChecks = Collections.emptyMap();
     @Builder.Default
     Map<String, String> body = Collections.emptyMap();
+
+    /**
+     * @return the last lookup of a marker the try made if it ended in a server error, as an application that used what
+     *     a lookup found unchecked fails; else null
+     */
+    public Lookup lastLookupBeforeServerError() {
+        return status / 100 == 5 && !lookups.isEmpty() ? lookups.get(lookups.size() - 1) : null;
+    }
 }

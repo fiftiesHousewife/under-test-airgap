@@ -757,6 +757,23 @@
           }
         }
       }
+    },
+    "/interoperation/transfers": {
+      "post": {
+        "tags": [
+          "Inter Operation"
+        ],
+        "summary": "Transfer from an account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteropTransferRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1475,6 +1492,37 @@
             "type": "integer",
             "format": "int64",
             "example": 1
+          }
+        }
+      },
+      "InteropMoney": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 100
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "InteropTransferRequest": {
+        "type": "object",
+        "required": [
+          "accountId",
+          "amount",
+          "fspFee"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/InteropMoney"
+          },
+          "fspFee": {
+            "$ref": "#/components/schemas/InteropMoney"
           }
         }
       }
