@@ -21,7 +21,8 @@ import org.junit.jupiter.api.Test;
 // made, and never a POST that acts on one charge
 class CreatesByDepthTest {
 
-    private static final List<String> TOP_LEVEL = List.of("POST /api/accounttransfers", "POST /api/branches",
+    private static final List<String> TOP_LEVEL = List.of("POST /api/accounttransfers",
+            "POST /api/accounttransfers/refundByTransfer", "POST /api/branches",
             "POST /api/client-notes",
             "POST /api/client-visits", "POST /api/clients", "POST /api/deposit-accounts", "POST /api/email/campaign",
             "POST /api/entityDatatableChecks",

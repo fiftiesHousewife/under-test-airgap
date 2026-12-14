@@ -837,6 +837,44 @@
           }
         }
       ]
+    },
+    {
+      "path": "/accounttransfers/refundByTransfer",
+      "valid": {
+        "fromOfficeId": 1,
+        "fromClientId": 1,
+        "fromAccountId": 1,
+        "fromAccountType": 1,
+        "toOfficeId": 1,
+        "toClientId": 1,
+        "toAccountId": 1,
+        "toAccountType": 2,
+        "transferAmount": "1",
+        "transferDate": "14 December 2026",
+        "transferDescription": "refund",
+        "dateFormat": "dd MMMM yyyy",
+        "locale": "en"
+      },
+      "cases": [
+        {
+          "what": "a loan's id no loan holds",
+          "about": [
+            "fromAccountId"
+          ],
+          "change": {
+            "fromAccountId": 999999
+          }
+        },
+        {
+          "what": "an id sent as text, which the code parses as a number",
+          "about": [
+            "fromOfficeId"
+          ],
+          "change": {
+            "fromOfficeId": "ag43vb"
+          }
+        }
+      ]
     }
   ]
 }

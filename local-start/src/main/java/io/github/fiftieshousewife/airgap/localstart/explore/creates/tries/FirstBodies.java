@@ -56,9 +56,8 @@ public final class FirstBodies {
         fields.forEach(field -> allowed.put(field.getName(), new AllowedValues(field.getType(), field.getAllowed(),
                 field.getLimits())));
         final Map<String, Integer> asked = new HashMap<>();
-        final FirstBody first = new FirstBody(name -> markers.forField(String.join(" ", create, name, salt)
-                + again(asked.merge(name, 1, Integer::sum)), allowed.getOrDefault(name, AllowedValues.any(null))
-                .getType(), "").stream().findFirst(), today, allowed);
+        final FirstBody first = new FirstBody((name, type) -> markers.forField(String.join(" ", create, name, salt)
+                + again(asked.merge(name, 1, Integer::sum)), type, "").stream().findFirst(), today, allowed);
         for (final Field field : fields) {
             if (!dated(first, field) && !given(first, field, shared)) {
                 marked(first, create, field);

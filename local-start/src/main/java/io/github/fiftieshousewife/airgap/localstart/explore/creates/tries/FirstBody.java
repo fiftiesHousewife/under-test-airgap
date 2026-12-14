@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 /**
  * A create's first try (see {@link FirstBodies}): each field its example, the run's date written as its example, or
@@ -24,12 +24,12 @@ public final class FirstBody {
     private final Map<String, String> marked = new LinkedHashMap<>();
     private final Map<String, String> given = new LinkedHashMap<>();
 
-    private final Function<String, Optional<String>> freshMarkers;
+    private final BiFunction<String, String, Optional<String>> freshMarkers;
     private final LocalDate today;
     private final Map<String, AllowedValues> allowed;
     private final Set<String> runDated = new HashSet<>();
 
-    FirstBody(final Function<String, Optional<String>> fresh, final LocalDate today,
+    FirstBody(final BiFunction<String, String, Optional<String>> fresh, final LocalDate today,
             final Map<String, AllowedValues> allowed) {
         this.freshMarkers = fresh;
         this.today = today;
@@ -73,7 +73,12 @@ public final class FirstBody {
 
     // A new marker for the field, none of the run's markers and none of an earlier run's
     Optional<String> fresh(final String field) {
-        return freshMarkers.apply(field);
+        return freshMarkers.apply(field, allowedOf(field).getType());
+    }
+
+    // A new marker for the field that is a whole number, for a field the application parses as one
+    Optional<String> freshNumber(final String field) {
+        return freshMarkers.apply(field, "integer");
     }
 
     // The body, each value that is a marker, its first or one held (see HeldMarkers), or that broke a unique key,

@@ -73,6 +73,11 @@ final class SentBody {
                 : marked(field, State.MARKER_AGAIN, marker);
     }
 
+    // A number marker for a field sent a plain number, as its code parses it, so a lookup shows whether it follows it
+    boolean numberAgain(final String field) {
+        return first.freshNumber(field).map(made -> marked(field, State.FRESH, made)).orElse(false);
+    }
+
     // A new marker for the field holding the value, as an INSERT of it broke a unique key
     void fresh(final String value) {
         Optional.ofNullable(fieldHolding(value))

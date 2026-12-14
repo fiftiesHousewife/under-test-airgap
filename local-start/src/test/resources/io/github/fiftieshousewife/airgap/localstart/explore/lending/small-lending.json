@@ -6,6 +6,23 @@
     }
   ],
   "paths": {
+    "/accounttransfers/refundByTransfer": {
+      "post": {
+        "tags": [
+          "Account transfers"
+        ],
+        "summary": "Refund a loan's overpayment by transfer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundByTransferRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/clients": {
       "post": {
         "tags": [
@@ -1156,6 +1173,26 @@
         "required": [
           "depositProductId"
         ]
+      },
+      "RefundByTransferRequest": {
+        "type": "object",
+        "properties": {
+          "fromOfficeId": {
+            "type": "string"
+          },
+          "fromClientId": {
+            "type": "string"
+          },
+          "fromAccountId": {
+            "type": "string"
+          },
+          "toOfficeId": {
+            "type": "string"
+          },
+          "toClientId": {
+            "type": "string"
+          }
+        }
       },
       "AccountTransferRequest": {
         "type": "object",

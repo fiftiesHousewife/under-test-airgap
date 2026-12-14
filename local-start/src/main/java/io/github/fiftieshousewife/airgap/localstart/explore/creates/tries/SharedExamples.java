@@ -12,7 +12,8 @@ import java.util.function.Function;
 // it that hasn't yet been sent its marker again gets it, the others keeping the example, so the next try's SQL shows
 // whether the lookup followed that field; if not, the next field gets its marker on the next miss. A lookup whose key
 // a row already holds missed only by its other conditions, as a check for an office's holidays finds none, and
-// changes nothing
+// changes nothing. A plain number several fields were sent, as their code parses each, is narrowed the same way with a
+// number marker
 final class SharedExamples {
 
     private final Function<Lookup, Optional<String>> rows;
@@ -27,8 +28,13 @@ final class SharedExamples {
             return false;
         }
         return sent.values().entrySet().stream().filter(each -> each.getValue().equals(lookup.getValue()))
-                .map(Map.Entry::getKey).filter(field -> sent.states().isIn(field, State.EXAMPLE)).sorted()
-                .anyMatch(sent::markerAgain);
+                .map(Map.Entry::getKey).filter(field -> sent.states().isIn(field, State.EXAMPLE)
+                        || sent.states().isIn(field, State.PLAIN)).sorted().anyMatch(field -> again(field, sent));
+    }
+
+    // A plain number's field gets a number marker, as its code parses it; an example's its marker
+    private static boolean again(final String field, final SentBody sent) {
+        return sent.states().isIn(field, State.PLAIN) ? sent.numberAgain(field) : sent.markerAgain(field);
     }
 
     // The lookup with only its column compared with its value, so a row holding the key meets it

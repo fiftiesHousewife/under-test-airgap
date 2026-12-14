@@ -29,6 +29,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Creat
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.transfers.AccountTransfers;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.transfers.Refunds;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.users.AppUsers;
 import java.util.HashMap;
 import java.util.Map;
@@ -79,6 +80,7 @@ final class LendingCreates {
         creates.put("/api/termdeposits", TermDeposits.of(tables, lines));
         creates.put("/api/termproducts", TermProducts.of(tables, lines));
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
+        creates.put("/api/accounttransfers/refundByTransfer", Refunds.of(tables, lines));
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));
         creates.put("/api/officetransactions", OfficeTransactions.of(tables, lines));
