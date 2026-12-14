@@ -25,7 +25,7 @@ final class OwnRows {
 
     private static final int FEWEST_VALUES = 2;
     private static final Pattern WHERE = Pattern.compile("\\bwhere\\b", Pattern.CASE_INSENSITIVE);
-    private static final Pattern DATE_TIME = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})[T ](\\d{2}:\\d{2}.*?)Z?");
+    private static final Pattern DATE_TIME = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})[T ](\\d{2}:\\d{2}.*?)Z?$");
     private final List<Map<List<String>, String>> rows = new ArrayList<>();
 
     void inserted(final Map<List<String>, String> row) {
