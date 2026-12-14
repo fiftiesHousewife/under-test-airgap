@@ -873,7 +873,7 @@ Each test ends in one of three ways:
 | JUnit shows | It means | What to do |
 |---|---|---|
 | Passed | The application responded as the explorer recorded, and wrote the same rows | Nothing |
-| Aborted, tagged `document-mismatch` | The API document marks a field optional that the application requires, or lists a field the application rejects, alone or beside another. The reason names each field, and quotes the application's message for a rejected one | Fix the document or the application. The test then fails, saying to take `@ExpectedToFail` off |
+| Aborted, tagged `document-mismatch` | The API document marks a field optional that the application requires, lists a field the application rejects, alone or beside another, or gives a field as mandatory in an operation's description that the application doesn't read. The reason names each field, and quotes the application's message for a rejected one | Fix the document or the application. The test then fails, saying to take `@ExpectedToFail` off |
 | Aborted, tagged `server-error` | A request the explorer sent got a server error that the application caused, not a stand-in. The reason holds the exception, where it was thrown, and its cause | Fix the application to respond with a 4xx. The test then fails, saying to take `@ExpectedToFail` off |
 | Failed | The application now responds or writes otherwise than the explorer recorded, or a mismatch was fixed | Read the message: it names the request, and how the response or the rows differ |
 
@@ -1000,6 +1000,10 @@ changelog leaves them out (see
   first success without the field, expects that success, and is marked `@ExpectedToFail` with why. JUnit counts it
   aborted while it fails. Once the application accepts the body, it fails, saying to take the annotation off. To
   make a mismatch fail the build, take the annotation off yourself.
+- A field an operation's description gives as mandatory, such as "Mandatory fields: entities", that its schema
+  doesn't list and the application doesn't read gets a test in the same class. It sends the first success again,
+  which lacked the field, expects a 4xx, and is marked `@ExpectedToFail`. The explorer counts a field unread when the
+  class the body is read into holds it and no class in the package above that class's reads it or calls its getter.
 - A server error the application caused, such as a division by zero or a value it doesn't check, gets a test in a
   class of its own beside its subject's, such as `SearchServerErrorTest`, tagged `server-error`. It sends the
   request again, expects any 4xx, or any 2xx where a calculation on the rows divided by zero, and is marked

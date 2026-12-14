@@ -47,6 +47,8 @@ public final class RequestedCreate implements CreateRun {
     private final Function<String, Optional<String>> examples = ignored -> Optional.empty();
     @Builder.Default
     private final MadeRows made = new MadeRows();
+    @Builder.Default
+    private final List<String> unreadMandatory = Collections.emptyList();
     private final AtomicReference<String> tableReached = new AtomicReference<>("");
 
     @Override
@@ -70,8 +72,8 @@ public final class RequestedCreate implements CreateRun {
                 next = given(rows.make(next.getNeeded()));
             }
         }
-        return next.getStep() == Next.Step.MADE
-                ? next.withRequiredOnly(tries.requiredOnly().map(sender).map(TrySent::getStatus).orElse(0)) : next;
+        return next.getStep() == Next.Step.MADE ? next.withUnreadMandatory(unreadMandatory)
+                .withRequiredOnly(tries.requiredOnly().map(sender).map(TrySent::getStatus).orElse(0)) : next;
     }
 
     // The next try once the lookup has a row: sent with the row's id, if one was made for it, else as the last was,

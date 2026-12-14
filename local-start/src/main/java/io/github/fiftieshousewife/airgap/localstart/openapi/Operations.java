@@ -50,6 +50,7 @@ final class Operations {
         final Object body = formData.isEmpty() ? bodyOf(declared, operation, shapes) : Collections.emptyMap();
         return Operation.builder().method(ApiDocument.method(method)).url(url).tag(Nodes.list(operation, "tags")
                 .stream().findFirst().map(String::valueOf).orElse("")).summary(Nodes.text(operation, "summary"))
+                .description(Nodes.text(operation, "description"))
                 .parameters(parameters(declared, url, prose)).body(body)
                 .properties(formData.isEmpty() ? shapes.found() : formData)
                 .form(!formData.isEmpty() || sentAs.map(type -> type.contains("x-www-form-urlencoded")).orElse(false))

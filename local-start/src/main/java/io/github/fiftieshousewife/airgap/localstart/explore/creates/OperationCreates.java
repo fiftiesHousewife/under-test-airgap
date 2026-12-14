@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Field;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.FirstBodies;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declarations;
 import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
@@ -48,8 +49,7 @@ final class OperationCreates {
     @Builder.Default private final Function<Fault, Map<String, Declared>> codeChecks =
             ignored -> Collections.emptyMap();
     @Builder.Default private final MadeRows made = new MadeRows();
-    @Builder.Default private final Function<Operation, Map<String, Declared>> declared =
-            ignored -> Collections.emptyMap();
+    @Builder.Default private final Declarations declared = ignored -> Collections.emptyMap();
 
     CreateRun of(final Operation operation) {
         final Map<String, Field> fields = fieldsOf(operation);
@@ -58,13 +58,13 @@ final class OperationCreates {
                 .tries(new CreateTries(fields, rows, firsts.of(operation.key(), fields.values())))
                 .sender(body -> sent(operation.key(), requests, body)).reading(reading).states(states)
                 .nullKeys(nullKeys).codeValues(codeValues).codeChecks(codeChecks).examples(examples::of)
-                .made(made).build();
+                .made(made).unreadMandatory(declared.unreadMandatory(operation)).build();
     }
 
     // Each field of its body, with the example the operation gives, else the one the document gives its name elsewhere
     private Map<String, Field> fieldsOf(final Operation operation) {
         final Map<String, Field> fields = new LinkedHashMap<>();
-        final Map<String, Declared> code = declared.apply(operation);
+        final Map<String, Declared> code = declared.of(operation);
         operation.fields().keySet().forEach(name -> {
             if (!operation.isInPath(name)) {
                 fields.put(name, field(operation, name, code.getOrDefault(name, Declared.none())));

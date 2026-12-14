@@ -17,9 +17,9 @@ import lombok.Getter;
 
 /**
  * One operation an API document describes, or a registered route's handler reads a body for: its method, its address
- * with the path's parameters in braces, escaped (see Urls#shown), its tag and summary, the values it takes, in its
- * path, query, headers and body, whether a document described it, and its body's type, the name of its body's schema,
- * which a document made from code names after the class. {@link #sent} makes a request from values by name.
+ * with the path's parameters in braces, escaped (see Urls#shown), its tag, summary and description, the values it
+ * takes, in its path, query, headers and body, whether a document described it, and its body's type, the name of its
+ * body's schema, named after the class. {@link #sent} makes a request from values by name.
  */
 @Builder(toBuilder = true)
 @Getter
@@ -37,6 +37,7 @@ public final class Operation {
     @Getter(AccessLevel.NONE) private final boolean form;
     private final boolean described;
     @Builder.Default private final String bodyType = "";
+    @Builder.Default private final String description = "";
 
     /** @return the method and the address with its path's parameters, which no two operations share */
     public String key() {
@@ -64,8 +65,7 @@ public final class Operation {
         return !at(Field.Place.QUERY, Collections.singletonMap(name, "")).isEmpty();
     }
 
-    // The same operation with a JSON object as its body (see OpenBody), for one the document gives no body, or only a
-    // single value such as a string, which an application reading an object can't take
+    // With a JSON object body (see OpenBody), for one with no body or a single value, which an object reader can't take
     public Operation withAnOpenJsonBody() {
         return body == null || body instanceof Field
                 ? toBuilder().body(new OpenBody(fields().keySet())).form(false).build() : this;

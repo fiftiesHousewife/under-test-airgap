@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // A field the API document marks optional that the application needs gets a test of its own, beside
-// its operation's: the first success's body without the field, expected to fail with why, tagged document-mismatch
+// its operation's: the first success's body without the field, expected to fail with why, tagged document-mismatch;
+// and so does a field its description gives as mandatory that nothing reads
 class DocumentMismatchTestsTest {
 
     private static final String JAVA = "java/org/example/behaviours/";
@@ -44,6 +45,18 @@ class DocumentMismatchTestsTest {
                                 + " request without it\")",
                         "void acceptsABodyWithoutParentId()", "\"HQ\"", ".statusCode(200)")
                         .doesNotContain("\"parentId\""));
+    }
+
+    // A field the operation's description gives as mandatory that its schema doesn't list and nothing reads: the first
+    // success, which lacked it, sent again expecting the 4xx the description promises
+    @Test
+    void writesTheSuccessExpectingA4xxForAMandatoryFieldNothingReads(@TempDir final Path folder) throws IOException {
+        Files.write(folder.resolve("explore-results.jsonl"), ("{\"create\":\"POST /api/v1/offices\",\"ended\":"
+                + "\"made\",\"tries\":1,\"unread_mandatory\":[\"entities\"]}\n").getBytes(StandardCharsets.UTF_8));
+        assertThat(mismatchTest(BehaviourTestsTest.written(folder, CREATED))).contains("@Tag(\"document-mismatch\")",
+                "@ExpectedToFail(\"the API document's description gives entities as mandatory, its schema doesn't"
+                        + " list it, and the application doesn't read it\")", "void rejectsABodyWithoutEntities()",
+                "Matchers.greaterThanOrEqualTo(400)", "\"parentId\"");
     }
 
     // An application may read a body's field from a query parameter of another name, and its 400 name the body's

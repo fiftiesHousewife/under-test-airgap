@@ -125,6 +125,9 @@ public final class CreateResults {
         if (end.getRequiredOnly() != 0) {
             line.put("required_only", end.getRequiredOnly());
         }
+        if (!end.getUnreadMandatory().isEmpty()) {
+            line.put("unread_mandatory", end.getUnreadMandatory());
+        }
         return line;
     }
 

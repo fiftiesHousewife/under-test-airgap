@@ -14,9 +14,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.tree.ClassNode;
 
 // The class a JAX-RS resource method reads its body into, found beside the class a document's schema was made from;
-// and its dates Jackson reads only as ISO writes them, with no @JsonFormat
+// its dates Jackson reads only as ISO writes them, with no @JsonFormat; and its fields nothing beside it reads
 class ResourceBodiesTest {
 
     private static final String SEARCH = "io/github/fiftieshousewife/airgap/localstart/explore/declared/fixture/search";
@@ -37,6 +38,15 @@ class ResourceBodiesTest {
                 () -> assertThat(bodies.of(SEARCH, "POST", "/app/api/v1/search/%7Bentity%7D/saved")).isEmpty(),
                 () -> assertThat(bodies.of(SEARCH, "GET", "/app/api/v1/search")).isEmpty(),
                 () -> assertThat(bodies.of(SEARCH, "POST", "/app/api/v1/other/advance")).isEmpty());
+    }
+
+    @Test
+    void keepsTheFieldsTheBodysClassHoldsThatNothingBesideItReads() throws URISyntaxException {
+        final ClassPathFiles files = files();
+        final ClassFiles classes = new ClassFiles(files);
+        final ClassNode body = classes.named(SEARCH + "/AdHocSearch").orElseThrow();
+        assertThat(new UnreadFields(files, classes).of(body, Arrays.asList("entities", "channel", "offices")))
+                .containsExactly("entities");
     }
 
     @Test

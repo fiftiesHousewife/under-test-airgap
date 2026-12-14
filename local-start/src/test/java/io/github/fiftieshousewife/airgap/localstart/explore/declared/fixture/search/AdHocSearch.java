@@ -9,7 +9,12 @@ import java.time.LocalDate;
 public class AdHocSearch {
 
     String entities;
+    String channel;
     LocalDate loanFromDate;
     @JsonFormat(pattern = "dd MMMM yyyy")
     LocalDate loanToDate;
+
+    public String getChannel() {
+        return channel;
+    }
 }

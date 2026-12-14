@@ -76,9 +76,8 @@ final class TestClass {
                 .toArray(String[]::new);
     }
 
-    private static String tagOf(final List<Map<?, ?>> behaviours) {
-        return behaviours.stream().anyMatch(behaviour -> behaviour.containsKey(ServerErrorTests.EXPECTED_STATUS))
-                ? "server-error" : "document-mismatch";
+    private static String tagOf(final String name) {
+        return name.contains(ServerErrorTests.SUFFIX) ? "server-error" : "document-mismatch";
     }
 
     // parent: the package of the shared classes
@@ -88,7 +87,7 @@ final class TestClass {
                 .addAnnotation(TestMethod.displayName(sentence(name)));
         if (behaviours.stream().anyMatch(behaviour -> behaviour.containsKey(DocumentMismatchTests.EXPECTED_TO_FAIL))) {
             type.addAnnotation(AnnotationSpec.builder(ClassName.get(BaseClassType.JUPITER, "Tag"))
-                    .addMember("value", "$S", tagOf(behaviours)).build());
+                    .addMember("value", "$S", tagOf(name)).build());
         }
         final Set<String> firsts = firstsOf(behaviours);
         if (!firsts.isEmpty()) {

@@ -50,6 +50,8 @@ final class DocumentMismatchTests {
         Values.map(summary, "document_rejections").forEach((route, each) -> ((List<?>) each).forEach(rejection ->
                 made.addAll(firstOf(String.valueOf(route), grouped, behaviour -> DocumentRejectionTests.with(
                         behaviour, (Map<?, ?>) rejection)))));
+        DocumentRejectionTests.unreadIn(kept).forEach((route, fields) -> made.addAll(firstOf(route, grouped,
+                behaviour -> DocumentRejectionTests.without(behaviour, fields))));
         final Map<String, List<Map<?, ?>>> tests = new LinkedHashMap<>();
         made.forEach(test -> tests.computeIfAbsent(test.getKey() + SUFFIX, ignoredNamed -> new ArrayList<>())
                 .add(test.getValue()));
