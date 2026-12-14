@@ -3,20 +3,25 @@
 # first with a progress bar, its output in a file, then runs airgapLocalStart with only airgap's lines on screen, and
 # keeps each run's console and build log, numbered, in the results folder.
 #
-#   local-start-trial.sh [-x <task>]... [-P<property>]... <project folder> <module, such as :app> [results folder]
+#   local-start-trial.sh [-x <task>] [-D<property>] [--<option>] [-P<property>]... <project folder> <module> [results]
 #
-# -x skips a task in both builds, such as a code generator whose output is already there. -P sets a property for the
-# loop alone, such as -Pairgap.createsOnly to measure the creates. The results folder defaults
+# -x skips a task in both builds, such as a code generator whose output is already there. -D sets a system property in
+# both builds, such as one a project's settings read to leave out a plugin the machine can't download, and a Gradle
+# option such as --offline goes to both builds too. -P sets a
+# property for the loop alone, such as -Pairgap.createsOnly to measure the creates. The results folder defaults
 # to airgap-trial-results/<project folder's name> in the current folder. Set JAVA_HOME, and any settings the
 # application reads from the environment, before running it.
 set -u
 
 skips=()
 properties=()
-while [ "${1:-}" = "-x" ] || [ "${1#-P}" != "${1:-}" ]; do
+while [ "${1:-}" = "-x" ] || [ "${1#-[PD]}" != "${1:-}" ] || [ "${1#--}" != "${1:-}" ]; do
     if [ "$1" = "-x" ]; then
         skips+=(-x "$2")
         shift 2
+    elif [ "${1#-P}" = "$1" ]; then
+        skips+=("$1")
+        shift
     else
         properties+=("$1")
         shift
