@@ -32,6 +32,11 @@ public final class LendingRecord {
         this.record = record;
     }
 
+    // The folder the record is written in, the run's folder, where the local profile is too
+    public Path folder() {
+        return record.getParent();
+    }
+
     public void query(final String sql, final List<Object> values, final List<Map<String, Object>> found)
             throws IOException {
         ran(sql, line("values", sql, "how", "executeQuery", "values", bound(values)));

@@ -12,12 +12,13 @@ import java.util.stream.Collectors;
 
 /**
  * The mail stand-ins the loop runs on this machine for its length: an SMTP server for each system whose approach is
- * {@link #APPROACH}, taking every message the application sends and noting each in stand-in-mail.jsonl. A setting
- * that holds only the mail server's host or port gets that part of its address.
+ * {@link #APPROACH}, taking every message the application sends and noting each in {@link #LOG} in the loop's folder.
+ * A setting that holds only the mail server's host or port gets that part of its address.
  */
 public final class MailServers implements Closeable {
 
     public static final String APPROACH = "mail-server";
+    public static final String LOG = "stand-in-mail.jsonl";
 
     private final Map<String, MailServer> servers;
 

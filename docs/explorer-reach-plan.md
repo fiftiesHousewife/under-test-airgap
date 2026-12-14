@@ -559,7 +559,13 @@ To reach these routes, and any application whose login sends a code through anot
    during each request: a mail, an SMS, an HTTP call. A field the code compares with a value it made and sent out, as
    the bytecode of `/twofactor/validate` compares its `token` parameter with the code it mailed, is offered the value
    from those logs. It is the rule for a row's value after a lookup that found
-   none, with the stand-ins' logs as the source in place of the database.
+   none, with the stand-ins' logs as the source in place of the database. Built for a link in a mail: each parameter
+   of a link in the mail stand-in's log, read decoded where the message is quoted-printable, gives its value to the
+   field of that name, newest first, before the values the code takes (`MailedValues`). The small lending API's
+   password reset mails a key held only in memory, and the reset is made with it (`SmallLendingPasswordResetsTest`);
+   with the mailed values off, it is sent a marker and then the run's date, and stops. Left: a code in a mail's text
+   with no link naming it, as Fineract's two-factor mail is, which needs the comparison read from the bytecode; and
+   values sent by SMS or over HTTP.
 4. **A login step that carries a token.** When every request fails the same way once the feature is on, the explorer
    runs the token's create (asks for a code, validates it) and sends the token it returns as a header on every later
    request. The header's name is the constant the application's filter passes to `getHeader`, read from its bytecode.

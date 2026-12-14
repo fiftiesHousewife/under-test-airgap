@@ -13,13 +13,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Every message the mail stand-ins were sent: one JSON line each, in the order they came, in FILE in the loop's
-// folder, started afresh for each run of the loop (schema/airgap-stand-in-mail.schema.json). A message longer than
-// Exchanges.LONGEST characters is cut there. It is kept whole otherwise, as the codes and keys an application mails
-// are what the explorer reads it for.
+// Every message the mail stand-ins were sent: one JSON line each, in the order they came, in MailServers.LOG in the
+// loop's folder, started afresh for each run of the loop (schema/airgap-stand-in-mail.schema.json). A message longer
+// than Exchanges.LONGEST characters is cut there. It is kept whole otherwise, as the codes and keys an application
+// mails are what the explorer reads it for.
 final class MailLog {
-
-    static final String FILE = "stand-in-mail.jsonl";
 
     private final File file;
     private final Clock clock;
@@ -33,7 +31,7 @@ final class MailLog {
 
     // Takes folder, the loop's folder, or null to write nothing. Throws IOException if the file can't be emptied.
     static MailLog into(final File folder, final Clock clock) throws IOException {
-        final File file = folder == null ? null : new File(folder, FILE);
+        final File file = folder == null ? null : new File(folder, MailServers.LOG);
         if (file != null) {
             TextFiles.write(file, Collections.<String>emptyList());
         }

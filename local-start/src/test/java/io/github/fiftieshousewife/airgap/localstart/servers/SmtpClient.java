@@ -14,13 +14,13 @@ import java.util.List;
 
 // Sends SMTP lines to a mail stand-in as a client would, reading each reply that follows a command
 @SuppressFBWarnings(value = "UNENCRYPTED_SOCKET", justification = "The mail stand-in on the loopback address")
-final class SmtpClient {
+public final class SmtpClient {
 
     private SmtpClient() {
     }
 
     // Returns every reply line the server sent, the greeting first
-    static List<String> send(final String address, final List<String> lines) throws IOException {
+    public static List<String> send(final String address, final List<String> lines) throws IOException {
         final URI server = URI.create(address);
         final List<String> replies = new ArrayList<>();
         try (Socket socket = new Socket(server.getHost(), server.getPort());

@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
+import io.github.fiftieshousewife.airgap.localstart.servers.StandInServers;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -18,14 +19,17 @@ import org.h2.Driver;
 import org.h2.tools.Server;
 
 // The small lending API's tables served over H2's TCP server, and listed beside its SQL record as the agent lists a
-// stand-in's, so the creates read and make rows in it as in a real application's stand-in database
+// stand-in's, so the creates read and make rows in it as in a real application's stand-in database; and its mail
+// server, the loop's mail stand-in (see LendingMail)
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The jar H2 is loaded from")
 final class LendingDatabase {
 
     private final Server server;
+    private final StandInServers mail;
 
-    private LendingDatabase(final Server server) {
+    private LendingDatabase(final Server server, final StandInServers mail) {
         this.server = server;
+        this.mail = mail;
     }
 
     static LendingDatabase served(final SmallLending lending, final Path folder) throws IOException {
@@ -33,7 +37,7 @@ final class LendingDatabase {
             final Server server = Server.createTcpServer("-tcpPort", "0", "-tcpDaemon", "-ifExists", "-key",
                     "airgapkey", "mem:" + lending.databaseName()).start();
             listed(folder, lending.databaseName(), server.getPort());
-            return new LendingDatabase(server);
+            return new LendingDatabase(server, LendingMail.servedIn(folder));
         } catch (SQLException unserved) {
             throw new IOException(unserved);
         }
@@ -53,6 +57,7 @@ final class LendingDatabase {
 
     void stop() {
         server.stop();
+        mail.close();
     }
 
     // The database in the file the agent writes beside its SQL record for each stand-in it serves

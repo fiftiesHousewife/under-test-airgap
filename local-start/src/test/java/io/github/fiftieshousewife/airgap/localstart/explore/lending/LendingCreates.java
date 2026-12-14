@@ -32,8 +32,10 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Lendi
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.transfers.AccountTransfers;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.transfers.Refunds;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.users.AppUsers;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.users.PasswordResets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 
 // The small lending API's creates at the top level, by path
 final class LendingCreates {
@@ -57,8 +59,7 @@ final class LendingCreates {
         creates.put("/api/loans/loanreassignment", LoanReassignments.of(tables, lines));
         creates.put("/api/entityDatatableChecks", DatatableChecks.of(tables, lines));
         creates.put("/api/search/advance", Searches.of(tables, lines));
-        creates.putAll(made(tables, lines));
-        creates.putAll(recorded(tables, lines));
+        Stream.of(made(tables, lines), recorded(tables, lines), PasswordResets.of(lines)).forEach(creates::putAll);
         return creates;
     }
 

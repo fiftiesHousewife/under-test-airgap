@@ -6,6 +6,40 @@
     }
   ],
   "paths": {
+    "/account/reset-password/init": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Mail a link to reset a forgotten password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/reset-password/finish": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Reset a password with the key mailed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyAndPassword"
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounttransfers/refundByTransfer": {
       "post": {
         "tags": [
@@ -1190,6 +1224,26 @@
         "required": [
           "depositProductId"
         ]
+      },
+      "ResetRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "KeyAndPassword": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          }
+        }
       },
       "RefundByTransferRequest": {
         "type": "object",

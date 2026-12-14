@@ -96,7 +96,7 @@ public final class CreatesRun {
                     .examples(new DocumentExamples(creates.stream().map(Operation::fields)
                             .collect(Collectors.toList())))
                     .states(commands.or(CodeStates.of(start, record, rows))).nullKeys(new FaultNullKeys(classPath()))
-                    .codeChecks(new FaultChecks(classPath())).codeValues(new FaultCodeValues(classPath()))
+                    .codeChecks(new FaultChecks(classPath())).codeValues(FaultCodeValues.of(classPath(), record))
                     .declared(new BodyConstraints(new ClassPathFiles(classPath()))).build();
             return new CreatesInOrder(lookup -> madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
                     .commanding(lookup -> commands.meeting(lookup, asked -> found(rows, asked))).run(creates.stream()

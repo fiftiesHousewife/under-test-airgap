@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFile
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
 import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.CodeValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
+import io.github.fiftieshousewife.airgap.localstart.servers.MailServers;
 import java.io.File;
 import java.util.Collections;
 import java.util.List;
@@ -22,6 +23,16 @@ public final class FaultCodeValues implements BiFunction<Fault, Set<String>, Map
     /** @param classPath the application's class path */
     public FaultCodeValues(final List<File> classPath) {
         this.values = new CodeValues(new ClassPathFiles(classPath));
+    }
+
+    /**
+     * @param classPath the application's class path
+     * @param record the agent's record of the SQL, beside which the mail stand-in's log is kept
+     * @return the values the code takes, with first those links in the mail the application sent give each name
+     */
+    public static BiFunction<Fault, Set<String>, Map<String, List<String>>> of(final List<File> classPath,
+            final File record) {
+        return new MailedValues(new FaultCodeValues(classPath), new File(record.getParentFile(), MailServers.LOG));
     }
 
     @Override

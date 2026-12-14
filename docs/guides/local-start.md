@@ -381,7 +381,9 @@ application reads it into:
 - Local start starts a mail server on your machine and points the system's settings at it. A host setting gets its
   host, and the port setting beside it, such as `spring.mail.port`, gets its port.
 - It takes every message, with any user and password, and sends none on.
-- Each message is kept in `stand-in-mail.jsonl`, codes and keys included.
+- Each message is kept in `stand-in-mail.jsonl`, codes and keys included. The explorer reads the links in it: a
+  link such as `/account/reset/finish?key=Xq81` gives a field named `key` the value `Xq81`, so a create that takes a
+  key the application mailed, such as a password reset or an activation, can be made.
 - It doesn't offer STARTTLS. An application that requires it, as `spring.mail.properties.mail.smtp.starttls.required`
   does, sends nothing: set that to `false` in its local profile.
 - A mail server whose address the application reads from its database, not a setting, isn't stood in for yet.

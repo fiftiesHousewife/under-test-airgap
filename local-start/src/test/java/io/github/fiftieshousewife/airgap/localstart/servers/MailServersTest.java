@@ -38,7 +38,7 @@ class MailServersTest {
                     "AUTH PLAIN AGFwcABzZWNyZXQ=", "MAIL FROM:<app@example.invalid> SIZE=120",
                     "RCPT TO:<ada@example.invalid>", "DATA", "Subject: Your code", "", "Your code is 482913",
                     "..a line that began with a dot", ".", "QUIT"));
-            final Map<?, ?> noted = (Map<?, ?>) JsonText.parse(Files.readAllLines(root.resolve(MailLog.FILE),
+            final Map<?, ?> noted = (Map<?, ?>) JsonText.parse(Files.readAllLines(root.resolve(MailServers.LOG),
                     StandardCharsets.UTF_8).get(0));
             assertAll(
                     () -> assertThat(replies).contains("235 Authentication successful", "221 Bye"),
