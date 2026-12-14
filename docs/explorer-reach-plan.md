@@ -28,6 +28,10 @@ The explorer's data, each parameter mapped to a column by the SQL, is designed i
 
 The person's target is 90% of routes with a 2xx on the test databases. On Fineract that is 847 routes.
 
+The creates' drive on Fineract makes 65 of its 89 top-level creates (drive 22). What it and the second review
+found, and the order of the next work, are in
+[What the creates' drives and the second review found](#what-the-creates-drives-and-the-second-review-found).
+
 ## The approach, in short
 
 1. **Order the tables.** The stand-in's schema holds every foreign key. Tables with no foreign key come first. Each
@@ -438,6 +442,112 @@ there is one.
 The dialect work the trials showed is in its own backlog items, after these: Oracle's gaps in prison-api's run, and
 Fineract on MariaDB as a second database for the same application. Fineract can't run on Oracle; it supports only
 MySQL, MariaDB and PostgreSQL.
+
+## What the creates' drives and the second review found
+
+The creates' drive sends each of Fineract's 89 top-level creates once, from a fresh start, kept running for replays.
+A fix counts once a drive makes more.
+
+| Drive | Made | Requests | What changed before it |
+|---|---|---|---|
+| 20 | 63 of 89 | 822 | A field's other documented values, tried at every level of the body |
+| 21 | 64 | 631 | The other values tried only at the body's top level, eight at most |
+| 22 | 65 | 596 | Each failure not met before gets its own try of the other values |
+
+Drive 22 may count two creates as made that made no row: `accounttransfers` and `interoperation/transfers` counted
+the application's record of the command as the row made. That is fixed below, so drive 23 measures it.
+
+### Fixed after drive 22
+
+Each fix started with a case on the small lending API that failed as the real run did.
+
+| Fix | The case | What it moves |
+|---|---|---|
+| A try's own row is matched by a date and time written with a Z. The pattern had no end, so the Z stayed and a time bound as an instant didn't match the same time read back as a timestamp | The mock's record of requests binds the time it received each one as an instant; the receipts' test failed before the fix | 102 of drive 22's 616 POSTs were commands sent to a try's own record of the request |
+| An INSERT that binds the request's body, a JSON object holding a value the try sent, is the application's record of the request: it counts for neither the table made nor the one reached, and stays the try's own row | `RecordOnlyTest`, a 2xx whose only INSERT is the record | Creates counted as made in the record's table, and the record's table taken for a create's own |
+| The rule for a server error after a lookup that found no row has unit tests: with the marker whole, cut to a short column, and after a row was made for another field | `ServerErrorLookupTest`; the mock's requests for a payment now read their currency unchecked, as its transfers do | Nothing yet on its own; see the next section |
+
+### The interoperation creates
+
+Quotes, requests and transfers each fail the same way once the account they name exists: the currency is looked up
+by its code and used unchecked, so a code no row holds is a bare 500 (a `NullPointerException` at
+`InteropServiceImpl.validateAndGetSavingAccount:561`).
+
+- **The rule for that 500 didn't act once in drive 22.** The application looked the marker codes up 11 times and found no
+  row each time. After each 500 the explorer sent commands to the try's own record of the request, or the same body
+  again. The own-row fix above should end that; drive 23 shows it.
+- **Behind it is a second blocker.** The savings account made with SQL for these creates holds the currency `air`, a
+  filler value. A request in any real currency is a 403, "Trying to transfer from air to USD", and `air` itself is the
+  500 again. The rule needed: a column that holds codes of another table, with no foreign key to it, as a currency
+  code does, gets a code a row of that table holds, not a filler.
+- **Transfers passed in drive 22 only by its other values:** `transactionRole` PAYEE takes a path with no currency
+  check.
+- **The mock doesn't fail this way yet.** Its savings accounts made with SQL hold a real currency, and its transfers
+  run before its requests. The first case to write is a savings account made with SQL that holds a filler currency.
+
+### The 24 creates drive 22 didn't make, by their first blocker
+
+| Cause | Creates | The general rule that would get past it | Evidence it reads | Size |
+|---|---|---|---|---|
+| Out of the explorer's reach | 8: the three two-factor routes (served only with a property set), `lastCobRun` (a test profile only), `officetransactions` (an entity's column missing from every changelog), `creditReport` (calls an outside bureau), and the interoperation quotes and requests above | Tell a route not served from one that fails, and leave it out of the count; the agent reads no JAX-RS routes yet. Two-factor is below | Routes, response | S |
+| Date pattern | `search/advance` ("validate date format as yyyy-MM-dd" names no field); `reportmailingjobs` (a `DateTimeParseException` quotes the ISO value, and the body's own `dateFormat` is the pattern) | Send every date field in a pattern a failure states; use the body's `dateFormat` when an exception quotes a date sent | Messages, exception, body | S |
+| A list sent as text | `loanreassignment` ("Not a JSON Array" from `extractArrayNamed`); `loans/at-date/search/external-id` | A field the code reads as an array is sent a list of one item | Frames, bytecode | S |
+| One value in several fields | `refundByTransfer`: the loan lookup by `1` fails, nine fields sent `1`, and the shared examples are narrowed only for fields in the EXAMPLE state | Narrow a shared value in any state; a 404 after such a miss asks for the row | SQL | S |
+| A lookup dropped | `entityDatatableChecks`: a column with no table named, in a lookup over several tables, gives no table | Find the column's table through the catalog | Schema | S |
+| A row's state behind a 400 | `rescheduleloans` ("loan is not active") | Walk the row's commands on a 400 that names no field sent; every 400 is taken as about the body now | Text, SQL | S–M |
+| H2 differs from the real database | `saveCreditReport` (an `OID` column became an integer: 22018); `provisioningentries` (90110 on date arithmetic) | Dialect rules; the explorer stops at once on an error H2 gives that the real database wouldn't, instead of falling back | SQL record | S, and the dialect work |
+| The explorer's own rows | `journalentries`: the accounting closure the run made is dated today, and an entry must be after it and not in the future | First bodies' dates some days in the past | SQL, bytecode | M |
+| A setting | `businessdate`: the flag is in `c_configuration`, read with no value bound, so there is no row for the guard rule to set | Find the guard's row by the constant its code passes | Bytecode, SQL | M |
+| Rules across fields, rows and code | Fixed and recurring deposits (a period between the product's terms; products made from markers have terms far apart), `standinginstructions` (the transfer type against the accounts' types), `templates` (enum ids compared in a stream), `external-asset-owners/search` (a sort must be an entity's attribute) | Rules across fields, and an enum's getters, read from bytecode | Bytecode, rows | L |
+
+Some have a second blocker behind the first: `refundByTransfer` needs an overpaid loan, and `search/advance` divides
+by zero next (not yet confirmed on Postgres).
+
+### The second review's findings in the code
+
+An independent review read drive 22's record and the explorer's code. Beside the two bugs fixed above:
+
+| Finding | Effect | The case to write first |
+|---|---|---|
+| Every 500 looks new: its text holds the response's time | The other values' sweeps are spent on one fault, and the fields shown to work don't match after a 500 | The mock's 500 with a time in its body |
+| The same body is sent twice: the first fallback sends the body unchanged, and a create sends its body again after a walk of a row's commands | 31 of drive 22's 478 tries sent the body of the try before | A create whose failure changes nothing, counted by its tries |
+| The second fallback leaves out every optional field, `dateFormat`, `locale`, ids of a list's items and query parameters among them | Each create's last line then shows a failure the explorer caused, not the blocker | A create whose optional date needs its `dateFormat` |
+| A fallback sent the run's date to a text field, `amount.currency` | A value of the wrong kind; seen in a unit test, cause not yet traced | `ServerErrorLookupTest`'s sequence, with a 400 that names a field by its last part |
+| A field is found by a value only when it holds a marker or an example; a value a failure gave it isn't tied back to it | A lookup of that value that finds no row changes nothing | A lookup of an offered value before a server error |
+| The record reader doesn't use the record's flag for SQL a request ran, so a background thread's SQL is read as the try's | Not yet seen to change an outcome | A record with a background thread's INSERT |
+| The agent keeps only 8 frames, all inside Spring Data for `findById(null)` | The application's frame that passed the null is lost | A fault with more frames than the agent keeps |
+| A create that stops in the survey isn't run again once the rows it missed exist | Creates later in the order stay stopped | A create whose parent's create comes after it |
+
+### Two-factor login, stood in for
+
+Fineract serves its three two-factor routes only with `fineract.security.2fa.enabled` set. With it set, each request
+needs a token in a header, and the code that gets the token goes to the user by mail or SMS. Local start already
+counts `smtp` and `smtps` addresses as a mail system, but its stand-in servers answer only HTTP. To reach these routes,
+and any application that logs in this way:
+
+1. **A setting that turns a feature on.** A route the code holds behind a property the running application doesn't
+   set gets that property in the start's settings.
+2. **A stand-in for mail.** An SMTP server, started as the HTTP stand-ins are, that takes every message and keeps it
+   in its log of what it was sent. Nothing leaves the machine.
+3. **A login step whose code comes through another system.** The explorer asks for a code, reads it from the mail
+   stand-in's log, sends it back for the token, and sends the token on every later request.
+4. **The small lending API first:** a two-factor mode in which a request without a valid token is a 401, asking for a
+   code sends it through the mail stand-in, and the code returns a token.
+
+The property is small; the stand-in, the login step and the mock are each medium. A drive with two-factor on and one
+with it off show what it changes.
+
+### The order of the next work
+
+| Order | Work | Proved by |
+|---|---|---|
+| 1 | Drive 23, to measure the two fixes above on their own | 65 or more of 89, and fewer than 596 requests |
+| 2 | Every 500 looks new; the same body sent twice; the second fallback leaving out format fields and ids | Mock cases above, then a drive |
+| 3 | A column that holds codes of another table gets a code that exists, for rows made with SQL | A mock savings account with a filler currency; the interoperation creates in a drive |
+| 4 | The small rules: date pattern, a list sent as text, one value in several fields, a lookup dropped | A mock case each, then a drive; up to 6 creates' first blockers |
+| 5 | Two-factor login, stood in for | The mock's two-factor mode, then drives with it on and off |
+| 6 | A row's state behind a 400; the explorer's own dates; a setting found by its constant | A mock case each |
+| 7 | Rules across fields, rows and code | The deposits, standing instructions and templates in the mock first |
 
 ## What the design review found, and the order of the fixes
 
@@ -873,6 +983,7 @@ Then the work, in this order, as the person set it:
 | 4 | The Postgres tests: done, each is tagged `no-sandbox`. What is left is java-conventions' test summary reporting an earlier run's results after an `onlyIf` skipped its test task | [Housekeeping waiting](#housekeeping-waiting) |
 | 5 | The explorer in the order of the tables, step by step, each step through the three steps of the way of working | [The steps](#the-steps) |
 | 6 | The design review's fixes, in their order, before steps 5 to 9 | [What the design review found](#what-the-design-review-found-and-the-order-of-the-fixes) |
+| 7 | What the creates' drives and the second review found, in its order | [What the creates' drives and the second review found](#what-the-creates-drives-and-the-second-review-found) |
 
 Check CI's Build run after each push, and fix a failure first.
 
