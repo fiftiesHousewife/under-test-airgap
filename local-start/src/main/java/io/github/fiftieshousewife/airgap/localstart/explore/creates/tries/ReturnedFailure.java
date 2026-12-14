@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -17,9 +18,13 @@ final class ReturnedFailure {
     private String failure = "";
     private Set<String> leftOut = Collections.emptySet();
 
-    void fellBack(final String text, final Set<String> fields) {
+    // Whether leaving out the markers the tries didn't confirm changed the body
+    boolean fellBack(final String text, final SentBody sent) {
+        final Map<String, String> before = new HashMap<>(sent.values());
         failure = FailureText.withoutTimes(text);
-        leftOut = new HashSet<>(fields);
+        leftOut = new HashSet<>(sent.held().unconfirmed().keySet());
+        sent.keepUniqueMarkers();
+        return !sent.values().equals(before);
     }
 
     void examplesIfBack(final String text, final SentBody sent, final Map<String, Field> fields) {
