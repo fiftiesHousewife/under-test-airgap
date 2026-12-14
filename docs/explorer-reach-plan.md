@@ -454,6 +454,7 @@ A fix counts once a drive makes more.
 | 21 | 64 | 631 | The other values tried only at the body's top level, eight at most |
 | 22 | 65 | 596 | Each failure not met before gets its own try of the other values |
 | 23 | 65 | 517 POSTs, from 616 | A try's own row matched by a time written with a Z; a record of the request counted as no create's table |
+| 24 | 63 | 536 POSTs | A failure compared without its times; an unchanged fallback skipped; rows' ids kept in the cut-down body; a stop reporting the whole body's failure. The rows' ids lost the tax component and the savings accounts for a group's members, and were taken out again |
 
 Drive 23 made the same 65 creates as drive 22. It sent no command to a try's own record of the request (102 in drive
 22), and counted `accounttransfers` and `interoperation/transfers` as made in no table rather than in the record's.
@@ -572,7 +573,7 @@ The property is small; the stand-in, the offered values, the login step and the 
 | Order | Work | Proved by |
 |---|---|---|
 | 1 | Done. Drive 23, to measure the two fixes above on their own | 65 of 89, in 517 POSTs rather than 616 |
-| 2 | Done, to be measured by drive 24. A failure is compared without its dates and times; a fallback that leaves the body as it was is skipped; the fallback to the required fields keeps a field holding a row's id, and a stop on it reports the failure the whole body met | `ServerErrorTimeTest`, `SameBodyTest`, `SecondFallBackTest`, then drive 24 |
+| 2 | Done. A failure is compared without its dates and times; a fallback that leaves the body as it was is skipped; a stop on the body cut down to its required fields reports the failure the whole body met. Keeping rows' ids in the cut-down body lost two creates in drive 24 and was taken out | `ServerErrorTimeTest`, `SameBodyTest`, `SecondFallBackTest`; drive 25 measures it without the rows' ids |
 | 3 | A column that holds codes of another table gets a code that exists, for rows made with SQL | A mock savings account with a filler currency; the interoperation creates in a drive |
 | 4 | The small rules: date pattern, a list sent as text, one value in several fields, a lookup dropped | A mock case each, then a drive; up to 6 creates' first blockers |
 | 5 | Codes sent by mail: the mail stand-in and values another system was sent first, then the two-factor login step | The mock's two-factor mode and a mailed reset key, then drives with two-factor on and off, and a JHipster run |
