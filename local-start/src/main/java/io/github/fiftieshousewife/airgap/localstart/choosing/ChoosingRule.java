@@ -24,6 +24,7 @@ final class ChoosingRule {
         ID_PREFIXES.put("h2-in-dialect", "db-");
         ID_PREFIXES.put("recorded-responses", "service-");
         ID_PREFIXES.put("keep-refused", "kept-");
+        ID_PREFIXES.put("mail-server", "mail-");
     }
 
     private final Map<?, ?> when;

@@ -72,7 +72,7 @@
             "properties": {
               "approach": {
                 "type": "string",
-                "description": "As a system's approach: h2-in-dialect, recorded-responses, keep-refused or another."
+                "description": "As a system's approach: h2-in-dialect, recorded-responses, mail-server, keep-refused or another."
               },
               "jdbc": {
                 "type": "string",

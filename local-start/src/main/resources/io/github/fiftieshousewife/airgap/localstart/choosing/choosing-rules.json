@@ -79,6 +79,28 @@
     {
       "when": {
         "kinds": [
+          "tcp",
+          "host-lookup"
+        ],
+        "stack": [
+          "javax.mail.",
+          "jakarta.mail.",
+          "com.sun.mail.",
+          "org.eclipse.angus.mail."
+        ],
+        "setting": true
+      },
+      "choose": {
+        "approach": "mail-server",
+        "scheme": "smtp",
+        "port": 25,
+        "kind": "mail"
+      },
+      "why": "mail sent through JavaMail, its address in a setting"
+    },
+    {
+      "when": {
+        "kinds": [
           "tcp"
         ],
         "ports": [

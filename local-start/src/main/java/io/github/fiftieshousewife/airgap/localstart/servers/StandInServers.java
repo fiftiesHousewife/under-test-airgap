@@ -19,7 +19,8 @@ import java.util.Set;
 /**
  * The stand-in servers the loop runs on this machine for its length: one for each system whose approach is {@link
  * #RECORDED_RESPONSES}, answering from its {@link RecordedResponses}, or {@link SigningKeys#APPROACH}, serving the
- * loop's {@link SigningKeys} as a key set. The application reaches them as another program, which the agent allows.
+ * loop's {@link SigningKeys} as a key set, and the {@link MailServers}. The application reaches them as another
+ * program, which the agent allows.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build's own files")
 public final class StandInServers implements Closeable {
@@ -27,14 +28,16 @@ public final class StandInServers implements Closeable {
     public static final String RECORDED_RESPONSES = "recorded-responses";
 
     private final Map<String, ResponseServer> servers;
+    private final MailServers mail;
 
-    private StandInServers(final Map<String, ResponseServer> servers) {
+    private StandInServers(final Map<String, ResponseServer> servers, final MailServers mail) {
         this.servers = Collections.unmodifiableMap(servers);
+        this.mail = mail;
     }
 
     /** @return no servers, for a loop with no system that needs one */
     public static StandInServers none() {
-        return new StandInServers(Collections.<String, ResponseServer>emptyMap());
+        return new StandInServers(Collections.<String, ResponseServer>emptyMap(), MailServers.none());
     }
 
     /**
@@ -64,11 +67,11 @@ public final class StandInServers implements Closeable {
                     started.put(system.getId(), ResponseServer.start(served, log.named(system.getId())));
                 }
             }
+            return new StandInServers(started, MailServers.start(settings, log.mail()));
         } catch (IOException failed) {
             started.values().forEach(ResponseServer::close);
             throw failed;
         }
-        return new StandInServers(started);
     }
 
     // Its recorded answers, or its key set, or null for a system with no server
@@ -78,16 +81,17 @@ public final class StandInServers implements Closeable {
                 : SigningKeys.servedFor(system, folder);
     }
 
-    // Returns where the system's server listens, as http://host:port, or null if it has none
+    // Returns where the system's server listens, as http://host:port or smtp://host:port, or null if it has none
     public String address(final String system) {
         final ResponseServer server = servers.get(system);
-        return server == null ? null : server.address();
+        return server == null ? mail.address(system) : server.address();
     }
 
     /** @return the port each server listens on */
     public Set<Integer> ports() {
         final Set<Integer> ports = new LinkedHashSet<>();
         servers.values().forEach(server -> ports.add(server.port()));
+        ports.addAll(mail.ports());
         return ports;
     }
 
@@ -98,7 +102,7 @@ public final class StandInServers implements Closeable {
         final Map<String, List<String[]>> wanted = new LinkedHashMap<>();
         for (final ParsedRequest request : parsed) {
             servers.forEach((system, server) -> {
-                final String path = pathUnder(server.address(), request.getUrl());
+                final String path = request.pathUnder(server.address());
                 if (path != null && !request.getType().isEmpty()
                         && server.answerTo(request.getMethod(), path) == null) {
                     wanted.computeIfAbsent(request.getWanted(), ignoredType -> new ArrayList<>())
@@ -107,16 +111,6 @@ public final class StandInServers implements Closeable {
             });
         }
         return wanted;
-    }
-
-    // The URL's path, without its query, if the URL is the server's; else null
-    private static String pathUnder(final String address, final String url) {
-        if (!url.startsWith(address + "/")) {
-            return null;
-        }
-        final String rest = url.substring(address.length());
-        final int query = rest.indexOf('?');
-        return query < 0 ? rest : rest.substring(0, query);
     }
 
     // From now on, the system's server answers the request, "METHOD path", with the answer
@@ -144,5 +138,6 @@ public final class StandInServers implements Closeable {
     @Override
     public void close() {
         servers.values().forEach(ResponseServer::close);
+        mail.close();
     }
 }

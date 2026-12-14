@@ -73,6 +73,11 @@ public final class Exchanges {
         }
     }
 
+    // The log of what the mail stand-ins take, in the same folder, emptied now
+    MailLog mail() throws IOException {
+        return MailLog.into(folder(), clock);
+    }
+
     // This log, for one system's server
     Named named(final String system) {
         return new Named(system, this);

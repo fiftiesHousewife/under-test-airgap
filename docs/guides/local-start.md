@@ -146,6 +146,7 @@ Each system has an `approach`: how local start stands in for it.
 | `local-postgres-server` | A Postgres database H2 can't stand in for | Starts a real Postgres on your machine |
 | `recorded-responses` | An HTTP service | Starts a server on your machine that sends the responses you recorded |
 | `signing-keys` | A login server whose tokens the application checks (OAuth2 or OpenID Connect) | Serves a key set of its own on your machine, and signs the explorer's tokens with it |
+| `mail-server` | A mail server (SMTP) | Starts a mail server on your machine that takes every message and sends none on |
 | `keep-refused` | A call the application works without | Keeps it blocked, and goes on |
 
 ### `in-process-server`
@@ -370,6 +371,21 @@ application reads it into:
   `testing/airgap-stand-ins/`.
 - Code that fetches the text itself and then calls Jackson or Gson isn't read.
 
+### `mail-server`
+
+```json
+{"id": "mail", "addresses": ["smtp://smtp.example.com:587"], "approach": "mail-server",
+ "settings": ["spring.mail.host"]}
+```
+
+- Local start starts a mail server on your machine and points the system's settings at it. A host setting gets its
+  host, and the port setting beside it, such as `spring.mail.port`, gets its port.
+- It takes every message, with any user and password, and sends none on.
+- Each message is kept in `stand-in-mail.jsonl`, codes and keys included.
+- It doesn't offer STARTTLS. An application that requires it, as `spring.mail.properties.mail.smtp.starttls.required`
+  does, sends nothing: set that to `false` in its local profile.
+- A mail server whose address the application reads from its database, not a setting, isn't stood in for yet.
+
 ### `keep-refused`
 
 ```json
@@ -398,6 +414,7 @@ Local start chooses by rules. The first rule that matches the call wins.
 | Made by a database's driver (Postgres, MySQL, Oracle, SQL Server) | `h2-in-dialect`, `schema: infer` |
 | To a database's usual port (5432, 3306, 1521, 1433) | `h2-in-dialect`, `schema: infer` |
 | Made by an HTTP client, its address in a setting | `recorded-responses` |
+| Made through JavaMail or Jakarta Mail, its address in a setting | `mail-server` |
 | Anything else, when the launch was ready anyway | `keep-refused` |
 
 What it writes to `testing/airgap-chosen-systems.json` ([schema](../../schema/airgap-chosen-systems.schema.json)):
@@ -1029,6 +1046,7 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `calls-sql.jsonl` | Each SQL statement's shape, its line of code, and what was rejected ([schema](../../schema/airgap-sql.schema.json)) |
 | `start.log` | Each launch's whole output |
 | `stand-in-exchanges.jsonl` | Every request a stand-in server got, and its response ([schema](../../schema/airgap-stand-in-exchanges.schema.json)) |
+| `stand-in-mail.jsonl` | Every message a mail stand-in took: sender, recipients, subject and the message itself ([schema](../../schema/airgap-stand-in-mail.schema.json)) |
 | `files-written.txt` | The files in your project that the loop's starts wrote, such as a cache's lock. The next start reads them as usual, and the loop says how many there are. Delete it and they are blocked again |
 | `schemas/`, `h2-compatibility.json` | Inferred schemas, and each statement's verdict |
 | `calls-routes.jsonl` | Each route the application registered, as the agent read it ([schema](../../schema/airgap-routes.schema.json)) |

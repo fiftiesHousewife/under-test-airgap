@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDate;
 
 // The class the search's body is read into: Jackson reads a date with no @JsonFormat only as ISO writes it
-@SuppressFBWarnings(value = "UUF_UNUSED_FIELD", justification = "Read only as a class file")
+@SuppressFBWarnings(value = {"UUF_UNUSED_FIELD", "UWF_UNWRITTEN_FIELD"}, justification = "Read only as a class file")
 public class AdHocSearch {
 
     String entities;

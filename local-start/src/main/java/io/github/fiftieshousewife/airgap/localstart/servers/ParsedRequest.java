@@ -78,4 +78,14 @@ public final class ParsedRequest {
     private static String withoutEnding(final String name) {
         return name.endsWith(".jsonl") ? name.substring(0, name.length() - ".jsonl".length()) : name;
     }
+
+    // The URL's path, without its query, if the URL is under the server's address; else null
+    String pathUnder(final String address) {
+        if (!url.startsWith(address + "/")) {
+            return null;
+        }
+        final String rest = url.substring(address.length());
+        final int query = rest.indexOf('?');
+        return query < 0 ? rest : rest.substring(0, query);
+    }
 }

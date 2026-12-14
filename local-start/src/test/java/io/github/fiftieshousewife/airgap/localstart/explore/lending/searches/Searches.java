@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.searches;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
@@ -47,6 +48,8 @@ public final class Searches {
     }
 
     // The report on the loans, from the date sent, if one was
+    @SuppressFBWarnings(value = "SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING",
+            justification = "One of the mock's own two statements")
     private Response reported(final List<Object> values) throws IOException {
         final String sql = values.isEmpty() ? REPORT : REPORT + SINCE;
         try {

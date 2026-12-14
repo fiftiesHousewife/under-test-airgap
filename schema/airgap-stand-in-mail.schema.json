@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftiesHousewife/under-test-airgap/schema/airgap-stand-in-mail.schema.json",
+  "title": "One line of the local-start loop's log of the mail its mail stand-ins took (stand-in-mail.jsonl)",
+  "description": "Every message the local-start loop's mail stand-ins were sent, one JSON object a line, in the order they came, in stand-in-mail.jsonl in the loop's folder (build/airgap/local-start, or target/airgap/local-start with Maven), started afresh for each run of the loop. The stand-ins send nothing on. A message longer than 65536 characters is cut there; otherwise it is kept whole, codes and keys included, since the explorer reads them. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["time", "system", "from", "to", "subject", "message"],
+  "additionalProperties": false,
+  "properties": {
+    "time": {"type": "string", "format": "date-time", "description": "When the stand-in took the message, in UTC."},
+    "system": {"type": "string", "minLength": 1, "description": "The id of the system whose mail stand-in took it."},
+    "from": {"type": "string", "description": "The sender the application gave in MAIL FROM."},
+    "to": {"type": "array", "items": {"type": "string"}, "description": "The recipients the application gave in RCPT TO, in order."},
+    "subject": {"type": "string", "description": "The value of the message's Subject header, or empty for none."},
+    "message": {"type": "string", "description": "The message as sent, headers and body, with SMTP's added dots taken off, lines ending in a newline."}
+  }
+}

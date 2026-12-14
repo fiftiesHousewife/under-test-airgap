@@ -1,20 +1,21 @@
 package io.github.fiftieshousewife.airgap.localstart;
 
 import io.github.fiftieshousewife.airgap.localstart.databases.DatabaseServers;
+import io.github.fiftieshousewife.airgap.localstart.servers.MailServers;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.SettingNames;
 import java.net.URI;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 // The value that stands in for a system, and the other settings it needs. In order: the value the system names; the
 // address of its stand-in server, with the path of its own HTTP address, or of its database server, which a setting
-// holding only a host or a port gets that part of; the value its approach gives its kind; or,
+// holding only a host or a port gets that part of, as a mail server's does; the value its approach gives its kind; or,
 // for a database whose approach is {@link #IN_PROCESS_SERVER}, an in-memory H2 database, in the mode of the one it
-// stands in for. An H2 database gets H2's driver, and, for Spring's data source, a schema Hibernate makes from the
-// application's entities, so a start that only needs the tables to be there finds them.
+// stands in for, with H2's driver and, for Spring's data source, a schema Hibernate makes from the entities.
 final class StandInValues {
 
     static final String IN_PROCESS_SERVER = "in-process-server";
@@ -81,20 +82,39 @@ final class StandInValues {
         final Map<String, String> settings = new LinkedHashMap<>();
         names.forEach(name -> settings.put(name, forSetting(system, name, value)));
         settings.putAll(alsoFor(names, value));
+        portsBeside(system, names, value).forEach(settings::putIfAbsent);
         settings.putAll(system.getAlso());
         return settings;
     }
 
-    // A setting that holds only a host or a port gets that part of its local database server's address
+    // A mail server's host setting, named alone, moves its port setting with it, so the port stays the stand-in's
+    private static Map<String, String> portsBeside(final ExternalSystem system, final Iterable<String> names,
+            final String value) {
+        final Map<String, String> ports = new LinkedHashMap<>();
+        if (MailServers.APPROACH.equals(system.getApproach())) {
+            names.forEach(name -> Optional.of(name).filter(SettingNames::isHost).map(SettingNames::portBeside)
+                    .ifPresent(port -> ports.put(port, forSetting(system, port, value))));
+        }
+        return ports;
+    }
+
+    // A setting that holds only a host or a port gets that part of its local database or mail server's address
     private static String forSetting(final ExternalSystem system, final String name, final String value) {
-        if (!DatabaseServers.LOCAL_POSTGRES_SERVER.equals(system.getApproach()) || !value.startsWith("jdbc:")) {
+        final URI server = serverOf(system.getApproach(), value);
+        if (server == null) {
             return value;
         }
-        final URI server = URI.create(value.substring("jdbc:".length()));
         if (SettingNames.isHost(name)) {
             return server.getHost();
         }
         return SettingNames.isPort(name) ? String.valueOf(server.getPort()) : value;
+    }
+
+    private static URI serverOf(final String approach, final String value) {
+        if (DatabaseServers.LOCAL_POSTGRES_SERVER.equals(approach) && value.startsWith("jdbc:")) {
+            return URI.create(value.substring("jdbc:".length()));
+        }
+        return MailServers.APPROACH.equals(approach) && value.startsWith("smtp://") ? URI.create(value) : null;
     }
 
     private static String h2For(final ExternalSystem system) {

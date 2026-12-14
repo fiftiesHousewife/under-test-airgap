@@ -25,4 +25,13 @@ class SettingNamesTest {
                 () -> assertThat(SettingNames.isPort("passport")).isFalse(),
                 () -> assertThat(SettingNames.isPort("support")).isFalse());
     }
+
+    @Test
+    void namesThePortSettingBesideAHostSettingInItsOwnCase() {
+        assertAll(
+                () -> assertThat(SettingNames.portBeside("spring.mail.host")).isEqualTo("spring.mail.port"),
+                () -> assertThat(SettingNames.portBeside("MAIL_HOSTNAME")).isEqualTo("MAIL_PORT"),
+                () -> assertThat(SettingNames.portBeside("smtpHost")).isEqualTo("smtpPort"),
+                () -> assertThat(SettingNames.portBeside("mail.url")).isEqualTo("mail.url"));
+    }
 }

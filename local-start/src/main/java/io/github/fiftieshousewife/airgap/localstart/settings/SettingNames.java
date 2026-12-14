@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.settings;
 
 import java.util.Arrays;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -13,6 +14,7 @@ public final class SettingNames {
 
     private static final Pattern HOST = Pattern.compile(
             "(?:^|[._-])(?i:host|hostname)$|[a-z0-9](?:Host|HostName|Hostname)$");
+    private static final Pattern HOST_WORD = Pattern.compile("(?i)host(?:name)?$");
     private static final Pattern PORT = Pattern.compile("(?:^|[._-])(?i:port)$|[a-z0-9]Port$");
     private static final String[][] FETCHERS = {
         {"spring.cloud.config.", "spring.cloud.config.enabled"}, {"spring.cloud.vault.", "spring.cloud.vault.enabled"},
@@ -29,6 +31,21 @@ public final class SettingNames {
     // Whether the setting holds only a port
     public static boolean isPort(final String name) {
         return PORT.matcher(name).find();
+    }
+
+    /**
+     * @param host a setting that holds only a host
+     * @return the setting beside it that holds the port, as spring.mail.port is beside spring.mail.host
+     */
+    public static String portBeside(final String host) {
+        final Matcher end = HOST_WORD.matcher(host);
+        if (!end.find()) {
+            return host;
+        }
+        final String word = end.group();
+        final String port = word.chars().noneMatch(Character::isLowerCase) ? "PORT"
+                : Character.isUpperCase(word.charAt(0)) ? "Port" : "port";
+        return host.substring(0, end.start()) + port;
     }
 
     /**
