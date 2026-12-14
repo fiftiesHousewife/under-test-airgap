@@ -39,10 +39,21 @@ public final class SentDates {
      * @param values the request's values by field, changed in place
      */
     public static void inSentPattern(final Map<String, String> values) {
+        inSentPattern(values, Collections.emptySet());
+    }
+
+    /**
+     * Writes each date a request holds in the date pattern it also holds, as {@link #inSentPattern(Map)} does, but
+     * for the fields kept as they are, such as those the application's class reads only as ISO writes a date.
+     *
+     * @param values the request's values by field, changed in place
+     * @param kept the fields whose dates are left as they are
+     */
+    public static void inSentPattern(final Map<String, String> values, final Set<String> kept) {
         values.values().stream().filter(SentDates::isDatePattern).findFirst()
                 .ifPresent(pattern -> {
                     final DateTimeFormatter format = DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH);
-                    values.replaceAll((ignoredName, value) -> written(value, format));
+                    values.replaceAll((name, value) -> kept.contains(name) ? value : written(value, format));
                 });
     }
 

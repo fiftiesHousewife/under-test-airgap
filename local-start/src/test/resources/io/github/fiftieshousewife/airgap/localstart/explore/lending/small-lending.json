@@ -390,6 +390,7 @@
     },
     "/entityDatatableChecks": {"post": {"tags": ["Entity datatable checks"], "summary": "Check an entity's datatable", "requestBody": {"content": {"application/json": {"schema": {"type": "object", "properties": {"datatableName": {"type": "string", "example": "Additional Details"}, "entity": {"type": "string", "example": "m_loan"}}}}}}}},
     "/loans/loanreassignment": {"post": {"tags": ["Loans"], "summary": "Reassign loans in bulk", "requestBody": {"content": {"application/json": {"schema": {"type": "string"}}}}}},
+    "/search/advance": {"post": {"tags": ["Search"], "summary": "Search with a query of fields", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostAdhocQuerySearchRequest"}}}}}},
     "/officetransactions": {
       "post": {
         "tags": [
@@ -790,6 +791,7 @@
       }
     },
     "schemas": {
+      "PostAdhocQuerySearchRequest": {"type": "object", "properties": {"locale": {"type": "string", "example": "en"}, "dateFormat": {"type": "string", "example": "dd MMMM yyyy"}, "loanDateOption": {"type": "string", "example": "approvalDate"}, "loanFromDate": {"type": "string", "format": "date", "example": "2013-01-01"}}},
       "Client": {
         "type": "object",
         "required": [

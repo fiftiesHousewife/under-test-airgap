@@ -817,6 +817,26 @@
           }
         }
       ]
+    },
+    {
+      "path": "/search/advance",
+      "valid": {
+        "locale": "en",
+        "dateFormat": "dd MMMM yyyy",
+        "loanDateOption": "approvalDate",
+        "loanFromDate": "2013-01-01"
+      },
+      "cases": [
+        {
+          "what": "a date written in the body's own pattern, not as ISO writes it",
+          "about": [
+            "loanFromDate"
+          ],
+          "change": {
+            "loanFromDate": "01 January 2013"
+          }
+        }
+      ]
     }
   ]
 }

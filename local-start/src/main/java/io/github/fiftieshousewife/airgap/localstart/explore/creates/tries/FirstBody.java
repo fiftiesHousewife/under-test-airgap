@@ -113,8 +113,8 @@ public final class FirstBody {
 
     // Each date written in the date pattern the body holds, if it holds one, as an application taking a pattern reads
     // every date by it
-    void inSentPattern() {
-        SentDates.inSentPattern(sent);
+    void inSentPattern(final Set<String> kept) {
+        SentDates.inSentPattern(sent, kept);
     }
 
     // The run's date, written in the pattern of the field's example

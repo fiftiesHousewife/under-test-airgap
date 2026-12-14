@@ -23,6 +23,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.Inte
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.InteropTransfers;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsImports;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.savings.SavingsAccounts;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.searches.Searches;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.standingorders.StandingOrders;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
@@ -53,6 +54,7 @@ final class LendingCreates {
         creates.put("/api/feeproducts", FeeProducts.of(tables, lines));
         creates.put("/api/loans/loanreassignment", LoanReassignments.of(tables, lines));
         creates.put("/api/entityDatatableChecks", DatatableChecks.of(tables, lines));
+        creates.put("/api/search/advance", Searches.of());
         creates.putAll(made(tables, lines));
         creates.putAll(recorded(tables, lines));
         return creates;

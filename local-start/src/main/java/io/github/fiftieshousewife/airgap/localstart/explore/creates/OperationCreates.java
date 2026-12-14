@@ -73,13 +73,20 @@ final class OperationCreates {
         return fields;
     }
 
+    // A field whose class reads it as a date of one form (see BodyConstraints) is typed so, its example written in
+    // another pattern left out, so it is sent the run's date in that form
     private Field field(final Operation operation, final String name, final Declared own) {
-        final String given = operation.fields().get(name);
-        return Field.builder().name(name).type(operation.typeOf(name))
-                .example(given == null || given.isEmpty() ? examples.of(name).orElse(null) : given)
+        final String format = own.getLimits().get("format");
+        return Field.builder().name(name).type(format == null ? operation.typeOf(name) : format)
+                .example(format == null ? exampleOf(operation, name) : null)
                 .allowed(own.getAllowed().isEmpty() ? operation.allowedOf(name) : own.getAllowed())
                 .limits(own.over(operation.limitsOf(name))).required(own.isRequired() || !operation.isOptional(name))
                 .build();
+    }
+
+    private String exampleOf(final Operation operation, final String name) {
+        final String given = operation.fields().get(name);
+        return given == null || given.isEmpty() ? examples.of(name).orElse(null) : given;
     }
 
     // The try sent with an id, its response read with the exception its request met, if the agent kept one

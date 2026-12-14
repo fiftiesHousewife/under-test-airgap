@@ -64,7 +64,8 @@ public final class FirstBodies {
                 marked(first, create, field);
             }
         }
-        first.inSentPattern();
+        first.inSentPattern(fields.stream().filter(field -> field.getLimits().containsKey("format"))
+                .map(Field::getName).collect(Collectors.toSet()));
         first.values().forEach((name, value) -> first.allowedOf(name).sent(value));
         return first;
     }

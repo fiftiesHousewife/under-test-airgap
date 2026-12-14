@@ -20,6 +20,9 @@ final class BodyProperties {
     private static final List<String> RENAMES = Arrays.asList(
             "Lcom/fasterxml/jackson/annotation/JsonProperty;", "Lcom/google/gson/annotations/SerializedName;");
     private static final String TEXT = "Ljava/lang/String;";
+    private static final List<String> ISO_DATES = Arrays.asList("Ljava/time/LocalDate;", "Ljava/time/LocalDateTime;",
+            "Ljava/time/OffsetDateTime;", "Ljava/time/ZonedDateTime;", "Ljava/time/Instant;");
+    private static final String FORMATTED = "Lcom/fasterxml/jackson/annotation/JsonFormat;";
     private final ClassFiles classes;
 
     BodyProperties(final ClassFiles classes) {
@@ -46,7 +49,7 @@ final class BodyProperties {
     }
 
     private static Declared declared(final FieldNode field) {
-        Declared declared = Declared.none();
+        Declared declared = isoDate(field);
         for (final AnnotationNode each : annotations(field)) {
             final Optional<String> name = ConstraintLimits.nameOf(each);
             if (name.isPresent()) {
@@ -55,6 +58,16 @@ final class BodyProperties {
             }
         }
         return declared;
+    }
+
+    // A date Jackson reads only as ISO writes it, having no @JsonFormat to give it another pattern: the document's
+    // "format" for such a date or time
+    private static Declared isoDate(final FieldNode field) {
+        final boolean iso = ISO_DATES.contains(field.desc)
+                && annotations(field).stream().noneMatch(each -> FORMATTED.equals(each.desc));
+        final String format = ISO_DATES.get(0).equals(field.desc) ? "date" : "date-time";
+        return iso ? new Declared(false, Collections.singletonMap("format", format), Collections.emptyList())
+                : Declared.none();
     }
 
     private static List<AnnotationNode> annotations(final FieldNode field) {

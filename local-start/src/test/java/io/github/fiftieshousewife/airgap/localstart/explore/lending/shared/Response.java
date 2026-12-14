@@ -1,11 +1,13 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.shared;
 
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 // A status and a JSON body, the errors as a lending application's API writes them, the database's own message included
 public final class Response {
@@ -24,6 +26,12 @@ public final class Response {
 
     public static Response mandatory(final String field) {
         return error(400, field, String.format(Locale.ROOT, "The parameter `%s` is mandatory.", field));
+    }
+
+    // The response to a body holding a field the create doesn't take, naming the first such field, if it holds one
+    public static Optional<Response> unsupportedIn(final Map<?, ?> body, final Collection<String> taken) {
+        return body.keySet().stream().filter(field -> !taken.contains(field)).findFirst()
+                .map(field -> unsupported(String.valueOf(field), ""));
     }
 
     public static Response unsupported(final String field, final String why) {

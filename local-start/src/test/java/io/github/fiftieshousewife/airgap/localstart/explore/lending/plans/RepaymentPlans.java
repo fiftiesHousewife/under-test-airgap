@@ -37,9 +37,9 @@ public final class RepaymentPlans {
     }
 
     Response create(final Map<?, ?> body) throws IOException {
-        final Optional<?> unsupported = body.keySet().stream().filter(field -> !TAKEN.contains(field)).findFirst();
+        final Optional<Response> unsupported = Response.unsupportedIn(body, TAKEN);
         if (unsupported.isPresent()) {
-            return Response.unsupported(String.valueOf(unsupported.get()), "");
+            return unsupported.get();
         }
         PlanValidator.validateForCreate(body);
         referred(body);
