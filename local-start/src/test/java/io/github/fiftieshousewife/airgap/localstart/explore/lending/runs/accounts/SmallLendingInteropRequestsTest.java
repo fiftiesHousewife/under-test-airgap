@@ -1,11 +1,9 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.accounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.CreatesOnLending;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.OneCreate;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -21,18 +19,14 @@ import org.junit.jupiter.api.io.TempDir;
 @Tag("no-sandbox")
 @Timeout(120)
 class SmallLendingInteropRequestsTest {
-    private static final int TRIES = 7;
 
+    private static final long TRIES = 7;
 
     @Test
     void putsTheRowItReadInTheStateItNeedsThroughTheRowsOwnCommands(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
-        final SmallLending lending = new SmallLending();
+        final OneCreate made = OneCreate.run(folder, "POST /api/interoperation/requests");
 
-        final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/interoperation/requests");
-
-        assertAll(() -> assertThat(ended).as("the tries: %s", lending.served()).extracting(Next::getStep)
-                .isEqualTo(Next.Step.MADE), () -> assertThat(lending.served())
-                .filteredOn(served -> served.contains(" /api/interoperation/requests ")).hasSize(TRIES));
+        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries).containsExactly(Next.Step.MADE, TRIES);
     }
 }

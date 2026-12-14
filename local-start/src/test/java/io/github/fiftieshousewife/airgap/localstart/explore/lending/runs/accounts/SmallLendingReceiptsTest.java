@@ -4,8 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.CreatesOnLending;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.OneCreate;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -27,11 +26,10 @@ class SmallLendingReceiptsTest {
     @Test
     void sendsNoCommandToTheRowATryWroteAndReadBack(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
-        final SmallLending lending = new SmallLending();
-        final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/receipts");
+        final OneCreate made = OneCreate.run(folder, "POST /api/receipts");
 
-        assertAll(() -> assertThat(ended).as("the tries: %s", lending.served()).extracting(Next::getStep)
-                .isEqualTo(Next.Step.MADE), () -> assertThat(lending.served())
-                .filteredOn(served -> PAYMENT_COMMAND.matcher(served).matches()).isEmpty());
+        assertAll(() -> assertThat(made.getStep()).as("the tries: %s", made).isEqualTo(Next.Step.MADE),
+                () -> assertThat(made.getServed()).filteredOn(served -> PAYMENT_COMMAND.matcher(served).matches())
+                        .isEmpty());
     }
 }

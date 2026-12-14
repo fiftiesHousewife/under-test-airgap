@@ -17,9 +17,7 @@ class OtherSystemTest {
 
     @Test
     void sendsAFlagSentTrueFalseAndKeepsTheFieldTheFailureNamesWhenTheRequestFailedReachingAMailServer() {
-        final CreateTries tries = tries(fields(field("sendPasswordToEmail", "boolean", "true"),
-                field("email", "string", "someone@example.org")));
-        final Next next = tries.after(TryOutcome.builder().status(400).text(MAIL_FAILED).thrown(REFUSED).build());
+        final Next next = mailTries().after(TryOutcome.builder().status(400).text(MAIL_FAILED).thrown(REFUSED).build());
 
         assertThat(next.getBody()).containsEntry("sendPasswordToEmail", "false")
                 .containsEntry("email", "someone@example.org");
@@ -27,10 +25,13 @@ class OtherSystemTest {
 
     @Test
     void leavesOutTheFieldTheFailureNamesWhenNoConnectionFailed() {
-        final CreateTries tries = tries(fields(field("sendPasswordToEmail", "boolean", "true"),
-                field("email", "string", "someone@example.org")));
-        final Next next = tries.after(TryOutcome.builder().status(400).text(MAIL_FAILED).build());
+        final Next next = mailTries().after(TryOutcome.builder().status(400).text(MAIL_FAILED).build());
 
         assertThat(next.getBody()).doesNotContainKey("email");
+    }
+
+    private static CreateTries mailTries() {
+        return tries(fields(field("sendPasswordToEmail", "boolean", "true"),
+                field("email", "string", "someone@example.org")));
     }
 }

@@ -1,10 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.accounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
-import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.CreatesOnLending;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.OneCreate;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -22,12 +20,8 @@ class SmallLendingSavingsImportsTest {
     @Test
     void sendsNoCommandToTheRowTheFailedTryMadeItself(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
-        final SmallLending lending = new SmallLending();
+        final OneCreate made = OneCreate.run(folder, "POST /api/savingsimports");
 
-        final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/savingsimports");
-
-        assertAll(() -> assertThat(ended).as("the tries: %s", lending.served()).extracting(Next::getStep)
-                .isEqualTo(Next.Step.MADE), () -> assertThat(lending.served())
-                .filteredOn(served -> served.contains(" /api/savingsimports ")).hasSize(2));
+        assertThat(made).extracting(OneCreate::getStep, OneCreate::getTries).containsExactly(Next.Step.MADE, 2L);
     }
 }
