@@ -78,8 +78,8 @@ Each drive, in this order:
 2. Delete the loop's folder's `calls-sql.jsonl` and `calls-requests.jsonl`, so the record holds this drive only, and
    start the command above in the background, with Flight Recorder on the application's JVM for a slow drive.
 3. Read the console's line for each create as it ends; `explore-results.jsonl` holds them all once the creates end.
-4. Compare with the drive before: creates made, requests sent (`explore.jsonl`), commands sent to a try's own rows,
-   and the creates whose ending changed.
+4. Read the comparison with the drive before, which the console prints once the creates end: the creates made and
+   the tries sent by each, and each create whose ending changed. Look at those creates' tries in `explore.jsonl`.
 5. Delete `running.json` to stop the application before the next drive. Its database keeps every row this drive made,
    and a create sent again meets its own earlier row ("already exists"), so every drive starts the application afresh.
 

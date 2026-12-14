@@ -70,7 +70,7 @@ final class CreatesFirst implements Tries.FreshRows {
         final List<Operation> creates = operations().distinct().collect(Collectors.toList());
         results.expecting((int) creates.stream().filter(CreatesByDepth::isCreate).count());
         results.ended(CreatesByDepth.run(creates, parents, this::ran), progress);
-        results.write(record.getAbsoluteFile().getParentFile());
+        results.write(record.getAbsoluteFile().getParentFile()).forEach(progress::row);
     }
 
     // The route's path field with a row made for it, and its parents' as the request that made it sent them, once

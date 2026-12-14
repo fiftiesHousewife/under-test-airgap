@@ -10,6 +10,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -82,12 +83,18 @@ public final class CreateResults {
 
     /**
      * @param folder the loop's folder
-     * @throws IOException if the file can't be written
+     * @return the rows comparing this run's creates with the run before's, from the file it wrote; none if none did
+     * @throws IOException if the file can't be read or written
      */
-    public void write(final File folder) throws IOException {
-        TextFiles.write(new File(folder, FILE), ends.entrySet().stream()
+    public List<String> write(final File folder) throws IOException {
+        final File file = new File(folder, FILE);
+        final EarlierResults earlier = EarlierResults.in(file);
+        TextFiles.write(file, ends.entrySet().stream()
                 .map(each -> JsonWriting.of(line(each.getKey(), each.getValue())) + "\n")
                 .collect(Collectors.joining()));
+        final Map<String, String> now = new LinkedHashMap<>();
+        ends.forEach((create, end) -> now.put(create, ended(end)));
+        return earlier.compared(now, tries.values().stream().mapToInt(Integer::intValue).sum());
     }
 
     // "  made     POST /loans                          10 tries  loans", the start every create's address shares left

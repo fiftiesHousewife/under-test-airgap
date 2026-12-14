@@ -1091,6 +1091,8 @@ mvn io.github.fiftieshousewife:airgap-maven-plugin:local-start -Dairgap.createsO
 - `explore-results.jsonl` in the loop's folder ([schema](../../schema/airgap-explore-results.schema.json)) holds a line
   for each create, with its tries.
 - `explore.jsonl` holds each try: the request, the status and the response.
+- When an earlier run wrote `explore-results.jsonl`, the console then compares the two: how many creates each run
+  made, in how many tries, and each create whose ending changed, such as `made -> stopped  POST /taxes/component`.
 - The application is then kept running, with `running.json` written, so you can send a create's try again by hand.
 
 ## When it stops
