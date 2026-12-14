@@ -19,8 +19,9 @@ import java.util.stream.Collectors;
 // The tables a try's INSERTs wrote to: the table it made a row in, of the INSERTs that ran, and the table it reached,
 // of those too that failed, such as on a unique key. Each is the table of the INSERT that bound the most of the values
 // the try sent, the first of those that bound as many (see TryReading). None if none bound any: an application may
-// write a record of the request before the row and a notification after it. An INSERT that inserted no row counts for
-// neither. A row the try's INSERT made is its own, and not among the rows it read
+// write a record of the request before the row and a notification after it. An INSERT that bound the request's body is
+// its record, and counts for neither. An INSERT that inserted no row counts for neither. A row the try's INSERT made is
+// its own, and not among the rows it read
 final class MadeIn {
 
     private final Collection<String> sent;
@@ -39,12 +40,19 @@ final class MadeIn {
         if (!isInsert(read) || Integer.valueOf(0).equals(ran.getUpdated())) {
             return;
         }
-        final String table = LookupConditions.plain(read.getTables().get(0));
+        if (ran.isChanging()) {
+            own.inserted(insertedIf(ran, true));
+        }
+        if (!isRecordOfTheRequest(ran)) {
+            counted(LookupConditions.plain(read.getTables().get(0)), ran);
+        }
+    }
+
+    private void counted(final String table, final Ran ran) {
         final long bound = ran.getBound().stream().map(BoundValue::getText).filter(sent::contains).distinct().count();
         anyInsert.see(table, bound);
         if (ran.isChanging()) {
             rowMade.see(table, bound);
-            own.inserted(insertedIf(ran, true));
         }
     }
 
@@ -61,6 +69,13 @@ final class MadeIn {
                 .filter(lookup -> !ownTables.contains(LookupConditions.plain(lookup.getTable())))
                 .filter(lookup -> !ownKeys.contains(TryReading.pair(lookup.getTable(), lookup.getValue())))
                 .collect(Collectors.toList());
+    }
+
+    // Whether the INSERT bound the request's body, a JSON object holding a value the try sent, as an application's
+    // record of each command it serves does
+    private boolean isRecordOfTheRequest(final Ran ran) {
+        return ran.getBound().stream().map(BoundValue::getText).filter(text -> text != null && text.startsWith("{"))
+                .anyMatch(text -> sent.stream().anyMatch(value -> value != null && text.contains("\"" + value + "\"")));
     }
 
     static boolean isInsert(final ReadStatement read) {

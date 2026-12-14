@@ -32,7 +32,7 @@ class TryReadingTest {
         return Column.builder().name(name).type("VARCHAR").inUniqueKey(unique).build();
     }
 
-    private static TrySent sent(final int status, final String record) throws IOException {
+    static TrySent sent(final int status, final String record) throws IOException {
         try (InputStream lines = TryReadingTest.class.getResourceAsStream(record)) {
             return TrySent.builder().status(status).text("").lines(new String(readAll(lines),
                     StandardCharsets.UTF_8)).build();
