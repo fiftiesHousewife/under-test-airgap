@@ -11,12 +11,15 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Create
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.TryOutcome;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 // A lookup that found no row, by the plain number several fields send as their code parses each as a number, can't be
 // tied to one of them: the next try sends one of them a number marker, so the SQL shows whether the lookup followed it
 class SharedNumberLookupTest {
+
+    private static final Pattern WHOLE = Pattern.compile("\\d+");
 
     private static void parsedAsNumbers(final CreateTries tries) {
         for (final String name : new String[] {"fromAccountId", "fromOfficeId"}) {
@@ -33,7 +36,7 @@ class SharedNumberLookupTest {
 
         assertThat(tries.after(failed(404, "Loan with identifier 1 does not exist", reference("m_loan", "1")))
                 .getBody().entrySet().stream().filter(each -> each.getKey().startsWith("from"))
-                .filter(each -> each.getValue().matches("\\d+") && !"1".equals(each.getValue()))
+                .filter(each -> WHOLE.matcher(each.getValue()).matches() && !"1".equals(each.getValue()))
                 .map(Map.Entry::getKey).collect(Collectors.toList())).containsExactly("fromAccountId");
     }
 }

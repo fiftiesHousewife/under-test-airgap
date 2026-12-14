@@ -30,13 +30,14 @@ class RequestedCreateTest {
                 .reading(new TryReading(Collections.emptyList()));
     }
 
-    // Each body kept, and each try given the next status, with the text and the fault given
+    // Each body kept, and each try given the next status, then 200, with the text and the fault given
     private Function<Map<String, String>, TrySent> sending(final String text, final Fault fault,
             final Integer... statuses) {
         final Iterator<Integer> status = Arrays.asList(statuses).iterator();
         return body -> {
             sent.add(body);
-            return TrySent.builder().status(status.next()).text(text).fault(fault).lines("").build();
+            return TrySent.builder().status(status.hasNext() ? status.next() : 200).text(text).fault(fault)
+                    .lines("").build();
         };
     }
 
@@ -52,7 +53,7 @@ class RequestedCreateTest {
 
         assertAll(
                 () -> assertThat(end.getStep()).isEqualTo(Next.Step.MADE),
-                () -> assertThat(sent).hasSize(2),
+                () -> assertThat(sent).as("the tries, then the required fields alone once made").hasSize(3),
                 () -> assertThat(sent.get(1)).isEqualTo(sent.get(0)));
     }
 

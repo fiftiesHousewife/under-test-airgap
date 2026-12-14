@@ -116,8 +116,7 @@ public final class FirstBody {
         given.put(field, example);
     }
 
-    // Each date written in the date pattern the body holds, if it holds one, as an application taking a pattern reads
-    // every date by it
+    // Each date written in the date pattern the body holds, if any, as an application taking a pattern reads each so
     void inSentPattern(final Set<String> kept) {
         SentDates.inSentPattern(sent, kept);
     }

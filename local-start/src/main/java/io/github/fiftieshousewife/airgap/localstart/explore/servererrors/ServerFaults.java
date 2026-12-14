@@ -92,10 +92,9 @@ public final class ServerFaults {
             return thrown.of(String.valueOf(sent)).isPresent() ? page.metAnException() : page;
         }
         final Optional<Thrown> met = page.getStatus() / 100 == 2 ? Optional.empty() : thrown.of(String.valueOf(sent));
-        if (met.isPresent() && page.getStatus() / 100 != 5) {
-            return page.threw(met.get().getShown(), "");
-        }
-        return met.isPresent() ? sorted(page, met.get(), new Sending(route.getFields().keySet(), values)) : page;
+        return met.map(each -> page.getStatus() / 100 == 5
+                ? sorted(page, each, new Sending(route.getFields().keySet(), values)) : page.threw(each.getShown(), ""))
+                .orElse(page);
     }
 
     private Page sorted(final Page page, final Thrown met, final Sending sending) {

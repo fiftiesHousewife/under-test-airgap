@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class CreatesByDepthTest {
 
     private static final List<String> TOP_LEVEL = List.of("POST /api/accounttransfers",
-            "POST /api/accounttransfers/refundByTransfer", "POST /api/branches",
+            "POST /api/accounttransfers/refundByTransfer", "POST /api/branches", "POST /api/centers",
             "POST /api/client-notes",
             "POST /api/client-visits", "POST /api/clients", "POST /api/deposit-accounts", "POST /api/email/campaign",
             "POST /api/entityDatatableChecks",

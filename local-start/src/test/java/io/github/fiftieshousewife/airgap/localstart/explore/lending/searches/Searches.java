@@ -43,9 +43,12 @@ public final class Searches {
         if (date != null && !isIso(String.valueOf(date))) {
             return Response.noneFound(UNREAD);
         }
-        final List<Object> values = date == null ? Collections.emptyList()
-                : Collections.singletonList(String.valueOf(date));
-        final String sql = date == null ? REPORT : REPORT + SINCE;
+        return reported(date == null ? Collections.emptyList() : Collections.singletonList(String.valueOf(date)));
+    }
+
+    // The report on the loans, from the date sent, if one was
+    private Response reported(final List<Object> values) throws IOException {
+        final String sql = values.isEmpty() ? REPORT : REPORT + SINCE;
         try {
             record.query(sql, values, tables.query(sql, "m_loan", values));
             return Response.ok(1);

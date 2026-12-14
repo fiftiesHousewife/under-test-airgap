@@ -62,11 +62,13 @@ final class LendingCreates {
         return creates;
     }
 
-    // Those that record each request they serve, the command on a payment, and transfers, which record an exception
+    // Those that record each request they serve, the command on a payment, transfers and centers, which record an
+    // exception, and refunds
     private static Map<String, Create> recorded(final LendingTables tables, final LendingRecord lines) {
         return Map.of("/api/payments", Payments.of(tables, lines), "/api/payments/{id}",
                 Payments.settling(tables, lines), "/api/receipts", Receipts.of(tables, lines),
-                "/api/interoperation/transfers", InteropTransfers.of(tables, lines));
+                "/api/interoperation/transfers", InteropTransfers.of(tables, lines), "/api/centers",
+                Centers.of(tables, lines), "/api/accounttransfers/refundByTransfer", Refunds.of(tables, lines));
     }
 
     // Those each made by a class of its own in a package beside
@@ -78,11 +80,9 @@ final class LendingCreates {
         creates.put("/api/interoperation/requests", InteropRequests.of(tables, lines));
         creates.put("/api/savingsimports", SavingsImports.of(tables, lines));
         creates.put("/api/branches", Branches.of(tables, lines));
-        creates.put("/api/centers", Centers.of(tables, lines));
         creates.put("/api/termdeposits", TermDeposits.of(tables, lines));
         creates.put("/api/termproducts", TermProducts.of(tables, lines));
         creates.put("/api/accounttransfers", AccountTransfers.of(tables, lines));
-        creates.put("/api/accounttransfers/refundByTransfer", Refunds.of(tables, lines));
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));
         creates.put("/api/officetransactions", OfficeTransactions.of(tables, lines));

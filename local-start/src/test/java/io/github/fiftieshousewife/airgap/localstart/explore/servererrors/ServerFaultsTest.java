@@ -36,6 +36,14 @@ class ServerFaultsTest {
             + " {\"requestBody\": {\"content\": {\"application/json\": {\"schema\": {\"type\": \"object\","
             + " \"properties\": {\"staffId\": {\"type\": \"integer\"}, \"isFullDay\": {\"type\": \"boolean\"}}}}}}}}}}";
 
+    private static final List<String> CAUSES = List.of(
+            "{\"errors\":[{\"field\":\"isFullDay\",\"value\":\"\"}]} a field the application needs and"
+                    + " doesn't check for",
+            "{\"errors\":[{\"field\":\"staffId\",\"value\":\"airgap\"}]} a value the application doesn't check",
+            "{\"errors\":[{\"message\":\"expected 1, actual 0\"}]} a missing row the application doesn't check for",
+            " a value the explorer sent reached the SQL's text", " a statement H2 rejected",
+            " a calculation on the rows the application reached that divides by zero", " ");
+
     @TempDir
     Path folder;
 
@@ -64,15 +72,7 @@ class ServerFaultsTest {
         read(500, thrown("org.springframework.dao.DataIntegrityViolationException", "PreparedStatementCallback",
                 "org.h2.jdbc.JdbcSQLDataException: Division by zero: \"0.000000\"; SQL statement:"));
         read(200, thrown("java.lang.IllegalStateException", "isFullDay"));
-        assertThat(seen).containsExactly(
-                "{\"errors\":[{\"field\":\"isFullDay\",\"value\":\"\"}]} a field the application needs and"
-                        + " doesn't check for",
-                "{\"errors\":[{\"field\":\"staffId\",\"value\":\"airgap\"}]} a value the application doesn't"
-                        + " check",
-                "{\"errors\":[{\"message\":\"expected 1, actual 0\"}]} a missing row the application doesn't check"
-                        + " for",
-                " a value the explorer sent reached the SQL's text", " a statement H2 rejected",
-                " a calculation on the rows the application reached that divides by zero", " ");
+        assertThat(seen).containsExactlyElementsOf(CAUSES);
     }
 
     // An application's own "not found" throws, and the agent keeps the exception; a framework's 404 for an address

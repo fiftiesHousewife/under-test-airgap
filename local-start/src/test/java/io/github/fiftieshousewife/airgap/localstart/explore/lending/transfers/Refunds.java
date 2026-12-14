@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 // A loan's overpayment refunded to another account, as an application whose ids the document types as text with no
 // example, and whose code parses each with Long.valueOf, so a marker is a 500 and each id ends up sent 1. The loan is
@@ -34,14 +35,12 @@ public final class Refunds {
     }
 
     Response create(final Map<?, ?> body) throws IOException {
-        final Map<String, Long> ids = new LinkedHashMap<>();
-        for (final String id : IDS) {
-            final Object value = body.get(id);
-            if (value == null) {
-                return Response.mandatory(id);
-            }
-            ids.put(id, Long.valueOf(String.valueOf(value)));
+        final Optional<String> missing = IDS.stream().filter(id -> body.get(id) == null).findFirst();
+        if (missing.isPresent()) {
+            return Response.mandatory(missing.get());
         }
+        final Map<String, Long> ids = new LinkedHashMap<>();
+        IDS.forEach(id -> ids.put(id, Long.valueOf(String.valueOf(body.get(id)))));
         try {
             final List<Map<String, Object>> loan = tables.query(LOAN, "m_loan", ids.get("fromAccountId"));
             record.query(LOAN, List.of(String.valueOf(ids.get("fromAccountId"))), loan);

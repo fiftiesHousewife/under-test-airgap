@@ -49,13 +49,11 @@ final class UnreadFields {
     // The field an instruction reads of the owner's: by its own name, or by a getter's, as get or is and the name
     private static Optional<String> readOf(final AbstractInsnNode instruction, final String owner) {
         if (instruction instanceof FieldInsnNode && instruction.getOpcode() == Opcodes.GETFIELD) {
-            final FieldInsnNode field = (FieldInsnNode) instruction;
-            return field.owner.equals(owner) ? Optional.of(field.name) : Optional.empty();
+            return Optional.of((FieldInsnNode) instruction).filter(field -> field.owner.equals(owner))
+                    .map(field -> field.name);
         }
-        if (instruction instanceof MethodInsnNode && ((MethodInsnNode) instruction).owner.equals(owner)) {
-            return fieldOfGetter(((MethodInsnNode) instruction).name);
-        }
-        return Optional.empty();
+        return instruction instanceof MethodInsnNode ? Optional.of((MethodInsnNode) instruction)
+                .filter(call -> call.owner.equals(owner)).flatMap(call -> fieldOfGetter(call.name)) : Optional.empty();
     }
 
     private static Optional<String> fieldOfGetter(final String method) {

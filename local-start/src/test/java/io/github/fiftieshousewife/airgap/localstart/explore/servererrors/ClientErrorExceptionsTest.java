@@ -16,7 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,8 +39,7 @@ class ClientErrorExceptionsTest {
         thrown.put("message", "Cannot deserialize value of type `java.lang.Long` from String \"aglhkv\"");
         thrown.put("at", "org.example.Centers.create:40");
         thrown.put("id", faults.nextId());
-        Files.write(folder.resolve(ThrownExceptions.FILE), String.format(Locale.ROOT, "%s%n",
-                JsonWriting.of(thrown)).getBytes(StandardCharsets.UTF_8));
+        Files.write(folder.resolve(ThrownExceptions.FILE), List.of(JsonWriting.of(thrown)), StandardCharsets.UTF_8);
         final URL url = Urls.of("http://localhost:8080/centers");
 
         final Page page = faults.read(new Page(url, 400, "{}"), route, Map.of("groupMembers[0]", "aglhkv"));

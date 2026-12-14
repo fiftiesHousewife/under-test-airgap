@@ -66,7 +66,8 @@ class SmallLendingExploredTest {
     void keepsTheServerErrorTheRequiredFieldsAloneMetWithItsCause() {
         assertThat(LINES).filteredOn(line -> "/api/search/advance".equals(line.get("path")))
                 .extracting(line -> String.valueOf(line.get("thrown")))
-                .anyMatch(thrown -> thrown.contains("Division by zero") && thrown.contains("should respond with a 2xx"));
+                .anyMatch(thrown -> thrown.contains("Division by zero")
+                        && thrown.contains("should respond with a 2xx"));
     }
 
     // The document lists a route the application doesn't serve: each try gets a 404 that runs no SQL

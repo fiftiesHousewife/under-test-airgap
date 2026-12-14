@@ -12,9 +12,10 @@ import java.util.stream.Collectors;
 /**
  * The fields the application's code failed to read as a number, whatever type the API document gives them: each whose
  * value sent a {@code NumberFormatException}'s message quotes, as the JDK writes it, {@code For input string:
- * "ag57yc"}, or Jackson's does, {@code from String "ag57yc": not a valid `java.lang.Long` value}; and each a sentence of a failure names first and says is not a valid number, as "The parameter
- * `transferAmount` has value: ag55q6 which is invalid decimal value" does. Such a field is sent {@link #PLAIN} next:
- * 1, where ids, codes and an enum's numbers most often start.
+ * "ag57yc"}, or Jackson's does, {@code from String "ag57yc": not a valid `java.lang.Long` value}; and each a sentence
+ * of a failure names first and says is not a valid number, as "The parameter `transferAmount` has value: ag55q6 which
+ * is invalid decimal value" does. Such a field is sent {@link #PLAIN} next: 1, where ids, codes and an enum's numbers
+ * most often start.
  */
 public final class NumberInputs {
 

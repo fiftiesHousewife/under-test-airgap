@@ -16,9 +16,8 @@ public interface Declarations {
     Map<String, Declared> of(Operation operation);
 
     /**
-     * @param operation a create
-     * @return each field its description names mandatory that its schema doesn't list, and that its body's class holds
-     *     but nothing in the application reads; none by default
+     * @return each field the create's description names mandatory that its schema doesn't list, and that its body's
+     *     class holds but nothing in the application reads; none by default
      */
     default List<String> unreadMandatory(final Operation operation) {
         return Collections.emptyList();

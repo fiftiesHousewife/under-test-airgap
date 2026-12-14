@@ -6,7 +6,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // The names an operation's description gives as mandatory, as "Mandatory fields: entities" writes them, on the rest of
-// that line or the line after, up to the optional ones; a word that is no field is passed by later, as the body's class holds no field of its name
+// that line or the line after, up to the optional ones; a word that is no field is passed by later, as the body's class
+// holds no field of its name
 final class MandatoryNames {
 
     private static final Pattern LISTED = Pattern.compile(

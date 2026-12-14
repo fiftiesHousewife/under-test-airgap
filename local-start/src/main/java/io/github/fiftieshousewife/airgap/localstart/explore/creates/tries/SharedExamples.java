@@ -34,7 +34,8 @@ final class SharedExamples {
 
     // A plain number's field gets a number marker, as its code parses it; an example's its marker
     private static boolean again(final String field, final SentBody sent) {
-        return sent.states().isIn(field, State.PLAIN) ? sent.numberAgain(field) : sent.markerAgain(field);
+        return sent.states().isIn(field, State.PLAIN) ? sent.firstBody().freshNumber(field)
+                .map(made -> sent.marked(field, State.FRESH, made)).orElse(false) : sent.markerAgain(field);
     }
 
     // The lookup with only its column compared with its value, so a row holding the key meets it
