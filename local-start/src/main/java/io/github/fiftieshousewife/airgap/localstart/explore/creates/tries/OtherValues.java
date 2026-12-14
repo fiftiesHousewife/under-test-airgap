@@ -8,17 +8,20 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
-// After a failure that changed nothing, before falling back: each field sent its example or its marker whose
-// documented set holds other values is sent each of them in turn, the rest of the body kept, as a value that takes
-// another branch of the application's code may skip the check that failed. Once a field's values are spent it is sent
-// its first value again, and the next field is tried. The fields are taken once, at the first such failure, in the
-// body's order
+// After a failure that changed nothing, before falling back: each field at the body's top level sent its example or
+// its marker whose documented set holds other values is sent each of them in turn, the rest of the body kept, as a
+// value that takes another branch of the application's code may skip the check that failed. Once a field's values are
+// spent it is sent its first value again, and the next field is tried. The fields are taken once, at the first such
+// failure, in the body's order, and at most MOST_VALUES values are sent in all, as a body may hold many such fields.
+// A field inside an object or a list's items is left as it is: a list of whole records holds dozens
 final class OtherValues {
 
+    private static final int MOST_VALUES = 8;
     private final Map<String, Deque<String>> left = new LinkedHashMap<>();
     private final Map<String, String> first = new LinkedHashMap<>();
     private final Map<String, State> firstState = new LinkedHashMap<>();
     private SentBody sent;
+    private int values;
 
     // Whether a field was sent another of its values, or its first again with another to follow
     boolean next(final SentBody body, final Map<String, Field> fields) {
@@ -26,6 +29,10 @@ final class OtherValues {
             sent = body;
             take(fields);
         }
+        return values < MOST_VALUES && sentNext();
+    }
+
+    private boolean sentNext() {
         while (!left.isEmpty()) {
             final String field = left.keySet().iterator().next();
             final String value = left.get(field).poll();
@@ -33,6 +40,7 @@ final class OtherValues {
                 left.remove(field);
                 sentInstead(field, firstState.get(field), first.get(field));
             } else if (sentInstead(field, State.OTHER, value)) {
+                values++;
                 return true;
             }
         }
@@ -46,7 +54,7 @@ final class OtherValues {
 
     private void take(final Map<String, Field> fields) {
         sent.states().in(EnumSet.of(State.EXAMPLE, State.MARKER)).forEach(name -> Optional.ofNullable(fields.get(name))
-                .filter(field -> field.getAllowed().size() > 1).ifPresent(field -> {
+                .filter(field -> field.getAllowed().size() > 1 && name.indexOf('.') < 0).ifPresent(field -> {
                     final String value = sent.values().get(name);
                     final Deque<String> others = new ArrayDeque<>(field.getAllowed());
                     others.remove(value);
