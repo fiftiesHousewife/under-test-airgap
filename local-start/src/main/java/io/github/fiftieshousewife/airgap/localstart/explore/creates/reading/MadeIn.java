@@ -34,6 +34,7 @@ final class MadeIn {
     }
 
     void read(final Ran ran) {
+        own.updated(ran);
         final ReadStatement read = StatementReader.read(ran.getSql());
         if (!isInsert(read) || Integer.valueOf(0).equals(ran.getUpdated())) {
             return;

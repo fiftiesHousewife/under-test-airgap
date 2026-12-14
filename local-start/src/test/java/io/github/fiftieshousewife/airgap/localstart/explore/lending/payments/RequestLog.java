@@ -9,14 +9,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// The record of each request the payments and receipts serve, written before the request is acted on and given its
-// result after, read back by its id first, as an application that keeps every command it serves does. The record of
-// the SQL holds no generated key for its INSERT, as for an application whose framework reads the key its own way
+// The record of each request the payments and receipts serve, written as received before the request is acted on,
+// then given its result and status and read back by its id, as an application that keeps every command it serves
+// does. The record of the SQL holds no generated key for its INSERT, as for an application whose framework reads the
+// key its own way
 final class RequestLog {
 
-    private static final String INSERT = "INSERT INTO m_request_log (action, reference) VALUES (?, ?)";
+    private static final String INSERT = "INSERT INTO m_request_log (action, reference, status) VALUES (?, ?, ?)";
     private static final String READ = "SELECT * FROM m_request_log WHERE id = ?";
-    private static final String RESULT = "UPDATE m_request_log SET result = ? WHERE id = ?";
+    private static final String RESULT = "UPDATE m_request_log SET result = ?, status = ? WHERE id = ?";
+    private static final String RECEIVED = "RECEIVED";
+    private static final String DONE = "DONE";
     private final LendingTables tables;
     private final LendingRecord record;
 
@@ -29,14 +32,16 @@ final class RequestLog {
         final Map<String, Object> row = new LinkedHashMap<>();
         row.put("action", action);
         row.put("reference", reference == null ? null : String.valueOf(reference));
+        row.put("status", RECEIVED);
         final long id = tables.insert("m_request_log", row);
-        record.update(INSERT, Arrays.asList(action, row.get("reference")), 1);
+        record.update(INSERT, Arrays.asList(action, row.get("reference"), RECEIVED), 1);
         return id;
     }
 
-    // The request's record read back by its id, then given its result
+    // The request's record given its result and status, then read back by its id
     void saved(final long id, final String result) throws SQLException, IOException {
+        final List<Object> values = Arrays.asList(result, DONE, id);
+        record.update(RESULT, values, tables.update(RESULT, values));
         record.query(READ, List.of(id), tables.query(READ, "m_request_log", id));
-        record.update(RESULT, Arrays.asList(result, id), tables.update(RESULT, Arrays.asList(result, id)));
     }
 }
