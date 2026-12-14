@@ -81,8 +81,10 @@ Each drive, in this order:
 
 1. Compile local-start (its tests run do) before the drive, not during it: the program reads the compiled classes.
 2. Stop the application, delete `calls-sql.jsonl` and `calls-requests.jsonl`, and start it again in the background.
-3. Wait for it on the address in `running.json`'s `base`, with its login headers, until a GET of a list returns 200.
-   Don't guess the scheme or the port: a wait on the wrong one never ends, and the time is lost.
+3. Wait for it, with its login headers, until a GET of a list returns 200, on the address the start writes: `base` in
+   `running.json` for the kept-running start, or the address its log prints for a start of your own, which writes no
+   `running.json`. Check that the file or the address is there before waiting on it, and give the wait an end that
+   prints what it last saw: a wait on an address the start doesn't serve, or on a file it doesn't write, never ends.
 4. Send every create, with the drive's JVM recorded by Flight Recorder.
 5. Compare with the drive before: creates made, requests sent, commands sent to a try's own rows, and creates counted
    as made in a table that only records requests.
@@ -146,6 +148,6 @@ nothing says so:
 - A run on a database an earlier run used counts fewer creates made, and the agreement check's cases fail: restart
   first.
 - JSON numbers reach the small API as decimals (`1.0`): read them as the application's JSON reader would.
-- A wait for the application on an address it doesn't serve, HTTPS where it serves HTTP or the wrong port, never
-  ends. Read the address from `running.json`.
+- A wait for the application on an address it doesn't serve, HTTPS where it serves HTTP or the wrong port, or on a
+  `running.json` a start of your own doesn't write, never ends. Read the address from what this start writes.
 - A laptop that sleeps pauses the run. Keep it awake (`caffeinate -i`) during a long run.
