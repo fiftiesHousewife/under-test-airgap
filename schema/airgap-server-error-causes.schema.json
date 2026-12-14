@@ -23,8 +23,8 @@
             "description": "Exception classes by their simple name; the rule matches when the exception or one of its causes is one."
           },
           "message": {
-            "enum": ["holds-a-made-value", "holds-a-sent-value", "names-a-field"],
-            "description": "What the exception's message, or a cause's, must hold too: a value the explorer made up, such as a marker; any value of three characters or more the request sent; or the name of a field the route takes and the request didn't send."
+            "enum": ["holds-a-made-value", "holds-a-sent-value", "names-a-field", "divides-by-zero"],
+            "description": "What the exception's message, or a cause's, must hold too: a value the explorer made up, such as a marker; any value of three characters or more the request sent; or the name of a field the route takes and the request didn't send; or a database's or the JVM's error for a division by zero."
           },
           "act": {
             "enum": ["report", "trust-missing-rows", "strike-the-value", "send-the-field"],

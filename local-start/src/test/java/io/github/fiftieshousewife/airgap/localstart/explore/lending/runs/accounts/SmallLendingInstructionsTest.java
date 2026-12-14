@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.CreatesOnLending;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.OneCreate;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -26,7 +27,7 @@ class SmallLendingInstructionsTest {
 
         CreatesOnLending.run(lending, folder);
 
-        assertThat(lending.served()).as("the tries").filteredOn(served -> served.contains("/api/standinginstructions"))
+        assertThat(OneCreate.untilMade(lending.served(), "/api/standinginstructions")).as("the tries")
                 .hasSize(2).satisfies(tries -> assertThat(tries.get(0)).contains("month-day.invalid")
                         .doesNotContain("range", "positive", "name.size"),
                         tries -> assertThat(tries.get(1)).startsWith("200"));

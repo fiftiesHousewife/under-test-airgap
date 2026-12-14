@@ -38,7 +38,7 @@ final class TestMethod {
                     .addMember("value", "$S", fault).build());
         }
         method.addCode(given(behaviour, json)).addCode(whenThen(behaviour));
-        return behaviour.containsKey(ServerErrorTests.CLIENT_ERROR) ? method.build()
+        return behaviour.containsKey(ServerErrorTests.EXPECTED_STATUS) ? method.build()
                 : method.addCode(RowsWrittenCode.expected(behaviour)).build();
     }
 
@@ -72,11 +72,14 @@ final class TestMethod {
         return then.add(";\n$<").build();
     }
 
-    // The status the test expects: the behaviour's own, or any 4xx where it was a server error the application caused
+    // The status the test expects: the behaviour's own, or any 4xx, or any 2xx, where it was a server error the
+    // application caused (see ServerErrorTests)
     private static CodeBlock status(final Map<?, ?> behaviour) {
-        return behaviour.containsKey(ServerErrorTests.CLIENT_ERROR)
-                ? CodeBlock.of("$T.allOf($T.greaterThanOrEqualTo(400), $T.lessThan(500))", MATCHERS, MATCHERS, MATCHERS)
-                : CodeBlock.of("$L", Values.number(behaviour, "status", 0));
+        final String expected = Values.text(behaviour, ServerErrorTests.EXPECTED_STATUS, "");
+        final int lowest = "2xx".equals(expected) ? 200 : 400;
+        return expected.isEmpty() ? CodeBlock.of("$L", Values.number(behaviour, "status", 0))
+                : CodeBlock.of("$T.allOf($T.greaterThanOrEqualTo($L), $T.lessThan($L))", MATCHERS, MATCHERS, lowest,
+                        MATCHERS, lowest + 100);
     }
 
     static AnnotationSpec displayName(final String text) {

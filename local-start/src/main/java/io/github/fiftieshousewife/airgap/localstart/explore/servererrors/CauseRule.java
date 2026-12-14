@@ -21,6 +21,8 @@ class CauseRule {
 
     private static final int SHORTEST_VALUE = 3;
     private static final Pattern WORDS = Pattern.compile("[^\\w.]+");
+    private static final Pattern BY_ZERO = Pattern.compile(
+            "division by zero|divide by zero|divisor is equal to zero|/ by zero", Pattern.CASE_INSENSITIVE);
 
     String cause;
     Set<String> exceptions;
@@ -29,7 +31,14 @@ class CauseRule {
 
     boolean matches(final Thrown thrown, final Sending sending) {
         return thrown.getClasses().stream().anyMatch(exceptions::contains)
-                && (message == null || !held(thrown, sending).isEmpty());
+                && (message == null || holds(thrown, sending));
+    }
+
+    // Whether the message, or a cause's, holds what the rule's message says: a division by zero, as databases and the
+    // JVM write it, or a field's name or value
+    private boolean holds(final Thrown thrown, final Sending sending) {
+        return "divides-by-zero".equals(message) ? BY_ZERO.matcher(thrown.getText()).find()
+                : !held(thrown, sending).isEmpty();
     }
 
     // The error entries the exception reads as: one naming no field, so each lookup that found no row is trusted; one

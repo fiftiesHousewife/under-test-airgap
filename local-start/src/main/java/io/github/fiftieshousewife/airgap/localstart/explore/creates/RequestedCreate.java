@@ -59,7 +59,8 @@ public final class RequestedCreate implements CreateRun {
         return tableReached.get();
     }
 
-    // Run again after it ended needing a row, it sends its last body again, so its lookup asks for the row again
+    // Run again after it ended needing a row, it sends its last body again, so its lookup asks for the row again. Once
+    // made, the body with only its required fields is sent once, and its response kept, whatever it is
     @Override
     public Next run(final RowMaker rows) {
         Next next = Next.send(tries.body());
@@ -69,7 +70,8 @@ public final class RequestedCreate implements CreateRun {
                 next = given(rows.make(next.getNeeded()));
             }
         }
-        return next;
+        return next.getStep() == Next.Step.MADE
+                ? next.withRequiredOnly(tries.requiredOnly().map(sender).map(TrySent::getStatus).orElse(0)) : next;
     }
 
     // The next try once the lookup has a row: sent with the row's id, if one was made for it, else as the last was,

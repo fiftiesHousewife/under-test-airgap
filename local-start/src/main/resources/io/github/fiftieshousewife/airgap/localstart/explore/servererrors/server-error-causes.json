@@ -14,6 +14,13 @@
       "act": "report"
     },
     {
+      "cause": "a calculation on the rows the application reached that divides by zero, where it should respond with a 2xx",
+      "exceptions": ["JdbcSQLDataException", "PSQLException", "SQLDataException", "SQLServerException",
+        "ArithmeticException", "DataIntegrityViolationException", "DataAccessException"],
+      "message": "divides-by-zero",
+      "act": "report"
+    },
+    {
       "cause": "a constraint the values sent break",
       "exceptions": ["JdbcSQLIntegrityConstraintViolationException", "SQLIntegrityConstraintViolationException",
         "DataIntegrityViolationException", "ConstraintViolationException"],

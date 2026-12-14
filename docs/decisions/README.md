@@ -114,6 +114,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [A server error the explorer meets whose cause is the application gets a generated test expected to fail](0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
 | [A coverage chop keeps a rejection only once the body without the field gets a 2xx again, and never keeps a server error](0116-a-coverage-chop-keeps-a-rejection-only-once-the-body-without-the-field-gets-a-2xx-again-and-never-keeps-a-server-error.md) | proposed | Airgap maintainers |
 | [A create's prerequisites are made through the application's API where it has a request for them, and with SQL kept in the reference data only where it has none](0117-a-creates-prerequisites-are-made-through-the-applications-api-where-it-has-a-request-for-them-and-with-sql-kept-in-the-reference-data-only-where-it-has-none.md) | accepted | Airgap maintainers |
+| [A made create is sent once more with only its required fields, and a server error from a calculation on its rows gets a test expecting a 2xx](0118-a-made-create-is-sent-once-more-with-only-its-required-fields-and-a-server-error-from-a-calculation-on-its-rows-gets-a-test-expecting-a-2xx.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 

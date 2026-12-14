@@ -10,6 +10,7 @@
     "create": {"type": "string", "description": "The create, as METHOD /path from the API document, such as POST /loans/{loanId}/charges."},
     "ended": {"enum": ["made", "stopped", "blocked", "needs row", "send"], "description": "made: a try got a 2xx and made a row; stopped: no change left to try, after the failure given; blocked: the create of a table its lookup needs a row of made none, or, for a create under an id, its parent's create made no row; needs row and send: the run ended while the create still waited on a row or had a try to send."},
     "tries": {"type": "integer", "minimum": 0, "description": "How many tries it sent."},
+    "required_only": {"type": "integer", "description": "For made, the status of its body with only its required fields, sent once after the 2xx, a request the API document allows; absent if every field it sent was required. A 5xx here is a fault the generated tests report."},
     "table": {"type": "string", "description": "For made, the table it made a row in; for needs row, the table it needs a row of."},
     "blocked_by": {"type": "string", "description": "For blocked, the create that made no row of the table it needs, or the parent's create that made none."},
     "failure": {"type": "string", "description": "For stopped, the last failure's message: of a JSON response, the first error it lists, else its text."},

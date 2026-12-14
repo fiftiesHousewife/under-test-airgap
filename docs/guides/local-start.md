@@ -638,6 +638,7 @@ should have responded with a 400, and the explorer acts as if it had:
 | A value the application doesn't check, held in the message | Sends the value no more |
 | A missing row the application doesn't check for | Treats each lookup that found no row as the cause, as after a 404 |
 | A value the explorer sent reached the SQL's text | Reports it: the application builds SQL from a request's value |
+| A calculation on the rows the application reached divides by zero | Reports it: the request was one to take, so its test expects a 2xx |
 | A statement H2 rejected, or a constraint the values break | Reports it |
 | Anything else | Reports it as the application's own fault |
 
@@ -1001,7 +1002,10 @@ changelog leaves them out (see
   make a mismatch fail the build, take the annotation off yourself.
 - A server error the application caused, such as a division by zero or a value it doesn't check, gets a test in a
   class of its own beside its subject's, such as `SearchServerErrorTest`, tagged `server-error`. It sends the
-  request again, expects any 4xx, and is marked `@ExpectedToFail` with the exception and its cause. A server error a
+  request again, expects any 4xx, or any 2xx where a calculation on the rows divided by zero, and is marked
+  `@ExpectedToFail` with the exception and its cause. Once a create is made, the explorer sends it once more with
+  only its required fields, a request the document allows, so a fault behind the optional fields is found too; its
+  status is `required_only` in `explore-results.jsonl`. A server error a
   stand-in caused, such as a statement H2 rejected, gets none, and nor does one whose request read a table the
   explorer made rows in with SQL: such a row may be one the application itself couldn't make.
 - A value set in the explore settings, such as a password, is written `{given.<field>}`, and comes from

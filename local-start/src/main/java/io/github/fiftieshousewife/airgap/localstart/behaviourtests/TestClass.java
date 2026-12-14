@@ -77,7 +77,7 @@ final class TestClass {
     }
 
     private static String tagOf(final List<Map<?, ?>> behaviours) {
-        return behaviours.stream().anyMatch(behaviour -> behaviour.containsKey(ServerErrorTests.CLIENT_ERROR))
+        return behaviours.stream().anyMatch(behaviour -> behaviour.containsKey(ServerErrorTests.EXPECTED_STATUS))
                 ? "server-error" : "document-mismatch";
     }
 

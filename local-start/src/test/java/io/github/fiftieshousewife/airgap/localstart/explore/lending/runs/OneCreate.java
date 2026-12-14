@@ -5,6 +5,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -41,9 +42,25 @@ public final class OneCreate {
         return step;
     }
 
-    /** @return the number of requests the API served on the create's path */
+    /** @return the number of requests the API served on the create's path, up to its first 2xx */
     public long getTries() {
-        return served.stream().filter(line -> line.contains(" " + path + " ")).count();
+        return untilMade(served, path).size();
+    }
+
+    /**
+     * @param served each request the API served, as its status, path and body
+     * @param path a create's path, such as {@code /api/receipts}
+     * @return the requests on the path up to its first 2xx: its tries, not the body with only its required fields
+     *     sent once it was made
+     */
+    public static List<String> untilMade(final List<String> served, final String path) {
+        final List<String> tries = new ArrayList<>();
+        for (final String line : served) {
+            if (line.contains(" " + path + " ") && (tries.isEmpty() || !tries.get(tries.size() - 1).startsWith("2"))) {
+                tries.add(line);
+            }
+        }
+        return tries;
     }
 
     /** @return each request the API served, as its status, path and body */

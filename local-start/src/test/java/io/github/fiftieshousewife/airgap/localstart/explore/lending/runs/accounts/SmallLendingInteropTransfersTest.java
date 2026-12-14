@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.CreatesOnLending;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.runs.OneCreate;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -32,7 +33,7 @@ class SmallLendingInteropTransfersTest {
         final Next ended = CreatesOnLending.run(lending, folder).get("POST /api/interoperation/transfers");
 
         assertAll(() -> assertThat(ended).as("%s after the tries: %s", ended, lending.served())
-                .extracting(Next::getStep).isEqualTo(Next.Step.MADE), () -> assertThat(lending.served())
-                .filteredOn(served -> served.contains(" /api/interoperation/transfers ")).hasSize(TRIES));
+                .extracting(Next::getStep).isEqualTo(Next.Step.MADE), () -> assertThat(OneCreate.untilMade(
+                        lending.served(), "/api/interoperation/transfers")).hasSize(TRIES));
     }
 }

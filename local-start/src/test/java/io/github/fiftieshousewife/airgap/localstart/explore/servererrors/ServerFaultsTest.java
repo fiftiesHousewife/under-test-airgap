@@ -28,8 +28,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 // Each server error's exception, as the agent kept it, sorted into its cause by the first rule that matches, and read
 // as the 400 the application should have responded with where the explorer can act on it: a field the application
-// reads unchecked is sent, a value it can't read is struck off, a missing row is trusted; a value in the SQL's text and
-// a statement H2 rejected are only reported; a 2xx is left as it is
+// reads unchecked is sent, a value it can't read is struck off, a missing row is trusted; a value in the SQL's text,
+// a statement H2 rejected and a division by zero are only reported; a 2xx is left as it is
 class ServerFaultsTest {
 
     private static final String DOCUMENT = "{\"openapi\": \"3.0.1\", \"paths\": {\"/cashiers\": {\"post\":"
@@ -61,6 +61,8 @@ class ServerFaultsTest {
                 "org.h2.jdbc.JdbcSQLSyntaxErrorException: Column \"airgap\" not found"));
         read(500, thrown("org.springframework.jdbc.BadSqlGrammarException", "bad SQL grammar",
                 "org.h2.jdbc.JdbcSQLSyntaxErrorException: Table \"ppi\" not found"));
+        read(500, thrown("org.springframework.dao.DataIntegrityViolationException", "PreparedStatementCallback",
+                "org.h2.jdbc.JdbcSQLDataException: Division by zero: \"0.000000\"; SQL statement:"));
         read(200, thrown("java.lang.IllegalStateException", "isFullDay"));
         assertThat(seen).containsExactly(
                 "{\"errors\":[{\"field\":\"isFullDay\",\"value\":\"\"}]} a field the application needs and"
@@ -69,7 +71,8 @@ class ServerFaultsTest {
                         + " check",
                 "{\"errors\":[{\"message\":\"expected 1, actual 0\"}]} a missing row the application doesn't check"
                         + " for",
-                " a value the explorer sent reached the SQL's text", " a statement H2 rejected", " ");
+                " a value the explorer sent reached the SQL's text", " a statement H2 rejected",
+                " a calculation on the rows the application reached that divides by zero", " ");
     }
 
     // An application's own "not found" throws, and the agent keeps the exception; a framework's 404 for an address

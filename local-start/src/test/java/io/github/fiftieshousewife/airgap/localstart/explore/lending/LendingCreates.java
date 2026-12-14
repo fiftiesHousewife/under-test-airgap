@@ -54,7 +54,7 @@ final class LendingCreates {
         creates.put("/api/feeproducts", FeeProducts.of(tables, lines));
         creates.put("/api/loans/loanreassignment", LoanReassignments.of(tables, lines));
         creates.put("/api/entityDatatableChecks", DatatableChecks.of(tables, lines));
-        creates.put("/api/search/advance", Searches.of());
+        creates.put("/api/search/advance", Searches.of(tables, lines));
         creates.putAll(made(tables, lines));
         creates.putAll(recorded(tables, lines));
         return creates;

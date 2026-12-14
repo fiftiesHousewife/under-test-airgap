@@ -52,6 +52,17 @@ public final class CreateTries {
         return body;
     }
 
+    /**
+     * @return the body of the next try with only its required fields, a request the document allows, as a person
+     *     trying the create with the least they must send would make; empty if every field it sends is required
+     */
+    public Optional<Map<String, String>> requiredOnly() {
+        final Map<String, String> body = body();
+        final Map<String, String> required = new LinkedHashMap<>(body);
+        required.keySet().removeIf(name -> !sent.states().isRequired(name.split("[.\\[]", 2)[0]));
+        return required.size() == body.size() ? Optional.empty() : Optional.of(required);
+    }
+
     /** @return the last part of each field's name, as the application's code reads it */
     public Set<String> lastParts() {
         return fields.keySet().stream().map(name -> name.substring(name.lastIndexOf('.') + 1))

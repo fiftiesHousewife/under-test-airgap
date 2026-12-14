@@ -122,6 +122,9 @@ public final class CreateResults {
         if (!end.getNotTaken().isEmpty()) {
             line.put("not_taken", end.getNotTaken().stream().map(NotTaken::getField).collect(Collectors.toList()));
         }
+        if (end.getRequiredOnly() != 0) {
+            line.put("required_only", end.getRequiredOnly());
+        }
         return line;
     }
 

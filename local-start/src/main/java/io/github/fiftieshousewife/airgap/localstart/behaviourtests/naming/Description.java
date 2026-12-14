@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 // sentence (see PathSentences); what it sent that tells it apart (see Differences); and, for one that succeeded, the
 // rows it wrote and the tables it wrote them to (see Effects): "putting labels by id updates a row in the label
 // table"; else how it went: "creating an accounting closure with closing date 2000-01-01 succeeds", "redirects", or,
-// for a server error, "responds with a client error".
+// for a server error, "responds with a client error", or "succeeds" where the request was one to take.
 // Its method's name is the same in camel case, without the values.
 public final class Description {
 
@@ -65,14 +65,15 @@ public final class Description {
     private static String result(final Map<?, ?> behaviour, final String differences) {
         final int status = Values.number(behaviour, "status", 0);
         final String effects = status < REDIRECT ? Effects.of(behaviour) : "";
-        return differences + " " + (effects.isEmpty() ? outcome(status) : effects);
+        return differences + " " + (effects.isEmpty() ? outcome(status, ServerErrorTests.expectsSuccess(behaviour))
+                : effects);
     }
 
-    // A server error's test expects the 4xx the application should have responded with (see ServerErrorTests)
-    private static String outcome(final int status) {
-        if (status / 100 == 5) {
+    // A server error's test expects the 4xx or 2xx the application should have responded with (see ServerErrorTests)
+    private static String outcome(final int status, final boolean shouldSucceed) {
+        if (status / 100 == 5 && !shouldSucceed) {
             return "responds with a client error";
         }
-        return status < REDIRECT ? "succeeds" : "redirects";
+        return shouldSucceed || status < REDIRECT ? "succeeds" : "redirects";
     }
 }

@@ -34,11 +34,13 @@ class SmallLendingExploredTest {
 
     private static final Map<String, List<String>> TRIES = new TreeMap<>();
     private static final Map<String, List<Integer>> SENT_AT = new TreeMap<>();
+    private static final List<Map<?, ?>> LINES = new ArrayList<>();
     private static final String UNSERVED = "GET /api/internal/loans/{loanId}/audit";
 
     @BeforeAll
     static void explore() throws IOException, InterruptedException {
         final List<Map<?, ?>> tries = LendingDatabase.explored(new SmallLending(), folder);
+        LINES.addAll(tries);
         tries.forEach(line -> TRIES.computeIfAbsent(String.format(Locale.ROOT, "%s %s", line.get("method"),
                 line.get("path")), ignoredRoute -> new ArrayList<>()).add(String.format(Locale.ROOT, "%d %s",
                 ((Number) line.get("status")).intValue(), line.get("ended_at"))));
@@ -56,6 +58,15 @@ class SmallLendingExploredTest {
                 .map(Map.Entry::getKey).collect(Collectors.toList())).as("every try, by route: %s", TRIES)
                 .containsExactlyInAnyOrder(UNSERVED, CreatesOnLending.WAITING_FOR_COMPARED_VALUES,
                         CreatesOnLending.WAITING_FOR_VALUES_FROM_DATA);
+    }
+
+    // The search, once made, is sent with only its required fields, none: its report divides by zero on the loans the
+    // run made, and the log keeps the exception with its cause, a calculation that should have succeeded
+    @Test
+    void keepsTheServerErrorTheRequiredFieldsAloneMetWithItsCause() {
+        assertThat(LINES).filteredOn(line -> "/api/search/advance".equals(line.get("path")))
+                .extracting(line -> String.valueOf(line.get("thrown")))
+                .anyMatch(thrown -> thrown.contains("Division by zero") && thrown.contains("should respond with a 2xx"));
     }
 
     // The document lists a route the application doesn't serve: each try gets a 404 that runs no SQL
