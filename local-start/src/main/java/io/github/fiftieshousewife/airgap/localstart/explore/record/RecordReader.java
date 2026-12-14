@@ -33,6 +33,7 @@ public final class RecordReader {
 
     private final Map<String, String> sql = new HashMap<>();
     private final Map<String, List<Integer>> bindable = new HashMap<>();
+    private final Map<String, Integer> lists = new HashMap<>();
 
     /** @param lines lines of the record @return the runs and results among them, in order */
     public List<Recorded> read(final String lines) {
@@ -50,6 +51,7 @@ public final class RecordReader {
         if ("statement".equals(kind)) {
             sql.put(id, Values.text(line, "sql", ""));
             bindable.put(id, boundAt(Values.list(line, "placeholders")));
+            lists.put(id, ShapeLists.boundListAt(Values.text(line, "sql", ""), Values.list(line, "placeholders")));
         }
         if ("values".equals(kind)) {
             return Optional.of(Ran.builder().sql(sqlOf(id)).thread(Values.text(line, "thread", ""))
@@ -76,13 +78,21 @@ public final class RecordReader {
         return positions;
     }
 
+    // Each value at its place in the shape; the values a list took past the shape's placeholders all at the list's
+    // place; none if more values were bound than the shape holds and it holds no one list they could have taken
     private List<BoundValue> inShape(final String id, final List<BoundValue> bound) {
         final List<Integer> positions = bindable.get(id);
-        if (positions == null || bound.stream().anyMatch(each -> each.getPosition() > positions.size())) {
+        if (positions == null) {
             return Collections.emptyList();
         }
-        return bound.stream().map(each -> new BoundValue(positions.get(each.getPosition() - 1), each.getText()))
-                .collect(Collectors.toList());
+        final int extra = Math.max(0, bound.stream().mapToInt(BoundValue::getPosition).max().orElse(0)
+                - positions.size());
+        final int list = lists.getOrDefault(id, ShapeLists.NONE);
+        if (extra > 0 && list == ShapeLists.NONE) {
+            return Collections.emptyList();
+        }
+        return bound.stream().map(each -> new BoundValue(positions.get(ShapeLists.shaped(each.getPosition() - 1,
+                list, extra)), each.getText())).collect(Collectors.toList());
     }
 
     // The values bound, with the value of each literal the shape made a placeholder, already at its place in it

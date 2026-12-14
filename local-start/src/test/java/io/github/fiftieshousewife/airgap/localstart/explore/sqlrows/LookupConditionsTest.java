@@ -3,6 +3,8 @@ package io.github.fiftieshousewife.airgap.localstart.explore.sqlrows;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +25,16 @@ class LookupConditionsTest {
                 + "(\"product_type\" IN(?)))", Map.of(1, MARKER, 2, "200", 3, "300"), MARKER)
                 .map(RowConditions::getOwn)).hasValueSatisfying(own -> assertThat(own)
                 .containsEntry("product_type", "200"));
+    }
+
+    @Test
+    void holdsTheTypeOfAProductReadByAnOrmByItsIdAndAListOfTypes() throws IOException {
+        final String sql = new String(LookupConditionsTest.class.getResourceAsStream("product-by-id-and-type.sql")
+                .readAllBytes(), StandardCharsets.UTF_8);
+
+        assertThat(LookupConditions.of(sql, Map.of(1, MARKER, 2, "200", 3, "300"), MARKER)
+                .map(RowConditions::getOwn)).hasValueSatisfying(own -> assertThat(own)
+                .containsEntry("deposit_type_enum", "200"));
     }
 
     @Test

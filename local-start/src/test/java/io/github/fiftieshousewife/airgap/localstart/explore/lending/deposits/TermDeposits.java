@@ -13,14 +13,17 @@ import java.util.Optional;
 
 // Term deposits, opened on a product of the table savings products share, told apart by a type: the product is
 // checked to exist by its id alone, then read by its id and the term type, so the first product of the table, a
-// savings product, passes the first lookup and fails the second, which holds the type in a list of one. No term
+// savings product, passes the first lookup and fails the second, which holds the type in a list of the deposit types,
+// recorded as the agent records a list: one placeholder in the statement's shape, a value bound for each item. No term
 // product is kept until the term products' create makes one, and the document's example of the product is the savings
 // product's id
 public final class TermDeposits {
 
     private static final int TERM = 2;
+    private static final int RECURRING = 3;
     private static final String EXISTS = "SELECT id FROM m_shared_product WHERE id = ?";
-    private static final String OF_TYPE = "SELECT * FROM m_shared_product WHERE id = ? AND product_type IN (?)";
+    private static final String OF_TYPES = "SELECT * FROM m_shared_product WHERE id = ? AND product_type IN (?, ?)";
+    private static final String OF_TYPES_SHAPE = "SELECT * FROM m_shared_product WHERE id = ? AND product_type IN (?)";
     private static final String INSERT = "INSERT INTO m_term_deposit (product_id) VALUES (?)";
     private final LendingTables tables;
     private final LendingRecord record;
@@ -50,7 +53,10 @@ public final class TermDeposits {
         if (read(EXISTS, List.of(product)).isEmpty()) {
             return Response.missing("Product", product);
         }
-        return read(OF_TYPE, List.of(product, TERM)).isEmpty() ? Response.missing("Term deposit product", product)
+        final List<Object> values = List.of(product, TERM, RECURRING);
+        final List<Map<String, Object>> found = tables.query(OF_TYPES, "m_shared_product", values);
+        record.query(OF_TYPES_SHAPE, values, found);
+        return found.isEmpty() ? Response.missing("Term deposit product", product)
                 : opened(product);
     }
 

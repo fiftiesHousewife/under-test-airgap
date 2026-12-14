@@ -113,10 +113,11 @@ public final class TryReading {
         return all.stream().filter(lookup -> !lookup.isFound() && lookup.isReferred()).collect(Collectors.toList());
     }
 
+    // The value bound at each place in the shape: a list's first, as a lookup holds a list to its first item
     static Map<Integer, String> bound(final Ran ran) {
         final Map<Integer, String> bound = new HashMap<>();
-        ran.getBound().stream().filter(each -> each.getText() != null).forEach(each -> bound.put(each.getPosition(),
-                each.getText()));
+        ran.getBound().stream().filter(each -> each.getText() != null).forEach(each -> bound.putIfAbsent(
+                each.getPosition(), each.getText()));
         return bound;
     }
 
