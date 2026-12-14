@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.localstart.console.KeptLines;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.console.Steps;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.starting.WhenReady;
 import io.github.fiftieshousewife.airgap.shared.ModuleOpenings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;
@@ -26,10 +27,12 @@ import org.gradle.api.tasks.JavaExec;
 // The action of airgapLocalStart: starts the application as its start task would, with the agent refusing, the local
 // profile written under build/airgap/local-start, and the settings' arguments, until it starts on its own or the loop
 // stops for a person, which fails the task with why. With -Pairgap.keepRunning, the ready application is kept
-// running for requests until build/airgap/local-start/running.json is deleted.
+// running for requests until build/airgap/local-start/running.json is deleted. With -Pairgap.createsOnly, the explorer
+// runs only the API document's creates, writing how each ended, and the application is then kept running so.
 final class RunLocalStart implements Action<Task> {
 
     static final String KEEP_RUNNING = "airgap.keepRunning";
+    static final String CREATES_ONLY = "airgap.createsOnly";
     private final Project project;
 
     RunLocalStart(final Project project) {
@@ -61,7 +64,8 @@ final class RunLocalStart implements Action<Task> {
                         settings.getArguments(), folder))
                 .directory(start.getWorkingDir()).environment(environment).libraries(new GradleLibraries(project))
                 .report(report).progress(settings.isShownAsItGoes() ? shown(task, folder) : Progress.NONE)
-                .keptRunning(project.hasProperty(KEEP_RUNNING)).build().run());
+                .whenReady(WhenReady.of(project.hasProperty(KEEP_RUNNING), project.hasProperty(CREATES_ONLY)))
+                .build().run());
     }
 
     // The options opening the JDK's modules that the build gives Gradle's own JVM, in org.gradle.jvmargs, which the

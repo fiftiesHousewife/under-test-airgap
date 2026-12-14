@@ -36,6 +36,7 @@ import io.github.fiftieshousewife.airgap.localstart.starting.AgentPasswords;
 import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
 import io.github.fiftieshousewife.airgap.localstart.starting.Round;
 import io.github.fiftieshousewife.airgap.localstart.starting.SettingsFiles;
+import io.github.fiftieshousewife.airgap.localstart.starting.WhenReady;
 import java.io.File;
 import java.io.IOException;
 import java.time.Clock;
@@ -63,7 +64,7 @@ public final class LoopRun implements Attempts.Attempt {
     @Builder.Default
     private final Progress progress = Progress.NONE;
     private final boolean startOnly;
-    private final boolean keptRunning;
+    @Builder.Default private final WhenReady whenReady = WhenReady.EXERCISED;
 
     /**
      * @return how the loop ended, after any attempts again with stand-ins it chose itself
@@ -74,7 +75,7 @@ public final class LoopRun implements Attempts.Attempt {
         Fixtures.of(root, directory).movedFromTesting().forEach(progress::row);
         final Outcome ended = Attempts.untilNothingMoreChosen(toBuilder().progress(new CarriedOnNumbers(progress))
                 .build());
-        progress.ended(ended.isFinished() ? "finished" : "stopped", keptRunning ? ended.endingRows()
+        progress.ended(ended.isFinished() ? "finished" : "stopped", whenReady.isKeptRunning() ? ended.endingRows()
                 : Afterwards.builder().settings(settings).root(root).folder(folder).relaunch(this::attempt)
                 .startOnly(arguments -> toBuilder().startOnly(true).command(Stream.concat(command.stream(),
                         arguments.stream()).collect(Collectors.toList())).build().attempt())
@@ -126,8 +127,8 @@ public final class LoopRun implements Attempts.Attempt {
                         .schemas(new SchemaFiles(root, directory, folder)).build())) {
             return LocalStart.builder().standIns(new StandIns(settings, servers, databases)).report(report)
                     .maxStarts(settings.getMaxStarts()).profile(new File(folder, "application-local.properties"))
-                    .rounds(keptRunning ? Collections.emptyList() : Arrays.asList(schemaRound, AnswerRound.builder()
-                            .servers(servers).parsed(ParsedRequest.fileFor(report)).folder(folder)
+                    .rounds(whenReady.isKeptRunning() ? Collections.emptyList() : Arrays.asList(schemaRound,
+                            AnswerRound.builder().servers(servers).parsed(ParsedRequest.fileFor(report)).folder(folder)
                             .answers(new GeneratedAnswers(GeneratorCommand.of(start, folder), folder)).build()))
                     .localPorts(LocalPorts.of(servers, databases, settings.getLocalPorts())).progress(progress)
                     .starter(starter.toBuilder().before(SettingsFiles.putBackBefore(SchemaRound.markingEachLaunch(
@@ -143,7 +144,7 @@ public final class LoopRun implements Attempts.Attempt {
 
     private ProcessStarter starter(final List<String> start, final List<Resource> files) throws IOException {
         return Exercisers.builder().settings(settings).root(root).folder(folder).report(report).files(files)
-                .progress(progress).startOnly(startOnly).keptRunning(keptRunning).start(start).build()
+                .progress(progress).startOnly(startOnly).whenReady(whenReady).start(start).build()
                 .starter(directory, environment);
     }
 }

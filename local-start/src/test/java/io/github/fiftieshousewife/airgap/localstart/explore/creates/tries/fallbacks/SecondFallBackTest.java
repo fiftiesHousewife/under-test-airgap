@@ -1,10 +1,11 @@
-package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
+package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.fallbacks;
 
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.failed;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.fields;
 import static io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.LoanCreate.tries;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.CreateTries;
 import org.junit.jupiter.api.Test;
 
 // A failure about the state of a row the body names, which changes nothing: a stop on the body cut down to its

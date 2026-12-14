@@ -56,6 +56,11 @@ public final class TestApplications {
         default List<String> start() throws IOException {
             return Collections.emptyList();
         }
+
+        /** @return whether the explorer runs only the API document's creates */
+        default boolean createsOnly() {
+            return false;
+        }
     }
 
     /**
@@ -75,6 +80,7 @@ public final class TestApplications {
                     server.getAddress().getPort())))).record(record.toFile())
                     .routes(folder.resolve("calls-routes.jsonl").toFile())
                     .log(folder.resolve("explore.jsonl").toFile()).approved(approved).start(application.start())
+                    .createsOnly(application.createsOnly())
                     .login(new Login(Collections.emptyMap(), Login.SUBJECT)).build().run();
         } finally {
             server.stop(0);

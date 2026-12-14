@@ -66,6 +66,13 @@
           <description>Keeps the ready application running for requests, until target/airgap/local-start/running.json is deleted, instead of exploring it.</description>
         </parameter>
         <parameter>
+          <name>createsOnly</name>
+          <type>boolean</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Runs only the API document's creates, writing how each ended in target/airgap/local-start/explore-results.jsonl, then keeps the application running as keepRunning does.</description>
+        </parameter>
+        <parameter>
           <name>java</name>
           <type>java.lang.String</type>
           <required>false</required>
@@ -80,6 +87,7 @@
         <mainClass implementation="java.lang.String">${airgap.mainClass}</mainClass>
         <java implementation="java.lang.String">${airgap.java}</java>
         <keepRunning implementation="boolean" default-value="false">${airgap.keepRunning}</keepRunning>
+        <createsOnly implementation="boolean" default-value="false">${airgap.createsOnly}</createsOnly>
       </configuration>
       <requirements>
         <!-- Maven's resolver, which fetches a stand-in database server's jars only when a system needs one. -->

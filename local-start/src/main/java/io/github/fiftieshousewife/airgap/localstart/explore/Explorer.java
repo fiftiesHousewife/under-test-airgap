@@ -34,7 +34,8 @@ import static io.github.fiftieshousewife.airgap.localstart.explore.ValueTokens.g
  * link and address in a script; and tries each route with values chosen to differ (see Candidates), in the order its
  * budget spends its requests (see Budget): only to its host and port, skipping each address holding a word to avoid.
  * Each request is logged in {@code explore.jsonl} and kept as a behaviour in {@code behaviours.json} (see
- * {@link Behaviour}, RelativeDates); once approved (see {@link #approvedIn}), each start replays them.
+ * {@link Behaviour}, RelativeDates); once approved (see {@link #approvedIn}), each start replays them. With
+ * {@code createsOnly}, it runs the API document's creates (see CreatesFirst) and sends nothing else, to measure them.
  */
 @Builder
 public final class Explorer implements Exerciser {
@@ -54,6 +55,7 @@ public final class Explorer implements Exerciser {
     @Builder.Default private final Progress progress = Progress.NONE;
     @Builder.Default private final Login login = Login.NONE;
     @Builder.Default private final List<String> start = Collections.emptyList();
+    private final boolean createsOnly;
     private final AtomicBoolean logged = new AtomicBoolean();
 
     public static File approvedIn(final File project) {
@@ -108,7 +110,7 @@ public final class Explorer implements Exerciser {
                 .tokens(given(settings.getValues())).build();
         final List<Behaviour> sent = signedIn(tries);
         creates.run(tries, sent);
-        while (isWithinLimits(sent.size(), routes, out)) {
+        while (!createsOnly && isWithinLimits(sent.size(), routes, out)) {
             tries.next().ifPresent(sent::add);
         }
         ended(out, routes, statements);

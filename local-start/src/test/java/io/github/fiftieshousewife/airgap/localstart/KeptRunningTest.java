@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
+import io.github.fiftieshousewife.airgap.localstart.starting.InTurn;
 import io.github.fiftieshousewife.airgap.localstart.starting.KeptRunning;
+import io.github.fiftieshousewife.airgap.localstart.starting.WhenReady;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,7 +28,8 @@ class KeptRunningTest {
     void writesWhereTheApplicationServesAndEndsOnceTheFileIsDeleted(@TempDir final Path folder)
             throws IOException, InterruptedException, ExecutionException, TimeoutException {
         final Exerciser kept = ExercisersTest.inFolder(folder, "{\"exercise\": [\"false\"],"
-                + " \"explore\": {\"base\": \"http://127.0.0.1:8081/\"}}").keptRunning(true).build().inTurn();
+                + " \"explore\": {\"base\": \"http://127.0.0.1:8081/\"}}").whenReady(WhenReady.KEPT_RUNNING).build()
+                .inTurn();
         final CompletableFuture<Void> running = CompletableFuture.runAsync(() -> run(kept));
         final Path file = folder.resolve(KeptRunning.FILE);
         while (!Files.isRegularFile(file)) {
@@ -42,6 +45,13 @@ class KeptRunningTest {
                         "\"headers\":{}"),
                 () -> assertThat(endedBefore).as("ended before the file was deleted").isFalse(),
                 () -> assertThat(folder.resolve("exercise.log")).doesNotExist());
+    }
+
+    // Measuring the creates runs the explorer, for its creates only, before keeping the application running
+    @Test
+    void runsTheExplorerFirstWhenOnlyTheCreatesAreToBeRun(@TempDir final Path folder) throws IOException {
+        assertThat(ExercisersTest.inFolder(folder, "{\"explore\": {\"base\": \"http://127.0.0.1:8081/\"}}")
+                .whenReady(WhenReady.CREATES_THEN_KEPT_RUNNING).build().inTurn()).isInstanceOf(InTurn.class);
     }
 
     private static void run(final Exerciser kept) {

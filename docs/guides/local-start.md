@@ -1076,6 +1076,23 @@ Delete `running.json` to stop the application; stopping the build stops it too. 
 least once first: a start kept running stands in for what earlier runs found, and stops for a person as any start
 does if the application reaches something new.
 
+### Measuring the creates
+
+To see how many of the API document's creates make a row, without the rest of the explorer:
+
+```
+./gradlew airgapLocalStart -Pairgap.createsOnly
+mvn io.github.fiftieshousewife:airgap-maven-plugin:local-start -Dairgap.createsOnly=true
+```
+
+- The loop starts the application as for `keepRunning`, then runs only the creates: each in the order of the tables,
+  top-level ones first, then those under an id on the rows their parents made.
+- Each create's line shows in the console as it ends: made, and in which table, or stopped, and why.
+- `explore-results.jsonl` in the loop's folder ([schema](../../schema/airgap-explore-results.schema.json)) holds a line
+  for each create, with its tries.
+- `explore.jsonl` holds each try: the request, the status and the response.
+- The application is then kept running, with `running.json` written, so you can send a create's try again by hand.
+
 ## When it stops
 
 | It says | What to do |

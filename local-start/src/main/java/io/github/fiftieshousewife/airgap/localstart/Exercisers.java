@@ -14,6 +14,7 @@ import io.github.fiftieshousewife.airgap.localstart.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.localstart.starting.InTurn;
 import io.github.fiftieshousewife.airgap.localstart.starting.KeptRunning;
 import io.github.fiftieshousewife.airgap.localstart.starting.ProcessStarter;
+import io.github.fiftieshousewife.airgap.localstart.starting.WhenReady;
 import io.github.fiftieshousewife.airgap.localstart.web.RegisteredRoute;
 import io.github.fiftieshousewife.airgap.localstart.web.ServedPages;
 import java.io.File;
@@ -42,7 +43,8 @@ final class Exercisers {
     @Builder.Default
     private final Progress progress = Progress.NONE;
     private final boolean startOnly;
-    private final boolean keptRunning;
+    @Builder.Default
+    private final WhenReady whenReady = WhenReady.EXERCISED;
     @Builder.Default
     private final List<String> start = Collections.emptyList();
 
@@ -55,10 +57,12 @@ final class Exercisers {
     }
 
     // Both in turn; null if neither is set. In a start only, to keep each table as the application starts, neither:
-    // just the data's snapshot. In a start kept running, neither: the application waits for a person's requests
+    // just the data's snapshot. In a start kept running, neither: the application waits for a person's requests,
+    // after the explorer has run only the creates if they are to be measured (see WhenReady)
     Exerciser inTurn() throws IOException {
-        if (keptRunning) {
-            return new KeptRunning(folder, running());
+        if (whenReady.isKeptRunning()) {
+            final Exerciser kept = new KeptRunning(folder, running());
+            return whenReady.isCreatesOnly() ? InTurn.of(Arrays.asList(explorer(), kept)) : kept;
         }
         return startOnly ? new StartSnapshot(SchemaRound.recordOf(report))
                 : InTurn.of(Arrays.asList(exercise(), explorer()));
@@ -92,6 +96,7 @@ final class Exercisers {
                 .record(SchemaRound.recordOf(report)).routes(RegisteredRoute.fileFor(report))
                 .log(new File(folder, Explorer.LOG))
                 .approved(Explorer.approvedIn(root)).pages(pages).project(root).login(loggedIn()).start(start)
+                .createsOnly(whenReady.isCreatesOnly())
                 .documents(files.stream().filter(file -> ApiDocument.wants(file.getName()))
                         .collect(Collectors.toList()))
                 .build();

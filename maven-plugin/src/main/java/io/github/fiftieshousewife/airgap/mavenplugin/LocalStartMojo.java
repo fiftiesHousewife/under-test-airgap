@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.console.Steps;
 import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.localstart.starting.WhenReady;
 import io.github.fiftieshousewife.airgap.shared.ModuleOpenings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import io.github.fiftieshousewife.airgap.shared.RunningJava;
@@ -34,8 +35,8 @@ import org.eclipse.aether.RepositorySystem;
  * machine; the local profile is written under {@code target/airgap/local-start}. The settings are
  * {@code testing/airgap-local-start.json} at the build's root. A loop that stops for a person fails the build, saying
  * why. With {@code -Dairgap.keepRunning=true}, the ready application is kept running for requests until
- * {@code target/airgap/local-start/running.json} is deleted. Its parameters are set by Maven, as {@code plugin.xml}
- * says.
+ * {@code target/airgap/local-start/running.json} is deleted; with {@code -Dairgap.createsOnly=true}, the explorer
+ * runs only the API document's creates first. Its parameters are set by Maven, as {@code plugin.xml} says.
  */
 @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD",
         justification = "Maven sets each parameter field from the plugin's descriptor")
@@ -49,6 +50,7 @@ public final class LocalStartMojo extends AbstractMojo {
     private RepositorySystem repositorySystem;
     private boolean drawn;
     private boolean keepRunning;
+    private boolean createsOnly;
 
     // The parameters Maven sets, given directly, as the goal's tests do.
     LocalStartMojo with(final MavenProject module, final List<Artifact> artifacts, final String main) {
@@ -108,7 +110,8 @@ public final class LocalStartMojo extends AbstractMojo {
         return LoopFailure.kept(folder, () -> LoopRun.builder().settings(settings).root(root).folder(folder)
                 .command(ModuleOpenings.added(command, openings(root)))
                 .directory(project.getBasedir()).environment(Collections.<String, String>emptyMap()).report(report)
-                .libraries(libraries()).progress(progress).keptRunning(keepRunning).build().run());
+                .libraries(libraries()).progress(progress)
+                .whenReady(WhenReady.of(keepRunning, createsOnly)).build().run());
     }
 
     // The options opening the JDK's modules that the build gives Maven's own JVM, in .mvn/jvm.config, which the

@@ -62,32 +62,26 @@ keys aren't stood in for.
 
 ## Sending every create
 
-This runs the explorer's creates, in the order of the tables, with nothing else: the same `CreatesRun` the explorer
-runs first, sending to the running application. There is no command for it in the repo yet. Write a small program on
-local-start's compiled classes that:
+The loop runs the creates alone, in the order of the tables, and keeps the application running after them:
 
-1. Reads the API document the last run kept (`api-document.json` in the loop's folder) with
-   `ApiDocument.operations`, and keeps each `POST` with no id in its path.
-2. Builds a `CreatesRun` with the record, today's date, a salt of its own, the application's start command (for the
-   code at an exception's frame), `ServerFaults` on the record's folder, and a sender that adds `running.json`'s
-   headers to each request.
-3. Writes each try (status, body, and the error) and how each create ended: made, and in which table, or stopped,
-   and why.
+```
+./gradlew :<module>:airgapLocalStart -Pairgap.createsOnly
+```
 
-Before counting, restart the application. Its database keeps every row an earlier run made, and a create sent again
-meets its own earlier row ("already exists"), so a second run on the same database counts fewer creates made.
+(`-Dairgap.createsOnly=true` with the Maven goal.) See the local-start guide's "Measuring the creates". No program
+of your own and no start script: the loop starts the application, logs in as its explore settings say, and writes
+`running.json` once the creates have ended, for replays.
 
 Each drive, in this order:
 
-1. Compile local-start (its tests run do) before the drive, not during it: the program reads the compiled classes.
-2. Stop the application, delete `calls-sql.jsonl` and `calls-requests.jsonl`, and start it again in the background.
-3. Wait for it, with its login headers, until a GET of a list returns 200, on the address the start writes: `base` in
-   `running.json` for the kept-running start, or the address its log prints for a start of your own, which writes no
-   `running.json`. Check that the file or the address is there before waiting on it, and give the wait an end that
-   prints what it last saw: a wait on an address the start doesn't serve, or on a file it doesn't write, runs until it is stopped.
-4. Send every create, with the drive's JVM recorded by Flight Recorder.
-5. Compare with the drive before: creates made, requests sent, commands sent to a try's own rows, and creates counted
-   as made in a table that only records requests.
+1. Publish the airgap build the trial uses (`publishToMavenLocal`), so the drive runs the code just changed.
+2. Delete the loop's folder's `calls-sql.jsonl` and `calls-requests.jsonl`, so the record holds this drive only, and
+   start the command above in the background, with Flight Recorder on the application's JVM for a slow drive.
+3. Read the console's line for each create as it ends; `explore-results.jsonl` holds them all once the creates end.
+4. Compare with the drive before: creates made, requests sent (`explore.jsonl`), commands sent to a try's own rows,
+   and the creates whose ending changed.
+5. Delete `running.json` to stop the application before the next drive. Its database keeps every row this drive made,
+   and a create sent again meets its own earlier row ("already exists"), so every drive starts the application afresh.
 
 ## Replaying one try
 
