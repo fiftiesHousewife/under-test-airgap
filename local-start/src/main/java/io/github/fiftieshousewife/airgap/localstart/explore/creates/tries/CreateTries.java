@@ -45,7 +45,7 @@ public final class CreateTries {
         this.lookups = new LookupChanges(rows, sent);
         fields.values().stream().filter(Field::isRequired).map(Field::getName).forEach(sent.states()::require);
         this.changes = new FailureChanges(this.fields, sent, lookups::referenced);
-        this.lists = new GrownLists(this.fields);
+        this.lists = new GrownLists(this.fields.keySet(), name -> this.fields.get(name).getType());
     }
 
     /** @return the body of the next try */

@@ -25,7 +25,7 @@ class GrownListsTest {
         fields.put(RULE, field(RULE, "string", "PENALTY"));
         fields.put(POSITION, field(POSITION, "integer", "1"));
         fields.put("allocations.kind", field("allocations.kind", "string", "DEFAULT"));
-        return new GrownLists(fields);
+        return new GrownLists(fields.keySet(), name -> fields.get(name).getType());
     }
 
     @Test

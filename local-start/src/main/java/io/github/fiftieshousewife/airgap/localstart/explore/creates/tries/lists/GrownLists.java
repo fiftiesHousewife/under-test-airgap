@@ -1,6 +1,5 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.lists;
 
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Field;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -8,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 
 /**
@@ -18,17 +18,22 @@ import java.util.stream.IntStream;
  */
 public final class GrownLists {
 
-    private final Map<String, Field> fields;
+    private final Set<String> fields;
+    private final Function<String, String> typeOf;
     private final Map<String, List<String>> taken = new HashMap<>();
     private final Map<String, String> sentItems = new TreeMap<>();
 
-    /** @param fields the create's fields, by name */
-    public GrownLists(final Map<String, Field> fields) {
+    /**
+     * @param fields the names of the create's fields
+     * @param typeOf each field's type in the API document, by its name
+     */
+    public GrownLists(final Set<String> fields, final Function<String, String> typeOf) {
         this.fields = fields;
+        this.typeOf = typeOf;
     }
 
     Set<String> names() {
-        return fields.keySet();
+        return Collections.unmodifiableSet(fields);
     }
 
     /** @param values the values the application's code takes for each field, by the last part of its name */
@@ -48,7 +53,7 @@ public final class GrownLists {
      */
     public boolean grow(final String text, final Map<String, String> sending) {
         final Map<String, String> wanted = new TreeMap<>(sentItems);
-        ListCount.of(text, fields.keySet()).forEach((list, count) -> wanted.putAll(itemsOf(list, count, sending)));
+        ListCount.of(text, fields).forEach((list, count) -> wanted.putAll(itemsOf(list, count, sending)));
         if (wanted.equals(sentItems)) {
             return false;
         }
@@ -58,7 +63,7 @@ public final class GrownLists {
 
     private Map<String, String> itemsOf(final String list, final int count, final Map<String, String> sending) {
         final Map<String, String> made = new TreeMap<>();
-        sending.keySet().stream().filter(field -> field.startsWith(list + ".") && fields.containsKey(field))
+        sending.keySet().stream().filter(field -> field.startsWith(list + ".") && fields.contains(field))
                 .forEach(field -> IntStream.range(1, count).forEach(item -> valueOf(field, item, sending)
                         .ifPresent(value -> made.put(list + "[" + item + "]" + field.substring(list.length()),
                                 value))));
@@ -71,7 +76,7 @@ public final class GrownLists {
         if (values.size() > item) {
             return Optional.of(values.get(item));
         }
-        return "integer".equals(fields.get(field).getType()) ? Optional.of(String.valueOf(item + 1))
+        return "integer".equals(typeOf.apply(field)) ? Optional.of(String.valueOf(item + 1))
                 : Optional.ofNullable(sending.get(field));
     }
 }
