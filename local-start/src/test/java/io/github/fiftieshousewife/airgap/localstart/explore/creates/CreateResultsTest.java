@@ -52,6 +52,16 @@ class CreateResultsTest {
                 "{\"create\":\"POST /api/fees\",\"ended\":\"made\",\"tries\":0,\"table\":\"\"}");
     }
 
+    // The tries a run sent, in the comparison, are those its file holds: a create that never ended has no line
+    @Test
+    void comparesOnlyTheTriesOfCreatesThatEnded(@TempDir final Path folder) throws IOException {
+        Files.write(folder.resolve(CreateResults.FILE), Collections.singletonList(
+                "{\"create\":\"POST /api/loans\",\"ended\":\"made\",\"tries\":5}"), StandardCharsets.UTF_8);
+        final CreateResults results = results(Progress.NONE);
+        results.tried("POST /api/never-ended");
+        assertThat(results.write(folder.toFile())).first().asString().endsWith("this run: 2 of 4 made, in 3 tries");
+    }
+
     private static CreateResults results(final Progress progress) {
         final CreateResults results = new CreateResults();
         results.tried("POST /api/loans");

@@ -94,7 +94,7 @@ public final class CreateResults {
                 .collect(Collectors.joining()));
         final Map<String, String> now = new LinkedHashMap<>();
         ends.forEach((create, end) -> now.put(create, ended(end)));
-        return earlier.compared(now, tries.values().stream().mapToInt(Integer::intValue).sum());
+        return earlier.compared(now, ends.keySet().stream().mapToInt(create -> tries.getOrDefault(create, 0)).sum());
     }
 
     // "  made     POST /loans                          10 tries  loans", the start every create's address shares left
