@@ -775,6 +775,30 @@
           }
         }
       ]
+    },
+    {
+      "path": "/loans/loanreassignment",
+      "valid": {
+        "fromLoanOfficerId": 1,
+        "toLoanOfficerId": 2,
+        "assignmentDate": "13 December 2026",
+        "dateFormat": "dd MMMM yyyy",
+        "locale": "en",
+        "loans": [
+          "1"
+        ]
+      },
+      "cases": [
+        {
+          "what": "the loans sent as text",
+          "about": [
+            "loans"
+          ],
+          "change": {
+            "loans": "1"
+          }
+        }
+      ]
     }
   ]
 }

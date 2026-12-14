@@ -38,7 +38,25 @@ final class NestedValues {
         for (int part = 0; part < parts.length - 1; part++) {
             at = inner(at, parts[part]);
         }
-        at.put(parts[parts.length - 1], typed(value));
+        final Matcher item = INDEXED.matcher(parts[parts.length - 1]);
+        if (item.matches()) {
+            itemOf(at, item, typed(value));
+        } else {
+            at.put(parts[parts.length - 1], typed(value));
+        }
+    }
+
+    // A value put in a list at an index, the list made where the object holds none, and grown to the index by copies
+    private static void itemOf(final Map<String, Object> at, final Matcher item, final Object value) {
+        final String name = item.group(1);
+        final int index = Integer.parseInt(item.group(2));
+        final Object held = at.get(name);
+        final List<Object> items = held instanceof List ? new ArrayList<>((List<?>) held) : new ArrayList<>();
+        while (items.size() <= index) {
+            items.add(value);
+        }
+        items.set(index, value);
+        at.put(name, items);
     }
 
     // The object a part of a path holds: in a list, the item its index gives, else the first; a new one if none

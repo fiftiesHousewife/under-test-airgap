@@ -17,7 +17,9 @@ import java.util.stream.Collectors;
 /**
  * The names, with their types, the application's code read a value by that a NullPointerException a try met was null
  * for, down its frames (see NullKeys#along), read from the class files on its class path; first the name its message
- * is, alone, as Objects.requireNonNull(locale, "locale") throws it, as text; none for any other fault.
+ * is, alone, as Objects.requireNonNull(locale, "locale") throws it, as text. For any other fault, the name of a read
+ * that threw, where the code reads it as a list or an object (see NullKeys#readAs), as a body sending a list as text
+ * meets.
  */
 public final class FaultNullKeys implements Function<Fault, Map<String, String>> {
 
@@ -34,7 +36,7 @@ public final class FaultNullKeys implements Function<Fault, Map<String, String>>
     @Override
     public Map<String, String> apply(final Fault fault) {
         if (!NULL_POINTER.equals(fault.getException())) {
-            return Collections.emptyMap();
+            return readAs(fault);
         }
         final Map<String, String> named = new LinkedHashMap<>();
         if (fault.getText() != null && BARE_NAME.matcher(fault.getText().trim()).matches()) {
@@ -45,5 +47,11 @@ public final class FaultNullKeys implements Function<Fault, Map<String, String>>
                     .forEach(named::putIfAbsent);
         }
         return named;
+    }
+
+    // The name of a read that threw, where the code reads it as a list or an object
+    private Map<String, String> readAs(final Fault fault) {
+        return fault.getAt() == null ? Collections.emptyMap() : keys.readAs(fault.getFrames().stream()
+                .map(ThrownAt::of).collect(Collectors.toList()));
     }
 }

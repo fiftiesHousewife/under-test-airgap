@@ -114,9 +114,8 @@ final class FailureChanges {
 
     // Whether the field, true or false and not flipped before, was sent the other value
     private boolean flipped(final String field) {
-        final String value = sent.values().get(field);
         return "boolean".equals(fields.get(field).getType()) && sent.moveTo(field, State.FLIPPED,
-                String.valueOf(!Boolean.parseBoolean(value)));
+                String.valueOf(!Boolean.parseBoolean(sent.values().get(field))));
     }
 
     // A required field not sent: a row for the lookup it was left out after; else its value when dropped, a marker

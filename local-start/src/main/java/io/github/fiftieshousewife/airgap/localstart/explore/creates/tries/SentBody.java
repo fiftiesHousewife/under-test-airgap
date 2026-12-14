@@ -75,10 +75,8 @@ final class SentBody {
 
     // A new marker for the field holding the value, as an INSERT of it broke a unique key
     void fresh(final String value) {
-        final String field = fieldHolding(value);
-        if (field != null) {
-            first.fresh(field).ifPresent(marker -> marked(field, State.FRESH, marker));
-        }
+        Optional.ofNullable(fieldHolding(value))
+                .ifPresent(field -> first.fresh(field).ifPresent(marker -> marked(field, State.FRESH, marker)));
     }
 
     boolean marked(final String field, final State state, final String marker) {
@@ -131,10 +129,12 @@ final class SentBody {
         markers.releaseUnconfirmed(fieldStates::isRequired).forEach(this::drop);
     }
 
-    // Leaves the field out at once, whatever states it has been in, keeping the value it held
-    void drop(final String field) {
-        Optional.ofNullable(sending.remove(field)).ifPresent(value -> dropped.put(field, value));
+    // Leaves the field out at once, whatever states it has been in, keeping the value it held; whether it was sent
+    boolean drop(final String field) {
+        final Optional<String> held = Optional.ofNullable(sending.remove(field));
+        held.ifPresent(value -> dropped.put(field, value));
         markers.keep(field);
+        return held.isPresent();
     }
 
     // Whether the field was sent again the value it held when dropped, as leaving it out showed it was not the fault

@@ -35,8 +35,8 @@ final class CreateRequests {
                 : request.toBuilder().body(NestedValues.with(request.getBody(), undocumented)).build();
     }
 
-    // The fields a 400 holds the name of that the try didn't send (see Rejections#toSend), each the field the
-    // document gives that it ends, with that field's type, or as text; none for any other status
+    // The fields a 400 holds the name of that the try didn't send, nor the first item of (see Rejections#toSend), each
+    // the field the document gives that it ends, with that field's type, or as text; none for any other status
     Map<String, String> after(final int status, final String response, final Map<String, String> sent) {
         if (operation.opensAfter(status)) {
             operation = operation.withAnOpenJsonBody();
@@ -46,11 +46,16 @@ final class CreateRequests {
         }
         final Map<String, String> missing = new LinkedHashMap<>();
         Rejections.toSend(operation, response, sent).stream().map(this::documented)
-                .filter(name -> !sent.containsKey(name))
+                .filter(name -> !sends(sent, name))
                 .forEach(name -> missing.put(name, typeOf(name)));
-        passedWith(response).stream().map(this::documented).filter(name -> !sent.containsKey(name))
+        passedWith(response).stream().map(this::documented).filter(name -> !sends(sent, name))
                 .forEach(name -> missing.putIfAbsent(name, typeOf(name)));
         return missing;
+    }
+
+    // Whether the body sends the field, or the first item of a list by that name, as loans[0] is of loans
+    private static boolean sends(final Map<String, String> sent, final String name) {
+        return sent.containsKey(name) || sent.containsKey(name + "[0]");
     }
 
     // Each parameter a 400 says must be passed with a field, as "`transactionDate` requires a `dateFormat` parameter"

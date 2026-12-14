@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.lists.GrownLists;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.lists.ListItems;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -76,7 +77,7 @@ public final class CreateTries {
         outcome.getClashes().forEach(sent::fresh);
         outcome.getOverflows().forEach(this::plain);
         outcome.getTooLong().forEach(this::cut);
-        final Optional<Lookup> needed = rowNeeded(outcome);
+        final Optional<Lookup> needed = rowNeeded(listed(outcome));
         if (needed.isPresent()) {
             return Next.needsRow(needed.get());
         }
@@ -116,6 +117,11 @@ public final class CreateTries {
     }
 
     // The lookup the create needs a row for: none after reaching another system, else a field's, else the failure's
+    // The outcome with each list the body sent as text named by its first item (see ListItems)
+    private TryOutcome listed(final TryOutcome outcome) {
+        return outcome.toBuilder().missing(ListItems.of(outcome.getMissing(), sent::drop, fields::remove)).build();
+    }
+
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
         lookups.failedWith(outcome);
         return GivenValues.switchedOff(outcome.getThrown(), fields, sent) ? Optional.empty()
