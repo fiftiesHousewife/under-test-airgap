@@ -607,9 +607,10 @@ The same is in `explore-results.jsonl` ([schema](../../schema/airgap-explore-res
 create, with the fields a failure said the application doesn't take. A create that is run again later, to make a fresh
 row for a route that updates or deletes one, keeps its first line.
 
-Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields
-it sent, without their values. For a 4xx or 5xx response, the line keeps the start of its body, which usually says why:
-the field the application rejected, for example. After each launch, a line names the routes that didn't get a 2xx
+Each request is in `explore.jsonl` ([schema](../../schema/airgap-explore.schema.json)), with the names of the fields it
+sent and the values it gave them. For a 4xx or 5xx response, the line keeps the start of its body, which usually says
+why: the field the application rejected, for example. For a 2xx response whose body is JSON, it keeps the body, which
+holds the id of a row made; a page's HTML is left out. After each launch, a line names the routes that didn't get a 2xx
 response, and those that responded with a server error (5xx), with why:
 
 | Why a page failed | What to do |

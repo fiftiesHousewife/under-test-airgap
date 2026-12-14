@@ -59,15 +59,17 @@ class PageReaderTest {
     }
 
     @Test
-    void keepsTheStartOfAnErrorsBodyLongEnoughForEachField() throws MalformedURLException {
+    void keepsTheStartOfAnErrorsBodyLongEnoughForEachFieldAndASuccessesJsonButNotItsPage()
+            throws MalformedURLException {
         final URL url = URI.create("http://localhost:8080/api/clients").toURL();
         final String body = "{\"defaultUserMessage\": \"Validation errors exist.\", \"errors\": ["
                 + String.join(", ", Collections.nCopies(30, "{\"parameterName\": \"dateFormat\"}"))
                 + ", {\"parameterName\": \"officeId\"}]}" + String.join("", Collections.nCopies(5_000, " x"));
         assertAll(
-                () -> assertThat(new Page(url, 400, body).refusal()).hasValueSatisfying(kept -> assertThat(kept)
+                () -> assertThat(new Page(url, 400, body).logged()).hasValueSatisfying(kept -> assertThat(kept)
                         .contains("\"parameterName\": \"officeId\"").hasSize(4_000)),
-                () -> assertThat(new Page(url, 200, body).refusal()).isEmpty());
+                () -> assertThat(new Page(url, 200, "{\"resourceId\": 7}").logged()).contains("{\"resourceId\": 7}"),
+                () -> assertThat(new Page(url, 200, "<html><p>Saved</p></html>").logged()).isEmpty());
     }
 
     private static Route offered(final String body, final int status) throws MalformedURLException {

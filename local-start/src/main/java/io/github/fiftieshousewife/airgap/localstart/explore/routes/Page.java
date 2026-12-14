@@ -86,9 +86,10 @@ public class Page {
     }
 
     // For a 4xx or 5xx, the start of the body on one line, up to 4,000 characters, which says why: an API's often names
-    // each field it refused, after a message for all of them
-    public Optional<String> refusal() {
-        if (status < CLIENT_ERROR || body == null) {
+    // each field it refused, after a message for all of them; for any other status, a JSON body, which holds the id of
+    // a row made, a page's HTML being left out
+    public Optional<String> logged() {
+        if (body == null || status < CLIENT_ERROR && !isJson()) {
             return Optional.empty();
         }
         final String text = SPACES.matcher(body).replaceAll(" ").trim();

@@ -22,7 +22,8 @@ import org.junit.jupiter.api.io.TempDir;
 // Each create's end, with its tries, as a console line and a line of explore-results.jsonl
 class CreateResultsTest {
 
-    // Shown as each ends, the start every create's address shares left out; a 2xx whose table isn't known shows none
+    // Shown as each ends, the start every create's address shares left out; a 2xx whose table isn't known says so, as
+    // the creates under it can't run
     @Test
     void showsHowEachCreateEndedWithItsTries() {
         final List<String> rows = new ArrayList<>();
@@ -36,7 +37,8 @@ class CreateResultsTest {
                 "  made     POST /loans                                        2 tries  loans",
                 "  stopped  POST /charges                                      1 try    Charge type is closed",
                 "  blocked  POST /payments                                     0 tries  POST /api/loans",
-                "  made     POST /fees                                         0 tries  ");
+                "  made     POST /fees                                         0 tries  in no table its SQL shows,"
+                        + " so no create under it can run");
     }
 
     @Test

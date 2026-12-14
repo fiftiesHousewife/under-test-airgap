@@ -99,7 +99,7 @@ final class ExploreLog implements Closeable {
         line.put("status", page.getStatus());
         line.put("ended_at", page.getUrl().getPath());
         line.put("new_statements", found);
-        page.refusal().ifPresent(text -> line.put("response", text));
+        page.logged().ifPresent(text -> line.put("response", text));
         write(line);
     }
 

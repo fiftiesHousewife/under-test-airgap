@@ -29,6 +29,7 @@ public final class CreateResults {
     private static final Map<Next.Step, String> TEXTS = new EnumMap<>(Next.Step.class);
 
     private static final int LONGEST_SHOWN = 100;
+    private static final String NO_TABLE = "in no table its SQL shows, so no create under it can run";
 
     private final Map<String, Integer> tries = new LinkedHashMap<>();
     private final Map<String, Next> ends = new LinkedHashMap<>();
@@ -101,7 +102,8 @@ public final class CreateResults {
     // out, and a failure cut short
     String shown(final String create, final Next end) {
         final int sent = tries.getOrDefault(create, 0);
-        final String text = SPACES.matcher(textOf(end)).replaceAll(" ");
+        final String text = end.getStep() == Next.Step.MADE && textOf(end).isEmpty() ? NO_TABLE
+                : SPACES.matcher(textOf(end)).replaceAll(" ");
         return String.format(Locale.ROOT, "  %-8s %-48s %3d %-5s  %s", ended(end), SharedStart.without(create, shared),
                 sent, sent == 1 ? "try" : "tries",
                 text.length() > LONGEST_SHOWN ? text.substring(0, LONGEST_SHOWN) + "..." : text);
