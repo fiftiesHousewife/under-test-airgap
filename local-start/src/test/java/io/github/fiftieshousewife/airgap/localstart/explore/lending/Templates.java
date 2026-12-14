@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.lending;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.ServerError;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -78,7 +79,7 @@ final class Templates {
                 throw new IOException(rejected);
             }
             record.failed(INSERT, new ArrayList<>(row.values()), NOT_NULL);
-            throw new Response.Rejected(Response.serverError(), String.format(Locale.ROOT,
+            throw new Response.Rejected(ServerError.response(), String.format(Locale.ROOT,
                     "could not execute statement [%s]", rejected.getMessage()), rejected);
         }
     }

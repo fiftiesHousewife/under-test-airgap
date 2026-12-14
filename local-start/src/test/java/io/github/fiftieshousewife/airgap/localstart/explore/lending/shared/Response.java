@@ -13,7 +13,7 @@ public final class Response {
     private final int status;
     private final String body;
 
-    private Response(final int status, final String body) {
+    Response(final int status, final String body) {
         this.status = status;
         this.body = body;
     }
@@ -97,14 +97,6 @@ public final class Response {
 
     public static Response ruleBroken(final String message) {
         return error(403, "", message);
-    }
-
-    // An exception no handler turns into an error: the servlet container's own body, with no errors
-    public static Response serverError() {
-        final Map<String, Object> error = new LinkedHashMap<>();
-        error.put("status", 500);
-        error.put("error", "Internal Server Error");
-        return new Response(500, JsonWriting.of(error));
     }
 
     public static Response notFound() {

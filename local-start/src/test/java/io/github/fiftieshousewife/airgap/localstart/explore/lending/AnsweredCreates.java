@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Create;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.ServerError;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.ThrownRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.localstart.servers.SuppressForbidden;
@@ -63,7 +64,7 @@ final class AnsweredCreates {
             return rejected.response();
         } catch (RuntimeException unhandled) {
             thrown.write(exchange.getRequestHeaders().getFirst(ServerFaults.ID_HEADER), unhandled);
-            return Response.serverError();
+            return ServerError.response();
         }
     }
 

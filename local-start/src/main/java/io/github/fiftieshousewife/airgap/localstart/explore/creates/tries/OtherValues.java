@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -36,7 +37,7 @@ final class OtherValues {
 
     // Whether a field was sent another of its values, or its first again with another to follow
     boolean next(final String failure) {
-        if (failures.size() < MOST_SWEEPS && failures.add(String.valueOf(failure))) {
+        if (failures.size() < MOST_SWEEPS && failures.add(FailureText.withoutTimes(failure))) {
             take();
         }
         return values < MOST_VALUES && sentNext();

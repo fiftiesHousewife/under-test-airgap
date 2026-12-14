@@ -21,8 +21,16 @@ public final class FailureText {
     private static final Pattern SPACE = Pattern.compile("\\s");
     private static final Pattern DOTTED_CODE = Pattern.compile("\\.?\\b[a-z]+(?:\\.[a-z]+){2,}\\b");
     private static final Pattern SENTENCE = Pattern.compile("[\".!?\\n]+");
+    private static final Pattern DATE_TIME = Pattern.compile(
+            "\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}[:.\\d]*+(?:Z|[+-][:\\d]{4,5})?");
 
     private FailureText() {
+    }
+
+    // The failure the text is, whenever it was met: a framework's default error body holds the time it was sent, so
+    // the same error met again differs only there
+    public static String withoutTimes(final String text) {
+        return text == null ? "" : DATE_TIME.matcher(text).replaceAll("");
     }
 
     // The field each sentence of the text is about: the first named, as `fullname` in "The parameter `fullname`

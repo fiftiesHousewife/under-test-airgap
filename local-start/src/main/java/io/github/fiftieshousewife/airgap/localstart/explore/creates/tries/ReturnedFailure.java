@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import java.util.Collections;
 import java.util.HashSet;
@@ -17,12 +18,12 @@ final class ReturnedFailure {
     private Set<String> leftOut = Collections.emptySet();
 
     void fellBack(final String text, final Set<String> fields) {
-        failure = text;
+        failure = FailureText.withoutTimes(text);
         leftOut = new HashSet<>(fields);
     }
 
     void examplesIfBack(final String text, final SentBody sent, final Map<String, Field> fields) {
-        if (failure.isEmpty() || !failure.equals(text)) {
+        if (failure.isEmpty() || !failure.equals(FailureText.withoutTimes(text))) {
             return;
         }
         final List<String> back = leftOut.stream().filter(field -> sent.states().isIn(field, State.MARKER_AGAIN))

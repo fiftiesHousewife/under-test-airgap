@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.BodyV
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.LendingTables;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.Response;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.shared.ServerError;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ final class Notes {
                 throw new IOException(rejected);
             }
             record.failed(INSERT, new ArrayList<>(row.values()), PARENT_MISSING);
-            throw new Response.Rejected(Response.serverError(), String.format(Locale.ROOT,
+            throw new Response.Rejected(ServerError.response(), String.format(Locale.ROOT,
                     "could not execute statement [%s] [%s]", rejected.getMessage(), INSERT.toLowerCase(Locale.ROOT)),
                     rejected);
         }
