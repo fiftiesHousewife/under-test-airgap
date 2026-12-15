@@ -81,9 +81,9 @@ Three habits in the code cause these failures:
 2. **A ledger of each create's guesses.** Each create keeps, per field, each value tried, why, and what the
    application did with it. The next try is chosen from the ledger. Only what a 2xx proves passes to the next
    stage: the request that succeeded, and the table its rows went to.
-3. **One create against the application kept running.** A command in this repo runs the explorer's tries for named
-   creates from their stage's starting rows, through the same code as a drive, in seconds. It compares the result
-   with a recorded drive.
+3. **A test for each POST endpoint.** A JUnit test factory runs the explorer's tries for each POST endpoint, one at a
+   time, from its stage's starting rows, through the same code as a drive. Each endpoint writes a folder of its tries
+   and its write sequence, and fails if it loses a 2xx it had.
 4. **Each POST endpoint runs alone, from its stage's starting rows.** Its [stage](../GLOSSARY.md#stage) is 0 if
    its [prerequisites](../GLOSSARY.md#prerequisite) are all in the reference data, otherwise one more than the highest
    stage of their makers, found by running it.
@@ -98,7 +98,7 @@ Three habits in the code cause these failures:
    rows, each asking one question about how the application behaves. Their answers set the explorer's rules.
 7. **The brittle places listed,** each with the step that removes it.
 
-[The steps](#the-steps) build these in another order. Saved copies, learning tests, the command and the order tests
+[The steps](#the-steps) build these in another order. Saved copies, learning tests and the test for each POST endpoint
 come first, as they make every later step quick to measure. The maker of values and provenance come next, as stages
 need them to map keys. Stages follow. The ledger comes last, and only where it is still needed.
 
@@ -249,81 +249,99 @@ A guess stays in the create's ledger. It passes to the next [stage](../GLOSSARY.
 
 The schema changes in the same commit.
 
-## 3. One create against the application kept running
+## 3. A test for each POST endpoint
 
-### What the command does
+### What it does
 
-The command runs the explorer's tries for one named create, or a short list, against an application that a
-[kept-running](../GLOSSARY.md#kept-running) start or a drive left running. It runs the same `CreatesRun` and
-`CreatesInOrder` code as a drive, each create from its stage's starting rows.
+`EndpointTests`, in `local-start`'s tests, is a JUnit `@TestFactory`: one dynamic test for each POST endpoint, in
+one container for each stage. It runs the explorer's own create code, `CreatesRun`, one endpoint at a time, against
+an application kept running. Each endpoint passes or fails on its own, so a fix that breaks another endpoint shows
+as that endpoint failing.
 
 ```
-./gradlew :local-start:sendCreates \
-    -Pairgap.running=<loop folder>/running.json \
-    -Pairgap.creates="POST /offices,POST /clients" \
-    -Pairgap.compareWith=<results>/runs/run-<n> \
-    -Pairgap.stage=1
+stage 0
+  ├─ POST /offices          passed
+  ├─ POST /clients          moved: no office row
+  └─ POST /codes            passed
+stage 1
+  └─ POST /clients          passed
 ```
 
-1. Read `running.json`.
-2. Connect to the stand-in database with the most tables, through `calls-h2-servers.jsonl`, as `CreatesRun` does.
-3. Put the database back to the stage's starting rows, from its saved copy (see
-   [section 4](#4-stages-and-starting-rows)). Stage 0's are the reference data and the explorer's login.
-4. Run the named creates, with a fixed salt if one is given. The salt is the number each run's markers are made
-   from, so two runs with the same salt send the same markers.
-5. Write `explore.jsonl`, `explore-sources.jsonl` and `explore-results.jsonl` into a folder of its own, named for the
-   run.
-6. Compare with the recorded drive, if one is given.
-7. Put the database back to the starting rows, unless `-Pairgap.keepRows` is given.
+Stage 1's container is made only once stage 0's tests have run, as the POST endpoints that moved are known only
+then. For each POST endpoint the test:
 
-The command is a `JavaExec` task in this repo, running the classes just compiled, so a fix is measured without
-publishing to the local Maven repository. Its logic is in a class in `local-start`, `SendCreates`, with the task in a
-plugin in `build-logic/`, as the repo's build rules require.
+1. Puts back its stage's saved copy of every stand-in database (see [section 4](#4-stages-and-starting-rows)).
+2. Runs the endpoint's tries through `CreatesRun`, with a fixed salt. The salt is the number each run's markers are
+   made from, so two runs with the same salt send the same markers.
+3. Writes the endpoint's folder.
+4. Compares the endpoint's outcome with the approved one.
+
+Once a stage's tests have run, the next stage's starting rows are made from its creates' write sequences and saved.
+
+### The folders
+
+```
+<results>/
+  stages/
+    stage-0/     a script per stand-in database
+    stage-1/
+  endpoints/
+    post-offices/
+      tries.jsonl          each request, its status, the SQL lines it caused, where each value came from
+      write-sequence.json  the requests that make its row again, each key kept by the row it stands for
+      outcome.json         its stage, how it ended, how many tries
+  approved/
+    post-offices.json      the approved outcome
+```
+
+A later run reads the write sequences to make each stage's rows again, without exploring the endpoints that
+already succeeded. The stages' copies let one endpoint run alone: `-Pairgap.endpoint=post-offices` runs only that
+endpoint, from its stage's copy, as Gradle's `--tests` filter can't choose one dynamic test by its name.
+
+### Passing and failing
+
+| Outcome against the approved one | Result |
+|---|---|
+| The same | Passes |
+| An endpoint that had a 2xx has none, or moved to a later stage | Fails |
+| An endpoint newly reaches a 2xx, or moved to an earlier stage | Passes, and is listed in the test's report. `-PapproveEndpoints` approves it |
+| No approved outcome yet | Passes, and is listed |
+
+Outcomes are approved only once two runs in a row agree, so the order tests of [section 5](#5-results-that-dont-depend-on-the-order)
+come from the same runs.
+
+### Where it runs
+
+| Application | Where |
+|---|---|
+| The small lending API | In `./gradlew check`, as `SmallLendingEndpointsTest`: the test starts the API itself, writes its folders to `local-start/build/endpoints/`, and compares with the approved outcomes in `local-start/approved/endpoints/` |
+| The trial application, kept running | By hand, tagged `kept-running`, with `-Pairgap.running=<loop folder>/running.json` and `-Pairgap.results=<folder>`. Its folders and approved outcomes live in the trials' folder, so this repo holds no application's name |
+
+The test class is general. It reads the POST endpoints from the API document, and where the application serves
+and its login from `running.json`.
 
 ### What it needs from the loop
 
 `running.json` ([schema](../schema/airgap-running.schema.json)) holds `base`, `headers`, `user`, `record` and
-`report` today. The command also needs:
+`report` today. The test also needs:
 
 | Field to add | Why |
 |---|---|
-| `api_document` | The creates and their fields come from the API document the loop read |
+| `api_document` | The POST endpoints and their fields come from the API document the loop read |
 | `class_path` | The code readers (`FaultNullKeys`, `FaultChecks`, `FaultCodeValues`, `BodyConstraints`) read the application's class files |
 | `settings` | The explore settings: fixed path values and the login |
-| `stages` | Each stage's saved copy, and the requests that make its starting rows |
 
-The exceptions each request met are read from `calls-requests.jsonl` beside the record, by the request id the
-command sends in its header, as in a drive.
+The exceptions each request met are read from `calls-requests.jsonl` beside the record, by the request id the test
+sends in its header, as in a drive.
 
 ### The same code path
 
 `CreatesFirst.sent` sends a try through the explorer's `Tries`, which logs it in `explore.jsonl`. The step that adds
-the command first moves sending and logging into a class both use, with no change to what a drive sends. The
-command builds `CreatesRun` through the same builder `CreatesFirst.ran` uses.
-
-### Comparing with a recorded drive
-
-A drive's results are kept under the trials' `results/<application>/runs/run-<n>/`. The command reads that run's
-`explore-results.jsonl` and `explore-sources.jsonl` and prints, for each create it ran:
-
-| Line | Example |
-|---|---|
-| How the create ended, before and now, with the requests each took | `POST /offices: failed after 14 requests -> succeeded after 6` |
-| The first try whose body's sources differ, with both | `try 3: parentId row m_office 1 -> row m_office 7` |
-| The facts each run proved that the other didn't | `m_office's create: POST /offices (now only)` |
-
-Markers differ between runs with different salts, so the comparison is by source and row, not by text.
-
-### Tests
-
-| Test | What it shows |
-|---|---|
-| The command on the small lending API, served as `CreatesOnLending` serves it, with a `running.json` written for it | A named create ends as it does in the full run |
-| The same create twice from the same starting rows, with a fixed salt | The two runs send the same requests and get the same statuses |
-| A recorded run as the comparison | The first differing try is the one the test changed |
+the test first moves sending and logging into a class both use, with no change to what a drive sends. The test
+builds `CreatesRun` through the same builder `CreatesFirst.ran` uses.
 
 The [test-the-explorer-interactively](../.github/skills/test-the-explorer-interactively/SKILL.md) skill names the
-command in place of the replay by hand.
+test in place of the replay by hand.
 
 ## 4. Stages and starting rows
 
@@ -704,9 +722,8 @@ For each fix:
 
 Use the [test-the-explorer-interactively skill](../.github/skills/test-the-explorer-interactively/SKILL.md). It keeps
 the application running on its stand-ins, sends every create, replays one try with curl, and recreates the failure
-on the small lending API. The command in [One create against the application kept
-running](#3-one-create-against-the-application-kept-running) runs named creates from their stage's starting rows, and
-[the learning tests](#6-learning-tests) ask one question each of the application kept running.
+on the small lending API. [The test for each POST endpoint](#3-a-test-for-each-post-endpoint) runs every POST endpoint, or one, from its
+stage's starting rows, and [the learning tests](#6-learning-tests) ask one question each of the application kept running.
 
 ### 3. A real run, recorded
 
@@ -779,19 +796,19 @@ Approve only the differences the person accepts, not those waiting for a fix.
 ## The steps
 
 Each step leaves the explorer working. Each is proved on the small lending API first, with `./gradlew check -Pquick`,
-then on the trial application with the learning tests or the command. A full drive follows a batch of steps, not
+then on the trial application with the learning tests or the test for each POST endpoint. A full drive follows a batch of steps, not
 each one.
 
 | Step | What | Proved on the small lending API by | Proved on the trial application by |
 |---|---|---|---|
 | 1. Saved copies and the runner | `SavedCopies`: a script of each stand-in database per stage, put back with `DROP ALL OBJECTS` and `RUNSCRIPT`, over each stand-in's H2 server. The learning tests' runner: `running.json`, the login, sending a request and reading the SQL lines it caused. The SQL record's lines carry the request's id, as `calls-requests.jsonl`'s do, so the lines a request caused are found by its id, not by its thread | A copy put back under the small lending API, kept running, gives the same responses as a fresh start | The learning test that a put-back gives the same responses as a fresh start |
 | 2. The first learning tests | The tests in [Learning tests](#6-learning-tests), each result written to a file, with a recorded fixture and a case on the small lending API for each | Each case passes against its fixture | Each result written, and read before the rules it sets are changed |
-| 3. The command, from stage 0 | `running.json`'s new fields, but `stages`. The shared sender. `SendCreates` and its task, putting back stage 0's copy of every stand-in database. The run's date is fixed with the salt, so two runs send the same dates. The comparison builds on `EarlierResults`, which already prints how each create ended before and now. The trial script keeps the loop's folder in `runs/run-<n>/`, for `-Pairgap.compareWith` | The command's tests in [Tests](#tests) | Two runs of the offices POST endpoint from stage 0's starting rows send the same requests |
-| 4. The order tests | The shuffle and the keys-at-1 tests on today's code, each with its ceiling measured | The tests pass at the ceilings measured | The command on the POST endpoints whose results changed in the last four drives |
-| 5. `SentValue` and `ValueMaker` | Every place in [the table of values](#where-values-are-made-now) goes through the maker, with no change to what is sent. Each value from a row carries its table and the request or statement that made it. The log's new `try` line. The login's secrets, its token and its mailed code, are no source of a value. An example borrowed by a field's name stays with its create. The counts in [Measuring the mapping](#measuring-the-mapping) come from the `try` lines' sources | Every existing test passes. The small lending API's `explore-sources.jsonl` holds the same sources as before, plus rows | The command's results match the recorded drive for the POST endpoints it runs |
-| 6. Provenance in place of equality | The rules in [Matched by an equal value](#matched-by-an-equal-value), one class at a time. The reads every request makes, from the explorer's own request with no writes, checked by the learning test. A field name that means different tables in two creates, such as a product's id, is matched per create, not across the run. A walk on a read row starts only once a lookup ties the row to a field, and walks are bounded | The keys-at-1 ceiling is zero. A test for each class with two fields sending `1` | The command on the POST endpoints the three examples in [Why](#why) broke |
-| 7. Stages | Finding each POST endpoint's stage; each run alone from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; `running.json`'s `stages` and the command's `-Pairgap.stage`. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | Two drives make the same set of creates, compared create by create |
-| 8. The ledger, where still needed | The `outcome` line first. A class's own state moves onto `CreateLedger` only where it causes a failure a test shows | The ledger-choice test | The command's comparison shows the same tries |
+| 3. The test for each POST endpoint, from stage 0 | `EndpointTests`, with stage 0 only: each POST endpoint run alone from stage 0's copy, its folder written, its outcome compared with the approved one. One that needs a prerequisite stage 0 lacks is listed as waiting for it. The shared sender. `running.json`'s new fields. The run's date is fixed with the salt, so two runs send the same dates | The test runs on the small lending API in `check`, with approved outcomes. Toggling a fix off makes the endpoint it helps fail | Two runs from stage 0 agree, endpoint by endpoint |
+| 4. The order tests | The test run in five seeded shuffles and in reverse, and the small lending API with every table's keys starting at 1, on today's code. Each holds the number of endpoints whose outcome differs as a ceiling | The tests pass at the ceilings measured | The test on the POST endpoints whose results changed in the last four drives |
+| 5. `SentValue` and `ValueMaker` | Every place in [the table of values](#where-values-are-made-now) goes through the maker, with no change to what is sent. Each value from a row carries its table and the request or statement that made it. The log's new `try` line. The login's secrets, its token and its mailed code, are no source of a value. An example borrowed by a field's name stays with its create. The counts in [Measuring the mapping](#measuring-the-mapping) come from the `try` lines' sources | Every existing test passes. The small lending API's `explore-sources.jsonl` holds the same sources as before, plus rows | The test for each POST endpoint passes against the outcomes approved before the step |
+| 6. Provenance in place of equality | The rules in [Matched by an equal value](#matched-by-an-equal-value), one class at a time. The reads every request makes, from the explorer's own request with no writes, checked by the learning test. A field name that means different tables in two creates, such as a product's id, is matched per create, not across the run. A walk on a read row starts only once a lookup ties the row to a field, and walks are bounded | The keys-at-1 ceiling is zero. A test for each class with two fields sending `1` | The test on the POST endpoints the three examples in [Why](#why) broke |
+| 7. Stages | Finding each POST endpoint's stage; each run alone from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; the test's containers for stages after stage 0. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | Two drives make the same set of creates, compared create by create |
+| 8. The ledger, where still needed | The `outcome` line first. A class's own state moves onto `CreateLedger` only where it causes a failure a test shows | The ledger-choice test | Two runs of the test write the same `tries.jsonl` for each endpoint |
 
 ## Work carried over from the earlier plans
 
@@ -868,7 +885,7 @@ lending API.
   sequence tried, or for an application that caches rows.
 - Whether a Gradle build of this repo and a trial's drive can run side by side. They must not share a Gradle user
   home that one of them has locked.
-- Whether a token in `running.json`'s headers stays valid for as long as the command runs. The trial application's
+- Whether a token in `running.json`'s headers stays valid for as long as the test runs. The trial application's
   two-factor token did for the experiments.
 
 ## Open questions

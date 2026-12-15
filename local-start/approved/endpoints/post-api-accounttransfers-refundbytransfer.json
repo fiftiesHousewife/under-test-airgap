@@ -1,0 +1,1 @@
+{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/accounttransfers/refundByTransfer","stage":0,"ended":"stopped","table":"","tries":9}

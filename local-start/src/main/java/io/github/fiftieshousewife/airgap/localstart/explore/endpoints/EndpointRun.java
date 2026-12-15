@@ -1,0 +1,65 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.endpoints;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.SavedCopies;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.sql.SQLException;
+import lombok.Builder;
+
+/**
+ * One POST endpoint run alone from stage 0's starting rows, through the explorer's own create code: every stand-in
+ * database put back to stage 0's saved copy, the endpoint's tries run with a salt of its own, and its folder written
+ * under the results: {@code tries.jsonl}, each request and its status, and {@code outcome.json}, how it ended.
+ * {@link #STAGE_0} is the name of stage 0's copy, which every POST endpoint runs from until stages are found.
+ */
+@Builder
+@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "An endpoint's folder name, made plain")
+public final class EndpointRun {
+
+    public static final String STAGE_0 = "stage-0";
+
+    private final Operation endpoint;
+    private final SavedCopies copies;
+    private final File results;
+    private final CreatesRun.Sender sender;
+    private final Runner runner;
+
+    /** Runs one POST endpoint's tries, as the explorer's {@link CreatesRun} does. */
+    public interface Runner {
+        /**
+         * @param endpoint the POST endpoint, run alone
+         * @param sender what sends each of its requests
+         * @param salt the salt its markers are made from, the same in every run
+         * @return how its tries ended
+         * @throws IOException if the application or the records can't be reached
+         * @throws SQLException if a stand-in database can't be read
+         */
+        Next run(Operation endpoint, CreatesRun.Sender sender, String salt) throws IOException, SQLException;
+    }
+
+    /**
+     * @return how the endpoint ended, also written to its folder
+     * @throws IOException if the application or the folder can't be reached
+     * @throws SQLException if a stand-in database can't be put back or read
+     */
+    public EndpointOutcome run() throws IOException, SQLException {
+        final String name = EndpointFolders.name(endpoint.key());
+        final File folder = new File(new File(results, "endpoints"), name);
+        Files.createDirectories(folder.toPath());
+        Files.deleteIfExists(new File(folder, "tries.jsonl").toPath());
+        copies.putBack(STAGE_0);
+        final TriesFile tries = new TriesFile(sender, new File(folder, "tries.jsonl"));
+        final Next next = runner.run(endpoint, tries, name);
+        final EndpointOutcome outcome = EndpointOutcome.of(endpoint.key(), next, tries.count());
+        Files.write(new File(folder, "outcome.json").toPath(),
+                JsonWriting.of(outcome.written()).getBytes(StandardCharsets.UTF_8));
+        return outcome;
+    }
+}

@@ -117,6 +117,14 @@ val springBootVersions: Map<String, FileCollection> = mapOf("2" to libs.spring.b
             }
         }
 tasks.withType<Test>().configureEach {
+    val approvedEndpoints = layout.projectDirectory.dir("approved/endpoints")
+    inputs.dir(approvedEndpoints).withPathSensitivity(PathSensitivity.RELATIVE).optional()
+    systemProperty("airgap.approvedEndpoints", approvedEndpoints.asFile.absolutePath)
+    systemProperty("airgap.endpointResults", layout.buildDirectory.dir("endpoints").get().asFile.absolutePath)
+    systemProperty("airgap.approveEndpoints", providers.gradleProperty("approveEndpoints").isPresent)
+    if (providers.gradleProperty("approveEndpoints").isPresent) {
+        outputs.upToDateWhen { false }
+    }
     springBootVersions.forEach { (version, jars) ->
         inputs.files(jars)
         jvmArgumentProviders.add(CommandLineArgumentProvider {

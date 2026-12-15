@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-endpoint-tries.schema.json",
+  "title": "A request a POST endpoint's run sent",
+  "description": "One line of tries.jsonl in a POST endpoint's folder, written by the test for each POST endpoint (docs/explorer-plan.md) as each request is sent. The headers are left out, as they hold the login. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["route", "method", "url", "body", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "route": {"type": "string", "description": "The POST endpoint whose run sent it, as METHOD path."},
+    "method": {"type": "string", "description": "The request's method, which differs from the route's for an action sent on a row."},
+    "url": {"type": "string", "description": "Where it was sent."},
+    "body": {"type": ["string", "null"], "description": "Its body, as sent."},
+    "status": {"type": "integer", "description": "The status the application responded with."}
+  }
+}

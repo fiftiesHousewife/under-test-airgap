@@ -1,0 +1,1 @@
+{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/invitation-acceptances","stage":0,"ended":"made","table":"m_invitation_acceptance","tries":3}

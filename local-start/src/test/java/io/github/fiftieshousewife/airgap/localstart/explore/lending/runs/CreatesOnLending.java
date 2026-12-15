@@ -40,12 +40,12 @@ import java.util.stream.Collectors;
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")
 public final class CreatesOnLending {
 
+    public static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
     static final String WAITING_FOR_COMPARED_VALUES = "POST /api/templates";
     static final String WAITING_FOR_VALUES_FROM_DATA = "POST /api/hooks";
     static final List<String> SERVED_WITH_TWO_FACTOR = List.of("POST /api/twofactor", "POST /api/twofactor/validate",
             "POST /api/twofactor/invalidate");
     private static final AtomicInteger RUNS = new AtomicInteger();
-    private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
     private CreatesOnLending() {
@@ -78,14 +78,14 @@ public final class CreatesOnLending {
         }
     }
 
-    private static HttpServer served(final SmallLending lending, final Path record) throws IOException {
+    public static HttpServer served(final SmallLending lending, final Path record) throws IOException {
         final HttpServer api = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         api.createContext("/", exchange -> lending.answer(exchange, record));
         api.start();
         return api;
     }
 
-    private static List<Operation> posts(final int port) throws IOException {
+    public static List<Operation> posts(final int port) throws IOException {
         return ApiDocument.operations(TestApplications.resource(SmallLending.class, "small-lending.json"),
                 Urls.of(String.format(Locale.ROOT, "http://localhost:%d/", port))).stream()
                 .filter(operation -> operation.key().startsWith("POST "))
@@ -101,7 +101,7 @@ public final class CreatesOnLending {
         }
     }
 
-    private static TrySent send(final Sent sent, final KeptHeaders kept) throws IOException {
+    public static TrySent send(final Sent sent, final KeptHeaders kept) throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(toUri(sent))
                 .method(sent.getMethod(), HttpRequest.BodyPublishers.ofString(sent.getBody()));
         kept.all().forEach(request::header);

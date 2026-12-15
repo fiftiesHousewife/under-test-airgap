@@ -1,0 +1,52 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.endpoints;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+// An endpoint's outcome against its approved one: only losing a 2xx, or making a row in another table, fails
+class ApprovedOutcomesTest {
+
+    private static final String OFFICES = "POST /api/offices";
+
+    @Test
+    void anEndpointWithNoApprovedOutcomeIsNew(@TempDir final Path folder) throws IOException {
+        assertThat(new ApprovedOutcomes(folder.toFile()).compare(made("m_office"))).isEqualTo(Verdict.NEW);
+    }
+
+    @Test
+    void comparesWithTheOutcomeApproved(@TempDir final Path folder) throws IOException {
+        final ApprovedOutcomes approved = new ApprovedOutcomes(folder.toFile());
+        approved.approve(made("m_office"));
+        assertAll(() -> assertThat(approved.compare(made("m_office"))).isEqualTo(Verdict.SAME),
+                () -> assertThat(approved.compare(stopped())).isEqualTo(Verdict.LOST),
+                () -> assertThat(approved.compare(made("m_branch"))).isEqualTo(Verdict.CHANGED),
+                () -> assertThat(folder.resolve("post-api-offices.json")).isRegularFile());
+    }
+
+    @Test
+    void anEndpointNewlyMadeIsAGainThatPasses(@TempDir final Path folder) throws IOException {
+        final ApprovedOutcomes approved = new ApprovedOutcomes(folder.toFile());
+        approved.approve(stopped());
+        final Verdict verdict = approved.compare(made("m_office"));
+        assertAll(() -> assertThat(verdict).isEqualTo(Verdict.GAINED),
+                () -> assertThat(verdict.passes()).isTrue(), () -> assertThat(Verdict.LOST.passes()).isFalse());
+    }
+
+    @Test
+    void namesAnEndpointsFolderWithItsLettersAndDigitsOnly() {
+        assertThat(EndpointFolders.name("POST /api/loans/{loanId}/charges")).isEqualTo("post-api-loans-loanid-charges");
+    }
+
+    private static EndpointOutcome made(final String table) {
+        return EndpointOutcome.builder().endpoint(OFFICES).ended("made").table(table).tries(1).build();
+    }
+
+    private static EndpointOutcome stopped() {
+        return EndpointOutcome.builder().endpoint(OFFICES).ended("stopped").table("").tries(4).build();
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-endpoint-outcome.schema.json",
+  "title": "How a POST endpoint ended when it ran alone",
+  "description": "outcome.json in a POST endpoint's folder, written by the test for each POST endpoint (docs/explorer-plan.md), and the same form in the folder of approved outcomes: how the endpoint ended when it ran alone from its stage's starting rows. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": ["endpoint", "stage", "ended", "table", "tries"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "endpoint": {"type": "string", "description": "The POST endpoint, as METHOD path: POST /clients."},
+    "stage": {"type": "integer", "minimum": 0, "description": "The stage whose starting rows it ran from."},
+    "ended": {"enum": ["made", "stopped", "blocked", "send", "needs_row"], "description": "How its tries ended: made once a 2xx made its row."},
+    "table": {"type": "string", "description": "The table its 2xx made a row in; empty if it made none."},
+    "tries": {"type": "integer", "minimum": 0, "description": "How many requests its run sent, the body with only its required fields sent once it was made included."}
+  }
+}

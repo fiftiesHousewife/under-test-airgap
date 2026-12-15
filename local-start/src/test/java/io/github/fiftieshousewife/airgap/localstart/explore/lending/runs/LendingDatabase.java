@@ -22,7 +22,7 @@ import org.h2.tools.Server;
 // stand-in's, so the creates read and make rows in it as in a real application's stand-in database; and its mail
 // server, the loop's mail stand-in (see LendingMail)
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The jar H2 is loaded from")
-final class LendingDatabase {
+public final class LendingDatabase {
 
     private final Server server;
     private final StandInServers mail;
@@ -32,7 +32,7 @@ final class LendingDatabase {
         this.mail = mail;
     }
 
-    static LendingDatabase served(final SmallLending lending, final Path folder) throws IOException {
+    public static LendingDatabase served(final SmallLending lending, final Path folder) throws IOException {
         try {
             final Server server = Server.createTcpServer("-tcpPort", "0", "-tcpDaemon", "-ifExists", "-key",
                     "airgapkey", "mem:" + lending.databaseName()).start();
@@ -55,7 +55,7 @@ final class LendingDatabase {
         return TestApplications.tries(folder);
     }
 
-    void stop() {
+    public void stop() {
         server.stop();
         mail.close();
     }

@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.faults;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.io.File;
 import java.net.URISyntaxException;
@@ -17,6 +18,9 @@ import org.junit.jupiter.api.Test;
 // A NullPointerException whose message is a name alone, as Objects.requireNonNull(locale, "locale") throws it, names
 // the value that was null, if the application's own line holds that name; not the name of a JDK method's parameter, as
 // DateTimeFormatter's parse names its text
+@SuppressFBWarnings(value = {"DCN_NULLPOINTER_EXCEPTION", "PATH_TRAVERSAL_IN"},
+        justification = "The null-pointer exception is the test's own, caught for its frames as the agent keeps them; "
+                + "the classes are read from the test's own class folder")
 class FaultNullKeysTest {
 
     private static final FaultNullKeys KEYS = new FaultNullKeys(Collections.emptyList());

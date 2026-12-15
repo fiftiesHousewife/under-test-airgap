@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 // The signed-in user's row, read on every request whatever the body holds, is not the row a field sending the same
 // value names: no fresh user stands in for it, and the field keeps its value
-@SuppressFBWarnings(value = "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE",
+@SuppressFBWarnings(value = {"SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE", "SQL_INJECTION_JDBC"},
         justification = "The SQL is the test's own, made with the dialects' Sql")
 class ActionStatesTest {
 
