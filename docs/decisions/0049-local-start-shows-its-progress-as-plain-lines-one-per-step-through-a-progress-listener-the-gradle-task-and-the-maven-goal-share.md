@@ -41,8 +41,8 @@ through a progress listener the Gradle task and the Maven goal share. Other cons
 * Good: the output reads the same in a terminal and in a CI log.
 * Good: a richer console is one more listener, with no change to local start.
 * Bad: the terminal shows no bars or colour for now.
-* Files: `local-start/.../console/` (`Progress`, `Steps`, `CarriedOnNumbers`), `gradle-plugin/.../RunLocalStart.java`,
-  `maven-plugin/.../LocalStartMojo.java`, the settings schema's `console`, and the local-start guide.
+* Files: `local-start/.../console/` (`Progress`, `Steps`, `CarriedOnNumbers`), `airgap-gradle-plugin/.../RunLocalStart.java`,
+  `airgap-maven-plugin/.../LocalStartMojo.java`, the settings schema's `console`, and the local-start guide.
 
 ## More Information
 

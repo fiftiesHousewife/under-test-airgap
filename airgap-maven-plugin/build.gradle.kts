@@ -60,7 +60,7 @@ dependencies {
     compileOnly(libs.maven.core)
     compileOnly(libs.spotbugs.annotations)
     // The agent each start runs with, as an ordinary dependency, so a security review sees it.
-    runtimeOnly(project(mapOf("path" to ":agent", "configuration" to "agentJarElements")))
+    runtimeOnly(project(mapOf("path" to ":airgap-agent", "configuration" to "agentJarElements")))
     testImplementation(libs.maven.core)
     testCompileOnly(libs.spotbugs.annotations)
 }

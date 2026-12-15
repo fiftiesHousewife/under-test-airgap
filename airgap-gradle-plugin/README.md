@@ -1,4 +1,4 @@
-# gradle-plugin
+# airgap-gradle-plugin
 
 The Gradle plugin, id `io.github.fiftieshousewife.airgap`, published as `airgap-gradle-plugin`. A project applies it to
 run every `Test` and `JavaExec` task (and so `bootRun`) with the agent, and to give its tests the JUnit listener. It
@@ -25,9 +25,9 @@ Classes in `io.github.fiftieshousewife.airgap.gradle`:
 ## Build and test
 
 ```
-./gradlew :gradle-plugin:test
-./gradlew :gradle-plugin:integrationTest
-./gradlew :gradle-plugin:check
+./gradlew :airgap-gradle-plugin:test
+./gradlew :airgap-gradle-plugin:integrationTest
+./gradlew :airgap-gradle-plugin:check
 ```
 
 `integrationTest` runs sample builds (`SampleBuild`, `MultiProjectSample`, `JupiterSample`) through TestKit on the
@@ -38,13 +38,13 @@ and downloads Gradle. The sample builds run under the agent, through the plugin.
 Where Gradle can't download its distributions, pass a folder of `gradle-<version>-bin.zip` files:
 
 ```
-./gradlew :gradle-plugin:integrationTest -Pairgap.gradleDistributions=<folder>
+./gradlew :airgap-gradle-plugin:integrationTest -Pairgap.gradleDistributions=<folder>
 ```
 
 ## In this repo
 
 - Depends on: [shared](../shared/README.md) and [local-start](../local-start/README.md), built into its jar. Its
-  integration tests use the published [agent](../agent/README.md) and [junit](../junit/README.md).
+  integration tests use the published [airgap-agent](../airgap-agent/README.md) and [airgap-junit](../airgap-junit/README.md).
 - Used by: the [examples](../examples/README.md), which run the Gradle examples with it.
 
 ## Read more

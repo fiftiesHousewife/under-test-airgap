@@ -41,5 +41,5 @@ fun includeAll(root: String) {
     }
 }
 includeAll("maintainer-tools")
-include(":agent", ":dialects", ":stand-ins", ":dialect-contracts", ":junit", ":shared", ":local-start-base", ":api-document", ":schema-inference", ":stand-in-servers",
-        ":constraints", ":explorer", ":generated-tests", ":local-start", ":gradle-plugin", ":maven-extension", ":maven-plugin", ":examples")
+include(":airgap-agent", ":dialects", ":stand-ins", ":dialect-contracts", ":airgap-junit", ":shared", ":local-start-base", ":api-document", ":schema-inference", ":stand-in-servers",
+        ":constraints", ":explorer", ":generated-tests", ":local-start", ":airgap-gradle-plugin", ":airgap-maven-extension", ":airgap-maven-plugin", ":examples")

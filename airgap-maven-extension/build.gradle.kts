@@ -1,5 +1,3 @@
-import org.cyclonedx.gradle.CyclonedxDirectTask
-
 plugins {
     `java-library`
     id("io.github.fiftieshousewife.java-conventions")
@@ -27,8 +25,8 @@ dependencies {
     compileOnly(libs.spotbugs.annotations)
     // The jars the extension adds to each build: they travel as its ordinary dependencies, so a security review sees
     // each one.
-    runtimeOnly(project(mapOf("path" to ":agent", "configuration" to "agentJarElements")))
-    runtimeOnly(project(":junit"))
+    runtimeOnly(project(mapOf("path" to ":airgap-agent", "configuration" to "agentJarElements")))
+    runtimeOnly(project(":airgap-junit"))
     testImplementation(libs.maven.core)
     testCompileOnly(libs.spotbugs.annotations)
 }
@@ -52,23 +50,6 @@ dependencies {
 tasks.named<JavaCompile>("compileJava") {
     options.release = 8
     options.compilerArgs.add("-Xlint:-options")
-}
-
-// The bill of materials names this repo's own projects by their Gradle names; a security review looks for the names
-// they're published under.
-tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
-    val outputs = listOf(jsonOutput, xmlOutput)
-    doLast {
-        for (output in outputs) {
-            val file = output.get().asFile
-            var text = file.readText()
-            for (part in listOf("agent", "junit")) {
-                text = text.replace(".airgap/$part@", ".airgap/airgap-$part@")
-                    .replace(Regex("(\"name\"\\s*:\\s*\"|<name>)$part(\"|</name>)"), "$1airgap-$part$2")
-            }
-            file.writeText(text)
-        }
-    }
 }
 
 publishing {
@@ -120,7 +101,7 @@ val mavenPluginJar: Configuration = configurations.create("mavenPluginJar") {
     isTransitive = false
 }
 dependencies {
-    mavenPluginJar(project(":maven-plugin"))
+    mavenPluginJar(project(":airgap-maven-plugin"))
 }
 val agentJar = files(configurations.runtimeClasspath).filter { it.name.startsWith("airgap-agent") }
 val listenerJar = files(configurations.runtimeClasspath).filter { it.name.startsWith("airgap-junit") }

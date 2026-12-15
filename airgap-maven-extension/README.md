@@ -1,4 +1,4 @@
-# maven-extension
+# airgap-maven-extension
 
 The Maven core extension, published as `airgap-maven-extension`. A project names it in `.mvn/extensions.xml`, or for
 one run in `-Dmaven.ext.class.path`. It adds the agent to every module's Surefire, Failsafe, `spring-boot:run` and
@@ -23,21 +23,21 @@ Classes in `io.github.fiftieshousewife.airgap.maven`:
 ## Build and test
 
 ```
-./gradlew :maven-extension:test
-./gradlew :maven-extension:integrationTest
-./gradlew :maven-extension:check
+./gradlew :airgap-maven-extension:test
+./gradlew :airgap-maven-extension:integrationTest
+./gradlew :airgap-maven-extension:check
 ```
 
 `integrationTest` runs the sample builds in `src/integrationTest/resources/samples/` on the latest Maven 3.6, 3.8, 3.9
 and 4, on JDK 17. Each Maven comes from Maven Central as an ordinary artifact. The samples' plugins download into
-`maven-extension/build/maven-it-repo`. Each build's log is in `maven-extension/build/maven-it-work/<version>/<sample>/`.
-The `local-start-ready` and `local-start-stops` samples run the [maven-plugin](../maven-plugin/README.md)'s goal.
+`airgap-maven-extension/build/maven-it-repo`. Each build's log is in `airgap-maven-extension/build/maven-it-work/<version>/<sample>/`.
+The `local-start-ready` and `local-start-stops` samples run the [airgap-maven-plugin](../airgap-maven-plugin/README.md)'s goal.
 
 ## In this repo
 
-- Depends on: [shared](../shared/README.md), built into its jar, and [agent](../agent/README.md) and
-  [junit](../junit/README.md), as its ordinary dependencies. Its integration tests use the
-  [maven-plugin](../maven-plugin/README.md).
+- Depends on: [shared](../shared/README.md), built into its jar, and [airgap-agent](../airgap-agent/README.md) and
+  [airgap-junit](../airgap-junit/README.md), as its ordinary dependencies. Its integration tests use the
+  [airgap-maven-plugin](../airgap-maven-plugin/README.md).
 - Used by: the [examples](../examples/README.md), which run the Maven example on the Maven these tests unpack.
 
 ## Read more

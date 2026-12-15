@@ -57,6 +57,6 @@ class GitIndexTest {
         final Path index = Paths.get("..", ".git", "index");
         assumeTrue(Files.isRegularFile(index), "not run from a git checkout");
 
-        assertThat(GitIndex.paths(Files.readAllBytes(index))).contains("agent/build.gradle.kts", "README.md");
+        assertThat(GitIndex.paths(Files.readAllBytes(index))).contains("airgap-agent/build.gradle.kts", "README.md");
     }
 }

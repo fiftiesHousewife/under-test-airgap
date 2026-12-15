@@ -15,9 +15,9 @@ Every trial compares two runs of the same tests, one without the agent and one w
   project (a baseline, say), add it, and remove it afterwards.
 
 ## 2. Build what you'll attach
-- The agent: `./gradlew :agent:shadowJar`. The attachable jar is `agent/build/libs/airgap-agent-<version>.jar`;
-  `:agent:jar` builds only the `-plain` jar, without Byte Buddy, so a fix built that way never reaches the trial.
-- The JUnit Platform listener, for tests on the JUnit Platform: `./gradlew :junit:jar`, put on the tests' class path.
+- The agent: `./gradlew :airgap-agent:shadowJar`. The attachable jar is `airgap-agent/build/libs/airgap-agent-<version>.jar`;
+  `:airgap-agent:jar` builds only the `-plain` jar, without Byte Buddy, so a fix built that way never reaches the trial.
+- The JUnit Platform listener, for tests on the JUnit Platform: `./gradlew :airgap-junit:jar`, put on the tests' class path.
 
 ## 3. Get the project's test class path
 Build its tests with its own build, and write `sourceSets.test.runtimeClasspath` (Gradle) or

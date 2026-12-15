@@ -10,7 +10,7 @@ import net.bytebuddy.jar.asm.Opcodes;
 
 // ASM's visitors, which read one class file: its methods, the calls each makes, and, for a module, what it exports.
 // They override ASM's own methods, whose signatures take more parameters than the code-quality rules allow, so this
-// file alone is left out of those checks (underTest.codeStyleExcludes in agent/build.gradle.kts).
+// file alone is left out of those checks (underTest.codeStyleExcludes in airgap-agent/build.gradle.kts).
 final class ClassFileVisitors {
 
     private ClassFileVisitors() {

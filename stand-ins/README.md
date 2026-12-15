@@ -30,4 +30,4 @@ Its test fixtures hold `SmtpClient`, which the other modules' tests send mail wi
 - Depends on: [dialects](../dialects/README.md), built into its jar.
 - Used by: [stand-in-servers](../stand-in-servers/README.md), [explorer](../explorer/README.md),
   [generated-tests](../generated-tests/README.md) and [local-start](../local-start/README.md), and built into the
-  jars of the [gradle-plugin](../gradle-plugin/README.md) and the [maven-plugin](../maven-plugin/README.md).
+  jars of the [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md).

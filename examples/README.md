@@ -27,12 +27,12 @@ changelog differs, or if Petclinic answers a behaviour otherwise than approved, 
 
 The Gradle examples run through TestKit with this repo's plugin, agent and listener, published to the build's
 integration repository. The Maven example runs on the Maven 3.9 that the
-[maven-extension](../maven-extension/README.md)'s tasks unpack, with the extension. The examples run on JDK 17.
+[airgap-maven-extension](../airgap-maven-extension/README.md)'s tasks unpack, with the extension. The examples run on JDK 17.
 
 ## In this repo
 
-- Depends on: the published [agent](../agent/README.md), [junit](../junit/README.md) and
-  [gradle-plugin](../gradle-plugin/README.md), and the [maven-extension](../maven-extension/README.md)'s installed jars
+- Depends on: the published [airgap-agent](../airgap-agent/README.md), [airgap-junit](../airgap-junit/README.md) and
+  [airgap-gradle-plugin](../airgap-gradle-plugin/README.md), and the [airgap-maven-extension](../airgap-maven-extension/README.md)'s installed jars
   and unpacked Maven.
 - Used by: nothing. It runs as part of `./gradlew check`.
 

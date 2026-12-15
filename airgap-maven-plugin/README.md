@@ -1,8 +1,8 @@
-# maven-plugin
+# airgap-maven-plugin
 
 The Maven plugin, published as `airgap-maven-plugin`, with one goal: `local-start`. It runs local start around the
 application a Maven module builds. A core extension can't run a loop around a goal, so this is a plugin of its own,
-beside the [maven-extension](../maven-extension/README.md).
+beside the [airgap-maven-extension](../airgap-maven-extension/README.md).
 
 It compiles to Java 8 against the oldest Maven API supported. Its descriptor is written by hand, in
 `src/main/resources/META-INF/maven/plugin.xml`, so building it needs no Maven. The classes of
@@ -23,19 +23,19 @@ Classes in `io.github.fiftieshousewife.airgap.mavenplugin`:
 ## Build and test
 
 ```
-./gradlew :maven-plugin:test
-./gradlew :maven-plugin:check
+./gradlew :airgap-maven-plugin:test
+./gradlew :airgap-maven-plugin:check
 ```
 
 The unit tests launch small applications (`RatesApplication`, `FeignRatesApplication`, `WebClientRatesApplication`
 and others) that read a service's answer with each HTTP client and JSON library local start reads. The
-[maven-extension](../maven-extension/README.md)'s integration tests run the goal in real Maven builds.
+[airgap-maven-extension](../airgap-maven-extension/README.md)'s integration tests run the goal in real Maven builds.
 
 ## In this repo
 
 - Depends on: [shared](../shared/README.md) and [local-start](../local-start/README.md), built into its jar, and the
-  [agent](../agent/README.md), as an ordinary dependency.
-- Used by: the [maven-extension](../maven-extension/README.md)'s integration tests.
+  [airgap-agent](../airgap-agent/README.md), as an ordinary dependency.
+- Used by: the [airgap-maven-extension](../airgap-maven-extension/README.md)'s integration tests.
 
 ## Read more
 

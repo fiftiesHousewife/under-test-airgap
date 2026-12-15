@@ -31,4 +31,4 @@ inference's tests as the configuration `fixtureClasses`.
 
 - Depends on: [stand-in-servers](../stand-in-servers/README.md), [api-document](../api-document/README.md).
 - Used by: the modules above it in [local-start](../local-start/README.md)'s list, and built into the jars of the
-  [gradle-plugin](../gradle-plugin/README.md) and the [maven-plugin](../maven-plugin/README.md).
+  [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md).

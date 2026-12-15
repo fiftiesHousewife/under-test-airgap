@@ -1,4 +1,4 @@
-# agent
+# airgap-agent
 
 The airgap agent itself: the Java agent that refuses risky calls and reports every call. A project attaches its jar
 with `-javaagent:`, through the Gradle plugin, the Maven extension or by hand. It compiles to Java 8 and runs on JDK 8
@@ -33,15 +33,15 @@ The JDK internals the hooks rewrite are named only as text, in the tables in `ho
 ## Build and test
 
 ```
-./gradlew :agent:shadowJar                 # the jar to attach, with Byte Buddy inside it
-./gradlew :agent:check                     # unit tests, agentTest and jdkRoutes on every JDK, report schemas
-./gradlew :agent:agentTestOnJdk25          # the agent's own tests on one JDK
-./gradlew :agent:check -Pairgap.testJdks=25
-./gradlew :agent:mutationTests             # PIT on the deciding code, and PIT under the agent; not part of check
+./gradlew :airgap-agent:shadowJar                 # the jar to attach, with Byte Buddy inside it
+./gradlew :airgap-agent:check                     # unit tests, agentTest and jdkRoutes on every JDK, report schemas
+./gradlew :airgap-agent:agentTestOnJdk25          # the agent's own tests on one JDK
+./gradlew :airgap-agent:check -Pairgap.testJdks=25
+./gradlew :airgap-agent:mutationTests             # PIT on the deciding code, and PIT under the agent; not part of check
 ```
 
-`:agent:jar` builds only the `-plain` jar. Point a task at a JDK Gradle can't find with
-`-Pairgap.jdk<version>=<JDK home>`. In CI, `:agent:checkOsTrace -Pairgap.osTrace=<folder>` compares an strace record
+`:airgap-agent:jar` builds only the `-plain` jar. Point a task at a JDK Gradle can't find with
+`-Pairgap.jdk<version>=<JDK home>`. In CI, `:airgap-agent:checkOsTrace -Pairgap.osTrace=<folder>` compares an strace record
 of the agent's tests with its reports (see [os-trace](../maintainer-tools/os-trace/README.md)).
 
 Classes that run only with the agent attached are left out of coverage and mutation testing by name, in
@@ -50,9 +50,9 @@ Classes that run only with the agent attached are left out of coverage and mutat
 ## In this repo
 
 - Depends on: [dialects](../dialects/README.md), carried inside its jar.
-- Used by: [junit](../junit/README.md) (its tests run under the agent), [maven-extension](../maven-extension/README.md)
-  and [maven-plugin](../maven-plugin/README.md) (as a dependency), [maintainer-tools/repo-checks](../maintainer-tools/repo-checks/README.md)
-  (runs under it), and the [gradle-plugin](../gradle-plugin/README.md) and [examples](../examples/README.md) tests
+- Used by: [airgap-junit](../airgap-junit/README.md) (its tests run under the agent), [airgap-maven-extension](../airgap-maven-extension/README.md)
+  and [airgap-maven-plugin](../airgap-maven-plugin/README.md) (as a dependency), [maintainer-tools/repo-checks](../maintainer-tools/repo-checks/README.md)
+  (runs under it), and the [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and [examples](../examples/README.md) tests
   (through the build's integration repository).
 
 ## Read more

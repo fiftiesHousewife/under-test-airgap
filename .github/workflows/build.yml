@@ -23,15 +23,15 @@ jobs:
       matrix:
         include:
           - part: checks
-            tasks: check -x :examples:test -x :gradle-plugin:integrationTest -x :maven-extension:integrationTest
+            tasks: check -x :examples:test -x :airgap-gradle-plugin:integrationTest -x :airgap-maven-extension:integrationTest
           - part: examples
             tasks: :examples:test
             testKit: true
           - part: gradle-plugin
-            tasks: :gradle-plugin:integrationTest
+            tasks: :airgap-gradle-plugin:integrationTest
             testKit: true
           - part: maven-extension
-            tasks: :maven-extension:integrationTest
+            tasks: :airgap-maven-extension:integrationTest
     steps:
       - uses: actions/checkout@v7
       # Every JDK the agent supports. The last is the default, and builds; the others run the agent's own tests.
@@ -92,7 +92,7 @@ jobs:
       - name: Run the agent's tests under strace and check what the operating system saw
         run: |
           maintainer-tools/os-trace/wrap-jdks.sh "$RUNNER_TEMP/traced" "$PWD/build/os-trace"
-          ./gradlew :agent:checkOsTrace -Pairgap.osTrace=build/os-trace \
+          ./gradlew :airgap-agent:checkOsTrace -Pairgap.osTrace=build/os-trace \
             -Pairgap.jdk8="$RUNNER_TEMP/traced/jdk8" -Pairgap.jdk11="$RUNNER_TEMP/traced/jdk11" \
             -Pairgap.jdk17="$RUNNER_TEMP/traced/jdk17" -Pairgap.jdk21="$RUNNER_TEMP/traced/jdk21" \
             -Pairgap.jdk25="$RUNNER_TEMP/traced/jdk25"

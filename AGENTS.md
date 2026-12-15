@@ -47,7 +47,7 @@ in [The code is held to strict quality checks run by the build, and pushes go th
 | [`docs/security-plan.md`](docs/security-plan.md) | What the security reviews found, for the maintainers and a company's security reviewer, and what is being done about each |
 | [`plan/airgap-backlog.yaml`](plan/airgap-backlog.yaml) | The work, imported into this repo's issues and shown on `docs/BACKLOG.md` after each push |
 | [`schema/`](schema/) | Schemas: the report, its summary, what a run was guarded with, the baseline, a project's settings, the SQL record, the local-start loop's settings and the systems it chose, the routes an application registers, the exceptions each explorer request met and the comparisons its code made in each, the H2 servers its explorer reads and makes rows through, its stand-in servers' answers, its log of what they were sent and of the mail its mail stand-ins took, its verdict on whether each statement compiles in H2, the evidence for a schema it infers, a stored procedure's stub, its explorer's log of requests, where the values its creates sent came from, rows made with SQL among them, and how each create it ran first ended, the behaviours it keeps and its mapping of each endpoint to the SQL its requests caused, the class of each table its run met, the Java types its explorer types a body's fields by and the messages that show a field's type or list its values, the kinds of the database errors its explorer reads, the login by a mailed code it found for the generated tests to replay, how each POST endpoint ended when the explorer ran it alone and the requests it sent, the backlog |
-| `agent/`, `dialects/`, `stand-ins/`, `junit/`, `gradle-plugin/`, `maven-extension/`, `maven-plugin/`, `shared/` | The agent, the dialect rules it carries, airgap's JDBC driver for H2 in a dialect (published with the dialect rules inside, for a component written for testing), the JUnit Platform listener and extension, the Gradle plugin, the Maven core extension, the Maven plugin with the `local-start` goal, and what the plugins and the loop share (JSON, the baseline file, the agent's command line, where a settings file is, the report's file names), which each plugin builds into its jar too |
+| `airgap-agent/`, `dialects/`, `stand-ins/`, `airgap-junit/`, `airgap-gradle-plugin/`, `airgap-maven-extension/`, `airgap-maven-plugin/`, `shared/` | The agent, the dialect rules it carries, airgap's JDBC driver for H2 in a dialect (published with the dialect rules inside, for a component written for testing), the JUnit Platform listener and extension, the Gradle plugin, the Maven core extension, the Maven plugin with the `local-start` goal, and what the plugins and the loop share (JSON, the baseline file, the agent's command line, where a settings file is, the report's file names), which each plugin builds into its jar too |
 | `local-start-base/`, `api-document/`, `schema-inference/`, `stand-in-servers/`, `constraints/`, `explorer/`, `generated-tests/`, `local-start/` | The local-start loop, which both plugins build into their jars, as modules each using only those before it: what they all share, reading the API document, inferring a schema, choosing and starting the stand-ins, what the code and data say a value must be, the explorer, the tests it writes, and the loop itself. [local-start's README](local-start/README.md) lists them |
 | `dialect-contracts/` | The dialect rules' contract tests on real migrations, never published: each corpus in `corpora/` and in Spring Batch's and Quartz's jars replayed through the dialect rules into H2, and into a real Postgres. `./gradlew check` fails if a ledger, or the differences from the schema recorded from a real Postgres, differ from the approved ones in `dialect-contracts/approved/`; after reading what a run wrote in `dialect-contracts/build/dialect-contracts/`, `-PapproveDialectContracts` approves it. Only `-PrecordRealSchemas`, which records each corpus's schema again when it changes, needs a real Postgres |
 | `examples/` | Old services run end to end under the agent: a Spring Boot service built with Gradle and with Maven, a plain Java batch job, and Spring Petclinic kept with no schema, which the local-start loop starts, replaying its approved behaviours, and infers its schema for, as DDL and as a Liquibase changelog, then replays them on a real Postgres made by that changelog; and a small Oracle application of our own, modelled on Oracle's HR schema, which the loop starts on H2 in Oracle mode and replays its approved behaviours on. `./gradlew check` fails if a run's report summary, or Petclinic's inferred schema or changelog, differs, or Petclinic answers a behaviour otherwise than approved, on H2 or on Postgres from the approved one in `examples/<example>/approved/`; after reading what changed, `-PapproveExamples` approves it |
@@ -87,7 +87,7 @@ repo's own skills are linked into `.claude/skills/`.
 
 ## How the repo is built and tested
 The repo builds with Gradle on JDK 25, through toolchains, and tests on JDK 8, 11, 17, 21 and 25. The agent jar to
-attach is built by `:agent:shadowJar`, with Byte Buddy inside it; `:agent:jar` builds only the `-plain` jar. Its JUnit parts
+attach is built by `:airgap-agent:shadowJar`, with Byte Buddy inside it; `:airgap-agent:jar` builds only the `-plain` jar. Its JUnit parts
 support JUnit 5 and 6 on the JUnit Platform. Decisions are recorded in MADR form. The work, and what the agent
 catches today and next, is in [the backlog](plan/airgap-backlog.yaml).
 
@@ -114,7 +114,7 @@ still fail: a person runs those builds.
 
 The Maven extension's integration tests run sample builds on the latest Maven 3.6, 3.8, 3.9 and 4, on JDK 17. Each
 Maven comes from Maven Central as an ordinary artifact; the samples' plugins download into
-`maven-extension/build/maven-it-repo`. Each build's log is in `maven-extension/build/maven-it-work/<version>/<sample>/`.
+`airgap-maven-extension/build/maven-it-repo`. Each build's log is in `airgap-maven-extension/build/maven-it-work/<version>/<sample>/`.
 
 The README, [how it works](docs/how-it-works.md) and [the guides](docs/guides/) are written for people using the agent:
 the README is the overview and the quick start, each guide one task in depth. Keep build, quality and contribution
@@ -144,7 +144,7 @@ reaches every hook package.
 
 Unit tests sit in the package of the class they test; those that open the gate use the test sources' `TestGate`. The
 classes that only run with the agent attached (the gates of `network`, `system` and SCTP, the advice, the self-check)
-are left out of coverage and mutation testing by name in `agent/build.gradle.kts`: moving one means updating
+are left out of coverage and mutation testing by name in `airgap-agent/build.gradle.kts`: moving one means updating
 `attachedOnly` and `excludedClasses` there.
 
 ## Diagrams
@@ -169,7 +169,7 @@ A process flow, which a test map can't draw, is kept as an Excalidraw file besid
 Reviews here are often done by an AI. Each claim the docs make should be checkable from the repo alone:
 
 - **What proves a behaviour.** Every hook and decision has tests; the agent's own run under the agent is in
-  `agent/src/agentTest/java/example/airgap/`, one class per behaviour, named for it (`FileReadsTest`,
+  `airgap-agent/src/agentTest/java/example/airgap/`, one class per behaviour, named for it (`FileReadsTest`,
   `OtherProgramsTest`, `TestContextTest`). Unit tests sit beside the code they test. A claim with no test is a finding.
 - **What real projects showed.** Trials on real projects (see the try-on-a-real-project skill) are recorded in the
   `notes:` of the backlog item they were for, and in the commit message that fixed what they found, with the project,
@@ -189,7 +189,7 @@ Enforced by `./gradlew check`. The general rules come from the shared
 
 | Standard | Enforced by |
 |---|---|
-| Line coverage at least 80% per project; and in the agent and the dialects, PIT must catch at least 90% of the bugs it plants in the code that decides, refuses and reports calls, and decides what reaches a database's stand-in (`min-mutation-score` in the version catalog), in `./gradlew :agent:mutationTests :dialects:mutationTests`, which takes over an hour, so it runs on its own: in [the mutation testing workflow](.github/workflows/mutation-testing.yml) each week and before a release, and by hand after a change to that code. `check` doesn't run it | JaCoCo; PIT |
+| Line coverage at least 80% per project; and in the agent and the dialects, PIT must catch at least 90% of the bugs it plants in the code that decides, refuses and reports calls, and decides what reaches a database's stand-in (`min-mutation-score` in the version catalog), in `./gradlew :airgap-agent:mutationTests :dialects:mutationTests`, which takes over an hour, so it runs on its own: in [the mutation testing workflow](.github/workflows/mutation-testing.yml) each week and before a release, and by hand after a change to that code. `check` doesn't run it | JaCoCo; PIT |
 | No more than **three parameters** for any method or constructor. Use a Lombok `@Builder` instead | Checkstyle, PMD |
 | No record with more than three components | Checkstyle |
 | Exactly one assertion statement per test: several go in one `assertAll(...)` | PMD |
@@ -197,14 +197,14 @@ Enforced by `./gradlew check`. The general rules come from the shared
 | No package of more than 20 classes (the agent's main package and its advice packages: 40) | java-conventions |
 | Logging through SLF4J; no `System.out`, no `java.util.logging`. **In the agent itself**, no logging library at all: it writes only its report, so it can't clash with the application's own logging | forbidden-APIs check; review |
 | Time from an injected `java.time.Clock` | forbidden-APIs check |
-| No unsafe, deprecated, internal or non-portable JDK APIs, except the uses marked `@SuppressForbidden`, each with why: the JDK's own HTTP server (`com.sun.net.httpserver`) behind local start's stand-in servers and two test servers, the agent's `setAccessible` reading a client the application made, the `java.util.logging.Logger` that `java.sql.Driver` makes the stand-in driver declare, a probe's message on standard error, and a test program's output. The JDK internals the hooks rewrite are named only as text, in the tables in `agent/.../agent/hooks/`, each with the JDKs it applies to, so no compiled code uses them | forbidden-APIs bundled signatures, on every source set; the self-check and `jdkRoutesOnJdk<version>` |
+| No unsafe, deprecated, internal or non-portable JDK APIs, except the uses marked `@SuppressForbidden`, each with why: the JDK's own HTTP server (`com.sun.net.httpserver`) behind local start's stand-in servers and two test servers, the agent's `setAccessible` reading a client the application made, the `java.util.logging.Logger` that `java.sql.Driver` makes the stand-in driver declare, a probe's message on standard error, and a test program's output. The JDK internals the hooks rewrite are named only as text, in the tables in `airgap-agent/.../airgap-agent/hooks/`, each with the JDKs it applies to, so no compiled code uses them | forbidden-APIs bundled signatures, on every source set; the self-check and `jdkRoutesOnJdk<version>` |
 | Methods short and simple: cyclomatic complexity 5 or less, cognitive complexity 6 or less, 20 lines or fewer; files of 150 lines or fewer | Checkstyle, PMD |
 | No copy-pasted code (50 tokens or more) | PMD's copy-paste detector |
 | No bug patterns or security bugs | SpotBugs with FindSecBugs |
 | Dependencies kept current | Ben Manes versions plugin |
 | **The agent and the JUnit parts compile to Java 8** (`--release 8`) and are tested on JDK 8, 11, 17, 21 and 25 | The build's toolchains |
 | **Every hook has a test on every supported JDK**, and the agent checks its hooks at start | [Every hook is proved on every supported JDK](docs/decisions/0008-every-hook-is-proved-on-every-supported-jdk-and-the-agent-checks-its-own-hooks-at-start.md) |
-| **Every public route in the JDK to a risky call passes a hook,** or is on the reviewed list with why it's safe | `jdkRoutesOnJdk<version>`, reading each JDK's own classes; `agent/src/jdkRoutes/resources/example/airgap/routes/reviewed-routes.txt` |
+| **Every public route in the JDK to a risky call passes a hook,** or is on the reviewed list with why it's safe | `jdkRoutesOnJdk<version>`, reading each JDK's own classes; `airgap-agent/src/jdkRoutes/resources/example/airgap/routes/reviewed-routes.txt` |
 | **The operating system sees nothing the agent didn't report** | `checkOsTrace`, run in CI on the agent's tests under strace |
 | Versions only in [`gradle/libs.versions.toml`](gradle/libs.versions.toml); ids under `io.github.fiftieshousewife` | Review |
 
@@ -261,7 +261,7 @@ materials, and PGP signatures. The shared settings are in
 The workflow needs the repository secrets it lists at its top: a Central Portal user token, a signing key and its
 passphrase, and a Gradle Plugin Portal API key. To check a release without publishing it, run
 `./gradlew nmcpZipAggregation` (the Maven Central bundle, in `build/nmcp/zip/`) and
-`./gradlew :gradle-plugin:publishPlugins --validate-only`.
+`./gradlew :airgap-gradle-plugin:publishPlugins --validate-only`.
 
 ## Before you finish
 Before a push of a large batch, run three independent reviews, each on its area (the code, the docs and the
@@ -291,7 +291,7 @@ tests and the test classes tagged `slow` (one that starts a whole application or
 agent on JDK 25, in a few minutes. Before a push, run the full `./gradlew check`, as CI does. It must pass. Its
 slowest task is `:examples:test`, which starts each example's application under the local-start loop, then the Gradle
 plugin's integration tests, 20 builds on five Gradle versions; CI runs each as a job of its own, beside the rest of
-`check`. Neither runs mutation testing: run `./gradlew :agent:mutationTests` or `:dialects:mutationTests` after
+`check`. Neither runs mutation testing: run `./gradlew :airgap-agent:mutationTests` or `:dialects:mutationTests` after
 changing the code it covers, and read the weekly run's result. After the push, start the next piece of work by acting
 on the advice that check reported, which never fails the build: `pmdAdvice` (a for-each loop that would read better
 as a stream, and the like) and, from java-conventions 0.8.0, `packagePrivacyAdvice` (public code nothing outside its

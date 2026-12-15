@@ -78,7 +78,7 @@ which the backlog item already notes.
 WebSphere traditional 9 needs IBM's Java 8 SDK, 64-bit only (the IBM page in section 1). Open Liberty recommends an
 OpenJ9 JVM, IBM Semeru, for start time and memory ([Open Liberty: Java SE support](https://openliberty.io/docs/latest/java-se.html)).
 IBM's Java 8 replaces parts of the class library (ORB, JSSE, XML), so the JDK internals the hooks rewrite, listed in
-`agent/.../agent/hooks/`, may differ; the route check `jdkRoutesOnJdk<version>` has never read an IBM JDK. Byte Buddy
+`airgap-agent/.../airgap-agent/hooks/`, may differ; the route check `jdkRoutesOnJdk<version>` has never read an IBM JDK. Byte Buddy
 detects J9 and supports it, and an IBM fix for stale methods after retransformation shipped in Java 8 SR3 FP12
 ([IBM APAR IJ06892](https://ibm.com/support/pages/apar/IJ06892)); a Byte Buddy issue reports attach failing on OpenJ9
 ([issue 1118](https://github.com/raphw/byte-buddy/issues/1118)), which doesn't affect `-javaagent`. Whether every hook

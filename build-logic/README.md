@@ -22,16 +22,16 @@ Gradle builds it as part of any build of this repo. To check a release without p
 
 ```
 ./gradlew nmcpZipAggregation                          # the Maven Central bundle, in build/nmcp/zip/
-./gradlew :gradle-plugin:publishPlugins --validate-only
+./gradlew :airgap-gradle-plugin:publishPlugins --validate-only
 ```
 
 ## In this repo
 
 - Depends on: nothing in this repo but the version catalog.
-- Used by: the publishing plugin is applied by [agent](../agent/README.md), [junit](../junit/README.md),
-  [gradle-plugin](../gradle-plugin/README.md), [maven-extension](../maven-extension/README.md) and
-  [maven-plugin](../maven-plugin/README.md). `runWithOwnAgent` is used by [agent](../agent/README.md),
-  [junit](../junit/README.md) and [maintainer-tools/repo-checks](../maintainer-tools/repo-checks/README.md).
+- Used by: the publishing plugin is applied by [airgap-agent](../airgap-agent/README.md), [airgap-junit](../airgap-junit/README.md),
+  [airgap-gradle-plugin](../airgap-gradle-plugin/README.md), [airgap-maven-extension](../airgap-maven-extension/README.md) and
+  [airgap-maven-plugin](../airgap-maven-plugin/README.md). `runWithOwnAgent` is used by [airgap-agent](../airgap-agent/README.md),
+  [airgap-junit](../airgap-junit/README.md) and [maintainer-tools/repo-checks](../maintainer-tools/repo-checks/README.md).
 
 ## Read more
 

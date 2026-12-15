@@ -44,7 +44,7 @@ Packages under `io.github.fiftieshousewife.airgap.localstart`:
 
 - Depends on: [generated-tests](../generated-tests/README.md) and so the modules above it in the list. Runs the
   [dialects](../dialects/README.md) module's statement check by class name.
-- Used by: the [gradle-plugin](../gradle-plugin/README.md) and the [maven-plugin](../maven-plugin/README.md), which
+- Used by: the [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md), which
   build it into their jars. The [examples](../examples/README.md) run it on Petclinic and an Oracle application.
 
 ## Read more

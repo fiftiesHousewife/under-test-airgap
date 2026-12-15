@@ -44,7 +44,7 @@ Accepted, as the maintainers chose in conversation: a deliberate use of a forbid
 * Good: each exception sits beside the code it allows, with its reason, and covers only that method or class.
 * Good: package dependencies stay one way.
 * Bad: the annotation is copied into each module that needs it.
-* Files: `agent/.../agent/SuppressForbidden.java`, `dialects/src/probes/.../probes/SuppressForbidden.java`,
+* Files: `airgap-agent/.../airgap-agent/SuppressForbidden.java`, `dialects/src/probes/.../probes/SuppressForbidden.java`,
   `local-start/.../servers/SuppressForbidden.java`, `build.gradle.kts`, and AGENTS.md's code standards.
 
 ## More Information

@@ -39,7 +39,7 @@ Rendezvous's class names and signatures on every supported JDK, since the real l
 ### Consequences
 
 * A new kind, `tibco-rv`, in the report and summary schemas; `Target.ofRendezvous`; `tibrv:` allowlist entries.
-* `RendezvousGate` and its helpers, in `agent/tibco/`; three advice classes; `ApplicationHooks` wires them.
+* `RendezvousGate` and its helpers, in `airgap-agent/tibco/`; three advice classes; `ApplicationHooks` wires them.
 * A certified transport's sends are named by the Rendezvous transport it wraps, through `getTransport`.
 * Not covered: Rendezvous's agent transport (`TibrvRvaTransport`) connects by TCP to `rva`, so the TCP hooks decide
   it as long as `rva` isn't on the machine itself; other relays on loopback (SSH tunnels, local proxies, other

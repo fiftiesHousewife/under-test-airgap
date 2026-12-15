@@ -10,8 +10,8 @@ that the agent didn't report is a way round it.
 |---|---|
 | `wrap-jdks.sh` | Makes, for each supported JDK, a folder whose `bin/java` starts that JDK's java under strace. It reads each JDK from `$JAVA_HOME_<version>_X64`, as `actions/setup-java` sets it |
 
-The comparison itself is `OsTraceMatchesReportsTest`, in the [agent](../../agent/README.md)'s unit tests, run by
-`:agent:checkOsTrace`.
+The comparison itself is `OsTraceMatchesReportsTest`, in the [airgap-agent](../../airgap-agent/README.md)'s unit tests, run by
+`:airgap-agent:checkOsTrace`.
 
 ## How to run it
 
@@ -19,7 +19,7 @@ On Linux, with strace installed:
 
 ```
 maintainer-tools/os-trace/wrap-jdks.sh <folder for the wrappers> <folder for the traces>
-./gradlew :agent:checkOsTrace -Pairgap.osTrace=<folder for the traces> \
+./gradlew :airgap-agent:checkOsTrace -Pairgap.osTrace=<folder for the traces> \
     -Pairgap.jdk<version>=<folder for the wrappers>/jdk<version>
 ```
 
@@ -30,7 +30,7 @@ Pass one `-Pairgap.jdk<version>` for each JDK. `checkOsTrace` runs the agent's t
 ## In this repo
 
 - Depends on: nothing.
-- Used by: the [agent](../../agent/README.md)'s `checkOsTrace` task, in CI.
+- Used by: the [airgap-agent](../../airgap-agent/README.md)'s `checkOsTrace` task, in CI.
 
 ## Read more
 

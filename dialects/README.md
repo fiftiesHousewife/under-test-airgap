@@ -42,7 +42,7 @@ Each dialect's built-in rules are resources in `src/main/resources/io/github/fif
 ## In this repo
 
 - Depends on: nothing in this repo.
-- Used by: [agent](../agent/README.md) (carried inside its jar), [dialect-contracts](../dialect-contracts/README.md),
+- Used by: [airgap-agent](../airgap-agent/README.md) (carried inside its jar), [dialect-contracts](../dialect-contracts/README.md),
   and [local-start](../local-start/README.md), which runs `StatementCheck` by name.
 
 ## Read more

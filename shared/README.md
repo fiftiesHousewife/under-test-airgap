@@ -28,8 +28,8 @@ Classes under `io.github.fiftieshousewife.airgap.shared`:
 
 - Depends on: nothing in this repo.
 - Used by: [local-start-base](../local-start-base/README.md) (as its API), and built into the jars of the
-  [gradle-plugin](../gradle-plugin/README.md), the [maven-extension](../maven-extension/README.md) and the
-  [maven-plugin](../maven-plugin/README.md).
+  [airgap-gradle-plugin](../airgap-gradle-plugin/README.md), the [airgap-maven-extension](../airgap-maven-extension/README.md) and the
+  [airgap-maven-plugin](../airgap-maven-plugin/README.md).
 
 ## Read more
 

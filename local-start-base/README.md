@@ -33,4 +33,4 @@ Its test fixtures hold `TestFiles`, which the other modules' tests write files w
 
 - Depends on: [shared](../shared/README.md).
 - Used by: the modules above it in [local-start](../local-start/README.md)'s list, and built into the jars of the
-  [gradle-plugin](../gradle-plugin/README.md) and the [maven-plugin](../maven-plugin/README.md).
+  [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md).

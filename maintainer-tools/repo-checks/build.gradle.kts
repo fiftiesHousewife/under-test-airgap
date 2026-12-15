@@ -59,7 +59,7 @@ val airgapAgent: Configuration = configurations.create("airgapAgent") {
     isTransitive = false
 }
 dependencies {
-    airgapAgent(project(mapOf("path" to ":agent", "configuration" to "agentJarElements")))
+    airgapAgent(project(mapOf("path" to ":airgap-agent", "configuration" to "agentJarElements")))
 }
 
 fun <T> T.guardedByTheAgent(run: String) where T : Task, T : JavaForkOptions {

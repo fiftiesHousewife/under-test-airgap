@@ -29,7 +29,7 @@ Marks in the Case column:
 - **(?)** The reading of the code, or the framework's behaviour, is uncertain and needs a test before it is trusted.
 
 Paths in the Today column start at `<module>/src/main/java/io/github/fiftieshousewife/airgap/localstart/`, in the module [local-start's README](../local-start/README.md) lists for the package.
-A path starting `agent:` starts at `agent/src/main/java/io/github/fiftieshousewife/airgap/agent/`. A path starting
+A path starting `agent:` starts at `airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/`. A path starting
 `lending:` starts at `explorer/src/test/java/io/github/fiftieshousewife/airgap/localstart/explore/lending/`. The
 rules file is `explorer/src/main/resources/io/github/fiftieshousewife/airgap/localstart/explore/servererrors/server-error-causes.json`.
 

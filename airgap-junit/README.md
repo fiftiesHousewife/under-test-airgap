@@ -1,4 +1,4 @@
-# junit
+# airgap-junit
 
 The JUnit parts, published as `airgap-junit`. A project puts this jar on its test class path beside the agent. The
 listener tells the agent which test is running, so the report names the test behind each call. `@AllowCalls` lets a
@@ -23,17 +23,17 @@ Classes in `io.github.fiftieshousewife.airgap.junit`:
 ## Build and test
 
 ```
-./gradlew :junit:test
-./gradlew :junit:check
+./gradlew :airgap-junit:test
+./gradlew :airgap-junit:check
 ```
 
 The tests run with the agent this build makes attached, as a project using this jar would.
 
 ## In this repo
 
-- Depends on: [agent](../agent/README.md), for its tests only.
-- Used by: [maven-extension](../maven-extension/README.md), which adds it to each module's tests, and the
-  [gradle-plugin](../gradle-plugin/README.md), which fetches the published jar for a project's tests.
+- Depends on: [airgap-agent](../airgap-agent/README.md), for its tests only.
+- Used by: [airgap-maven-extension](../airgap-maven-extension/README.md), which adds it to each module's tests, and the
+  [airgap-gradle-plugin](../airgap-gradle-plugin/README.md), which fetches the published jar for a project's tests.
 
 ## Read more
 

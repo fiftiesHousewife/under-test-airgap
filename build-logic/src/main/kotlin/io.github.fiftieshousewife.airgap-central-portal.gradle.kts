@@ -9,6 +9,6 @@ configure<nmcp.NmcpAggregationExtension> {
 }
 
 dependencies {
-    listOf(":agent", ":junit", ":stand-ins", ":maven-extension", ":maven-plugin", ":gradle-plugin")
+    listOf(":airgap-agent", ":airgap-junit", ":stand-ins", ":airgap-maven-extension", ":airgap-maven-plugin", ":airgap-gradle-plugin")
         .forEach { "nmcpAggregation"(project(it)) }
 }

@@ -31,7 +31,7 @@ call at all.
 
 ## In this repo
 
-- Depends on: [agent](../../agent/README.md), which it runs under, and `runWithOwnAgent` from
+- Depends on: [airgap-agent](../../airgap-agent/README.md), which it runs under, and `runWithOwnAgent` from
   [build-logic](../../build-logic/README.md).
 - Used by: nothing. It runs as part of `./gradlew check`.
 

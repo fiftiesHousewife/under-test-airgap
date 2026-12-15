@@ -15,9 +15,9 @@ cited are as the plan was written; the code has the final word.
 | Fact | Where |
 |---|---|
 | **The SQL record is not built yet.** No code writes `sql.jsonl` and no settings key `sql` exists. It is still a `done_when` of the blocking item `h2-is-chosen-only-when-the-applications-sql-compiles-in-it`. | plan/airgap-backlog.yaml:1491-1506; grep finds `sql.jsonl` only in docs |
-| The redirect hook works but has **no agent test**. JdbcDriversTest only proves refusal. | agent/.../advice/application/DriverConnectAdvice.java, agent/.../jdbc/JdbcRedirects.java, agent/src/agentTest/java/example/airgap/JdbcDriversTest.java |
-| Application hooks are wired by type in `ApplicationHooks.withJdbc`, using `hasSuperType(named("java.sql.Driver"))` with H2 excluded. Advice takes only `Object`/`String`/`Properties`, so no java.sql type is needed on the bootstrap path. | agent/.../ApplicationHooks.java |
-| Side files written beside the report follow one pattern: `ParsedAnswers.open(report, run)` notes each item once, as one JSON line, only for `local-start`. It is opened in `AgentStart`. | agent/.../spring/ParsedAnswers.java, AgentStart.java:36-37 |
+| The redirect hook works but has **no agent test**. JdbcDriversTest only proves refusal. | airgap-agent/.../advice/application/DriverConnectAdvice.java, airgap-agent/.../jdbc/JdbcRedirects.java, airgap-agent/src/agentTest/java/example/airgap/JdbcDriversTest.java |
+| Application hooks are wired by type in `ApplicationHooks.withJdbc`, using `hasSuperType(named("java.sql.Driver"))` with H2 excluded. Advice takes only `Object`/`String`/`Properties`, so no java.sql type is needed on the bootstrap path. | airgap-agent/.../ApplicationHooks.java |
+| Side files written beside the report follow one pattern: `ParsedAnswers.open(report, run)` notes each item once, as one JSON line, only for `local-start`. It is opened in `AgentStart`. | airgap-agent/.../spring/ParsedAnswers.java, AgentStart.java:36-37 |
 | Every statement on a redirected connection passes `StandInConnection.answer/run/retried`. That code sees the original SQL before the rules rewrite it, and sees H2's rejection (`Errors.codeOf`). | dialects/.../StandInConnection.java |
 | `Outcomes` is a callback hook from dialects to its caller. It is the model for a new hearing hook. | dialects/.../Outcomes.java |
 | `H2StandIns.packOnce` runs the dialect's pack once per H2 URL. A schema file would run in the same place. | dialects/.../H2StandIns.java |
@@ -69,7 +69,7 @@ There are two paths, and both feed one recorder.
 
 ### Who sent it
 
-- Add `SqlCallers` in agent `jdbc`. It reuses `Callers` (agent/.../Callers.java), with the project's `packages` setting where given. Otherwise it skips a longer list of framework prefixes: `org.hibernate.`, `org.springframework.`, `org.apache.ibatis.`, `org.mybatis.`, `org.jooq.`, `com.zaxxer.`, `org.apache.commons.dbcp`, `com.mchange.`, `org.apache.tomcat.jdbc.`, `org.eclipse.persistence.`, `liquibase.`, `org.flywaydb.`, `org.quartz.`, plus the driver packages.
+- Add `SqlCallers` in agent `jdbc`. It reuses `Callers` (airgap-agent/.../Callers.java), with the project's `packages` setting where given. Otherwise it skips a longer list of framework prefixes: `org.hibernate.`, `org.springframework.`, `org.apache.ibatis.`, `org.mybatis.`, `org.jooq.`, `com.zaxxer.`, `org.apache.commons.dbcp`, `com.mchange.`, `org.apache.tomcat.jdbc.`, `org.eclipse.persistence.`, `liquibase.`, `org.flywaydb.`, `org.quartz.`, plus the driver packages.
 - It also records **`via`**: the first known framework frame, classified as `hibernate`, `eclipselink`, `spring-jdbc` (JdbcTemplate), `mybatis`, `jooq`, `liquibase`, `flyway`, `quartz`, `spring-batch` or `jdbc`.
 - `via` matters later. Liquibase or Flyway DDL shows the application makes its own schema. Hibernate's INSERTs list every mapped column.
 - The stack is taken **only when a statement shape is new**, or has fewer than 3 callers so far (fast path below).
@@ -168,11 +168,11 @@ It sits beside `calls.jsonl` in the report folder (`build/airgap/...`), never co
 - `agent.advice.application`: `StatementSqlAdvice`, `ParameterTypeAdvice`.
 - `ApplicationHooks.withSql(...)`, plus `AgentStart` calling `SqlRecord.open(report, run, settings.getSql())`.
 - `JdbcRedirects.connect` passes `SqlRecord.HEARING` to `H2StandIns.hearingTo`.
-- `agent/build.gradle.kts`: add the advice classes to `attachedOnly`/`excludedClasses`.
+- `airgap-agent/build.gradle.kts`: add the advice classes to `attachedOnly`/`excludedClasses`.
 
 ### Tests for A1 (every hook on JDK 8/11/17/21/25)
 
-`agent/src/agentTest/java/example/airgap/SqlRecordTest.java`, one behaviour per test, using H2 (add `libs.h2` to `agentTestRuntimeOnly`) and **HikariCP 4.0.3** (Java 8; new catalog entry) to prove a statement through a wrapper is recorded once. Behaviours: prepare/call/execute/batch recorded; literals gone; a statement that can't be lexed is absent; the caller is the test class; parameter types recorded without values; `sql: off` writes no file. A `SqlRedirectTest` covers the stand-in path, and also gives the 0032 hook its missing agent test. Unit tests sit beside each class, with PIT at ≥90% on `Literals`, `SeenStatements` and `SqlLines`.
+`airgap-agent/src/agentTest/java/example/airgap/SqlRecordTest.java`, one behaviour per test, using H2 (add `libs.h2` to `agentTestRuntimeOnly`) and **HikariCP 4.0.3** (Java 8; new catalog entry) to prove a statement through a wrapper is recorded once. Behaviours: prepare/call/execute/batch recorded; literals gone; a statement that can't be lexed is absent; the caller is the test class; parameter types recorded without values; `sql: off` writes no file. A `SqlRedirectTest` covers the stand-in path, and also gives the 0032 hook its missing agent test. Unit tests sit beside each class, with PIT at ≥90% on `Literals`, `SeenStatements` and `SqlLines`.
 
 ## A2. Finding SQL and mappings without running the code (static discovery)
 

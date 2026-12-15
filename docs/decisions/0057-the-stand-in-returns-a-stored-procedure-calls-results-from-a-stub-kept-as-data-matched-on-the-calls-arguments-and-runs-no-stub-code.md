@@ -53,7 +53,7 @@ stub kept as data, matched on the call's arguments, and runs no stub code.
 * Bad: a person writes each case, and a call outside every case fails.
 * Files: `dialects/.../calls/` (`Stubs`, `Stub`, `StubCase`, `StubbedCall`, `CallText`, `OutParameters`, `OutValues`,
   `RowsSql`), `dialects/.../jdbc/StubbedCalls.java`, `local-start/.../databases/` (`StubLines`, `StubFields`),
-  `agent/.../jdbc/RedirectLines.java`, `schema/airgap-procedure-stub.schema.json`, and the local-start guide.
+  `airgap-agent/.../jdbc/RedirectLines.java`, `schema/airgap-procedure-stub.schema.json`, and the local-start guide.
 
 ## More Information
 

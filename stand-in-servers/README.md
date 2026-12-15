@@ -32,4 +32,4 @@ as [stand-ins](../stand-ins/README.md), which is the published JDBC driver that 
 
 - Depends on: [schema-inference](../schema-inference/README.md), [stand-ins](../stand-ins/README.md).
 - Used by: the modules above it in [local-start](../local-start/README.md)'s list, and built into the jars of the
-  [gradle-plugin](../gradle-plugin/README.md) and the [maven-plugin](../maven-plugin/README.md).
+  [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md).

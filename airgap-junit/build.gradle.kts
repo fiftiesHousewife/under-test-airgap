@@ -27,7 +27,7 @@ dependencies {
     // The listener's own types, to make a test from a file as Cucumber's engine does.
     testImplementation(platform(libs.junit5.bom))
     testImplementation(libs.junit5.platform.launcher)
-    testCompileOnly(project(":agent"))
+    testCompileOnly(project(":airgap-agent"))
 }
 
 tasks.named<JavaCompile>("compileJava") {
@@ -41,7 +41,7 @@ val agent: Configuration = configurations.create("agent") {
     isTransitive = false
 }
 dependencies {
-    agent(project(mapOf("path" to ":agent", "configuration" to "agentJarElements")))
+    agent(project(mapOf("path" to ":airgap-agent", "configuration" to "agentJarElements")))
 }
 
 tasks.test {

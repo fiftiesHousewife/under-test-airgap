@@ -42,7 +42,7 @@ full check before a push and in CI; and the examples three at a time, each on a 
 * Good: a change is checked in a few minutes.
 * Good: the full check is shorter by the examples' waiting.
 * Bad: a change that breaks only on JDK 8, or only an example, shows at the full check, not the quick one.
-* Files: `build.gradle.kts`, `agent/build.gradle.kts`, `dialects/build.gradle.kts`, `examples/`, AGENTS.md.
+* Files: `build.gradle.kts`, `airgap-agent/build.gradle.kts`, `dialects/build.gradle.kts`, `examples/`, AGENTS.md.
 
 ## More Information
 

@@ -26,7 +26,7 @@ full `check` before a push took about two hours, most of it PIT, and showed no p
 ## Decision Outcome
 
 Chosen by the maintainers in conversation: neither the full `check` nor CI on a push runs PIT. The mutation testing
-workflow runs `:agent:mutationTests` and `:dialects:mutationTests` each Monday, before a release, which publishes
+workflow runs `:airgap-agent:mutationTests` and `:dialects:mutationTests` each Monday, before a release, which publishes
 only if it passes, and whenever a maintainer starts it. A maintainer runs the task for the module after changing the
 code PIT covers there.
 

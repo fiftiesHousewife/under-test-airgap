@@ -15,24 +15,24 @@ dependencies {
 tasks.test {
     val repo = rootProject.layout.buildDirectory.dir("integration-repo").get().asFile.toURI().toString()
     val mavenVersion = "3.9.16"
-    dependsOn(":agent:publishAllPublicationsToIntegrationRepository",
-        ":junit:publishAllPublicationsToIntegrationRepository",
+    dependsOn(":airgap-agent:publishAllPublicationsToIntegrationRepository",
+        ":airgap-junit:publishAllPublicationsToIntegrationRepository",
         ":stand-ins:publishAllPublicationsToIntegrationRepository",
-        ":gradle-plugin:publishAllPublicationsToIntegrationRepository",
-        ":maven-extension:installForIntegrationTest", ":maven-extension:unpackMaven3916")
+        ":airgap-gradle-plugin:publishAllPublicationsToIntegrationRepository",
+        ":airgap-maven-extension:installForIntegrationTest", ":airgap-maven-extension:unpackMaven3916")
     inputs.files(fileTree(layout.projectDirectory) { include("*/**"); exclude("build/**", "src/**", ".gradle/**") })
         .withPropertyName("examples").withPathSensitivity(PathSensitivity.RELATIVE)
     // The examples run the jars published for them, so a change to any of them runs the examples again
     inputs.files(fileTree(rootProject.layout.buildDirectory.dir("integration-repo")) { include("**/*.jar") },
-        fileTree(project(":maven-extension").layout.buildDirectory.dir("maven-it-repo/io/github/fiftieshousewife")) {
+        fileTree(project(":airgap-maven-extension").layout.buildDirectory.dir("maven-it-repo/io/github/fiftieshousewife")) {
             include("**/*.jar")
         }).withPropertyName("published").withPathSensitivity(PathSensitivity.RELATIVE)
     val javaHome = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
         .map { it.metadata.installationPath.asFile.absolutePath }
     val examples = layout.projectDirectory.asFile.absolutePath
-    val mavenHome = project(":maven-extension").layout.buildDirectory
+    val mavenHome = project(":airgap-maven-extension").layout.buildDirectory
         .dir("mavens/$mavenVersion/apache-maven-$mavenVersion").get().asFile.absolutePath
-    val mavenRepo = project(":maven-extension").layout.buildDirectory.dir("maven-it-repo").get().asFile.absolutePath
+    val mavenRepo = project(":airgap-maven-extension").layout.buildDirectory.dir("maven-it-repo").get().asFile.absolutePath
     val version = project.version.toString()
     val approve = providers.gradleProperty("approveExamples").isPresent
     val testKit = providers.gradleProperty("airgap.testKit").orNull

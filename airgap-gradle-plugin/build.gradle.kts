@@ -133,8 +133,8 @@ val integrationTestTask = tasks.named<Test>("integrationTest") {
     testClassesDirs = integrationTest.output.classesDirs
     classpath = integrationTest.runtimeClasspath
     useJUnitPlatform()
-    dependsOn(":agent:publishAllPublicationsToIntegrationRepository",
-        ":junit:publishAllPublicationsToIntegrationRepository", "publishAllPublicationsToIntegrationRepository")
+    dependsOn(":airgap-agent:publishAllPublicationsToIntegrationRepository",
+        ":airgap-junit:publishAllPublicationsToIntegrationRepository", "publishAllPublicationsToIntegrationRepository")
     inputs.files(sampleTestLibraries, sampleJupiterLibraries)
     // The jars the sample builds use, so a change to the agent or the JUnit part runs these tests again.
     inputs.files(fileTree(integrationRepo) { include("**/*.jar") }).withPropertyName("publishedJars")
