@@ -2,8 +2,25 @@
 
 The core of local start. It launches the application under the agent, writes a stand-in for each system a launch
 reaches, and launches it again, until the application launches with no call refused or a person is needed. The
-Gradle plugin's `airgapLocalStart` task and the Maven plugin's `local-start` goal each build these classes into their
-jar, so this module isn't published on its own. It compiles to Java 8 and has no library of its own.
+Gradle plugin's `airgapLocalStart` task and the Maven plugin's `local-start` goal each build it, and the modules below,
+into their jar, so none is published on its own. Each compiles to Java 8.
+
+## What's in it
+
+Packages## The loop's modules
+
+The loop is split into modules, each using only those above it in this list:
+
+| Module | What |
+|---|---|
+| [local-start-base](../local-start-base/README.md) | Files, the console, the class path, types, words, the settings, and how a start runs |
+| [api-document](../api-document/README.md) | Reads the application's API document |
+| [schema-inference](../schema-inference/README.md) | Infers a database's schema from the SQL the application sends |
+| [stand-in-servers](../stand-in-servers/README.md) | Chooses and starts a stand-in for each system: databases, HTTP and mail servers, procedure stubs |
+| [constraints](../constraints/README.md) | What the application's code and data say a value must be |
+| [explorer](../explorer/README.md) | Explores the running application and keeps the behaviours it finds |
+| [generated-tests](../generated-tests/README.md) | Writes those behaviours as tests the project keeps |
+| local-start, this module | The loop itself |
 
 ## What's in it
 
@@ -11,35 +28,22 @@ Packages under `io.github.fiftieshousewife.airgap.localstart`:
 
 | Package | What |
 |---|---|
-| the main package | `LocalStart` (launches, stands in, and launches again), `StandIns`, `Outcome`, `RefusedCall` |
-| `settings` | `LocalStartSettings`, read from `testing/airgap-local-start.json`, and `ExternalSystem` |
-| `starting` | `Starter` launches the application once and says how it went. A `Round` builds something for the next launch, such as answers or a schema |
-| `choosing` | `Choosing`: picks stand-ins for systems the settings don't list, as far as `automatic` allows |
-| `servers` | Stand-in servers for HTTP systems: `StandInServers`, `ResponseServer`, `RecordedResponses` |
+| the main package | `LocalStart` (launches, stands in, and launches again), `Outcome`, `LoopRun` |
+| `starting` | `Starter` launches the application once and says how it went |
 | `answers` | Builds an answer for the type the application reads it into, with Jackson, Jackson 3 or Gson |
-| `databases` | Database stand-ins: H2 in a dialect (`DialectStandIns`), a real Postgres (`DatabaseServers`), and procedure stubs (`ProcedureStubs`) |
-| `schemas`, `schemas.reading`, `schemas.sources`, `schemas.check` | Infers a database's schema from the recorded SQL (`InferSchema`), tells whether the application makes its own (`SchemaSources`), and checks the statements against it (`StatementChecks`) |
-| `explore` | `Explorer`: tries the application's pages and routes, and keeps the behaviours it finds |
-| `behaviourtests` | `BehaviourTests`: writes the explorer's behaviours as RestAssured tests, with JavaPoet, a class for each first two words of the path, each within this repo's checks |
 | `accepting` | `Acceptance`: puts what a finished, clean run built into the project's `testing/` folder |
-| `classpath` | Reads files from the application's folders, jars and wars |
-| `console`, `files` | Progress for the console, and text files |
+| `secondstart` | `SecondStart`: starts the application a second time, for the start check |
 
 ## Build and test
 
 ```
-./gradlew :local-start:test
 ./gradlew :local-start:check
 ```
 
-Some tests start a real Postgres from Zonky's embedded Postgres, and run Liquibase on an inferred changelog. The
-`postgresChecksums` task records the SHA-256 of each jar a database stand-in may fetch. Local start checks each
-fetched jar against it before running it.
-
 ## In this repo
 
-- Depends on: [shared](../shared/README.md). Runs the [dialects](../dialects/README.md) module's statement check by
-  class name.
+- Depends on: [generated-tests](../generated-tests/README.md) and so the modules above it in the list. Runs the
+  [dialects](../dialects/README.md) module's statement check by class name.
 - Used by: the [gradle-plugin](../gradle-plugin/README.md) and the [maven-plugin](../maven-plugin/README.md), which
   build it into their jars. The [examples](../examples/README.md) run it on Petclinic and an Oracle application.
 

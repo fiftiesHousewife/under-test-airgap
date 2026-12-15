@@ -120,7 +120,7 @@ Each drive, in this order:
 
 ## Recreating a failure on the small lending API
 
-The small lending API is in `local-start/src/test/java/.../explore/lending/`:
+The small lending API is in `explorer/src/test/java/.../explore/lending/`:
 
 | Class | What |
 |---|---|

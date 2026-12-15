@@ -41,4 +41,5 @@ fun includeAll(root: String) {
     }
 }
 includeAll("maintainer-tools")
-include(":agent", ":dialects", ":stand-ins", ":dialect-contracts", ":junit", ":shared", ":local-start", ":gradle-plugin", ":maven-extension", ":maven-plugin", ":examples")
+include(":agent", ":dialects", ":stand-ins", ":dialect-contracts", ":junit", ":shared", ":local-start-base", ":api-document", ":schema-inference", ":stand-in-servers",
+        ":constraints", ":explorer", ":generated-tests", ":local-start", ":gradle-plugin", ":maven-extension", ":maven-plugin", ":examples")

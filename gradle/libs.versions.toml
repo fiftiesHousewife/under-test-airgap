@@ -86,6 +86,7 @@ gradle-plugin-publish = "2.2.1"
 
 [libraries]
 javapoet = { module = "com.squareup:javapoet", version.ref = "javapoet" }
+restassured = { module = "io.rest-assured:rest-assured", version.ref = "restassured-groovy4" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
 asm-analysis = { module = "org.ow2.asm:asm-analysis", version.ref = "asm" }

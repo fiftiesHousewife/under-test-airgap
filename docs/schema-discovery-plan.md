@@ -24,7 +24,7 @@ cited are as the plan was written; the code has the final word.
 | The project's rule files live in `testing/airgap-dialects/<dialect>/` (`pack.sql` split on `/` lines, `rewrites.txt`, `skips.txt`). | dialects/.../RuleFiles.java |
 | H2 in Postgres mode uses `DATABASE_TO_LOWER=TRUE` and `SCHEMA_SEARCH_PATH=public,pg_catalog`. | dialects/.../postgresql/dialect.properties |
 | The loop has a "round" pattern: when a start fails with nothing refused, `AnswerRound.build()` is tried, and the start runs again if it built anything. Its results go to the build folder "for a person to review and copy, never into the project by itself". | local-start/.../LocalStart.java `ended()`, servers/AnswerRound.java |
-| The loop runs separate JVMs on the application's class path under the agent. Example: `GeneratorCommand`. | local-start/.../servers/GeneratorCommand.java |
+| The loop runs separate JVMs on the application's class path under the agent. Example: `GeneratorCommand`. | stand-in-servers/.../servers/GeneratorCommand.java |
 | The loop fetches jars through the build's repositories and checks their checksums. Examples: `ServerLibraries`, and `PostgresLibraries.check`. local-start is Java 8 bytecode with "no library of its own". | local-start/build.gradle.kts |
 | A snapshot format already exists: sorted lines such as `table t`, `column t.c <type> [not null]`, `primary key`, `foreign ...`, `index`, `unique`, `sequence`, `row`, `change`. Type names are normalised across Postgres and H2. | dialect-contracts/.../Snapshot.java, Catalog.java, Types.java |
 | Approved snapshots recorded from a real Postgres already exist. Fineract's has 282 tables and 3,045 columns; Quartz's and Spring Batch's are small. | dialect-contracts/approved/*/postgres-schema.txt |

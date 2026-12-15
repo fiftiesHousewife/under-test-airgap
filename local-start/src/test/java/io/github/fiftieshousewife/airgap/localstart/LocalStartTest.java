@@ -58,7 +58,7 @@ class LocalStartTest {
     @Test
     void finishesOnceEachSystemReachedHasItsStandIn(@TempDir final Path folder)
             throws IOException, InterruptedException {
-        final String settings = StandInsTest.SETTINGS.replace("\"settings\": [\"spring.datasource.url\"],", "");
+        final String settings = StandInsSettings.SETTINGS.replace("\"settings\": [\"spring.datasource.url\"],", "");
         final Starter starts = playback(folder.resolve("calls.jsonl"), Arrays.asList(
                 Arrays.asList(REFUSED_DB.replace("}", ", \"setting\": {\"name\": \"spring.datasource.url\"}}")),
                 Collections.<String>emptyList()), Arrays.asList(FAILED, READY));
@@ -78,7 +78,7 @@ class LocalStartTest {
             throws IOException, InterruptedException {
         final Path report = folder.resolve("calls.jsonl");
         final List<String> db = Collections.singletonList(REFUSED_DB);
-        final Outcome again = run(folder, StandInsTest.SETTINGS, playback(report, Arrays.asList(db, db),
+        final Outcome again = run(folder, StandInsSettings.SETTINGS, playback(report, Arrays.asList(db, db),
                 Arrays.asList(FAILED, FAILED)));
         final Outcome quiet = run(folder, "{}", playback(report, Collections.singletonList(
                 Collections.<String>emptyList()), Collections.singletonList(FAILED)));
@@ -99,7 +99,7 @@ class LocalStartTest {
         final Path report = folder.resolve("calls.jsonl");
         final List<String> db = Collections.singletonList(REFUSED_DB.replace("}",
                 ", \"setting\": {\"name\": \"POSTGRES_URL\"}}"));
-        final String settings = StandInsTest.SETTINGS.replace("\"settings\": [\"spring.datasource.url\"],", "");
+        final String settings = StandInsSettings.SETTINGS.replace("\"settings\": [\"spring.datasource.url\"],", "");
 
         final Outcome outcome = run(folder, settings, playback(report, Arrays.asList(db, db),
                 Arrays.asList(FAILED, FAILED)));

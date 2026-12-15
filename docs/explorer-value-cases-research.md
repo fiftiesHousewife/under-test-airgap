@@ -28,10 +28,10 @@ Marks in the Case column:
   The wording of a message can differ between versions.
 - **(?)** The reading of the code, or the framework's behaviour, is uncertain and needs a test before it is trusted.
 
-Paths in the Today column start at `local-start/src/main/java/io/github/fiftieshousewife/airgap/localstart/`.
+Paths in the Today column start at `<module>/src/main/java/io/github/fiftieshousewife/airgap/localstart/`, in the module [local-start's README](../local-start/README.md) lists for the package.
 A path starting `agent:` starts at `agent/src/main/java/io/github/fiftieshousewife/airgap/agent/`. A path starting
-`lending:` starts at `local-start/src/test/java/io/github/fiftieshousewife/airgap/localstart/explore/lending/`. The
-rules file is `local-start/src/main/resources/io/github/fiftieshousewife/airgap/localstart/explore/servererrors/server-error-causes.json`.
+`lending:` starts at `explorer/src/test/java/io/github/fiftieshousewife/airgap/localstart/explore/lending/`. The
+rules file is `explorer/src/main/resources/io/github/fiftieshousewife/airgap/localstart/explore/servererrors/server-error-causes.json`.
 
 Three facts about the explorer explain many rows:
 

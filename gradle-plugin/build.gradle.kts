@@ -57,6 +57,13 @@ tasks.named<PluginUnderTestMetadata>("pluginUnderTestMetadata") {
 
 dependencies {
     bundled(project(":shared"))
+    bundled(project(":local-start-base"))
+    bundled(project(":api-document"))
+    bundled(project(":schema-inference"))
+    bundled(project(":stand-in-servers"))
+    bundled(project(":constraints"))
+    bundled(project(":explorer"))
+    bundled(project(":generated-tests"))
     bundled(project(":local-start"))
     bundled(project(":dialects"))
     bundled(project(":stand-ins"))

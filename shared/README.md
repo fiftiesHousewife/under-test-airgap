@@ -27,7 +27,7 @@ Classes under `io.github.fiftieshousewife.airgap.shared`:
 ## In this repo
 
 - Depends on: nothing in this repo.
-- Used by: [local-start](../local-start/README.md) (as its API), and built into the jars of the
+- Used by: [local-start-base](../local-start-base/README.md) (as its API), and built into the jars of the
   [gradle-plugin](../gradle-plugin/README.md), the [maven-extension](../maven-extension/README.md) and the
   [maven-plugin](../maven-plugin/README.md).
 
