@@ -1,11 +1,16 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -36,6 +41,29 @@ final class Instructions {
             }
         }
         return on;
+    }
+
+    // The instructions that feed the line: its own, and those of each line that last stored a local the line loads, as
+    // a value read on one line and passed on the next is fed
+    static List<AbstractInsnNode> feeding(final MethodNode method, final int line) {
+        final Set<Integer> loaded = onLine(method, line).stream().filter(VarInsnNode.class::isInstance)
+                .map(each -> ((VarInsnNode) each).var).collect(Collectors.toSet());
+        final Map<Integer, Integer> storedOn = new HashMap<>();
+        int current = -1;
+        for (final AbstractInsnNode each : method.instructions) {
+            current = each instanceof LineNumberNode ? ((LineNumberNode) each).line : current;
+            if (current < line && isStoreOf(each, loaded)) {
+                storedOn.put(((VarInsnNode) each).var, current);
+            }
+        }
+        final List<AbstractInsnNode> fed = new ArrayList<>(onLine(method, line));
+        new HashSet<>(storedOn.values()).forEach(stored -> fed.addAll(onLine(method, stored)));
+        return fed;
+    }
+
+    private static boolean isStoreOf(final AbstractInsnNode each, final Set<Integer> locals) {
+        return each.getOpcode() >= Opcodes.ISTORE && each.getOpcode() <= Opcodes.ASTORE
+                && locals.contains(((VarInsnNode) each).var);
     }
 
     // The text a value is, if one constant made it; else empty

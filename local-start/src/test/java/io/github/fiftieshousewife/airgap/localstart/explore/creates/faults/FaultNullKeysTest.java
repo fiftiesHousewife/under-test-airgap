@@ -38,7 +38,8 @@ class FaultNullKeysTest {
 
         assertAll(
                 () -> assertThat(keys.apply(faultOf(NullChecks::startOf))).doesNotContainKey("text"),
-                () -> assertThat(keys.apply(faultOf(NullChecks::localeOf))).containsKey("locale"));
+                () -> assertThat(keys.apply(faultOf(NullChecks::localeOf))).containsKey("locale"),
+                () -> assertThat(keys.apply(faultOf(NullChecks::formatterOf))).containsKey("locale"));
     }
 
     // The fault as the agent keeps it: thrown at the JDK's frame, its frames the application's alone

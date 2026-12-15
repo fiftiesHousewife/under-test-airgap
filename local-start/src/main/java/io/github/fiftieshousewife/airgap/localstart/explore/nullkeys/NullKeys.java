@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -28,6 +29,7 @@ import org.objectweb.asm.tree.analysis.SourceValue;
 public final class NullKeys {
 
     private static final int MOST_FRAMES = 12;
+    private static final int CALLS_DEEP = 3;
     private static final List<String> STRUCTURED = Arrays.asList("array", "object");
 
     private final ClassFiles classFiles;
@@ -111,13 +113,20 @@ public final class NullKeys {
     /**
      * @param frame a frame of the application's code
      * @param text a text an exception's message is
-     * @return whether the frame's line was read and holds no constant of the text, as a line that passes a value to a
-     *     JDK method checking its own parameter by name doesn't; false if the frame's class or method isn't found
+     * @return whether the frame's line was read and neither it nor the lines feeding it hold the text, as a constant
+     *     or in a method they call, as a line passing a JDK method a value it checks by its own parameter's name
+     *     doesn't; false if the frame's class or method isn't found
      */
     public boolean lacksConstant(final ThrownAt frame, final String text) {
         final List<MethodNode> found = methods(frame).map(Map.Entry::getValue).collect(Collectors.toList());
-        return !found.isEmpty() && found.stream().noneMatch(method -> Instructions.onLine(method, frame.getLine())
-                .stream().anyMatch(each -> each instanceof LdcInsnNode && text.equals(((LdcInsnNode) each).cst)));
+        return !found.isEmpty() && found.stream().noneMatch(method -> Instructions.feeding(method, frame.getLine())
+                .stream().anyMatch(each -> holds(each, text)));
+    }
+
+    // The text as a constant, or a call whose method holds it within CALLS_DEEP calls, as a helper reading a field does
+    private boolean holds(final AbstractInsnNode each, final String text) {
+        return each instanceof LdcInsnNode && text.equals(((LdcInsnNode) each).cst)
+                || each instanceof MethodInsnNode && classFiles.holdsText((MethodInsnNode) each, text, CALLS_DEEP);
     }
 
     // Whether the message names a local of the frame's method that isn't one of its parameters
