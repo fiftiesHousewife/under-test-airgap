@@ -10,22 +10,20 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
 // Templates, as an application whose request object's values reach code that reads them unchecked: the type is found
-// among the types by a lambda that unboxes it, and the entity taken from a list at its index, so either left out is a
-// 500 from the null unboxed; a type not among them is a 404, and text where a number goes a 400. The document lists
-// no type, so only the exception's frames name it
+// among its enum's constants by a stream comparing each one's id with it, and the entity is the constant of its enum
+// at its place, so either left out is a 500 from the null unboxed; a type not among them is a 404 thrown from the
+// lookup, an entity past the last constant a 500, and text where a number goes a 400. The document lists neither, so
+// only the code holds the values
 final class Templates {
 
     private static final String INSERT = "INSERT INTO m_template (name, text, type, entity) VALUES (?, ?, ?, ?)";
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.0+)?");
-    private static final List<Integer> TYPES = Arrays.asList(0, 2);
-    private static final List<String> ENTITIES = Arrays.asList("client", "loan");
     private static final int NOT_NULL = 23_502;
     private final LendingTables tables;
     private final LendingRecord record;
@@ -42,21 +40,21 @@ final class Templates {
             return notANumber.get();
         }
         final Integer type = integerOf(body.get("type"));
-        final Optional<Integer> found = typeOf(type);
-        if (!found.isPresent()) {
-            return Response.missing("Template with type", type);
-        }
-        final String entity = ENTITIES.get(integerOf(body.get("entity")).intValue());
+        final TemplateType found = typeOf(type);
+        final TemplateEntity entity = TemplateEntity.values()[integerOf(body.get("entity")).intValue()];
         final Map<String, Object> row = new LinkedHashMap<>();
         row.put("name", body.get("name"));
         row.put("text", body.get("text"));
-        row.put("type", found.get());
-        row.put("entity", entity);
+        row.put("type", found.getId());
+        row.put("entity", entity.getLabel());
         return saved(row);
     }
 
-    private static Optional<Integer> typeOf(final Integer type) {
-        return TYPES.stream().filter(id -> id == type.intValue()).findFirst();
+    private static TemplateType typeOf(final Integer type) {
+        return Arrays.stream(TemplateType.values()).filter(each -> each.getId() == type).findFirst()
+                .orElseThrow(() -> new Response.Rejected(Response.missing("Template with type", type),
+                        String.format(Locale.ROOT, "Template with type with identifier %s does not exist", type),
+                        null));
     }
 
     private static Integer integerOf(final Object value) {

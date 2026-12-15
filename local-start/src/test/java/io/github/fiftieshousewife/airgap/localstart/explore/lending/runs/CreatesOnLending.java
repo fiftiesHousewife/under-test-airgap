@@ -37,7 +37,6 @@ import java.util.stream.Collectors;
 public final class CreatesOnLending {
 
     public static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
-    static final String WAITING_FOR_COMPARED_VALUES = "POST /api/templates";
     static final List<String> SERVED_WITH_TWO_FACTOR = List.of("POST /api/twofactor", "POST /api/twofactor/validate",
             "POST /api/twofactor/invalidate");
     private static final AtomicInteger RUNS = new AtomicInteger();

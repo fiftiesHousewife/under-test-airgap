@@ -1,14 +1,19 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.guards;
 
+import java.util.AbstractMap;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 
 /** The application's class files, each read once, by its path or its internal name. */
 public final class ClassFiles {
@@ -35,6 +40,18 @@ public final class ClassFiles {
      */
     public Optional<ClassNode> named(final String internalName) {
         return node(internalName + ".class");
+    }
+
+    /**
+     * @param at a frame of a failure's stack
+     * @return the methods of the frame's name in its class, each with the class; none if the class isn't on the
+     *     class path
+     */
+    public List<Map.Entry<ClassNode, MethodNode>> methodsAt(final ThrownAt at) {
+        return node(at.getClassName().replace('.', '/') + ".class").map(found -> found.methods.stream()
+                .filter(method -> method.name.equals(at.getMethod()))
+                .map(method -> (Map.Entry<ClassNode, MethodNode>) new AbstractMap.SimpleEntry<>(found, method))
+                .collect(Collectors.toList())).orElse(Collections.emptyList());
     }
 
     /**

@@ -3,10 +3,10 @@ package io.github.fiftieshousewife.airgap.localstart.explore.nullkeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassPathFiles;
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
-import java.util.AbstractMap;
+import io.github.fiftieshousewife.airgap.localstart.explore.referencedata.EnumConstants;
+import io.github.fiftieshousewife.airgap.localstart.explore.referencedata.LookupsAlong;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -16,17 +16,17 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.tree.ClassNode;
+import java.util.stream.Stream;
 import org.objectweb.asm.tree.MethodNode;
 
 /**
  * The values an application's code takes for a value it reads by a name, read from its class files without loading
- * them: the constants of each enum it turns the value into (see EnumReads), else the texts the method a failure was
- * thrown in compares it with (see TextComparisons). The classes nearest a failure are read first: those in the
- * package of the class it was thrown in, then in the package above it, if that has three parts or more. So of two
- * enums one name is read into, the one beside the failing code is taken, and a failure in a shared helper doesn't read
- * the whole application.
+ * them: the constants of each enum it turns the value into (see EnumReads), the values a method the failure passed
+ * looks it up among in an enum's constants (see LookupsAlong) or takes a constant at its place by, else the texts the
+ * method a failure was thrown in compares it with (see TextComparisons). The classes nearest a failure are read
+ * first: those in the package of the class it was thrown in, then in the package above it, if that has three parts or
+ * more. So of two enums one name is read into, the one beside the failing code is taken, and a failure in a shared
+ * helper doesn't read the whole application.
  */
 public final class CodeValues {
 
@@ -56,15 +56,31 @@ public final class CodeValues {
         final Map<String, List<String>> found = new LinkedHashMap<>();
         places(at.getClassName()).forEach(place -> readsUnder(place).forEach((name, type) -> {
             if (names.contains(name) && !found.containsKey(name)) {
-                constants(type).ifPresent(values -> found.put(name, values));
+                EnumConstants.names(classes, type).ifPresent(values -> found.put(name, values));
             }
         }));
-        compared(at, callers, true).forEach((name, texts) -> {
+        named(found, names, new LookupsAlong(classes, this::passedBy).of(at, callers));
+        named(found, names, placesRead(at, callers));
+        named(found, names, compared(at, callers, true));
+        return found;
+    }
+
+    // The places among an enum's constants a method the frames passed through takes a constant at by each name
+    private Map<String, List<String>> placesRead(final ThrownAt at, final List<ThrownAt> callers) {
+        final Map<String, List<String>> read = new LinkedHashMap<>();
+        Stream.concat(Stream.of(at), callers.stream()).flatMap(frame -> classes.methodsAt(frame).stream())
+                .forEach(each -> EnumReads.byPlace(each.getKey().name, each.getValue()).forEach((name, type) ->
+                        EnumConstants.places(classes, type).ifPresent(places -> read.putIfAbsent(name, places))));
+        return read;
+    }
+
+    private static void named(final Map<String, List<String>> found, final Collection<String> names,
+            final Map<String, List<String>> more) {
+        more.forEach((name, values) -> {
             if (names.contains(name)) {
-                found.putIfAbsent(name, texts);
+                found.putIfAbsent(name, values);
             }
         });
-        return found;
     }
 
     // The texts the method thrown in compares each name with (see TextComparisons): only that method, as a package
@@ -72,7 +88,7 @@ public final class CodeValues {
     private Map<String, List<String>> compared(final ThrownAt at, final List<ThrownAt> callers,
             final boolean texts) {
         final Map<String, List<String>> compared = new LinkedHashMap<>();
-        methods(at).forEach(each -> {
+        classes.methodsAt(at).forEach(each -> {
             TextComparisons.in(each.getKey(), each.getValue(), texts).forEach(compared::putIfAbsent);
             TextComparisons.byParameter(each.getKey(), each.getValue(), texts).forEach((parameter, found) -> passedBy(
                     callers, each.getValue(), parameter).ifPresent(name -> compared.putIfAbsent(name, found)));
@@ -81,16 +97,9 @@ public final class CodeValues {
     }
 
     private Optional<String> passedBy(final List<ThrownAt> callers, final MethodNode called, final int parameter) {
-        return callers.stream().flatMap(caller -> methods(caller).stream()).map(each -> TextComparisons.passedTo(
-                each.getKey(), each.getValue(), called).get(parameter)).filter(Objects::nonNull).findFirst();
-    }
-
-    // The methods of the frame's name in its class, each with the class
-    private List<Map.Entry<ClassNode, MethodNode>> methods(final ThrownAt at) {
-        return classes.node(at.getClassName().replace('.', '/') + ".class").map(node -> node.methods.stream()
-                .filter(method -> method.name.equals(at.getMethod()))
-                .map(method -> (Map.Entry<ClassNode, MethodNode>) new AbstractMap.SimpleEntry<>(node, method))
-                .collect(Collectors.toList())).orElse(Collections.emptyList());
+        return callers.stream().flatMap(caller -> classes.methodsAt(caller).stream())
+                .map(each -> TextComparisons.passedTo(each.getKey(), each.getValue(), called).get(parameter))
+                .filter(Objects::nonNull).findFirst();
     }
 
     /**
@@ -129,17 +138,6 @@ public final class CodeValues {
         classes.node(path).ifPresent(node -> node.methods.forEach(method -> EnumReads.in(node.name, method)
                 .forEach(reads::putIfAbsent)));
         return reads;
-    }
-
-    // The enum's constants in the order it declares them; empty if the class isn't an enum on the class path
-    private Optional<List<String>> constants(final String type) {
-        return classes.named(type).filter(CodeValues::isEnum).map(node -> node.fields.stream()
-                .filter(field -> (field.access & Opcodes.ACC_ENUM) != 0).map(field -> field.name)
-                .collect(Collectors.toList())).filter(values -> !values.isEmpty());
-    }
-
-    private static boolean isEnum(final ClassNode node) {
-        return (node.access & Opcodes.ACC_ENUM) != 0;
     }
 
     private static String packageOf(final String name) {

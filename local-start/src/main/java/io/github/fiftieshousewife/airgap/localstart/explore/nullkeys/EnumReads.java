@@ -39,6 +39,43 @@ final class EnumReads {
         return reads;
     }
 
+    // Each name, by the last part of its path, a method reads a value by and takes the constant at that place among an
+    // enum's values() by, as Type.values()[request.getType()] does, with the enum's internal name
+    static Map<String, String> byPlace(final String owner, final MethodNode method) {
+        final Map<String, String> reads = new LinkedHashMap<>();
+        final List<AbstractInsnNode> loads = StreamSupport.stream(method.instructions.spliterator(), false)
+                .filter(each -> each.getOpcode() == Opcodes.AALOAD).collect(Collectors.toList());
+        if (!loads.isEmpty()) {
+            final ValueSources sources = new ValueSources(owner, method);
+            loads.forEach(load -> placeRead(sources, load).ifPresent(entry -> reads.putIfAbsent(entry.getKey(),
+                    entry.getValue())));
+        }
+        return reads;
+    }
+
+    private static Optional<Map.Entry<String, String>> placeRead(final ValueSources sources,
+            final AbstractInsnNode load) {
+        final Frame<SourceValue> frame = sources.frameOf(load);
+        if (frame == null || frame.getStackSize() < 2) {
+            return Optional.empty();
+        }
+        final String type = valuesOf(frame.getStack(frame.getStackSize() - 2));
+        final String name = type.isEmpty() ? "" : sources.pathOf(frame.getStack(frame.getStackSize() - 1));
+        return name.isEmpty() ? Optional.empty()
+                : Optional.of(new AbstractMap.SimpleEntry<>(name.substring(name.lastIndexOf('.') + 1), type));
+    }
+
+    // The class whose values() made the array, if a call of it did
+    private static String valuesOf(final SourceValue array) {
+        final AbstractInsnNode made = array.insns.size() == 1 ? array.insns.iterator().next() : null;
+        return made instanceof MethodInsnNode && isValues((MethodInsnNode) made) ? ((MethodInsnNode) made).owner : "";
+    }
+
+    private static boolean isValues(final MethodInsnNode call) {
+        return call.getOpcode() == Opcodes.INVOKESTATIC && "values".equals(call.name)
+                && call.desc.equals("()[L" + call.owner + ";");
+    }
+
     private static List<MethodInsnNode> calls(final MethodNode method) {
         return StreamSupport.stream(method.instructions.spliterator(), false)
                 .filter(MethodInsnNode.class::isInstance).map(MethodInsnNode.class::cast)

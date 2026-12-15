@@ -36,6 +36,23 @@ class TakenValuesTest {
                         new LinkedHashSet<>(Arrays.asList("DUE_FEE", "DUE_PENALTY")));
     }
 
+    // Reference data kept in code: a number field is sent the ids an enum's constants hold, not their names
+    @Test
+    void sendsANumberFieldTheValuesTheCodeTakesWhenEachIsANumber() {
+        final Map<String, Field> fields = new LinkedHashMap<>();
+        fields.put("type", field("type", "integer", "1"));
+        fields.put("accountingRule", field("accountingRule", "integer", "1"));
+        final Map<String, String> sent = new LinkedHashMap<>();
+        sent.put("type", "1");
+        sent.put("accountingRule", "1");
+        final Map<String, List<String>> taken = new LinkedHashMap<>();
+        taken.put("type", Arrays.asList("0", "2"));
+        taken.put("accountingRule", Collections.singletonList("NONE"));
+
+        assertThat(TakenValues.offers(fields, sent, TryOutcome.builder().codeValues(taken).build()))
+                .containsOnlyKeys("type").containsEntry("type", new LinkedHashSet<>(Arrays.asList("0", "2")));
+    }
+
     @Test
     void offersAFieldHoldingOneOfTheValuesThoseAfterItAndNoneAfterTheLast() {
         final Map<String, Field> fields = new LinkedHashMap<>();

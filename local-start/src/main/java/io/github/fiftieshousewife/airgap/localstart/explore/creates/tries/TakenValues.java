@@ -12,14 +12,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
-// The values to offer each text field whose value isn't among those the application's code takes for the last part
-// of its name (see CodeValues). A field of another type is left alone: an enum's constant is sent as its name, which
-// only a text field takes. Then the values to offer each field whose value a validator's checks don't take, of any
-// type (see CheckedOffers), over those. A field holding one of the code's values the failure names is offered those
-// after it, as a value the code takes may still fail, as a delivery method with no provider set up does
+// The values to send each text field whose value isn't among those the application's code takes for the last part
+// of its name (see CodeValues), and each number field when those values are numbers, as reference data kept in code
+// is. A field of another type is left alone: an enum's constant is sent as its name, which only a text field takes.
+// Then the values to send each field whose value a validator's checks don't take, of any type (see CheckedOffers),
+// over those. A field holding one of the code's values the failure names is sent those after it, as a value the
+// code takes may still fail, as a delivery method with no provider set up does
 final class TakenValues {
 
+    private static final List<String> NUMBER_TYPES = Arrays.asList("integer", "number");
+    private static final Pattern NUMBER = Pattern.compile("^-?\\d+(\\.\\d+)?$");
     private static final List<String> QUOTE_MARKS = Arrays.asList("'", "\"", "`");
 
     private TakenValues() {
@@ -31,7 +35,7 @@ final class TakenValues {
         final Map<String, Set<String>> offers = new LinkedHashMap<>();
         final Set<String> named = namedSent(fields, sent, outcome);
         fields.forEach((name, field) -> Optional.ofNullable(taken.get(lastPart(name)))
-                .filter(values -> isText(field) && !values.contains(sent.get(name)))
+                .filter(values -> fits(field, values) && !values.contains(sent.get(name)))
                 .ifPresent(values -> offers.put(name, new LinkedHashSet<>(values))));
         final Map<String, String> types = new LinkedHashMap<>();
         fields.forEach((name, field) -> types.put(name, field.getType()));
@@ -81,7 +85,7 @@ final class TakenValues {
             final TryOutcome outcome) {
         final Map<String, Set<String>> after = new LinkedHashMap<>();
         fields.forEach((name, field) -> Optional.ofNullable(outcome.getCodeValues().get(lastPart(name)))
-                .filter(values -> isText(field) && values.contains(sent.get(name)))
+                .filter(values -> fits(field, values) && values.contains(sent.get(name)))
                 .map(values -> values.subList(values.indexOf(sent.get(name)) + 1, values.size()))
                 .filter(rest -> !rest.isEmpty()).ifPresent(rest -> after.put(name, new LinkedHashSet<>(rest))));
         final String text = textOf(outcome);
@@ -95,6 +99,13 @@ final class TakenValues {
     private static boolean quotes(final String text, final String value) {
         return value != null && !value.isEmpty() && QUOTE_MARKS.stream()
                 .anyMatch(mark -> text.contains(mark + value + mark));
+    }
+
+    // Whether the field takes the values: a text field any, and a number field numbers, as the ids an enum's
+    // constants hold are
+    private static boolean fits(final Field field, final List<String> values) {
+        return isText(field) || NUMBER_TYPES.contains(field.getType())
+                && values.stream().allMatch(NUMBER.asPredicate());
     }
 
     private static boolean isText(final Field field) {

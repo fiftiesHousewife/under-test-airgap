@@ -56,13 +56,10 @@ class SmallLendingCreatesTest {
         assertThat(notMade(again)).as("the creates not made the second time, each with how it ended").isEmpty();
     }
 
-    // Each POST endpoint that didn't succeed but for a rule the explorer still lacks: the template's type is one of
-    // the values its code compares with, which the explorer doesn't read yet; and the two-factor routes, served only
-    // with two-factor login on
+    // Each POST endpoint that didn't succeed but for the two-factor routes, served only with two-factor login on
     private static Map<String, String> notMade(final Map<String, Next> ends) {
         return ends.entrySet().stream().filter(end -> end.getValue().getStep() != Next.Step.SUCCEEDED)
-                .filter(end -> !CreatesOnLending.WAITING_FOR_COMPARED_VALUES.equals(end.getKey())
-                        && !CreatesOnLending.SERVED_WITH_TWO_FACTOR.contains(end.getKey()))
+                .filter(end -> !CreatesOnLending.SERVED_WITH_TWO_FACTOR.contains(end.getKey()))
                 .collect(Collectors.toMap(Map.Entry::getKey, end -> String.valueOf(end.getValue().getText())));
     }
 }
