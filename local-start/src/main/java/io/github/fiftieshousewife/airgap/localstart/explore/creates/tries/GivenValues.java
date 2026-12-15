@@ -54,7 +54,7 @@ final class GivenValues {
         OfferedValues.of(text, sent.values()).forEach(this::offered);
         typed(Objects.toString(text, "") + "\n" + Objects.toString(thrown, ""));
         NumberInputs.named(text, fields.keySet()).stream().filter(field -> !sent.changed().contains(field))
-                .forEach(field -> sent.moveTo(field, State.PLAIN, NumberInputs.PLAIN));
+                .forEach(field -> sent.plain(field, NumberInputs.PLAIN));
         GivenDates.of(text, sent.values(), sent.firstBody().runDate()).forEach((field, day) -> {
             if (fields.containsKey(field)) {
                 sent.moveTo(field, State.OFFERED, day);
@@ -73,7 +73,7 @@ final class GivenValues {
         TypedMessages.listed(text, sent.values()).forEach(this::offered);
         TypedMessages.plain(text, sent.values()).forEach((field, plain) -> {
             if (fields.containsKey(field) && !sent.changed().contains(field)) {
-                sent.moveTo(field, State.PLAIN, plain);
+                sent.plain(field, plain);
             }
         });
     }

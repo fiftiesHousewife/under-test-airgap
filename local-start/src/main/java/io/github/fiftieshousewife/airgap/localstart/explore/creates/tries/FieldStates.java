@@ -1,12 +1,14 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -19,6 +21,19 @@ final class FieldStates {
     private final Map<String, State> current = new HashMap<>();
     private final Set<String> required = new HashSet<>();
     private final Map<String, Lookup> leftOutFor = new HashMap<>();
+
+    // The one field holding the value as its marker, of those given, or its example; null if none or several do
+    String onlyHolding(final String value, final List<String> markers, final Map<String, String> sending) {
+        final List<String> holding = new ArrayList<>(markers);
+        in(EnumSet.of(State.EXAMPLE)).stream().filter(field -> value.equals(sending.get(field))).forEach(holding::add);
+        return holding.size() == 1 ? holding.get(0) : null;
+    }
+
+    // The values whose lookups a try's SQL is read for: each field's marker or example
+    Collection<String> traced(final Map<String, String> sending) {
+        return in(EnumSet.complementOf(EnumSet.of(State.ROW, State.LEFT_OUT, State.RUN_DATE, State.LATER_DATE)))
+                .stream().map(sending::get).filter(Objects::nonNull).collect(Collectors.toList());
+    }
 
     void start(final Collection<String> fields, final State state) {
         fields.forEach(field -> {

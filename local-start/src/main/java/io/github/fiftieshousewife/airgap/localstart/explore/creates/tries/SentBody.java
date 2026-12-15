@@ -1,15 +1,11 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import java.util.Collection;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 // The body a create sends next: each field's value and markers, the states it went through, the fields a try changed
 final class SentBody {
@@ -96,22 +92,20 @@ final class SentBody {
         return changedInTry;
     }
 
-    // The one field holding the value as its marker or its example; null if none or several do
     String fieldHolding(final String value) {
-        final List<String> holding = markers.holding(value);
-        fieldStates.in(EnumSet.of(State.EXAMPLE)).stream().filter(field -> value.equals(sending.get(field)))
-                .forEach(holding::add);
-        return holding.size() == 1 ? holding.get(0) : null;
+        return fieldStates.onlyHolding(value, markers.holding(value), sending);
     }
 
-    // The values whose lookups a try's SQL is read for: each field's marker or example
     Collection<String> traced() {
-        return fieldStates.in(EnumSet.complementOf(EnumSet.of(State.ROW, State.LEFT_OUT, State.RUN_DATE,
-                State.LATER_DATE))).stream().map(sending::get).filter(Objects::nonNull).collect(Collectors.toList());
+        return fieldStates.traced(sending);
     }
 
-    // Whether the field went to the state, sent the value fitted to those it allows (see AllowedValues), or left out
-    // for none; a state it was in once is skipped, as is a value the field allows nothing in place of
+    // A plain value in place of a marker the application rejected: a number no other field holds (see HeldMarkers)
+    boolean plain(final String field, final String value) {
+        return moveTo(field, State.PLAIN, HeldMarkers.unheld(field, value, sending));
+    }
+
+    // Whether the field went to the state, its value fitted to those it allows (AllowedValues): each state once only
     boolean moveTo(final String field, final State state, final String value) {
         final Optional<String> fitted = value == null ? Optional.empty() : first.allowedOf(field).fitted(value);
         if (value != null && !fitted.isPresent() || !fieldStates.enter(field, state)) {

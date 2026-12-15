@@ -32,7 +32,7 @@ final class ExampleOrOut {
     // The fields whose values a failure quotes (see MissingIds), less those sent a number, or left out once they were
     static Set<String> quoted(final SentBody sent, final String text, final String thrown) {
         final Set<String> numbers = NumberInputs.in(thrown, sent.values());
-        numbers.stream().filter(field -> !sent.moveTo(field, State.PLAIN, NumberInputs.PLAIN))
+        numbers.stream().filter(field -> !sent.plain(field, NumberInputs.PLAIN))
                 .forEach(sent::leaveOut);
         final Set<String> quoted = MissingIds.orQuoted(text, sent.held().unconfirmed(), sent.values());
         quoted.removeAll(numbers);
@@ -49,6 +49,6 @@ final class ExampleOrOut {
     private static boolean plainMarker(final SentBody sent, final String field) {
         final Optional<String> plain = sent.firstBody().plain(field);
         return sent.states().isIn(field, State.MARKER) && plain.isPresent()
-                && sent.moveTo(field, State.PLAIN, plain.get());
+                && sent.plain(field, plain.get());
     }
 }

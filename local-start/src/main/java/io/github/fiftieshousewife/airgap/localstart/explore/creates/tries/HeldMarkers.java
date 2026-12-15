@@ -8,13 +8,35 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
-// The markers a create's body holds, by field, and the fields whose markers a lookup showed are checked as unique
+// The markers a create's body holds, by field, and the fields whose markers a lookup showed are checked as unique. A
+// small number the tries choose in place of a marker the application rejected is one no other field holds, so a lookup
+// by it still shows the one field it followed
 final class HeldMarkers {
+
+    private static final Pattern NUMBER = Pattern.compile("\\d{1,9}");
+    private static final int MOST_STEPS = 9;
 
     private final Map<String, String> held = new HashMap<>();
     private final Set<String> unique = new HashSet<>();
     private final Map<String, String> released = new HashMap<>();
+
+    // The number, else the next one no other field of the body holds, at most nine on; a value not a number as it is
+    static String unheld(final String field, final String value, final Map<String, String> body) {
+        if (!NUMBER.matcher(value).matches()) {
+            return value;
+        }
+        long number = Long.parseLong(value);
+        for (int step = 0; step < MOST_STEPS && isHeld(field, String.valueOf(number), body); step++) {
+            number++;
+        }
+        return String.valueOf(number);
+    }
+
+    private static boolean isHeld(final String field, final String value, final Map<String, String> body) {
+        return body.entrySet().stream().anyMatch(each -> !each.getKey().equals(field) && value.equals(each.getValue()));
+    }
 
     void hold(final String field, final String marker) {
         held.put(field, marker);

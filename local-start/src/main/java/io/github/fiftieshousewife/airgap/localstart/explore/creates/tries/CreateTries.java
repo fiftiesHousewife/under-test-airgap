@@ -113,7 +113,7 @@ public final class CreateTries {
 
     // The field holding a number out of its column's range sent 1, as a marker is too long for a short number
     private void plain(final String value) {
-        Optional.ofNullable(sent.fieldHolding(value)).ifPresent(field -> sent.moveTo(field, State.PLAIN, "1"));
+        Optional.ofNullable(sent.fieldHolding(value)).ifPresent(field -> sent.plain(field, "1"));
     }
 
     // The field holding a value longer than its column holds sent it cut to the column's size, held as its marker
