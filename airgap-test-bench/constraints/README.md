@@ -17,6 +17,7 @@ Packages under `io.github.fiftieshousewife.airgap.testbench`:
 | `explore.entities`, `explore.referencedata` | Entities' columns and enums, and reference data the code holds |
 | `explore.types`, `explore.optionalcheck`, `explore.sqlrows` | The types the explorer types a body's fields by, and the values of a table's columns |
 | `explore.comparisons` | The comparisons the agent recorded in each request, mapped to the fields sent |
+| `explore.rules` | The model of one create's fields, which every source adds ranked rules to, as [the explorer simplification plan](../../docs/explorer-simplification-plan.md) sets out. Nothing reads it yet |
 
 ## Build and test
 

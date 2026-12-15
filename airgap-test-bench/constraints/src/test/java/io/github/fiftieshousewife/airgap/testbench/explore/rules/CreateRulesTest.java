@@ -1,0 +1,92 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.rules;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+// For a field and a keyword the firmest source not refuted decides; sources of equal rank are combined, closed sets
+// intersected and bounds the tighter; a rule under a condition holds only while the body meets it
+class CreateRulesTest {
+
+    private static final String TYPE = "loan.type";
+    private static final Map<String, String> BODY = Map.of();
+
+    private static Rule rule(final String keyword, final Evidence evidence, final String... values) {
+        return Rule.builder().path(TYPE).keyword(keyword).values(List.of(values)).evidence(evidence).where("")
+                .build();
+    }
+
+    private static Optional<List<String>> decided(final CreateRules rules, final String keyword,
+            final Map<String, String> body) {
+        return rules.decided(TYPE, keyword, body).map(Rule::getValues);
+    }
+
+    @Test
+    void theFirmestSourceDecides() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("enum", Evidence.API_DOCUMENT, "A", "B"), rule("enum", Evidence.COMPARISON, "LOAN"),
+                rule("enum", Evidence.MESSAGE, "X")));
+        assertThat(decided(rules, "enum", BODY)).contains(List.of("LOAN"));
+    }
+
+    @Test
+    void closedSetsOfEqualRankAreIntersected() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("enum", Evidence.BYTECODE, "A", "B", "C"), rule("enum", Evidence.SQL, "C", "B")));
+        assertThat(decided(rules, "enum", BODY)).contains(List.of("B", "C"));
+    }
+
+    @Test
+    void closedSetsWithNothingInCommonKeepTheFirstAndAreAConflict() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("enum", Evidence.BYTECODE, "A"), rule("enum", Evidence.SQL, "B")));
+        assertAll(() -> assertThat(decided(rules, "enum", BODY)).contains(List.of("A")),
+                () -> assertThat(rules.conflicts()).containsExactly(
+                        "loan.type: closed sets with no value in common, [A] and [B]"));
+    }
+
+    @Test
+    void boundsOfEqualRankTakeTheTighter() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("maxLength", Evidence.DATABASE_SCHEMA, "20"), rule("maxLength", Evidence.BYTECODE,
+                "12"), rule("minimum", Evidence.BYTECODE, "1"), rule("minimum", Evidence.SQL, "5")));
+        assertAll(() -> assertThat(decided(rules, "maxLength", BODY)).contains(List.of("12")),
+                () -> assertThat(decided(rules, "minimum", BODY)).contains(List.of("5")));
+    }
+
+    @Test
+    void aRefutedRuleGivesWayToTheNextFirmest() {
+        final CreateRules rules = new CreateRules();
+        final Rule compared = rule("enum", Evidence.COMPARISON, "LOAN");
+        rules.add(List.of(compared, rule("enum", Evidence.API_DOCUMENT, "A")));
+        rules.refute(compared);
+        assertThat(decided(rules, "enum", BODY)).contains(List.of("A"));
+    }
+
+    @Test
+    void aRuleUnderAConditionHoldsOnlyWhileTheBodyMeetsIt() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("required", Evidence.BYTECODE).toBuilder()
+                .when(new Condition("loan.kind", List.of("FIXED"))).build()));
+        assertAll(() -> assertThat(rules.decided(TYPE, "required", Map.of("loan.kind", "FIXED"))).isPresent(),
+                () -> assertThat(rules.decided(TYPE, "required", Map.of("loan.kind", "FLAT"))).isEmpty());
+    }
+
+    @Test
+    void aRuleReadTwiceIsKeptOnce() {
+        final CreateRules rules = new CreateRules();
+        rules.add(List.of(rule("enum", Evidence.SQL, "A")));
+        rules.add(List.of(rule("enum", Evidence.SQL, "A"), rule("enum", Evidence.BYTECODE, "A", "B")));
+        assertAll(() -> assertThat(decided(rules, "enum", BODY)).contains(List.of("A")),
+                () -> assertThat(rules.conflicts()).isEmpty());
+    }
+
+    @Test
+    void decidesNothingForAFieldWithNoRule() {
+        assertThat(new CreateRules().decided(TYPE, "enum", BODY)).isEmpty();
+    }
+}
