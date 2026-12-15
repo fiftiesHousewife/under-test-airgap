@@ -25,6 +25,8 @@ public final class KeptDocument implements Exerciser {
 
     public static final String FILE = "api-document.json";
 
+    private static final int TIMEOUT_MILLIS = 30_000;
+
     private final ExploreSettings settings;
     private final File project;
     private final List<Resource> documents;
@@ -36,11 +38,18 @@ public final class KeptDocument implements Exerciser {
                 .base(settings.getBase()).fetch(this::text).keptAs(new File(folder, FILE)).build().operations();
     }
 
-    // The text the application responds to a GET of the address with, if 200, sent with the settings' headers
-    private String text(final URL url) throws IOException {
-        final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        settings.getHeaders().forEach(connection::setRequestProperty);
-        final int status = connection.getResponseCode();
-        return status == HttpURLConnection.HTTP_OK ? HttpBodies.read(connection, status) : "";
+    // The text the application responds to a GET of the address with, if 200, sent with the settings' headers; empty
+    // if it responds otherwise or the request fails, so an address with no document doesn't end the start
+    private String text(final URL url) {
+        try {
+            final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(TIMEOUT_MILLIS);
+            connection.setReadTimeout(TIMEOUT_MILLIS);
+            settings.getHeaders().forEach(connection::setRequestProperty);
+            final int status = connection.getResponseCode();
+            return status == HttpURLConnection.HTTP_OK ? HttpBodies.read(connection, status) : "";
+        } catch (IOException unmade) {
+            return "";
+        }
     }
 }

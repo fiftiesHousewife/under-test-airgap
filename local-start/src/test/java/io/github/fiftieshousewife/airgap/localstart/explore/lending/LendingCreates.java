@@ -17,6 +17,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.Offi
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.payments.Payments;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.payments.Receipts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.quotes.Quotes;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.DelinquencyRanges;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.Products;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.ProvisioningCriteria;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.products.WorkingCapitalProducts;
@@ -47,8 +48,6 @@ final class LendingCreates {
     static Map<String, Create> of(final LendingTables tables, final Lending lending, final LendingRecord lines) {
         final Map<String, Create> creates = new HashMap<>();
         creates.put("/api/clients", lending::createClient);
-        creates.put("/api/loanproducts", new Products(tables, lines)::create);
-        creates.put("/api/working-capital-loan-products", new WorkingCapitalProducts(tables, lines)::create);
         creates.put("/api/loans", lending::createLoan);
         creates.put("/api/client-notes", new Notes(tables, lines)::create);
         creates.put("/api/standingorders", StandingOrders.of(tables, lines));
@@ -61,7 +60,8 @@ final class LendingCreates {
         creates.put("/api/loans/loanreassignment", LoanReassignments.of(tables, lines));
         creates.put("/api/entityDatatableChecks", DatatableChecks.of(tables, lines));
         creates.put("/api/search/advance", Searches.of(tables, lines));
-        Stream.of(made(tables, lines), recorded(tables, lines), PasswordResets.of(lines)).forEach(creates::putAll);
+        Stream.of(made(tables, lines), recorded(tables, lines), products(tables, lines),
+                PasswordResets.of(lines)).forEach(creates::putAll);
         return creates;
     }
 
@@ -72,6 +72,13 @@ final class LendingCreates {
                 Payments.settling(tables, lines), "/api/receipts", Receipts.of(tables, lines),
                 "/api/interoperation/transfers", InteropTransfers.of(tables, lines), "/api/centers",
                 Centers.of(tables, lines), "/api/accounttransfers/refundByTransfer", Refunds.of(tables, lines));
+    }
+
+    // The products and what classifies their loans, each made by a class in the products package
+    private static Map<String, Create> products(final LendingTables tables, final LendingRecord lines) {
+        return Map.of("/api/loanproducts", new Products(tables, lines)::create, "/api/working-capital-loan-products",
+                new WorkingCapitalProducts(tables, lines)::create, "/api/provisioningcriteria",
+                ProvisioningCriteria.of(tables, lines), "/api/delinquency/ranges", DelinquencyRanges.of(tables, lines));
     }
 
     // Those each made by a class of its own in a package beside
@@ -89,7 +96,6 @@ final class LendingCreates {
         creates.put("/api/hooks", Hooks.of(tables, lines));
         creates.put("/api/users", AppUsers.of(tables, lines));
         creates.put("/api/officetransactions", OfficeTransactions.of(tables, lines));
-        creates.put("/api/provisioningcriteria", ProvisioningCriteria.of(tables, lines));
         creates.put("/api/email/campaign", EmailCampaigns.of(tables, lines));
         creates.put("/api/interoperation/quotes", Quotes.of(tables, lines));
         creates.put("/api/standinginstructions", StandingInstructions.of(tables, lines));

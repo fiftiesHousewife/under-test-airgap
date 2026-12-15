@@ -22,8 +22,8 @@ import java.util.stream.Collectors;
 
 /**
  * An application a start kept running, as its {@code running.json} describes it: its POST endpoints from the API
- * document the loop kept, its explore settings, and stage 0's copy of its stand-in databases, saved when this is made,
- * so it is made on a fresh start.
+ * document the loop kept, its explore settings, and stage 0's copy of its stand-in databases: saved when this is first
+ * made for a folder of results, on a fresh start, and reused by every later run into the same folder.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The files running.json holds, which the loop wrote")
 public final class RunningApplication implements AutoCloseable {
@@ -52,7 +52,9 @@ public final class RunningApplication implements AutoCloseable {
         final File stages = new File(results, "stages");
         Files.createDirectories(stages.toPath());
         this.copies = SavedCopies.of(StandInDatabases.beside(record()), stages);
-        copies.save(EndpointRun.STAGE_0);
+        if (!copies.isSaved(EndpointRun.STAGE_0)) {
+            copies.save(EndpointRun.STAGE_0);
+        }
         this.runs = AloneRuns.builder().posts(posts).record(record()).today(today).copies(copies).results(results)
                 .start(Values.texts(running, "start")).user(Values.text(running, "user", null))
                 .sender(new HttpSender(settings::getHeaders)).build();

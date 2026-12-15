@@ -6,6 +6,7 @@
     }
   ],
   "paths": {
+    "/delinquency/ranges": {"post": {"tags": ["Delinquency ranges"], "summary": "Create a delinquency range", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DelinquencyRange"}}}}}},
     "/offices": {"post": {"tags": ["Offices"], "summary": "Create an office", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostOfficesRequest"}}}}}},
     "/twofactor": {
       "post": {
@@ -1006,6 +1007,10 @@
           "productId"
         ],
         "properties": {
+          "locale": {
+            "type": "string",
+            "example": "en"
+          },
           "clientId": {
             "type": "integer"
           },
@@ -1260,6 +1265,21 @@
         "required": [
           "code"
         ]
+      },
+      "DelinquencyRange": {
+        "type": "object",
+        "properties": {
+          "classification": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "minimumAgeDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "ClientVisit": {
         "type": "object",

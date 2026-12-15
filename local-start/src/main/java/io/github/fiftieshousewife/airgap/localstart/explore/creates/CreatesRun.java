@@ -109,7 +109,8 @@ public final class CreatesRun {
         return OperationCreates.builder().rows(lookup -> SqlRows.found(rows, lookup))
                 .firsts(new FirstBodies(new UniqueValueMarkers(), today, salt)).made(madeRows)
                 .reading(readingOf(catalog, lines)).sender(sender).record(lines).paths(paths).faults(faults)
-                .examples(new DocumentExamples(creates.stream().map(Operation::fields).collect(Collectors.toList())))
+                .examples(new DocumentExamples(Stream.concat(creates.stream(), others.stream()).distinct()
+                        .map(Operation::fields).collect(Collectors.toList())))
                 .nullKeys(new FaultNullKeys(classPath())).codeChecks(new FaultChecks(classPath()))
                 .codeValues(FaultCodeValues.of(classPath(), record))
                 .declared(new BodyConstraints(new ClassPathFiles(classPath()))).build();

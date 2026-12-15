@@ -1,0 +1,1 @@
+{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/delinquency/ranges","stage":0,"ended":"made","table":"m_delinquency_range","tries":2}

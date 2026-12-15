@@ -31,8 +31,22 @@ public final class ApprovedOutcomes {
      */
     public Verdict compare(final EndpointOutcome now) throws IOException {
         final File approved = file(now);
-        return Verdict.of(approved.isFile() ? EndpointOutcome.read(Values.object(JsonText.parse(new String(
-                Files.readAllBytes(approved.toPath()), StandardCharsets.UTF_8)), approved.getName())) : null, now);
+        return Verdict.of(approved.isFile() ? read(approved) : null, now);
+    }
+
+    private static EndpointOutcome read(final File approved) throws IOException {
+        return EndpointOutcome.read(Values.object(JsonText.parse(new String(Files.readAllBytes(approved.toPath()),
+                StandardCharsets.UTF_8)), approved.getName()));
+    }
+
+    /**
+     * @param endpoint a POST endpoint, as {@code POST /clients}
+     * @return whether its approved outcome holds a 2xx; false if it has none
+     * @throws IOException if the approved outcome can't be read
+     */
+    public boolean isMade(final String endpoint) throws IOException {
+        final File approved = new File(folder, EndpointFolders.name(endpoint) + ".json");
+        return approved.isFile() && read(approved).isMade();
     }
 
     /**

@@ -315,7 +315,17 @@ come from the same runs.
 | Application | Where |
 |---|---|
 | The small lending API | In `./gradlew check`, as `SmallLendingEndpointsTest`: the test starts the API itself, writes its folders to `local-start/build/endpoints/`, and compares with the approved outcomes in `local-start/approved/endpoints/` |
-| The trial application, kept running | By hand, tagged `kept-running`, with `-Pairgap.running=<loop folder>/running.json` and `-Pairgap.results=<folder>`. Its folders and approved outcomes live in the trials' folder, so this repo holds no application's name |
+| The trial application, kept running | By hand, as `KeptRunningEndpointsTest`, run only when given `-Pairgap.running=<loop folder>/running.json`, with `-Pairgap.results=<folder>`. Its folders and approved outcomes live in the trials' folder, so this repo holds no application's name. Stage 0's copy is saved in the first run into a folder and put back by every later run |
+
+A fix is measured on the endpoints it is for, not on every endpoint:
+
+| Property | Runs |
+|---|---|
+| none | Every POST endpoint |
+| `-Pairgap.endpoints=stopped` | Only those whose approved outcome has no 2xx: on the trial application, about a third of the time of a whole run |
+| `-Pairgap.endpoints=<folder>,<folder>` | Only those named, by their folders' names, as `post-api-loans` |
+
+A whole run comes once a batch of fixes is done, as the full check does, to find an endpoint a fix lost.
 
 The test class is general. It reads the POST endpoints from the API document, and where the application serves
 and its login from `running.json`.

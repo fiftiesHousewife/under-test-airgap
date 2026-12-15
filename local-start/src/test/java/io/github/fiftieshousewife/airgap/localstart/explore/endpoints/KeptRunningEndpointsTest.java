@@ -13,7 +13,8 @@ import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 // Each POST endpoint at the top level of an application a start kept running, run alone from stage 0's starting
-// rows, saved when the test starts, so it starts on a fresh start. Run by hand:
+// rows, saved the first time the test runs into a folder of results, on a fresh start, and put back in each later
+// run into the same folder. Run by hand:
 // -Pairgap.running=<loop folder>/running.json -Pairgap.results=<folder>, with -PapproveEndpoints to approve the
 // outcomes in <folder>/approved after reading them in <folder>/endpoints
 @EnabledIfSystemProperty(named = "airgap.running", matches = ".+")

@@ -124,6 +124,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("airgap.approveEndpoints", providers.gradleProperty("approveEndpoints").isPresent)
     providers.gradleProperty("airgap.running").orNull?.let { systemProperty("airgap.running", it) }
     providers.gradleProperty("airgap.results").orNull?.let { systemProperty("airgap.results", it) }
+    providers.gradleProperty("airgap.endpoints").orNull?.let { systemProperty("airgap.endpoints", it) }
     if (providers.gradleProperty("approveEndpoints").isPresent || providers.gradleProperty("airgap.running").isPresent) {
         outputs.upToDateWhen { false }
     }

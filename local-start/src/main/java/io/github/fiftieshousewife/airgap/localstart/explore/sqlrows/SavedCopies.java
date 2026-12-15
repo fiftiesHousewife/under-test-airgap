@@ -57,6 +57,16 @@ public final class SavedCopies implements AutoCloseable {
         }
     }
 
+    /** @param name a copy's name @return whether a copy of every database was saved under it, in this run or before */
+    public boolean isSaved(final String name) {
+        for (int at = 0; at < databases.size(); at++) {
+            if (!new File(script(name, at)).isFile()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
      * @param name a copy saved before
      * @throws SQLException what H2 throws
