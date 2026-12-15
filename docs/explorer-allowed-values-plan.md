@@ -1,5 +1,8 @@
 # A field's allowed values, from the API, the code and the database: the plan
 
+[Making the explorer's creates stable](explorer-stabilisation-plan.md) changes how values are made and kept, and runs
+each POST endpoint alone from its stage's starting rows.
+
 The agreed plan for how the explorer chooses the value of each field it sends. Before it guesses, it does two things:
 
 1. It maps each field through the three layers it passes: from the API, to the Java field or name the application

@@ -1,5 +1,8 @@
 # The explorer in the order of the tables: the plan
 
+[Making the explorer's creates stable](explorer-stabilisation-plan.md) changes how values are made and kept, and runs
+each POST endpoint alone from its stage's starting rows.
+
 The plan for the local-start explorer, which sends requests to an application and keeps each request with a 2xx as a
 behaviour for the generated tests. The explorer works through the application's tables in the order their foreign
 keys set. Each create runs a fixed sequence of tries, each try changing what the last failure showed. Rows the
