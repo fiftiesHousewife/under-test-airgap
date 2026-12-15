@@ -7,7 +7,7 @@ isn't published on its own. It compiles to Java 8.
 
 ## What's in it
 
-Packages under `io.github.fiftieshousewife.airgap.localstart`:
+Packages under `io.github.fiftieshousewife.airgap.testbench`:
 
 | Package | What |
 |---|---|

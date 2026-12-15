@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.mavenplugin;
 
-import io.github.fiftieshousewife.airgap.localstart.ProfileFile;
+import io.github.fiftieshousewife.airgap.testbench.ProfileFile;
 import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;

@@ -1,0 +1,31 @@
+package io.github.fiftieshousewife.airgap.testbench.starting;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.List;
+import lombok.Builder;
+
+/**
+ * A program the project gives the loop to run once a start is ready, such as a script calling the application's
+ * pages, so an application that sends its SQL only when its pages are used sends it. Run in the build's root, its
+ * output to a log; stopped at the time limit.
+ */
+@Builder
+public final class Exercise implements Exerciser {
+
+    private final List<String> command;
+    private final File directory;
+    private final int timeLimitSeconds;
+    private final File log;
+
+    @SuppressFBWarnings(value = "COMMAND_INJECTION", justification = "The project's own command, from its settings")
+    @Override
+    public void run() throws IOException, InterruptedException {
+        Files.createDirectories(log.getAbsoluteFile().getParentFile().toPath());
+        final Process process = new ProcessBuilder(command).directory(directory).redirectErrorStream(true)
+                .redirectOutput(log).start();
+        Processes.finished(process, timeLimitSeconds);
+    }
+}

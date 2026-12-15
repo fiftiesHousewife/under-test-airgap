@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.gradle;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.fiftieshousewife.airgap.localstart.Outcome;
+import io.github.fiftieshousewife.airgap.testbench.Outcome;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

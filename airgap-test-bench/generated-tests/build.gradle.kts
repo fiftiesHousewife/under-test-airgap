@@ -57,7 +57,7 @@ val generatedSamplesFolder = layout.buildDirectory.dir("generated/samples")
 val generatedSamples: SourceSet = sourceSets.create("generatedSamples")
 val writeGeneratedSamples = tasks.register<JavaExec>("writeGeneratedSamples") {
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass = "io.github.fiftieshousewife.airgap.localstart.fortesting.GeneratedSamples"
+    mainClass = "io.github.fiftieshousewife.airgap.testbench.fortesting.GeneratedSamples"
     val behaviours = rootProject.files("examples/petclinic/testing/airgap-behaviours.json",
             "examples/oracle-hr/testing/airgap-behaviours.json")
     inputs.files(behaviours)

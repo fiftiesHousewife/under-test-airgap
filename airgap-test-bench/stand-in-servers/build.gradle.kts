@@ -53,7 +53,7 @@ val postgresChecksums = tasks.register("postgresChecksums") {
     outputs.dir(folder)
     doLast {
         val file = folder.get()
-                .file("io/github/fiftieshousewife/airgap/localstart/databases/airgap-postgres-sha256.properties").asFile
+                .file("io/github/fiftieshousewife/airgap/testbench/databases/airgap-postgres-sha256.properties").asFile
         file.parentFile.mkdirs()
         file.writeText(jars.files.sortedBy { it.name }.joinToString("") { jar ->
             val digest = MessageDigest.getInstance("SHA-256").digest(jar.readBytes())

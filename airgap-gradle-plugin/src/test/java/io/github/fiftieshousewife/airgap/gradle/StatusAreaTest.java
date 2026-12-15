@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.gradle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.localstart.console.Steps;
+import io.github.fiftieshousewife.airgap.testbench.console.Steps;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

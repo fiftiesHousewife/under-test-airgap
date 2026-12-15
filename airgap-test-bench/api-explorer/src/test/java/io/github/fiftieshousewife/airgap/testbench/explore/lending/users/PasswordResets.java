@@ -1,0 +1,69 @@
+package io.github.fiftieshousewife.airgap.testbench.explore.lending.users;
+
+import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.Create;
+import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.LendingMailer;
+import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.LendingRecord;
+import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.Response;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+// A password reset, as an application that mails a key held only in its memory: a forgotten password's request mails
+// a link holding a key, through the mail server its local profile names, and the reset takes the key the link gives
+// with a new password. A key it didn't make is a 400, thrown from the method that compares it with those it made
+public final class PasswordResets {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private final Map<String, String> keys = new ConcurrentHashMap<>();
+    private final Path folder;
+
+    private PasswordResets(final Path folder) {
+        this.folder = folder;
+    }
+
+    // The two creates, by their paths: the request that mails the key, and the reset that takes it
+    public static Map<String, Create> of(final LendingRecord record) {
+        final PasswordResets resets = new PasswordResets(record.folder());
+        return Map.of("/api/account/reset-password/init", resets::forgot, "/api/account/reset-password/finish",
+                resets::reset);
+    }
+
+    Response forgot(final Map<?, ?> body) throws IOException {
+        final Object email = body.get("email");
+        if (email == null) {
+            return Response.mandatory("email");
+        }
+        final String key = Long.toString(RANDOM.nextLong() >>> 1, 36);
+        mail(String.valueOf(email), key);
+        keys.put(key, String.valueOf(email));
+        return Response.ok(1);
+    }
+
+    Response reset(final Map<?, ?> body) {
+        final Object key = body.get("key");
+        if (key == null || body.get("newPassword") == null) {
+            return Response.mandatory(key == null ? "key" : "newPassword");
+        }
+        checked(String.valueOf(key));
+        keys.remove(String.valueOf(key));
+        return Response.ok(1);
+    }
+
+    private void checked(final String key) {
+        if (!keys.containsKey(key)) {
+            throw new Response.Rejected(Response.noneFound("No user was found for this reset key"),
+                    new IllegalArgumentException("No user was found for this reset key"));
+        }
+    }
+
+    private void mail(final String to, final String key) throws IOException {
+        LendingMailer.send(folder, to, Arrays.asList("Subject: Reset your password",
+                "Content-Transfer-Encoding: quoted-printable", "", String.format(Locale.ROOT,
+                        "<a href=3D\"http://lending.example.invalid/account/reset/finish?key=3D%s=", key),
+                "&amp;lang=3Den\">Reset</a>"));
+    }
+}

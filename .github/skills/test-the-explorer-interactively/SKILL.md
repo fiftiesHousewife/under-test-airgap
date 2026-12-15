@@ -107,7 +107,7 @@ Each drive, in this order:
    explore settings' headers, and sends it only to the application's own address:
 
    ```
-   java -cp <airgap-gradle-plugin jar> io.github.fiftieshousewife.airgap.localstart.explore.replay.ReplayTry \
+   java -cp <airgap-gradle-plugin jar> io.github.fiftieshousewife.airgap.testbench.explore.replay.ReplayTry \
        <project folder> <loop folder> <request id> [<field path>=<value> ...]
    ```
 

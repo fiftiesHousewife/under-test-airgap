@@ -416,7 +416,7 @@ test URLs; the plan ports them.
 
 **What this means for airgap.** The agent's URL reader takes only `jdbc:<driver>://host:port/database`
 ([`JdbcUrls.java`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcUrls.java)), and the
-loop's has its own pattern ([`JdbcAddresses.java`](../airgap-test-bench/stand-in-servers/src/main/java/io/github/fiftieshousewife/airgap/localstart/databases/JdbcAddresses.java)):
+loop's has its own pattern ([`JdbcAddresses.java`](../airgap-test-bench/stand-in-servers/src/main/java/io/github/fiftieshousewife/airgap/testbench/databases/JdbcAddresses.java)):
 neither reads an Oracle URL, a SQL Server URL with `;databaseName=`, nor jConnect's. jTDS is mapped to SQL Server by
 its package ([`SqlDialects.java`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/SqlDialects.java)),
 though its URL may say Sybase. None of the drivers is needed by the stand-in itself, which answers at the JDBC hook.

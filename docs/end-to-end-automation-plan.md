@@ -189,17 +189,17 @@ Where the build asks for plain lines, the same is printed as one line an event, 
 
 | Part | Where | What |
 |---|---|---|
-| Structured decisions and outcome | `localstart`: `Decision`, `Outcome` | A decision may choose a stand-in, not only write settings or stop; the outcome carries what was chosen, what was accepted, and what a person must still do, as data, with the message built from them |
-| The loop's ending | `localstart`: a new `Endings` beside `LocalStart` | `LocalStart` is at its file limit; how a start ends moves out before anything is added |
-| Choosing | new `localstart.choosing` | the recognisers, the rules a team adds, the written choice and its log |
-| Accepting | new `localstart.accepting` | the stability and novelty checks, copying into `testing/` with a mark, the log |
-| Driving | new `localstart.driving` | reading the entry points the agent noted; drivers for mappings, listeners and schedules; the `Exerciser` that runs them |
-| Checking | new `localstart.checking` | requests that answered over a failed statement, near-misses, unused stub cases |
-| Tests | new `localstart.tests` | Playwright test classes written from behaviours |
-| Console | new `localstart.console` | a listener the loop, its rounds and the explorer tell as things happen; boxes or plain lines |
-| Stub drafts | `localstart.databases` | a draft round after the schema round |
-| Servers when needed | `localstart.servers`, `databases` | started when a system first needs one |
-| The explorer | `localstart.explore` split | the package is at its 20 classes: values, tokens and field names move to `explore.values` first |
+| Structured decisions and outcome | `testbench`: `Decision`, `Outcome` | A decision may choose a stand-in, not only write settings or stop; the outcome carries what was chosen, what was accepted, and what a person must still do, as data, with the message built from them |
+| The loop's ending | `testbench`: a new `Endings` beside `LocalStart` | `LocalStart` is at its file limit; how a start ends moves out before anything is added |
+| Choosing | new `testbench.choosing` | the recognisers, the rules a team adds, the written choice and its log |
+| Accepting | new `testbench.accepting` | the stability and novelty checks, copying into `testing/` with a mark, the log |
+| Driving | new `testbench.driving` | reading the entry points the agent noted; drivers for mappings, listeners and schedules; the `Exerciser` that runs them |
+| Checking | new `testbench.checking` | requests that answered over a failed statement, near-misses, unused stub cases |
+| Tests | new `testbench.tests` | Playwright test classes written from behaviours |
+| Console | new `testbench.console` | a listener the loop, its rounds and the explorer tell as things happen; boxes or plain lines |
+| Stub drafts | `testbench.databases` | a draft round after the schema round |
+| Servers when needed | `testbench.servers`, `databases` | started when a system first needs one |
+| The explorer | `testbench.explore` split | the package is at its 20 classes: values, tokens and field names move to `explore.values` first |
 | Shared reading | `shared.json` | one reader of JSON lines for the loop's many readers of the agent's files, and the files' names in one place |
 | Entry points | new `agent.entrypoints`; advice in `advice.application` | noting registrations by reflection, written beside the report in local-start runs only |
 | Effects of a request | `agent` | a line for the session ended, exit refused, mail refused, a destructive statement, tied to the request |
@@ -234,16 +234,16 @@ one, and leaves the loop working as before when `automatic` is off.
    outcome carries those calls; settings take the systems the loop chose, each marked `chosen_by`; the loop starts
    again, set up afresh, with them, which stands in for starting servers when needed. Still to do: the shared reader
    and `explore.values`.
-2. **The console. Built:** the listener (`localstart.console.Progress`), told as each start begins and ends, as a call
+2. **The console. Built:** the listener (`testbench.console.Progress`), told as each start begins and ends, as a call
    is stood in for, as a round builds, as the explorer goes and as the loop ends; boxes drawn as the loop goes, the
    default, or `"console": "lines"` for the lines the loop printed before, when it ends. Later: a nicer console, with
    a picture of a robot, and a shorter closing box with the details in a file.
 3. **Choosing.** The loop chooses a stand-in for a system the settings don't list, as `automatic` allows. **Built:** the
-   choice for databases (`localstart.choosing`: a database's usual port, or its driver in the call's stack, gives
+   choice for databases (`testbench.choosing`: a database's usual port, or its driver in the call's stack, gives
    `h2-in-dialect` with `schema: infer`); `automatic`'s three modes; `testing/airgap-chosen-systems.json`, each system
    marked `chosen_by`; a new attempt, set up afresh, with what was chosen; tables already on the stand-in left out of
    the inferred schema. Tried on `examples/oracle-hr/chosen`. **Then built:** rules as data
-   (`localstart/choosing/choosing-rules.json`, a project's `testing/airgap-choosing-rules.json` first), HTTP clients'
+   (`testbench/choosing/choosing-rules.json`, a project's `testing/airgap-choosing-rules.json` first), HTTP clients'
    calls, keep-refused for a call the launch was ready without, start numbers carried across attempts, and the
    proposal's console row. Tried on Openfire: its blog feed was kept refused by the loop itself. The HTTP rule has a
    unit test only, until a trial application calls an HTTP service from a setting. The plan as it was:
@@ -271,7 +271,7 @@ one, and leaves the loop working as before when `automatic` is off.
       step 3 built; each trial above is in the backlog's notes, with what it found.
 4. **Accepting.** The loop decides itself whether what it built may go into `testing/`, as `automatic: apply` allows,
    so a run ends with nothing for a person to review unless something is wrong. **Built, for schemas and built
-   answers** (`localstart.accepting`): clean means every statement compiles in H2 and none failed for a missing table
+   answers** (`testbench.accepting`): clean means every statement compiles in H2 and none failed for a missing table
    or column or a value's type, or no request got a stand-in server's default answer; stable is taken from the run
    being done, its last launch having built nothing new, rather than from an extra launch; each decision is in
    `testing/airgap-accepted.jsonl`. Still to do: behaviours, which need a second replay. The plan as it was:
@@ -293,7 +293,7 @@ one, and leaves the loop working as before when `automatic` is off.
       (`-- accepted_by: loop, clean and stable in <n> starts`), `"accepted_by"` in JSON. Each decision, accepted or
       not and why, is a line in `testing/airgap-accepted.jsonl` (schema `airgap-accepted.schema.json`), and a row on
       the console's closing box.
-   6. **Where it lives.** A new package, `localstart.accepting`: `Built`, `BuiltThings`, `Cleanliness`, `Stability`,
+   6. **Where it lives.** A new package, `testbench.accepting`: `Built`, `BuiltThings`, `Cleanliness`, `Stability`,
       `Acceptance` (the builder the loop calls when it finishes), `AcceptedLog`. `LoopRun` calls it after
       `Attempts` when `automatic` is apply and the loop finished.
    7. **Trials.** Petclinic: its inferred schema is accepted and matches the approved one. The Oracle example with its
@@ -313,7 +313,7 @@ one, and leaves the loop working as before when `automatic` is off.
    were before the first launch (`starting/SettingsFiles`), from the Openfire trial, where the explorer changed the
    application's language. Still to do: the effect lines and avoiding by effect.
 7. **Playwright tests.** Writing them from behaviours; a test that runs them against an example.
-   **Built:** `localstart.behaviourtests` writes the behaviours as RestAssured tests when local start is done, built
+   **Built:** `testbench.behaviourtests` writes the behaviours as RestAssured tests when local start is done, built
    with JavaPoet: a class for each first two words of the path, its tests in the order sent, each checking a status
    and where it ended; settings' values from system properties, relative dates made on the day. Playwright's request
    API starts a Node.js program, which the agent refuses, so Playwright waits for UI tests once the explorer drives a

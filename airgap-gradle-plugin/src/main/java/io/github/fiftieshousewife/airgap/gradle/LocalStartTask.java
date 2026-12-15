@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.concurrent.Callable;
@@ -11,7 +11,7 @@ import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.tasks.JavaExec;
 
 // Registers airgapLocalStart in each project: it makes the application, as the project's start task runs it (bootRun by
-// default), start on its own, by the loop in localstart, with the settings in testing/airgap-local-start.json at the
+// default), start on its own, by the loop in testbench, with the settings in testing/airgap-local-start.json at the
 // build's root. It runs whatever the start task depends on (its classes, and Spring Boot's task that works out its main
 // class), without running the start task itself. In a Java project, characterizationTest follows it, so a run ends with
 // the tests it wrote, run.

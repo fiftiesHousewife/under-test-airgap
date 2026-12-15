@@ -1,15 +1,15 @@
 package io.github.fiftieshousewife.airgap.mavenplugin;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.LoopFailure;
-import io.github.fiftieshousewife.airgap.localstart.LoopRun;
-import io.github.fiftieshousewife.airgap.localstart.Outcome;
-import io.github.fiftieshousewife.airgap.localstart.console.KeptLines;
-import io.github.fiftieshousewife.airgap.localstart.console.Progress;
-import io.github.fiftieshousewife.airgap.localstart.console.Steps;
-import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
-import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
-import io.github.fiftieshousewife.airgap.localstart.starting.WhenReady;
+import io.github.fiftieshousewife.airgap.testbench.LoopFailure;
+import io.github.fiftieshousewife.airgap.testbench.LoopRun;
+import io.github.fiftieshousewife.airgap.testbench.Outcome;
+import io.github.fiftieshousewife.airgap.testbench.console.KeptLines;
+import io.github.fiftieshousewife.airgap.testbench.console.Progress;
+import io.github.fiftieshousewife.airgap.testbench.console.Steps;
+import io.github.fiftieshousewife.airgap.testbench.databases.ServerLibraries;
+import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.starting.WhenReady;
 import io.github.fiftieshousewife.airgap.shared.ModuleOpenings;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import io.github.fiftieshousewife.airgap.shared.RunningJava;

@@ -7,7 +7,7 @@ into their jar, so none is published on its own. Each compiles to Java 8.
 
 ## What's in it
 
-Packages under `io.github.fiftieshousewife.airgap.localstart`:
+Packages under `io.github.fiftieshousewife.airgap.testbench`:
 
 | Package | What |
 |---|---|

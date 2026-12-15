@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.localstart.ProfileFile;
+import io.github.fiftieshousewife.airgap.testbench.ProfileFile;
 import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import io.github.fiftieshousewife.airgap.shared.ReportFiles;
 import java.io.File;

@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.localstart.fortesting.ForTesting;
-import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.fortesting.ForTesting;
+import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,7 +35,7 @@ final class CharacterizationTests {
     static final String GENERATED = ForTesting.GENERATED;
     static final String ADOPTED = ForTesting.ADOPTED;
     static final String DEPENDENCIES = ForTesting.DEPENDENCIES;
-    private static final String DEPENDENCIES_FILE = "/io/github/fiftieshousewife/airgap/localstart/fortesting/"
+    private static final String DEPENDENCIES_FILE = "/io/github/fiftieshousewife/airgap/testbench/fortesting/"
             + "airgap-test-dependencies.properties";
 
     private CharacterizationTests() {

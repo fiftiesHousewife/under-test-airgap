@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.mavenplugin;
 
-import io.github.fiftieshousewife.airgap.localstart.databases.ServerLibraries;
+import io.github.fiftieshousewife.airgap.testbench.databases.ServerLibraries;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;

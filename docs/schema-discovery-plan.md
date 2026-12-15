@@ -248,7 +248,7 @@ A **"lenient discovery start"** was considered and is **not proposed for v1**. I
 ## A4. Inferring the schema
 
 **Built, in a first form** (from the Books-Management-System trial's lessons), differently from what follows in two
-ways. It lives in the local-start module, package `io.github.fiftieshousewife.airgap.localstart.schemas`, which both
+ways. It lives in the local-start module, package `io.github.fiftieshousewife.airgap.testbench.schemas`, which both
 plugins already carry, run as `InferSchema <dialect> <out.sql> <record files>`. And it reads statements with a small
 reader of its own (`schemas.reading`) over the recorded shapes, not JSqlParser: a shape has no strings or comments
 left, so tables, aliases, column references, comparisons with placeholders, INSERT values, a column compared alone in

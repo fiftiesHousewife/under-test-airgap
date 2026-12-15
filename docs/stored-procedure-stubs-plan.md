@@ -121,7 +121,7 @@ Steps 1 to 4, `EXEC` from step 5, step 6, and drafts from step 7. A person keeps
 ([its schema](../schema/airgap-procedure-stub.schema.json)), and the [local-start guide](guides/local-start.md) says
 how to write one. How it differs from the design above, and where each part is:
 
-* **The text form.** The loop (`localstart.databases.ProcedureStubs`, `StubLines`, `StubFields`) checks each stub as
+* **The text form.** The loop (`testbench.databases.ProcedureStubs`, `StubLines`, `StubFields`) checks each stub as
   its schema does (a `when` names an in parameter, an `out` or rows `into` an out parameter, a row has a value for
   each column) and writes one file a system, `stubs-<system>.txt` in its folder: a line a fact, tab-separated,
   each field URL-encoded, a null written `\N`. The redirect line names it last, after `stubs=`, after the schema
@@ -153,7 +153,7 @@ how to write one. How it differs from the design above, and where each part is:
 * **Drafts.** The SQL record's line for a call names its procedure, whether it is a function's, and each
   argument's name where `EXEC` gives one (`jdbc.SqlLines`, through `CallText`). After each attempt the loop writes a
   draft for each procedure called in a stood-in system's dialect with no stub, `stubs/<system>/<procedure>.json` in
-  its folder (`localstart.procedures.StubDrafts`, `DraftParameters`), and names it in the report: each placeholder
+  its folder (`testbench.procedures.StubDrafts`, `DraftParameters`), and names it in the report: each placeholder
   set an in parameter typed by its setter, one never set an out parameter, a literal an in parameter; one case with
   no answers, which the loop takes as a stub as it is. A draft already written is left as it is. The stand-in
   answers a call to a procedure with no stub with an empty one, so the application's setters and its
