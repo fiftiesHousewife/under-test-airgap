@@ -19,14 +19,14 @@ import java.util.stream.Collectors;
 import lombok.Builder;
 
 /**
- * Puts a row a failed try read in the state the try needs through the application's own requests, before any SQL
- * does (see GuardStates): the actions the API document has on the rows of the create that made the row (see
- * RowActions), sent until one takes the row to a state it hasn't been in, and the try sent again (see RowWalk). A row
- * left at a dead end is replaced: the action that led there is left out on that create's rows from then on, the
- * create is sent again for a fresh row, and the try sends the fresh row's value in place of the old one's (see
- * MadeRows), at most {@link #MOST_FRESH_ROWS} times a create. A row no action moves from the state it was found in is
- * replaced the same way. A failure about the body moves no row: a 400, or a server error naming a field sent or met
- * after a lookup of a marker sent found no row.
+ * Puts a row a failed try read because of its body (see BodyReads) in the state the try needs through the
+ * application's own requests, before any SQL does (see GuardStates): the document's actions on the rows of the create
+ * that made the row (see RowActions), sent until one takes the row to a state it hasn't been in, and the try sent
+ * again (see RowWalk). A row at a dead end, or that no action moves, is replaced: the action that led there is left
+ * out on that create's rows from then on, the create is sent again for a fresh row, and the try sends the fresh row's
+ * value in place of the old one's (see MadeRows), at most {@link #MOST_FRESH_ROWS} times a create. A failure about
+ * the body moves no row: a 400, or a server error naming a field sent or met after a lookup of a marker sent found no
+ * row.
  */
 @Builder
 public final class ActionStates implements Predicate<TryOutcome> {
@@ -41,11 +41,13 @@ public final class ActionStates implements Predicate<TryOutcome> {
     private final MadeRows made = new MadeRows();
     private final Map<String, RowWalk> walks = new HashMap<>();
     private final Map<String, Set<String>> deadEnds = new HashMap<>();
+    private final BodyReads bodyReads = new BodyReads();
 
     @Override
     public boolean test(final TryOutcome outcome) {
+        final List<Lookup> reads = bodyReads.of(outcome);
         return outcome.getStatus() / 100 != 2 && !isAboutTheBody(outcome)
-                && outcome.getReads().stream().anyMatch(read -> moved(read, outcome.getBody()));
+                && reads.stream().anyMatch(read -> moved(read, outcome.getBody()));
     }
 
     // A 400, or a server error about a value sent, is about the body, not a row's state
@@ -61,8 +63,7 @@ public final class ActionStates implements Predicate<TryOutcome> {
                 || !FailureText.named(outcome.getText(), outcome.getBody().keySet()).isEmpty();
     }
 
-    // Whether an action moved the row the lookup read, or a fresh row stands in for it; a row that can't be read is
-    // left as it is
+    // Whether an action moved the row the lookup read, or a fresh row stands in for it; an unreadable row stays
     private boolean moved(final Lookup read, final Map<String, String> body) {
         final String create = made.createOf(read.getTable());
         if (!actions.has(create)) {

@@ -61,9 +61,9 @@ public final class CreateTries {
         return required.size() == body.size() ? Optional.empty() : Optional.of(required);
     }
 
-    /** @param fields the fields a try sent @return where each value came from: the state its field is in */
-    public Map<String, String> sources(final Collection<String> fields) {
-        return sent.states().sources(fields);
+    /** @param sending a try's body @return where each value came from: its field's state, or a fresh row */
+    public Map<String, String> sources(final Map<String, String> sending) {
+        return sent.states().sources(sending, body());
     }
 
     /** @return the last part of each field's name, as the application's code reads it */

@@ -45,6 +45,18 @@ final class FieldStates {
         return sources;
     }
 
+    // The same, but "fresh row" for a field sent another value than the one it holds, as a fresh row's value stands in
+    // for the one it held (see MadeRows)
+    Map<String, String> sources(final Map<String, String> sending, final Map<String, String> held) {
+        final Map<String, String> sources = sources(sending.keySet());
+        sending.forEach((field, value) -> {
+            if (held.containsKey(field) && !Objects.equals(value, held.get(field))) {
+                sources.put(field, "fresh row");
+            }
+        });
+        return sources;
+    }
+
     void start(final Collection<String> fields, final State state) {
         fields.forEach(field -> {
             visited.put(field, EnumSet.of(state));

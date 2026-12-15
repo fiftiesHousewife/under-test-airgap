@@ -2,13 +2,39 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-explore-sources.schema.json",
   "title": "Where a value the explorer's creates sent came from",
-  "description": "One line of explore-sources.jsonl, written by local start's explorer in the loop's folder, beside explore.jsonl: a line for each try a create sent, with the source of each field's value, and a line for each row the explorer made with SQL in the stand-in database because no create made one through the API. Read it beside explore.jsonl, by request_id, to see where a value a request sent came from. Words follow GLOSSARY.md.",
+  "description": "One line of explore-sources.jsonl, written by local start's explorer in the loop's folder, beside explore.jsonl: a line for each create with what each of its fields may be sent, a line for each try a create sent, with the source of each field's value, and a line for each row the explorer made with SQL in the stand-in database because no create made one through the API. Read it beside explore.jsonl, by request_id, to see where a value a request sent came from. Words follow GLOSSARY.md.",
   "type": "object",
   "oneOf": [
+    {"$ref": "#/$defs/fields"},
     {"$ref": "#/$defs/try"},
     {"$ref": "#/$defs/row"}
   ],
   "$defs": {
+    "fields": {
+      "type": "object",
+      "required": ["line", "create", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "line": {"const": "fields"},
+        "create": {"type": "string", "description": "The create, as METHOD path, written before its first try."},
+        "fields": {
+          "type": "object",
+          "description": "What each field may be sent, by the field's name, from the API document with the constraints the application's code declares over it.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["type", "example", "allowed", "limits", "required"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {"type": ["string", "null"], "description": "The field's JSON type, such as integer."},
+              "example": {"type": ["string", "null"], "description": "The field's documented example."},
+              "allowed": {"type": "array", "items": {"type": "string"}, "description": "The only values the field may be sent; empty if any may be."},
+              "limits": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The field's limits, by key: minimum, maximum, minLength, maxLength and pattern."},
+              "required": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
     "try": {
       "type": "object",
       "required": ["line", "create", "request_id", "sources"],
@@ -19,7 +45,7 @@
         "request_id": {"type": "string", "description": "The id of the try's request in explore.jsonl; empty if it has none."},
         "sources": {
           "type": "object",
-          "description": "The source of each field's value, by the field's name, as the state the field was in: marker, example, row (a row's id), plain (a plain value in place of a rejected marker), fresh, flipped, offered, other, number, run_date, later_date, marker_again; item for an item a list grew.",
+          "description": "The source of each field's value, by the field's name, as the state the field was in: marker, example, row (a row's id), plain (a plain value in place of a rejected marker), fresh, flipped, offered, other, number, run_date, later_date, marker_again; item for an item a list grew; fresh row for a value a fresh row, made because the row the field held was at a dead end, stands in for.",
           "additionalProperties": {"type": "string"}
         }
       }

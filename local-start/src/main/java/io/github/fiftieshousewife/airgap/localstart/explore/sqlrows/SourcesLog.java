@@ -15,7 +15,9 @@ import java.util.function.Supplier;
 
 /**
  * Where the values the creates sent came from, one JSON line each in {@code explore-sources.jsonl}, beside the
- * explorer's log of requests (schema/airgap-explore-sources.schema.json). A try's line holds the create, the id of its
+ * explorer's log of requests (schema/airgap-explore-sources.schema.json). A create's fields line holds what each
+ * field may be sent: its type, example, the constants it is limited to, its limits and whether it is required, so a
+ * value fitted to them shows why. A try's line holds the create, the id of its
  * request in that log, and the source of each field's value, as the state the field was in: its marker, its example, a
  * plain value, a row's id and so on. A row's line holds a row the explorer made with SQL: the create that asked, the
  * table, the conditions the row was made to meet, the numbers it was to avoid, and the key the database gave it, or why
@@ -36,6 +38,18 @@ public final class SourcesLog {
     public SourcesLog askedBy(final Supplier<String> create) {
         this.asking = create;
         return this;
+    }
+
+    /**
+     * @param create the create, before its first try
+     * @param fields what each field may be sent, by its name
+     */
+    public void fields(final String create, final Map<String, Map<String, Object>> fields) {
+        final Map<String, Object> line = new LinkedHashMap<>();
+        line.put("line", "fields");
+        line.put("create", create);
+        line.put("fields", new LinkedHashMap<>(fields));
+        written(line);
     }
 
     /**
