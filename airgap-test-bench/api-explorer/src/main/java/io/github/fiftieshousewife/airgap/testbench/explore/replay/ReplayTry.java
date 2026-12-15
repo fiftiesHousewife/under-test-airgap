@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreateRequest
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Sends one try of a create again, by the id the explorer sent it with, to the application the local-start loop keeps
+ * Sends one try of a create again, by the id the explorer sent it with, to the application the test bench keeps
  * running, with any field's value changed, and writes what it got: its status, its response and the values the
  * comparisons its code made show for each field (see {@link ComparedValues}). One line of {@code replays.jsonl} in
  * the loop's folder for each replay, so a person or an assistant sees in seconds whether a value clears a rule,
@@ -44,7 +44,7 @@ public final class ReplayTry {
     public static void main(final String... arguments) throws IOException {
         final File loop = new File(arguments[1]);
         final TriedLine tried = TriedLine.of(new File(loop, "explore.jsonl"), arguments[2]);
-        final ExploreSettings settings = LocalStartSettings.read(new File(arguments[0])).getExplore();
+        final ExploreSettings settings = TestBenchSettings.read(new File(arguments[0])).getExplore();
         final Map<String, String> values = tried.valuesWith(settings.getValues(),
                 Arrays.asList(arguments).subList(3, arguments.length));
         final Sent request = allowed(settings, new CreateRequests(tried.operationIn(ApiDocument.operations(

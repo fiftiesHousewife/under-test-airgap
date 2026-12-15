@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /**
  * The options that open the JDK's modules to an application, as a build declares them for its own JVMs, such as
  * {@code --add-opens=java.base/java.lang=ALL-UNNAMED} in Gradle's {@code org.gradle.jvmargs} or Maven's
- * {@code .mvn/jvm.config}, added to the start of the application the local-start loop runs. An application on JDK 9
+ * {@code .mvn/jvm.config}, added to the start of the application the test bench runs. An application on JDK 9
  * or later may need them as much as its build does: without {@code java.lang} open, a JSON library can't read an
  * exception's message, and an error the application would write becomes a bare 500. They are added only where the
  * start's JDK is 9 or later, read from its {@code release} file, as JDK 8 won't start with an option it doesn't know.

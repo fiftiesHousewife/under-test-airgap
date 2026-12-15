@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// The generated AirgapOutput, compiled with the class local start generates for an application's tests, as
+// The generated AirgapOutput, compiled with the class the test bench generates for an application's tests, as
 // StartedThroughMainTest compiles it
 class ApplicationOutputTest {
 

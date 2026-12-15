@@ -68,7 +68,7 @@ public final class Dialect {
     }
 
     /**
-     * @param schema a database schema to make on each new stand-in database after the pack, such as the local-start
+     * @param schema a database schema to make on each new stand-in database after the pack, such as the test-bench
      *     loop infers or a person keeps in {@code testing/airgap-schemas/}: statements each ending in {@code ;} at the
      *     end of a line, {@code --} comments allowed; null, or a file that isn't there, for none
      * @return these rules, with it
@@ -85,7 +85,7 @@ public final class Dialect {
     }
 
     /**
-     * @param file the text file of the system's procedures' stubs the local-start loop writes; null, or a file that
+     * @param file the text file of the system's procedures' stubs the test bench writes; null, or a file that
      *     isn't there, for none
      * @return these rules, answering calls to those procedures (see {@link Stubs})
      * @throws IOException if it can't be read

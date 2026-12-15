@@ -10,7 +10,7 @@ mistakes (a column that isn't there, a value it was sent built into its SQL) are
 database too.
 
 ## 1. Make sure it is a gap
-- Take the statement and H2's message from `build/airgap/local-start/what-went-wrong.txt`, or the statement from
+- Take the statement and H2's message from `build/airgap/test-bench/what-went-wrong.txt`, or the statement from
   `h2-compatibility.json` by the caller the console named.
 - H2's code says what kind it is: `90022` a function H2 lacks, `42000` or `42001` a syntax error, `42102` or `42122`
   a table or column not found, `23xxx` a constraint, `22xxx` a value.

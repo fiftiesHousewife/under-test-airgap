@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ProgramCommandTest {
 
     private static final List<String> START = Arrays.asList("/jdk/bin/java", "-Xmx1g",
-            "-javaagent:agent.jar=report=/b/calls.jsonl;run=local-start", "-javaagent:jacoco.jar=destfile=jacoco.exec",
+            "-javaagent:agent.jar=report=/b/calls.jsonl;run=test-bench", "-javaagent:jacoco.jar=destfile=jacoco.exec",
             "-cp", "app.jar" + File.pathSeparator + "lib.jar", "com.example.Main", "--port=8080");
 
     @Test
@@ -23,7 +23,7 @@ class ProgramCommandTest {
         assertAll(
                 () -> assertThat(command.subList(0, 2)).containsExactly("/jdk/bin/java", "-Xmx1g"),
                 () -> assertThat(command.get(2)).isEqualTo("-javaagent:agent.jar=report="
-                        + new File("r", "calls.jsonl").getAbsolutePath() + ";run=local-start"),
+                        + new File("r", "calls.jsonl").getAbsolutePath() + ";run=test-bench"),
                 () -> assertThat(command.get(3)).isEqualTo("-cp"),
                 () -> assertThat(command.get(4)).startsWith("app.jar" + File.pathSeparator + "lib.jar"
                         + File.pathSeparator).endsWith(OwnCode.classPath()),

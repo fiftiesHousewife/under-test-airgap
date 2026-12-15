@@ -78,7 +78,7 @@ public final class LendingRecord {
             statement.put("placeholders", Collections.nCopies((int) sql.chars().filter(each -> each == '?').count(),
                     "param"));
             statement.put("via", "jdbc");
-            statement.put("run", "local-start");
+            statement.put("run", "test-bench");
             write(statement);
         }
         final Map<String, Object> ran = line("ran", sql);

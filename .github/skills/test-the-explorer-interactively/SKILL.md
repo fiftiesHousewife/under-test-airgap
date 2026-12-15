@@ -1,11 +1,11 @@
 ---
 name: test-the-explorer-interactively
-description: Find why the local-start explorer gets no 2xx from a route, by sending its creates and replaying its tries against the application kept running on its stand-ins, and recreating the failure on the small lending API in local-start's tests, then fixing it there before a full run. Use when a trial run leaves routes with no 2xx, when a change to the explorer needs measuring on a real application, or when the explorer seems to ignore what the prerequisite map found.
+description: Find why the test bench explorer gets no 2xx from a route, by sending its creates and replaying its tries against the application kept running on its stand-ins, and recreating the failure on the small lending API in test-bench's tests, then fixing it there before a full run. Use when a trial run leaves routes with no 2xx, when a change to the explorer needs measuring on a real application, or when the explorer seems to ignore what the prerequisite map found.
 ---
 
 # Testing the explorer interactively
 
-A full local-start run on a large application takes about 15 minutes. Most of what the explorer gets wrong can be
+A full test bench run on a large application takes about 15 minutes. Most of what the explorer gets wrong can be
 found in minutes instead, against the application kept running, and fixed against a small application in the tests.
 
 ## Three ways to work against the running application
@@ -24,18 +24,18 @@ Work in this order:
 4. Fix the explorer in its general code until the test passes.
 5. Restart the application on a fresh database and send every create again. Compare the two logs create by
    create, not only the totals.
-6. Run a full local start only once every step of the work is built.
+6. Run a full the test bench only once every step of the work is built.
 
 ## Keeping the application running
 
-Start it with the kept-running start (see the local-start guide's "Keeping the application running"), in the
+Start it with the kept-running start (see the test bench guide's "Keeping the application running"), in the
 background:
 
 ```
-./gradlew :<module>:airgapLocalStart -Pairgap.keepRunning
+./gradlew :<module>:airgapTestBench -Pairgap.keepRunning
 ```
 
-Once it is ready, the loop writes `build/airgap/local-start/running.json`
+Once it is ready, the loop writes `build/airgap/test-bench/running.json`
 ([schema](../../../schema/airgap-running.schema.json)), which holds:
 
 | Field | What |
@@ -54,7 +54,7 @@ Beside the record are the files the explorer reads:
 | `calls-requests.jsonl` | The exception each request met, by the request's id (the `X-Airgap-Request` header) |
 | `calls-routes.jsonl` | The routes the application registered |
 
-Delete `running.json` to stop the application. Stop it before a full local-start run, which needs the same port.
+Delete `running.json` to stop the application. Stop it before a full test bench run, which needs the same port.
 
 Don't start the generated component's `<main class>ForTesting` for this. It points the application at airgap's JDBC
 driver rather than the agent's redirects, so no H2 server is listed for the explorer, and the login server's signing
@@ -65,10 +65,10 @@ keys aren't stood in for.
 The loop runs the creates alone, in the order of the tables, and keeps the application running after them:
 
 ```
-./gradlew :<module>:airgapLocalStart -Pairgap.createsOnly
+./gradlew :<module>:airgapTestBench -Pairgap.createsOnly
 ```
 
-(`-Dairgap.createsOnly=true` with the Maven goal.) See the local-start guide's "Measuring the creates". No program
+(`-Dairgap.createsOnly=true` with the Maven goal.) See the test bench guide's "Measuring the creates". No program
 of your own and no start script: the loop starts the application, logs in as its explore settings say, and writes
 `running.json` once the creates have ended, for replays.
 
@@ -149,7 +149,7 @@ nothing says so:
 
 ## Pitfalls
 
-- A run in test mode leaves bound values out of its record. Only a local-start run's record, a kept-running start's
+- A run in test mode leaves bound values out of its record. Only a test bench run's record, a kept-running start's
   included, maps a field to a column.
 - A run on a database an earlier run used counts fewer creates made, and the agreement check's cases fail: restart
   first.

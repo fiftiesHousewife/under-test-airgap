@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.agent.AirgapAgent;
 import io.github.fiftieshousewife.airgap.agent.Decider;
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.JsonLinesReport;
-import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
+import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.RunFile;
 import io.github.fiftieshousewife.airgap.agent.Settings;
 import io.github.fiftieshousewife.airgap.agent.addresses.ProductionHost;
@@ -55,7 +55,7 @@ public final class AgentStart {
         SelfCheck.run(Hooks.install(instrumentation, settings), settings.getWithoutHooks());
     }
 
-    // The files beside the report that a local start or a test run reads and writes, each opened only in its runs
+    // The files beside the report that a test bench run or a test run reads and writes, each opened only in its runs
     private static void openRunFiles(final Settings settings) {
         ParsedAnswers.open(settings.getReport(), settings.getRun());
         RegisteredRoutes.open(settings.getReport(), settings.getRun());
@@ -64,6 +64,6 @@ public final class AgentStart {
         JdbcRedirects.open(settings.getReport(), settings.getRun(), settings.getProjectFolders().get(0));
         StandInServers.open(settings.getReport(), settings.getRun());
         SqlRecord.open(settings);
-        TableData.captureInto(LocalStartFiles.beside(settings.getReport(), settings.getRun(), "data"));
+        TableData.captureInto(TestBenchFiles.beside(settings.getReport(), settings.getRun(), "data"));
     }
 }

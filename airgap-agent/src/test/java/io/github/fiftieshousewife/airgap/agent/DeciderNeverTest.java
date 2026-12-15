@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 // A target the settings file's never list names is refused in every mode, report and log included, whatever the
 // settings, the running test or the baseline allow; and recorded as refused. Others are decided as ever.
 // A never list on the command line blocks a port on this machine, which is otherwise allowed, and adds to the
-// settings file's list, as local start's kept-refused systems need
+// settings file's list, as the test bench's kept-refused systems need
 class DeciderNeverTest {
 
     private final List<Call> recorded = new ArrayList<>();

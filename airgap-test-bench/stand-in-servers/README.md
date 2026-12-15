@@ -1,7 +1,7 @@
 # airgap-test-bench/stand-in-servers
 
 Chooses a stand-in for each system a start reaches, and starts it: H2 in a dialect or a real Postgres for a database, a
-server for an HTTP or mail system, and stubs for stored procedures. A module of the local-start loop: the Gradle plugin
+server for an HTTP or mail system, and stubs for stored procedures. A module of the test bench: the Gradle plugin
 and the Maven plugin each build it into their jar, so it
 isn't published on its own. It compiles to Java 8.
 
@@ -31,5 +31,5 @@ as [stand-ins](../../airgap-h2/README.md), which is the published JDBC driver th
 ## In this repo
 
 - Depends on: [schema-inference](../schema-inference/README.md), [stand-ins](../../airgap-h2/README.md).
-- Used by: the modules above it in [local-start](../loop/README.md)'s list, and built into the jars of the
+- Used by: the modules above it in [test-bench](../loop/README.md)'s list, and built into the jars of the
   [airgap-gradle-plugin](../../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../../airgap-maven-plugin/README.md).

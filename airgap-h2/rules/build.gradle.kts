@@ -4,7 +4,7 @@ plugins {
 }
 
 // The dialect rules: what lets an application written for one database run on H2 standing in for it, under the
-// local-start loop. Each dialect's rules are data (a pack of SQL run on each new stand-in database, statement
+// test bench. Each dialect's rules are data (a pack of SQL run on each new stand-in database, statement
 // rewrites, and statements skipped), and the engine applies them to each statement before H2 sees it. No library of
 // its own, Java 8 bytecode, and no java.sql types: the agent carries it, on the bootstrap class path, where JDBC is
 // reached through the application's own class loader. Each rule has a contract case in src/test/resources/cases/,
@@ -31,7 +31,7 @@ dependencies {
     testCompileOnly(libs.spotbugs.annotations)
 }
 
-// The classes that keep, load and revert the stand-in's data for local start and the generated tests are left out of
+// The classes that keep, load and revert the stand-in's data for the test bench and the generated tests are left out of
 // PIT: they decide nothing that reaches H2, and their tests are the stand-ins module's, through airgap's driver, which
 // PIT here doesn't run. Line coverage, from both modules' tests, still holds them.
 tasks.named<JavaExec>("pitest") {

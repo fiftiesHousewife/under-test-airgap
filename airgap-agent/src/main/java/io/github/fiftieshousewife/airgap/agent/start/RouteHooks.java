@@ -16,7 +16,7 @@ import net.bytebuddy.agent.builder.AgentBuilder;
 import net.bytebuddy.asm.Advice;
 import net.bytebuddy.dynamic.ClassFileLocator;
 
-// Hooks where a web framework's registry of routes is complete, for the local-start loop's explorer (see
+// Hooks where a web framework's registry of routes is complete, for the test bench's explorer (see
 // RegisteredRoutes): Spring MVC's DispatcherServlet.onRefresh, which ends with its handler mappings made, and
 // GenericServlet.init(ServletConfig), javax and jakarta, by which time the container has every servlet registered; and
 // the end of Struts 2's and WebWork's DefaultConfiguration.rebuildRuntimeConfiguration, which makes the actions' list;

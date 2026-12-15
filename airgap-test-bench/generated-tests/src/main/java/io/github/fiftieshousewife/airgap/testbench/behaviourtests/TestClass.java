@@ -50,7 +50,7 @@ final class TestClass {
         final TypeSpec type = type(name.substring(dot + 1), behaviours, parent);
         final JavaFile.Builder file = JavaFile.builder(parent + "." + name.substring(0, dot), type).indent(INDENT)
                 .skipJavaLangImports(true).addStaticImport(TestMethod.REST_ASSURED, "given")
-                .addFileComment("Written by airgap's local start from the explorer's behaviours.");
+                .addFileComment("Written by airgap's the test bench from the explorer's behaviours.");
         if (!firsts.isEmpty()) {
             file.addStaticImport(ClassName.get(parent, SupportFiles.SETUP_REQUESTS), firsts.toArray(new String[0]));
         }

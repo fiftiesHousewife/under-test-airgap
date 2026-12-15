@@ -14,7 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// Under the local-start loop, the files in the project that the loop's starts wrote, one path a line in
+// On the test bench, the files in the project that the loop's starts wrote, one path a line in
 // files-written.txt beside the report. An application leaves files such as a cache's lock where it runs, and the next
 // start is another JVM, which would be refused its own file as one a fresh checkout lacks. Each start adds what it
 // writes and reads the list, so those files are read as usual. Only paths under the build's root count: the list is
@@ -23,7 +23,7 @@ final class EarlierStarts {
 
     static final String FILE = "files-written.txt";
     private static final OwnWork OWN_WORK = Gate.ownWork();
-    private static final String LOCAL_START = "local-start";
+    private static final String TEST_BENCH = "test-bench";
     private static volatile Path list;
     private static volatile String root;
 
@@ -32,7 +32,7 @@ final class EarlierStarts {
 
     // The files earlier starts wrote, or none outside a start by the loop
     static List<String> open(final Settings settings) {
-        if (!LOCAL_START.equals(settings.getRun())) {
+        if (!TEST_BENCH.equals(settings.getRun())) {
             list = null;
             return Collections.emptyList();
         }

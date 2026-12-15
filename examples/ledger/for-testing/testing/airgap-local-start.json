@@ -1,9 +1,0 @@
-{
-  "$schema": "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-local-start.schema.json",
-  "settle": 1,
-  "time_limit": 600,
-  "automatic": "apply",
-  "arguments": ["--server.port=@airgap.port@"],
-  "systems": [{"id": "ledger-db", "addresses": ["db.ledger.example.invalid:5432"], "approach": "h2-in-dialect"}],
-  "explore": {"base": "http://localhost:@airgap.port@", "start": ["/"], "requests_per_route": 10, "patience_per_route": 3}
-}

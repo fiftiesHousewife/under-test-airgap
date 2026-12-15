@@ -9,7 +9,7 @@ and how they are combined. How each step is built is in [the schema discovery pl
 Many old Java applications can't be started on a developer's machine. They reach databases and services that exist
 only in shared or production environments, and they fail when those can't be reached. The airgap agent refuses
 every such call, so nothing the application does can reach a real system. The
-[local-start loop](guides/local-start.md) then starts the application with a stand-in for each system it tried to
+[test bench](guides/test-bench.md) then starts the application with a stand-in for each system it tried to
 reach, until it starts and stays ready.
 
 A database stand-in is only useful if it has the tables the application uses. Where that schema comes from depends on
@@ -63,7 +63,7 @@ after a rename. Three applications start and stay ready on the stand-in with not
 Petclinic and JHipster's sample, moved to Postgres.
 
 Level 2 waits on recording SQL, now built: the agent records each distinct statement an application sends, its values
-removed, under the local-start loop and in test runs that ask for it, each column it reads by name from the results
+removed, on the test bench and in test runs that ask for it, each column it reads by name from the results
 with the getter it reads it by, and the setter each value bound to a placeholder is bound by, never the value.
 
 ## First trial of discovery
@@ -278,7 +278,7 @@ covering much more of the application than a start does.
 ## The end state: migrations, and the real database
 
 Stand-ins are a bridge, not the destination. The best way for a team to run its application locally is to own its
-schema properly: migrations in source control (Liquibase or Flyway), and tests and local starts against the real
+schema properly: migrations in source control (Liquibase or Flyway), and tests and test bench runs against the real
 database, through Testcontainers where Docker is allowed or a locally installed server where it isn't. A stand-in in
 H2 is always an approximation; the approved differences from a real Postgres show where.
 

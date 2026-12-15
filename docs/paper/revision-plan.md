@@ -44,7 +44,7 @@ The paper says "the tool" 20 times and doesn't name the tool. The tool is **Airg
    | Part | Name in the paper | Glossary term kept |
    |---|---|---|
    | The Java agent | the Airgap agent | [Java agent](../../GLOSSARY.md#java-agent) |
-   | The start loop | Airgap's startup loop | local start |
+   | The start loop | Airgap's startup loop | the test bench |
    | The explorer | Airgap's explorer | explorer |
    | The endpoint-to-SQL mapping and the prerequisite map | Airgap's maps | [endpoint-to-SQL mapping](../../GLOSSARY.md#endpoint-to-sql-mapping), [prerequisite map](../../GLOSSARY.md#prerequisite-map) |
    | The generated tests | the tests Airgap writes | [characterization test](../../GLOSSARY.md#characterization-test) |
@@ -75,7 +75,7 @@ A review of the paper's structure replaced this section's earlier layout, which 
 section, "Just enough database". The review found the paper said many points more than once, and set the order of
 the whole paper, so that each point is made once, in the best place:
 
-Abstract; 1 Why a local start (with 1.1 A software vise, on every build); 2 What a component connects to, and the
+Abstract; 1 Why a test bench run (with 1.1 A software vise, on every build); 2 What a component connects to, and the
 risk; 3 The loop by hand (3.1 Knowing how, but not saying how; 3.2 Why the loop takes so long); 4 Stand-ins for a
 database: the options (4.1 to 4.5); 5 Airgap; 6 The dimensions a general loop must cover; 7 How AI built Airgap; 8 The
 results of the trials so far (8.1 How the explorer is tested); 9 Related work; 10 Measuring the loop; 11 Limits and
@@ -116,7 +116,7 @@ exploration.
 
 | Part | Done | Where |
 |---|---|---|
-| The setting `explore.foundation` | Yes | `ExploreSettings`, the schema, the local-start guide |
+| The setting `explore.foundation` | Yes | `ExploreSettings`, the schema, the test bench guide |
 | Only `POST`, `PUT`, and `GET` with an id in the path | Yes | `Foundation.sends` |
 | At most three tries for each route | Yes | `Budget`, `Foundation.MOST_TRIES` |
 | `prerequisite-map.json` after every run, and the ten tables most waited on in the console | Yes | `Prerequisites.written` |

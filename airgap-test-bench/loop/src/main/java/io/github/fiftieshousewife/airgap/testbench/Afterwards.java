@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.Explorer;
 import io.github.fiftieshousewife.airgap.testbench.fortesting.ForTesting;
 import io.github.fiftieshousewife.airgap.testbench.fortesting.RedirectedArguments;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.testbench.secondstart.SecondStart;
 import java.io.File;
 import java.io.IOException;
@@ -18,13 +18,13 @@ import java.util.HashMap;
 import java.util.Map;
 import lombok.Builder;
 
-// Once local start is done: what it built accepted, with automatic set to apply; the component written for testing;
+// Once the test bench is done: what it built accepted, with automatic set to apply; the component written for testing;
 // with the explorer's behaviours as its tests; each a row of the console's ending, under a line saying what the loop
 // made, with paths below the build's root.
 @Builder
 final class Afterwards {
 
-    private final LocalStartSettings settings;
+    private final TestBenchSettings settings;
     private final File root;
     private final File folder;
     private final Relaunch relaunch;
@@ -69,11 +69,11 @@ final class Afterwards {
 
     // The settings with the systems the loop chose as it went, kept in the chosen systems' file, so they stand in for
     // the tests too
-    private LocalStartSettings withTheChosen() throws IOException {
-        return settings.withChosen(LocalStartSettings.read(root).getSystems());
+    private TestBenchSettings withTheChosen() throws IOException {
+        return settings.withChosen(TestBenchSettings.read(root).getSystems());
     }
 
-    // The settings an in-process H2 database is given, as local start gave them
+    // The settings an in-process H2 database is given, as the test bench gave them
     private Map<String, String> inProcess(final ExternalSystem system, final List<String> names) {
         final String value = new StandInValues(settings.getApproachValues(), ignored -> null)
                 .valueFor(system, "database");
@@ -87,7 +87,7 @@ final class Afterwards {
             return Collections.emptyMap();
         }
         return BehaviourTests.launching(new File(folder, Explorer.BEHAVIOURS), main, project.toPath().toAbsolutePath()
-                .relativize(new File(root, LocalStartSettings.FILE).toPath().toAbsolutePath()).toString()
+                .relativize(new File(root, TestBenchSettings.FILE).toPath().toAbsolutePath()).toString()
                 .replace(File.separatorChar, '/'));
     }
 

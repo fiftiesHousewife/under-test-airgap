@@ -43,7 +43,7 @@ final class ServerFolder implements Closeable {
                 return new ServerFolder(lock, loopFolder, name).cleared();
             }
         }
-        throw new IOException(MOST + " local starts already stand in for " + system + " in " + loopFolder);
+        throw new IOException(MOST + " test bench runs already stand in for " + system + " in " + loopFolder);
     }
 
     // The file, locked, or null when another loop, or another server of this one, holds it

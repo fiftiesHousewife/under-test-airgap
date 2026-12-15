@@ -1,7 +1,7 @@
 # examples
 
 Old services run end to end under the agent. Each run must match what is saved and approved in
-`examples/<example>/approved/`. A change that alters what an example reaches, or what local start builds for it,
+`examples/<example>/approved/`. A change that alters what an example reaches, or what the test bench builds for it,
 shows here first.
 
 ## What's in it
@@ -10,10 +10,10 @@ shows here first.
 |---|---|
 | `spring-orders/` | A Spring Boot service, built with Gradle and with Maven. Its approved files are `gradle-calls-summary.json` and `maven-calls-summary.json` |
 | `plain-billing/` | A plain Java batch job, built with Gradle |
-| `petclinic/` | Spring Petclinic, kept with no schema. Local start launches it, replays its approved behaviours, and infers its schema as DDL and as a Liquibase changelog. `on-postgres/` replays the behaviours on a real Postgres made by that changelog. `chosen/` leaves its database out of the settings, so local start chooses the stand-in |
-| `oracle-hr/` | A small Oracle application of our own, modelled on Oracle's HR schema. Local start launches it on H2 in Oracle mode and replays its approved behaviours. `chosen/` leaves the database out of the settings |
-| `ledger/` | A small ledger application of our own that builds its database's address in code from a host, a port and a name. The agent redirects its connections to H2 in Postgres's dialect, under local start and in the component written for testing, which makes the database from its changelog and answers its procedure from a stub on the class path |
-| `src/test/java/example/airgap/examples/` | `ExamplesTest`, with `ExampleRuns` (runs one example build in a folder of its own) and `LoopRuns` (runs local start on an example and reads what it wrote) |
+| `petclinic/` | Spring Petclinic, kept with no schema. The test bench launches it, replays its approved behaviours, and infers its schema as DDL and as a Liquibase changelog. `on-postgres/` replays the behaviours on a real Postgres made by that changelog. `chosen/` leaves its database out of the settings, so the test bench chooses the stand-in |
+| `oracle-hr/` | A small Oracle application of our own, modelled on Oracle's HR schema. The test bench launches it on H2 in Oracle mode and replays its approved behaviours. `chosen/` leaves the database out of the settings |
+| `ledger/` | A small ledger application of our own that builds its database's address in code from a host, a port and a name. The agent redirects its connections to H2 in Postgres's dialect, on the test bench and in the component written for testing, which makes the database from its changelog and answers its procedure from a stub on the class path |
+| `src/test/java/example/airgap/examples/` | `ExamplesTest`, with `ExampleRuns` (runs one example build in a folder of its own) and `LoopRuns` (runs the test bench on an example and reads what it wrote) |
 
 ## Build and test
 
@@ -38,7 +38,7 @@ integration repository. The Maven example runs on the Maven 3.9 that the
 
 ## Read more
 
-- [The local start guide](../docs/guides/local-start.md)
+- [The test bench guide](../docs/guides/test-bench.md)
 - [The schema discovery plan](../docs/schema-discovery-plan.md)
 - [The end-to-end automation plan](../docs/end-to-end-automation-plan.md)
 - [What H2 does in each database's dialect](../docs/database-dialects.md)

@@ -18,11 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
-// Under the local-start loop, each of a driver's entry points reaches the redirect to a database's stand-in: its own
+// On the test bench, each of a driver's entry points reaches the redirect to a database's stand-in: its own
 // connect, with its own form of URL, and its data source, set up by setters as a server or a pool does, which reaches
 // the network by a way of its own (Oracle's through a connect taking three arguments, Microsoft's and jTDS's past
 // their drivers altogether) and so is hooked at its getConnection.
-// In a local start, each database standing in is served by an H2 TCP server, which accepts only the key made for the
+// In a test bench run, each database standing in is served by an H2 TCP server, which accepts only the key made for the
 // run as the database's name, so the explorer can read and make rows from its own JVM; a test run starts none.
 // Measured in a JVM of its own under the agent, every address 192.0.2.1, so a connection not redirected is refused.
 @Timeout(value = 120, unit = TimeUnit.SECONDS)
@@ -39,7 +39,7 @@ class JdbcEntryPointsTest {
         Files.write(folder.resolve("jdbc-redirects.txt"), redirects, StandardCharsets.UTF_8);
         final String agent = System.getProperty("airgap.test.agent");
         return JavaRuns.run(JavaRuns.java(), "-Xbootclasspath/a:" + agent, "-javaagent:" + agent + "=report="
-                + folder.resolve("calls.jsonl") + ";run=local-start;root=" + folder + ";project=example.airgap.", "-cp",
+                + folder.resolve("calls.jsonl") + ";run=test-bench;root=" + folder + ";project=example.airgap.", "-cp",
                 System.getProperty("java.class.path"), JdbcEntryPoints.class.getName(), driver).output;
     }
 
@@ -97,9 +97,9 @@ class JdbcEntryPointsTest {
 
     @Test
     @Tag("no-sandbox")
-    void aLocalStartServesEachStandInDatabaseUnderItsKeyAlone(@TempDir final Path folder)
+    void aTestBenchServesEachStandInDatabaseUnderItsKeyAlone(@TempDir final Path folder)
             throws IOException, InterruptedException {
-        final String output = served(folder, "local-start");
+        final String output = served(folder, "test-bench");
         assertAll(
                 () -> assertThat(output).contains("by key\trows 0", "by name\terror 28000"),
                 () -> assertThat(new String(Files.readAllBytes(folder.resolve("calls-h2-servers.jsonl")),

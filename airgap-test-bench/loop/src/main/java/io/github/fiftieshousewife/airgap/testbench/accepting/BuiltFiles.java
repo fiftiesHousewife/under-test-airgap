@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
-/** What local start builds in its folder, remade by each attempt, so what a run accepts was built by that run. */
+/** What the test bench builds in its folder, remade by each attempt, so what a run accepts was built by that run. */
 public final class BuiltFiles {
 
     private BuiltFiles() {
@@ -16,7 +16,7 @@ public final class BuiltFiles {
     /**
      * Removes what the earlier attempt built, and its SQL record.
      *
-     * @param folder local start's folder
+     * @param folder the test bench's folder
      * @param record the SQL record, {@code <report>-sql.jsonl}
      * @throws IOException if a file can't be removed
      */

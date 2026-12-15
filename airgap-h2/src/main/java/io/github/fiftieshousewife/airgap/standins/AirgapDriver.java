@@ -14,7 +14,7 @@ import java.util.logging.Logger;
 /**
  * A JDBC driver for {@code jdbc:airgap:<dialect>:<database>} URLs, such as {@code jdbc:airgap:postgresql:orders}. Each
  * connection is to H2 in memory, in the dialect's mode, with the dialect's rules applied to every statement, as the
- * airgap agent applies them under local start. The URL may name the database's schema, its procedures' stubs and the
+ * airgap agent applies them on the test bench. The URL may name the database's schema, its procedures' stubs and the
  * project's own rules: {@code ;schema=testing/airgap-schemas/orders.sql;stubs=<file>;rules=<folder>}, each a path
  * from the folder the component runs in. The schema runs once, on the first connection to each database.
  *

@@ -11,9 +11,9 @@ class SettingsKeysTest {
     @Test
     void theSettingsAndEachSystemMatchTheSchemaAndTheGuide() {
         assertAll(
-                () -> assertThat(SchemaKeys.at()).isEqualTo(SchemaKeys.sorted(LocalStartSettings.KEYS)),
+                () -> assertThat(SchemaKeys.at()).isEqualTo(SchemaKeys.sorted(TestBenchSettings.KEYS)),
                 () -> assertThat(SchemaKeys.at("$defs", "system")).isEqualTo(SchemaKeys.sorted(ExternalSystem.KEYS)),
-                () -> assertThat(SchemaKeys.notInTheGuide(LocalStartSettings.KEYS)).isEmpty(),
+                () -> assertThat(SchemaKeys.notInTheGuide(TestBenchSettings.KEYS)).isEmpty(),
                 () -> assertThat(SchemaKeys.notInTheGuide(ExternalSystem.KEYS)).isEmpty());
     }
 }

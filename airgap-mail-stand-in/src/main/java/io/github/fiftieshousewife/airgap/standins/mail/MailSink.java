@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.standins.mail;
 
 import java.util.List;
 
-/** Where a mail stand-in puts each message it takes: a log file under local start, memory in a generated test. */
+/** Where a mail stand-in puts each message it takes: a log file on the test bench, memory in a generated test. */
 public interface MailSink {
 
     /**

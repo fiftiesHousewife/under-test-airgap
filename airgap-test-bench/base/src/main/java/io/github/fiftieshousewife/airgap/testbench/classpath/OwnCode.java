@@ -17,7 +17,7 @@ import java.util.Set;
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The loop's own classes' location, from the JVM")
 public final class OwnCode {
 
-    private static final String UNKNOWN = "airgap: can't tell where the local-start loop's own code is";
+    private static final String UNKNOWN = "airgap: can't tell where the test bench's own code is";
     private static final String[] PACKAGES = {"io/github/fiftieshousewife/airgap/testbench/",
         "io/github/fiftieshousewife/airgap/shared/"};
 

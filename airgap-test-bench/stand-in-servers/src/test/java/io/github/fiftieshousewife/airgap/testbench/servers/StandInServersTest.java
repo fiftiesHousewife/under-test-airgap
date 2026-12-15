@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.nio.file.Path;
@@ -35,7 +35,7 @@ class StandInServersTest {
     @Test
     void answersWhatIsRecordedAndAnEmptyObjectToAnythingElse(@TempDir final Path root) throws IOException {
         record(root, "rates", RESPONSES);
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()),
+        try (StandInServers servers = StandInServers.start(TestBenchSettings.parse(SETTINGS, root.toFile()),
                 Fixtures.of(root.toFile(), null))) {
             final String base = servers.address("rates");
             assertAll(
@@ -52,7 +52,7 @@ class StandInServersTest {
     @Test
     void stopsWhenTheLoopEnds(@TempDir final Path root) throws IOException {
         final String base;
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()),
+        try (StandInServers servers = StandInServers.start(TestBenchSettings.parse(SETTINGS, root.toFile()),
                 Fixtures.of(root.toFile(), null))) {
             base = servers.address("rates");
         }
@@ -61,7 +61,7 @@ class StandInServersTest {
 
     @Test
     void startsNothingForSystemsThatDontNeedAServer(@TempDir final Path root) throws IOException {
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(IN_PROCESS_ONLY,
+        try (StandInServers servers = StandInServers.start(TestBenchSettings.parse(IN_PROCESS_ONLY,
                 root.toFile()), Fixtures.of(root.toFile(), null))) {
             assertAll(
                     () -> assertThat(servers.address("orders")).isNull(),
@@ -72,7 +72,7 @@ class StandInServersTest {
 
     @Test
     void servesTheLoopsKeySetAtThePathOfTheSystemsAddress(@TempDir final Path root) throws IOException {
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(KEY_SET, root.toFile()),
+        try (StandInServers servers = StandInServers.start(TestBenchSettings.parse(KEY_SET, root.toFile()),
                 Fixtures.of(root.toFile(), null), Exchanges.into(root.resolve(Exchanges.FILE).toFile(),
                         Clock.systemUTC()))) {
             assertAll(

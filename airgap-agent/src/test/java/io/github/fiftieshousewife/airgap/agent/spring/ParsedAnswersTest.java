@@ -20,7 +20,7 @@ import org.springframework.http.converter.StringHttpMessageConverter;
 import org.springframework.web.client.HttpMessageConverterExtractor;
 import org.springframework.web.client.RestTemplate;
 
-// In a start by the local-start loop, each request RestTemplate sends is noted with the type its answer is read
+// In a start by the test bench, each request RestTemplate sends is noted with the type its answer is read
 // into, through Spring's own extractors: the plain one, and the one for a ResponseEntity, which wraps it.
 class ParsedAnswersTest {
 
@@ -46,7 +46,7 @@ class ParsedAnswersTest {
 
     @Test
     void notesTheTypeEachRequestsAnswerIsReadInto(@TempDir final Path folder) throws IOException {
-        ParsedAnswers.open(folder.resolve("calls.jsonl"), "local-start");
+        ParsedAnswers.open(folder.resolve("calls.jsonl"), "test-bench");
         final Type rates = new ParameterizedTypeReference<List<Rate>>() { }.getType();
         final URI url = URI.create("http://127.0.0.1:1/api/rates");
         ParsedAnswers.restTemplate(url, HttpMethod.GET, null, new HttpMessageConverterExtractor<>(rates,
@@ -65,7 +65,7 @@ class ParsedAnswersTest {
     // Each client's request is noted once, however often it is sent or however many decoders it passes through.
     @Test
     void notesEachClientsRequestOnce(@TempDir final Path folder) throws IOException {
-        ParsedAnswers.open(folder.resolve("calls.jsonl"), "local-start");
+        ParsedAnswers.open(folder.resolve("calls.jsonl"), "test-bench");
         for (int i = 0; i < 2; i++) {
             ParsedAnswers.restClient(new ClientShapes.Client(Collections.emptyList()).new SpringSixOneSpec(),
                     String.class);
@@ -85,7 +85,7 @@ class ParsedAnswersTest {
     // JSON library is still that of the RestTemplate's converters.
     @Test
     void namesTheLibraryOfTheRestTemplatesConvertersPastItsCallback(@TempDir final Path folder) throws IOException {
-        ParsedAnswers.open(folder.resolve("calls.jsonl"), "local-start");
+        ParsedAnswers.open(folder.resolve("calls.jsonl"), "test-bench");
         final RestTemplate gson = new RestTemplate(Collections.singletonList(new GsonStringHttpMessageConverter()));
         ParsedAnswers.restTemplate(URI.create("http://127.0.0.1:1/api/rates"), HttpMethod.GET,
                 gson.acceptHeaderRequestCallback(Rate.class), gson.responseEntityExtractor(Rate.class));
@@ -95,7 +95,7 @@ class ParsedAnswersTest {
     }
 
     @Test
-    void notesNothingOutsideALocalStart(@TempDir final Path folder) throws IOException {
+    void notesNothingOutsideATestBench(@TempDir final Path folder) throws IOException {
         ParsedAnswers.open(folder.resolve("calls.jsonl"), "test");
         ParsedAnswers.restTemplate(URI.create("http://127.0.0.1:1/"), HttpMethod.GET, null,
                 new RestTemplate().responseEntityExtractor(String.class));

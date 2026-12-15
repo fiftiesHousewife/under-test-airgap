@@ -42,10 +42,10 @@ final class Baseline {
     }
 
     // run: the kind of JVM
-    // Returns the project's baseline, or, for a start by the local-start loop, one that lists nothing: the loop stands
+    // Returns the project's baseline, or, for a start by the test bench, one that lists nothing: the loop stands
     // in for every system a start reaches, so a call the baseline lets go ahead would reach the real one unnoticed
     static Baseline forRun(final String run, final String root) {
-        return Settings.LOCAL_START.equals(run) ? new Baseline(Collections.<String>emptySet(), root) : find(root);
+        return Settings.TEST_BENCH.equals(run) ? new Baseline(Collections.<String>emptySet(), root) : find(root);
     }
 
     // Returns the project's baseline: the nearest above the folder the JVM started in, as the settings file is found,

@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.servers.mail;
 
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.standins.mail.MailServer;
 import io.github.fiftieshousewife.airgap.standins.mail.MailTls;
 import java.io.Closeable;
@@ -44,7 +44,7 @@ public final class MailServers implements Closeable {
      * @return the servers started
      * @throws IOException if a server couldn't listen, or the certificate couldn't be made
      */
-    public static MailServers start(final LocalStartSettings settings, final MailLog log) throws IOException {
+    public static MailServers start(final TestBenchSettings settings, final MailLog log) throws IOException {
         final Map<String, MailServer> started = new LinkedHashMap<>();
         boolean listening = false;
         try {
@@ -58,7 +58,7 @@ public final class MailServers implements Closeable {
         return new MailServers(started);
     }
 
-    private static void startEach(final LocalStartSettings settings, final MailLog log,
+    private static void startEach(final TestBenchSettings settings, final MailLog log,
             final Map<String, MailServer> started) throws IOException {
         SSLContext tls = null;
         for (final ExternalSystem system : settings.getSystems()) {

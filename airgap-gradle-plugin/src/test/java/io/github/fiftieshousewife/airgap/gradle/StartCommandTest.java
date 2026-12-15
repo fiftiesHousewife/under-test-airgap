@@ -23,7 +23,7 @@ class StartCommandTest {
         assertAll(
                 () -> assertThat(command.get(1)).isEqualTo("-javaagent:airgap-agent-0.5.0.jar=report="
                         + new File(new File("build", "local"), "calls.jsonl").getAbsolutePath()
-                        + ";run=local-start;mode=refuse"),
+                        + ";run=test-bench;mode=refuse"),
                 () -> assertThat(command.subList(5, 7)).containsExactly("--spring.profiles.active=local",
                         "--spring.config.additional-location=file:" + new File("build", "local").getAbsolutePath()
                                 + File.separator),

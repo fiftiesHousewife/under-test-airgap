@@ -95,7 +95,7 @@ val mavenHomes = mavenVersions.map { version ->
 // The extension, the agent and the listener, installed in the samples' local repository as Maven installs artifacts,
 // for the sample that names the extension in .mvn/extensions.xml.
 val localRepo = layout.buildDirectory.dir("maven-it-repo")
-// The airgap Maven plugin, for the samples that run its local-start goal.
+// The airgap Maven plugin, for the samples that run its test-bench goal.
 val mavenPluginJar: Configuration = configurations.create("mavenPluginJar") {
     isCanBeConsumed = false
     isTransitive = false

@@ -47,7 +47,7 @@ import lombok.Builder;
 
 /**
  * An API document's creates, surveyed and then run in the order of their tables (see {@link CreatesInOrder}) against
- * the application under local start. Rows are found and made with SQL in the stand-in database with the most tables,
+ * the application on the test bench. Rows are found and made with SQL in the stand-in database with the most tables,
  * over its H2 server; each try's SQL is read from the lines the record gained while it ran. The salt, the run's own,
  * makes the markers sent where the database holds a field's usual one. A row a try read or a lookup needs is put in
  * the state it needs through the document's actions on it (see {@link ActionStates}), else with SQL (see

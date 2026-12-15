@@ -28,7 +28,7 @@ Marks in the Case column:
   The wording of a message can differ between versions.
 - **(?)** The reading of the code, or the framework's behaviour, is uncertain and needs a test before it is trusted.
 
-Paths in the Today column start at `<module>/src/main/java/io/github/fiftieshousewife/airgap/testbench/`, in the module [local-start's README](../airgap-test-bench/loop/README.md) lists for the package.
+Paths in the Today column start at `<module>/src/main/java/io/github/fiftieshousewife/airgap/testbench/`, in the module [loop's README](../airgap-test-bench/loop/README.md) lists for the package.
 A path starting `agent:` starts at `airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/`. A path starting
 `lending:` starts at `airgap-test-bench/api-explorer/src/test/java/io/github/fiftieshousewife/airgap/testbench/explore/lending/`. The
 rules file is `airgap-test-bench/api-explorer/src/main/resources/io/github/fiftieshousewife/airgap/testbench/explore/servererrors/server-error-causes.json`.

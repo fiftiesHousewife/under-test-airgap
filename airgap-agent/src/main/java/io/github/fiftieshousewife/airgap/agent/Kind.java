@@ -12,7 +12,7 @@ import java.net.SocketAddress;
  * JVM with {@code System.exit} or {@code Runtime.halt} while a test is running; and TIBCO Rendezvous transports, sends
  * and listeners, whose traffic goes through a daemon on the machine itself, so the network hooks see only loopback; and
  * connections to Unix domain sockets, such as a container engine's. A database is the kind of a JDBC connection that
- * local start sent to a stand-in: it is recorded, never decided.
+ * the test bench sent to a stand-in: it is recorded, never decided.
  */
 public enum Kind {
 

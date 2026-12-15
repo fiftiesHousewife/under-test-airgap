@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.databases;
 
 import io.github.fiftieshousewife.airgap.testbench.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
@@ -52,7 +52,7 @@ public final class DatabaseServers implements Closeable {
      *     server's libraries can't be fetched, or it doesn't start
      * @throws InterruptedException if the build is stopped while one starts
      */
-    public static DatabaseServers start(final LocalStartSettings settings, final ServerLaunch launch)
+    public static DatabaseServers start(final TestBenchSettings settings, final ServerLaunch launch)
             throws IOException, InterruptedException {
         PostgresSystems.checkPairs(settings.getSystems());
         final Map<String, ServerAccess> addresses = new LinkedHashMap<>();

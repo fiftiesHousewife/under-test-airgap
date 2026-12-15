@@ -16,7 +16,7 @@ class CheckCommandTest {
     @Test
     void runsTheStartsJavaWithTheAgentsJarAndH2() {
         final List<String> start = Arrays.asList("jdk/bin/java", "-Xbootclasspath/a:lib/airgap-agent-1.0.jar",
-                "-javaagent:lib/airgap-agent-1.0.jar=report=/b/calls.jsonl;run=local-start", "-jar", "app.jar");
+                "-javaagent:lib/airgap-agent-1.0.jar=report=/b/calls.jsonl;run=test-bench", "-jar", "app.jar");
         final List<File> h2 = Collections.singletonList(new File("repo/h2-2.5.252.jar"));
         final Checked checked = new Checked(new File("s.sql"), Arrays.asList("2.5.252", "a\t0\t", "b\t42122\tmissing"));
         assertAll(

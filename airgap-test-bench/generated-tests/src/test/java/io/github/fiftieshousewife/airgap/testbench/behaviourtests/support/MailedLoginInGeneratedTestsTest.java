@@ -116,7 +116,7 @@ class MailedLoginInGeneratedTestsTest {
         final List<Class<?>> tests = compiled(BehaviourTests.launching(kept.resolve("behaviours.json").toFile(), MAIN,
                 kept.resolve("explore-settings.json").toString()), folder);
         final int mailPort = freePort();
-        System.setProperty("airgap.localStartSettings", kept.resolve("explore-settings.json").toString());
+        System.setProperty("airgap.testBenchSettings", kept.resolve("explore-settings.json").toString());
         try (KeptMail mail = KeptMail.on(mailPort);
              CodeMailingApplication application = new CodeMailingApplication(mailPort)) {
             SampleApplicationForTesting.serve(application.address(), application::tokenRows);
@@ -127,7 +127,7 @@ class MailedLoginInGeneratedTestsTest {
                     () -> assertThat(summary.getTestsSucceededCount()).isEqualTo(3),
                     () -> assertThat(mail.count()).isPositive());
         } finally {
-            System.clearProperty("airgap.localStartSettings");
+            System.clearProperty("airgap.testBenchSettings");
         }
     }
 }

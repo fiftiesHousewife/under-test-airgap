@@ -5,7 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.testbench.servers.mail.MailServers;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
@@ -47,7 +47,7 @@ public final class StandInServers implements Closeable {
      * @return the servers, started, logging nothing
      * @throws IOException if a system's answers can't be read, or a server can't start
      */
-    public static StandInServers start(final LocalStartSettings settings, final Fixtures fixtures) throws IOException {
+    public static StandInServers start(final TestBenchSettings settings, final Fixtures fixtures) throws IOException {
         return start(settings, fixtures, Exchanges.none());
     }
 
@@ -58,7 +58,7 @@ public final class StandInServers implements Closeable {
      * @return the servers, started
      * @throws IOException if a system's answers can't be read, or a server can't start
      */
-    public static StandInServers start(final LocalStartSettings settings, final Fixtures fixtures, final Exchanges log)
+    public static StandInServers start(final TestBenchSettings settings, final Fixtures fixtures, final Exchanges log)
             throws IOException {
         final Map<String, ResponseServer> started = new LinkedHashMap<>();
         try {

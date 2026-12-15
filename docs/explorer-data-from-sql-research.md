@@ -68,7 +68,7 @@ The rules in the first two rows are inferences from practice; no source measured
 4. **Follow read-then-bound chains.** A field matches a SELECT's parameter; a value from that SELECT's result is bound later. That links the field to the later column through the lookup, and also exposes a reference done in Java with no join.
 5. **Mark bound values with no request field by where they came from**: the generated key of an earlier insert, a result-set value, a sequence call, or "unexplained". Unexplained values are the session and tenant values; they need no link and must not create one.
 6. **Make the window the whole request**: from the first byte in to the last byte out, including view rendering and the commit. Send requests one at a time with a quiet gap, record the thread, and carry a request id through the application's executors where the agent can hook them.
-7. **Turn the second-level and query caches off in local-start runs**, and treat "no SQL" as unknown, never as "field unused".
+7. **Turn the second-level and query caches off in test bench runs**, and treat "no SQL" as unknown, never as "field unused".
 8. **Tell framework state from data by whether it reaches SQL.** A hidden value that never appears in any SQL is framework state: copy it from the last page, never generate it. Treat a whole flow as one endpoint when its INSERTs come only at the end.
 9. **Keep Galette as a spike for one hard case**, not the default path.
 
@@ -175,7 +175,7 @@ Name-free discovery of references has a long history. Premerlani and Blaha (1993
 |---|---|---|
 | Transformed values | A bound value close to, but not equal to, a unique value marker | Rule ladder; hash rules; read-then-bound chains; leave the rest unlinked |
 | Hibernate flush order and batching | INSERTs at commit, out of call order; one statement, many parameter sets | Window to commit; read each parameter set of a batch |
-| Caches | Expected SELECT missing | Caches off in local start; "no SQL" means unknown |
+| Caches | Expected SELECT missing | Caches off in the test bench; "no SQL" means unknown |
 | Sequences | A bound id no field matches, after a sequence call | Mark as generated; take ids from generated keys; reset after loads |
 | Composite keys | Several key columns bound together | Registry keyed by the whole key; DOMINO-style repair loop |
 | Polymorphic keys | Constant type beside a key bound with ids from several tables | Detect by shape; registry by (type, table) |
@@ -189,7 +189,7 @@ Name-free discovery of references has a long history. Premerlani and Blaha (1993
 
 **Zero rows are visible only at the result set.** EvoMaster "analyzes all executed SELECT commands, to see which ones return no data" and inserts rows to satisfy their WHERE clauses ([Arcuri, Zhang and Galeotti 2023](https://ar5iv.labs.arxiv.org/html/2309.08360)). An empty lookup before a 404 is only a probable cause, since applications also look up optional data. The causal test is better: insert a row that matches the empty lookup's WHERE, rerun the request, and see whether the response changes. Use the time-order guess only to choose which lookup to try first. A swallowed exception that responds 200 with an error page, or a 500 from a later null, defeats status-code attribution.
 
-**Recording bound values is a privacy question.** Neither P6Spy nor datasource-proxy masks values in general ([P6Spy docs](https://p6spy.readthedocs.io/en/latest/configandusage.html); [datasource-proxy guide](https://jdbc-observations.github.io/datasource-proxy/docs/current/user-guide/index.html)). H2 keeps only the password out of its trace ([H2 Features](https://www.h2database.com/html/features.html)). Record values only in local-start runs against stand-in data, as the plan says, and commit only links, rules and value shapes.
+**Recording bound values is a privacy question.** Neither P6Spy nor datasource-proxy masks values in general ([P6Spy docs](https://p6spy.readthedocs.io/en/latest/configandusage.html); [datasource-proxy guide](https://jdbc-observations.github.io/datasource-proxy/docs/current/user-guide/index.html)). H2 keeps only the password out of its trace ([H2 Features](https://www.h2database.com/html/features.html)). Record values only in test bench runs against stand-in data, as the plan says, and commit only links, rules and value shapes.
 
 ## A fast regression harness counts reach, not only coverage
 
@@ -263,7 +263,7 @@ last three rows of the table describe.
 
 ## Revised plan
 
-1. **Record.** In local-start runs only, airgap's driver records per request: each statement, its typed bound values, generated keys, update counts, row counts per result set, result-set values read, SQLState and constraint name on failure, and the thread. The window runs from request start to response end, including view rendering and commit. Requests go one at a time with a quiet gap. Second-level and query caches are off.
+1. **Record.** In test bench runs only, airgap's driver records per request: each statement, its typed bound values, generated keys, update counts, row counts per result set, result-set values read, SQLState and constraint name on failure, and the thread. The window runs from request start to response end, including view rendering and commit. Requests go one at a time with a quiet gap. Second-level and query caches are off.
 2. **Send unique value markers.** The explorer sends a unique value marker of its type in every data field, and copies framework state (flow keys, view state, `_eventId*`, CSRF tokens) from the last page.
 3. **Map.** For each endpoint (API operation, form submit, link, or a whole flow whose INSERTs come at its end): tables inserted, updated, deleted and read; for each field, the column it reached and the rule that matched; for each other bound value, where it came from (generated key, result-set value, sequence, or unexplained).
 4. **Find references.** Declared keys, then ORM mappings, then joins in the SQL record, then read-then-bound value flows, then a person's declarations. Each edge records its source. Polymorphic pairs are found by shape. Direction comes from keys and UNIQUE columns.
@@ -283,7 +283,7 @@ last three rows of the table describe.
 | How parameters are mapped to columns | Full taint tracking (Galette); plain value matching; unique value markers of each type with a rule ladder | Unique value markers with a rule ladder; Galette only as a spike for one hard case |
 | Where the SQL is recorded, and what | P6Spy or datasource-proxy; H2's trace; airgap's own driver | Own driver: typed values, generated keys, row and update counts, result values, SQLState |
 | The request window | A time window; the request thread; a request id carried through executors | Thread plus request id, one request at a time with a quiet gap, through commit and view rendering |
-| Caches during exploration | Leave on; turn off; record cache hits | Off in local-start runs; "no SQL" means unknown |
+| Caches during exploration | Leave on; turn off; record cache hits | Off in test bench runs; "no SQL" means unknown |
 | What a reference table is | Outermost by foreign keys; read-only in the run plus in-degree; a person declares | Read-only in the run plus in-degree, after condensing cycles; a person can override |
 | Where reference values come from | Generated from the schema; literals in the SQL; rows written at start; a person's script | Rows written at start, then literals, then generated, with a person's script for what none covers |
 | How inner rows are made | Direct insert first (as EvoMaster); endpoint first; endpoint only | Endpoint first, direct insert from template rows as a flagged fallback |
@@ -291,7 +291,7 @@ last three rows of the table describe.
 | Breaking cycles | Leave NULL (Tonic); NULL then UPDATE (Neosync, Jailer); deferred constraints; constraints off; stop and ask | NULL then UPDATE; deferred constraints next; then stop and ask; never turn constraints off |
 | Undeclared references | Name matching; inclusion dependencies; joins and value flow; a person's declarations | Declared, ORM, joins, value flow, a person's declarations, in that order; inclusion dependencies as candidates only |
 | What "no inference from names" bans | All use of names; only similarity guesses | Ban similarity guesses; allow declared metadata and observed flow |
-| Recording bound values | Every run; local-start runs only; committed as values | Local-start runs only; commit links, rules and shapes, never values |
+| Recording bound values | Every run; test bench runs only; committed as values | Local-start runs only; commit links, rules and shapes, never values |
 | Resetting state | Fresh machine per run; delete from touched tables; restore a snapshot | Restore the baseline snapshot, sequences included, before each exploration and test |
 | Framework state in requests | Treat as data; copy from the last page | Copy; classify by whether the value reaches SQL, not by name |
 | Multi-step flows | Each submit is an endpoint; the flow is one endpoint | The flow is the producer when its INSERTs come at the end |

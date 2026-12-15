@@ -1,13 +1,13 @@
-# Research: what local start needs for an application written for WebSphere or WebLogic
+# Research: what the test bench needs for an application written for WebSphere or WebLogic
 
-The local-start loop and the explorer work today for Spring Boot and plain main classes, started through the Gradle
+The test bench and the explorer work today for Spring Boot and plain main classes, started through the Gradle
 and Maven plugins, with H2 standing in for the database through a hook on `Driver.connect` and on three vendors'
 `DataSource.getConnection`. This report lists what changes when the application is an old one deployed to IBM
 WebSphere (traditional or Liberty) or Oracle WebLogic. The backlog already holds three items for this:
 `the-agent-discovers-what-an-application-expects-of-its-java-ee-server`,
-`the-local-start-loop-runs-a-java-ee-application-with-its-servers-resources-stood-in-for` and
-`try-local-start-on-an-application-written-for-websphere-and-one-for-weblogic`, plus
-`local-start-starts-an-application-built-with-ant-or-deployed-to-an-application-server`. The findings below add detail
+`the-test-bench-loop-runs-a-java-ee-application-with-its-servers-resources-stood-in-for` and
+`try-test-bench-on-an-application-written-for-websphere-and-one-for-weblogic`, plus
+`test-bench-starts-an-application-built-with-ant-or-deployed-to-an-application-server`. The findings below add detail
 those items don't have yet.
 
 "Uncertain" marks a claim this research could not confirm from a vendor page or the source. The two spikes at the end
@@ -27,7 +27,7 @@ are in the backlog as `the-agent-runs-on-ibms-jdks-and-in-open-liberty-with-a-st
 | 7 | The server's own vendor code and wrappers | The server picks a helper by the driver's class (Liberty's `OracleHelper`, WebSphere's `DataStoreHelper`, WebLogic's wrappers that copy the vendor's interfaces) and calls Oracle-only methods. A stand-in proxy implements only `java.sql.Connection` | High | Configure the server with the generic helper and a generic driver type, so it never sees "Oracle"; for application code that casts to `OracleConnection`, a proxy that also implements the vendor's interfaces |
 | 8 | Statement caching and wrapper layers in the record | Pools keep prepared statements across requests, and every wrapper class (`WSJdbcPreparedStatement`, WebLogic's generated wrappers) also implements `PreparedStatement`, so the bind and execute hooks fire in both the wrapper and the stand-in | Medium | Check that bound values are recorded once per execution through two layers; the "outermost statement on a thread" rule covers the SQL record, but not obviously the bind hooks |
 | 9 | JTA, XA and container-managed transactions | Commits happen when the container ends the transaction, possibly as a two-phase commit, after the servlet returns. The request's window and the stand-in's reset both depend on when SQL really lands | Medium | Prefer non-XA (`ConnectionPoolDataSource`, or Liberty's `transactional` with one resource) so commit is a one-phase commit on the request's thread; check H2's XA support if XA can't be avoided |
-| 10 | Threads | Requests run on server pools (WebLogic's self-tuning `ExecuteThread`s, Liberty's `Default Executor`), and work moves to other threads through `@Asynchronous` EJBs, work managers, CommonJ timers, EJB timers and message-driven beans. Matching by thread name misses that SQL, or takes another task's SQL as the request's | Medium to high | Keep one request at a time and the quiet gap; switch background work off in local-start runs (timers, MDBs); carry a request id across the server's executors (the open question already in the explorer plan) |
+| 10 | Threads | Requests run on server pools (WebLogic's self-tuning `ExecuteThread`s, Liberty's `Default Executor`), and work moves to other threads through `@Asynchronous` EJBs, work managers, CommonJ timers, EJB timers and message-driven beans. Matching by thread name misses that SQL, or takes another task's SQL as the request's | Medium to high | Keep one request at a time and the quiet gap; switch background work off in test bench runs (timers, MDBs); carry a request id across the server's executors (the open question already in the explorer plan) |
 | 11 | Background SQL from the server | EJB persistent timers and some servers' own stores write to a database the server is configured with | Low to medium | Point that store at its own stand-in or switch it off, and keep it out of the explorer's mapping |
 | 12 | Class loading in WebLogic and in EARs | WebLogic's filtering class loader and `prefer-application-packages`, EAR library folders and shared libraries deployed apart from the application change which jar a class comes from | Medium | The loop reads the EAR's class path and the server's shared libraries; the agent's own classes stay on the boot class path, which every loader reaches |
 | 13 | Routes in each server | `ServletRoutes` reads the servlet registrations at the first `GenericServlet.init`. Liberty defers servlet start by default, so that hook may not fire at start. Routes don't carry a context root, and an EAR has several. JAX-RS (CXF, RESTEasy, Wink, Jersey), JSF, EJB web services and JAX-RPC aren't read | Medium to high | `deferServletLoad="false"` in the run's `server.xml`; the context root in each route; readers for Jersey's and CXF's resource models, from what the servers start |
@@ -154,7 +154,7 @@ prepared once and executed for many requests, so a record that ties bound values
 lose them; airgap's bind hooks fire on every setter, which helps. `SqlHooks` instruments every class that implements
 `PreparedStatement`, so both the server's wrapper and the stand-in record each setter. `SqlRecord` keeps only the
 outermost statement on a thread; whether `BindAdvice` does the same is not clear from the code read. Setting the cache
-to 0 in local-start runs is the safe default.
+to 0 in test bench runs is the safe default.
 
 ### 9. JTA, XA and container-managed transactions
 
@@ -182,7 +182,7 @@ thread pools as an open question; servers add their own executors to that questi
 ### 11. Background SQL from the server
 
 EJB persistent timers need a database (Liberty uses `DefaultDataSource` unless told otherwise), and WebLogic can keep
-JMS and transaction logs in a JDBC store. That SQL runs on timer threads at any time. In a local-start run it should
+JMS and transaction logs in a JDBC store. That SQL runs on timer threads at any time. In a test bench run it should
 go to its own stand-in, or the timers should be off, so it doesn't enter the mapping. The quiet gap between requests
 catches some of it.
 
@@ -222,7 +222,7 @@ not, the hooks on the application's driver class fail as in section 4.
 Form login posts to `j_security_check` with `j_username` and `j_password`; the user registry is in the server's
 configuration (Liberty's `basicRegistry` or `ldapRegistry`, WebLogic's security realm with its embedded LDAP
 authenticator, WebSphere's federated repositories), and roles map to groups in `ibm-application-bnd.xml` or
-`weblogic.xml`. airgap's `passwords=any` hooks only Spring Security (`LoginHooks`). In a local-start run the loop would
+`weblogic.xml`. airgap's `passwords=any` hooks only Spring Security (`LoginHooks`). In a test bench run the loop would
 replace the registry with a local one holding a user per role, with a password set in its settings, and teach the
 explorer the `j_security_check` form. An LDAP registry left in place is blocked by the JNDI hooks, which stops the start; that is
 correct, but the console should say which setting to change.
@@ -232,7 +232,7 @@ correct, but the console should say which setting to change.
 IBM MQ is reached through its resource adapter over TCP; WebLogic JMS runs inside the server, so a local domain needs
 no stand-in for it unless the application uses a foreign JMS server. Remote EJBs to other servers use IIOP or T3. The
 agent blocks each as TCP; it doesn't yet name T3 or IIOP, which the discovery item plans. JMS stand-ins depend on
-`the-local-start-loop-stands-in-for-message-brokers-inside-the-jvm`; on Liberty, its embedded messaging engine
+`the-test-bench-loop-stands-in-for-message-brokers-inside-the-jvm`; on Liberty, its embedded messaging engine
 (`wasJmsServer`) could take MQ's place by a change to `server.xml`. Remote EJBs need recorded responses, like the
 stored-procedure stubs.
 

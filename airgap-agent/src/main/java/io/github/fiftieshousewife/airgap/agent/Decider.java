@@ -110,7 +110,7 @@ public final class Decider {
     }
 
     /**
-     * Records a JDBC connection sent to a database's stand-in under local start.
+     * Records a JDBC connection sent to a database's stand-in on the test bench.
      *
      * @param target the database it was headed for (see {@link Target#ofDatabase})
      * @param standIn the stand-in's URL

@@ -61,12 +61,12 @@
     "never": {
       "type": "array",
       "items": {"type": "string", "pattern": "^[^\\s]+$", "minLength": 1},
-      "description": "Targets refused in every mode, report and log included, whatever allow, a test's own allowance or the baseline says: in the forms allow takes, such as *.prod.example.com, ledger.example.com:5432 or process:kubectl. For the systems that must never be reached from a test or a local start."
+      "description": "Targets refused in every mode, report and log included, whatever allow, a test's own allowance or the baseline says: in the forms allow takes, such as *.prod.example.com, ledger.example.com:5432 or process:kubectl. For the systems that must never be reached from a test or a test bench run."
     },
     "sql": {
       "enum": ["off", "record"],
       "default": "off",
-      "description": "Whether a test run records each distinct SQL statement the application sends, with every value in it removed, and the code that sent it, in <report>-sql.jsonl beside the report. Off by default; a start by the local-start loop always records. In log mode, statements sent to real databases are recorded too."
+      "description": "Whether a test run records each distinct SQL statement the application sends, with every value in it removed, and the code that sent it, in <report>-sql.jsonl beside the report. Off by default; a start by the test bench always records. In log mode, statements sent to real databases are recorded too."
     },
     "skills": {
       "type": "boolean",

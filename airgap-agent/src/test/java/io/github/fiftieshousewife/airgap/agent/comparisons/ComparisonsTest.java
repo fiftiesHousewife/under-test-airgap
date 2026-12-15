@@ -27,7 +27,7 @@ class ComparisonsTest {
 
     @Test
     void keepsEachComparisonAnEntityMakesAsItChecksItself() throws IOException, ReflectiveOperationException {
-        Comparisons.open(folder.resolve("calls.jsonl"), "local-start");
+        Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
         final Class<?> rewritten = rewritten();
         inRequest("r1", () -> failures(rewritten));
         assertThat(String.join("\n", kept())).contains(
@@ -41,14 +41,14 @@ class ComparisonsTest {
 
     @Test
     void keepsNothingOutsideARequest() throws IOException, ReflectiveOperationException {
-        Comparisons.open(folder.resolve("calls.jsonl"), "local-start");
+        Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
         failures(rewritten());
         assertThat(folder.resolve("calls-comparisons.jsonl")).doesNotExist();
     }
 
     @Test
     void keepsAtMostThreeFromOnePlace() throws IOException, ReflectiveOperationException {
-        Comparisons.open(folder.resolve("calls.jsonl"), "local-start");
+        Comparisons.open(folder.resolve("calls.jsonl"), "test-bench");
         final Class<?> rewritten = rewritten();
         inRequest("r2", () -> {
             for (int each = 0; each < 5; each++) {
@@ -79,7 +79,7 @@ class ComparisonsTest {
     }
 
     private static void inRequest(final String id, final Sent sent) throws ReflectiveOperationException {
-        ServedRequests.open(Path.of("calls.jsonl"), "local-start");
+        ServedRequests.open(Path.of("calls.jsonl"), "test-bench");
         ServedRequests.entered(new Request(id));
         try {
             sent.run();

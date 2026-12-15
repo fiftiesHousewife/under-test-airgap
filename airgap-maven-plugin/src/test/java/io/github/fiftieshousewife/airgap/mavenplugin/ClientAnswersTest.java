@@ -27,11 +27,11 @@ class ClientAnswersTest {
         GsonRatesApplication.class, FeignRatesApplication.class, Jackson3RatesApplication.class})
     void finishesWithAnAnswerBuiltTheWayTheApplicationsLibraryReadsIt(final Class<?> application,
             @TempDir final Path root) throws IOException, URISyntaxException {
-        final LocalStartMojo goal = LocalStarts.goal(root, application, LocalStarts.RATES);
+        final TestBenchMojo goal = TestBenchRuns.goal(root, application, TestBenchRuns.RATES);
 
         assertAll(
                 () -> assertThatCode(goal::execute).doesNotThrowAnyException(),
-                () -> assertThat(new String(Files.readAllBytes(root.resolve("target/airgap/local-start/stand-ins"
+                () -> assertThat(new String(Files.readAllBytes(root.resolve("target/airgap/test-bench/stand-ins"
                         + "/rates.json")), StandardCharsets.UTF_8)).as("built, for a person to review")
                         .contains("\"path\": \"/api/rates\"", "\"base\":\"base\"", "\"rates\":{\"key\":1.5}"));
     }

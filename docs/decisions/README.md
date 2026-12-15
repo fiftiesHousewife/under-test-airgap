@@ -145,4 +145,5 @@ records by `./gradlew buildDecisionIndexes`.
 | [Mutation testing runs weekly and before a release, not in the full check or on each push](0106-mutation-testing-runs-weekly-and-before-a-release-not-in-the-full-check-or-on-each-push.md) | accepted | Airgap maintainers |
 | [The local-start loop is split into modules, each using only those below it](0123-the-local-start-loop-is-split-into-modules-each-using-only-those-below-it.md) | accepted | Airgap maintainers |
 | [H2 in a database's dialect is published as airgap-h2, and the mail server as airgap-mail-stand-in](0124-h2-in-a-databases-dialect-is-published-as-airgap-h2-and-the-mail-server-as-airgap-mail-stand-in.md) | accepted | Airgap maintainers |
+| [Local start is renamed the test bench, everywhere](0125-local-start-is-renamed-the-test-bench-everywhere.md) | accepted | Airgap maintainers |
 

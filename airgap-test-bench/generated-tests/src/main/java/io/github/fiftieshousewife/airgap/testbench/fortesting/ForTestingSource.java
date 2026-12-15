@@ -19,7 +19,7 @@ import javax.lang.model.element.Modifier;
 
 // The Java source of <Application>ForTesting: start(...) launches the Spring Boot application through its own main
 // method (see StartedType) with each stand-in in airgap-for-testing.properties as a command-line argument, and with the
-// arguments local start used when it is given none; main calls it; running() starts it once for the run. The
+// arguments the test bench used when it is given none; main calls it; running() starts it once for the run. The
 // arguments' handling is ForTestingArguments'.
 final class ForTestingSource {
 
@@ -63,10 +63,10 @@ final class ForTestingSource {
         return written(javaPackage, type);
     }
 
-    // A source beside the application's main class, said to be written by local start
+    // A source beside the application's main class, said to be written by the test bench
     static String written(final String javaPackage, final TypeSpec type) {
         return JavaFile.builder(javaPackage, type).indent("    ").skipJavaLangImports(true)
-                .addFileComment("Written by airgap's local start, for the application's tests.").build().toString();
+                .addFileComment("Written by airgap's the test bench, for the application's tests.").build().toString();
     }
 
     private static ClassName self(final ClassName application) {
@@ -102,7 +102,7 @@ final class ForTestingSource {
     }
 
     // The arguments with the server on a port the system chooses, which the tests read back, so they run beside an
-    // application already listening on the port local start's settings name
+    // application already listening on the port the test bench's settings name
     private static MethodSpec onAnyPort() {
         return MethodSpec.methodBuilder("onAnyPort").addModifiers(Modifier.PRIVATE, Modifier.STATIC).returns(STRINGS)
                 .addParameter(STRINGS, "arguments", Modifier.FINAL)
@@ -136,7 +136,7 @@ final class ForTestingSource {
                 .beginControlFlow("if (!isGuarded())")
                 .addStatement("$T.getLog($T.class).warn($S$W+ $S$W+ $S)",
                         ClassName.get("org.apache.commons.logging", "LogFactory"), application,
-                        "airgap: this run isn't guarded, so a system local start", " didn't stand in for would be"
+                        "airgap: this run isn't guarded, so a system the test bench", " didn't stand in for would be"
                         + " reached:", " add -javaagent:path/to/airgap-agent.jar to guard it")
                 .endControlFlow()
                 .addCode(ChangelogsSource.isNeeded(standIns) ? CodeBlock.of("$T.migrated(standIns());\n",

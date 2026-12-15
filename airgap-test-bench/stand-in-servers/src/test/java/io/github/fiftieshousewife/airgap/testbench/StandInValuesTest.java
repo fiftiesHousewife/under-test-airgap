@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 class StandInValuesTest {
 
     private static Map<String, StandIn> firstPass(final Path root, final String system) throws IOException {
-        return new StandIns(LocalStartSettings.parse("{\"systems\": [" + system + "]}", root.toFile())).firstPass();
+        return new StandIns(TestBenchSettings.parse("{\"systems\": [" + system + "]}", root.toFile())).firstPass();
     }
 
     @Test

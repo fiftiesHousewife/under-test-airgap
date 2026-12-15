@@ -22,7 +22,7 @@ machine, an automated, deterministic startup loop that replaces each system with
 schema from the SQL the component sends, an explorer, and generated characterization tests, delivered through Maven and
 Gradle.
 
-## 1. Why a local start
+## 1. Why a test bench run
 
 Environments that people manage by hand are a problem, because manual processes are unreliable. People make mistakes,
 and a mistake in an environment is costly. While the UAT environment isn't working, several teams can be blocked at
@@ -338,7 +338,7 @@ by hand:
 | Part of Airgap | The step by hand | What the part does |
 |---|---|---|
 | The Airgap agent | Read the stack trace, and work back to the cause | Blocks and reports every attempted call to another machine, with its setting and the line of code that made the call, and records the SQL each database connection sends |
-| Airgap's startup loop ([local start](../../GLOSSARY.md#local-start)) | Choose a stand-in case by case, and start again by hand | Starts the component, replaces each system the component connects to with a stand-in from a short list of kinds the person chooses from once, in a settings file, and starts the component again until the component is ready |
+| Airgap's startup loop ([the test bench](../../GLOSSARY.md#test-bench)) | Choose a stand-in case by case, and start again by hand | Starts the component, replaces each system the component connects to with a stand-in from a short list of kinds the person chooses from once, in a settings file, and starts the component again until the component is ready |
 | Stand-in databases | Point a setting at H2, and build tables by hand | H2 in memory, in each database's dialect, connected to through Airgap's own JDBC driver however the code builds its URL, with a schema from the component's migrations or inferred from its SQL |
 | [Stand-in servers](../../GLOSSARY.md#stand-in-server) | Write a mock, or start a stub server | Local servers in place of the HTTP services the component calls, each responding with recorded responses |
 | Airgap's explorer | Click through screens to make the component send its SQL | Finds every [endpoint](../../GLOSSARY.md#endpoint) the component serves, from each web framework's own list of routes or from an OpenAPI description, sends requests to each endpoint, and keeps each successful request and its response as a behaviour |

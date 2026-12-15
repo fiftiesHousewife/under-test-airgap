@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 
 /**
  * The creates in the order of the tables (see CreatesRun) run on the small lending API, as on a real application under
- * local start: the API served over HTTP, its tables' database over H2's TCP server, listed beside its SQL record as
+ * the test bench: the API served over HTTP, its tables' database over H2's TCP server, listed beside its SQL record as
  * the agent lists a stand-in's, and each create at the top level of its document sent in turn.
  */
 @SuppressForbidden("The JDK's own HTTP server, as an application under test for the explorer to reach")

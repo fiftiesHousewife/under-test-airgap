@@ -10,7 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Properties;
 
-// Run in a JVM of its own under the agent, with the local-start loop's redirects: asks each of a driver's entry
+// Run in a JVM of its own under the agent, with the test bench's redirects: asks each of a driver's entry
 // points to connect to 192.0.2.1, and prints, a line each, whether the stand-in answered (redirected) or what the
 // driver threw trying the network. Each driver and data source is made by its name and given its settings by its
 // bean setters, as an application server or a pool does, and its connect called directly, never through

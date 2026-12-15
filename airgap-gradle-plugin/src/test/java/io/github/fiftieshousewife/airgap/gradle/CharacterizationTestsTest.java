@@ -95,7 +95,7 @@ class CharacterizationTestsTest {
     void refusesToAdoptWhenNothingWasGenerated() {
         final AdoptTests adopt = new AdoptTests(folder.resolve(GENERATED).toFile(), folder.resolve(ADOPTED).toFile());
         assertThatThrownBy(() -> adopt.execute(project.getTasks().getByName(ADOPT_TASK)))
-                .hasMessageContaining("run airgapLocalStart first");
+                .hasMessageContaining("run airgapTestBench first");
     }
 
     @Test

@@ -26,7 +26,7 @@ final class MavenStartCommand {
         final List<String> command = new ArrayList<>();
         command.add(java);
         command.addAll(AgentCommandLine.builder().jar(agent).report(report).root(root)
-                .settings(AgentCommandLine.LOCAL_START).build().arguments());
+                .settings(AgentCommandLine.TEST_BENCH).build().arguments());
         command.add("-cp");
         command.add(String.join(File.pathSeparator, classPath));
         command.add(mainClass);

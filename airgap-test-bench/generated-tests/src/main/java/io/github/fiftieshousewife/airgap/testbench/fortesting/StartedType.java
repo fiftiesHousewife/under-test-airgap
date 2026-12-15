@@ -11,7 +11,7 @@ import java.io.IOException;
 import javax.lang.model.element.Modifier;
 
 // The generated AirgapStarted, beside ForTesting, and how start() uses it: the application is started by its own main
-// method, as local start started it, since a main often builds the application itself (adding configuration classes
+// method, as the test bench started it, since a main often builds the application itself (adding configuration classes
 // with SpringApplicationBuilder, setting a banner or a profile), and the main class alone may start an empty context.
 // AirgapStarted is an initializer, which Spring Boot calls on the thread that starts each application, before its
 // context is refreshed; it keeps the last, since a Spring Cloud bootstrap context is started before the application's
@@ -68,7 +68,7 @@ final class StartedType {
 
     // The spring.factories that names AirgapStarted as an initializer, for the test resources
     static String naming(final String javaPackage) {
-        return "# Written by airgap's local start: keeps the application's context for its tests\n"
+        return "# Written by airgap's the test bench: keeps the application's context for its tests\n"
                 + INITIALIZER.canonicalName() + "=" + ClassName.get(javaPackage, NAME).reflectionName() + "\n";
     }
 

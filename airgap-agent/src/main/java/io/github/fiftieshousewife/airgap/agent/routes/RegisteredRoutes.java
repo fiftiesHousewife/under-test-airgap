@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.routes;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
-import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
+import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -15,9 +15,9 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * The routes an application registers, for the local-start loop's explorer: each route a framework lists once its
+ * The routes an application registers, for the test bench's explorer: each route a framework lists once its
  * registry is complete, one JSON line each in {@code <report>-routes.jsonl}, each line once. Kept only in a start by
- * the local-start loop. Loaded by the bootstrap class loader, like {@link Gate}.
+ * the test bench. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class RegisteredRoutes {
 
@@ -29,13 +29,13 @@ public final class RegisteredRoutes {
     }
 
     /**
-     * Starts keeping routes, for a start by the local-start loop.
+     * Starts keeping routes, for a start by the test bench.
      *
      * @param report the agent's report, which the routes go beside
-     * @param run the kind of JVM: routes are kept only for {@code local-start}
+     * @param run the kind of JVM: routes are kept only for {@code test-bench}
      */
     public static void open(final Path report, final String run) {
-        file = LocalStartFiles.beside(report, run, "routes");
+        file = TestBenchFiles.beside(report, run, "routes");
         synchronized (WRITTEN) {
             WRITTEN.clear();
         }

@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.testbench.fortesting.applicationsettings.RedirectedSettings;
 import io.github.fiftieshousewife.airgap.testbench.fortesting.applicationsettings.SettingHolding;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -43,7 +43,7 @@ public final class RedirectedArguments {
      * @param environment the start's environment, which a setting may be held in
      * @return {@code --<name>=<value>} for each such setting
      */
-    public static List<String> of(final LocalStartSettings settings, final List<Resource> files,
+    public static List<String> of(final TestBenchSettings settings, final List<Resource> files,
             final Map<String, String> environment) {
         return settings.getSystems().stream()
                 .flatMap(system -> of(system, SettingHolding.of(system, files, environment)).stream())

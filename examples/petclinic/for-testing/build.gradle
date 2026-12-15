@@ -1,4 +1,4 @@
-// Spring Petclinic for ForTesting: the local-start loop infers its schema, accepts it and generates
+// Spring Petclinic for ForTesting: the test bench infers its schema, accepts it and generates
 // PetClinicApplicationForTesting with the RestAssured tests of its behaviours into
 // build/generated/airgap/characterization-tests, which the airgap plugin compiles and runs, under the agent, as
 // characterizationTest. The plugin adds what they need.

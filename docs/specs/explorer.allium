@@ -1,22 +1,22 @@
 -- allium: 3
 -- explorer.allium
 
--- Scope: the local-start loop's explorer. It explores an application started on stand-in databases, from outside,
+-- Scope: the test bench's explorer. It explores an application started on stand-in databases, from outside,
 --   through its API, to find requests that succeed, so characterization tests can be made from them.
 -- Includes: the run and its limits, the order of the creates, each create's tries, the rows a create needs and their
 --   states, the evidence read from the application's code and its exceptions, server errors, the behaviours kept.
 -- Excludes:
---   - Starting the application and its stand-ins (the local-start loop's own spec)
+--   - Starting the application and its stand-ins (the test bench's own spec)
 --   - Writing the characterization tests from the behaviours kept (the test writer's spec)
 --   - How the agent records SQL and exceptions (the agent's spec)
 --   - Inferring a schema from SQL (the schema discovery spec)
--- Distilled from local-start's explore package. Each judgement the code alone can't settle is an open question.
+-- Distilled from test-bench's explore package. Each judgement the code alone can't settle is an open question.
 
 ------------------------------------------------------------
 -- External Entities
 ------------------------------------------------------------
 
--- The application under local start, reached only on this machine
+-- The application on the test bench, reached only on this machine
 external entity Application {
     base: String
 }

@@ -23,7 +23,7 @@ class KeptRefusedTest {
     @Test
     void goesOnPastACallKeptRefusedAndNamesIt(@TempDir final Path folder) throws IOException, InterruptedException {
         final List<List<String>> reports = Collections.singletonList(Collections.singletonList(UPDATE_CHECK));
-        final Outcome outcome = LocalStartTest.run(folder, SETTINGS, LocalStartTest.playback(
+        final Outcome outcome = TestBenchTest.run(folder, SETTINGS, TestBenchTest.playback(
                 folder.resolve("calls.jsonl"), reports, Collections.singletonList(
                         new StartResult(true, null, Collections.<String>emptyList()))));
         assertAll(

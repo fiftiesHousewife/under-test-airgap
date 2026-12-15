@@ -18,7 +18,7 @@ import org.gradle.api.Task;
 // the task's report, as jdbc-redirects.txt, with each schema and stubs file a line names copied beside them, so the
 // agent reads only files in its report's folder; stubs on the class path and a database's name are kept as they are.
 // A component with no redirects leaves the folder as it is.
-@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Files the component local start wrote names, in"
+@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Files the component the test bench wrote names, in"
         + " the project")
 final class CopyRedirects implements Action<Task> {
 

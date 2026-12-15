@@ -25,7 +25,7 @@ class ReplayTryTest {
 
     @Test
     void sendsATryAgainWithAValueChanged(@TempDir final Path project) throws IOException {
-        final Path loop = Files.createDirectories(project.resolve("build/airgap/local-start"));
+        final Path loop = Files.createDirectories(project.resolve("build/airgap/test-bench"));
         final HttpServer api = CreatesOnLending.served(new SmallLending(), loop.resolve("calls-sql.jsonl"));
         try {
             loggedTry(project, loop, api.getAddress().getPort());
@@ -44,7 +44,7 @@ class ReplayTryTest {
     // code doesn't take, logged as the explorer logs it
     private static void loggedTry(final Path project, final Path loop, final int port) throws IOException {
         Files.createDirectories(project.resolve("testing"));
-        Files.writeString(project.resolve("testing/airgap-local-start.json"), String.format(Locale.ROOT,
+        Files.writeString(project.resolve("testing/airgap-test-bench.json"), String.format(Locale.ROOT,
                 "{\"explore\": {\"base\": \"http://localhost:%d/\"}}", port));
         Files.writeString(loop.resolve("api-document.json"),
                 TestApplications.resource(SmallLending.class, "small-lending.json"));

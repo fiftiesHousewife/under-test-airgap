@@ -17,13 +17,13 @@ class GeneratorCommandTest {
     @Test
     void runsTheGeneratorAsTheStartRunsTheApplication(@TempDir final Path folder) {
         final List<String> start = Arrays.asList("/jdk/bin/java", "-Xbootclasspath/a:agent.jar",
-                "-javaagent:agent.jar=report=/b/calls.jsonl;root=/r;run=local-start;mode=refuse", "-cp", "app.jar",
+                "-javaagent:agent.jar=report=/b/calls.jsonl;root=/r;run=test-bench;mode=refuse", "-cp", "app.jar",
                 "com.example.Main", "--spring.profiles.active=local");
         final List<String> command = GeneratorCommand.of(start, folder.toFile());
         assertAll(
                 () -> assertThat(command.subList(0, 2)).containsExactly("/jdk/bin/java", "-Xbootclasspath/a:agent.jar"),
                 () -> assertThat(command.get(2)).isEqualTo("-javaagent:agent.jar=report="
-                        + folder.resolve("answers-calls.jsonl") + ";root=/r;run=local-start;mode=refuse"),
+                        + folder.resolve("answers-calls.jsonl") + ";root=/r;run=test-bench;mode=refuse"),
                 () -> assertThat(command.get(4)).startsWith("app.jar" + File.pathSeparator),
                 () -> assertThat(command.get(5)).isEqualTo(GeneratorCommand.GENERATOR),
                 () -> assertThat(command).hasSize(6),

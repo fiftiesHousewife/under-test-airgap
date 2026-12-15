@@ -75,7 +75,7 @@ shows how to read one.
 * **It doesn't put mocks, fakes or stubs in place.** A blocked call fails; it doesn't get a made-up response (see
   [Refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md)).
   You choose stand-ins and allow them: an in-memory database, WireMock, a container on your machine. For a Spring
-  application, `airgapLocalStart` (or the Maven plugin's `local-start` goal) writes stand-in settings for each system a
+  application, `airgapTestBench` (or the Maven plugin's `test-bench` goal) writes stand-in settings for each system a
   start reaches into a `local` profile, so the application starts on your machine.
 * **It doesn't guard against hostile code.** Code that sets out to get round it can (see
   [The airgap agent guards against accidental calls from old code, not against hostile code](decisions/0002-the-airgap-agent-guards-against-accidental-calls-from-old-code-not-against-hostile-code.md)).
@@ -85,4 +85,4 @@ shows how to read one.
 ## The diagrams
 
 The diagrams are drawn from the text files beside them in [diagrams](diagrams), `a-test-run.map`, `one-call.map` and
-`local-start.map`, in the same hand as the [under-test lessons](https://github.com/fiftiesHousewife/under-test-lessons)' test maps.
+`test-bench.map`, in the same hand as the [under-test lessons](https://github.com/fiftiesHousewife/under-test-lessons)' test maps.

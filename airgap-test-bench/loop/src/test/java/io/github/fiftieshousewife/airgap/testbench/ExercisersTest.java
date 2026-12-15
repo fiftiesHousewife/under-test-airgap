@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.sun.net.httpserver.HttpServer;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
@@ -69,7 +69,7 @@ class ExercisersTest {
     }
 
     static Exercisers.ExercisersBuilder inFolder(final Path folder, final String settings) throws IOException {
-        return Exercisers.builder().settings(LocalStartSettings.parse(settings, folder.toFile())).root(folder.toFile())
+        return Exercisers.builder().settings(TestBenchSettings.parse(settings, folder.toFile())).root(folder.toFile())
                 .folder(folder.toFile()).report(folder.resolve("calls.jsonl").toFile())
                 .files(Collections.emptyList());
     }

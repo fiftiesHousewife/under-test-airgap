@@ -33,7 +33,7 @@ public final class ProfileFile {
         final Map<String, String[]> sorted = new LinkedHashMap<>();
         new TreeMap<>(settings).forEach((name, standIn) -> sorted.put(name,
                 new String[] {standIn.getValue(), standIn.getWhy()}));
-        Files.write(file.toPath(), PropertiesText.of("Written by the airgap local-start loop: each setting stands in"
+        Files.write(file.toPath(), PropertiesText.of("Written by the airgap test bench: each setting stands in"
                 + " for a system the application reached.", sorted).getBytes(StandardCharsets.ISO_8859_1));
     }
 }

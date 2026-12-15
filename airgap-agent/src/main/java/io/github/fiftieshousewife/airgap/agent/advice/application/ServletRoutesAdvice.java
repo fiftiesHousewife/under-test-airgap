@@ -5,7 +5,7 @@ import net.bytebuddy.asm.Advice;
 
 /**
  * Copied into {@code GenericServlet.init(ServletConfig)}: once a servlet has started, its container has every servlet
- * registered, and their routes are kept for the local-start loop's explorer (see {@link RegisteredRoutes}).
+ * registered, and their routes are kept for the test bench's explorer (see {@link RegisteredRoutes}).
  */
 public final class ServletRoutesAdvice {
 

@@ -14,7 +14,7 @@ import java.util.function.Consumer;
  * pool's wrapper, or the stand-in's rewritten statement in H2 beneath it, is recorded once, as the application sent
  * it; a class from no driver is passed over, for the driver's beneath it to record. The agent's own work is never
  * recorded. Its {@code LISTENER} is told each statement a stand-in is sent, in the dialect it stands in for. Written
- * to {@code <report>-sql.jsonl}, in a local start always and in test runs with {@code sql: record}.
+ * to {@code <report>-sql.jsonl}, in a test bench run always and in test runs with {@code sql: record}.
  * Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class SqlRecord {

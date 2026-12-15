@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.testbench.settings.Dialects;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -46,10 +46,10 @@ class DialectStandInsTest {
     void namesEachHostAndPortWithItsDialectBesideTheReport() throws IOException {
         final File report = folder.resolve("bootRun/calls.jsonl").toFile();
         final SchemaFiles schemas = new SchemaFiles(folder.toFile(), report.getParentFile());
-        final boolean any = DialectStandIns.writeRedirects(LocalStartSettings.parse(BILLING, folder.toFile()),
+        final boolean any = DialectStandIns.writeRedirects(TestBenchSettings.parse(BILLING, folder.toFile()),
                 report, schemas);
         final List<String> billing = redirects();
-        DialectStandIns.writeRedirects(LocalStartSettings.parse(BILLING.replace("\"h2-in-dialect\"}",
+        DialectStandIns.writeRedirects(TestBenchSettings.parse(BILLING.replace("\"h2-in-dialect\"}",
                 "\"h2-in-dialect\", \"schema\": \"infer\"}"), folder.toFile()), report, schemas);
         final String schema = folder.resolve("bootRun/schemas/billing-db.sql").toFile().getAbsolutePath();
         assertAll(
@@ -58,7 +58,7 @@ class DialectStandInsTest {
                         "billing-db.airgap.invalid 5432 postgresql"),
                 () -> assertThat(redirects()).containsExactly("db.prd.example.invalid 5432 postgresql " + schema,
                         "billing-db.airgap.invalid 5432 postgresql " + schema),
-                () -> assertThat(DialectStandIns.writeRedirects(LocalStartSettings.parse("{}", folder.toFile()),
+                () -> assertThat(DialectStandIns.writeRedirects(TestBenchSettings.parse("{}", folder.toFile()),
                         report, schemas)).as("no system stands in so").isFalse());
     }
 

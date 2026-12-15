@@ -22,10 +22,10 @@ import lombok.Builder;
 
 // The settings that stand in for each system in a component written for testing, each with why, and a row for each
 // system they can't stand in for yet, with no tests written if the application would reach it. A database H2 stood in
-// for inside the application keeps local start's value; one H2 stood in for in its dialect gets airgap's driver, with
-// the project's own rules, and its schema from a changelog fixture, run with Liquibase before the application starts. A
-// mail system the application dials on this machine gets a setting holding its address, where the component starts a
-// mail stand-in before the application (see KeptMail), as a login's mailed code is read from it.
+// for inside the application keeps the test bench's value; one H2 stood in for in its dialect gets airgap's driver,
+// with the project's own rules, and its schema from a changelog fixture, run with Liquibase before the application
+// starts. A mail system the application dials on this machine gets a setting holding its address, where the component
+// starts a mail stand-in before the application (see KeptMail), as a login's mailed code is read from it.
 @Builder
 final class TestSettings {
 

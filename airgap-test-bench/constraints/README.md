@@ -1,7 +1,7 @@
 # airgap-test-bench/constraints
 
 What the application's own code and data say a value must be: read from its bytecode, its entities, its validators and
-its reference data, and from the comparisons the agent records the code making. A module of the local-start loop: the
+its reference data, and from the comparisons the agent records the code making. A module of the test bench: the
 Gradle plugin and the Maven plugin each build it into their jar, so it
 isn't published on its own. It compiles to Java 8.
 
@@ -30,5 +30,5 @@ inference's tests as the configuration `fixtureClasses`.
 ## In this repo
 
 - Depends on: [stand-in-servers](../stand-in-servers/README.md), [api-document](../api-document/README.md).
-- Used by: the modules above it in [local-start](../loop/README.md)'s list, and built into the jars of the
+- Used by: the modules above it in [test-bench](../loop/README.md)'s list, and built into the jars of the
   [airgap-gradle-plugin](../../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../../airgap-maven-plugin/README.md).

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -59,7 +59,7 @@ class ExchangesTest {
     // Sends the servers a recorded request with a query, a POST with a body, one with no answer, and one built for
     private static void exchange(final Path root, final Path file) throws IOException {
         RecordedSystems.record(root, "rates", RecordedSystems.RESPONSES);
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(RecordedSystems.SETTINGS,
+        try (StandInServers servers = StandInServers.start(TestBenchSettings.parse(RecordedSystems.SETTINGS,
                 root.toFile()), Fixtures.of(root.toFile(), null), Exchanges.into(file.toFile(), NOON))) {
             final String base = servers.address("rates");
             RecordedSystems.answer(base + "/api/rates?day=today", "GET");

@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// With the agent attached in a local start, the routes an application registers are kept beside the report: a Spring
+// With the agent attached in a test bench run, the routes an application registers are kept beside the report: a Spring
 // MVC DispatcherServlet's once it has started, every servlet a container has, mapped or added in code, once one
 // servlet has started, Struts 2's actions once its configuration is built, and Struts 1's once its ActionServlet has
 // started.
@@ -19,7 +19,7 @@ class RegisteredRoutesTest {
 
     private static List<String> routesKept(final Path folder, final Class<?> program, final String... arguments)
             throws IOException, InterruptedException {
-        JavaRuns.exitCodeOf(program, "report=" + folder.resolve("calls.jsonl") + ";run=local-start;root=" + folder,
+        JavaRuns.exitCodeOf(program, "report=" + folder.resolve("calls.jsonl") + ";run=test-bench;root=" + folder,
                 arguments);
         return Files.readAllLines(folder.resolve("calls-routes.jsonl"), StandardCharsets.UTF_8);
     }

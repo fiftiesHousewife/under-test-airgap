@@ -52,4 +52,4 @@ settings only when the value sent is the settings' own, so a login tried with ot
 
 * Builds on: [Under the local-start loop, a JDBC connection to a system's host goes to its stand-in, however the URL was built](0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)
 * Later decisions that build on this: [An inferred schema is also written as a Liquibase changelog in formatted SQL, its made-up rows in a changeset of their own](0040-an-inferred-schema-is-also-written-as-a-liquibase-changelog-in-formatted-sql-its-made-up-rows-in-a-changeset-of-their-own.md)
-* The guide: [the local-start loop](../guides/local-start.md)
+* The guide: [the local-start loop](../guides/test-bench.md)

@@ -1,6 +1,6 @@
 # Plan: standing in for an application's database
 
-Draft, for the maintainers. How the [local-start loop](guides/local-start.md) stands in for a database, so that an
+Draft, for the maintainers. How the [test bench](guides/test-bench.md) stands in for a database, so that an
 old application starts on a developer's machine with no database it reaches being real, and how each choice of
 stand-in is made the same way every time.
 
@@ -136,8 +136,8 @@ Each step ends with the full check passing and a trial on a real application rec
 8. **Rung 3:** HSQLDB, tried only if a trial shows it passing where rungs 1 and 2 fail; otherwise left out.
 9. **Our own Oracle rewrites,** on JSqlParser, once an Oracle application's recorded SQL shows which constructs
    appear: `(+)` joins first, then the common shapes of `CONNECT BY`. PL/SQL stays out of scope.
-10. **The guide and the skill:** the local-start guide explains the ladder and the verdict file;
-    make-the-application-start-locally reads the verdict and never chooses a rung itself.
+10. **The guide and the skill:** the test bench guide explains the ladder and the verdict file;
+    run-the-test-bench reads the verdict and never chooses a rung itself.
 
 ## Trials
 
@@ -165,5 +165,5 @@ Each step ends with the full check passing and a trial on a real application rec
   verdict says how many statements it rests on, and the guide says to record SQL from a full test run first.
 * The connection hook is the agent's first that changes where an application connects. Its safeguards in 0032 hold,
   or it doesn't ship.
-* Each translation library is more code in the application's JVM during a local start; each is fetched only when a
+* Each translation library is more code in the application's JVM during a test bench run; each is fetched only when a
   rung needs it, and checked against the checksums the plugin was built with.

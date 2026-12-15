@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.console;
 import java.util.List;
 
 /**
- * What the local-start loop tells as it goes, for the console to show: a start beginning, a line of what happened in
+ * What the test bench tells as it goes, for the console to show: a start beginning, a line of what happened in
  * it, a measure of how far something has got, and how the loop ended. Each is told once, as it happens.
  */
 public interface Progress {

@@ -1,6 +1,6 @@
 # What the review of the API work found, and how to stop it happening again
 
-The work that took the local-start loop through [the explorer's plan](explorer-plan.md) on a large API was reviewed
+The work that took the test bench through [the explorer's plan](explorer-plan.md) on a large API was reviewed
 by three reviewers, one for each area: the agent, the loop with its plugins, and the dialects with the docs. This
 plan lists what they found, in the order it is being fixed, and then the checks that would have caught each kind of
 finding before review.
@@ -22,7 +22,7 @@ The tests written from the explorer's behaviours must start and run before anyth
 |---|---|---|
 | Gradle task and Maven goal | A stopped loop doesn't fail the task or the goal when the console box is drawn, the default, so CI can't see a failed start | Throw after the box is drawn |
 | `AgentPasswords` | `;passwords=any` is added to every `-javaagent:` argument, breaking JaCoCo's or any other agent's | Change only airgap's argument |
-| The agent's settings | `passwords=any` works in an application's run too | Accept it only in test and local-start runs |
+| The agent's settings | `passwords=any` works in an application's run too | Accept it only in test and test bench runs |
 | `ProductionHost` | An empty `HOSTNAME` stops the fallback to the other sources; the check runs in mode `off` without saying so | Treat empty as missing; say in the guide that the check runs in every mode |
 | The explorer | `PATCH` is in the methods sent, but the JDK's `HttpURLConnection` can't send it | Leave `PATCH` out, as the guide says |
 | The explore bar | A request with no response counts as `0xx` | Count it as no response |
@@ -56,7 +56,7 @@ messages.
 ## Docs
 
 - The decision index lacks the last five records, and two records share a number.
-- The local-start schema and guide still describe `requests` and `patience`.
+- The test-bench schema and guide still describe `requests` and `patience`.
 - [The dialects page](database-dialects.md) says MySQL has no rules yet.
 - The `update-a-database-version` skill describes recording the function census from a real database, which no code
   does yet; it says so until the backlog item is done.

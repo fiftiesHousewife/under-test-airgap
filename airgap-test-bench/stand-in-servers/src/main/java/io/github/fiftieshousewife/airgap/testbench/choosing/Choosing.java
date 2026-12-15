@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.choosing;
 
 import io.github.fiftieshousewife.airgap.testbench.console.Progress;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -19,7 +19,7 @@ import lombok.Builder;
 @Builder
 public final class Choosing {
 
-    private final LocalStartSettings settings;
+    private final TestBenchSettings settings;
     private final File root;
     private final File folder;
     @Builder.Default
@@ -42,7 +42,7 @@ public final class Choosing {
             return chosen;
         }
         if (applying) {
-            ChosenFile.addMissing(new File(root, LocalStartSettings.CHOSEN), chosen);
+            ChosenFile.addMissing(new File(root, TestBenchSettings.CHOSEN), chosen);
             return chosen;
         }
         final File proposal = new File(folder, ChosenFile.PROPOSED);

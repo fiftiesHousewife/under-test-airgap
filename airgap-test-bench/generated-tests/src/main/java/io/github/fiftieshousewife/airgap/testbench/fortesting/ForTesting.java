@@ -10,7 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.fortesting.buildfiles.BuildFi
 import io.github.fiftieshousewife.airgap.testbench.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.testbench.settings.CachesOff;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -22,12 +22,12 @@ import java.util.function.UnaryOperator;
 import lombok.Builder;
 
 /**
- * The component written for testing, once local start has finished: {@code <Application>ForTesting}, which launches
+ * The component written for testing, once the test bench has finished: {@code <Application>ForTesting}, which launches
  * a Spring Boot application with a setting standing in for each database, from
  * {@code airgap-for-testing.properties}; and the explorer's behaviours as tests that launch it. With Gradle they are
  * generated into {@link #GENERATED}, which the airgap plugin compiles and runs as a source set of its own, until they
  * are adopted into {@link #ADOPTED}. With Maven they go into {@code src/test}, with {@code automatic} set to apply,
- * or else into {@code for-testing/} in local start's folder, for a person to copy.
+ * or else into {@code for-testing/} in the test bench's folder, for a person to copy.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The start's own command and the build's root")
 @Builder
@@ -36,10 +36,10 @@ public final class ForTesting {
     public static final String GENERATED = "build/generated/airgap/characterization-tests";
     public static final String ADOPTED = "src/characterization-tests";
     public static final String DEPENDENCIES = "dependencies.txt";
-    private static final String HEADING = "Written by airgap's local start for the component written for testing:"
+    private static final String HEADING = "Written by airgap's the test bench for the component written for testing:"
             + " each setting stands in for a system the application reached.";
 
-    private final LocalStartSettings settings;
+    private final TestBenchSettings settings;
     private final File root;
     private final File project;
     private final File folder;

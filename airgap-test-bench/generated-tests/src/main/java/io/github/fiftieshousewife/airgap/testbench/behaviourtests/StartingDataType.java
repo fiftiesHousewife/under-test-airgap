@@ -37,7 +37,7 @@ final class StartingDataType {
                         .returns(ParameterizedTypeName.get(List.class, String.class))
                         .addStatement("return $T.tables()", setup).build())
                 .build();
-        return TestClass.file(main, type, "Written by airgap's local start. That each table started with"
+        return TestClass.file(main, type, "Written by airgap's the test bench. That each table started with"
                 + " the rows it held as the explorer\nstarted.")
                 .addStaticImport(ClassName.get(BaseClassType.JUPITER, "Assertions"), "assertEquals").build();
     }

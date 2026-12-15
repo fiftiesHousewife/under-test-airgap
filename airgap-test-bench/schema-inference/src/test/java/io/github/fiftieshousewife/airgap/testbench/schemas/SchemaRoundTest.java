@@ -53,7 +53,7 @@ class SchemaRoundTest {
     @Test
     void writesTheInferredSchemaWithARowATableUntilNothingIsNew(@TempDir final Path root) throws IOException,
             InterruptedException {
-        final File report = root.resolve("build/local-start/calls.jsonl").toFile();
+        final File report = root.resolve("build/test-bench/calls.jsonl").toFile();
         final File record = record(report);
         final SchemaFiles files = new SchemaFiles(root.toFile(), report.getParentFile());
         final SchemaRound round = SchemaRound.builder().systems(Collections.singletonList(BOOKS)).files(files)
@@ -74,7 +74,7 @@ class SchemaRoundTest {
 
     @Test
     void keepsATableItMadeWhenStatementsThenRunOnIt(@TempDir final Path root) throws IOException, InterruptedException {
-        final File report = root.resolve("build/local-start/calls.jsonl").toFile();
+        final File report = root.resolve("build/test-bench/calls.jsonl").toFile();
         final SchemaFiles files = new SchemaFiles(root.toFile(), report.getParentFile());
         final SchemaRound round = SchemaRound.builder().systems(Collections.singletonList(BOOKS)).files(files)
                 .record(record(report)).mapped(Collections.singletonList(VISITS)).build();
@@ -88,7 +88,7 @@ class SchemaRoundTest {
     @Test
     void writesEveryPieceOfEvidenceBesideTheSchema(@TempDir final Path root) throws IOException,
             InterruptedException {
-        final File report = root.resolve("build/local-start/calls.jsonl").toFile();
+        final File report = root.resolve("build/test-bench/calls.jsonl").toFile();
         final SchemaFiles files = new SchemaFiles(root.toFile(), report.getParentFile());
         SchemaRound.builder().systems(Collections.singletonList(BOOKS)).files(files).record(record(report)).build()
                 .build(READY);
@@ -128,7 +128,7 @@ class SchemaRoundTest {
     @Test
     void addsTheColumnsH2SaysAreMissingAndWritesItsVerdict(@TempDir final Path root) throws IOException,
             InterruptedException {
-        final File report = root.resolve("build/local-start/calls.jsonl").toFile();
+        final File report = root.resolve("build/test-bench/calls.jsonl").toFile();
         final SchemaFiles files = new SchemaFiles(root.toFile(), report.getParentFile());
         final List<String> built = SchemaRound.builder().systems(Collections.singletonList(BOOKS)).files(files)
                 .record(record(report)).checks(checks(root)).verdicts(new Verdicts(report.getParentFile())).build()

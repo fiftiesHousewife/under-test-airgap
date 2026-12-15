@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.agent.jdbc;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.agent.Json;
-import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
+import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -16,7 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * In a local start, an H2 TCP server for each database standing in, so the local-start loop's explorer can read the
+ * In a test bench run, an H2 TCP server for each database standing in, so the test bench's explorer can read the
  * stand-in's rows, and make rows, from outside the application's JVM. Each server serves one database under a key
  * made for the run, which is the only database name the server accepts, and accepts connections only from this
  * machine. Its threads are daemons, so the server ends with the application. A line of
@@ -36,10 +36,10 @@ public final class StandInServers {
 
     /**
      * @param report the report's path: the servers' file is written beside it
-     * @param run the kind of JVM: servers start only in {@code local-start}, where every database is a stand-in
+     * @param run the kind of JVM: servers start only in {@code test-bench}, where every database is a stand-in
      */
     public static void open(final Path report, final String run) {
-        final File beside = LocalStartFiles.beside(report, run, "h2-servers");
+        final File beside = TestBenchFiles.beside(report, run, "h2-servers");
         file = beside == null ? null : beside.toPath();
     }
 

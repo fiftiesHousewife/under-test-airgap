@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-// The class local start generates for an application's tests, compiled with the files written beside it and started
+// The class the test bench generates for an application's tests, compiled with the files written beside it and started
 // on each of Spring Boot's oldest and newest major versions, as a component's tests start it: the context it returns
 // must be the one the application's main method built
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test's own folder and the jars the build names")

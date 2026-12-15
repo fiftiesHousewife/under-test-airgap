@@ -1,7 +1,7 @@
 # Research: what data a generated test needs, and telling reference data from other tables
 
 For the maintainers. The question behind [Each generated test class loads the data its tests read as the explorer met it, and reverts to the reference data after](decisions/0092-each-generated-test-class-loads-the-data-its-tests-read-as-the-explorer-met-it-and-reverts-to-the-reference-data-after.md):
-the explorer sends thousands of requests to one running application on a stand-in database, and local start writes a
+the explorer sends thousands of requests to one running application on a stand-in database, and the test bench writes a
 test for each behaviour it keeps. Each test has to meet the data its request met. Gathered by an agent from public
 sources. Each entry keeps **what the source says** apart from **what it means here**; where only an abstract or a
 vendor's page could be read, the entry says so.
@@ -59,7 +59,7 @@ vendor's page could be read, the entry says so.
 **What it means here**
 - Its tests are short and build their own data, so it never needs the data of thousands of earlier requests.
 - Its advice on start-up rows is the case for the reference data being a saved script, such as changesets in the
-  changelog local start writes.
+  changelog the test bench writes.
 
 ### Keploy
 

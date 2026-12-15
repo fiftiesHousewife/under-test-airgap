@@ -61,8 +61,8 @@ public interface StatementListener {
     }
 
     /**
-     * @return whether it records the values the application binds and reads, as a local start's record does: only then
-     *     is it told {@link #executed} and {@link #read}
+     * @return whether it records the values the application binds and reads, as a test bench run's record does: only
+     * then is it told {@link #executed} and {@link #read}
      */
     default boolean recordsValues() {
         return false;

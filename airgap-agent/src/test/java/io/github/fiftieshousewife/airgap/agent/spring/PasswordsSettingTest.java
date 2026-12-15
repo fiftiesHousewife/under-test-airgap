@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.agent.Settings;
 import org.junit.jupiter.api.Test;
 
-// Spring Security's password check is skipped only when the agent is told passwords=any, in a test or local-start run,
+// Spring Security's password check is skipped only when the agent is told passwords=any, in a test or test bench run,
 // never in an application's own run
 class PasswordsSettingTest {
 
@@ -16,7 +16,7 @@ class PasswordsSettingTest {
         assertAll(
                 () -> assertThat(Settings.parse(null).acceptsAnyPassword()).isFalse(),
                 () -> assertThat(Settings.parse("passwords=checked").acceptsAnyPassword()).isFalse(),
-                () -> assertThat(Settings.parse("run=local-start;passwords=any").acceptsAnyPassword()).isTrue(),
+                () -> assertThat(Settings.parse("run=test-bench;passwords=any").acceptsAnyPassword()).isTrue(),
                 () -> assertThat(Settings.parse("passwords=any;run=test").acceptsAnyPassword()).isTrue(),
                 () -> assertThat(Settings.parse("run=application;passwords=any").acceptsAnyPassword()).isFalse(),
                 () -> assertThat(Settings.parse("passwords=any;run=build").acceptsAnyPassword()).isFalse(),

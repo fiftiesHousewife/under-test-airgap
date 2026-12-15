@@ -21,12 +21,12 @@ import lombok.Getter;
  * {@code testing/airgap.yaml} at or above the starting folder. {@code mode} ({@link Mode}): the file's unless given
  * here. {@code report}: the report's file. {@code allow}, {@code project} and {@code never}: stand-ins
  * ({@link Allowlist}), package prefixes and targets blocked in every mode, each added to the file's. {@code run}
- * ({@link #getRun()}): {@code local-start} for the loop's starts, where the baseline doesn't count. {@code root}: the
+ * ({@link #getRun()}): {@code test-bench} for the loop's starts, where the baseline doesn't count. {@code root}: the
  * build's root. {@code passwords}: {@link #acceptsAnyPassword()}. {@code withoutHooks}: for tests.
  */
 public final class Settings {
 
-    static final String LOCAL_START = "local-start";
+    static final String TEST_BENCH = "test-bench";
     private static final Path DEFAULT_FILE = Paths.get("testing", "airgap.yaml");
     private static final Map<String, BiConsumer<Settings, String>> SETTERS = settersByKey();
 
@@ -123,9 +123,9 @@ public final class Settings {
         return file.getProductionProfiles();
     }
 
-    /** @return whether to record the SQL the application sends: always in a local start, else if the file says so */
+    /** @return whether to record the SQL the application sends: always in a test bench run, else if the file says so */
     public boolean recordsSql() {
-        return LOCAL_START.equals(run) || file.isOn("sql");
+        return TEST_BENCH.equals(run) || file.isOn("sql");
     }
 
     // Returns what the never lists name, the file's and the command line's: refused in every mode.
@@ -133,14 +133,14 @@ public final class Settings {
         return new Allowlist(SettingsSources.plus(file.getNever(), never));
     }
 
-    /** @return the kind of run, as {@code run} names it: test, application, build or local-start; test if unnamed */
+    /** @return the kind of run, as {@code run} names it: test, application, build or test-bench; test if unnamed */
     public String getRun() {
         return run == null ? "test" : run;
     }
 
-    /** @return whether Spring Security accepts any password ({@code passwords=any}), in a test or local-start run */
+    /** @return whether Spring Security accepts any password ({@code passwords=any}), in a test or test bench run */
     public boolean acceptsAnyPassword() {
-        return anyPassword && ("test".equals(run) || LOCAL_START.equals(run));
+        return anyPassword && ("test".equals(run) || TEST_BENCH.equals(run));
     }
 
     /** @return the hooks to leave out, by name; empty except when testing the self-check */

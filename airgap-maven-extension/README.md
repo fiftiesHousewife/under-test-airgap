@@ -31,7 +31,7 @@ Classes in `io.github.fiftieshousewife.airgap.maven`:
 `integrationTest` runs the sample builds in `src/integrationTest/resources/samples/` on the latest Maven 3.6, 3.8, 3.9
 and 4, on JDK 17. Each Maven comes from Maven Central as an ordinary artifact. The samples' plugins download into
 `airgap-maven-extension/build/maven-it-repo`. Each build's log is in `airgap-maven-extension/build/maven-it-work/<version>/<sample>/`.
-The `local-start-ready` and `local-start-stops` samples run the [airgap-maven-plugin](../airgap-maven-plugin/README.md)'s goal.
+The `test-bench-ready` and `test-bench-stops` samples run the [airgap-maven-plugin](../airgap-maven-plugin/README.md)'s goal.
 
 ## In this repo
 

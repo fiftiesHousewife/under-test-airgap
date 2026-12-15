@@ -1,11 +1,11 @@
 ---
 name: add-a-dialect-rule
-description: When the airgap agent's local-start loop stands in for a database with H2 and a start fails because H2 rejected a statement the application or its migrations sent, turn that statement into a dialect rule (a pack function, view or type, a rewrite, or a skip a person accepts) in testing/airgap-dialects/<dialect>/, with a contract case that proves it. Use when start.log shows an H2 error (JdbcSQLSyntaxErrorException, "Function ... not found", "Syntax error in SQL statement") under the loop, or when asked to make an application's SQL run on H2.
+description: When the airgap agent's test bench stands in for a database with H2 and a start fails because H2 rejected a statement the application or its migrations sent, turn that statement into a dialect rule (a pack function, view or type, a rewrite, or a skip a person accepts) in testing/airgap-dialects/<dialect>/, with a contract case that proves it. Use when start.log shows an H2 error (JdbcSQLSyntaxErrorException, "Function ... not found", "Syntax error in SQL statement") under the loop, or when asked to make an application's SQL run on H2.
 ---
 
 # Adding a dialect rule
 
-Under the [airgap agent](https://github.com/fiftiesHousewife/under-test-airgap)'s local-start loop, H2 stands in for
+Under the [airgap agent](https://github.com/fiftiesHousewife/under-test-airgap)'s test bench, H2 stands in for
 a database in that database's dialect: the agent's built-in rules for the dialect, then the project's own, in
 `testing/airgap-dialects/<dialect>/` (see
 [the decision](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/docs/decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md)).
@@ -19,7 +19,7 @@ the names of its tables and columns.
 
 ## 1. Find the statement and H2's error
 
-In the loop's `build/airgap/local-start/start.log` (`target/` with Maven), find the first H2 exception:
+In the loop's `build/airgap/test-bench/start.log` (`target/` with Maven), find the first H2 exception:
 `org.h2.jdbc.JdbcSQL...Exception: <message>; SQL statement: <statement> [<code>-<version>]`, and, where Liquibase ran
 it, the changeset (`Migration failed for changeset <file>::<id>`). Note the statement, the message and the code (the
 number before the `-`).

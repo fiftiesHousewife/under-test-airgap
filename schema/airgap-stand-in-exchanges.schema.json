@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftiesHousewife/under-test-airgap/schema/airgap-stand-in-exchanges.schema.json",
-  "title": "One line of the local-start loop's log of what its stand-in servers were sent (stand-in-exchanges.jsonl)",
-  "description": "Every request the local-start loop's stand-in servers were sent, and what each answered, one JSON object a line, in the order they came, in stand-in-exchanges.jsonl in the loop's folder (build/airgap/local-start, or target/airgap/local-start with Maven), started afresh for each run of the loop. A body longer than 65536 characters is cut there. Words follow GLOSSARY.md.",
+  "title": "One line of the test bench's log of what its stand-in servers were sent (stand-in-exchanges.jsonl)",
+  "description": "Every request the test bench's stand-in servers were sent, and what each answered, one JSON object a line, in the order they came, in stand-in-exchanges.jsonl in the loop's folder (build/airgap/test-bench, or target/airgap/test-bench with Maven), started afresh for each run of the loop. A body longer than 65536 characters is cut there. Words follow GLOSSARY.md.",
   "type": "object",
   "required": ["time", "system", "method", "path", "status", "content_type", "body", "answered_by"],
   "additionalProperties": false,

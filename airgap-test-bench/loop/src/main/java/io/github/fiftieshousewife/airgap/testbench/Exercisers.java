@@ -8,7 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.testbench.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.testbench.servers.Login;
 import io.github.fiftieshousewife.airgap.testbench.servers.SigningKeys;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.testbench.starting.Exercise;
 import io.github.fiftieshousewife.airgap.testbench.starting.Exerciser;
 import io.github.fiftieshousewife.airgap.testbench.starting.InTurn;
@@ -36,7 +36,7 @@ import lombok.Builder;
 @Builder
 final class Exercisers {
 
-    private final LocalStartSettings settings;
+    private final TestBenchSettings settings;
     private final File root;
     private final File folder;
     private final File report;
@@ -81,7 +81,7 @@ final class Exercisers {
         running.put("api_document", settings.getExplore() == null ? null
                 : new File(folder, KeptDocument.FILE).getAbsolutePath());
         running.put("start", start);
-        running.put("settings", new File(root, LocalStartSettings.FILE).getAbsolutePath());
+        running.put("settings", new File(root, TestBenchSettings.FILE).getAbsolutePath());
         return running;
     }
 

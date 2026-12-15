@@ -6,7 +6,7 @@ import java.io.File;
 /**
  * The names of the agent's report files in a build's output folder: a folder ({@link #FOLDER}) holding a folder for
  * each run, which holds the run's report ({@link #REPORT}, a JSON line a call) and its summary ({@link #SUMMARY});
- * the local-start loop's run is named {@link #LOCAL_START}, as is its folder.
+ * the test bench's run is named {@link #TEST_BENCH}, as is its folder.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The build tool's own output folder, only read")
 public final class ReportFiles {
@@ -14,7 +14,7 @@ public final class ReportFiles {
     public static final String FOLDER = "airgap";
     public static final String REPORT = "calls.jsonl";
     public static final String SUMMARY = "calls-summary.json";
-    public static final String LOCAL_START = "local-start";
+    public static final String TEST_BENCH = "test-bench";
 
     private ReportFiles() {
     }

@@ -1,2 +1,2 @@
-{"line":"statement","id":"a1","sql":"insert into loan(name, office_id, note, id) values(?, ?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param","param"],"via":"hibernate","run":"local-start"}
+{"line":"statement","id":"a1","sql":"insert into loan(name, office_id, note, id) values(?, ?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param","param"],"via":"hibernate","run":"test-bench"}
 {"line":"values","id":"a1","how":"executeUpdate","thread":"http-1","values":[{"position":1,"type":"String","value":"ag12xy"},{"position":2},{"position":3},{"position":4,"type":"Long","value":"7"}],"failed":23502}

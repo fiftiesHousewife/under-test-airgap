@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * Stops the agent starting on a production machine: one whose short host name, the part before the first dot, matches
  * the settings file's {@code production_hosts} in full, ignoring case; by default {@code .*p}, a name ending in p, as
  * many companies name their production hosts. The JVM stops with why, so nothing runs there under the agent: not a
- * test, the local-start loop, or an application started with it by mistake.
+ * test, the test bench, or an application started with it by mistake.
  */
 public final class ProductionHost {
 

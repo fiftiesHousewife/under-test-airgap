@@ -24,7 +24,7 @@ class FailedStatementsTest {
                 "{\"line\":\"statement\",\"id\":\"0123456789abcdef\",\"sql\":\"INSERT INTO ofSecurityAuditLog"
                         + " VALUES(?, ?)\",\"dialect\":\"oracle\",\"how\":\"prepareStatement\",\"placeholders\":[],"
                         + "\"via\":\"jdbc\",\"caller\":\"org.example.Audit.log(Audit.java:44)\","
-                        + "\"run\":\"local-start\"}",
+                        + "\"run\":\"test-bench\"}",
                 "{\"line\":\"rejected\",\"id\":\"0123456789abcdef\",\"code\":42102}",
                 "{\"line\":\"failed\",\"id\":\"0123456789abcdef\",\"code\":22004}",
                 "{\"line\":\"failed\",\"id\":\"fedcba9876543210\",\"code\":22018}"), StandardCharsets.UTF_8);

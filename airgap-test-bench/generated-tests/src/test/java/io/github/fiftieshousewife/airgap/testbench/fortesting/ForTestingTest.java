@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -26,8 +26,8 @@ class ForTestingTest {
 
     private static ForTesting.ForTestingBuilder forTesting(final File root, final List<String> command)
             throws IOException {
-        return ForTesting.builder().settings(LocalStartSettings.parse(SETTINGS, root)).root(root).project(root)
-                .folder(new File(root, "build/airgap-local-start")).command(command)
+        return ForTesting.builder().settings(TestBenchSettings.parse(SETTINGS, root)).root(root).project(root)
+                .folder(new File(root, "build/airgap-test-bench")).command(command)
                 .inProcess((ignoredSystem, ignoredNames) -> Collections.emptyMap());
     }
 
@@ -99,7 +99,7 @@ class ForTestingTest {
         final List<String> none = forTesting(root, Arrays.asList("java", "-jar", "app.jar")).build().write();
         assertAll(
                 () -> assertThat(proposed.get(0)).isEqualTo("[+] the application for testing: AppForTesting.java"),
-                () -> assertThat(new File(root, "build/airgap-local-start/for-testing/src/test/java/org/example"
+                () -> assertThat(new File(root, "build/airgap-test-bench/for-testing/src/test/java/org/example"
                         + "/AppForTesting.java")).isFile(),
                 () -> assertThat(none).singleElement().asString().startsWith("[-] no component"));
     }

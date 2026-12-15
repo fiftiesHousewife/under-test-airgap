@@ -38,7 +38,7 @@ gradlePlugin {
     }
 }
 
-// The local-start loop's classes, and those it shares with the Maven plugins, travel inside the plugin's own jar, so the plugin still brings no dependency into the
+// The test bench's classes, and those it shares with the Maven plugins, travel inside the plugin's own jar, so the plugin still brings no dependency into the
 // builds that apply it.
 val bundled: Configuration = configurations.create("bundled") {
     isCanBeConsumed = false

@@ -19,8 +19,9 @@ import java.util.stream.Collectors;
 /**
  * The mapping of each endpoint, an API operation or a page's form or link, to the SQL its requests made the application
  * send: each parameter mapped to the columns its value reached, by the rule that matched it; where each other bound
- * value came from; the tables written; and each query that found no row. It reads the SQL record of a local start, the
- * lines each request caused given to it as the explorer sends, and is written as {@value #FILE} in the loop's folder.
+ * value came from; the tables written; and each query that found no row. It reads the SQL record of a test bench run,
+ * the lines each request caused given to it as the explorer sends, and is written as {@value #FILE} in the loop's
+ * folder.
  */
 public final class EndpointSqlMapping implements SqlFacts {
 

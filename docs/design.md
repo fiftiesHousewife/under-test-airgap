@@ -173,7 +173,7 @@ Each task writes its own report, `build/airgap/<task name>/calls.jsonl`, cleared
 `airgapReports` task runs after its guarded tasks, even those whose tests failed, and names each report with calls in
 it and the calls the build's baseline doesn't list. The root project's `airgapBaseline` task adds every run's new
 calls to the baseline, and runs after each guarded task with `-Pairgap.baseline=update`. Each project's
-`airgapLocalStart` makes the application start on its own: it runs the start task's command, with the agent
+`airgapTestBench` makes the application start on its own: it runs the start task's command, with the agent
 refusing, writes a stand-in setting into the `local` profile for each system a start reaches, and starts again,
 until a start is ready with nothing refused or the loop stops for a person. A system whose stand-in approach is
 `recorded-responses` gets a server, started by the loop on the loopback address for the loop's starts, answering what
@@ -212,7 +212,7 @@ The agent also reads the id the explorer sends with each request, in an `X-Airga
 enters the servlet container, and keeps each exception the request meets in `<report>-requests.jsonl`, so the explorer
 can show why a request got a server error (see [the explorer's plan](explorer-plan.md#server-errors)).
 
-In a local start whose settings list the application's packages, the agent also rewrites the application's own
+In a test bench run whose settings list the application's packages, the agent also rewrites the application's own
 classes as they load, so each comparison they make (`equals`, `contains`, `Enum.valueOf`, two whole numbers, a branch
 on a boolean a getter returned, an array read at a place) first calls a probe. In a request the explorer sent, the
 probe keeps the comparison in `<report>-comparisons.jsonl`, so the explorer reads the values the code wanted for each
@@ -221,7 +221,7 @@ field from what the code did, not from its messages (see
 rewriting uses a builder of its own with no retransformation, so a class it can't rewrite loads as it is. Values are
 shown only for the JDK's own types, so no code of the application's runs while a comparison is kept.
 
-In a local start, the agent also starts an H2 TCP server for each database standing in, when the application first
+In a test bench run, the agent also starts an H2 TCP server for each database standing in, when the application first
 connects to the database, so the explorer can read the stand-in's rows and make rows from its own JVM (see
 [the explorer's plan](explorer-plan.md)). The server accepts connections only
 from this machine, and serves the database only under a key made for the run, which `<report>-h2-servers.jsonl`
@@ -254,7 +254,7 @@ The explorer may change a user's password, and a later request, or a generated t
 only then does the agent hook Spring Security's `DaoAuthenticationProvider.additionalAuthenticationChecks`, the method
 that compares the password sent with the one the application keeps, so that check is skipped. The user must still
 exist, and their roles and whether their account is locked or disabled are still the application's to check. The
-agent accepts `passwords=any` only in a run named test or local-start (`run=test` or `run=local-start`), never in an
+agent accepts `passwords=any` only in a run named test or test-bench (`run=test` or `run=test-bench`), never in an
 application's own run nor one that names no run, and the loop adds
 it only to airgap's own `-javaagent:` argument.
 
@@ -291,9 +291,9 @@ under the agent, with the application's console output in `build/airgap/applicat
 hold it, until a person adopts it into `src/characterization-tests`; with Maven it goes into `src/test` (see
 [Generated tests send each behaviour with RestAssured](decisions/0071-generated-tests-send-each-behaviour-with-restassured-check-the-whole-approved-response-and-start-the-application-once-a-run.md)). A database on H2 in its dialect gets airgap's JDBC driver from `airgap-stand-ins`, so
 the component needs no agent (see
-[When local start finishes it writes an airgapped version of the component into src/test](decisions/0042-when-local-start-finishes-it-writes-an-airgapped-version-of-the-component-into-src-test-replacing-each-system-through-the-components-own-seams-first.md)).
+[When the test bench finishes it writes an airgapped version of the component into src/test](decisions/0042-when-local-start-finishes-it-writes-an-airgapped-version-of-the-component-into-src-test-replacing-each-system-through-the-components-own-seams-first.md)).
 It writes into the project only with `automatic: apply`, and never over a file the project has. For Maven, the airgap
-Maven plugin's `local-start` goal runs the same loop around the module's main class on its runtime class path (see
+Maven plugin's `test-bench` goal runs the same loop around the module's main class on its runtime class path (see
 [The Gradle plugin makes an application start on its own, by a loop that stands in for each system a start reaches](decisions/0031-the-gradle-plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md)). A `JavaExec` task can be left
 unguarded with `airgap { guardJavaExec = false }`. Applied to the root project of a build of several, the plugin applies
 itself to every project, and each project's `airgap { }` block starts from the root project's. The build JVM
@@ -425,7 +425,7 @@ what's wrong. `production_hosts`, by default `.*p`, is the pattern of production
 the agent stops the JVM before anything else (see [the decision](decisions/0085-the-agent-doesnt-start-on-a-machine-whose-host-name-matches-production-hosts-and-the-jvm-stops-saying-why.md)).
 `production_profiles` names the Spring profiles that fail start-up (see
 [Spring applications](#spring-applications)). `sql: record` has test runs record the SQL the application sends (see
-[The SQL an application sends](#the-sql-an-application-sends)); a start by the local-start loop always does.
+[The SQL an application sends](#the-sql-an-application-sends)); a start by the test bench always does.
 
 `packages` lists the project's own package prefixes, so the report names the project's line that made each call
 however the agent is started; the run's `project` setting, and the Gradle plugin's `packages`, add to them. Without
@@ -443,7 +443,7 @@ JSON object per line, per call, checked against
 [schema/airgap-report.schema.json](../schema/airgap-report.schema.json). Each line says:
 
 - **what:** its kind (`host-lookup`, `tcp`, `udp`, `jndi`, `process`, `native-library`, `file-write`, `file-read`,
-  `unix-socket`, `exit`, `tibco-rv`, and `database` for a JDBC connection that local start sent to a stand-in; `http`
+  `unix-socket`, `exit`, `tibco-rv`, and `database` for a JDBC connection that the test bench sent to a stand-in; `http`
   and `mail` are planned) and its target (host and port, URL, command, library or file);
 - **what happened:** `refused`, `allowed` or `reported`. A `database` line says `redirected`, with the stand-in's URL
   in `redirected_to`. Its target is the database the connection was headed for, as
@@ -452,7 +452,7 @@ JSON object per line, per call, checked against
   trimmed stack;
 - **where the address came from,** for Spring applications: the setting's name and the file and line it
   was read from;
-- **which JVM:** the kind of run (test, application start, build, or a start by the local-start loop, for which the
+- **which JVM:** the kind of run (test, application start, build, or a start by the test bench, for which the
   baseline doesn't count) and its Java version;
 - **in the `log` mode:** the time, the thread, the whole stack, and the target's detail (a program's whole command,
   arguments included, or a Rendezvous transport's network and daemon).
@@ -465,7 +465,7 @@ JSON object per line, per call, checked against
 | A value whose name says it is a secret, in a query, a property or an argument | `?access_token=***`, `-Ddb.password=***`, `--password ***` |
 | A value with the shape of a secret | A JSON Web Token, an AWS access key id, a GitHub or Slack token, a private key |
 
-The local-start loop does the same to each request's query and body in `stand-in-exchanges.jsonl`. The agent can't
+The test bench does the same to each request's query and body in `stand-in-exchanges.jsonl`. The agent can't
 recognise every secret, and a report still lists the systems a project reaches. Treat reports as confidential, and
 keep the CI artifacts that hold them only briefly.
 
@@ -504,7 +504,7 @@ library is one target, and its name is the `native:` entry that would allow it. 
 ### The SQL an application sends
 
 Beside the report, `calls-sql.jsonl` (`<name>-sql.jsonl`, [schema](../schema/airgap-sql.schema.json)) records each
-distinct SQL statement the application sends: in a start by the local-start loop always, and in a test run when
+distinct SQL statement the application sends: in a start by the test bench always, and in a test run when
 `testing/airgap.yaml` says `sql: record`. It is what the database stand-ins are checked against, and what a schema is
 inferred from where none is kept ([the design](discovering-an-applications-database.md)). Where the project keeps
 the schema, or the application's own migrations make it, the run itself is the check: each statement was sent to H2
@@ -516,7 +516,7 @@ each statement. Only the outermost on a thread is recorded, so one sent through 
 stand-in's rewritten statement in H2 beneath it, is recorded once, as the application sent it. Each is recorded as its
 **shape**: every string, number and typed literal a `?`, comments dropped, lists of values made one long, by a lexer
 for its dialect. A statement it can't read to its end, one over 64 KiB, and one that may hold a credential without
-quotes marking it (`IDENTIFIED BY`) are dropped, and only why is kept. Outside a local start, values bound to
+quotes marking it (`IDENTIFIED BY`) are dropped, and only why is kept. Outside a test bench run, values bound to
 statements are never read. Each
 shape is written once, with the library it went through and the project's code that sent it; a statement the
 database rejected adds a line with the error. Each prepared statement and result set is noted against the shape of
@@ -524,14 +524,14 @@ the statement it came from, so each column the application reads from results by
 recorded against that statement, with the getter, which says something of its type; the value is never read. An
 application that reads with `SELECT *` names few columns in its statements, and nearly all in its getters. After 20,000 shapes, recording stops and a line says so.
 
-In a local start only, the stand-in's driver also writes to the record each run of a statement, with the values bound
+In a test bench run only, the stand-in's driver also writes to the record each run of a statement, with the values bound
 to it by position and type. Each literal its shape made a `?`, such as `'ACTIVE'` or `300`, is written with its
 value, by its place in the shape. The record also holds the rows it changed, and each result read, with the rows the
 application moved to, whether it read to the end, and the first 200 values it read, each by its table and column. A
 lookup read to its end with no row is a lookup that found nothing, and a result from `getGeneratedKeys` holds the
-keys the database made. It holds every value, a password's too, since a local start's stand-ins hold only test data.
+keys the database made. It holds every value, a password's too, since a test bench run's stand-ins hold only test data.
 No other run records a value (see [The stand-in's driver records bound values, generated keys and
-row counts only in local-start
+row counts only in test-bench
 runs](decisions/0098-the-stand-ins-driver-records-bound-values-generated-keys-and-row-counts-only-in-local-start-runs-and-no-value-is-ever-committed.md)).
 A statement seen before is known from its text at once, with no lexing and no stack, so recording costs little once
 an application has sent its statements once.

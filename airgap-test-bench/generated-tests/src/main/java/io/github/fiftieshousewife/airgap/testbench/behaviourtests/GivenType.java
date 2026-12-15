@@ -18,7 +18,7 @@ import javax.lang.model.element.Modifier;
 // The generated class Given, which Requests, Setup and Ended use: what the explore settings hold, read when the tests
 // run from the loop's settings file, so no password is written into a test. Its headers go with every request; its
 // values fill each {given.<name>} in a request, and {today+n} becomes the date that many days from the day the test
-// runs (see GivenFilling). airgap.value.<name> overrides a value, and airgap.localStartSettings the settings file,
+// runs (see GivenFilling). airgap.value.<name> overrides a value, and airgap.testBenchSettings the settings file,
 // which must then be there. With no file at the default path there are no headers, so a test that needs none runs
 // from any folder; a value neither holds fails the test saying so, rather than sending a request without it.
 final class GivenType {
@@ -80,11 +80,11 @@ final class GivenType {
     private static MethodSpec settingsFile() {
         return MethodSpec.methodBuilder("settingsFile").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
                 .returns(File.class)
-                .addStatement("final String named = $T.getProperty($S)", System.class, "airgap.localStartSettings")
+                .addStatement("final String named = $T.getProperty($S)", System.class, "airgap.testBenchSettings")
                 .addStatement("final $T file = new $T(named == null ? SETTINGS : named)", File.class, File.class)
                 .beginControlFlow("if (named != null && !file.isFile())")
                 .addStatement("throw new $T($S$W+ file.getAbsolutePath())", IllegalStateException.class,
-                        "airgap: -Dairgap.localStartSettings names no file: ")
+                        "airgap: -Dairgap.testBenchSettings names no file: ")
                 .endControlFlow().addStatement("return file").build();
     }
 }

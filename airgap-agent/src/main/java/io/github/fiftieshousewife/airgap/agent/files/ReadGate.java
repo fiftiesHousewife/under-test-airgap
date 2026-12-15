@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Where file reads come from: {@code FileInputStream}, and {@code RandomAccessFile} and the default file system's
  * channels opened to read. A read goes ahead unreported if the file would be there on a fresh checkout on a fresh
- * machine: in source control (see {@link SourceControl}) or made by the build or this run (or, under the local-start
+ * machine: in source control (see {@link SourceControl}) or made by the build or this run (or, under the test-bench
  * loop, by an earlier start: see {@code EarlierStarts}), the JDK's, the build tool's downloads, code, or the
  * operating system's own. Anything else, such as an untracked {@code .env} or a file in the
  * home folder, is reported, and in {@link io.github.fiftieshousewife.airgap.agent.settings.Mode#REFUSE REFUSE}

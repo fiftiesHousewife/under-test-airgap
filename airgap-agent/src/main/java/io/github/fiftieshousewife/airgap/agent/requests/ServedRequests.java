@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.requests;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
-import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
+import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -11,11 +11,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 /**
- * The exceptions each request the local-start loop's explorer sends meets, so the explorer can show why a request got
+ * The exceptions each request the test bench's explorer sends meets, so the explorer can show why a request got
  * a server error. The request's id comes from its {@code X-Airgap-Request} header, read as the request enters the
  * servlet container. Each exception a framework turns into a response, or the container sees thrown, is one JSON line
  * in {@code <report>-requests.jsonl}, written as it is met, before the response is sent: at most 20 for a request,
- * each class and message once. Kept only in a start by the local-start loop, since a message may hold a value the
+ * each class and message once. Kept only in a start by the test bench, since a message may hold a value the
  * request sent. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class ServedRequests {
@@ -30,13 +30,13 @@ public final class ServedRequests {
     }
 
     /**
-     * Starts keeping exceptions, for a start by the local-start loop.
+     * Starts keeping exceptions, for a start by the test bench.
      *
      * @param report the agent's report, which the file goes beside
-     * @param run the kind of JVM: exceptions are kept only for {@code local-start}
+     * @param run the kind of JVM: exceptions are kept only for {@code test-bench}
      */
     public static void open(final Path report, final String run) {
-        file = LocalStartFiles.beside(report, run, "requests");
+        file = TestBenchFiles.beside(report, run, "requests");
     }
 
     /** @param request the {@code HttpServletRequest} entering a filter chain or a servlet's {@code service} */

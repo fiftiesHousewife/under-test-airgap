@@ -6,8 +6,8 @@ import static io.github.fiftieshousewife.airgap.testbench.behaviourtests.Behavio
 import java.io.File;
 
 // Where the component written for testing goes. With Gradle, the plugin compiles it as a source set of its own, from
-// the folder local start generates it in; with Maven, until its plugin does the same, it goes into src/test, or for a
-// person to copy there, with the build file's changes proposed beside it.
+// the folder the test bench generates it in; with Maven, until its plugin does the same, it goes into src/test, or for
+// a person to copy there, with the build file's changes proposed beside it.
 enum Layout {
 
     GENERATED(ForTesting.GENERATED + "/", "java/", "resources/"),

@@ -12,7 +12,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// Routes go beside the report, as <report>-routes.jsonl, one line each and each line once, only in a local start.
+// Routes go beside the report, as <report>-routes.jsonl, one line each and each line once, only in a test bench run.
 class RegisteredRoutesTest {
 
     private static final Route SEARCH = Route.builder().framework("spring-mvc").method("GET").path("/search")
@@ -21,9 +21,9 @@ class RegisteredRoutesTest {
             .handler("example.Orders").build();
 
     @Test
-    void writesEachRouteOnceBesideALocalStartsReportInPlaceOfAnEarlierStarts(@TempDir final Path folder)
+    void writesEachRouteOnceBesideATestBenchRunsReportInPlaceOfAnEarlierStarts(@TempDir final Path folder)
             throws IOException {
-        RegisteredRoutes.open(folder.resolve("calls.jsonl"), "local-start");
+        RegisteredRoutes.open(folder.resolve("calls.jsonl"), "test-bench");
         final File routes = folder.resolve("calls-routes.jsonl").toFile();
         Files.write(routes.toPath(), Arrays.asList("{\"method\":\"GET\",\"path\":\"/from-an-earlier-start\"}"),
                 StandardCharsets.UTF_8);
@@ -34,10 +34,10 @@ class RegisteredRoutesTest {
     }
 
     @Test
-    void keepsNoRoutesOutsideALocalStart(@TempDir final Path folder) {
+    void keepsNoRoutesOutsideATestBench(@TempDir final Path folder) {
         RegisteredRoutes.open(folder.resolve("calls.jsonl"), "test");
         RegisteredRoutes.springMvc(new Object());
-        RegisteredRoutes.open(folder.resolve("calls.jsonl"), "local-start");
+        RegisteredRoutes.open(folder.resolve("calls.jsonl"), "test-bench");
         RegisteredRoutes.springMvc(new Object());
         assertAll(
                 () -> assertThat(folder.resolve("calls-routes.jsonl")).exists().isEmptyFile(),

@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
- * The stored procedures' stubs for one system, read from the text file the local-start loop writes from the JSON files
+ * The stored procedures' stubs for one system, read from the text file the test bench writes from the JSON files
  * a person keeps: a line a fact, its fields separated by tabs, each URL-encoded, a null written {@code \N}. A
  * "procedure" line starts a stub; "parameter" gives a parameter's name and direction; "case" starts a case, "when" one
  * value it matches, "out" one out parameter's value, "status" its status; "rows" starts a result's columns, names and

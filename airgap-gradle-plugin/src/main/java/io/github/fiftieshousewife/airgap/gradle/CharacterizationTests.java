@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.gradle;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.fortesting.ForTesting;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,8 +20,8 @@ import org.gradle.api.tasks.testing.Test;
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat;
 
 // Sets up the component written for testing as a source set of its own, characterizationTests, run by
-// characterizationTest: the files local start generates in build/generated/airgap/characterization-tests until they are
-// adopted, and src/characterization-tests from then on. It compiles against the application's classes and their
+// characterizationTest: the files the test bench generates in build/generated/airgap/characterization-tests until they
+// are adopted, and src/characterization-tests from then on. It compiles against the application's classes and their
 // dependencies, never the project's test dependencies, so its own JUnit, RestAssured, airgap's stand-ins and H2 can't
 // clash with a JUnit the project's tests use. characterizationTest runs it with the agent, which stands in through the
 // redirects copied beside its report. airgapAdoptCharacterizationTests copies the generated files into
@@ -100,7 +100,7 @@ final class CharacterizationTests {
         final ListProperty<String> allowed = project.getObjects().listProperty(String.class);
         allowed.addAll(allow);
         if (TEST_TASK.equals(task.getName())) {
-            allowed.add("file:" + new File(LocalStartSettings.FILE).getName());
+            allowed.add("file:" + new File(TestBenchSettings.FILE).getName());
         }
         return allowed;
     }
@@ -137,7 +137,7 @@ final class CharacterizationTests {
     // Whether the loop ran in this build and failed: the tests that follow it would be the last start's, and read as
     // this one's
     private static boolean loopFailed(final Project project) {
-        final Task loop = project.getTasks().findByName(LocalStartTask.NAME);
+        final Task loop = project.getTasks().findByName(TestBenchTask.NAME);
         return loop != null && loop.getState().getFailure() != null;
     }
 }

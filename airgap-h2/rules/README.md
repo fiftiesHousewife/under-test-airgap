@@ -1,7 +1,7 @@
 # airgap-h2/rules
 
 The dialect rules. They let an application written for Postgres, MySQL, Oracle, SQL Server or Sybase run on H2
-standing in for its database, under local start. The agent carries this module in its jar, so it compiles to Java 8,
+standing in for its database, on the test bench. The agent carries this module in its jar, so it compiles to Java 8,
 uses no library and names no `java.sql` type.
 
 Each dialect's rules are data. The engine applies them to each statement before H2 sees it.
@@ -16,7 +16,7 @@ Packages under `io.github.fiftieshousewife.airgap.dialects`:
 | `jdbc` | The stand-in connection: `H2StandIns`, `StandInConnection`, `Skips`, `Translating` (through jOOQ, where asked), `Errors` |
 | `calls` | Stored procedures answered from a person's stubs: `Stubs`, `StubbedCall`, `StubbedDatabase` |
 | `lexing` | Splits a statement into tokens and makes its shape: `Tokenizer`, `Shaper` |
-| `cases` | `CaseRunner`, which runs the contract cases, and `StatementCheck`, which local start runs to check statements against a schema |
+| `cases` | `CaseRunner`, which runs the contract cases, and `StatementCheck`, which the test bench runs to check statements against a schema |
 | `functions` | `OracleFunctions`: Oracle functions H2's Oracle mode lacks |
 
 Each dialect's built-in rules are resources in `src/main/resources/io/github/fiftieshousewife/airgap/dialects/<dialect>/`:
@@ -43,7 +43,7 @@ Each dialect's built-in rules are resources in `src/main/resources/io/github/fif
 
 - Depends on: nothing in this repo.
 - Used by: [airgap-agent](../../airgap-agent/README.md) (carried inside its jar), [airgap-h2/contracts](../contracts/README.md),
-  and [local-start](../../airgap-test-bench/loop/README.md), which runs `StatementCheck` by name.
+  and [test-bench](../../airgap-test-bench/loop/README.md), which runs `StatementCheck` by name.
 
 ## Read more
 

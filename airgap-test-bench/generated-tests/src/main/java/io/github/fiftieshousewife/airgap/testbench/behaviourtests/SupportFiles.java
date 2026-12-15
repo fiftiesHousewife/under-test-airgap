@@ -26,7 +26,7 @@ import javax.lang.model.element.Modifier;
 final class SupportFiles {
 
     static final String SETUP_REQUESTS = "SetupRequests";
-    private static final String WRITTEN_BY = "Written by airgap's local start. ";
+    private static final String WRITTEN_BY = "Written by airgap's the test bench. ";
 
     private SupportFiles() {
     }

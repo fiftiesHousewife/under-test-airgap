@@ -84,7 +84,7 @@ jdbc:airgap:oracle:hr;schema=testing/airgap-schemas/hr.sql;plsql=src/main/plsql
    requires. A procedure is never run part of the way.
 
 **Where it runs.** First in a test's JVM through `airgap-h2`, with no agent, which is where a team's unit
-tests run. Under local start the agent's stand-in connection is loaded by the bootstrap class loader and takes no
+tests run. On the test bench the agent's stand-in connection is loaded by the bootstrap class loader and takes no
 library, so the interpreter goes in a jar and class loader of its own, text in and results out, as
 [the conformance plan decided for JSqlParser](oracle-sql-server-and-sybase-research.md#translators-and-parsers).
 
@@ -173,7 +173,7 @@ Each step ends with its constructs in the ledger and its units counted on the co
 | **3. PL/SQL called from SQL** | Functions as H2 functions, package functions by rewrite, `NO_DATA_FOUND` as NULL there. Triggers through H2's hook: row-level `BEFORE` and `AFTER`, `:OLD` and `:NEW`, the id-from-a-sequence trigger first | Spring Security ACL's four triggers and HR's two run in place of being skipped |
 | **4. The utPLSQL runner** | The JUnit Platform engine, the annotations, the `ut` package's common matchers | A sample project's suite gives the same result for each test here and on Oracle with utPLSQL |
 | **5. The long tail, in corpus order** | Associative arrays, nested tables, `VARRAY`. `BULK COLLECT`, `FORALL`. `EXECUTE IMMEDIATE` and `OPEN ... FOR` a string. `PRAGMA AUTONOMOUS_TRANSACTION` on a second connection. `DBMS_LOB`, `DBMS_UTILITY`, `UTL_RAW` and what the count ranks next. Generated blocks in CI | The share of prison-api's units that run, against the count from step 0 |
-| **6. A whole application** | prison-api's packages loaded under local start, with the interpreter in its own class loader in the agent. The loop's check reports each procedure as run, stubbed or needing a stub | The first real code base, end to end |
+| **6. A whole application** | prison-api's packages loaded on the test bench, with the interpreter in its own class loader in the agent. The loop's check reports each procedure as run, stubbed or needing a stub | The first real code base, end to end |
 | **Later, if a trial needs them** | Object types and methods, pipelined functions, compound triggers, `DBMS_SQL`, JSON and XML types, running utPLSQL's own source | |
 
 Steps 1 and 2 are the smallest thing worth releasing: a team can test procedures that use scalars, cursors and
@@ -198,7 +198,7 @@ interpreter isn't worth building and stubs stay as they are.
 
 ## Open questions
 
-* **Is the goal unit tests, local start, or both first?** The plan puts tests through `airgap-h2` first, since
+* **Is the goal unit tests, the test bench, or both first?** The plan puts tests through `airgap-h2` first, since
   it needs no agent and no class-loader work.
 * **Where does a project keep its PL/SQL?** Migrations, a folder of `.pks` and `.pkb` files, or only the database.
   A project with none in source control needs an export step, which this plan doesn't cover.

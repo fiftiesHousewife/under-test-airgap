@@ -66,7 +66,7 @@ final class TestDependencies {
         final Properties read = new Properties();
         try (InputStream in = TestDependencies.class.getResourceAsStream(FILE)) {
             if (in == null) {
-                throw new IOException(FILE + " is missing from local start's own jar");
+                throw new IOException(FILE + " is missing from the test bench's own jar");
             }
             read.load(in);
         }

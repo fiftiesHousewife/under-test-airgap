@@ -9,7 +9,7 @@ import io.github.fiftieshousewife.airgap.testbench.StandIn;
 import io.github.fiftieshousewife.airgap.testbench.StandIns;
 import io.github.fiftieshousewife.airgap.testbench.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -41,7 +41,7 @@ class FreshDatabaseTest {
             InterruptedException {
         final Path keptFolder = Files.createDirectories(folder.resolve(SchemaFiles.KEPT));
         Files.write(keptFolder.resolve("billing-db.sql"), schema.getBytes(StandardCharsets.UTF_8));
-        return DatabaseServers.start(LocalStartSettings.parse(DatabaseServersTest.SETTINGS, folder.toFile()),
+        return DatabaseServers.start(TestBenchSettings.parse(DatabaseServersTest.SETTINGS, folder.toFile()),
                 ServerLaunch.builder().java(System.getProperty("java.home") + File.separator + "bin" + File.separator
                         + "java").libraries(DatabaseServersTest.TEST_CLASS_PATH).folder(folder.toFile())
                         .schemas(new SchemaFiles(folder.toFile(), folder.toFile())).build());
@@ -50,7 +50,7 @@ class FreshDatabaseTest {
     // Runs the SQL as the application would, and returns the first column of the first row, if it asks for one
     private static String asTheApplication(final DatabaseServers servers, final Path folder, final String sql)
             throws IOException, SQLException {
-        final Map<String, StandIn> login = new StandIns(LocalStartSettings.parse(DatabaseServersTest.SETTINGS,
+        final Map<String, StandIn> login = new StandIns(TestBenchSettings.parse(DatabaseServersTest.SETTINGS,
                 folder.toFile()), StandInServers.none(), servers).firstPass();
         try (Connection connection = DriverManager.getConnection(servers.address("billing-db"),
                 login.get("spring.datasource.hikari.username").getValue(),

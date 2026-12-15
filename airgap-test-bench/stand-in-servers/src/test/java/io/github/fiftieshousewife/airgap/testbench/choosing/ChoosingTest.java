@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -37,7 +37,7 @@ class ChoosingTest {
 
     private static Choosing choosing(final Path root, final String automatic) throws IOException {
         return Choosing.builder().root(root.toFile()).folder(root.resolve("loop").toFile())
-                .settings(LocalStartSettings.parse("{\"automatic\": \"" + automatic + "\"}", root.toFile())).build();
+                .settings(TestBenchSettings.parse("{\"automatic\": \"" + automatic + "\"}", root.toFile())).build();
     }
 
     private static List<String> described(final List<ExternalSystem> systems) {
@@ -83,8 +83,8 @@ class ChoosingTest {
     @Test
     void offChoosesNothingProposeOnlyWritesApplyAddsWithoutReplacingAPersonsEdit(@TempDir final Path root)
             throws IOException {
-        final File chosen = root.resolve(LocalStartSettings.CHOSEN).toFile();
-        keep(root, LocalStartSettings.CHOSEN, "{\"systems\": [{\"id\": \"db-orders.example.invalid\", \"addresses\":"
+        final File chosen = root.resolve(TestBenchSettings.CHOSEN).toFile();
+        keep(root, TestBenchSettings.CHOSEN, "{\"systems\": [{\"id\": \"db-orders.example.invalid\", \"addresses\":"
                 + " [\"orders.example.invalid:1521\"], \"approach\": \"keep-refused\"}]}");
         final List<ExternalSystem> applied = choosing(root, "apply").choose(calls());
         assertAll(
@@ -93,7 +93,7 @@ class ChoosingTest {
                 () -> assertThat(root.resolve("loop").resolve(ChosenFile.PROPOSED)).exists(),
                 () -> assertThat(applied).hasSize(4),
                 () -> assertThat(chosen).exists(),
-                () -> assertThat(LocalStartSettings.read(root.toFile()).getSystems()).extracting(
+                () -> assertThat(TestBenchSettings.read(root.toFile()).getSystems()).extracting(
                         ExternalSystem::getApproach).startsWith("keep-refused", "h2-in-dialect"));
     }
 }

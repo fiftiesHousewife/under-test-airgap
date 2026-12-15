@@ -8,7 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.StandIn;
 import io.github.fiftieshousewife.airgap.testbench.StandIns;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -25,7 +25,7 @@ class DatabaseSettingsTest {
 
     private static DatabaseServers start(final Path folder, final String settings)
             throws IOException, InterruptedException {
-        return DatabaseServers.start(LocalStartSettings.parse(settings, folder.toFile()), ServerLaunch.builder()
+        return DatabaseServers.start(TestBenchSettings.parse(settings, folder.toFile()), ServerLaunch.builder()
                 .java("java").libraries(ServerLibraries.none()).folder(folder.toFile()).build());
     }
 
@@ -36,7 +36,7 @@ class DatabaseSettingsTest {
         final DatabaseServers servers = new DatabaseServers(Collections.singletonMap("billing-db",
                 new ServerAccess("jdbc:postgresql://localhost:15432/billing_tenants", "airgap", "pw")),
                 Collections.<ExternalSystem, PostgresProcess>emptyMap(), null);
-        final Map<String, StandIn> written = new StandIns(LocalStartSettings.parse(SETTINGS.replace(
+        final Map<String, StandIn> written = new StandIns(TestBenchSettings.parse(SETTINGS.replace(
                 "\"databases\"", "\"also\": {\"billing.tenant.username\": \"app\"}, \"databases\""),
                 folder.toFile()), StandInServers.none(), servers).firstPass();
         assertAll(
@@ -60,8 +60,8 @@ class DatabaseSettingsTest {
                         .hasMessageContaining("system 'billing-db' lists a host setting but no port setting"),
                 () -> assertThatThrownBy(() -> start(folder, portOnly)).isInstanceOf(IOException.class)
                         .hasMessageContaining("lists a port setting but no host setting"),
-                () -> PostgresSystems.checkPairs(LocalStartSettings.parse(SETTINGS, folder.toFile()).getSystems()),
-                () -> PostgresSystems.checkPairs(LocalStartSettings.parse(SETTINGS.replace("local-postgres-server",
+                () -> PostgresSystems.checkPairs(TestBenchSettings.parse(SETTINGS, folder.toFile()).getSystems()),
+                () -> PostgresSystems.checkPairs(TestBenchSettings.parse(SETTINGS.replace("local-postgres-server",
                         "in-process-server").replace(", \"billing.tenant.port\"", ""), folder.toFile())
                         .getSystems()));
     }

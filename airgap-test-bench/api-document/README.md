@@ -1,7 +1,7 @@
 # airgap-test-bench/api-document
 
 Reads an application's API document, OpenAPI 3 or Swagger 2: its operations, the body each takes, and the errors it says
-each can return. A module of the local-start loop: the Gradle plugin and the Maven plugin each build it into their jar,
+each can return. A module of the test bench: the Gradle plugin and the Maven plugin each build it into their jar,
 so it
 isn't published on its own. It compiles to Java 8.
 
@@ -21,6 +21,6 @@ Packages under `io.github.fiftieshousewife.airgap.testbench`:
 
 ## In this repo
 
-- Depends on: [local-start-base](../base/README.md).
-- Used by: the modules above it in [local-start](../loop/README.md)'s list, and built into the jars of the
+- Depends on: [test-bench-base](../base/README.md).
+- Used by: the modules above it in [test-bench](../loop/README.md)'s list, and built into the jars of the
   [airgap-gradle-plugin](../../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../../airgap-maven-plugin/README.md).

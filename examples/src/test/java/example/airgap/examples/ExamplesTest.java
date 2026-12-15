@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 // Each example old service, run end to end under the agent, reaches exactly what its approved report summary says: the
 // systems, how each call ended, and which tests and lines of the service made them. Petclinic, kept with no schema, is
-// started by the local-start loop, which infers the schema its approved copy says, replaying the behaviours it keeps,
+// started by the test bench, which infers the schema its approved copy says, replaying the behaviours it keeps,
 // each answered as approved, with its Spring MVC routes kept; then on a real Postgres, made with that schema, where
 // each behaviour answered otherwise than on H2 is an edge case, approved as such; and on airgap's stand-in driver,
 // named in a property as a component written for testing names it, where each answers as approved. The Oracle
@@ -48,7 +48,7 @@ class ExamplesTest {
     @Test
     void petclinicsSchemaAndChangelogAreInferredAsApprovedAndItAnswersItsApprovedBehaviours() throws IOException {
         final Path build = ExampleRuns.copy("petclinic", folder);
-        final String made = LoopRuns.localStart(build, "petclinic-db");
+        final String made = LoopRuns.testBench(build, "petclinic-db");
         final String changelog = LoopRuns.changelog(build, "petclinic-db");
         final String replayed = LoopRuns.replayed(build);
         final String routes = LoopRuns.routes(build);
@@ -104,7 +104,7 @@ class ExamplesTest {
     }
 
     @Test
-    void anOracleDatabaseTheSettingsDontListIsChosenByLocalStartAndItsSchemaInferred() throws IOException {
+    void anOracleDatabaseTheSettingsDontListIsChosenByTestBenchAndItsSchemaInferred() throws IOException {
         final Path build = ExampleRuns.copy("oracle-hr", folder);
         ExampleRuns.copy("oracle-hr/chosen", build);
         LoopRuns.loop(build);

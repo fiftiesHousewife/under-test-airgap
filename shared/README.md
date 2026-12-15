@@ -1,6 +1,6 @@
 # shared
 
-What the build tools' plugins and local start share. Each plugin builds these classes into its own jar, so this module
+What the build tools' plugins and the test bench share. Each plugin builds these classes into its own jar, so this module
 isn't published on its own. It compiles to Java 8 and uses no library, since it runs inside old projects' builds.
 
 ## What's in it
@@ -27,7 +27,7 @@ Classes under `io.github.fiftieshousewife.airgap.shared`:
 ## In this repo
 
 - Depends on: nothing in this repo.
-- Used by: [local-start-base](../airgap-test-bench/base/README.md) (as its API), and built into the jars of the
+- Used by: [test-bench-base](../airgap-test-bench/base/README.md) (as its API), and built into the jars of the
   [airgap-gradle-plugin](../airgap-gradle-plugin/README.md), the [airgap-maven-extension](../airgap-maven-extension/README.md) and the
   [airgap-maven-plugin](../airgap-maven-plugin/README.md).
 

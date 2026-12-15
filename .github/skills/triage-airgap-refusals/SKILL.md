@@ -18,7 +18,7 @@ command's arguments) into a file or the reply: name its report and line.
 ## 1. Find the reports
 
 ```bash
-find . \( -path '*/build/airgap/*' -o -path '*/target/airgap/*' \) \( -name calls-summary.json -o -name calls.jsonl \) -not -path '*/local-start/*' 2>/dev/null | sort
+find . \( -path '*/build/airgap/*' -o -path '*/target/airgap/*' \) \( -name calls-summary.json -o -name calls.jsonl \) -not -path '*/test-bench/*' 2>/dev/null | sort
 ```
 
 Read each `calls-summary.json` ([schema](https://github.com/fiftiesHousewife/under-test-airgap/blob/main/schema/airgap-summary.schema.json)):

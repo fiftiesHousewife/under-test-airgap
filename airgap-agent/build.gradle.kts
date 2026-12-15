@@ -138,7 +138,7 @@ dependencies {
     // Spring Boot, started in SpringTest, to prove the Spring hooks name each call's setting and profiles.
     "agentTestImplementation"(libs.spring.boot)
     // Spring MVC's DispatcherServlet, an embedded Tomcat, Struts 2 and Struts 1, which RegisteredRoutesTest starts in
-    // a local start under the agent; Tomcat 9 holds the servlet API.
+    // a test bench run under the agent; Tomcat 9 holds the servlet API.
     "agentTestImplementation"(libs.spring.webmvc)
     "agentTestImplementation"(libs.spring.test)
     // Spring Security's DaoAuthenticationProvider, whose password check AnyPasswordTest proves skipped with passwords=any.
@@ -158,7 +158,7 @@ dependencies {
     "agentTestRuntimeOnly"(libs.h2)
     "agentTestRuntimeOnly"(libs.mysql.connector)
     // Oracle's, Microsoft's and jTDS's drivers, each entry point of which JdbcEntryPointsTest asks whether the
-    // local-start loop's redirect reaches; the Java 8 builds, so the same jars run on every JDK.
+    // test bench's redirect reaches; the Java 8 builds, so the same jars run on every JDK.
     "agentTestRuntimeOnly"(libs.ojdbc8)
     "agentTestRuntimeOnly"(libs.mssql.jdbc)
     "agentTestRuntimeOnly"(libs.jtds)

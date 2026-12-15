@@ -36,8 +36,8 @@ class AgentCommandLineTest {
                                 + ";mode=log;run=test", AgentCommandLine.ALLOW_ATTACH_SELF),
                 () -> assertThat(line().settings(Collections.singletonList("run=application")).build().arguments())
                         .hasSize(2).last().asString().endsWith(";run=application").doesNotContain("settings="),
-                () -> assertThat(line().settings(AgentCommandLine.LOCAL_START).build().arguments().get(1))
-                        .endsWith(";run=local-start;mode=refuse"));
+                () -> assertThat(line().settings(AgentCommandLine.TEST_BENCH).build().arguments().get(1))
+                        .endsWith(";run=test-bench;mode=refuse"));
     }
 
     @Test

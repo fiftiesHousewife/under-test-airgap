@@ -31,7 +31,7 @@ class WrittenBeforeTest {
 
     @Test
     void saysHowManyFilesEarlierStartsLeftAndWhereTheyAreListed(@TempDir final Path root) throws IOException {
-        final Path folder = Files.createDirectories(root.resolve("build/airgap-local-start"));
+        final Path folder = Files.createDirectories(root.resolve("build/airgap-test-bench"));
         final Path lock = Files.write(root.resolve("cache.lock"), new byte[0]);
         final List<String> before = told(folder.resolve("calls.jsonl"));
         final Path list = Files.write(folder.resolve(WrittenBefore.FILE), Arrays.asList(lock.toString(),

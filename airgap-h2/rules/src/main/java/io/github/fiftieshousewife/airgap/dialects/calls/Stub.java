@@ -40,7 +40,7 @@ public final class Stub {
     String unanswered() {
         return kept ? "airgap: no case of the stub for " + procedure + " answers this call; add one to"
                 + " testing/airgap-procedures/ whose when its values match, or one with no when"
-                : "airgap: no stub for " + procedure + " in testing/airgap-procedures/; the local-start loop drafts"
+                : "airgap: no stub for " + procedure + " in testing/airgap-procedures/; the test bench drafts"
                 + " one after the start";
     }
 

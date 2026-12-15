@@ -1,4 +1,4 @@
-# Research: prior art for a fully automated local start ("one command, no questions")
+# Research: prior art for a fully automated the test bench ("one command, no questions")
 
 For the maintainers. Extends, and doesn't repeat, `docs/prior-art-research.md`,
 `docs/exploring-an-application-research.md`,

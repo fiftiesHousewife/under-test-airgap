@@ -40,7 +40,7 @@ import net.bytebuddy.dynamic.ClassFileLocator;
 // carries their messages to the network, where the network hooks see only loopback. Cucumber's runner names each
 // scenario, by feature file and line, as the test behind calls made while it runs, its object factory's start included.
 // Spring's RestTemplate, RestClient and WebClient, and Feign's decoders, note what each answer is read into, for the
-// local-start loop's stand-in servers (see ParsedAnswers); a Feign decoder is any class named like one that is one.
+// test bench's stand-in servers (see ParsedAnswers); a Feign decoder is any class named like one that is one.
 // Every JDBC connection, statement and result set records what the SQL hooks note (see SqlHooks).
 final class ApplicationHooks {
 
@@ -58,7 +58,7 @@ final class ApplicationHooks {
                 adviceFiles), adviceFiles);
     }
 
-    // Each JDBC driver's connect, for the local-start loop's database stand-ins (see JdbcRedirects); H2's own excepted;
+    // Each JDBC driver's connect, for the test bench's database stand-ins (see JdbcRedirects); H2's own excepted;
     // and the getConnection of each vendor data source that reaches the network past its driver's connect
     private static AgentBuilder withJdbc(final AgentBuilder builder, final ClassFileLocator adviceFiles) {
         final Advice connect = Advice.to(DriverConnectAdvice.class, adviceFiles);

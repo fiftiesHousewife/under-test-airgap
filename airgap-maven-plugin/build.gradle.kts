@@ -4,7 +4,7 @@ plugins {
     id("io.github.fiftieshousewife.airgap-publishing")
 }
 
-// A Maven plugin with one goal, local-start: the local-start loop, around the application a Maven module builds. A
+// A Maven plugin with one goal, test-bench: the test bench, around the application a Maven module builds. A
 // core extension can't run a loop around a goal, so this is a plugin of its own (see docs/decisions/0031-the-gradle-
 // plugin-makes-an-application-start-on-its-own-by-a-loop-that-stands-in-for-each-system-a-start-reaches.md). Java 8
 // bytecode, compiled against the oldest Maven API supported; its descriptor is written by hand, in
@@ -87,7 +87,7 @@ publishing {
             pom {
                 packaging = "maven-plugin"
                 name = "airgap-maven-plugin"
-                description = "A Maven plugin whose local-start goal makes an application start on its own under the " +
+                description = "A Maven plugin whose test-bench goal makes an application start on its own under the " +
                     "airgap agent, standing in for each system a start reaches."
             }
         }

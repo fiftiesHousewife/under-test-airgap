@@ -1,5 +1,5 @@
-// Petclinic as a team would run it after local start: its database is airgap's stand-in driver, named in a property,
-// on the schema local start inferred. The rest is the example's own build.
+// Petclinic as a team would run it after the test bench: its database is airgap's stand-in driver, named in a property,
+// on the schema test bench run inferred. The rest is the example's own build.
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.2.0'

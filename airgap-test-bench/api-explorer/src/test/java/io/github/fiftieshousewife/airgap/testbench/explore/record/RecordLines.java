@@ -6,8 +6,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// SQL record lines, as the agent writes them in a local start, for a lookup of an active client by its id, the status
-// written in the statement as a literal and the id bound, that finds no row
+// SQL record lines, as the agent writes them in a test bench run, for a lookup of an active client by its id, the
+// status written in the statement as a literal and the id bound, that finds no row
 public final class RecordLines {
 
     private static final String ID = "0123456789abcdef";

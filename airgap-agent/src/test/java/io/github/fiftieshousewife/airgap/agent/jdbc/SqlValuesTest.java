@@ -18,7 +18,7 @@ import java.util.function.BiConsumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// In a local start, each run of a statement on a stand-in is a line with the values bound to it and the rows it
+// In a test bench run, each run of a statement on a stand-in is a line with the values bound to it and the rows it
 // changed, and each result read a line with its rows and the values read, a password's too; in any other run, neither.
 // Each literal the shape made a placeholder is written with its value, by its place in the shape.
 class SqlValuesTest {
@@ -40,8 +40,8 @@ class SqlValuesTest {
     }
 
     @Test
-    void writesARunsValuesByPositionAndTheRowsItChangedInALocalStart(@TempDir final Path folder) throws IOException {
-        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, insert(CLIENT_INSERT))))
+    void writesARunsValuesByPositionAndTheRowsItChangedInATestBench(@TempDir final Path folder) throws IOException {
+        assertThat(last(folder, "test-bench", (sql, id) -> SqlValues.executed(sql, id, insert(CLIENT_INSERT))))
                 .contains("\"line\":\"values\"", "\"how\":\"executeUpdate\"", "\"updated\":1",
                         "\"values\":[{\"position\":1,\"type\":\"Long\",\"value\":\"7919\"},{\"position\":2}]");
     }
@@ -50,7 +50,7 @@ class SqlValuesTest {
     void writesAFailedRunsValuesWithItsErrorCodeAndNoCount(@TempDir final Path folder) throws IOException {
         final Execution failed = Execution.builder().sql(CLIENT_INSERT).how("executeUpdate").updated(-1).failed(23506)
                 .values(Arrays.asList(new BoundValue(1, "Long", "7919"))).build();
-        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, failed)))
+        assertThat(last(folder, "test-bench", (sql, id) -> SqlValues.executed(sql, id, failed)))
                 .contains("\"failed\":23506", "\"value\":\"7919\"").doesNotContain("\"updated\"");
     }
 
@@ -64,7 +64,7 @@ class SqlValuesTest {
     void writesTheValuesOfAStatementThatNamesAPassword(@TempDir final Path folder) throws IOException {
         final String update = "UPDATE app_user SET password = 'hunter2' WHERE id = ?";
         final Execution withLiteral = insert(update).toBuilder().literals(Arrays.asList("hunter2", null)).build();
-        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, withLiteral)))
+        assertThat(last(folder, "test-bench", (sql, id) -> SqlValues.executed(sql, id, withLiteral)))
                 .contains("7919", "hunter2").doesNotContain("withheld");
     }
 
@@ -73,7 +73,7 @@ class SqlValuesTest {
         final ResultRead read = ResultRead.builder().sql(CLIENT_INSERT).made("executeQuery").rows(1).whole(true)
                 .values(Arrays.asList(new ReadValue("client.name", "String", "Ada"),
                         new ReadValue("client.password", "String", "hidden"))).build();
-        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.read(sql, id, read)))
+        assertThat(last(folder, "test-bench", (sql, id) -> SqlValues.read(sql, id, read)))
                 .contains("\"line\":\"rows\"", "\"rows\":1", "\"whole\":true", "\"value\":\"Ada\"",
                         "\"value\":\"hidden\"");
     }
@@ -81,7 +81,7 @@ class SqlValuesTest {
     @Test
     void writesEachLiteralsValueByItsPlaceInTheShape(@TempDir final Path folder) throws IOException {
         final Execution active = insert(CLIENT_INSERT).toBuilder().literals(Arrays.asList(null, "ACTIVE")).build();
-        assertThat(last(folder, "local-start", (sql, id) -> SqlValues.executed(sql, id, active)))
+        assertThat(last(folder, "test-bench", (sql, id) -> SqlValues.executed(sql, id, active)))
                 .contains("\"literals\":[{\"position\":2,\"value\":\"ACTIVE\"}]");
     }
 }

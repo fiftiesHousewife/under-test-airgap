@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.testbench.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.testbench.settings.Dialects;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -37,7 +37,7 @@ public final class DialectStandIns {
      * @return whether any system stands in so
      * @throws IOException if the redirects can't be written, or a system names no dialect this module has
      */
-    public static boolean writeRedirects(final LocalStartSettings settings, final File report,
+    public static boolean writeRedirects(final TestBenchSettings settings, final File report,
             final SchemaFiles schemas) throws IOException {
         final List<String> lines = new ArrayList<>();
         for (final ExternalSystem system : settings.getSystems()) {

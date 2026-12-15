@@ -7,7 +7,7 @@ import net.bytebuddy.implementation.bytecode.assign.Assigner;
 
 /**
  * Copied into each known vendor data source's {@code getConnection}, which reaches the network past its driver's
- * {@code connect}: under the local-start loop, a data source set to a system's host and port gets its stand-in's
+ * {@code connect}: on the test bench, a data source set to a system's host and port gets its stand-in's
  * connection instead, and the vendor's own code is skipped.
  */
 @SuppressFBWarnings(value = {"DLS_DEAD_LOCAL_STORE", "UC_USELESS_VOID_METHOD"},

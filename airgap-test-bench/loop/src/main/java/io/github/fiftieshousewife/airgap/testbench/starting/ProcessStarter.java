@@ -49,7 +49,7 @@ public final class ProcessStarter implements Starter {
         final ProcessBuilder builder = new ProcessBuilder(command).directory(directory).redirectErrorStream(true);
         builder.environment().putAll(environment == null ? Collections.<String, String>emptyMap() : environment);
         final Process process = builder.start();
-        final Thread stopper = new Thread(process::destroyForcibly, "airgap-local-start-stop");
+        final Thread stopper = new Thread(process::destroyForcibly, "airgap-test-bench-stop");
         Runtime.getRuntime().addShutdownHook(stopper);
         try {
             return watch(process);
@@ -70,7 +70,7 @@ public final class ProcessStarter implements Starter {
     private StartResult watch(final Process process) throws IOException, InterruptedException {
         final List<String> output = Collections.synchronizedList(new ArrayList<>());
         final CountDownLatch ready = new CountDownLatch(1);
-        final Thread reader = new Thread(() -> read(process, output, ready), "airgap-local-start-output");
+        final Thread reader = new Thread(() -> read(process, output, ready), "airgap-test-bench-output");
         reader.setDaemon(true);
         reader.start();
         final boolean wasReady = awaitReadyOrEnd(process, ready);

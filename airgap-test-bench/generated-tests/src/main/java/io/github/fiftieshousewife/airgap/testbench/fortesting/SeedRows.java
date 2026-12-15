@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// The rows local start made up for the explorer, as the tests' seed rows: a changeset for each table, in the context
+// The rows the test bench made up for the explorer, as the tests' seed rows: a changeset for each table, in the context
 // airgap-seed, so a table found later gets a changeset of its own and one written is never changed. Each test meets
 // the rows the explorer met; a team that seeds its own way leaves the context out.
 final class SeedRows {

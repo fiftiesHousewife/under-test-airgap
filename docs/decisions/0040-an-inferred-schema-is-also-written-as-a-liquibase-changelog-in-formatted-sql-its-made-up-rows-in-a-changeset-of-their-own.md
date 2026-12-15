@@ -50,4 +50,4 @@ changeset with the context `airgap-made-up-rows`.
 
 * Builds on: [The explorer's requests are kept as behaviours a person approves, and each start replays them in order](0039-the-explorers-requests-are-kept-as-behaviours-a-person-approves-and-each-start-replays-them-in-order.md)
 * Later decisions that build on this: none yet
-* The guide: [the local-start loop](../guides/local-start.md)
+* The guide: [the local-start loop](../guides/test-bench.md)

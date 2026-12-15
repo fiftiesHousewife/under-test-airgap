@@ -19,7 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 class BehaviourTestsTest {
 
     private static final String MAIN = "org.example.ShopApplication";
-    private static final String SETTINGS = "../testing/airgap-local-start.json";
+    private static final String SETTINGS = "../testing/airgap-test-bench.json";
     private static final String JAVA = "java/org/example/behaviours/";
     private static final String[] FILES = Stream.concat(Stream.of("CharacterizationTest", "Setup",
             "WrittenRow", "ExpectedRow", "Redirects", "CsrfToken", "Given", "home/GetTheRootTest",
@@ -65,7 +65,7 @@ class BehaviourTestsTest {
         assertAll(
                 () -> assertThat(sources).containsOnlyKeys(FILES),
                 () -> assertThat(sources.get(JAVA + "CharacterizationTest.java"))
-                        .startsWith("// Written by airgap's local start.")
+                        .startsWith("// Written by airgap's the test bench.")
                         .contains("@ResourceLock(\"airgap-application\")\npublic abstract class CharacterizationTest"),
                 () -> assertThat(sources.get(JAVA + "owners/GetOwnersTest.java")).contains(
                         "package org.example.behaviours.owners;\n\nimport static io.restassured.RestAssured.given;",
@@ -121,7 +121,7 @@ class BehaviourTestsTest {
                         ".post(\"/api/v1/orders?shop={shop}\", encoded(givenValue(\"shop\")))",
                         ".body(json(\n                    field(\"name\", \"Ann\")))"),
                 () -> assertThat(sources.get(JAVA + "Given.java")).contains(
-                        "private static final String SETTINGS = \"../testing/airgap-local-start.json\";",
+                        "private static final String SETTINGS = \"../testing/airgap-test-bench.json\";",
                         "\"explore.headers\""));
     }
 

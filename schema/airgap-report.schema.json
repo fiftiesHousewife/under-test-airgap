@@ -9,7 +9,7 @@
   "properties": {
     "kind": {
       "enum": ["host-lookup", "tcp", "udp", "database", "http", "jndi", "mail", "process", "native-library", "exit", "file-write", "file-read", "tibco-rv", "unix-socket"],
-      "description": "What kind of risky call it was. database is a JDBC connection that local start sent to a stand-in: its target is the database it was headed for, as jdbc:<driver>://host:port/database, with no user name, password or other property. http and mail are planned, and not yet written. tibco-rv is a TIBCO Rendezvous transport being made, a message sent or a listener made: Rendezvous sends through a daemon on the machine itself, so the network hooks see only loopback. file-read is reading a file a fresh checkout wouldn't have, such as one git doesn't track or one in the home folder, by its path. unix-socket is a connection to a Unix domain socket, by its path: another program on the machine, or a container engine such as Docker."
+      "description": "What kind of risky call it was. database is a JDBC connection that the test bench sent to a stand-in: its target is the database it was headed for, as jdbc:<driver>://host:port/database, with no user name, password or other property. http and mail are planned, and not yet written. tibco-rv is a TIBCO Rendezvous transport being made, a message sent or a listener made: Rendezvous sends through a daemon on the machine itself, so the network hooks see only loopback. file-read is reading a file a fresh checkout wouldn't have, such as one git doesn't track or one in the home folder, by its path. unix-socket is a connection to a Unix domain socket, by its path: another program on the machine, or a container engine such as Docker."
     },
     "target": {
       "type": "string",
@@ -18,7 +18,7 @@
     },
     "outcome": {
       "enum": ["refused", "allowed", "reported", "redirected"],
-      "description": "refused: stopped, with the exception an unplugged machine would throw. allowed: on the allowlist, and went ahead. reported: the call went ahead and was only recorded, because the agent was in report or log mode, or because the call is one that is only reported unless the settings refuse it (file writes, native libraries). redirected: under local start, a JDBC connection that was sent to the database's stand-in instead; only a database line has it."
+      "description": "refused: stopped, with the exception an unplugged machine would throw. allowed: on the allowlist, and went ahead. reported: the call went ahead and was only recorded, because the agent was in report or log mode, or because the call is one that is only reported unless the settings refuse it (file writes, native libraries). redirected: on the test bench, a JDBC connection that was sent to the database's stand-in instead; only a database line has it."
     },
     "allowed_by": {
       "enum": ["always", "settings", "test", "baseline", "this-machine"],
@@ -52,7 +52,7 @@
       "required": ["kind", "java_version"],
       "additionalProperties": false,
       "properties": {
-        "kind": {"enum": ["test", "application", "build", "local-start"]},
+        "kind": {"enum": ["test", "application", "build", "test-bench"]},
         "java_version": {"type": "string"}
       },
       "description": "Which JVM made the call."

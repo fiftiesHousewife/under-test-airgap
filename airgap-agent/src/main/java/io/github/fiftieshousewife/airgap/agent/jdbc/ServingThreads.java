@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.agent.jdbc;
 /**
  * Whether the current thread is serving an HTTP request: inside a servlet container's filter chain or a servlet's
  * {@code service}, counted, so a request forwarded or included inside another leaves the thread serving until the
- * outermost ends. In a local start each statement run while serving is marked as the request's in the SQL record, so
+ * outermost ends. In a test bench run each statement run while serving is marked as the request's in the SQL record, so
  * the explorer leaves out what a scheduled job or an event handler runs on another thread at the same time.
  */
 public final class ServingThreads {

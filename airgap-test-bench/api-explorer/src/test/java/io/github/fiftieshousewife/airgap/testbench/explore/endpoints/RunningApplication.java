@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.tables.StandInDatabas
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.testbench.openapi.GivenBody;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.io.File;
@@ -45,7 +45,7 @@ public final class RunningApplication implements AutoCloseable {
             throws IOException, SQLException {
         this.running = Values.object(JsonText.parse(text(file)), file.getName());
         final File settingsFile = new File(Values.text(running, "settings", ""));
-        this.settings = LocalStartSettings.read(settingsFile.getParentFile().getParentFile()).getExplore();
+        this.settings = TestBenchSettings.read(settingsFile.getParentFile().getParentFile()).getExplore();
         this.posts = GivenBody.applied(ApiDocument.operations(text(new File(Values.text(running, "api_document",
                 ""))), settings.getBase()), settings.getBodies()).stream()
                 .filter(operation -> operation.key().startsWith("POST ")).collect(Collectors.toList());

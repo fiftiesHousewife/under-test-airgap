@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -43,7 +43,7 @@ class AnswerRoundTest {
     }
 
     private static StandInServers servers(final Path folder) throws IOException {
-        return StandInServers.start(LocalStartSettings.parse(RecordedSystems.SETTINGS, folder.toFile()),
+        return StandInServers.start(TestBenchSettings.parse(RecordedSystems.SETTINGS, folder.toFile()),
                 Fixtures.of(folder.toFile(), null));
     }
 

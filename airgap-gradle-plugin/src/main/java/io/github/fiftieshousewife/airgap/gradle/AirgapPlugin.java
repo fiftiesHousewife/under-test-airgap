@@ -24,7 +24,7 @@ import org.gradle.process.JavaForkOptions;
  * the airgap agent, and gives the tests the JUnit listener. Each task reports to
  * {@code build/airgap/<task name>/calls.jsonl}; {@code airgapReports} names each report with calls, and the calls the
  * build's baseline doesn't list; the root project's {@code airgapBaseline} adds them to it, after each guarded task
- * with {@code -Pairgap.baseline=update}. {@code airgapLocalStart} makes the application start on its own. Applied to
+ * with {@code -Pairgap.baseline=update}. {@code airgapTestBench} makes the application start on its own. Applied to
  * the root project of a build of several, it applies itself to every project, and each project's {@code airgap}
  * block starts from the root's. The agent's jar is in the configuration {@link #AGENT_CONFIGURATION}. Only Gradle
  * 5.6's APIs are used.
@@ -51,7 +51,7 @@ public final class AirgapPlugin implements Plugin<Project> {
         project.getPlugins().withType(JavaPlugin.class,
                 ignoredJava -> CharacterizationTests.withJava(project, GROUP, version));
         registerReportTasks(project);
-        LocalStartTask.register(project);
+        TestBenchTask.register(project);
         guardTasks(project, new Guard(project, agent, settings));
         if (project.equals(project.getRootProject())) {
             project.subprojects(each -> each.getPluginManager().apply(AirgapPlugin.class));
@@ -141,7 +141,7 @@ public final class AirgapPlugin implements Plugin<Project> {
                     .packages(settings.getPackages())
                     .run(run).guarded("test".equals(run) ? project.provider(() -> true) : settings.getGuardJavaExec())
                     .anyPassword(CharacterizationTests.TEST_TASK.equals(task.getName()) ? project.provider(() ->
-                            LocalStartTask.isAnyPassword(project)) : null)
+                            TestBenchTask.isAnyPassword(project)) : null)
                     .report(report).rootDir(project.getRootDir()).settingsFile(project.files(
                             SettingsFiles.candidates(project.getProjectDir(), project.getRootDir())))
                     .build());

@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-/** The local-start settings' schema and guide, as the tests of each settings reader's keys read them. */
+/** The test bench settings' schema and guide, as the tests of each settings reader's keys read them. */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "Only the repo's own schema and guide, named here")
 public final class SchemaKeys {
 
@@ -26,7 +26,7 @@ public final class SchemaKeys {
      * @throws IOException if the schema can't be read
      */
     public static Set<String> at(final String... path) throws IOException {
-        Object node = JsonText.parse(read("../../schema/airgap-local-start.schema.json"));
+        Object node = JsonText.parse(read("../../schema/airgap-test-bench.schema.json"));
         for (final String name : path) {
             node = ((Map<?, ?>) node).get(name);
         }
@@ -36,11 +36,11 @@ public final class SchemaKeys {
 
     /**
      * @param keys a reader's keys
-     * @return those the local-start guide doesn't name in backticks
+     * @return those the test bench guide doesn't name in backticks
      * @throws IOException if the guide can't be read
      */
     public static List<String> notInTheGuide(final List<String> keys) throws IOException {
-        final String guide = read("../../docs/guides/local-start.md");
+        final String guide = read("../../docs/guides/test-bench.md");
         final List<String> missing = new ArrayList<>();
         keys.stream().filter(key -> !key.startsWith("$") && !guide.contains("`" + key + "`")).forEach(missing::add);
         return missing;

@@ -45,7 +45,7 @@ public final class TableData {
      * written out.
      *
      * @param into the data's log, {@code <report>-data.jsonl}, its files in the folder {@code <report>-data}; or
-     *     null, outside a local start, to write out nothing
+     *     null, outside a test bench run, to write out nothing
      */
     public static void captureInto(final File into) {
         log = into;

@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent.spring;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
-import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
+import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.Json;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.shared.text.Secrets;
@@ -16,8 +16,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The type an application parses each response into, for local start's stand-in servers: for each request a Spring or
- * Feign client sends, its method, URL, the type (as {@code List<com.example.Rate>}) and the JSON library, one JSON
+ * The type an application parses each response into, for the test bench's stand-in servers: for each request a Spring
+ * or Feign client sends, its method, URL, the type (as {@code List<com.example.Rate>}) and the JSON library, one JSON
  * line each in {@code <report>-parsed.jsonl}. Read by reflection from the clients' own objects, since the agent is
  * built without them. Loaded by the bootstrap class loader, like {@link Gate}.
  */
@@ -31,12 +31,12 @@ public final class ParsedAnswers {
     }
 
     /**
-     * Starts noting, for a start by the local-start loop.
+     * Starts noting, for a start by the test bench.
      *
-     * @param run the kind of JVM: notes are kept only for {@code local-start}
+     * @param run the kind of JVM: notes are kept only for {@code test-bench}
      */
     public static void open(final Path report, final String run) {
-        file = LocalStartFiles.beside(report, run, "parsed");
+        file = TestBenchFiles.beside(report, run, "parsed");
         synchronized (NOTED) {
             NOTED.clear();
         }
@@ -107,7 +107,7 @@ public final class ParsedAnswers {
         }
     }
 
-    // In a local start, and not inside the agent's own work: starts the agent's own work, which the caller ends
+    // In a test bench run, and not inside the agent's own work: starts the agent's own work, which the caller ends
     private static boolean noting() {
         if (file == null || Gate.isDeciding()) {
             return false;

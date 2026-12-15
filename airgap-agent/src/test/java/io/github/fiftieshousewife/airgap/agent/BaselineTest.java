@@ -79,11 +79,11 @@ class BaselineTest {
     }
 
     @Test
-    void countsForNothingInAStartByTheLocalStartLoopSoTheCallIsRefused(@TempDir final Path root) throws IOException {
+    void countsForNothingInAStartByTheTestBenchLoopSoTheCallIsRefused(@TempDir final Path root) throws IOException {
         Files.createDirectories(root.resolve("testing"));
         Files.write(root.resolve(Baseline.FILE), ("{\"baseline\":[\n"
                 + "{\"kind\":\"tcp\",\"target\":\"db.example.invalid:5432\"}\n]}\n").getBytes(StandardCharsets.UTF_8));
-        final Decider decider = recorded.decider("root=" + root + ";run=local-start");
+        final Decider decider = recorded.decider("root=" + root + ";run=test-bench");
 
         assertThat(decider.decide(Kind.TCP, remote("db.example.invalid", 5432), CallContext.NONE))
                 .isInstanceOf(UnknownHostException.class);
@@ -102,7 +102,7 @@ class BaselineTest {
                         .isEqualTo("calls-baseline.json"));
     }
 
-    // A JDBC connection that local start sent to a stand-in has a line of its own, which is no call to allow.
+    // A JDBC connection that the test bench sent to a stand-in has a line of its own, which is no call to allow.
     @Test
     void neverListsAConnectionSentToAStandIn(@TempDir final Path root) throws IOException {
         final String headedFor = "jdbc:postgresql://db.example.invalid:5432/orders";

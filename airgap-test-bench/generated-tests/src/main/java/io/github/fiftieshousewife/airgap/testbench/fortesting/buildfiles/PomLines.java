@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
 // the project's own section counts, not one inside dependencyManagement, a plugin or a profile. No line the pom
 // has is changed: where the closing tag shares its line with other text, nothing is added.
 @SuppressFBWarnings(value = "POTENTIAL_XML_INJECTION",
-        justification = "The coordinates are local start's own, from its versions file, and the pom is the project's")
+        justification = "The coordinates are the test bench's own, from its versions file, and the pom is the "
+                + "project's")
 final class PomLines {
 
     private static final Pattern TAG = Pattern.compile(

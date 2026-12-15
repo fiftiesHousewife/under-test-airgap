@@ -7,7 +7,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.testbench.schemas.SchemaFiles;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -30,9 +30,9 @@ class ChangelogFixturesTest {
 
     // The fixtures written once the loop has inferred a system's schema as this changelog
     private List<String> afterInferring(final String system, final String changelog) throws IOException {
-        final File loop = new File(root, "build/airgap-local-start");
+        final File loop = new File(root, "build/airgap-test-bench");
         TextFiles.write(new File(loop, "schemas/" + system + ".changelog.sql"), changelog);
-        final List<ExternalSystem> systems = LocalStartSettings.parse(SETTINGS, root).getSystems();
+        final List<ExternalSystem> systems = TestBenchSettings.parse(SETTINGS, root).getSystems();
         return ChangelogFixtures.written(new SchemaFiles(root, loop), systems, new File(root, "resources"));
     }
 

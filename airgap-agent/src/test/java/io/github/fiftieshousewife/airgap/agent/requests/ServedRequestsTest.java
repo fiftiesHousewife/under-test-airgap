@@ -20,7 +20,7 @@ class ServedRequestsTest {
 
     @Test
     void keepsEachExceptionARequestWithAnIdMeetsOnce() throws IOException {
-        ServedRequests.open(folder.resolve("calls.jsonl"), "local-start");
+        ServedRequests.open(folder.resolve("calls.jsonl"), "test-bench");
         final IllegalStateException failed = new IllegalStateException("no row",
                 new IllegalArgumentException("id 7"));
         ServedRequests.caught(failed);
@@ -40,7 +40,7 @@ class ServedRequestsTest {
 
     @Test
     void leavesTheApplicationsHandlerAloneWhenAnExceptionsMessageThrows() throws IOException {
-        ServedRequests.open(folder.resolve("calls.jsonl"), "local-start");
+        ServedRequests.open(folder.resolve("calls.jsonl"), "test-bench");
         ServedRequests.entered(new Request("413"));
         ServedRequests.caught(new Unreadable());
         ServedRequests.left(null);

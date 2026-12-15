@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// In a local start, each time a statement runs is a line of its own after its shape's, a statement dropped none; in
+// In a test bench run, each time a statement runs is a line of its own after its shape's, a statement dropped none; in
 // any other run, a shape is written once and nothing more.
 class RanStatementsTest {
 
@@ -43,8 +43,8 @@ class RanStatementsTest {
     }
 
     @Test
-    void writesALineEachTimeAStatementRunsInALocalStart(@TempDir final Path folder) throws IOException {
-        final List<String> lines = recorded(folder, "local-start");
+    void writesALineEachTimeAStatementRunsInATestBench(@TempDir final Path folder) throws IOException {
+        final List<String> lines = recorded(folder, "test-bench");
         final String ran = "{\"line\":\"ran\",\"id\":\"" + StatementId.of(lines.get(0)) + "\",\"thread\":\""
                 + Thread.currentThread().getName() + "\"}";
         assertAll(
@@ -61,7 +61,7 @@ class RanStatementsTest {
     void marksAStatementRunWhileTheThreadServesARequest(@TempDir final Path folder) throws IOException {
         ServingThreads.entered();
         try {
-            assertThat(recorded(folder, "local-start").get(1)).endsWith(",\"request\":true}");
+            assertThat(recorded(folder, "test-bench").get(1)).endsWith(",\"request\":true}");
         } finally {
             ServingThreads.left();
         }

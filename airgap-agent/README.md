@@ -15,7 +15,7 @@ Packages under `io.github.fiftieshousewife.airgap.agent`:
 | `files`, `files.advice` | File writes and reads, the files this JVM wrote, and source control (`GitIndex`, `FreshMachine`) |
 | `system`, `system.advice` | Starting programs, loading native libraries, ending the JVM |
 | `hooks`, `probes` | Each hook's JDK class and methods, by kind, and the self-check's probe for each |
-| `jdbc` | The JDBC hook: sends a database's connections to its stand-in in a local start (`JdbcRedirects`), and records the SQL an application sends (`SqlRecord`) |
+| `jdbc` | The JDBC hook: sends a database's connections to its stand-in in a test bench run (`JdbcRedirects`), and records the SQL an application sends (`SqlRecord`) |
 | `advice.application`, `spring`, `tibco`, `cucumber`, `junit4`, `tests` | Hooks in application classes, loaded only if the application loads them, and the running test |
 | `settings`, `text` | The reader for `testing/airgap.yaml`, and ASCII text |
 

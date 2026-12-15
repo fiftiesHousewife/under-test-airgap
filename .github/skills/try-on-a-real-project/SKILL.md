@@ -39,8 +39,8 @@ attach without starting `java`. Point any setting that names a server at a name 
 resolves: then a call the agent lets through, by the baseline for example, reaches nothing. Never let a trial's
 calls reach a real host.
 
-To try the local-start loop on a Gradle project that applies the plugin, run
-`maintainer-tools/trials/local-start-trial.sh [-x <task>]... <project folder> <module> [results folder]`, with
+To try the test bench on a Gradle project that applies the plugin, run
+`maintainer-tools/trials/test-bench-trial.sh [-x <task>]... <project folder> <module> [results folder]`, with
 `JAVA_HOME` and the application's settings in the environment. It builds the module first, then runs the loop, and
 keeps each run's console and build log, numbered.
 

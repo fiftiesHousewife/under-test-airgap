@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.databases.ProcedureStubs;
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -42,7 +42,7 @@ class StubDraftsTest {
         Files.write(folder.toPath().resolve("stubs-billing.txt"), Arrays.asList("procedure\tbilling.post"),
                 StandardCharsets.UTF_8);
         final Path sql = Files.write(root.resolve("calls-sql.jsonl"), Arrays.asList(record), StandardCharsets.UTF_8);
-        return StubDrafts.write(LocalStartSettings.parse(SETTINGS, root.toFile()), folder, sql.toFile());
+        return StubDrafts.write(TestBenchSettings.parse(SETTINGS, root.toFile()), folder, sql.toFile());
     }
 
     private static String call(final String id, final String procedure, final String rest) {
@@ -94,6 +94,6 @@ class StubDraftsTest {
                 () -> assertThat(root.resolve("loop/stubs/billing").toFile().list()).hasSize(3),
                 () -> assertThat(drafted(root, RECORD)).isEmpty(),
                 () -> assertThat(ProcedureStubs.write(Fixtures.of(root.toFile(), null), root.resolve("loop").toFile(),
-                        LocalStartSettings.parse(SETTINGS, root.toFile()).getSystems().get(0))).isFile());
+                        TestBenchSettings.parse(SETTINGS, root.toFile()).getSystems().get(0))).isFile());
     }
 }

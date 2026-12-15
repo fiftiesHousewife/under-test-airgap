@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Written by hand, so the plugin builds without Maven: one goal, local-start, run as
-     mvn io.github.fiftieshousewife.airgap:airgap-maven-plugin:local-start, or mvn airgap:local-start where the
+<!-- Written by hand, so the plugin builds without Maven: one goal, test-bench, run as
+     mvn io.github.fiftieshousewife.airgap:airgap-maven-plugin:test-bench, or mvn airgap:test-bench where the
      plugin group is known. -->
 <plugin>
   <name>airgap-maven-plugin</name>
@@ -13,10 +13,10 @@
   <inheritedByDefault>true</inheritedByDefault>
   <mojos>
     <mojo>
-      <goal>local-start</goal>
+      <goal>test-bench</goal>
       <description>Starts the module's application under the airgap agent, refusing every call to another machine,
         writes a stand-in setting into the local profile for each system a start reaches, and starts it again, until
-        it starts on its own or needs a person. Settings: testing/airgap-local-start.json at the build's root.</description>
+        it starts on its own or needs a person. Settings: testing/airgap-test-bench.json at the build's root.</description>
       <requiresDependencyResolution>runtime</requiresDependencyResolution>
       <requiresDirectInvocation>false</requiresDirectInvocation>
       <requiresProject>true</requiresProject>
@@ -24,7 +24,7 @@
       <aggregator>false</aggregator>
       <requiresOnline>false</requiresOnline>
       <inheritedByDefault>true</inheritedByDefault>
-      <implementation>io.github.fiftieshousewife.airgap.mavenplugin.LocalStartMojo</implementation>
+      <implementation>io.github.fiftieshousewife.airgap.mavenplugin.TestBenchMojo</implementation>
       <language>java</language>
       <instantiationStrategy>per-lookup</instantiationStrategy>
       <executionStrategy>once-per-session</executionStrategy>
@@ -63,14 +63,14 @@
           <type>boolean</type>
           <required>false</required>
           <editable>true</editable>
-          <description>Keeps the ready application running for requests, until target/airgap/local-start/running.json is deleted, instead of exploring it.</description>
+          <description>Keeps the ready application running for requests, until target/airgap/test-bench/running.json is deleted, instead of exploring it.</description>
         </parameter>
         <parameter>
           <name>createsOnly</name>
           <type>boolean</type>
           <required>false</required>
           <editable>true</editable>
-          <description>Runs only the API document's creates, writing how each ended in target/airgap/local-start/explore-results.jsonl, then keeps the application running as keepRunning does.</description>
+          <description>Runs only the API document's creates, writing how each ended in target/airgap/test-bench/explore-results.jsonl, then keeps the application running as keepRunning does.</description>
         </parameter>
         <parameter>
           <name>java</name>

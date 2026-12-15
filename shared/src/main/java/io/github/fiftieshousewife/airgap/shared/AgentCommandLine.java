@@ -14,15 +14,15 @@ import lombok.Builder;
  * reports, the build's root, the settings file if there is one, then the rest of its settings in the order given. A
  * test JVM may also attach agents to itself ({@link #ALLOW_ATTACH_SELF}), as Mockito's inline mock maker does:
  * otherwise, on JDK 9 and later, Byte Buddy starts a second {@code java} program to attach from outside, which the
- * agent refuses. A start the local-start loop runs has the settings {@link #LOCAL_START}: it is reported as such, and
+ * agent refuses. A start the test bench runs has the settings {@link #TEST_BENCH}: it is reported as such, and
  * refuses every call not allowed.
  */
 @Builder
 public final class AgentCommandLine {
 
     public static final String ALLOW_ATTACH_SELF = "-Djdk.attach.allowAttachSelf=true";
-    public static final List<String> LOCAL_START = Collections.unmodifiableList(
-            Arrays.asList("run=local-start", "mode=refuse"));
+    public static final List<String> TEST_BENCH = Collections.unmodifiableList(
+            Arrays.asList("run=test-bench", "mode=refuse"));
 
     private final File jar;
     private final File report;

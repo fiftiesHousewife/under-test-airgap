@@ -10,7 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
 import io.github.fiftieshousewife.airgap.testbench.servers.Exchanges;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.standins.mail.SmtpClient;
 import java.io.IOException;
@@ -62,7 +62,7 @@ class MailServersTest {
     void pointsTheHostSettingAndThePortBesideItAtTheServerAndTrustsItsCertificate(@TempDir final Path root)
             throws IOException {
         try (StandInServers servers = started(root)) {
-            final Map<String, StandIn> written = new StandIns(LocalStartSettings.parse(SETTINGS, root.toFile()),
+            final Map<String, StandIn> written = new StandIns(TestBenchSettings.parse(SETTINGS, root.toFile()),
                     servers, DatabaseServers.none()).firstPass();
             final int port = URI.create(servers.address("mail")).getPort();
             assertAll(
@@ -80,7 +80,7 @@ class MailServersTest {
         final int port = freePort();
         final String settings = String.format(Locale.ROOT, "{\"systems\": [{\"id\": \"mail\", \"addresses\":"
                 + " [\"localhost:%d\"], \"approach\": \"mail-server\"}]}", port);
-        try (StandInServers servers = StandInServers.start(LocalStartSettings.parse(settings, root.toFile()),
+        try (StandInServers servers = StandInServers.start(TestBenchSettings.parse(settings, root.toFile()),
                 Fixtures.of(root.toFile(), null), Exchanges.into(root.resolve(Exchanges.FILE).toFile(),
                         Clock.systemUTC()))) {
             final List<String> replies = SmtpClient.send(servers.address("mail"), List.of("EHLO app", "QUIT"));
@@ -98,7 +98,7 @@ class MailServersTest {
     }
 
     static StandInServers started(final Path root) throws IOException {
-        return StandInServers.start(LocalStartSettings.parse(SETTINGS, root.toFile()), Fixtures.of(root.toFile(),
+        return StandInServers.start(TestBenchSettings.parse(SETTINGS, root.toFile()), Fixtures.of(root.toFile(),
                 null), Exchanges.into(root.resolve(Exchanges.FILE).toFile(), Clock.systemUTC()));
     }
 }

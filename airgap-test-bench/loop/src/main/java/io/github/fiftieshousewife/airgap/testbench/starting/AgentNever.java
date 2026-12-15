@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.starting;
 
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -21,7 +21,7 @@ public final class AgentNever {
      * @param command the start's command, with the agent's {@code -javaagent:} argument in it
      * @return the command, airgap's agent given the kept-refused systems' addresses, and any other agent left as it was
      */
-    public static List<String> in(final LocalStartSettings settings, final List<String> command) {
+    public static List<String> in(final TestBenchSettings settings, final List<String> command) {
         final List<String> addresses = settings.getSystems().stream().filter(ExternalSystem::isKeptRefused)
                 .flatMap(system -> system.getAddresses().stream()).collect(Collectors.toList());
         if (addresses.isEmpty()) {

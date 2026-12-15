@@ -7,9 +7,9 @@ import io.github.fiftieshousewife.airgap.dialects.recorded.ResultRead;
 import java.util.concurrent.Callable;
 
 // What a stand-in database tells the SQL record (see SqlRecord): each statement the application sent it, how it ended,
-// a prepared statement failing when run, a stub's placeholder bound, and, in a local start, each run's values and each
-// result read (see SqlValues). The stand-in's own work, such as writing out a table's data, is the agent's own: never
-// recorded, and never checked.
+// a prepared statement failing when run, a stub's placeholder bound, and, in a test bench run, each run's values and
+// each result read (see SqlValues). The stand-in's own work, such as writing out a table's data, is the agent's own:
+// never recorded, and never checked.
 final class StandInListener implements StatementListener {
 
     @Override
@@ -36,7 +36,7 @@ final class StandInListener implements StatementListener {
     @Override
     public boolean recordsValues() {
         final SqlFile into = SqlRecord.recording();
-        return into != null && into.isLocalStart();
+        return into != null && into.isTestBench();
     }
 
     @Override

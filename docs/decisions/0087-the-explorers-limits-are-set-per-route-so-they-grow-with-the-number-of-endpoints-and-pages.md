@@ -47,7 +47,7 @@ with an error naming the new ones, so a number meant as a total isn't read as on
 
 ### Consequences
 
-* The settings' [schema](../../schema/airgap-local-start.schema.json) and [the local-start guide](../guides/local-start.md)
+* The settings' [schema](../../schema/airgap-test-bench.schema.json) and [the local-start guide](../guides/test-bench.md)
   describe the new keys; the examples' settings files use them.
 * The explore bar shows how far the explorer has got against the limit as it stands, so its percentage can go down
   when new routes are found.

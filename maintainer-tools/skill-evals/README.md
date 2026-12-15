@@ -39,4 +39,4 @@ It spends tokens on your account. Results go to `.github/evals/results/`, which 
 - [The eval cases](../../.github/evals/README.md)
 - The shipped skills: [adopt-airgap](../../.github/skills/adopt-airgap/SKILL.md),
   [triage-airgap-refusals](../../.github/skills/triage-airgap-refusals/SKILL.md) and
-  [make-the-application-start-locally](../../.github/skills/make-the-application-start-locally/SKILL.md)
+  [run-the-test-bench](../../.github/skills/run-the-test-bench/SKILL.md)

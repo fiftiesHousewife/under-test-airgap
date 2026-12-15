@@ -20,7 +20,7 @@ final class StatusArea implements Progress {
         this.lines = lines;
         this.status = ((ProjectInternal) project).getServices().get(ProgressLoggerFactory.class)
                 .newOperation(StatusArea.class);
-        status.start("airgap local start", "reading the settings");
+        status.start("airgap test bench", "reading the settings");
     }
 
     @Override

@@ -1,7 +1,7 @@
 # Plan: the conformance layer for Oracle, SQL Server and Sybase
 
 Draft, for the maintainers. How H2, in the dialect of Oracle, Microsoft SQL Server or SAP Adaptive Server
-Enterprise (here Sybase), stands in for that database under the local-start loop, so an old Java application that
+Enterprise (here Sybase), stands in for that database on the test bench, so an old Java application that
 uses one of them starts and is tested on a machine with no database; and how each thing the stand-in claims is
 **compared with the real database**, and what that comparison can and can't show. The research behind it is in
 [the Oracle, SQL Server and Sybase research](oracle-sql-server-and-sybase-research.md); what the dialect rules do for Postgres
@@ -104,7 +104,7 @@ uses `Statements` and `H2StandIns` makes `StandInConnection`.
 |---|---|
 | The main package, `dialects` | The rules model only: `Dialect`, `Rule`, `RuleFiles` (public only for its static `statements(String)` splitter), `Outcomes`, `StatementListener`, `Strings`. Six classes |
 | `dialects.jdbc` | Everything that runs statements on H2: `H2StandIns` (public; the agent's `JdbcRedirects` and `dialect-contracts`' `Replay` import it from here), `StandInConnection`, `Calls`, `ListenedCall`, `Metadata`, `Errors` (H2's error codes), `Translating`, `Statements`, `NoOps`, `Lookups`, `ConstraintNaming`. Eleven classes; `DeferredStatement` and `BackReferences` come with the fixes |
-| `dialects.cases` | `CaseRunner`, `ContractCase`, `StatementCheck`: programs that run in their own JVM. `local-start`'s `CheckCommand.CHECK` names `io.github.fiftieshousewife.airgap.dialects.cases.StatementCheck` as text and changed in the same commit; a loop and an agent from different releases then don't mix, said in the release notes |
+| `dialects.cases` | `CaseRunner`, `ContractCase`, `StatementCheck`: programs that run in their own JVM. `test-bench`'s `CheckCommand.CHECK` names `io.github.fiftieshousewife.airgap.dialects.cases.StatementCheck` as text and changed in the same commit; a loop and an agent from different releases then don't mix, said in the release notes |
 
 A type is public only where another package needs it: every public type in a bootstrap-loaded jar is visible to every
 application, so each is listed in its commit message.
@@ -117,7 +117,7 @@ application, so each is listed in its commit message.
 | `airgap-dialect-parsing`, a separate jar, only when a trial needs a parse rule | Transforms compiled against JSqlParser, relocated inside the jar, loaded by the stand-in in a class loader of its own whose parent is the platform loader, through one entry point, `String transform(String name, String sql)`. Text in, text out: no JDBC type crosses, and an application's own JSqlParser (MyBatis-Plus, PageHelper) never clashes |
 | `dialect-contracts.real`, `dialect-contracts.claims` | Real databases and the comparison; the claims ledger |
 
-`local-start` gains `api(project(":airgap-h2:rules"))`, and both plugins bundle it (whether `bundled` is transitive is
+`test-bench` gains `api(project(":airgap-h2:rules"))`, and both plugins bundle it (whether `bundled` is transitive is
 checked; `:shared` is bundled explicitly today): `dialects` is dependency-free Java 8, and this keeps
 [the loop's packages depending one way](decisions/0038-code-the-build-tools-share-is-one-module-each-builds-into-its-jar-and-the-loops-packages-depend-one-way.md).
 
@@ -440,7 +440,7 @@ URLs as the check. Those URLs, about 70 for Oracle, SQL Server and jTDS, go into
 
 `Dialects.of` in the loop learns `jdbc:oracle:`, `:1521`, `jdbc:sqlserver:`, `jdbc:jtds:` and `jdbc:sybase:`, and
 its message stops saying "Postgres or MySQL, for now". The system's new `dialect` and `version` fields go into
-[the loop's settings schema](../schema/airgap-local-start.schema.json) and `LocalStartSettings` in the same step.
+[the loop's settings schema](../schema/airgap-test-bench.schema.json) and `TestBenchSettings` in the same step.
 
 ### The redirect line
 
@@ -742,12 +742,12 @@ step. If a company's security review asks for it sooner, it moves before step 4.
 
 Each step ends with `./gradlew check` passing, is a deliverable in [the backlog](../plan/airgap-backlog.yaml), and
 updates [what H2 does in each database's dialect](database-dialects.md) and [the design](design.md) where users see a
-change. Code in `agent`, `dialects`, `shared` and `local-start` uses Java 8's APIs only; on the agent's hook path, and
+change. Code in `agent`, `dialects`, `shared` and `test-bench` uses Java 8's APIs only; on the agent's hook path, and
 wherever a loop's body throws a checked exception, leaves early, keeps a running value or only appends to a
 `StringBuilder`, it is a for-each loop.
 
 **1. The de-risking week.** Ready to start: it needs nothing still open under
-the-local-start-loop-redirects-jdbc-urls-built-in-code (the database report line, redirects to child processes, the
+the-test-bench-loop-redirects-jdbc-urls-built-in-code (the database report line, redirects to child processes, the
 `;` split).
 * [The package split](#package-layout) first, with `CheckCommand.CHECK` (done); `RuleFiles` as a map from file name
   to reader (`LinkedHashMap<String, BiConsumer<RuleFiles, String>>`).
@@ -778,7 +778,7 @@ the-local-start-loop-redirects-jdbc-urls-built-in-code (the database report line
 * The driver and `DataSource` probe, the redirect hook's **first agent test**:
   `agentTest/.../JdbcEntryPointsTest`, one test per driver, each an `assertAll` over its entry points, named for what
   they show today (`oracleDataSourcesAreNotRedirectedToday`), so the fix renames them. A child JVM under the agent with
-  `run=local-start` and a `jdbc-redirects.txt` sending `192.0.2.1` on 1521, 1433 and 5000 to the `postgresql`
+  `run=test-bench` and a `jdbc-redirects.txt` sending `192.0.2.1` on 1521, 1433 and 5000 to the `postgresql`
   stand-in; each driver's `connect` and data source called directly, never through `DriverManager` (whose Postgres
   driver would redirect first), built by name with bean setters by reflection, `loginTimeout=1` and mssql-jdbc's
   `connectRetryCount=0`, each URL in a form the stopgap reads. "Reached" means the connection's product name is
@@ -931,7 +931,7 @@ Testcontainers and the images, changed:
 * **Step 1's fixes:** emptiness stays on the application's session, asked with `FETCH FIRST 1 ROW ONLY`; an
   un-compilable prepared statement is deferred, not decided at execute, and the check writes it as skipped instead of
   compiling; the package split comes first, with `CheckCommand`; PIT reaches `dialects` in step 1, not step 5.
-* **The driver probe** is by outcome, under `run=local-start`, with ojdbc8 and mssql-jdbc's `jre8` build on every JDK,
+* **The driver probe** is by outcome, under `run=test-bench`, with ojdbc8 and mssql-jdbc's `jre8` build on every JDK,
   and is the redirect's first agent test; the `DataSource` routes read in bytecode make the fix two advice matches; the
   second entry takes a value object.
 * **Functions** naming only `java.base` stay in `dialects`; only those naming `java.sql` need a jar, which is bundled

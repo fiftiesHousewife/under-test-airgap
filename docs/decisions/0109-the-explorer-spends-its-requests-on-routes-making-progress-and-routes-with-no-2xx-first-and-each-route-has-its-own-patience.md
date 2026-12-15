@@ -50,7 +50,7 @@ decision about `patience_per_route`; `requests_per_route` is unchanged.
   before with the same number.
 * Bad: a route may get up to four rounds of its patience, so a run on a large API more often reaches its most
   requests.
-* The [local-start guide](../guides/local-start.md) and the settings' [schema](../../schema/airgap-local-start.schema.json)
+* The [local-start guide](../guides/test-bench.md) and the settings' [schema](../../schema/airgap-test-bench.schema.json)
   describe the setting's meaning and the order.
 
 ## More Information

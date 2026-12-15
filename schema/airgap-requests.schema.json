@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-requests.schema.json",
   "title": "An exception a request met (<report>-requests.jsonl)",
-  "description": "One JSON line for each exception a request the explorer sent met, written by the agent beside its report in a start by the local-start loop, as it is met: one a framework turned into a response, such as a JAX-RS ExceptionMapper or Spring MVC's handler, or one the servlet container saw thrown. A request keeps at most 20, each class and message once. Words follow GLOSSARY.md.",
+  "description": "One JSON line for each exception a request the explorer sent met, written by the agent beside its report in a start by the test bench, as it is met: one a framework turned into a response, such as a JAX-RS ExceptionMapper or Spring MVC's handler, or one the servlet container saw thrown. A request keeps at most 20, each class and message once. Words follow GLOSSARY.md.",
   "type": "object",
   "required": ["id", "class"],
   "additionalProperties": false,

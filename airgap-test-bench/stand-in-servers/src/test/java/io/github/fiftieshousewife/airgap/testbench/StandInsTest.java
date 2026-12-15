@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
 import io.github.fiftieshousewife.airgap.testbench.servers.RecordedSystems;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -32,7 +32,7 @@ class StandInsTest {
 
     @Test
     void standsInBySystemAndStopsForAPerson(@TempDir final Path folder) throws IOException {
-        final StandIns standIns = new StandIns(LocalStartSettings.parse(StandInsSettings.SETTINGS, folder.toFile()));
+        final StandIns standIns = new StandIns(TestBenchSettings.parse(StandInsSettings.SETTINGS, folder.toFile()));
         final Decision orders = standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": "
                 + "\"db.example.invalid:5432\", \"outcome\": \"refused\", \"setting\": {\"name\": \"POSTGRES_URL\"}}"));
         final Map<String, StandIn> settings = orders.getSettings();
@@ -54,7 +54,7 @@ class StandInsTest {
 
     @Test
     void stopsWhenTheApproachGivesNoValueForTheKind(@TempDir final Path folder) throws IOException {
-        final StandIns standIns = new StandIns(LocalStartSettings.parse(StandInsSettings.SETTINGS, folder.toFile()));
+        final StandIns standIns = new StandIns(TestBenchSettings.parse(StandInsSettings.SETTINGS, folder.toFile()));
 
         assertThat(standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": \"smtp.example.invalid:25\", "
                 + "\"outcome\": \"refused\", \"setting\": {\"name\": \"spring.mail.host\"}}")).getStopReason())
@@ -63,7 +63,7 @@ class StandInsTest {
 
     @Test
     void turnsOffConfigurationFetchedWhileSpringStarts(@TempDir final Path folder) throws IOException {
-        final StandIns standIns = new StandIns(LocalStartSettings.parse("{}", folder.toFile()));
+        final StandIns standIns = new StandIns(TestBenchSettings.parse("{}", folder.toFile()));
         final Decision vault = standIns.decide(call(folder, "{\"kind\": \"tcp\", \"target\": \"vault.example.invalid:"
                 + "8200\", \"outcome\": \"refused\", \"setting\": {\"name\": \"spring.cloud.vault.uri\"}}"));
 
@@ -76,7 +76,7 @@ class StandInsTest {
                 + "{\"under-test\": {\"addresses\": [\"jdbc:postgresql://db.example.invalid:5432/o\"], \"stand-in\": "
                 + "{\"approach\": \"in-process-server\", \"local-value\": \"jdbc:h2:mem:o\", \"settings\": "
                 + "[\"spring.datasource.url\"]}}}}]}").getBytes(StandardCharsets.UTF_8));
-        final LocalStartSettings settings = LocalStartSettings.parse(
+        final TestBenchSettings settings = TestBenchSettings.parse(
                 "{\"external_systems_list\": \"systems.json\", \"time_limit\": 30}", folder.toFile());
 
         assertAll(
@@ -91,7 +91,7 @@ class StandInsTest {
     @Test
     void pointsARecordedResponsesSystemsSettingAtItsServerWithThePathOfItsAddress(@TempDir final Path root)
             throws IOException {
-        final LocalStartSettings settings = LocalStartSettings.parse(RecordedSystems.SETTINGS, root.toFile());
+        final TestBenchSettings settings = TestBenchSettings.parse(RecordedSystems.SETTINGS, root.toFile());
         try (StandInServers servers = StandInServers.start(settings, Fixtures.of(root.toFile(), null))) {
             final StandIns standIns = new StandIns(settings, servers, DatabaseServers.none());
             assertThat(standIns.firstPass().get("rates.url").getValue()).isEqualTo(servers.address("rates") + "/api");

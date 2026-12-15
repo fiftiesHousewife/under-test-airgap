@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 // The project's own dialect rules, named in airgap's driver's URL so the component runs the statements they skip or
-// rewrite as the local start did, from a module's folder as well as the root's
+// rewrite as the test bench did, from a module's folder as well as the root's
 class ProjectRulesTest {
 
     @Test

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-behaviours.schema.json",
-  "title": "The behaviours of an application the local-start loop explored or replayed (behaviours.json, testing/airgap-behaviours.json)",
-  "description": "Written by the local-start loop in its folder after each start it explored or replayed: each request, in the order sent, and what the application did with it. A person approves them by copying the file to testing/airgap-behaviours.json; each start then sends them again in that order instead of exploring, and its explore.jsonl says which answered otherwise. A value the explore settings give, such as a login's, is named, never written. Words follow GLOSSARY.md.",
+  "title": "The behaviours of an application the test bench explored or replayed (behaviours.json, testing/airgap-behaviours.json)",
+  "description": "Written by the test bench in its folder after each start it explored or replayed: each request, in the order sent, and what the application did with it. A person approves them by copying the file to testing/airgap-behaviours.json; each start then sends them again in that order instead of exploring, and its explore.jsonl says which answered otherwise. A value the explore settings give, such as a login's, is named, never written. Words follow GLOSSARY.md.",
   "type": "object",
   "required": [
     "behaviours"

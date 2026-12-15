@@ -1,6 +1,6 @@
 // A small ledger application that builds its database's address in code: its settings hold only the database's host,
-// port and name, and LedgerDatabase joins them into a Postgres URL, so no setting holds an address local start could
-// replace. The agent redirects its connections to H2 in Postgres's dialect instead, both under the local-start loop
+// port and name, and LedgerDatabase joins them into a Postgres URL, so no setting holds an address the test bench could
+// replace. The agent redirects its connections to H2 in Postgres's dialect instead, both on the test bench
 // and in the component written for testing. It keeps its schema, and an account's balance comes from a function that
 // a stub in testing/airgap-procedures/ answers.
 plugins {

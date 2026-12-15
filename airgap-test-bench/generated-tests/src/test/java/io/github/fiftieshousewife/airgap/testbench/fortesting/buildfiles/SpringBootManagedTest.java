@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 // In a pom that takes Spring Boot's dependency management, Liquibase is added with no version, so the one Spring Boot
-// pins is used; everything else, and every library in a pom without it, keeps local start's version.
+// pins is used; everything else, and every library in a pom without it, keeps the test bench's version.
 class SpringBootManagedTest {
 
     private static final List<String> NEEDED = Arrays.asList("org.liquibase:liquibase-core:4.33.0",

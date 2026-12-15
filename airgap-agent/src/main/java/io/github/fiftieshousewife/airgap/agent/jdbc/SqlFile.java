@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The SQL an application sends: a JSON line for each distinct statement's shape (see {@link Literals}), and for each
  * statement dropped, rejection, column read by name and placeholder's setter, never a value (see {@link SqlLines}); in
- * a local start, one each time a statement runs (see {@link RanStatements}). After 20,000 shapes, one line says so.
+ * a test bench run, one each time a statement runs (see {@link RanStatements}). After 20,000 shapes, one line says so.
  */
 public final class SqlFile {
 
@@ -136,8 +136,8 @@ public final class SqlFile {
         return shapes <= SHAPES && written.add(key);
     }
 
-    boolean isLocalStart() {
-        return "local-start".equals(run);
+    boolean isTestBench() {
+        return "test-bench".equals(run);
     }
 
     void append(final String line) {

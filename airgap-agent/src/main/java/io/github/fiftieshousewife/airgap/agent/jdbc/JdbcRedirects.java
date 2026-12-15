@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * Under the local-start loop, and in the tests of a component written for testing, sends a JDBC connection to a
+ * On the test bench, and in the tests of a component written for testing, sends a JDBC connection to a
  * system's host and port to H2 standing in for it, however the application built the URL. The rules, one a line,
  * {@code <host> <port> <dialect>} and the database's schema file, if it has one (see {@link RedirectLines}), are in
  * {@code jdbc-redirects.txt} beside the report, written by the loop; the dialect's rules are the dialects module's,
@@ -32,7 +32,7 @@ import java.util.Properties;
 public final class JdbcRedirects {
 
     private static final OwnWork OWN_WORK = Gate.ownWork();
-    private static final List<String> READ_BY = Arrays.asList("local-start", "test");
+    private static final List<String> READ_BY = Arrays.asList("test-bench", "test");
     private static volatile Map<String, Redirect> rules = Collections.emptyMap();
 
     private JdbcRedirects() {
@@ -40,7 +40,7 @@ public final class JdbcRedirects {
 
     /**
      * @param report the report's path
-     * @param run the kind of JVM: rules are read only for {@code local-start}, and for {@code test}, where the airgap
+     * @param run the kind of JVM: rules are read only for {@code test-bench}, and for {@code test}, where the airgap
      *     plugin puts a component written for testing's redirects beside the report
      * @param root the build's root, where the project's own dialect rules are
      */

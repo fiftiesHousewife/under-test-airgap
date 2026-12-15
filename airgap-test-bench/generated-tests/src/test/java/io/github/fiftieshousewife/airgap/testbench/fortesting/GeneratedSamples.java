@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Writes what local start generates for the examples' approved behaviours, as one application's, into the folder
+ * Writes what the test bench generates for the examples' approved behaviours, as one application's, into the folder
  * named, so the build compiles it and holds it to this repo's own checks: the component written for testing and its
  * tests.
  */
@@ -67,7 +67,7 @@ public final class GeneratedSamples {
 
     private static void write(final Path into, final String main, final Path behaviours) throws IOException {
         final Map<String, String> sources = new LinkedHashMap<>(BehaviourTests.launching(behaviours.toFile(), main,
-                "testing/airgap-local-start.json"));
+                "testing/airgap-test-bench.json"));
         ForTestingSource.files(main, Arrays.asList("--server.port=0", "--spring.profiles.active=airgap"),
                 List.of(ChangelogsSource.PREFIX + "db", KeptMail.SETTING + "mail"))
                 .forEach((path, text) -> sources.put(BehaviourTests.JAVA + path, text));

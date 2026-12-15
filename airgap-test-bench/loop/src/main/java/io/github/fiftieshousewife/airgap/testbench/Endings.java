@@ -31,8 +31,8 @@ final class Endings {
         for (final Round round : rounds) {
             final List<String> built = round.build(result);
             if (!built.isEmpty()) {
-                progress.row("[+] " + round.saying() + LocalStart.lines(built));
-                return round.saying() + LocalStart.lines(built);
+                progress.row("[+] " + round.saying() + TestBench.lines(built));
+                return round.saying() + TestBench.lines(built);
             }
         }
         return null;
@@ -41,7 +41,7 @@ final class Endings {
     // Why the loop ended after the start: finished if it was ready, stopped if not, with what may be why
     String message(final StartResult result) throws IOException {
         return result.isReady() ? "finished: ready, and stayed so, with no call blocked" + unanswered()
-                : "stopped: the start failed with no refused call:" + LocalStart.lines(result.getLastOutput())
+                : "stopped: the start failed with no refused call:" + TestBench.lines(result.getLastOutput())
                         + unanswered();
     }
 
@@ -50,7 +50,7 @@ final class Endings {
         return kept.saying() + inFile(FailedStatements.in(report) + ServerErrors.in(report)) + (requests.isEmpty()
                 ? "" : "\n  A stand-in server responded to these with an empty JSON object; record the response each"
                 + " should get in " + RecordedResponses.FOLDER + ", in a file named for its system:"
-                + LocalStart.lines(requests));
+                + TestBench.lines(requests));
     }
 
     // A file's path from the project's folder, the one holding its build or target folder, so the line stays short

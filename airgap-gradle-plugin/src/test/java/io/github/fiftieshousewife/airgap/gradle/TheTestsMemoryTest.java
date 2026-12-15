@@ -37,6 +37,6 @@ class TheTestsMemoryTest {
                         .doesNotContain("-javaagent:other.jar"),
                 () -> assertThat(CharacterizationTests.allowed(project, airgap,
                         project.getObjects().listProperty(String.class))
-                        .get()).containsExactly("file:airgap-local-start.json"));
+                        .get()).containsExactly("file:airgap-test-bench.json"));
     }
 }

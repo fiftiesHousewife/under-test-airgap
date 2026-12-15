@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.starting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -15,25 +15,25 @@ import org.junit.jupiter.api.io.TempDir;
 class AgentNeverTest {
 
     private static final List<String> START = Arrays.asList("java", "-javaagent:jacoco.jar=destfile=jacoco.exec",
-            "-javaagent:airgap.jar=report=calls.jsonl;run=local-start", "-cp", "app.jar", "com.example.Main");
+            "-javaagent:airgap.jar=report=calls.jsonl;run=test-bench", "-cp", "app.jar", "com.example.Main");
 
     @TempDir
     Path folder;
 
-    private LocalStartSettings settings(final String systems) throws IOException {
-        return LocalStartSettings.parse("{\"systems\": [" + systems + "]}", folder.toFile());
+    private TestBenchSettings settings(final String systems) throws IOException {
+        return TestBenchSettings.parse("{\"systems\": [" + systems + "]}", folder.toFile());
     }
 
     @Test
     void namesEachKeptRefusedAddressOnlyInAirgapsAgent() throws IOException {
-        final LocalStartSettings kept = settings("{\"id\": \"mail\", \"addresses\": [\"localhost:3025\","
+        final TestBenchSettings kept = settings("{\"id\": \"mail\", \"addresses\": [\"localhost:3025\","
                 + " \"smtp.example.com\"], \"approach\": \"keep-refused\"}, {\"id\": \"prices\", \"addresses\":"
                 + " [\"prices.example.com:443\"], \"approach\": \"recorded-responses\"}");
 
         assertAll(
                 () -> assertThat(AgentNever.in(kept, START)).containsExactly("java",
                         "-javaagent:jacoco.jar=destfile=jacoco.exec",
-                        "-javaagent:airgap.jar=report=calls.jsonl;run=local-start;never=localhost:3025,"
+                        "-javaagent:airgap.jar=report=calls.jsonl;run=test-bench;never=localhost:3025,"
                                 + "smtp.example.com",
                         "-cp", "app.jar", "com.example.Main"),
                 () -> assertThat(AgentNever.in(settings(""), START)).isEqualTo(START));

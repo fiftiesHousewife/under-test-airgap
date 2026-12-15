@@ -6,7 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.databases.ProcedureStubs;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.testbench.settings.Dialects;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
@@ -59,7 +59,7 @@ public final class StubDrafts {
      * @return a line naming each draft written
      * @throws IOException if the record can't be read or a draft can't be written
      */
-    public static List<String> write(final LocalStartSettings settings, final File folder, final File record)
+    public static List<String> write(final TestBenchSettings settings, final File folder, final File record)
             throws IOException {
         final StubDrafts drafts = new StubDrafts();
         if (record.isFile()) {

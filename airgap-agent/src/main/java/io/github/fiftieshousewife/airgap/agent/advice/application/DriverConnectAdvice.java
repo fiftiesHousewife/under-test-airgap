@@ -8,7 +8,7 @@ import net.bytebuddy.implementation.bytecode.assign.Assigner;
 
 /**
  * Copied into each JDBC driver's {@code connect}, which every connection passes, through {@code DriverManager} or a
- * pool: under the local-start loop, a URL to a system's host and port gets its stand-in's connection instead, and the
+ * pool: on the test bench, a URL to a system's host and port gets its stand-in's connection instead, and the
  * driver's own code is skipped.
  */
 @SuppressFBWarnings(value = {"DLS_DEAD_LOCAL_STORE", "IP_PARAMETER_IS_DEAD_BUT_OVERWRITTEN", "UC_USELESS_VOID_METHOD"},

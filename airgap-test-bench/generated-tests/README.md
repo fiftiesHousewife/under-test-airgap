@@ -2,7 +2,7 @@
 
 Writes what the explorer found as tests the project keeps: a RestAssured test for each behaviour, with JavaPoet, the
 support classes they run with, and the start check that compares a second start with the first. A module of the
-local-start loop: the Gradle plugin and the Maven plugin each build it into their jar, so it
+test bench: the Gradle plugin and the Maven plugin each build it into their jar, so it
 isn't published on its own. It compiles to Java 8.
 
 ## What's in it
@@ -27,5 +27,5 @@ The `writeGeneratedSamples` task writes the tests for the examples' approved beh
 ## In this repo
 
 - Depends on: [explorer](../api-explorer/README.md).
-- Used by: the modules above it in [local-start](../loop/README.md)'s list, and built into the jars of the
+- Used by: the modules above it in [test-bench](../loop/README.md)'s list, and built into the jars of the
   [airgap-gradle-plugin](../../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../../airgap-maven-plugin/README.md).

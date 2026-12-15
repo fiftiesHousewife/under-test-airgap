@@ -16,9 +16,9 @@ class RedirectLinesTest {
 
     @Test
     void takesASchemaFileOnlyFromTheProjectsTestingFolderOrTheReportsFolder(@TempDir final Path root) {
-        final Path report = root.resolve("build/airgap/local-start/calls.jsonl");
+        final Path report = root.resolve("build/airgap/test-bench/calls.jsonl");
         final String kept = root.resolve("testing/airgap-schemas/books db.sql").toString();
-        final String inferred = root.resolve("build/airgap/local-start/schemas/books.sql").toString();
+        final String inferred = root.resolve("build/airgap/test-bench/schemas/books.sql").toString();
         final String[] keptLine = RedirectLines.read("DB.Example.invalid 3306 mysql " + kept, root.toFile(), report);
         assertAll(
                 () -> assertThat(keptLine).containsExactly("db.example.invalid:3306", "mysql", kept, null, null),
@@ -37,9 +37,9 @@ class RedirectLinesTest {
 
     @Test
     void takesAStubsFileAfterTheSchemaOrWithoutOne(@TempDir final Path root) {
-        final Path report = root.resolve("build/airgap/local-start/calls.jsonl");
+        final Path report = root.resolve("build/airgap/test-bench/calls.jsonl");
         final String schema = root.resolve("testing/airgap-schemas/billing.sql").toString();
-        final String stubs = root.resolve("build/airgap/local-start/stubs-billing.txt").toString();
+        final String stubs = root.resolve("build/airgap/test-bench/stubs-billing.txt").toString();
         assertAll(
                 () -> assertThat(RedirectLines.read("db 1521 oracle " + schema + " stubs=" + stubs, root.toFile(),
                         report)).containsExactly("db:1521", "oracle", schema, stubs, null),

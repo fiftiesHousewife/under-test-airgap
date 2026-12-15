@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// The command the local-start loop runs: the start task's own, as Gradle would run it, with the agent made to refuse
+// The command the test bench runs: the start task's own, as Gradle would run it, with the agent made to refuse
 // whatever mode the build asks for and to report in the loop's folder, where the loop writes the schemas the agent may
 // run, then the loop's arguments and the folder of its local profile. A start task that
 // doesn't run with the agent can't be used: its starts would report nothing, and look clean.
@@ -46,6 +46,6 @@ final class StartCommand {
         final String withoutModeAndRun = MODE_AND_RUN.matcher(REPORT.matcher(agent)
                 .replaceAll(Matcher.quoteReplacement(report))).replaceAll("");
         return (withoutModeAndRun.endsWith(";") ? withoutModeAndRun : withoutModeAndRun + ";")
-                + String.join(";", AgentCommandLine.LOCAL_START);
+                + String.join(";", AgentCommandLine.TEST_BENCH);
     }
 }

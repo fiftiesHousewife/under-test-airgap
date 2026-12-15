@@ -1,9 +1,9 @@
-# Plan: the local start, end to end, with no questions
+# Plan: the test bench, end to end, with no questions
 
-A draft plan, not built. Today [the local-start loop](guides/local-start.md) gets an old application started with
+A draft plan, not built. Today [the test bench](guides/test-bench.md) gets an old application started with
 nothing real behind it, but a person answers it along the way: which stand-in each system gets, a login, the words to
 avoid, the stored procedures' answers, whether the inferred schema and the recorded behaviours are right. This plan
-removes those questions, so one command takes an application from nothing to a committed, repeatable local start, and
+removes those questions, so one command takes an application from nothing to a committed, repeatable the test bench, and
 says what a person must still decide when nothing else can. It also turns what the explorer did into Playwright tests,
 and shows the loop's progress on the console as it goes.
 
@@ -134,7 +134,7 @@ folder, nothing to `testing/`), or `"apply"`. CI never applies unless the build 
 The agent notes each entry point as the application registers it, in hooks on framework classes in the same way it
 hooks application classes today, reading the framework's objects by reflection: the port a server bound, servlets and
 their addresses, Spring MVC's and JAX-RS's mappings with their parameters, message listeners and their destinations,
-scheduled jobs. It writes them, in local-start runs only, to a file beside its report. The loop's **drivers** call them:
+scheduled jobs. It writes them, in test bench runs only, to a file beside its report. The loop's **drivers** call them:
 mappings become the explorer's routes, so a JSON API is explored as pages are; listeners get a message on a stand-in
 broker; scheduled jobs are run. The port a server bound gives the explorer its address, so an application on a random
 port needs no setting.
@@ -151,7 +151,7 @@ The approved behaviours become JUnit 6 tests with Playwright for Java's request 
 same request with its values (dates made relative, a token taken from the page as the explorer took it) and checking
 the status, the page it ended at and that it answered. They need no browser: Playwright's driver comes in its Maven
 Central jar, and the tests run with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, so nothing is downloaded. A team runs them
-against the application the local start runs, in its own build, as ordinary tests; under the agent with
+against the application the test bench runs, in its own build, as ordinary tests; under the agent with
 `sql: record`, each can also check the SQL its behaviour sent. The loop writes them to its folder; with `apply`, to
 the project's test sources, marked as generated, and written again only while the mark is there.
 
@@ -162,7 +162,7 @@ happens and a summary box at the end. Nothing is drawn that a log can't hold: no
 terminal asks for it.
 
 ```
-airgap local start -- orders-service -- Oracle at db.example.invalid:1521
+airgap test bench -- orders-service -- Oracle at db.example.invalid:1521
 +- start 1 ---------------------------------------------------------------+
 | [x] db.example.invalid:1521    refused -> chose h2-in-dialect (oracle)  |
 | [x] rates.example.invalid:443  refused -> chose recorded-responses      |
@@ -190,7 +190,7 @@ Where the build asks for plain lines, the same is printed as one line an event, 
 | Part | Where | What |
 |---|---|---|
 | Structured decisions and outcome | `testbench`: `Decision`, `Outcome` | A decision may choose a stand-in, not only write settings or stop; the outcome carries what was chosen, what was accepted, and what a person must still do, as data, with the message built from them |
-| The loop's ending | `testbench`: a new `Endings` beside `LocalStart` | `LocalStart` is at its file limit; how a start ends moves out before anything is added |
+| The loop's ending | `testbench`: a new `Endings` beside `TestBench` | `TestBench` is at its file limit; how a start ends moves out before anything is added |
 | Choosing | new `testbench.choosing` | the recognisers, the rules a team adds, the written choice and its log |
 | Accepting | new `testbench.accepting` | the stability and novelty checks, copying into `testing/` with a mark, the log |
 | Driving | new `testbench.driving` | reading the entry points the agent noted; drivers for mappings, listeners and schedules; the `Exerciser` that runs them |
@@ -201,7 +201,7 @@ Where the build asks for plain lines, the same is printed as one line an event, 
 | Servers when needed | `testbench.servers`, `databases` | started when a system first needs one |
 | The explorer | `testbench.explore` split | the package is at its 20 classes: values, tokens and field names move to `explore.values` first |
 | Shared reading | `shared.json` | one reader of JSON lines for the loop's many readers of the agent's files, and the files' names in one place |
-| Entry points | new `agent.entrypoints`; advice in `advice.application` | noting registrations by reflection, written beside the report in local-start runs only |
+| Entry points | new `agent.entrypoints`; advice in `advice.application` | noting registrations by reflection, written beside the report in test bench runs only |
 | Effects of a request | `agent` | a line for the session ended, exit refused, mail refused, a destructive statement, tied to the request |
 | `registerOutParameter` | `advice.application`, `agent.jdbc` | the hook, and a new writer, since the SQL record's file is at its limit |
 | A stub's call in the record | `dialects`, `agent.jdbc` | the case that answered each stubbed call, through the statement listener |
@@ -313,7 +313,7 @@ one, and leaves the loop working as before when `automatic` is off.
    were before the first launch (`starting/SettingsFiles`), from the Openfire trial, where the explorer changed the
    application's language. Still to do: the effect lines and avoiding by effect.
 7. **Playwright tests.** Writing them from behaviours; a test that runs them against an example.
-   **Built:** `testbench.behaviourtests` writes the behaviours as RestAssured tests when local start is done, built
+   **Built:** `testbench.behaviourtests` writes the behaviours as RestAssured tests when the test bench is done, built
    with JavaPoet: a class for each first two words of the path, its tests in the order sent, each checking a status
    and where it ended; settings' values from system properties, relative dates made on the day. Playwright's request
    API starts a Node.js program, which the agent refuses, so Playwright waits for UI tests once the explorer drives a

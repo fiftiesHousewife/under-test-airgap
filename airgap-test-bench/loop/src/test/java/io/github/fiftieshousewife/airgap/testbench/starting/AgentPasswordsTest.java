@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class AgentPasswordsTest {
 
     private static final List<String> START = Arrays.asList("java", "-javaagent:jacoco.jar=destfile=jacoco.exec",
-            "-javaagent:airgap.jar=report=calls.jsonl;run=local-start", "-cp", "app.jar", "com.example.Main");
+            "-javaagent:airgap.jar=report=calls.jsonl;run=test-bench", "-cp", "app.jar", "com.example.Main");
 
     private static ExploreSettings explore(final String passwords) {
         final Map<String, Object> read = new HashMap<>();
@@ -32,7 +32,7 @@ class AgentPasswordsTest {
         assertAll(
                 () -> assertThat(AgentPasswords.in(explore("any").isAnyPassword(), START)).containsExactly("java",
                         "-javaagent:jacoco.jar=destfile=jacoco.exec",
-                        "-javaagent:airgap.jar=report=calls.jsonl;run=local-start;passwords=any", "-cp", "app.jar",
+                        "-javaagent:airgap.jar=report=calls.jsonl;run=test-bench;passwords=any", "-cp", "app.jar",
                         "com.example.Main"),
                 () -> assertThat(AgentPasswords.in(explore("checked").isAnyPassword(), START)).isEqualTo(START),
                 () -> assertThat(AgentPasswords.in(explore(null).isAnyPassword(), START)).isEqualTo(START),

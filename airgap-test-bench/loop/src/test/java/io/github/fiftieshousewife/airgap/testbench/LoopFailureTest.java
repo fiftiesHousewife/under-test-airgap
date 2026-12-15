@@ -20,7 +20,7 @@ class LoopFailureTest {
 
     @Test
     void writesTheStackOfAFaultAndNamesTheFile() throws IOException {
-        final File file = new File(new File(folder, "local-start"), LoopFailure.FILE);
+        final File file = new File(new File(folder, "test-bench"), LoopFailure.FILE);
         final Throwable told = catchThrowable(() -> LoopFailure.kept(folder, () -> {
             throw new IllegalStateException("airgap: the start task doesn't run with the agent");
         }));

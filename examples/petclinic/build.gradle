@@ -1,4 +1,4 @@
-// Spring Petclinic, kept with no schema of its own: the local-start loop starts it with H2 standing in for its
+// Spring Petclinic, kept with no schema of its own: the test bench starts it with H2 standing in for its
 // Postgres, explores it, and infers the schema from the SQL it sends. Its own build's formatting, image and native
 // plugins are left out, and its static files, so the example stays small.
 plugins {

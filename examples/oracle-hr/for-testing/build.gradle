@@ -1,4 +1,4 @@
-// The Oracle application for ForTesting: the local-start loop generates HrApplicationForTesting with the RestAssured
+// The Oracle application for ForTesting: the test bench generates HrApplicationForTesting with the RestAssured
 // tests of its behaviours into build/generated/airgap/characterization-tests, which the airgap plugin compiles and
 // runs, under the agent, as characterizationTest, on airgap's stand-in driver in Oracle's dialect. The plugin adds what
 // they need.

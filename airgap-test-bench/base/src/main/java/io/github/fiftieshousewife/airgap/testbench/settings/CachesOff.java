@@ -6,11 +6,11 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * The settings that turn Hibernate's second-level and query caches off, in local start and in its tests. The explorer
- * reads the data each request met from the SQL it sent, and a request a cache served sends none: its test, starting
- * with an empty cache, would read rows it was never given. These caches only make a request faster, so the
- * application behaves as it would without them. Spring's cache abstraction stays on: an application may need its
- * cache manager to start. WHY is written beside each setting.
+ * The settings that turn Hibernate's second-level and query caches off, in the test bench and in its tests. The
+ * explorer reads the data each request met from the SQL it sent, and a request a cache served sends none: its test,
+ * starting with an empty cache, would read rows it was never given. These caches only make a request faster, so the
+ * application behaves as it would without them. Spring's cache abstraction stays on: an application may need its cache
+ * manager to start. WHY is written beside each setting.
  */
 public final class CachesOff {
 

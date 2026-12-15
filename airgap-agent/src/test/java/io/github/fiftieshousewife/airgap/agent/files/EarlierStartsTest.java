@@ -12,7 +12,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-// Under the local-start loop, each start lists the files it wrote in the project beside the report, and the next
+// On the test bench, each start lists the files it wrote in the project beside the report, and the next
 // start reads the list, so an application's own leftovers, such as a cache's lock, are read as usual. A path outside
 // the build's root is never listed and never taken from the list, and a test run keeps no list.
 class EarlierStartsTest {
@@ -25,13 +25,13 @@ class EarlierStartsTest {
     void theNextStartOfTheLoopIsGivenTheFilesThisOneWroteInTheProject(@TempDir final Path root) throws IOException {
         final Path list = Files.createDirectories(root.resolve("build/airgap")).resolve(EarlierStarts.FILE);
         final String lock = root.resolve("temp/.ehcache-diskstore.lock").toString();
-        EarlierStarts.open(start(root, "local-start"));
+        EarlierStarts.open(start(root, "test-bench"));
         EarlierStarts.note(lock);
         EarlierStarts.note("/home/me/.aws/credentials");
 
         assertAll(
                 () -> assertThat(Files.readAllLines(list, StandardCharsets.UTF_8)).containsExactly(lock),
-                () -> assertThat(EarlierStarts.open(start(root, "local-start"))).containsExactly(lock));
+                () -> assertThat(EarlierStarts.open(start(root, "test-bench"))).containsExactly(lock));
     }
 
     @Test
@@ -42,7 +42,7 @@ class EarlierStartsTest {
         Files.write(list, Arrays.asList("/home/me/.aws/credentials", root + "/../elsewhere/secret", inside),
                 StandardCharsets.UTF_8);
         assertAll(
-                () -> assertThat(EarlierStarts.open(start(root, "local-start"))).containsExactly(inside),
+                () -> assertThat(EarlierStarts.open(start(root, "test-bench"))).containsExactly(inside),
                 () -> assertThat(EarlierStarts.open(start(root, "test"))).isEmpty(),
                 () -> EarlierStarts.note(inside),
                 () -> assertThat(Files.readAllLines(list, StandardCharsets.UTF_8)).hasSize(3));

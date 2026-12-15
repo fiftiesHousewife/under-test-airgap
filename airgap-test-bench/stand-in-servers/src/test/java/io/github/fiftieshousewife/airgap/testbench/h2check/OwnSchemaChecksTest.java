@@ -36,7 +36,7 @@ class OwnSchemaChecksTest {
     }
 
     private static List<String> run(final Path root, final List<ExternalSystem> systems) throws IOException {
-        final File folder = root.resolve("build/local-start").toFile();
+        final File folder = root.resolve("build/test-bench").toFile();
         final File record = new File(folder, "calls-sql.jsonl");
         Files.createDirectories(folder.toPath());
         Files.write(record.toPath(), Arrays.asList(statement("a", "CREATE TABLE ledger (id BIGINT)"),
@@ -70,7 +70,7 @@ class OwnSchemaChecksTest {
     }
 
     private static String verdicts(final Path root) throws IOException {
-        return new String(Files.readAllBytes(root.resolve("build/local-start").resolve(Verdicts.FILE)),
+        return new String(Files.readAllBytes(root.resolve("build/test-bench").resolve(Verdicts.FILE)),
                 StandardCharsets.UTF_8);
     }
 

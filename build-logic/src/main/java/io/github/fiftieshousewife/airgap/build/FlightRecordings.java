@@ -7,7 +7,7 @@ import org.gradle.api.tasks.testing.Test;
 
 /**
  * {@code -PflightRecordings=<folder>}: each test task's JVM, and every JVM it starts (TestKit's Gradle daemons, the
- * local-start loop's applications, Maven), records itself with JDK Flight Recorder, through {@code JAVA_TOOL_OPTIONS},
+ * test bench's applications, Maven), records itself with JDK Flight Recorder, through {@code JAVA_TOOL_OPTIONS},
  * which each child JVM inherits. The recordings go to {@code <folder>/<project>-<task>/}, one a JVM, named by JFR with
  * the process id and the time, written as each JVM ends; a JVM killed outright writes none. Run the task with
  * {@code --rerun}, as the setting doesn't make a task out of date. A folder, not a {@code %p} in a file's name, which

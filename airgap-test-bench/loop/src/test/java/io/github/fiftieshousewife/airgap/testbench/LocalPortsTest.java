@@ -52,11 +52,11 @@ class LocalPortsTest {
 
     @Test
     void theLoopStopsWhenAStartConnectsToOne(@TempDir final Path folder) throws IOException, InterruptedException {
-        final Starter tunnel = LocalStartTest.playback(folder.resolve("calls.jsonl"), Collections.singletonList(
+        final Starter tunnel = TestBenchTest.playback(folder.resolve("calls.jsonl"), Collections.singletonList(
                 Collections.singletonList(toThisMachine("localhost:15432"))), Collections.singletonList(
                 new StartResult(true, null, Collections.<String>emptyList())));
 
-        final Outcome outcome = LocalStartTest.run(folder, "{}", tunnel);
+        final Outcome outcome = TestBenchTest.run(folder, "{}", tunnel);
 
         assertAll(
                 () -> assertThat(outcome.isFinished()).isFalse(),

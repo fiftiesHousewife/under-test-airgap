@@ -1,6 +1,6 @@
 # Plan: stubbing stored procedures
 
-A plan, its first four steps built (see [What is built](#what-is-built) and [Steps](#steps)). Under the local-start
+A plan, its first four steps built (see [What is built](#what-is-built) and [Steps](#steps)). Under the test-bench
 loop, a call to a stored procedure or function the real database has fails on H2: H2 has none of the application's
 procedures, and couldn't run their code (PL/pgSQL, PL/SQL, Transact-SQL) if it had. A person should be able to say,
 for each procedure, what a call returns, as data, and have the stand-in answer that way. Oracle, SQL Server and
@@ -118,7 +118,7 @@ answered, in the SQL record.
 ## What is built
 
 Steps 1 to 4, `EXEC` from step 5, step 6, and drafts from step 7. A person keeps one stub a procedure in `testing/airgap-procedures/<system>/<procedure>.json`
-([its schema](../schema/airgap-procedure-stub.schema.json)), and the [local-start guide](guides/local-start.md) says
+([its schema](../schema/airgap-procedure-stub.schema.json)), and the [test bench guide](guides/test-bench.md) says
 how to write one. How it differs from the design above, and where each part is:
 
 * **The text form.** The loop (`testbench.databases.ProcedureStubs`, `StubLines`, `StubFields`) checks each stub as
@@ -166,9 +166,9 @@ how to write one. How it differs from the design above, and where each part is:
   listener records the prepared SQL only); drafts; the per-driver SQL state.
 
 Tests: `StubbedCallTest`, `OutParametersTest`, `CursorsTest`, `ExecTest`, `ProcedureMetadataTest` (Spring's
-`SimpleJdbcCall` with its metadata read) and `CallTextTest` in `dialects`; `StubDraftsTest` in `local-start`;
+`SimpleJdbcCall` with its metadata read) and `CallTextTest` in `dialects`; `StubDraftsTest` in `test-bench`;
 `SqlFileTest` in the agent, end to end on H2 in
-Oracle's and SQL Server's dialects; `ProcedureStubsTest` in `local-start`; `RedirectLinesTest` in the agent.
+Oracle's and SQL Server's dialects; `ProcedureStubsTest` in `test-bench`; `RedirectLinesTest` in the agent.
 
 ## The HRWebApp trial, next
 

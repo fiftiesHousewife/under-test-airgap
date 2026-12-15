@@ -83,8 +83,8 @@ class FileReadsTest {
     void underTheLoopAStartReadsAFileAnEarlierStartLeftInTheProject() throws IOException, InterruptedException {
         final Path folder = Paths.get("left-by-a-start-" + UUID.randomUUID()).toAbsolutePath();
         try {
-            started("local-start", "write", folder);
-            final String nextStart = started("local-start", "read", folder);
+            started("test-bench", "write", folder);
+            final String nextStart = started("test-bench", "read", folder);
             final String testRun = started("test", "read", folder);
             assertAll(
                     () -> assertThat(nextStart).endsWith("read: left by a start"),

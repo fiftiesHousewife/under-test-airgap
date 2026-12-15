@@ -1,6 +1,6 @@
 # What H2 does in each database's dialect
 
-Under the local-start loop, a system whose approach is `h2-in-dialect` is stood in for by H2 in memory, in the dialect of the database its address names. This page says what those rules are, rule by rule, for each dialect
+On the test bench, a system whose approach is `h2-in-dialect` is stood in for by H2 in memory, in the dialect of the database its address names. This page says what those rules are, rule by rule, for each dialect
 built in, and what it still can't do. Why H2 comes first is in
 [A database gets the first stand-in on a ladder whose check passes, H2 flipped to its dialect first](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md).
 
@@ -30,7 +30,7 @@ naming its file; a statement the check is given is written as refused, with why.
    hook sends any connection to one of them to H2 in memory, at the dialect's URL, however the application built its
    URL. A component written for testing writes `database=<system>`, so every connection goes to the one database its
    changelog made, and `stubs=classpath:airgap/<system>/stubs.txt`, read through the application's class loader
-   ([Under the local-start loop, a JDBC connection to a system's host goes to its stand-in, however the URL was built](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)).
+   ([On the test bench, a JDBC connection to a system's host goes to its stand-in, however the URL was built](decisions/0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)).
 3. **What H2 is told it is** (`dialect.properties`): H2's own mode and settings in its URL, the product name the
    connection gives (so Liquibase and the like write that database's SQL), whether it names constraints as the
    database does, and whether results can always be scrolled back.
@@ -219,7 +219,7 @@ Sybase schema runs with none; Quartz's with both.
   `LATERAL` join has a rule only for `CROSS JOIN LATERAL json_array_elements(...)`.
 * **Differences that raise no error:** collation and case-sensitivity of comparisons, timestamp precision and time
   zones, integer division, the order of rows a query doesn't sort, and text compared with trailing spaces. These are
-  what the behaviour replay on a real database is for (see the local-start guide).
+  what the behaviour replay on a real database is for (see the test bench guide).
 * **Comparison with the real databases:** how each claim this page makes for Oracle, SQL Server and Sybase is to be
   compared with the real database is in [the conformance layer plan](conformance-layer-plan.md).
 * **jOOQ's translation.** A dialect can name a `translating` dialect, and then each statement is read by jOOQ's parser

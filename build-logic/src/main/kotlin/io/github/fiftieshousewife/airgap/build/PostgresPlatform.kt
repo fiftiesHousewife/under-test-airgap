@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.build
 
 /**
- * Zonky's name for the machine the build runs on, as the local-start loop's PostgresLibraries works it out: the
+ * Zonky's name for the machine the build runs on, as the test bench's PostgresLibraries works it out: the
  * embedded Postgres binaries a test that starts a real Postgres needs.
  */
 fun postgresPlatform(): String {

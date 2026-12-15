@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * Liquibase's changelogs (db/changelog, or any file that is one), Flyway's migrations (db/migration), Spring's
  * spring.sql.init.mode=always, or Hibernate making or updating tables (ddl-auto or hibernate.hbm2ddl.auto of create,
  * create-drop or update). An application that does none of these expects a schema its database already has, which
- * local start has to infer or a person has to keep.
+ * the test bench has to infer or a person has to keep.
  */
 public final class SchemaSources {
 

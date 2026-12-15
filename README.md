@@ -20,8 +20,8 @@ and no administrator rights, and works on JDK 8 and every later version.
 | Part | What it does |
 |---|---|
 | **The agent** | Blocks every call to another machine, with the exception an offline machine would throw. Writes each call to a report that names the test and your line of code |
-| **Local start** | Launches the application again and again, standing in for each system it reaches, until it starts with nothing blocked. It infers a database's schema from the SQL sent, explores the application's pages, and writes RestAssured tests from what it found |
-| **The Gradle plugin, the Maven extension and plugin** | Put the agent on every test run, `bootRun` and `exec`, and run local start, without other changes to the build |
+| **The test bench** | Launches the application again and again, standing in for each system it reaches, until it starts with nothing blocked. It infers a database's schema from the SQL sent, explores the application's pages, and writes RestAssured tests from what it found |
+| **The Gradle plugin, the Maven extension and plugin** | Put the agent on every test run, `bootRun` and `exec`, and run the test bench, without other changes to the build |
 
 ![A test calls your code, which calls a JDBC driver, an HTTP client and a file; under the agent each call to the database, the payments service and the credentials file is blocked: as a network that's down, a host that won't resolve and a missing file](docs/diagrams/a-test-run-under-the-agent.svg)
 
@@ -117,14 +117,14 @@ For each line, stand in for the system with the tools you already use, or
 ## Launching the application
 
 ```sh
-./gradlew airgapLocalStart                                                     # Gradle
-mvn compile io.github.fiftieshousewife.airgap:airgap-maven-plugin:local-start    # Maven
+./gradlew airgapTestBench                                                     # Gradle
+mvn compile io.github.fiftieshousewife.airgap:airgap-maven-plugin:test-bench    # Maven
 ```
 
-Local start reads `testing/airgap-local-start.json` and launches the application under the agent until it starts
+The test bench reads `testing/airgap-test-bench.json` and launches the application under the agent until it starts
 with nothing blocked.
 
-| What local start does | How |
+| What the test bench does | How |
 |---|---|
 | Stands in for a database | H2 in the database's dialect (Postgres, MySQL, Oracle, SQL Server, Sybase), or a real Postgres on this machine |
 | Stands in for HTTP services | A server on this machine, sending responses you recorded or ones built from your code's types |
@@ -132,7 +132,7 @@ with nothing blocked.
 | Explores the application's pages | Keeps what it found as behaviours you approve, and writes them as RestAssured tests |
 | Writes `<Application>ForTesting` into `src/test` | Your application with its stand-ins, which those tests start with no agent |
 
-[Making the application start on its own](docs/guides/local-start.md) covers each step.
+[Making the application start on its own](docs/guides/test-bench.md) covers each step.
 
 To run on H2 in a database's dialect without the agent, add `airgap-h2` as a test dependency and name its
 driver in the application's settings: `jdbc:airgap:postgresql:orders`.
@@ -143,7 +143,7 @@ driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 |---|---|
 | [Allowing calls](docs/guides/allowing-calls.md) | `@AllowCalls`, `testing/airgap.yaml`, native libraries, file writes and reads, `log` mode |
 | [The baseline](docs/guides/baseline.md) | Blocking only new calls, in a project with calls it can't yet stand in for |
-| [Making the application start on its own](docs/guides/local-start.md) | Local start: settings, stand-ins, schemas, exploring, the tests it writes |
+| [Making the application start on its own](docs/guides/test-bench.md) | The test bench: settings, stand-ins, schemas, exploring, the tests it writes |
 | [Running the agent yourself](docs/guides/running-it-yourself.md) | The try-it scripts, the agent without the plugins, and every setting |
 | [Keeping the guard on](docs/guides/keeping-the-guard-on.md) | What every run prints, a CI step that fails on any mode but `refuse`, and the files to protect in review |
 | [When a run goes wrong](docs/guides/when-a-run-goes-wrong.md) | What each failure means, and the check the agent makes at start |
@@ -152,7 +152,7 @@ driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 ### With an AI assistant
 
 Four skills for Claude Code and GitHub Copilot come with the plugin: `adopt-airgap`, `triage-airgap-refusals`,
-`make-the-application-start-locally` and `add-a-dialect-rule`. Each keeps production hosts, credentials files and the
+`run-the-test-bench` and `add-a-dialect-rule`. Each keeps production hosts, credentials files and the
 end of the JVM blocked.
 
 - Each airgap run with Gradle or Maven writes them into `.claude/skills/` and `.github/skills/` in the build's root,

@@ -5,7 +5,7 @@ import net.bytebuddy.asm.Advice;
 
 /**
  * Copied into Struts 1's {@code ActionServlet.init()}: once it returns, every module's actions are complete, and their
- * routes are kept for the local-start loop's explorer (see {@link RegisteredRoutes}).
+ * routes are kept for the test bench's explorer (see {@link RegisteredRoutes}).
  */
 public final class Struts1RoutesAdvice {
 

@@ -49,7 +49,7 @@ Java. It was run on two trial applications:
 | Application | Routes found | What it missed |
 |---|---|---|
 | [Books-Management-System](https://github.com/withstars/Books-Management-System), Spring MVC | 34 paths from the controllers' annotations | Every parameter: none was found for any route |
-| [BOS logistics](https://github.com/RayXBuilds/BOS), Struts 2 with Spring | 17 to 19: its JSP files only | Every Struts action. Its actions are Spring beans with wildcard names (`userAction_*`), which it doesn't follow; the local-start loop's explorer found 82 routes |
+| [BOS logistics](https://github.com/RayXBuilds/BOS), Struts 2 with Spring | 17 to 19: its JSP files only | Every Struts action. Its actions are Spring beans with wildcard names (`userAction_*`), which it doesn't follow; the test bench's explorer found 82 routes |
 
 It also fetches the DTD each `struts.xml` names from `struts.apache.org` as it reads the file: a call to the internet
 from a tool meant to read local source, which a locked-down machine refuses, and which made it read no Struts
@@ -73,7 +73,7 @@ mappings](https://docs.spring.io/spring-boot/api/rest/actuator/mappings.html) li
 applications don't have. EvoMaster discovers nothing: it reads an OpenAPI description the application already
 serves. The static tools that write OpenAPI from code ([Respector](https://conf.researchr.org/details/icse-2024/icse-2024-research-track/137/Generating-REST-API-Specifications-through-Static-Analysis),
 [AutoOAS](https://arxiv.org/html/2410.23873v1)) read Spring Boot and Jersey only. AutoOAS measured springdoc's run-time
-reading at under a third of routes right, mostly because the services wouldn't start: what the local-start loop solves.
+reading at under a third of routes right, mostly because the services wouldn't start: what the test bench solves.
 
 **One way covers every framework: wait until its registry is complete, then ask it.** Each framework keeps its routes
 in a registry with a call that lists them, which an agent can make by reflection, keeping its own code free of the
@@ -256,7 +256,7 @@ the cheapest source and has examples a person wrote. Most old applications have 
 | [Contrast](https://docs.contrastsecurity.com/en/route-coverage.html), [dd-trace-java](https://github.com/DataDog/dd-trace-java) | Routes at start, from each framework's registry; Datadog's [API inventory](https://docs.datadoghq.com/security/application_security/api_posture/api_inventory/api_endpoints/) adds schemas seen in traffic, and a static Spring reader in preview | Schemas from traffic (Datadog) | Commercial platforms; the data goes to them |
 | [Akto](https://docs.akto.io/traffic-connector/ebpf), [Levo](https://appsecsanta.com/levo-ai) | Traffic, captured by eBPF on Linux or from gateways | From the traffic | Need traffic that already exists; Linux only for eBPF |
 | [OWASP ZAP](https://www.zaproxy.org/), Burp | Crawling links and forms | Forms on pages | Find nothing in an API with no pages, such as Fineract's |
-| swagger-core's run-time scan, [springdoc](https://github.com/springdoc/springdoc-openapi), [smallrye-openapi](https://github.com/smallrye/smallrye-open-api) | JAX-RS or Spring annotations, or Spring's registry, when added to the application | Declared parameters and entity types | Need adding to the application's build, which local start doesn't change |
+| swagger-core's run-time scan, [springdoc](https://github.com/springdoc/springdoc-openapi), [smallrye-openapi](https://github.com/smallrye/smallrye-open-api) | JAX-RS or Spring annotations, or Spring's registry, when added to the application | Declared parameters and entity types | Need adding to the application's build, which the test bench doesn't change |
 | [RESTler](https://github.com/microsoft/restler-fuzzer), [Schemathesis](https://github.com/schemathesis/schemathesis) | An OpenAPI document they are given | The document | Users of a document, not a source of one |
 
 ### How each fits the agent
@@ -264,7 +264,7 @@ the cheapest source and has examples a person wrote. Most old applications have 
 * **Dispatch hooks** are hooks on library classes as they load, like the agent's Spring and Feign hooks: servlet
   request classes (each container's own, so matched by the interface they implement), Jackson, Gson and JAXB, named
   as text so the agent stays free of them. They run on Java 8 to 25. They cost something only on requests, only under
-  local start.
+  the test bench.
 * **Comparisons with a made-up value** need call sites in the application's own classes rewritten: each
   `String.equals`, `equalsIgnoreCase`, `Collection.contains` and `Map.get` replaced by one that records an argument
   equal to the made-up value. Byte Buddy's `MemberSubstitution` does this, for the application's packages only. The

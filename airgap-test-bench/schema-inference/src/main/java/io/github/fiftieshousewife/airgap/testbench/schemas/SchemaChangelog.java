@@ -38,7 +38,7 @@ final class SchemaChangelog {
 
     private static String rows(final InferredSchema schema, final String rows) {
         final StringBuilder made = new StringBuilder("\n").append(AUTHOR).append("made-up-rows context:")
-                .append(ROWS_CONTEXT).append("\n-- airgap: rows for the local start only; remove this changeset, or")
+                .append(ROWS_CONTEXT).append("\n-- airgap: rows for the test bench only; remove this changeset, or")
                 .append(" leave its context out of every other run\n").append(rows.trim()).append('\n');
         schema.getTables().forEach(table -> made.append("-- rollback DELETE FROM ").append(table.getName())
                 .append(";\n"));

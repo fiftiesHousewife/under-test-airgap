@@ -51,7 +51,7 @@ public final class LoopFailure {
             Files.createDirectories(folder.toPath());
             final File file = new File(folder, FILE);
             Files.write(file.toPath(), stackOf(fault), StandardCharsets.UTF_8);
-            throw new IllegalStateException("airgap: the local-start loop failed with " + fault + " at "
+            throw new IllegalStateException("airgap: the test bench failed with " + fault + " at "
                     + whereIn(fault) + ", a fault in airgap, not in the application: please report it with its stack,"
                     + " in " + file, fault);
         }

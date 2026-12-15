@@ -17,12 +17,12 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-// When local start finishes, it generates the application's ForTesting, its stand-ins and the tests of its behaviours
-// into build/generated/airgap/characterization-tests, which the airgap plugin compiles and runs as its own source set,
-// characterizationTests. They pass through characterizationTest, under the agent: the class launches the application on
-// airgap's stand-in driver, in Postgres's dialect for Petclinic, whose schema the loop inferred and accepted, and in
-// Oracle's for the Oracle one, whose schema it keeps; and the agent refuses nothing. Once adopted into
-// src/characterization-tests they pass from there, and local start no longer generates them; its next run moves what
+// When the test bench finishes, it generates the application's ForTesting, its stand-ins and the tests of its
+// behaviours into build/generated/airgap/characterization-tests, which the airgap plugin compiles and runs as its own
+// source set, characterizationTests. They pass through characterizationTest, under the agent: the class launches the
+// application on airgap's stand-in driver, in Postgres's dialect for Petclinic, whose schema the loop inferred and
+// accepted, and in Oracle's for the Oracle one, whose schema it keeps; and the agent refuses nothing. Once adopted into
+// src/characterization-tests they pass from there, and the test bench no longer generates them; its next run moves what
 // the project keeps under testing/ into their fixtures and reads it from there, and they still pass.
 class ForTestingExamplesTest {
 

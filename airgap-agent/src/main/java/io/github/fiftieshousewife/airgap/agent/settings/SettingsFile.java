@@ -12,16 +12,15 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
- * A project's settings file, {@code testing/airgap.yaml}, checked by the rules of
- * {@code schema/airgap-settings.schema.json}: its mode, and the stand-ins its {@code allow} list names, each with the
- * reason it's allowed; the project's own {@code packages}, so the report names the project's line that made each call
- * however the agent is started; the folders outside the project its tests may write in ({@code write_folders}), each
- * with its reason; the targets refused in every mode, whatever else allows them ({@code never}); and whether
- * writes elsewhere ({@code file_writes}) and native libraries ({@code native_libraries})
- * are refused or only reported, as they are by default; {@code production_profiles}, the Spring profiles that fail
- * start-up; {@code production_hosts}, the pattern of the host names the agent won't start on; and {@code sql},
- * whether test runs record the SQL the application sends ({@code record}; {@code off} by default, since a local start
- * always records it).
+ * A project's settings file, {@code testing/airgap.yaml}, checked by the rules of {@code
+ * schema/airgap-settings.schema.json}: its mode, and the stand-ins its {@code allow} list names, each with the reason
+ * it's allowed; the project's own {@code packages}, so the report names the project's line that made each call however
+ * the agent is started; the folders outside the project its tests may write in ({@code write_folders}), each with its
+ * reason; the targets refused in every mode, whatever else allows them ({@code never}); and whether writes elsewhere
+ * ({@code file_writes}) and native libraries ({@code native_libraries}) are refused or only reported, as they are by
+ * default; {@code production_profiles}, the Spring profiles that fail start-up; {@code production_hosts}, the pattern
+ * of the host names the agent won't start on; and {@code sql}, whether test runs record the SQL the application sends
+ * ({@code record}; {@code off} by default, since a test bench run always records it).
  */
 public final class SettingsFile {
 

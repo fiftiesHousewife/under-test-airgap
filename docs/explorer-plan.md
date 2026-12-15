@@ -1,6 +1,6 @@
 # The explorer: the plan
 
-The plan for the [local-start](../GLOSSARY.md#local-start) explorer, for the maintainers who change it. Its centre
+The plan for the [test-bench](../GLOSSARY.md#test-bench) explorer, for the maintainers who change it. Its centre
 is making the explorer's [creates](../GLOSSARY.md#create) give the same result from one run to the next, so a fix to
 one create can't quietly break another: how values are made, how the explorer keeps what it tried, how it measures a
 fix, and the state of the [stand-in](../GLOSSARY.md#stand-in) database each create starts from. It also holds how a
@@ -9,7 +9,7 @@ earlier plans, which it replaces. The research behind it is in the research docu
 [the agent guide](../AGENTS.md).
 
 The application the explorer is tried on most is a large banking API, called **the trial application** here. A
-**drive** is a local start with `-Pairgap.createsOnly`: the application starts, the explorer sends every POST endpoint
+**drive** is a test bench run with `-Pairgap.createsOnly`: the application starts, the explorer sends every POST endpoint
 in the order of the tables, and the loop keeps the application running. A POST endpoint is a
 [create](../GLOSSARY.md#create) once it has succeeded. The words for the state each POST endpoint starts from,
 [stage](../GLOSSARY.md#stage), [starting rows](../GLOSSARY.md#starting-rows),
@@ -18,7 +18,7 @@ in the order of the tables, and the loop keeps the application running. A POST e
 
 ## What the explorer does
 
-The explorer sends requests to an application under [local start](../GLOSSARY.md#local-start) and keeps each request
+The explorer sends requests to an application on [the test bench](../GLOSSARY.md#test-bench) and keeps each request
 with a 2xx as a [behaviour](../GLOSSARY.md#behaviour) for the generated tests. It works from the SQL each request
 causes, which airgap's own JDBC driver records with the values bound to each statement. Today it works in this order:
 
@@ -26,7 +26,7 @@ causes, which airgap's own JDBC driver records with the values bound to each sta
    the agent reads from the web framework's registry once the application has started, and follows the forms and
    links on each page.
 2. **Read the schema.** The explorer connects to each stand-in database through an H2 TCP server, which the stand-in
-   starts only in a local-start run, on the loopback address, with a password made for the run. It reads each table's
+   starts only in a test bench run, on the loopback address, with a password made for the run. It reads each table's
    columns, foreign keys and unique constraints, and puts the tables in [levels](../GLOSSARY.md#table-level). The
    schema's foreign keys set only the first order to try.
 3. **Map each parameter to a column.** Each field is sent its best value first. In a
@@ -253,7 +253,7 @@ The schema changes in the same commit.
 
 ### What it does
 
-`EndpointTests`, in `local-start`'s tests, is a JUnit `@TestFactory`: one dynamic test for each POST endpoint, in
+`EndpointTests`, in `test-bench`'s tests, is a JUnit `@TestFactory`: one dynamic test for each POST endpoint, in
 one container for each stage. It runs the explorer's own create code, `CreatesRun`, one endpoint at a time, against
 an application kept running. Each endpoint passes or fails on its own, so a fix that breaks another endpoint shows
 as that endpoint failing.
@@ -696,8 +696,8 @@ error into a cause, and acts on the causes it can fix.
 | Part | How it works | State |
 |---|---|---|
 | A request id | The explorer sends `X-Airgap-Request: <n>` with each request (`ServerFaults.ID_HEADER`). The agent reads the header as the request enters a servlet container's `FilterChain.doFilter` or `HttpServlet.service` (`RequestServedAdvice`) | Built |
-| The exceptions | The agent keeps the exception a framework's handler turns into a response (`ExceptionCaughtAdvice`), and one thrown out of `service`. `ServedRequests` writes each as a line of `<report>-requests.jsonl` ([schema](../schema/airgap-requests.schema.json)) through `ThrownLines`: the class, the message, the causes and the deepest cause's frames outside the JDK. At most 20 for a request, each class and message once, and only in a local-start run | Built |
-| The comparisons | The agent rewrites the application's own classes, those in the packages its settings list, as they load (`ComparisonHooks`, `ComparisonProbes`), so each comparison calls a probe of `Comparisons` first. Each is a line of `<report>-comparisons.jsonl` ([schema](../schema/airgap-comparisons.schema.json)): where it is, what compared, the getter or field the value was read by, and the values. `ComparedFirst` gives each field the values its try's comparisons show before those read from the class files (see [the code-only plan](code-only-validations-plan.md#the-approach-record-the-comparisons-as-the-code-makes-them)). At most 500 for a request, 3 from one place, and only in a local-start run | Built |
+| The exceptions | The agent keeps the exception a framework's handler turns into a response (`ExceptionCaughtAdvice`), and one thrown out of `service`. `ServedRequests` writes each as a line of `<report>-requests.jsonl` ([schema](../schema/airgap-requests.schema.json)) through `ThrownLines`: the class, the message, the causes and the deepest cause's frames outside the JDK. At most 20 for a request, each class and message once, and only in a test bench run | Built |
+| The comparisons | The agent rewrites the application's own classes, those in the packages its settings list, as they load (`ComparisonHooks`, `ComparisonProbes`), so each comparison calls a probe of `Comparisons` first. Each is a line of `<report>-comparisons.jsonl` ([schema](../schema/airgap-comparisons.schema.json)): where it is, what compared, the getter or field the value was read by, and the values. `ComparedFirst` gives each field the values its try's comparisons show before those read from the class files (see [the code-only plan](code-only-validations-plan.md#the-approach-record-the-comparisons-as-the-code-makes-them)). At most 500 for a request, 3 from one place, and only in a test bench run | Built |
 | The application's log | Where the agent kept no exception, `ExploredServerErrors` reads the first stack trace in the lines `start.log` gained during the request (`LoggedTrace`) | Built |
 | The id on the SQL record's lines | `RanStatements` in the agent writes `request: true` and the thread on each `ran` line. Only `calls-requests.jsonl` is keyed by the id. The explorer matches statements to a request by thread and SQL (`RequestReading`) | Open: the id on each `ran`, `values` and `rows` line, and on each blocked call in the agent's report |
 | The causes | `server-error-causes.json` ([schema](../schema/airgap-server-error-causes.schema.json)) holds the rules, read by `CauseRule`. The first rule that matches decides | Built |
@@ -784,7 +784,7 @@ can be tested on them and they can become fixtures:
 | `loop-folder/` | The loop's folder: the SQL record, the endpoint-to-SQL mapping, the behaviours, the API document, the foreign keys and the failure, if any |
 | `jfr/` | A recording of each JVM: the Gradle daemon running the loop, the application, and the test worker |
 
-`maintainer-tools/trials/local-start-trial.sh` keeps only the console and the build log, numbered. A person copies the
+`maintainer-tools/trials/test-bench-trial.sh` keeps only the console and the build log, numbered. A person copies the
 loop folder and the recordings into `runs/run-<n>/`. To make a fixture, take a failing route's tries from
 `explore.jsonl` and its statements from `loop-folder/calls-sql.jsonl`, and write them as a case for the scripted
 server or as a rule in the small lending API. The fixture in this repo mentions no application.
@@ -795,11 +795,11 @@ Measure with Java Flight Recorder before changing anything for speed.
 
 | Step | Backlog item |
 |---|---|
-| Spend at most one 2xx try on a route whose response takes over a few seconds, and keep its time in the log | `a-local-start-run-is-measured-and-its-slow-parts-made-faster` |
+| Spend at most one 2xx try on a route whose response takes over a few seconds, and keep its time in the log | `a-test-bench-run-is-measured-and-its-slow-parts-made-faster` |
 | Show each part's time in the console: Gradle, each start, migrations, the explorer, the tests | The same |
 | Keep the stand-in database after the first start, keyed by a hash of the migrations and the dialect rules, and restore it at each later start | The same |
 | Find H2's scans in the recording, and check which lookups lack an index the real schema has | The same |
-| Measure the loop's time and memory on a real application, and cut its worst costs | `the-local-start-loop-is-tuned-with-flight-recorder` |
+| Measure the loop's time and memory on a real application, and cut its worst costs | `the-test-bench-loop-is-tuned-with-flight-recorder` |
 | Measure each slow test task of the repo's own build, then make `check` and CI faster | `the-build-and-ci-take-a-quarter-of-an-hour` |
 
 ### Housekeeping
@@ -897,7 +897,7 @@ lending API.
 | The small lending API's case of a savings account made with SQL that holds a filler currency | Open | Next mock case |
 | A second application's cases checked against the mock on SQL | Waits on those applications kept running beside the mock | With the learning tests |
 | **API applications** | | |
-| A blocked create's body from the settings | The settings hold `bodies` by create. Left: the make-the-application-start-locally skill writing them from the project's tests, and keys in a given body mapped to rows | After stages |
+| A blocked create's body from the settings | The settings hold `bodies` by create. Left: the run-the-test-bench skill writing them from the project's tests, and keys in a given body mapped to rows | After stages |
 | Values the explorer can't guess, such as `?command=` values | Read from descriptions (`ProseValues`) and from the texts the code compares with (`ActionValues`). Left: the made-up value in [The explorer finds the values a field accepts by sending a made-up value](decisions/0082-the-explorer-finds-the-values-a-field-accepts-by-sending-a-made-up-value-and-recording-what-the-application-compares-it-with.md) | To discuss first |
 | Tests written for an API's behaviours, by tag, with the whole approved response and the values that change each run masked | RestAssured tests are written. Left: which response values are masked, by a rule or by comparing two replays | After stages |
 | Postgres in the tests: one way to start it, no leaked shared memory, and the reason when `initdb` fails | Each test that starts Postgres is tagged `no-sandbox`. Left: `tests-that-start-postgres-leave-no-shared-memory-and-say-why-they-fail` | Separate |

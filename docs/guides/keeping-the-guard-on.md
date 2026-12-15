@@ -49,7 +49,7 @@ fi
 Give these files an owner who must approve each change. A sample `CODEOWNERS`, with your own team's name:
 
 ```text
-# The agent's settings, its baseline and the local-start loop's settings, in every module
+# The agent's settings, its baseline and the test bench's settings, in every module
 testing/                    @example-org/build-owners
 **/testing/                 @example-org/build-owners
 # What puts the agent on the build

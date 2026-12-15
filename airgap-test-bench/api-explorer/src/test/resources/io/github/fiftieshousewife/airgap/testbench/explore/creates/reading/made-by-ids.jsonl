@@ -1,9 +1,9 @@
-{"line":"statement","id":"e0","sql":"INSERT INTO m_portfolio_command_source (action_name, command_as_json, client_id) VALUES (?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param"],"run":"local-start"}
+{"line":"statement","id":"e0","sql":"INSERT INTO m_portfolio_command_source (action_name, command_as_json, client_id) VALUES (?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param"],"run":"test-bench"}
 {"line":"ran","id":"e0","thread":"http-nio-8080-exec-2","request":true}
 {"line":"values","id":"e0","how":"executeUpdate","thread":"http-nio-8080-exec-2","values":[{"position":1,"type":"String","value":"CREATE"},{"position":2,"type":"String","value":"{\"clientId\":2,\"locale\":\"en\",\"productId\":1}"},{"position":3,"type":"Long","value":"2"}],"updated":1}
-{"line":"statement","id":"e1","sql":"INSERT INTO m_savings_account (account_type_enum, client_id, product_id) VALUES (?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param"],"run":"local-start"}
+{"line":"statement","id":"e1","sql":"INSERT INTO m_savings_account (account_type_enum, client_id, product_id) VALUES (?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param"],"run":"test-bench"}
 {"line":"ran","id":"e1","thread":"http-nio-8080-exec-2","request":true}
 {"line":"values","id":"e1","how":"executeUpdate","thread":"http-nio-8080-exec-2","values":[{"position":1,"type":"Integer","value":"1"},{"position":2,"type":"Long","value":"2"},{"position":3,"type":"Long","value":"1"}],"updated":1}
-{"line":"statement","id":"e2","sql":"INSERT INTO notification_generator (action, actor) VALUES (?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param"],"run":"local-start"}
+{"line":"statement","id":"e2","sql":"INSERT INTO notification_generator (action, actor) VALUES (?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param"],"run":"test-bench"}
 {"line":"ran","id":"e2","thread":"http-nio-8080-exec-2","request":true}
 {"line":"values","id":"e2","how":"executeUpdate","thread":"http-nio-8080-exec-2","values":[{"position":1,"type":"String","value":"created"},{"position":2,"type":"Long","value":"1"}],"updated":1}

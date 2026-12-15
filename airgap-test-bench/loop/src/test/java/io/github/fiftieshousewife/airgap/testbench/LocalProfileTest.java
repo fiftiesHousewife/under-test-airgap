@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.classpath.Resource;
 import io.github.fiftieshousewife.airgap.testbench.schemas.sources.Profiles;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -23,7 +23,7 @@ class LocalProfileTest {
             new Resource("application.properties", "spring.jpa.open-in-view=false\n"));
 
     private static List<ExternalSystem> systems(final String approach) throws IOException {
-        return LocalStartSettings.parse("{\"systems\": [{\"id\": \"petclinic-db\", \"addresses\":"
+        return TestBenchSettings.parse("{\"systems\": [{\"id\": \"petclinic-db\", \"addresses\":"
                 + " [\"db.prd.example.invalid:5432\"], \"approach\": \"" + approach + "\"}]}", new File("."))
                 .getSystems();
     }

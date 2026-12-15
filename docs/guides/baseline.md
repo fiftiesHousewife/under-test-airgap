@@ -44,5 +44,5 @@ folder as `~` and the project's root as `$ROOT`, so it reads the same on every m
   output before anyone opens a report.
 
 One baseline at the build's root serves every module; a module can have its own, which the agent reads in place of the
-root's, while the update adds only to the root's. The local-start loop ignores the baseline: it stands in for every
+root's, while the update adds only to the root's. The test bench ignores the baseline: it stands in for every
 system a start reaches.

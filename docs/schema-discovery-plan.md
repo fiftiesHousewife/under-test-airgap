@@ -2,8 +2,8 @@
 
 Draft, for the maintainers. Two of the three database scenarios of [the database stand-in plan](database-stand-in-plan.md):
 **Part A**, an application with no schema in source control, whose schema is inferred from the SQL it sends, SQL built
-at run time included (backlog item `the-local-start-loop-builds-a-schema-from-the-sql-when-none-is-checked-in`); and
-**Part B**, a project with a dump of its database but no migrations (`the-local-start-loop-makes-migrations-from-a-database-dump`).
+at run time included (backlog item `the-test-bench-loop-builds-a-schema-from-the-sql-when-none-is-checked-in`); and
+**Part B**, a project with a dump of its database but no migrations (`the-test-bench-loop-makes-migrations-from-a-database-dump`).
 Part C says what the two share. Why, and the two approaches compared, are in
 [the design](discovering-an-applications-database.md). The first scenario, migrations in source control, is the stand-in plan's. Line numbers
 cited are as the plan was written; the code has the final word.
@@ -17,15 +17,15 @@ cited are as the plan was written; the code has the final word.
 | **The SQL record is not built yet.** No code writes `sql.jsonl` and no settings key `sql` exists. It is still a `done_when` of the blocking item `h2-is-chosen-only-when-the-applications-sql-compiles-in-it`. | plan/airgap-backlog.yaml:1491-1506; grep finds `sql.jsonl` only in docs |
 | The redirect hook works but has **no agent test**. JdbcDriversTest only proves refusal. | airgap-agent/.../advice/application/DriverConnectAdvice.java, airgap-agent/.../jdbc/JdbcRedirects.java, airgap-agent/src/agentTest/java/example/airgap/JdbcDriversTest.java |
 | Application hooks are wired by type in `ApplicationHooks.withJdbc`, using `hasSuperType(named("java.sql.Driver"))` with H2 excluded. Advice takes only `Object`/`String`/`Properties`, so no java.sql type is needed on the bootstrap path. | airgap-agent/.../ApplicationHooks.java |
-| Side files written beside the report follow one pattern: `ParsedAnswers.open(report, run)` notes each item once, as one JSON line, only for `local-start`. It is opened in `AgentStart`. | airgap-agent/.../spring/ParsedAnswers.java, AgentStart.java:36-37 |
+| Side files written beside the report follow one pattern: `ParsedAnswers.open(report, run)` notes each item once, as one JSON line, only for `test-bench`. It is opened in `AgentStart`. | airgap-agent/.../spring/ParsedAnswers.java, AgentStart.java:36-37 |
 | Every statement on a redirected connection passes `StandInConnection.answer/run/retried`. That code sees the original SQL before the rules rewrite it, and sees H2's rejection (`Errors.codeOf`). | airgap-h2/rules/.../StandInConnection.java |
 | `Outcomes` is a callback hook from dialects to its caller. It is the model for a new hearing hook. | airgap-h2/rules/.../Outcomes.java |
 | `H2StandIns.packOnce` runs the dialect's pack once per H2 URL. A schema file would run in the same place. | airgap-h2/rules/.../H2StandIns.java |
 | The project's rule files live in `testing/airgap-dialects/<dialect>/` (`pack.sql` split on `/` lines, `rewrites.txt`, `skips.txt`). | airgap-h2/rules/.../RuleFiles.java |
 | H2 in Postgres mode uses `DATABASE_TO_LOWER=TRUE` and `SCHEMA_SEARCH_PATH=public,pg_catalog`. | airgap-h2/rules/.../postgresql/dialect.properties |
-| The loop has a "round" pattern: when a start fails with nothing refused, `AnswerRound.build()` is tried, and the start runs again if it built anything. Its results go to the build folder "for a person to review and copy, never into the project by itself". | airgap-test-bench/loop/.../LocalStart.java `ended()`, servers/AnswerRound.java |
+| The loop has a "round" pattern: when a start fails with nothing refused, `AnswerRound.build()` is tried, and the start runs again if it built anything. Its results go to the build folder "for a person to review and copy, never into the project by itself". | airgap-test-bench/loop/.../TestBench.java `ended()`, servers/AnswerRound.java |
 | The loop runs separate JVMs on the application's class path under the agent. Example: `GeneratorCommand`. | airgap-test-bench/stand-in-servers/.../servers/GeneratorCommand.java |
-| The loop fetches jars through the build's repositories and checks their checksums. Examples: `ServerLibraries`, and `PostgresLibraries.check`. local-start is Java 8 bytecode with "no library of its own". | airgap-test-bench/loop/build.gradle.kts |
+| The loop fetches jars through the build's repositories and checks their checksums. Examples: `ServerLibraries`, and `PostgresLibraries.check`. test-bench is Java 8 bytecode with "no library of its own". | airgap-test-bench/loop/build.gradle.kts |
 | A snapshot format already exists: sorted lines such as `table t`, `column t.c <type> [not null]`, `primary key`, `foreign ...`, `index`, `unique`, `sequence`, `row`, `change`. Type names are normalised across Postgres and H2. | airgap-h2/contracts/.../Snapshot.java, Catalog.java, Types.java |
 | Approved snapshots recorded from a real Postgres already exist. Fineract's has 282 tables and 3,045 columns; Quartz's and Spring Batch's are small. | airgap-h2/contracts/approved/*/postgres-schema.txt |
 | Replays already exist: `ScriptCorpus`, `LiquibaseCorpus`, `Replay`. | airgap-h2/contracts/.../ |
@@ -141,7 +141,7 @@ It sits beside `calls.jsonl` in the report folder (`build/airgap/...`), never co
 `<report>-sql.jsonl`, so `calls-sql.jsonl`, as the summary is named after its report.) Its schema is **`schema/airgap-sql.schema.json`**, and every line carries `"line"` as the discriminator:
 
 ```json
-{"line":"statement","id":"3f9a…","sql":"SELECT o.id, o.status FROM orders o WHERE o.id = ? AND o.status = ?","dialect":"postgresql","how":"prepare","placeholders":["param","string"],"via":"spring-jdbc","caller":"com.acme.OrderDao.find(OrderDao.java:42)","generated_keys":["id"],"run":"local-start","system":"orders-db"}
+{"line":"statement","id":"3f9a…","sql":"SELECT o.id, o.status FROM orders o WHERE o.id = ? AND o.status = ?","dialect":"postgresql","how":"prepare","placeholders":["param","string"],"via":"spring-jdbc","caller":"com.acme.OrderDao.find(OrderDao.java:42)","generated_keys":["id"],"run":"test-bench","system":"orders-db"}
 {"line":"parameters","id":"3f9a…","types":{"1":"setLong"}}
 {"line":"rejected","id":"3f9a…","code":42102,"sql_state":"42S02","object":"orders","stand_in":true}
 {"line":"dropped","why":"unlexable|credentials|too-long|no-lexer","count":3}
@@ -158,7 +158,7 @@ It sits beside `calls.jsonl` in the report folder (`build/airgap/...`), never co
 | Setting | Where | Effect |
 |---|---|---|
 | `sql: record` (default `off`) | `testing/airgap.yaml` | Records in test runs, in any mode. In `log` mode that means SQL sent to real databases is recorded too. The guide says so. Read in `settings/SettingsEntries` → `Settings.getSql()`. |
-| (none) | Loop starts (`run=local-start`) | Always records, per 0033 |
+| (none) | Loop starts (`run=test-bench`) | Always records, per 0033 |
 | `sql: off` | `testing/airgap.yaml` | Turns parameter typing off along with recording. No separate key is planned. |
 
 ### Files and classes for A1
@@ -180,9 +180,9 @@ This runs in the inference process (A4), on the application's class path and sou
 
 | Source | How it is read | What it gives |
 |---|---|---|
-| **Hibernate's own DDL** (the best static source for JPA) | **Not read statically.** On the next loop start, the loop writes the JPA standard script-generation settings into the profile: `spring.jpa.properties.{javax,jakarta}.persistence.schema-generation.scripts.action=create`, `...scripts.create-target=<build>/airgap/local-start/hibernate-schema.sql`, `...database.action=none`. For non-Spring applications the same keys go in as system properties. The file is deleted before each start. | The application's own entities, naming strategy and Hibernate dialect, as Postgres DDL. Unsure: whether every old Hibernate reads these keys from system properties, and that Hibernate 5 **appends** to the target rather than overwriting it (I believe it does, hence the deletion). Both need checking in the petclinic trial. It also needs a decision: the loop writing a setting other than an address (A9). |
+| **Hibernate's own DDL** (the best static source for JPA) | **Not read statically.** On the next loop start, the loop writes the JPA standard script-generation settings into the profile: `spring.jpa.properties.{javax,jakarta}.persistence.schema-generation.scripts.action=create`, `...scripts.create-target=<build>/airgap/test-bench/hibernate-schema.sql`, `...database.action=none`. For non-Spring applications the same keys go in as system properties. The file is deleted before each start. | The application's own entities, naming strategy and Hibernate dialect, as Postgres DDL. Unsure: whether every old Hibernate reads these keys from system properties, and that Hibernate 5 **appends** to the target rather than overwriting it (I believe it does, hence the deletion). Both need checking in the petclinic trial. It also needs a decision: the loop writing a setting other than an address (A9). |
 | JPA annotations (fallback when no start reaches the EntityManagerFactory) | ASM over class files: `@Entity`, `@Table`, `@Column(name, nullable, length, precision, scale, columnDefinition)`, `@Id`, `@GeneratedValue`, `@SequenceGenerator(sequenceName, allocationSize)`, `@JoinColumn`, `@JoinTable`, `@ManyToOne`, `@Embedded`/`@AttributeOverride`, `@Inheritance`, `@DiscriminatorColumn`, `@Enumerated`, `@Lob`, `@Version`, `@ElementCollection`. Field descriptors give Java types. | Tables, columns, Java types, keys, sequences. The **naming strategy is a guess** (Spring's snake_case versus Hibernate's names as written): recorded Hibernate SQL settles it. |
-| `orm.xml`, `hbm.xml` | XML (DOM, no external entities; the parser is set up against XXE). **Built for `hbm.xml`**, in local-start's `schemas.sources`: read from the class path, a war given to the start and the jars inside it, before the first start; rank 3 | The same as the annotations |
+| `orm.xml`, `hbm.xml` | XML (DOM, no external entities; the parser is set up against XXE). **Built for `hbm.xml`**, in test-bench's `schemas.sources`: read from the class path, a war given to the start and the jars inside it, before the first start; rank 3 | The same as the annotations |
 | MyBatis mapper XML, iBATIS sqlmaps | XML. `<if>`/`<choose>` bodies all kept; `<foreach>` → one `?`; `#{}` → `?`; `${}` → unknown and flagged. `resultMap` gives `column`→`jdbcType`/`javaType`. | Statements, plus types from `jdbcType` |
 | Spring Data `@Query(nativeQuery=true)`, `@NamedNativeQuery`, `@SqlResultSetMapping` | ASM annotation values. JPQL is ignored here: Hibernate's generated SQL covers it. | Statements |
 | jOOQ generated code | Classes extending `org.jooq.impl.TableImpl` in the project: read field names and `SQLDataType`s by loading them in the inference JVM (a static read, not starting the application) | Close to the whole schema |
@@ -208,7 +208,7 @@ Rank 1 is the strongest. When evidence disagrees, the higher rank wins (A4).
 
 An application whose start fails on a missing table never sends its later SQL. The loop gets round this in rounds, with no lenient mode.
 
-1. **Before the first start**, `SchemaSources` (local-start `schemas.sources`; built) says whether the application makes its own schema, from the files on its class path, in a war it is given and the jars inside, and in `src/main/resources`. It checks for:
+1. **Before the first start**, `SchemaSources` (test-bench `schemas.sources`; built) says whether the application makes its own schema, from the files on its class path, in a war it is given and the jars inside, and in `src/main/resources`. It checks for:
    - Liquibase (`liquibase-core` on the class path plus a changelog setting or `db/changelog`);
    - Flyway (`flyway-core` plus `db/migration`);
    - `spring.sql.init.mode=always` with schema locations;
@@ -216,7 +216,7 @@ An application whose start fails on a missing table never sends its later SQL. T
 
    The loop prints the verdict. This is the backlog's first `done_when`.
 2. When a system's schema is `infer` (A9 settings), **start 1** runs on the empty stand-in, with the dialect pack and the Hibernate script-generation settings written into the profile.
-3. The start fails with nothing refused. `LocalStart.ended()` then tries `SchemaRound.build()` (new, modelled on `AnswerRound`) before giving up. The round:
+3. The start fails with nothing refused. `TestBench.ended()` then tries `SchemaRound.build()` (new, modelled on `AnswerRound`) before giving up. The round:
    - reads `sql.jsonl` and `hibernate-schema.sql`;
    - runs the inference process (`InferenceCommand`, modelled on `GeneratorCommand`, under the agent);
    - gets back the inferred DDL;
@@ -248,7 +248,7 @@ A **"lenient discovery start"** was considered and is **not proposed for v1**. I
 ## A4. Inferring the schema
 
 **Built, in a first form** (from the Books-Management-System trial's lessons), differently from what follows in two
-ways. It lives in the local-start module, package `io.github.fiftieshousewife.airgap.testbench.schemas`, which both
+ways. It lives in the test-bench module, package `io.github.fiftieshousewife.airgap.testbench.schemas`, which both
 plugins already carry, run as `InferSchema <dialect> <out.sql> <record files>`. And it reads statements with a small
 reader of its own (`schemas.reading`) over the recorded shapes, not JSqlParser: a shape has no strings or comments
 left, so tables, aliases, column references, comparisons with placeholders, INSERT values, a column compared alone in
@@ -280,7 +280,7 @@ own migrations make; ruling H2 out on a failure, as 0033's strict rule says, and
 
 ### Where it runs
 
-A new module, **`airgap-test-bench/schema-inference/`**: Java 8 bytecode, bundled in both plugins' jars as `local-start` is, and run as **its own JVM** under the agent on the application's class path (which has H2, since `DialectStandIns.withH2`). Its libraries are fetched through `ServerLibraries` and checked against checksums built in, as Zonky's jars are:
+A new module, **`airgap-test-bench/schema-inference/`**: Java 8 bytecode, bundled in both plugins' jars as `test-bench` is, and run as **its own JVM** under the agent on the application's class path (which has H2, since `DialectStandIns.withH2`). Its libraries are fetched through `ServerLibraries` and checked against checksums built in, as Zonky's jars are:
 
 - **JSqlParser 4.9.** I believe 4.9 is the last line on Java 8 and that 5.x needs Java 11; check this. Use it under the Apache 2.0 side of its Apache-2.0/LGPL-2.1 dual licence.
 - **ASM** (BSD-3).
@@ -339,7 +339,7 @@ The first line names the dialect (`-- airgap-schema: dialect=postgresql`). The d
 **Who writes it.**
 
 - With `"schema": "infer"` in the system's entry (a person's opt-in), the loop writes and updates the file.
-- Otherwise the guess stays in the build folder (`build/airgap/local-start/schemas/<system>.sql`) for a person to copy, as `AnswerRound` does for answers.
+- Otherwise the guess stays in the build folder (`build/airgap/test-bench/schemas/<system>.sql`) for a person to copy, as `AnswerRound` does for answers.
 
 **Running it.**
 
@@ -380,7 +380,7 @@ CREATE TABLE orders (
 3. Edit, then re-run the loop.
 4. Commit `testing/airgap-schemas/`.
 
-The make-the-application-start-locally skill walks through this (A9).
+The run-the-test-bench skill walks through this (A9).
 
 ## A6. Checking the guess
 
@@ -439,7 +439,7 @@ Each trial is recorded in the item's `notes:` with commit, JDK and score, as AGE
 
 **Docs:**
 
-- docs/guides/local-start.md: a section "When the database's schema isn't checked in".
+- docs/guides/test-bench.md: a section "When the database's schema isn't checked in".
 - docs/guides/allowing-calls.md, or a new `recording-sql.md`: `sql: record`.
 - docs/design.md.
 - docs/database-stand-in-plan.md: the steps.
@@ -451,11 +451,11 @@ Each trial is recorded in the item's `notes:` with commit, JDK and score, as AGE
 
 - New: `schema/airgap-sql.schema.json`, `schema/airgap-schema-evidence.schema.json`.
 - `airgap-settings.schema.json`: `sql`.
-- `airgap-local-start.schema.json`: per system `"schema": "infer" | "<path>"` and `max_schema_rounds`.
+- `airgap-test-bench.schema.json`: per system `"schema": "infer" | "<path>"` and `max_schema_rounds`.
 
 **Skills:**
 
-- **make-the-application-start-locally**: step 1 reads `SchemaSources`' verdict. A new step reviews `testing/airgap-schemas/<system>.sql`: search `airgap: choose`, read `schema-score.txt` where one exists, and never pick types silently. Add an eval case.
+- **run-the-test-bench**: step 1 reads `SchemaSources`' verdict. A new step reviews `testing/airgap-schemas/<system>.sql`: search `airgap: choose`, read `schema-score.txt` where one exists, and never pick types silently. Add an eval case.
 - **add-a-dialect-rule**: tell a missing object (codes in A3), which is a schema gap and not a rule, from a missing function or syntax.
 - **triage-airgap-refusals**: mention `sql.jsonl`.
 
@@ -595,7 +595,7 @@ Its steps:
 2. The baseline writer and round-trip check.
 3. The catalog-export SQL and score.
 4. Reference data with the personal-data check.
-5. Guide and skill (a new shipped skill, `turn-a-dump-into-migrations`, or a section in make-the-application-start-locally).
+5. Guide and skill (a new shipped skill, `turn-a-dump-into-migrations`, or a section in run-the-test-bench).
 
 **Trials:**
 

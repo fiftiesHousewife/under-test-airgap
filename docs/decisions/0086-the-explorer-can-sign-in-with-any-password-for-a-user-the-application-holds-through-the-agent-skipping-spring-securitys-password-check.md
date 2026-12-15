@@ -36,8 +36,8 @@ explorer's behaviours sign in as it did. The agent's hook skips `additionalAuthe
 
 ### Consequences
 
-* A setting in [the loop's settings schema](../../schema/airgap-local-start.schema.json), the agent's `passwords`
-  setting, and a section in [the local-start guide](../guides/local-start.md).
+* A setting in [the loop's settings schema](../../schema/airgap-test-bench.schema.json), the agent's `passwords`
+  setting, and a section in [the local-start guide](../guides/test-bench.md).
 * Proved with the agent attached by `AnyPasswordTest`, on Spring's provider and on a subclass with its own check.
 * The Maven plugin's test runs don't take the setting yet.
 * Applications that sign in some other way (a custom filter, OAuth2, container security) are untouched; standing in

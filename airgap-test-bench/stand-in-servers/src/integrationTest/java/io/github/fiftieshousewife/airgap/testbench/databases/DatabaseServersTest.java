@@ -8,7 +8,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.StandIn;
 import io.github.fiftieshousewife.airgap.testbench.StandIns;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,13 +53,13 @@ class DatabaseServersTest {
     };
 
     private static DatabaseServers start(final Path folder) throws IOException, InterruptedException {
-        return DatabaseServers.start(LocalStartSettings.parse(SETTINGS, folder.toFile()), ServerLaunch.builder()
+        return DatabaseServers.start(TestBenchSettings.parse(SETTINGS, folder.toFile()), ServerLaunch.builder()
                 .java(System.getProperty("java.home") + File.separator + "bin" + File.separator + "java")
                 .libraries(TEST_CLASS_PATH).folder(folder.toFile()).build());
     }
 
     private static Map<String, StandIn> written(final Path folder, final DatabaseServers servers) throws IOException {
-        return new StandIns(LocalStartSettings.parse(SETTINGS, folder.toFile()), StandInServers.none(), servers)
+        return new StandIns(TestBenchSettings.parse(SETTINGS, folder.toFile()), StandInServers.none(), servers)
                 .firstPass();
     }
 

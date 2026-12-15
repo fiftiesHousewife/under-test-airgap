@@ -177,7 +177,7 @@ marker comes off. See [A rule the application's code holds that its API document
 ### The database schema: listed, no test
 
 A rule the code holds that the database schema doesn't, such as reference data in code with no `CHECK`, is listed in
-local start's report and console. It gets no test: keeping reference data in code is a design choice, not a fault.
+the test bench's report and console. It gets no test: keeping reference data in code is a design choice, not a fault.
 
 ## The steps
 

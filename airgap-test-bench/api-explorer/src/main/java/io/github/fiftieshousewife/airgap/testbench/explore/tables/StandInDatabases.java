@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The databases standing in, from the file the agent writes in a local start beside the SQL record,
+ * The databases standing in, from the file the agent writes in a test bench run beside the SQL record,
  * {@code <report>-h2-servers.jsonl}: a line for each database, with its server's URL and the jar of H2 it runs.
  */
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN",

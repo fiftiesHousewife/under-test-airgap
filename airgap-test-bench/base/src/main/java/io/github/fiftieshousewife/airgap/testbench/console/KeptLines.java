@@ -21,7 +21,7 @@ public final class KeptLines implements Consumer<String> {
     private final Consumer<String> shown;
 
     /**
-     * @param folder the loop's folder, such as build/airgap/local-start
+     * @param folder the loop's folder, such as build/airgap/test-bench
      * @param shown where each line is shown, such as the build's log
      * @throws IOException if the file can't be made
      */

@@ -73,7 +73,7 @@ accepted, it replaces the two records above.
 * Bad: a test that sends a value the settings hold, such as a password, or a header they hold, needs the loop's
   settings file when it runs, where the generated `Given` says or named with `-Dairgap.localStartSettings`.
 * Affected: the behaviours' writer in local start, the behaviours file's
-  [schema](../../schema/airgap-behaviours.schema.json), [the local-start guide](../guides/local-start.md), and the
+  [schema](../../schema/airgap-behaviours.schema.json), [the local-start guide](../guides/test-bench.md), and the
   examples' approved tests.
 
 ## More Information

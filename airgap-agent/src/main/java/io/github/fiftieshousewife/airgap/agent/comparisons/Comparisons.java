@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.agent.comparisons;
 
 import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.Json;
-import io.github.fiftieshousewife.airgap.agent.LocalStartFiles;
+import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
 import io.github.fiftieshousewife.airgap.agent.requests.ServedRequests;
 import java.io.File;
@@ -15,12 +15,12 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The comparisons the application's own code makes while it serves a request the local-start loop's explorer sent,
+ * The comparisons the application's own code makes while it serves a request the test bench's explorer sent,
  * so the explorer can read the rules a request's values must meet that only the code holds. The application's classes
  * are rewritten to call these probes before each comparison; each comparison is one JSON line in
  * {@code <report>-comparisons.jsonl}: the request's id, where it was, what compared, the name the value was read by,
  * the values compared, and the items or constants a value was looked for among. Kept only in a start by the
- * local-start loop. Loaded by the bootstrap class loader, like {@link Gate}.
+ * test bench. Loaded by the bootstrap class loader, like {@link Gate}.
  */
 public final class Comparisons {
 
@@ -33,13 +33,13 @@ public final class Comparisons {
     }
 
     /**
-     * Starts keeping comparisons, for a start by the local-start loop.
+     * Starts keeping comparisons, for a start by the test bench.
      *
      * @param report the agent's report, which the file goes beside
-     * @param run the kind of JVM: comparisons are kept only for {@code local-start}
+     * @param run the kind of JVM: comparisons are kept only for {@code test-bench}
      */
     public static void open(final Path report, final String run) {
-        file = LocalStartFiles.beside(report, run, "comparisons");
+        file = TestBenchFiles.beside(report, run, "comparisons");
     }
 
     /** @return whether comparisons are kept in this JVM, so the classes are worth rewriting */

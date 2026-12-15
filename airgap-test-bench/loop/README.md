@@ -1,8 +1,8 @@
 # airgap-test-bench/loop
 
-The core of local start. It launches the application under the agent, writes a stand-in for each system a launch
+The core of the test bench. It launches the application under the agent, writes a stand-in for each system a launch
 reaches, and launches it again, until the application launches with no call refused or a person is needed. The
-Gradle plugin's `airgapLocalStart` task and the Maven plugin's `local-start` goal each build it, and the modules below,
+Gradle plugin's `airgapTestBench` task and the Maven plugin's `test-bench` goal each build it, and the modules below,
 into their jar, so none is published on its own. Each compiles to Java 8.
 
 ## What's in it
@@ -11,7 +11,7 @@ Packages under `io.github.fiftieshousewife.airgap.testbench`:
 
 | Package | What |
 |---|---|
-| the main package | `LocalStart` (launches, stands in, and launches again), `Outcome`, `LoopRun` |
+| the main package | `TestBench` (launches, stands in, and launches again), `Outcome`, `LoopRun` |
 | `starting` | `Starter` launches the application once and says how it went |
 | `answers` | Builds an answer for the type the application reads it into, with Jackson, Jackson 3 or Gson |
 | `accepting` | `Acceptance`: puts what a finished, clean run built into the project's `testing/` folder |
@@ -33,7 +33,7 @@ Packages under `io.github.fiftieshousewife.airgap.testbench`:
 
 ## Read more
 
-- [The local start guide](../../docs/guides/local-start.md) and [the design](../../docs/design.md)
+- [The test bench guide](../../docs/guides/test-bench.md) and [the design](../../docs/design.md)
 - [The end-to-end automation plan](../../docs/end-to-end-automation-plan.md) and
   [its research](../../docs/end-to-end-automation-research.md)
 - [The database stand-in plan](../../docs/database-stand-in-plan.md) and

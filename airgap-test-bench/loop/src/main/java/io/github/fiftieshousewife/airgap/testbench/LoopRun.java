@@ -30,7 +30,7 @@ import io.github.fiftieshousewife.airgap.testbench.servers.GeneratorCommand;
 import io.github.fiftieshousewife.airgap.testbench.servers.ParsedRequest;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.testbench.starting.AgentNever;
 import io.github.fiftieshousewife.airgap.testbench.starting.AgentPasswords;
 import io.github.fiftieshousewife.airgap.testbench.starting.ProcessStarter;
@@ -48,11 +48,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Builder;
 
-/** One run of local start, as both plugins make it; kept running, the application serves until told to stop. */
+/** One run of the test bench, as both plugins make it; kept running, the application serves until told to stop. */
 @Builder(toBuilder = true)
 public final class LoopRun implements Attempts.Attempt {
 
-    private final LocalStartSettings settings;
+    private final TestBenchSettings settings;
     private final File root;
     private final List<String> command;
     private final File directory;
@@ -98,7 +98,7 @@ public final class LoopRun implements Attempts.Attempt {
         final Profiles profiles = Profiles.of(command, environment, files);
         LocalProfile.checkActive(settings.getSystems(), profiles, files);
         final List<SchemaMaker> makers = SchemaSources.of(files, profiles);
-        final LocalStartSettings used = makers.isEmpty() ? settings : settings.withNoSchemaForChosenSystems();
+        final TestBenchSettings used = makers.isEmpty() ? settings : settings.withNoSchemaForChosenSystems();
         final SchemaFiles schemas = new SchemaFiles(root, directory, folder);
         final List<String> start = AgentNever.in(used, AgentPasswords.in(settings.isAnyPassword(), DialectStandIns
                 .writeRedirects(used, report, schemas) ? DialectStandIns.withH2(command, libraries) : command));
@@ -125,7 +125,7 @@ public final class LoopRun implements Attempts.Attempt {
                 DatabaseServers databases = DatabaseServers.start(settings, ServerLaunch.builder()
                         .java(command.get(0)).libraries(libraries).folder(folder)
                         .schemas(new SchemaFiles(root, directory, folder)).build())) {
-            return LocalStart.builder().standIns(new StandIns(settings, servers, databases)).report(report)
+            return TestBench.builder().standIns(new StandIns(settings, servers, databases)).report(report)
                     .maxStarts(settings.getMaxStarts()).profile(new File(folder, "application-local.properties"))
                     .rounds(whenReady.isKeptRunning() ? Collections.emptyList() : Arrays.asList(schemaRound,
                             AnswerRound.builder().servers(servers).parsed(ParsedRequest.fileFor(report)).folder(folder)

@@ -9,7 +9,7 @@ lombok = "1.18.48"
 slf4j = "2.0.20"
 log4j = "2.26.1"
 jackson3 = "3.3.0"
-# The local-start loop's Postgres stand-in: Zonky's embedded Postgres, and the Postgres its binaries hold.
+# The test bench's Postgres stand-in: Zonky's embedded Postgres, and the Postgres its binaries hold.
 zonky-embedded-postgres = "2.2.3"
 postgres-binaries = "19.0.0"
 # The logger Zonky's SLF4J 1.7 writes through, so a Postgres stand-in that fails says why in its log.
@@ -23,10 +23,10 @@ jooq = "3.21.10"
 # Spring Batch and Quartz publish for Postgres, read from their jars. Liquibase stays on 4: from 5.0 it is under the
 # Functional Source License, not an open-source one.
 liquibase = "4.33.0"
-# The RestAssured the tests local start writes send with, by the Groovy line a build pins, since RestAssured runs only
+# The RestAssured the tests the test bench writes send with, by the Groovy line a build pins, since RestAssured runs only
 # on its own: on Groovy 5, which Spring Boot 4 pins, and needs Java 17; and the last on Groovy 4, which runs on Java 8.
 restassured-groovy5 = "7.0.0"
-# Builds the Java local start generates: Square's last JavaPoet, which runs on Java 8 as local start does.
+# Builds the Java test bench run generates: Square's last JavaPoet, which runs on Java 8 as the test bench does.
 javapoet = "1.13.0"
 asm = "9.9"
 jakarta-persistence = "3.2.0"
@@ -40,7 +40,7 @@ quartz = "2.5.2"
 jackson2 = "2.18.12"
 spring-web = "5.3.39"
 mybatis = "3.6.0"
-# The local-start loop's end-to-end tests read answers with every client it reads: RestClient needs Spring 6.1.
+# The test bench's end-to-end tests read answers with every client it reads: RestClient needs Spring 6.1.
 spring6 = "6.2.19"
 gson = "2.15.0"
 feign = "13.19"

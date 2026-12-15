@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-// The class launches the application through its own main method, as local start did, with its stand-ins as arguments
-// and local start's own, keeps the context that main starts, and warns when unguarded. The tests start it on a port
-// the system chooses.
+// The class launches the application through its own main method, as the test bench did, with its stand-ins as
+// arguments and the test bench's own, keeps the context that main starts, and warns when unguarded. The tests start it
+// on a port the system chooses.
 class ForTestingSourceTest {
 
     @Test

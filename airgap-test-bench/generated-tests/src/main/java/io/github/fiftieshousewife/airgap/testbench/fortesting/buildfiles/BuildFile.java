@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The project's own folder, from the build")
 public final class BuildFile {
 
-    static final String MARK = "airgap: added by local start, for the component written for testing";
+    static final String MARK = "airgap: added by the test bench, for the component written for testing";
     private static final String[] NAMES = {"build.gradle.kts", "build.gradle", "pom.xml"};
 
     private BuildFile() {

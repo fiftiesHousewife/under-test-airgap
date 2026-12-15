@@ -5,7 +5,7 @@ import net.bytebuddy.asm.Advice;
 
 /**
  * Copied into Spring's {@code DispatcherServlet.onRefresh}: once it returns, the servlet's handler mappings are
- * complete, and their routes are kept for the local-start loop's explorer (see {@link RegisteredRoutes}).
+ * complete, and their routes are kept for the test bench's explorer (see {@link RegisteredRoutes}).
  */
 public final class SpringRoutesAdvice {
 

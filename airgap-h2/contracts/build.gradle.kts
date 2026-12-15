@@ -32,7 +32,7 @@ dependencies {
     testRuntimeOnly(libs.ojdbc8)
 }
 
-// Zonky's name for this machine, as the local-start loop works it out.
+// Zonky's name for this machine, as the test bench works it out.
 fun postgresPlatform(): String {
     val os = System.getProperty("os.name").lowercase()
     val arch = System.getProperty("os.arch").lowercase()

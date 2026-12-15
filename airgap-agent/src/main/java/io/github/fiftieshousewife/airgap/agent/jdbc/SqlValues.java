@@ -9,18 +9,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// In a local start, a line of the SQL record for each run of a statement on a stand-in, with the values bound to it,
+// In a test bench run, a line of the SQL record for each run of a statement on a stand-in, with the values bound to it,
 // the values of the literals its shape made placeholders, and the rows it changed or the error code it failed with, and
 // one for each result read, with its rows and the values the application read; so the explorer can tell which field
 // reached which column, and which lookup found nothing. Never in any other run, whose data may be real. Every value is
-// written, a password's too: a local start's stand-ins hold only test data.
+// written, a password's too: a test bench run's stand-ins hold only test data.
 final class SqlValues {
 
     private SqlValues() {
     }
 
     static void executed(final SqlFile into, final String id, final Execution execution) {
-        if (id == null || !into.isLocalStart()) {
+        if (id == null || !into.isTestBench()) {
             return;
         }
         final Json line = new Json().field("line", "values").field("id", id).field("how", execution.getHow())
@@ -39,7 +39,7 @@ final class SqlValues {
     }
 
     static void read(final SqlFile into, final String id, final ResultRead read) {
-        if (id == null || !into.isLocalStart()) {
+        if (id == null || !into.isTestBench()) {
             return;
         }
         into.append(new Json().field("line", "rows").field("id", id).field("made", read.getMade())

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +32,7 @@ class ProcedureStubsTest {
             + " [3, null]]}}]}, {\"answers\": [{\"error\": {\"code\": 20001, \"message\": \"ORA-20001: none\"}}]}]}";
 
     private static ExternalSystem billing(final Path root) throws IOException {
-        return LocalStartSettings.parse("{\"systems\": [{\"id\": \"billing\", \"addresses\":"
+        return TestBenchSettings.parse("{\"systems\": [{\"id\": \"billing\", \"addresses\":"
                 + " [\"jdbc:oracle:thin:@db.example.invalid:1521/BILL\"], \"approach\": \"h2-in-dialect\"}]}",
                 root.toFile()).getSystems().get(0);
     }

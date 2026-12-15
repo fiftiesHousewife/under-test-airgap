@@ -5,7 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.databases.DatabaseServers;
 import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
 import io.github.fiftieshousewife.airgap.testbench.servers.Exchanges;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,7 +26,7 @@ final class LendingMail {
     }
 
     static StandInServers servedIn(final Path folder) throws IOException {
-        final LocalStartSettings settings = LocalStartSettings.parse(SETTINGS, folder.toFile());
+        final TestBenchSettings settings = TestBenchSettings.parse(SETTINGS, folder.toFile());
         final StandInServers servers = StandInServers.start(settings, Fixtures.of(folder.toFile(), null),
                 Exchanges.into(folder.resolve(Exchanges.FILE).toFile(), Clock.systemUTC()));
         Files.write(folder.resolve("application-local.properties"), new StandIns(settings, servers,

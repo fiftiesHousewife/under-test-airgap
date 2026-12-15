@@ -43,11 +43,11 @@ public final class JavaRuns {
     }
 
     /**
-     * Runs a main class on the tests' class path, with the agent attached as local start attaches it: on the boot
+     * Runs a main class on the tests' class path, with the agent attached as the test bench attaches it: on the boot
      * class path too.
      *
      * @param main the class whose main method runs
-     * @param agentSettings the agent's settings, such as {@code report=calls.jsonl;run=local-start}
+     * @param agentSettings the agent's settings, such as {@code report=calls.jsonl;run=test-bench}
      * @param arguments the main method's arguments
      * @return the JVM's exit code
      * @throws IOException if the JVM can't be started or read

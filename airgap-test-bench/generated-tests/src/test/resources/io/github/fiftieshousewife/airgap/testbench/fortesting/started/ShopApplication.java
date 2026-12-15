@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 // An application whose main class has no annotations: its main method adds the configuration, so starting the main
-// class alone starts an empty context. Compiled and started by StartedThroughMainTest, through the class local start
+// class alone starts an empty context. Compiled and started by StartedThroughMainTest, through the class the test bench
 // generates for its tests.
 public class ShopApplication {
 

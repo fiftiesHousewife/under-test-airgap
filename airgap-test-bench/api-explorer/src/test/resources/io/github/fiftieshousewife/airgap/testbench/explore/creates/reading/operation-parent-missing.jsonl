@@ -1,4 +1,4 @@
-{"line":"statement","id":"bf06691eda1a956f","sql":"insert into operation(amount, bank_account_id, date, description, id) values(?, ?, ?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param","param","param"],"via":"hibernate","run":"local-start"}
+{"line":"statement","id":"bf06691eda1a956f","sql":"insert into operation(amount, bank_account_id, date, description, id) values(?, ?, ?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param","param","param"],"via":"hibernate","run":"test-bench"}
 {"line":"ran","id":"bf06691eda1a956f","thread":"http-nio-8082-exec-10","request":true}
 {"line":"failed","id":"bf06691eda1a956f","code":23506}
 {"line":"values","id":"bf06691eda1a956f","how":"executeBatch","thread":"http-nio-8082-exec-10","values":[{"position":1,"type":"BigDecimal","value":"6325811"},{"position":2,"type":"Long","value":"4964129"},{"position":3,"type":"Timestamp","value":"2022-09-18 01:00:00.0"},{"position":4,"type":"String","value":"agemd9"},{"position":5,"type":"Long","value":"1101"}],"failed":23506}

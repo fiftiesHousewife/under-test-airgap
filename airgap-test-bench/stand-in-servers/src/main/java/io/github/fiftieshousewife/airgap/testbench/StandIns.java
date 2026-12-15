@@ -6,7 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.databases.DialectStandIns;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.testbench.settings.Addresses;
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.testbench.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
 import io.github.fiftieshousewife.airgap.testbench.settings.SettingNames;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,7 +32,7 @@ public final class StandIns {
     private final Set<String> standingIn = new HashSet<>();
 
     // Takes settings, the loop's settings: its systems, and the value each approach gives each kind.
-    StandIns(final LocalStartSettings settings) {
+    StandIns(final TestBenchSettings settings) {
         this(settings, StandInServers.none(), DatabaseServers.none());
     }
 
@@ -42,7 +42,7 @@ public final class StandIns {
      * @param databases the database servers started for systems that need one
      */
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "The loop's own servers, which it stands in with")
-    public StandIns(final LocalStartSettings settings, final StandInServers servers, final DatabaseServers databases) {
+    public StandIns(final TestBenchSettings settings, final StandInServers servers, final DatabaseServers databases) {
         this.servers = servers;
         this.databases = databases;
         this.systems = new ArrayList<>(settings.getSystems());
