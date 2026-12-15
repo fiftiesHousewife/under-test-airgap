@@ -17,7 +17,7 @@ import lombok.Builder;
  * One POST endpoint run alone from stage 0's starting rows, through the explorer's own create code: every stand-in
  * database put back to stage 0's saved copy, the endpoint's tries run with a salt of its own, and its folder written
  * under the results: {@code tries.jsonl}, each request, its status and its database errors, read from the SQL record,
- * and {@code outcome.json}, how it ended and, if it made no row, why.
+ * and {@code outcome.json}, how it ended and, if it got no 2xx, why.
  * {@link #STAGE_0} is the name of stage 0's copy, which every POST endpoint runs from until stages are found.
  */
 @Builder

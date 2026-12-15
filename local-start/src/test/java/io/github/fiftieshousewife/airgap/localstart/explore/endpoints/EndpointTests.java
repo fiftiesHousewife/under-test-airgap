@@ -54,7 +54,7 @@ public final class EndpointTests {
     private boolean chosen(final Operation endpoint) {
         final String chosen = System.getProperty("airgap.endpoints", "");
         try {
-            return chosen.isEmpty() || "stopped".equals(chosen) && !outcomes.isMade(endpoint.key())
+            return chosen.isEmpty() || "stopped".equals(chosen) && !outcomes.hasSucceeded(endpoint.key())
                     || Arrays.asList(chosen.split(",")).contains(EndpointFolders.name(endpoint.key()));
         } catch (IOException unread) {
             throw new UncheckedIOException(unread);

@@ -1,1 +1,1 @@
-{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/working-capital-loan-products","stage":0,"ended":"made","table":"m_wc_loan_product","tries":11}
+{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/working-capital-loan-products","stage":0,"ended":"succeeded","table":"m_wc_loan_product","tries":11}

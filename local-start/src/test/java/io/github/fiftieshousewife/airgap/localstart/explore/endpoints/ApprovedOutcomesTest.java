@@ -15,24 +15,24 @@ class ApprovedOutcomesTest {
 
     @Test
     void anEndpointWithNoApprovedOutcomeIsNew(@TempDir final Path folder) throws IOException {
-        assertThat(new ApprovedOutcomes(folder.toFile()).compare(made("m_office"))).isEqualTo(Verdict.NEW);
+        assertThat(new ApprovedOutcomes(folder.toFile()).compare(succeeded("m_office"))).isEqualTo(Verdict.NEW);
     }
 
     @Test
     void comparesWithTheOutcomeApproved(@TempDir final Path folder) throws IOException {
         final ApprovedOutcomes approved = new ApprovedOutcomes(folder.toFile());
-        approved.approve(made("m_office"));
-        assertAll(() -> assertThat(approved.compare(made("m_office"))).isEqualTo(Verdict.SAME),
+        approved.approve(succeeded("m_office"));
+        assertAll(() -> assertThat(approved.compare(succeeded("m_office"))).isEqualTo(Verdict.SAME),
                 () -> assertThat(approved.compare(stopped())).isEqualTo(Verdict.LOST),
-                () -> assertThat(approved.compare(made("m_branch"))).isEqualTo(Verdict.CHANGED),
+                () -> assertThat(approved.compare(succeeded("m_branch"))).isEqualTo(Verdict.CHANGED),
                 () -> assertThat(folder.resolve("post-api-offices.json")).isRegularFile());
     }
 
     @Test
-    void anEndpointNewlyMadeIsAGainThatPasses(@TempDir final Path folder) throws IOException {
+    void anEndpointThatNewlySucceedsIsAGainThatPasses(@TempDir final Path folder) throws IOException {
         final ApprovedOutcomes approved = new ApprovedOutcomes(folder.toFile());
         approved.approve(stopped());
-        final Verdict verdict = approved.compare(made("m_office"));
+        final Verdict verdict = approved.compare(succeeded("m_office"));
         assertAll(() -> assertThat(verdict).isEqualTo(Verdict.GAINED),
                 () -> assertThat(verdict.passes()).isTrue(), () -> assertThat(Verdict.LOST.passes()).isFalse());
     }
@@ -42,8 +42,8 @@ class ApprovedOutcomesTest {
         assertThat(EndpointFolders.name("POST /api/loans/{loanId}/charges")).isEqualTo("post-api-loans-loanid-charges");
     }
 
-    private static EndpointOutcome made(final String table) {
-        return EndpointOutcome.builder().endpoint(OFFICES).ended("made").table(table).tries(1).build();
+    private static EndpointOutcome succeeded(final String table) {
+        return EndpointOutcome.builder().endpoint(OFFICES).ended("succeeded").table(table).tries(1).build();
     }
 
     private static EndpointOutcome stopped() {

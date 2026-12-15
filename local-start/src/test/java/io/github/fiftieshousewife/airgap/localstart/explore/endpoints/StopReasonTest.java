@@ -78,9 +78,10 @@ class StopReasonTest {
     }
 
     @Test
-    void aRowMadeHoldsNoReason() {
-        assertThat(EndpointOutcome.builder().endpoint(OFFICE_TRANSACTIONS).ended("made").table("m_office_transaction")
-                .tries(1).build().written()).doesNotContainKeys("cause", "reason", "status");
+    void anEndpointThatSucceededHoldsNoReason() {
+        assertThat(EndpointOutcome.builder().endpoint(OFFICE_TRANSACTIONS).ended("succeeded")
+                .table("m_office_transaction").tries(1).build().written())
+                .doesNotContainKeys("cause", "reason", "status");
     }
 
     // The tries file after one try of office transactions, whose request made the record gain the lines given

@@ -1,1 +1,1 @@
-{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/entityDatatableChecks","stage":0,"ended":"made","table":"m_entity_datatable_check","tries":6}
+{"$schema":"https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/airgap-endpoint-outcome.schema.json","endpoint":"POST /api/entityDatatableChecks","stage":0,"ended":"succeeded","table":"m_entity_datatable_check","tries":6}

@@ -44,9 +44,9 @@ public final class ApprovedOutcomes {
      * @return whether its approved outcome holds a 2xx; false if it has none
      * @throws IOException if the approved outcome can't be read
      */
-    public boolean isMade(final String endpoint) throws IOException {
+    public boolean hasSucceeded(final String endpoint) throws IOException {
         final File approved = new File(folder, EndpointFolders.name(endpoint) + ".json");
-        return approved.isFile() && read(approved).isMade();
+        return approved.isFile() && read(approved).hasSucceeded();
     }
 
     /**

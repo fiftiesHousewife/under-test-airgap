@@ -24,8 +24,8 @@ public enum Verdict {
     }
 
     private static Verdict against(final EndpointOutcome approved, final EndpointOutcome now) {
-        if (approved.isMade() != now.isMade()) {
-            return approved.isMade() ? LOST : GAINED;
+        if (approved.hasSucceeded() != now.hasSucceeded()) {
+            return approved.hasSucceeded() ? LOST : GAINED;
         }
         return now.getTable().equals(approved.getTable()) ? SAME : CHANGED;
     }

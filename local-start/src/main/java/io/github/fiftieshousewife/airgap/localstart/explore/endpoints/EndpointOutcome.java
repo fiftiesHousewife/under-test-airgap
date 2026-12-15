@@ -13,14 +13,15 @@ import lombok.Value;
 
 /**
  * How one POST endpoint ended when it ran alone from its stage's starting rows, as {@code outcome.json} in its folder
- * holds it (see {@code schema/airgap-endpoint-outcome.schema.json}); and, if it made no row, its last try's status and
- * database errors, the {@link StopCause} they show, and the stop's text. Only the row made is compared with the
- * approved outcome: the rest is for the person reading it.
+ * holds it (see {@code schema/airgap-endpoint-outcome.schema.json}); and, if it got no 2xx, its last try's status and
+ * database errors, the {@link StopCause} they show, and the stop's text. Only whether it succeeded, and the table it
+ * wrote a row in, are compared with the approved outcome: the rest is for the person reading it.
  */
 @Value
 @Builder(toBuilder = true)
 public class EndpointOutcome {
 
+    static final String SUCCEEDED = "succeeded";
     static final String SCHEMA = "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/"
             + "airgap-endpoint-outcome.schema.json";
 
@@ -40,7 +41,7 @@ public class EndpointOutcome {
     // The outcome from stage 0 of the endpoint's tries, as they ended and as its tries file read them
     static EndpointOutcome of(final String endpoint, final Next next, final TriesFile tries) {
         final EndpointOutcome ended = builder().endpoint(endpoint).stage(0)
-                .ended(next.getStep().name().toLowerCase(Locale.ROOT))
+                .ended(next.isMade() ? SUCCEEDED : next.getStep().name().toLowerCase(Locale.ROOT))
                 .table(next.isMade() ? Objects.toString(next.getText(), "") : "").tries(tries.count()).build();
         return next.isMade() ? ended : ended.toBuilder().status(tries.lastTryStatus())
                 .databaseErrors(tries.lastTryErrors())
@@ -56,9 +57,9 @@ public class EndpointOutcome {
                 .reason(Values.text(written, "reason", "")).build();
     }
 
-    /** @return whether the endpoint reached a 2xx and made a row */
-    public boolean isMade() {
-        return "made".equals(ended);
+    /** @return whether the endpoint reached a 2xx and wrote a row */
+    public boolean hasSucceeded() {
+        return SUCCEEDED.equals(ended);
     }
 
     Map<String, Object> written() {
@@ -69,7 +70,7 @@ public class EndpointOutcome {
         written.put("ended", ended);
         written.put("table", table);
         written.put("tries", tries);
-        if (!isMade()) {
+        if (!hasSucceeded()) {
             written.put("status", status);
             written.put("database_errors", databaseErrors);
             written.put("cause", cause);
