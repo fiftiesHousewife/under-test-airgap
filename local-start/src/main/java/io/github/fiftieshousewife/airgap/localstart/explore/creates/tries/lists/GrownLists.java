@@ -14,7 +14,7 @@ import java.util.stream.IntStream;
  * The items a create sends after the first of each list a failure said must hold a count of items (see ListCount),
  * each field as an indexed path such as allocations.order[2].allocationRule. Items differ, as an application may
  * reject two alike: a text field sends the next of the values the code takes for its name (see CodeValues), a whole
- * number counts up from 1, and any other field repeats the first item's value.
+ * number counts up from 1, the first item's too, and any other field repeats the first item's value.
  */
 public final class GrownLists {
 
@@ -67,7 +67,15 @@ public final class GrownLists {
                 .forEach(field -> IntStream.range(1, count).forEach(item -> valueOf(field, item, sending)
                         .ifPresent(value -> made.put(list + "[" + item + "]" + field.substring(list.length()),
                                 value))));
+        sending.keySet().stream().filter(field -> field.startsWith(list + ".") && isCounted(field))
+                .forEach(field -> made.put(field, "1"));
         return made;
+    }
+
+    // A whole number the code takes no values for, which counts up from 1 in the first item too
+    private boolean isCounted(final String field) {
+        return fields.contains(field) && "integer".equals(typeOf.apply(field))
+                && !taken.containsKey(field.substring(field.lastIndexOf('.') + 1));
     }
 
     private Optional<String> valueOf(final String field, final int item, final Map<String, String> sending) {

@@ -49,4 +49,18 @@ class GrownListsTest {
                         .containsEntry("allocations.order[2].position", "3"),
                 () -> assertThat(lists.grow(TOO_FEW, sending)).isFalse());
     }
+
+    // The first item counts from 1 too, as a list whose orders must run from 1 to the count rejects the first item's
+    // marker
+    @Test
+    void sendsTheFirstItemsWholeNumberAsOne() {
+        final GrownLists lists = lists();
+        final Map<String, String> sending = new LinkedHashMap<>();
+        sending.put(RULE, "DUE_FEE");
+        sending.put(POSITION, "3674459");
+        lists.grow(TOO_FEW, sending);
+
+        assertThat(lists.items()).containsEntry(POSITION, "1").containsEntry("allocations.order[1].position", "2")
+                .doesNotContainKey(RULE);
+    }
 }

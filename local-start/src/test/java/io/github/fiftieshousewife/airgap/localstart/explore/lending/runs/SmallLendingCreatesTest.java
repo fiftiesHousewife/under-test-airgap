@@ -29,9 +29,8 @@ class SmallLendingCreatesTest {
         assertThat(notMade(ends)).as("the creates not made, each with how it ended").isEmpty();
     }
 
-    // The working-capital product's bucket and multiple both come back with the example 1, and the bucket's lookup by
-    // it finds no row: the next try sends the bucket its marker, and the last lookup that misses is by that marker,
-    // which a row is then made for
+    // The working-capital product's bucket is looked up by the value sent and finds no row: the last lookup that misses
+    // is by the bucket's own marker, not an example two fields share, and a row is then made for it
     @Test
     void narrowsTheWorkingCapitalProductsBucketLookupDownToItsOwnMarker(@TempDir final Path folder)
             throws IOException, SQLException, InterruptedException {
@@ -41,7 +40,7 @@ class SmallLendingCreatesTest {
 
         assertThat(misses).as("the bucket's lookups that found nothing, after %s", lending.served().stream()
                 .filter(each -> each.contains("working-capital")).collect(Collectors.toList()))
-                .contains("1").last().isNotEqualTo("1");
+                .isNotEmpty().last().isNotEqualTo("1");
     }
 
     // A create run again on the same database, as a fresh row for an update or a delete is made: the loan product's
