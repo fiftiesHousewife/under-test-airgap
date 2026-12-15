@@ -124,7 +124,7 @@ exploration.
 | Try it on Fineract | Running | `~/evaluation/airgap-trials`, results in `results/fineract/` |
 | Compare the Java prerequisite map with the spike's numbers | No | |
 | Run 1 starts from the foundation run's map: reference rows into the starting data, then creates in the map's order | No | |
-| The schema mismatch report, from the prerequisite map and the foreign keys | No | [Explorer data from SQL](../explorer-data-from-sql-plan.md) |
+| The schema mismatch report, from the prerequisite map and the foreign keys | No | [The explorer's plan](../explorer-plan.md) |
 | A glossary entry for "foundation run" | No | `GLOSSARY.md` |
 
 Why `GET`s with an id are in the foundation run: a failed create inserts nothing, so the table a create needs is
@@ -150,7 +150,7 @@ The question: is any of the slowness Airgap's own?
 
 ## 7. Server errors
 
-The plan is [a feedback loop for server errors](../server-errors-plan.md). In short:
+The plan is [the explorer's plan](../explorer-plan.md#server-errors). In short:
 
 1. Read the application's log between each request's start and end, as a first step that works today.
 2. An id on each request (`X-Airgap-Request`), read by the agent at `HttpServlet.service`, and written on each line of

@@ -73,4 +73,4 @@ Chosen in conversation by the maintainers: a test expected to fail.
   [pytest's xfail](https://docs.pytest.org/en/stable/how-to/skipping.html);
   [JUnit Pioneer's ExpectedToFail](https://junit-pioneer.org/docs/expected-to-fail-tests/);
   [EvoMaster's options, which split generated tests by fault](https://github.com/EMResearch/EvoMaster/blob/master/docs/options.md);
-  [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md).
+  [the plan for the explorer's data from SQL](../explorer-plan.md).

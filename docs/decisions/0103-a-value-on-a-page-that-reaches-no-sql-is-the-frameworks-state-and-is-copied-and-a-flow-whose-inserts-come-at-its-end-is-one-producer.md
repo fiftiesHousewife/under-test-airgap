@@ -45,5 +45,5 @@ Proposed: **class a value by whether it reaches SQL.**
 ## More Information
 
 * Builds on: [The explorer maps each endpoint to the SQL its request causes](0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md).
-* Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
+* Background: [the plan for the explorer's data from SQL](../explorer-plan.md);
   [the research](../explorer-data-from-sql-research.md); [the research on exploring an application](../exploring-an-application-research.md).

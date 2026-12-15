@@ -1,11 +1,12 @@
-# Making the explorer's creates stable: the plan
+# The explorer: the plan
 
-The plan for making the [local-start](../GLOSSARY.md#local-start) explorer's [creates](../GLOSSARY.md#create) give
-the same result from one run to the next, so a fix to one create can't quietly break another. It is for the
-maintainers who change the explorer. It sits beside [the explorer in the order of the tables](explorer-reach-plan.md),
-which sets the order and the rules of a create's tries, and [a field's allowed values](explorer-allowed-values-plan.md),
-which sets how a value is chosen. This plan changes how those values are made, how the explorer keeps what it tried,
-how it measures a fix, and the state of the [stand-in](../GLOSSARY.md#stand-in) database each create starts from.
+The plan for the [local-start](../GLOSSARY.md#local-start) explorer, for the maintainers who change it. Its centre
+is making the explorer's [creates](../GLOSSARY.md#create) give the same result from one run to the next, so a fix to
+one create can't quietly break another: how values are made, how the explorer keeps what it tried, how it measures a
+fix, and the state of the [stand-in](../GLOSSARY.md#stand-in) database each create starts from. It also holds how a
+field's value is chosen, server errors, the way of working, and the open work carried over from the explorer's
+earlier plans, which it replaces. The research behind it is in the research documents linked from
+[the agent guide](../AGENTS.md).
 
 The application the explorer is tried on most is a large banking API, called **the trial application** here. A
 **drive** is a local start with `-Pairgap.createsOnly`: the application starts, the explorer sends every create in
@@ -14,6 +15,42 @@ the order of the tables, and the loop keeps the application running. A POST endp
 [stage](../GLOSSARY.md#stage), [starting rows](../GLOSSARY.md#starting-rows),
 [write sequence](../GLOSSARY.md#write-sequence), [prerequisite](../GLOSSARY.md#prerequisite) and
 [dependent row](../GLOSSARY.md#dependent-row), are in the glossary.
+
+## What the explorer does
+
+The explorer sends requests to an application under [local start](../GLOSSARY.md#local-start) and keeps each request
+with a 2xx as a [behaviour](../GLOSSARY.md#behaviour) for the generated tests. It works from the SQL each request
+causes, which airgap's own JDBC driver records with the values bound to each statement. Today it works in this order:
+
+1. **Find the endpoints.** The explorer reads the application's API document, if it has one. It also takes the routes
+   the agent reads from the web framework's registry once the application has started, and follows the forms and
+   links on each page.
+2. **Read the schema.** The explorer connects to each stand-in database through an H2 TCP server, which the stand-in
+   starts only in a local-start run, on the loopback address, with a password made for the run. It reads each table's
+   columns, foreign keys and unique constraints, and puts the tables in [levels](../GLOSSARY.md#table-level). The
+   schema's foreign keys set only the first order to try.
+3. **Map each parameter to a column.** Each field is sent its best value first. In a
+   [marker request](../GLOSSARY.md#marker-request) each field holds a
+   [unique value marker](../GLOSSARY.md#unique-value-marker). A marker in the SQL record can only have come from one
+   field, so the explorer maps the field to the column it reached, and writes the
+   [endpoint-to-SQL mapping](../GLOSSARY.md#endpoint-to-sql-mapping).
+4. **Run the creates.** Stage 0's [starting rows](../GLOSSARY.md#starting-rows) are the
+   [reference data](../GLOSSARY.md#reference-data) and the explorer's login. Each POST endpoint runs alone, from its
+   [stage](../GLOSSARY.md#stage)'s starting rows, through the tries in
+   [How a field's value is chosen](#how-a-fields-value-is-chosen). The next stage's starting rows come from sending
+   each create's [write sequence](../GLOSSARY.md#write-sequence) again.
+5. **Make rows with SQL only where a lookup needs one.** A [row made with SQL](../GLOSSARY.md#row-made-with-sql) is
+   built from the failed lookup's conditions, from a row of the same table if there is one, and from fillers for an
+   empty table. It takes a key the database generates, far below the markers, and serves only the field that asked.
+   The SQL is part of the asking create's write sequence.
+6. **Read, update and delete only rows the creates made.** These routes start from the top stage's starting rows. A
+   GET reads a row a create made, by the column its marker request showed. A PUT and a DELETE each get a fresh row,
+   made by sending the table's create again just before the request.
+7. **Keep the seed rows.** The rows each kept behaviour relied on and didn't make itself come from the stages' saved
+   copies. They become the seed rows of the component written for testing.
+
+A table's maker is the create whose 2xx's INSERT into the table bound one of its unique values. A row's state that a
+create needs is reached through the [actions](../GLOSSARY.md#action) on the row's path, as the next section sets out.
 
 ## Why
 
@@ -472,6 +509,273 @@ Line numbers are those of commit 266c09bd, under
 | `sqlrows/ConditionRows.java:66` (`find`), `:76` (`first`) | The first row by key that meets a lookup, so the row chosen depends on the rows earlier creates made | 7 |
 | The stand-in database | Rows a failed request committed, and rows made with SQL that didn't help | 7 |
 
+## How a field's value is chosen
+
+The explorer maps each field through the layers it passes, collects the [constraints](../GLOSSARY.md#constraint) each
+layer holds into one set of [allowed values](../GLOSSARY.md#allowed-values), and lets each failure narrow that set.
+Names, examples and the words of error messages come last. Every value a try sends comes from `ValueMaker`, as a
+`SentValue` that holds its source and the rule that chose it ([One maker of values](#1-one-maker-of-values)). Each
+rule below lives in the maker, or calls the maker with its reason.
+
+### The layers a field passes
+
+| Link | How the explorer finds it |
+|---|---|
+| API field to Java, for a handler that reads a JSON tree by name | The names the handler and its callees read the tree by, in their bytecode (`NullKeys`) |
+| API field to Java, for a handler bound to a request class | The class's properties, its JSON library's annotations, and generic types from the class file's Signature attribute. For Spring MVC's `@RequestBody` the agent records the property names at run time (`RequestBodies`) |
+| Java to SQL column, for values written | A unique value marker sent in the field, found in the SQL the request caused |
+| Java to SQL column, for values read back | The stand-in's record of each value a result set returned (`Reading`), matched to the value the code then used (`ValueOrigins`) |
+
+A constraint on a nested field or a list's items is kept by the field's path without its index, such as
+`order.allocationRule`.
+
+### The constraints each layer holds
+
+| Layer | Constraints |
+|---|---|
+| The API document | Type, format, required, example, enum, minimum, maximum, lengths, pattern, and values a description writes as `name=value` (`ProseValues`) |
+| The bytecode | The names a JSON tree is read by and their JSON types, enum constants, comparisons with text or number constants, a value parsed as a number or a date with its pattern, a project's own validator's checks, Bean Validation's annotations, a check a row must pass before a throw (`GuardStates`, `EmbeddedStates`) |
+| The database schema | A column's type, size, NOT NULL and default, a foreign key, a unique key, a CHECK constraint |
+| The SQL data | The rows a lookup or a check read |
+| Error messages | A field's name, a value it takes, a length, a date's pattern |
+
+### Reading the code before the first try
+
+The bytecode readers start from the handler the routes record and follow its calls into the project's own classes.
+A call to an interface is followed to each implementing class, and a Spring proxy to the class it wraps. The reading
+stops at eight calls deep and at 200 classes for a route, and the log keeps where it stopped. Where a dispatcher looks
+the handler up by a string, or the route has no handler recorded, the first try's frames are the entry points.
+
+| In the bytecode | The constraint |
+|---|---|
+| A comparison with a number constant on the branch that throws or returns an error | A range |
+| `Integer.parseInt`, `Long.valueOf`, `new BigDecimal` | A number |
+| `DateTimeFormatter.ofPattern`, `LocalDate.parse`, with the field the pattern came from | A date in that pattern |
+| `equals` or a `switch` on text constants, `Enum.valueOf`, an enum's `values()` | A [closed set](../GLOSSARY.md#closed-set) |
+| A null check that throws, or a read with no check | Required |
+| A call on a project's validator with constant arguments, after a call that passes the field's name | Required, a range or a closed set |
+
+Each constraint holds the branch it was read on. A branch whose condition is on another field's value makes the
+constraint a rule across fields. After a failure, the explorer also reads the classes at the exception's frames
+nearest the throw, and a validator's checks only in the methods at those frames.
+
+### Rules across fields
+
+| Source | What it holds | Firmness |
+|---|---|---|
+| A constraint read on a branch whose condition is another field's value | The values of field B allowed for a value of field A | Firm |
+| A map from one enum's constants to another's, filled in a static initializer | The pairs allowed | Firm |
+| A body field compared with a column of a row the body refers to | The value allowed, from the row's own values in the SQL record | Firm |
+| A failure's sentence that mentions two or more fields together | That the fields go together, without the pairs | A guess |
+
+A rule from the bytecode limits the dependent field to the values allowed for the other field's value. A sentence that
+mentions fields together, each with a closed set, makes the explorer try their combinations, firmest sets first, at
+most five. A field in a combination keeps its value until the combination is done.
+
+### Combining the constraints
+
+| The constraints | The allowed values | The value sent |
+|---|---|---|
+| One or more closed sets | Their intersection (`ClosedSets`) | The example where it is in the intersection, else the first value |
+| A type with a range, a size or a pattern | Every value of the type that fits | A plain value that fits, or a marker that fits where the column isn't mapped yet |
+| Unique, by a key or by a lookup that must find no row | Values no row holds | A fresh marker |
+| A type alone | Open | A marker, or the type's plain value from `JavaTypes` where a marker can't fit the type |
+
+Sources are ranked, firmest first, as
+[the bytecode, the SQL a request ran and the database schema rank together](decisions/0120-the-bytecode-the-sql-a-request-ran-and-the-database-schema-rank-together-as-a-fields-firmest-evidence-and-the-api-documents-schema-ranks-below-them.md)
+sets out:
+
+1. the bytecode, the SQL the request ran with the rows it read, and the schema the stand-in was made from, together;
+2. a schema inferred from SQL, or changed by a dialect rule;
+3. a message the framework wrote that quotes a value sent and shows its Java type;
+4. the API document's schema;
+5. the document's example;
+6. names;
+7. the words of error messages.
+
+The application doesn't check a body against the API document's schema, so that schema ranks below the code and the
+database. Where the first rank disagrees, the SQL and the schema decide which row a value points to and what its
+column takes, and the bytecode decides the value's type and checks. A general rule on one table is preferred to a rule
+for one case. A firm source can still be wrong for a request:
+
+- a constraint read on a branch holds only while the branch's condition holds for the body sent;
+- a failure that contradicts a constraint lowers that constraint's rank for the create;
+- an empty intersection tries the closed sets one at a time, firmest first, and the log lists the conflict.
+
+### Failures narrow the allowed values
+
+A failure is read from the firmest source first: the SQL, then the exceptions the agent records for the request, then
+the field names in the response's JSON, and last the words of its sentences.
+
+| The failure | The next try |
+|---|---|
+| A lookup by a marker that found no row, on a column a foreign key refers to | The key of a row of that table that meets the lookup, else a row asked for |
+| A marker looked up by another column of the create's own table | The marker kept, as a check that the value is unique |
+| A response or exception that quotes a marker | The field's example, then the field left out |
+| A 400 that mentions a field not sent | The field added with its example |
+| An INSERT that broke a unique key | A fresh marker for the field that sent the value |
+| A rule about a row the try read | The row's actions sent, each once in each state, then the try sent again (`ActionStates`) |
+| Rows read, then compared with a request value in the code | A closed set from those rows |
+| An error's arguments, `parameterName`, a sentence | Low-weight constraints |
+
+A set read from a child table, filtered by a parent the body sends, comes from that request's own rows. A set read once
+at start and kept is filtered by the parent's key, found from the foreign key between the two tables.
+
+### The bound on tries
+
+Each field goes through each of its states once at most. `SentBody.State` holds the marker, the marker again, a fresh
+marker, the example, a row's key, left out, flipped, a plain value, a value offered, the run's date and a later date.
+Each value of a closed set is sent at most once. The fallbacks after a failure that changed nothing stay as ways of
+searching (`FallBacks`), and so does a list grown to the count a failure holds (`GrownLists`). Rows asked for are
+bounded by `CreatesInOrder.MOST_ROWS_ASKED`.
+
+### Measuring the mapping
+
+For each create, the log and the console show:
+
+- how many of its fields are mapped to Java before the first try, and to a column after it;
+- how many hold a closed set, and from which source;
+- how many were sent a guess.
+
+## Server errors
+
+A request that gets a 5xx produces no behaviour. The explorer gathers evidence for each request, sorts each server
+error into a cause, and acts on the causes it can fix.
+
+| Part | How it works | State |
+|---|---|---|
+| A request id | The explorer sends `X-Airgap-Request: <n>` with each request (`ServerFaults.ID_HEADER`). The agent reads the header as the request enters a servlet container's `FilterChain.doFilter` or `HttpServlet.service` (`RequestServedAdvice`) | Built |
+| The exceptions | The agent keeps the exception a framework's handler turns into a response (`ExceptionCaughtAdvice`), and one thrown out of `service`. `ServedRequests` writes each as a line of `<report>-requests.jsonl` ([schema](../schema/airgap-requests.schema.json)) through `ThrownLines`: the class, the message, the causes and the deepest cause's frames outside the JDK. At most 20 for a request, each class and message once, and only in a local-start run | Built |
+| The application's log | Where the agent kept no exception, `ExploredServerErrors` reads the first stack trace in the lines `start.log` gained during the request (`LoggedTrace`) | Built |
+| The id on the SQL record's lines | `RanStatements` in the agent writes `request: true` and the thread on each `ran` line. Only `calls-requests.jsonl` is keyed by the id. The explorer matches statements to a request by thread and SQL (`RequestReading`) | Open: the id on each `ran`, `values` and `rows` line, and on each blocked call in the agent's report |
+| The causes | `server-error-causes.json` ([schema](../schema/airgap-server-error-causes.schema.json)) holds the rules, read by `CauseRule`. The first rule that matches decides | Built |
+| Tests expected to fail | A server error the application caused gets a generated test expected to fail, in a class ending `ServerError` (`ServerErrorTests`), as [A server error the explorer meets whose cause is the application gets a generated test expected to fail](decisions/0115-a-server-error-the-explorer-meets-whose-cause-is-the-application-gets-a-generated-test-expected-to-fail.md) sets out | Built |
+
+The rules in `server-error-causes.json`, and the action each takes:
+
+| Cause | Action |
+|---|---|
+| A value the explorer sent reached the SQL's text | Report |
+| A statement H2 rejected | Report, for the [fix-a-dialect-gap skill](../.github/skills/fix-a-dialect-gap/SKILL.md) |
+| A calculation that divides by zero | Report. Its test expects a 2xx |
+| A constraint the values sent break | Report |
+| A missing row the application doesn't check for | Each lookup that found no row is trusted, as for a 404 |
+| A value the application doesn't check | The value is struck off the field |
+| A field the application needs and doesn't check for | The field is sent |
+
+Each action reads the exception as the 400 the application should have sent, so the corrections a 400 makes follow.
+
+Open:
+
+- send the request again to confirm a server error, and cut its body down to the fields that cause it;
+- act on a blocked call by adding the system to the start's report, and on a `CALL` with no stub by writing a stub
+  draft;
+- list server errors by cause, with counts, in the run's summary and the console;
+- follow a request that hands its work to another thread, which loses the thread-local id.
+
+## The way of working
+
+A real run of a large trial application takes about a quarter of an hour, and a fix that only a real run shows costs
+a run each try. Work in three steps, each only after the one before passes.
+
+### 1. Fast tests, offline
+
+Every route that fails in a run becomes an offline test first:
+
+| Tool | Where | What it does |
+|---|---|---|
+| The small lending API | `local-start/src/test/java/.../explore/lending/` | `SmallLending` serves the routes, `Lending` and `LoanRules` hold the tables and rules, `LendingRecord` writes the agent's SQL record. `SmallLendingExploredTest` runs the real explorer on it |
+| Its creates in the order of the tables | `SmallLendingCreatesTest`, `CreatesOnLending` | The tables are an H2 database with foreign keys, made from `lending.sql` and served as the agent serves a stand-in, so `CreatesRun` runs on it as on a real application |
+| The small lending API checked against the application | `LendingAgreementTest`, `Agreement`, `agreement-cases.json` | Each case changes a valid body of a create. Both sides must agree on each error's field and code, and on the SQL the case causes. It runs against the application kept running, given by `AIRGAP_AGREEMENT_URL`, `AIRGAP_AGREEMENT_HEADERS` and `AIRGAP_AGREEMENT_BODIES`, and is skipped without them |
+| Recorded cases on a scripted server | `local-start/src/test/resources/.../explore/routes/api-cases/` | An operation's schema and the recorded requests and responses, replayed by `ScriptedApi` |
+
+For each fix:
+
+1. Find the failing tries in the run's `explore.jsonl`, with their response bodies.
+2. Add the application's rule to the small lending API, or the recorded bodies as a case.
+3. Write a test that fails the way the run did.
+4. Fix the explorer in its general code until the test passes. Check the test fails without the fix.
+5. Run `./gradlew check -Pquick -Psandbox` with the JDK paths.
+
+`LendingRecord` must write each line the agent writes: `statement` with `placeholders`, `ran` with `request: true`,
+`values` with `thread` and `updated`, and `rows` with columns named `table.column`. A line left out maps nothing.
+
+### 2. Against the application kept running
+
+Use the [test-the-explorer-interactively skill](../.github/skills/test-the-explorer-interactively/SKILL.md). It keeps
+the application running on its stand-ins, sends every create, replays one try with curl, and recreates the failure
+on the small lending API. The command in [One create against the application kept
+running](#3-one-create-against-the-application-kept-running) runs named creates from their stage's starting rows, and
+[the learning tests](#6-learning-tests) ask one question each of the application kept running.
+
+### 3. A real run, recorded
+
+Only once the small lending API shows each fix working end to end:
+
+1. Publish the trial version to the local Maven repository, from a `git archive HEAD` copy if the tree holds
+   unfinished edits. Check the plugin jar's date.
+2. Run the trial with Java Flight Recorder on in every JVM:
+
+   ```
+   JAVA_TOOL_OPTIONS=-XX:StartFlightRecording=filename=<folder>/run-%p.jfr,settings=profile,dumponexit=true
+   ```
+3. Keep the results, as below, before reading them.
+
+### Keeping every run's results
+
+Each run's results are kept under the trials' `results/<application>/runs/run-<n>/`, outside this repo, so later fixes
+can be tested on them and they can become fixtures:
+
+| File | What it holds |
+|---|---|
+| `explore.jsonl` | Every request: method, path, values by field, status, the response body on a 4xx or 5xx, and the statements it caused |
+| `console.out` | The run's console, with the totals |
+| `loop-folder/` | The loop's folder: the SQL record, the endpoint-to-SQL mapping, the behaviours, the API document, the foreign keys and the failure, if any |
+| `jfr/` | A recording of each JVM: the Gradle daemon running the loop, the application, and the test worker |
+
+`maintainer-tools/trials/local-start-trial.sh` keeps only the console and the build log, numbered. A person copies the
+loop folder and the recordings into `runs/run-<n>/`. To make a fixture, take a failing route's tries from
+`explore.jsonl` and its statements from `loop-folder/calls-sql.jsonl`, and write them as a case for the scripted
+server or as a rule in the small lending API. The fixture in this repo mentions no application.
+
+### Speed
+
+Measure with Java Flight Recorder before changing anything for speed.
+
+| Step | Backlog item |
+|---|---|
+| Spend at most one 2xx try on a route whose response takes over a few seconds, and keep its time in the log | `a-local-start-run-is-measured-and-its-slow-parts-made-faster` |
+| Show each part's time in the console: Gradle, each start, migrations, the explorer, the tests | The same |
+| Keep the stand-in database after the first start, keyed by a hash of the migrations and the dialect rules, and restore it at each later start | The same |
+| Find H2's scans in the recording, and check which lookups lack an index the real schema has | The same |
+| Measure the loop's time and memory on a real application, and cut its worst costs | `the-local-start-loop-is-tuned-with-flight-recorder` |
+| Measure each slow test task of the repo's own build, then make `check` and CI faster | `the-build-and-ci-take-a-quarter-of-an-hour` |
+
+### Housekeeping
+
+| Work | What to do |
+|---|---|
+| PMD's advice | Fix the findings in code the next change touches, and near it. In the agent's hooks and the dialects' work on each statement, a loop can stay where a stream costs time on each call |
+| Copy-paste advice | Read the largest near-duplicates first |
+| Package privacy | Make package-private what `packagePrivacyAdvice` lists, module by module, checking each against the modules that use it. The advice reads one module at a time, so it lists classes both plugins use |
+| Versions held on purpose | Each has its reason in `gradle/libs.versions.toml`. A way to mark a version held on purpose, so the versions report stops listing it, belongs in java-conventions |
+| java-conventions' test summary | A test task an `onlyIf` skips is still followed by the summary, which reports an earlier run's results. Skip the summary when `onlyIf` skipped the task, but not when the task was up to date |
+| A generated test's rows | A test whose expected change depends on a row of a table its state doesn't load. Load the rows a written row's foreign keys refer to |
+
+### Reviewing the real databases' differences
+
+The [Real databases workflow](../.github/workflows/real-databases.yml) holds each run's differences from the stand-in
+to `dialect-contracts/approved/real-databases/oracle-free-23/differences.txt`, and fails on any other. A run's
+differences are in its artifact, `real-databases-oracle-free-23`:
+
+```
+gh run download <run id> -n real-databases-oracle-free-23 -D dialect-contracts/build/dialect-contracts/real-databases
+```
+
+Review the differences with the person, one question per difference, each with a recommended answer, in rounds.
+Write the answers into the approved file, the cases and the backlog only once the person confirms the whole round.
+Approve only the differences the person accepts, not those waiting for a fix.
+
 ## The steps
 
 Each step leaves the explorer working. Each is proved on the small lending API first, with `./gradlew check -Pquick`,
@@ -480,14 +784,79 @@ each one.
 
 | Step | What | Proved on the small lending API by | Proved on the trial application by |
 |---|---|---|---|
-| 1. Saved copies and the runner | `SavedCopies`: a script of each stand-in database per stage, put back with `DROP ALL OBJECTS` and `RUNSCRIPT`, over each stand-in's H2 server. The learning tests' runner: `running.json`, the login, sending a request and reading the SQL lines it caused | A copy put back under the small lending API, kept running, gives the same responses as a fresh start | The learning test that a put-back gives the same responses as a fresh start |
+| 1. Saved copies and the runner | `SavedCopies`: a script of each stand-in database per stage, put back with `DROP ALL OBJECTS` and `RUNSCRIPT`, over each stand-in's H2 server. The learning tests' runner: `running.json`, the login, sending a request and reading the SQL lines it caused. The SQL record's lines carry the request's id, as `calls-requests.jsonl`'s do, so the lines a request caused are found by its id, not by its thread | A copy put back under the small lending API, kept running, gives the same responses as a fresh start | The learning test that a put-back gives the same responses as a fresh start |
 | 2. The first learning tests | The tests in [Learning tests](#6-learning-tests), each result written to a file, with a recorded fixture and a case on the small lending API for each | Each case passes against its fixture | Each result written, and read before the rules it sets are changed |
-| 3. The command, from stage 0 | `running.json`'s new fields, but `stages`. The shared sender. `SendCreates` and its task, putting back stage 0's copy of every stand-in database | The command's tests in [Tests](#tests) | Two runs of the offices POST endpoint from stage 0's starting rows send the same requests |
+| 3. The command, from stage 0 | `running.json`'s new fields, but `stages`. The shared sender. `SendCreates` and its task, putting back stage 0's copy of every stand-in database. The run's date is fixed with the salt, so two runs send the same dates. The comparison builds on `EarlierResults`, which already prints how each create ended before and now. The trial script keeps the loop's folder in `runs/run-<n>/`, for `-Pairgap.compareWith` | The command's tests in [Tests](#tests) | Two runs of the offices POST endpoint from stage 0's starting rows send the same requests |
 | 4. The order tests | The shuffle and the keys-at-1 tests on today's code, each with its ceiling measured | The tests pass at the ceilings measured | The command on the POST endpoints whose results changed in the last four drives |
-| 5. `SentValue` and `ValueMaker` | Every place in [the table of values](#where-values-are-made-now) goes through the maker, with no change to what is sent. Each value from a row carries its table and the request or statement that made it. The log's new `try` line | Every existing test passes. The small lending API's `explore-sources.jsonl` holds the same sources as before, plus rows | The command's results match the recorded drive for the POST endpoints it runs |
-| 6. Provenance in place of equality | The rules in [Matched by an equal value](#matched-by-an-equal-value), one class at a time. The reads every request makes, from the explorer's own request with no writes, checked by the learning test | The keys-at-1 ceiling is zero. A test for each class with two fields sending `1` | The command on the POST endpoints the three examples in [Why](#why) broke |
-| 7. Stages | Finding each POST endpoint's stage; each run alone from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; `running.json`'s `stages` and the command's `-Pairgap.stage` | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | Two drives make the same set of creates, compared create by create |
+| 5. `SentValue` and `ValueMaker` | Every place in [the table of values](#where-values-are-made-now) goes through the maker, with no change to what is sent. Each value from a row carries its table and the request or statement that made it. The log's new `try` line. The login's secrets, its token and its mailed code, are no source of a value. An example borrowed by a field's name stays with its create. The counts in [Measuring the mapping](#measuring-the-mapping) come from the `try` lines' sources | Every existing test passes. The small lending API's `explore-sources.jsonl` holds the same sources as before, plus rows | The command's results match the recorded drive for the POST endpoints it runs |
+| 6. Provenance in place of equality | The rules in [Matched by an equal value](#matched-by-an-equal-value), one class at a time. The reads every request makes, from the explorer's own request with no writes, checked by the learning test. A field name that means different tables in two creates, such as a product's id, is matched per create, not across the run. A walk on a read row starts only once a lookup ties the row to a field, and walks are bounded | The keys-at-1 ceiling is zero. A test for each class with two fields sending `1` | The command on the POST endpoints the three examples in [Why](#why) broke |
+| 7. Stages | Finding each POST endpoint's stage; each run alone from its stage's starting rows; write sequences kept, and sent again with keys mapped to make the next stage's rows; the cases in [How a stage runs](#how-a-stage-runs); the generated tests and the later routes from the stages' copies; `running.json`'s `stages` and the command's `-Pairgap.stage`. A settings request, such as one setting the business date, is part of a write sequence. A table several creates' requests write is no create's table. A path parameter's parent comes from the stage's rows by where it came from, not the newest row. The later routes act only on rows a create made. The seed rows come from the stages' copies. A decision record replaces the accepted decisions that load a generated test's data as the explorer met it and fill the outermost tables in a registry | The each-alone test; the shuffle ceiling is zero. Tests that depended on state crossing creates (a create run inline for its table, `MadeRows`' pointing, `remade`) are rewritten, each listed in the commit | Two drives make the same set of creates, compared create by create |
 | 8. The ledger, where still needed | The `outcome` line first. A class's own state moves onto `CreateLedger` only where it causes a failure a test shows | The ledger-choice test | The command's comparison shows the same tries |
+
+## Work carried over from the earlier plans
+
+The open items the stages, the maker of values and the ledger don't cover. Each starts with a case on the small
+lending API.
+
+| Item | Where it stands | When |
+|---|---|---|
+| **Value rules** | | |
+| A value the code parses without checking gets a value of the type the parse shows | Open | After the maker of values |
+| Bean Validation from the handler's class where the document holds no schema, nested `@Valid` objects and lists, constraints on getters, groups | Top-level properties of the body's class are read | After the maker of values |
+| Binding and JSON annotations: `@JsonProperty(required = true)`, an enum-typed property, `@JsonFormat`, `@DateTimeFormat`, `@NumberFormat`, `@RequestParam(required)`, an `@InitBinder` date editor | Open | After the maker of values |
+| Types and closed sets from every read of a name, before any failure | Read only after a fault (`FaultChecks`, `FaultCodeValues`) | After the maker of values |
+| The code's readers before the first try, from the handler or the first try's frames | Open. Needs the SQL record's change below | After the request id on the SQL record |
+| Validation declared in files: Commons Validator's and Struts 2's XML, Bean Validation's XML, XSD, JSON Schema files | Open | Once a trial application has them |
+| Rules across fields: branch conditions, a field compared with a row's columns, combinations for a sentence | Open | After the ledger |
+| Fields kept together, as a date format and its locale | Open | With rules across fields |
+| A date later than one the try read from a row | Open | With rules across fields |
+| The explorer's own dates: first bodies' dates some days in the past, so an entry falls after a closing date the run made | Open | With rules across fields |
+| Dates written in the date format the same body sends | Open | After the maker of values |
+| A text code no row holds, such as a currency cut to its column, gets a value a row holds | Open | After the maker of values |
+| Closed sets and ranges from the bytecode and rows read: a constructor's integers, the attributes a sort takes, a term between a product's limits | Open | With rules across fields |
+| Required fields stay in the body: those the document marks, those a failure mentioned, those the code reads | Open | With the ledger |
+| An example or a closed set's value replaced only by a value from a firmer source | Open | With the ledger |
+| A date moved only when the failure is a comparison on that date | Open | With the ledger |
+| The body built from the request's schema, with `readOnly` properties left out | Open | After the maker of values |
+| A lookup's WHERE clause read with the constants the code binds | Open | After the maker of values |
+| The schema before the first try: column size, NOT NULL, CHECK, a fresh marker for a unique key | Applied after a failure only | After the maker of values |
+| Getters mapped to columns by values, moving `Comparisons`, `GuardReads` and `StoredValues` off JPA's annotations | Open | After the maker of values |
+| Sets loaded from data and checked in Java, a 4xx that throws nothing included | Open | After the request id on the SQL record |
+| Each message reader removed once a firmer source sends the same value | Open | Ongoing |
+| A list item's checks, read in a loop, named as fields at the top level | Open | After the maker of values |
+| A null check inside an `if` in a validator's own code makes the field required, and one in an `else` reads as optional | Open | After the maker of values |
+| A number above the highest value its checks allow takes the lowest, which may choose a branch with needs of its own | Open: choose the value by the branch the request takes | With rules across fields |
+| A password change sends the login's own password as both the current and the new one | Open | Before the next full drive |
+| Each field bounded at five values, and a create at 30 tries for the new searches | Open | With rules across fields |
+| A failure about a row's state that comes as a 400 | Every 400 is read as about the body | After stages |
+| Delta debugging to narrow a failing body to the fields that cause it, and a catalogue of dependencies between parameters with a solver for them | Open | After rules across fields |
+| **Server errors** | | |
+| The request id on each line of the SQL record and the agent's report | Open | Before the code's readers run before the first try |
+| A server error sent again to confirm it, and cut down to the fields that cause it | Open | After the request id on the SQL record |
+| Actions for a blocked call and a procedure with no stub, and server errors by cause in the summary | Open | After the request id on the SQL record |
+| **The walk** | | |
+| The console lines and `explore-results.jsonl` for reads, updates and deletes | Creates only (`CreateResults`) | After stages |
+| The old loop removed. `Budget` still runs the routes after the creates | Open | After stages |
+| The coverage chop moved into a create's own stage, straight after its 2xx | Open | After stages |
+| **Database and schema** | | |
+| Schema inference keeps the columns of an object an entity embeds | Open | Separate |
+| A foreign key of several columns | The catalog keeps each key's columns one by one, without the key's name | Before stages need it |
+| A cycle of rows made with SQL with no nullable key: one transaction with the constraints deferred, if H2 in the dialect allows it, else the loop stops and lists the cycle's tables | Open | Separate |
+| The explorer stops at once on an error H2 raises that the real database wouldn't | Open | Separate |
+| The small lending API's case of a savings account made with SQL that holds a filler currency | Open | Next mock case |
+| A second application's cases checked against the mock on SQL | Waits on those applications kept running beside the mock | With the learning tests |
+| **API applications** | | |
+| A blocked create's body from the settings | The settings hold `bodies` by create. Left: the make-the-application-start-locally skill writing them from the project's tests, and keys in a given body mapped to rows | After stages |
+| Values the explorer can't guess, such as `?command=` values | Read from descriptions (`ProseValues`) and from the texts the code compares with (`ActionValues`). Left: the made-up value in [The explorer finds the values a field accepts by sending a made-up value](decisions/0082-the-explorer-finds-the-values-a-field-accepts-by-sending-a-made-up-value-and-recording-what-the-application-compares-it-with.md) | To discuss first |
+| Tests written for an API's behaviours, by tag, with the whole approved response and the values that change each run masked | RestAssured tests are written. Left: which response values are masked, by a rule or by comparing two replays | After stages |
+| Postgres in the tests: one way to start it, no leaked shared memory, and the reason when `initdb` fails | Each test that starts Postgres is tagged `no-sandbox`. Left: `tests-that-start-postgres-leave-no-shared-memory-and-say-why-they-fail` | Separate |
+| Finding endpoints without a document: a JAX-RS registry, the fields each handler reads, as [The explorer finds routes from each framework's registry](decisions/0090-the-explorer-finds-routes-from-each-frameworks-registry-with-annotations-as-the-fallback-and-the-fields-each-route-reads-from-hooks-while-its-requests-run-not-from-static-analysis.md) sets out | Open: `the-agent-records-the-routes-jax-rs-registers`, `the-agent-records-the-fields-each-request-reads` | To discuss first |
+| Approved counts for each application, as the examples' are: endpoints with a 2xx, share of requests that succeed, parameters mapped, rows made with SQL, distinct 500s | Open | After stages |
+| **Housekeeping** | | |
+| The stand-in database kept across starts, keyed by a hash of the migrations and the dialect rules | Open | With speed |
+| **Pages and generated tests** | | |
+| Pages as well as APIs: a select's options, the framework's own state copied from the page, a flow whose inserts come at its end treated as one maker | Open | After stages |
+| Each generated test checks the rows its request wrote, as well as its response | Open | After stages |
 
 ## What wasn't verified
 

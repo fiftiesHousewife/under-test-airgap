@@ -57,4 +57,4 @@ decision about `patience_per_route`; `requests_per_route` is unchanged.
 
 * Builds on: [The explorer's limits are set per route, so they grow with the number of endpoints and pages](0087-the-explorers-limits-are-set-per-route-so-they-grow-with-the-number-of-endpoints-and-pages.md)
 * Later decisions that build on this: none yet
-* Background: the [API end-to-end plan](../api-end-to-end-plan.md), section "What each route with no 2xx showed"
+* Background: the [API end-to-end plan](../explorer-plan.md), section "What each route with no 2xx showed"

@@ -68,4 +68,4 @@ Chosen in conversation by the maintainers: a coverage chop, started once a route
 * Later decisions that build on this: [A field an API document lists that the application rejects, or takes only apart from another, gets a generated test expected to fail](0114-a-field-an-api-document-lists-that-the-application-rejects-or-takes-only-apart-from-another-gets-a-generated-test-expected-to-fail.md)
 * Background: Andreas Zeller and Ralf Hildebrandt, [Simplifying and Isolating Failure-Inducing Input](https://www.st.cs.uni-saarland.de/papers/tse2002/),
   IEEE Transactions on Software Engineering, 2002, which describes delta debugging;
-  [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md).
+  [the plan for the explorer's data from SQL](../explorer-plan.md).

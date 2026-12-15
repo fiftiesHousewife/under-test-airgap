@@ -70,4 +70,4 @@ Proposed: SQL first, wording second, and each wording rule tested on two formats
 * Builds on: [The explorer's rules hold for any application, and its code holds no rules for one application](0055-the-explorers-rules-hold-for-any-application-and-its-code-holds-no-rules-for-one-application.md);
   [The stand-in's driver records bound values, generated keys and row counts only in local-start runs, and no value is ever committed](0098-the-stand-ins-driver-records-bound-values-generated-keys-and-row-counts-only-in-local-start-runs-and-no-value-is-ever-committed.md)
 * Later decisions that build on this: none yet.
-* Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md).
+* Background: [the plan for the explorer's data from SQL](../explorer-plan.md).

@@ -652,9 +652,9 @@ surface BehavioursKept {
 -- Deferred Specifications
 ------------------------------------------------------------
 
-deferred EndpointSql.map           -- see: docs/explorer-data-from-sql-plan.md
-deferred BinaryChop.find           -- see: docs/explorer-reach-plan.md
-deferred OptionalCheck.run         -- see: docs/explorer-allowed-values-plan.md
+deferred EndpointSql.map           -- see: docs/explorer-plan.md
+deferred BinaryChop.find           -- see: docs/explorer-plan.md
+deferred OptionalCheck.run         -- see: docs/explorer-plan.md#how-a-fields-value-is-chosen
 
 ------------------------------------------------------------
 -- Open Questions

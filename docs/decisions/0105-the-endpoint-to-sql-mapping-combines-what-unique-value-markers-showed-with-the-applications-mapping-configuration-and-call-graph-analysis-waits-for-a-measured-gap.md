@@ -62,4 +62,4 @@ Chosen: unique value markers and the mapping configuration, combined, by the mai
 * [The outermost tables are filled in the baseline, and their keys kept in a registry by table](0100-the-outermost-tables-are-filled-in-the-baseline-and-their-keys-kept-in-a-registry-by-table.md)
 * The research on routes found from source in [exploring an application](../exploring-an-application-research.md):
   static route finders missed every parameter and every Struts action on two old applications.
-* The plan: [the explorer's data from SQL](../explorer-data-from-sql-plan.md).
+* The plan: [the explorer's data from SQL](../explorer-plan.md).

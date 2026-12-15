@@ -47,4 +47,4 @@ without it.
 * Later decisions that build on this: none yet.
 * Background: EvoMaster's white-box heuristics, section 5, <https://arxiv.org/abs/2309.08360>;
   [Finding endpoints from the HTTP handling itself](../exploring-an-application-research.md#finding-endpoints-from-the-http-handling-itself);
-  [the plan](../api-end-to-end-plan.md).
+  [the plan](../explorer-plan.md).

@@ -210,11 +210,11 @@ and the explorer tries each one, so it reaches pages no link names:
 
 The agent also reads the id the explorer sends with each request, in an `X-Airgap-Request` header, where the request
 enters the servlet container, and keeps each exception the request meets in `<report>-requests.jsonl`, so the explorer
-can show why a request got a server error (see [the server errors plan](server-errors-plan.md)).
+can show why a request got a server error (see [the explorer's plan](explorer-plan.md#server-errors)).
 
 In a local start, the agent also starts an H2 TCP server for each database standing in, when the application first
 connects to the database, so the explorer can read the stand-in's rows and make rows from its own JVM (see
-[the plan for the explorer in the order of the tables](explorer-reach-plan.md)). The server accepts connections only
+[the explorer's plan](explorer-plan.md)). The server accepts connections only
 from this machine, and serves the database only under a key made for the run, which `<report>-h2-servers.jsonl`
 holds with the server's port. Its threads are daemons, so the server ends with the application.
 
@@ -235,8 +235,8 @@ bounding the values a field takes has those tried first; and a 415 to an operati
 body it gives as a single value such as a string, has it sent a JSON object of the fields a 400 named. A correction holds only for the operation whose response made it; on a try that changed one
 field on purpose, only that field is blamed; and a value the explore settings give is never struck off.
 
-The explorer is moving from guessing values to taking them from the SQL its requests cause: see [the plan for the
-explorer's data from SQL](explorer-data-from-sql-plan.md) and the decisions it proposes, from
+The explorer is moving from guessing values to taking them from the SQL its requests cause: see [the explorer's
+plan](explorer-plan.md) and the decisions it proposes, from
 [The explorer maps each endpoint to the SQL its request causes](decisions/0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md)
 to [The explorer's harness counts what it reached](decisions/0104-the-explorers-harness-counts-what-it-reached-from-one-baseline-snapshot-and-approves-the-counts-per-application.md).
 

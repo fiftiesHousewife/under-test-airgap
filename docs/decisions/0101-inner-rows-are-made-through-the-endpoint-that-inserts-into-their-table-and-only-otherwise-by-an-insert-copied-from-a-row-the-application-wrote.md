@@ -59,5 +59,5 @@ Proposed: **through the application first, and a copied direct insert otherwise.
 * Builds on: [The explorer maps each endpoint to the SQL its request causes](0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md);
   [The outermost tables are filled in the baseline](0100-the-outermost-tables-are-filled-in-the-baseline-and-their-keys-kept-in-a-registry-by-table.md).
 * Later decisions that build on this: [Ids are the keys the stand-in generated](0102-ids-are-the-keys-the-stand-in-generated-and-a-cycle-is-broken-by-null-then-update-or-the-loop-stops-and-asks.md).
-* Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
+* Background: [the plan for the explorer's data from SQL](../explorer-plan.md);
   [the research](../explorer-data-from-sql-research.md).

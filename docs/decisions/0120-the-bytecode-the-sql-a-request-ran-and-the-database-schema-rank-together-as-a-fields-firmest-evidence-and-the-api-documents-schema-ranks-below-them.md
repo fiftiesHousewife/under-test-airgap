@@ -10,7 +10,7 @@ group: How it works
 
 The explorer chooses each field's value from several sources: the application's bytecode, the SQL a request ran and
 the rows it read, the database schema, messages, the API document, its examples and names. Where two disagree, one
-must win. [A field's allowed values](../explorer-allowed-values-plan.md) ranked the schema the stand-in was made from
+must win. [A field's allowed values](../explorer-plan.md#how-a-fields-value-is-chosen) ranked the schema the stand-in was made from
 first and the bytecode second, and the review of [the cases a field's value can meet](../explorer-value-cases-research.md)
 asked whether the SQL and the schema should come before the bytecode or beside it.
 
@@ -59,5 +59,5 @@ both. The run's log keeps each.
 ## More Information
 
 * Builds on: [The explorer learns from the SQL a request caused before a response's wording, and each wording rule is tested on two response formats](0110-the-explorer-learns-from-the-sql-a-request-caused-before-a-responses-wording-and-each-wording-rule-is-tested-on-two-response-formats.md)
-* The plan: [A field's allowed values, from the API, the code and the database](../explorer-allowed-values-plan.md#5-combining-the-constraints)
+* The plan: [A field's allowed values, from the API, the code and the database](../explorer-plan.md#how-a-fields-value-is-chosen)
 * The research: [The cases a field's value can meet](../explorer-value-cases-research.md#which-evidence-decides-first)

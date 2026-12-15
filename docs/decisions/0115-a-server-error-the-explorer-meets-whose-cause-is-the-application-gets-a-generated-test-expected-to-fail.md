@@ -19,7 +19,7 @@ On its way to a 2xx, the explorer sends an application values its validation doe
 The authors meant neither: each is a value the application should reject with a 4xx. The explorer gets past each one
 and keeps only the request that reached a 2xx, so the generated tests show nothing of them.
 
-[The server errors plan](../server-errors-plan.md) sorts each server error into a cause, from the evidence on the
+[The server errors plan](../explorer-plan.md#server-errors) sorts each server error into a cause, from the evidence on the
 request's thread: a system with no stand-in, a procedure with no stub, a dialect gap, a missing row the application
 doesn't check for, a value it doesn't validate, a row the explorer's values break, or the application's own fault.
 Only some of those causes are the application's; the others are made by the stand-ins or the explorer.
@@ -76,7 +76,7 @@ Chosen by the maintainers in conversation: a test expected to fail, for a server
 * Builds on: [A field an API document marks optional that the application requires gets a generated test expected to fail](0111-a-field-an-api-document-marks-optional-that-the-application-requires-gets-a-generated-test-expected-to-fail.md);
   [A field an API document lists that the application rejects, or takes only apart from another, gets a generated test expected to fail](0114-a-field-an-api-document-lists-that-the-application-rejects-or-takes-only-apart-from-another-gets-a-generated-test-expected-to-fail.md)
 * Later decisions that build on this: none yet.
-* Background: [the server errors plan](../server-errors-plan.md);
-  [the explorer reach plan](../explorer-reach-plan.md);
+* Background: [the server errors plan](../explorer-plan.md#server-errors);
+  [the explorer reach plan](../explorer-plan.md);
   [JUnit Pioneer's ExpectedToFail](https://junit-pioneer.org/docs/expected-to-fail-tests/);
   [Zeller's delta debugging, which cuts a failing input down to what causes it](https://www.st.cs.uni-saarland.de/dd/).

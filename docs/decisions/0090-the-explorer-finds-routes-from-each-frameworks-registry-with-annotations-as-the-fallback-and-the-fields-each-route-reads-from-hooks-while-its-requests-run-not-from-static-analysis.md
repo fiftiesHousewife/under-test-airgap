@@ -73,4 +73,4 @@ while requests run for the fields.**
 * Builds on: [The agent reads an application's routes from each framework's registry at run time](0067-the-agent-reads-an-applications-routes-from-each-frameworks-registry-at-run-time-once-it-is-complete-not-from-source-or-configuration-files.md).
 * Later decisions that build on this: [The explorer finds the values a field accepts by sending a made-up value and recording what the application compares it with](0082-the-explorer-finds-the-values-a-field-accepts-by-sending-a-made-up-value-and-recording-what-the-application-compares-it-with.md).
 * Background: [Finding endpoints from the HTTP handling itself](../exploring-an-application-research.md#finding-endpoints-from-the-http-handling-itself),
-  and EvoMaster's white-box heuristics, <https://arxiv.org/abs/2309.08360>; [the plan](../api-end-to-end-plan.md).
+  and EvoMaster's white-box heuristics, <https://arxiv.org/abs/2309.08360>; [the plan](../explorer-plan.md).

@@ -54,5 +54,5 @@ Chosen: **record bound values in local-start runs only.** The maintainers chose 
 
 * Builds on: [Each table is classed by what the explorer's run did to it](0094-each-table-is-classed-by-what-the-explorers-run-did-to-it-and-the-generated-tests-check-they-start-from-the-data-the-explorer-started-from.md).
 * Later decisions that build on this: [The explorer maps each endpoint to the SQL its request causes](0097-the-explorer-maps-each-endpoint-to-the-sql-its-request-causes-and-maps-each-parameter-to-a-column-by-a-unique-value-it-sent.md).
-* Background: [the plan for the explorer's data from SQL](../explorer-data-from-sql-plan.md);
+* Background: [the plan for the explorer's data from SQL](../explorer-plan.md);
   [the research](../explorer-data-from-sql-research.md); [the security plan](../security-plan.md).

@@ -49,11 +49,11 @@ behind each create's first stop.
   request that makes the row or puts it in the state.
 * A row made with SQL that a create then works with is kept in the reference data, as the explorer's data plan keeps
   the outermost tables.
-* [The explorer in the order of the tables](../explorer-reach-plan.md#rows-in-the-state-a-create-needs) and [a field's
-  allowed values](../explorer-allowed-values-plan.md) change to follow it.
+* [The explorer in the order of the tables](../explorer-plan.md) and [a field's
+  allowed values](../explorer-plan.md#how-a-fields-value-is-chosen) change to follow it.
 
 ## More Information
 
-* Builds on: [the explorer's data from SQL](../explorer-data-from-sql-plan.md#5-the-baseline-and-the-registry)
+* Builds on: [the explorer's data from SQL](../explorer-plan.md)
 * Later decisions that build on this: none yet
-* Background: [the stops behind the first](../explorer-allowed-values-plan.md#the-stops-behind-the-first)
+* Background: [the stops behind the first](../explorer-plan.md#how-a-fields-value-is-chosen)

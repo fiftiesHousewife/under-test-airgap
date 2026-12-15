@@ -3,11 +3,11 @@
 The explorer's rules for a [create](../GLOSSARY.md)'s tries grew one case at a time, mostly from runs on Apache
 Fineract. This research takes each rule and asks what other cases the same rule implies: cases Fineract didn't need,
 but another application could. It lists every case as a row of a grid, so the person planning the work can see the
-whole space, what the explorer does today, and what is missing. Its general rules are agreed, as step 15 of [a field's
-allowed values](explorer-allowed-values-plan.md#the-steps); nothing here is built yet.
+whole space, what the explorer does today, and what is missing. Its general rules are agreed, and are part of how
+[the explorer's plan](explorer-plan.md#how-a-fields-value-is-chosen) chooses a field's value.
 
-The plan this feeds is [a field's allowed values](explorer-allowed-values-plan.md). The rules it reviews are in [the
-explorer in the order of the tables](explorer-reach-plan.md#the-rules-for-a-creates-tries).
+The plan this feeds is [the explorer's plan](explorer-plan.md#how-a-fields-value-is-chosen), which also holds the rules
+it reviews.
 
 ## How to read the grids
 
@@ -227,7 +227,7 @@ The stand-in is H2 in the real database's mode, so the explorer meets H2's error
 | A field needed with another: "`transactionDate` requires a `dateFormat` parameter" | Message | The parameter is added (`explore/creates/CreateRequests.java:61-70`) | covered | Fineract and applications like it | S |
 | Fields that exclude each other: "`fullname` cannot also be provided when `firstname` is populated" | Message | The first named is left out (`explore/creates/text/NotTakenFields.java:13-28`) | covered | All | S |
 | A field taken only for one value of another: "supported only for semi-monthly repayment frequency" | Message, bytecode | The field is left out (`openapi/errors/Mentions.java:25-26`). The value of the other field that allows it isn't tried | partial | Products with options | M |
-| A type field choosing which ids apply, such as a transfer type and the two accounts' types | Bytecode, rows | Nothing ([rules across fields](explorer-allowed-values-plan.md#4-rules-across-fields)) | missing | Banking, accounting | L |
+| A type field choosing which ids apply, such as a transfer type and the two accounts' types | Bytecode, rows | Nothing ([rules across fields](explorer-plan.md#how-a-fields-value-is-chosen)) | missing | Banking, accounting | L |
 | A discriminator choosing the body's shape | Document, bytecode | Nothing | missing | Payments, events | M |
 | Dates in order within the body: an end after a start | Message, bytecode | A week after the run's date for a field a sentence blames that holds the run's date (`explore/creates/tries/FailureChanges.java:87-100`, `explore/creates/tries/FirstBody.java:144-149`) | partial | Bookings, contracts, loans | S |
 | A date after a row's date: after the client's activation, after an accounting closure | Rows, bytecode | Every date is the run's date, later than any row made before (`explore/creates/tries/FirstBodies.java:18-20`). A date that must also be in the past isn't handled | partial | Accounting, loans | M |
@@ -242,7 +242,7 @@ The stand-in is H2 in the real database's mode, so the explorer meets H2's error
 | A row in a join table: a client among a group's members | SQL, rows | Nothing | missing | Membership, roles | M |
 | A value unique for its parent, a key of two columns | SQL, schema | A fresh marker, the column alone or with others (`explore/creates/reading/Clashes.java:25-32`) | covered | All | S |
 | A value that must be new, checked by a lookup first | SQL | The marker is kept (`explore/creates/tries/LookupChanges.java:88-98`) | covered | All | S |
-| A value among rows loaded and checked in Java, `codes.contains(x)` | Bytecode, rows | Nothing (step 13 of [the allowed values plan](explorer-allowed-values-plan.md#the-steps)) | missing | Code tables, settings | M |
+| A value among rows loaded and checked in Java, `codes.contains(x)` | Bytecode, rows | Nothing ([the explorer's plan](explorer-plan.md#how-a-fields-value-is-chosen)) | missing | Code tables, settings | M |
 | A value bounded by a parent row's columns: a deposit's period within its product's terms | Bytecode, rows | Nothing | missing | Products and accounts | L |
 | A flag that sends the request to another system | Exception | Set false (`explore/creates/tries/GivenValues.java:36-44`) | covered | Mail, credit checks | S |
 | A setting kept in a configuration row | Bytecode, rows | Nothing finds the setting's row when the read binds no value | missing | Feature switches | M |
@@ -344,7 +344,7 @@ Gson's `$.a.b`, RFC 7807's `pointer`, and a word in a sentence. Today each reade
 
 A closed set can come from the document's enum, the field's enum type, `Enum.valueOf`, text comparisons, a message's
 list, a CHECK constraint or a parent table's keys. `AllowedValues` holds only the document's set or the code's
-(`explore/creates/OperationCreates.java:82`). The [allowed values plan](explorer-allowed-values-plan.md#5-combining-the-constraints)
+(`explore/creates/OperationCreates.java:82`). [The explorer's plan](explorer-plan.md#how-a-fields-value-is-chosen)
 already describes their intersection, and the grids add three more sources to it.
 
 ### Which evidence decides first

@@ -102,4 +102,4 @@ and at what level.
 * Builds on: [A component for testing reaches H2 in a database's dialect through airgap's own JDBC driver, published in airgap-stand-ins, not the agent](0063-a-component-for-testing-reaches-h2-in-a-databases-dialect-through-airgaps-own-jdbc-driver-published-in-airgap-stand-ins-not-the-agent.md)
 * Builds on: [A component for testing has the agent stand in for a database whose address the application builds in code](0069-a-component-for-testing-has-the-agent-stand-in-for-a-database-whose-address-the-application-builds-in-code.md)
 * Later decisions that build on this: none yet.
-* Background: [the server errors plan](../server-errors-plan.md), for the agent's record of each request's exceptions.
+* Background: [the server errors plan](../explorer-plan.md#server-errors), for the agent's record of each request's exceptions.

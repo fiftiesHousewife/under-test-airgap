@@ -1,6 +1,6 @@
 # What the review of the API work found, and how to stop it happening again
 
-The work that took the local-start loop through [the API plan](api-end-to-end-plan.md) on a large API was reviewed
+The work that took the local-start loop through [the explorer's plan](explorer-plan.md) on a large API was reviewed
 by three reviewers, one for each area: the agent, the loop with its plugins, and the dialects with the docs. This
 plan lists what they found, in the order it is being fixed, and then the checks that would have caught each kind of
 finding before review.
