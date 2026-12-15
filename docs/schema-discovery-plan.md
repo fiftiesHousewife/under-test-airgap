@@ -18,17 +18,17 @@ cited are as the plan was written; the code has the final word.
 | The redirect hook works but has **no agent test**. JdbcDriversTest only proves refusal. | airgap-agent/.../advice/application/DriverConnectAdvice.java, airgap-agent/.../jdbc/JdbcRedirects.java, airgap-agent/src/agentTest/java/example/airgap/JdbcDriversTest.java |
 | Application hooks are wired by type in `ApplicationHooks.withJdbc`, using `hasSuperType(named("java.sql.Driver"))` with H2 excluded. Advice takes only `Object`/`String`/`Properties`, so no java.sql type is needed on the bootstrap path. | airgap-agent/.../ApplicationHooks.java |
 | Side files written beside the report follow one pattern: `ParsedAnswers.open(report, run)` notes each item once, as one JSON line, only for `local-start`. It is opened in `AgentStart`. | airgap-agent/.../spring/ParsedAnswers.java, AgentStart.java:36-37 |
-| Every statement on a redirected connection passes `StandInConnection.answer/run/retried`. That code sees the original SQL before the rules rewrite it, and sees H2's rejection (`Errors.codeOf`). | dialects/.../StandInConnection.java |
-| `Outcomes` is a callback hook from dialects to its caller. It is the model for a new hearing hook. | dialects/.../Outcomes.java |
-| `H2StandIns.packOnce` runs the dialect's pack once per H2 URL. A schema file would run in the same place. | dialects/.../H2StandIns.java |
-| The project's rule files live in `testing/airgap-dialects/<dialect>/` (`pack.sql` split on `/` lines, `rewrites.txt`, `skips.txt`). | dialects/.../RuleFiles.java |
-| H2 in Postgres mode uses `DATABASE_TO_LOWER=TRUE` and `SCHEMA_SEARCH_PATH=public,pg_catalog`. | dialects/.../postgresql/dialect.properties |
+| Every statement on a redirected connection passes `StandInConnection.answer/run/retried`. That code sees the original SQL before the rules rewrite it, and sees H2's rejection (`Errors.codeOf`). | airgap-h2/rules/.../StandInConnection.java |
+| `Outcomes` is a callback hook from dialects to its caller. It is the model for a new hearing hook. | airgap-h2/rules/.../Outcomes.java |
+| `H2StandIns.packOnce` runs the dialect's pack once per H2 URL. A schema file would run in the same place. | airgap-h2/rules/.../H2StandIns.java |
+| The project's rule files live in `testing/airgap-dialects/<dialect>/` (`pack.sql` split on `/` lines, `rewrites.txt`, `skips.txt`). | airgap-h2/rules/.../RuleFiles.java |
+| H2 in Postgres mode uses `DATABASE_TO_LOWER=TRUE` and `SCHEMA_SEARCH_PATH=public,pg_catalog`. | airgap-h2/rules/.../postgresql/dialect.properties |
 | The loop has a "round" pattern: when a start fails with nothing refused, `AnswerRound.build()` is tried, and the start runs again if it built anything. Its results go to the build folder "for a person to review and copy, never into the project by itself". | local-start/.../LocalStart.java `ended()`, servers/AnswerRound.java |
 | The loop runs separate JVMs on the application's class path under the agent. Example: `GeneratorCommand`. | stand-in-servers/.../servers/GeneratorCommand.java |
 | The loop fetches jars through the build's repositories and checks their checksums. Examples: `ServerLibraries`, and `PostgresLibraries.check`. local-start is Java 8 bytecode with "no library of its own". | local-start/build.gradle.kts |
-| A snapshot format already exists: sorted lines such as `table t`, `column t.c <type> [not null]`, `primary key`, `foreign ...`, `index`, `unique`, `sequence`, `row`, `change`. Type names are normalised across Postgres and H2. | dialect-contracts/.../Snapshot.java, Catalog.java, Types.java |
-| Approved snapshots recorded from a real Postgres already exist. Fineract's has 282 tables and 3,045 columns; Quartz's and Spring Batch's are small. | dialect-contracts/approved/*/postgres-schema.txt |
-| Replays already exist: `ScriptCorpus`, `LiquibaseCorpus`, `Replay`. | dialect-contracts/.../ |
+| A snapshot format already exists: sorted lines such as `table t`, `column t.c <type> [not null]`, `primary key`, `foreign ...`, `index`, `unique`, `sequence`, `row`, `change`. Type names are normalised across Postgres and H2. | airgap-h2/contracts/.../Snapshot.java, Catalog.java, Types.java |
+| Approved snapshots recorded from a real Postgres already exist. Fineract's has 282 tables and 3,045 columns; Quartz's and Spring Batch's are small. | airgap-h2/contracts/approved/*/postgres-schema.txt |
+| Replays already exist: `ScriptCorpus`, `LiquibaseCorpus`, `Replay`. | airgap-h2/contracts/.../ |
 | Pinned versions: H2 2.5.252, jOOQ 3.21.10, Byte Buddy 1.18.17. **JSqlParser and ASM are not in the catalog.** | gradle/libs.versions.toml |
 
 **Dependency:** this item stays blocked until the blocking item's recording step (Part A §1) and its 0033 check (§6) exist. The plan builds both as its first steps, under the blocking item's key, so neither is done twice.
@@ -92,7 +92,7 @@ Lexing rules:
 6. **Dropped outright:** any statement that can't be lexed (an unterminated string or comment), and any statement matching credential patterns, recorded as a count only. The patterns: `CREATE|ALTER USER|ROLE|LOGIN`, `IDENTIFIED BY`, `SET PASSWORD`, `GRANT .. TO .. IDENTIFIED`, `ALTER SESSION SET .. PASSWORD`, `CONNECT`. Oracle's `IDENTIFIED BY pw` takes a bare identifier, so stripping literals alone would not remove the password.
 7. **Bound values are never read.** Parameter evidence is the setter's *name* (`setLong` → `bigint`), `setNull`'s `java.sql.Types` int, and for `setObject` the value's **class name** only. Built: a `bound` line for each statement, position and setter (`setLong`, `setNull(12)`, `setObject(java.lang.Long)`); no K-execution cut-off yet, since each line is written once.
 
-Every lexer has `.lex` contract cases (input, then expected shape, or "dropped") in `dialects/src/test/resources/lex/<dialect>/`, run like `ContractCasesTest`. PIT covers it, since it decides what is written.
+Every lexer has `.lex` contract cases (input, then expected shape, or "dropped") in `airgap-h2/rules/src/test/resources/lex/<dialect>/`, run like `ContractCasesTest`. PIT covers it, since it decides what is written.
 
 ### Parameter types (cheap, and opt-out)
 
@@ -290,7 +290,7 @@ A new module, **`schema-inference/`**: Java 8 bytecode, bundled in both plugins'
 | Option | For | Against | Verdict |
 |---|---|---|---|
 | **JSqlParser** | Stable visitor API; `TablesNamesFinder`; many dialects (Oracle `(+)`, `CONNECT BY`, Postgres `::`, `DISTINCT ON`, `ON CONFLICT`). **Believed** supported, unverified. | Gaps in vendor syntax; an extra jar | **Chosen** for structure: tables, aliases, column references by clause, insert column lists, comparisons, `nextval` |
-| jOOQ's parser (OSS) | Already used for translation (`dialects/.../Translating.java`) | The model API (`QOM`, `$traverse`) is marked experimental; the OSS edition lacks commercial dialects as parse targets | Not for structure. Kept for rung 2. |
+| jOOQ's parser (OSS) | Already used for translation (`airgap-h2/rules/.../Translating.java`) | The model API (`QOM`, `$traverse`) is marked experimental; the OSS edition lacks commercial dialects as parse targets | Not for structure. Kept for rung 2. |
 | H2's own parser | Exact for the stand-in | Internal API (`org.h2.command.Parser`), barred by forbidden-apis' spirit | **Used only as the oracle**, through `prepareStatement` and its error codes (A3) |
 
 A statement JSqlParser can't parse falls back to H2-oracle-only discovery: the missing table's name and the column named in the error, with type unknown. The record says so.
@@ -400,7 +400,7 @@ The make-the-application-start-locally skill walks through this (A9).
 
 | # | Trial | Truth | Proves |
 |---|---|---|---|
-| 1 | **In repo, no network:** a small `examples/` (or dialect-contracts `inference/`) program driving **Quartz's JDBC JobStore** and **Spring Batch's** JdbcTemplate DAOs on an empty stand-in, with no schema script | `dialect-contracts/approved/quartz/postgres-schema.txt` and `spring_batch/postgres-schema.txt` (already recorded from real Postgres) | SQL-only inference from library SQL. Scored by `./gradlew check` against an approved score that may only improve. |
+| 1 | **In repo, no network:** a small `examples/` (or dialect-contracts `inference/`) program driving **Quartz's JDBC JobStore** and **Spring Batch's** JdbcTemplate DAOs on an empty stand-in, with no schema script | `airgap-h2/contracts/approved/quartz/postgres-schema.txt` and `spring_batch/postgres-schema.txt` (already recorded from real Postgres) | SQL-only inference from library SQL. Scored by `./gradlew check` against an approved score that may only improve. |
 | 2 | **spring-petclinic** (~/evaluation/airgap-trials/spring-petclinic, 6b2ad3e), postgres profile, `spring.sql.init.mode=never` (its `ddl-auto=none` already) | Its `db/postgres/schema.sql`, added as a `ScriptCorpus` (`petclinic`) and recorded with `-PrecordRealSchemas` | (a) SQL-only, entities ignored; (b) with Hibernate scripts. Score both. Expect (b) close to 100%. |
 | 3 | **Fineract**, `FINERACT_LIQUIBASE_ENABLED=false` (fineract-provider application.properties:550) | `approved/fineract/postgres-schema.txt` | Scale (282 tables), JdbcTemplate-heavy SQL, many rounds. **Expect it to need reference data**: the tenants table must hold a row before anything works, so schema alone may not reach ready. Record how far it gets. |
 | 4 | JHipster sample, Liquibase disabled | Its Liquibase replayed into Postgres | Liquibase-shaped JPA |

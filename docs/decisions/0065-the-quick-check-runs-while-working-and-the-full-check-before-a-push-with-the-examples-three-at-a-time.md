@@ -32,7 +32,7 @@ for all of it. How can a change be checked faster, without checking less before 
 Accepted, as the maintainers chose in conversation: the quick check, `./gradlew check -Pquick`, while working; the
 full check before a push and in CI; and the examples three at a time, each on a free port.
 
-* `-Pquick` leaves out `:examples:test`, `:dialect-contracts:test` and every `integrationTest`, and runs the agent's
+* `-Pquick` leaves out `:examples:test`, `:airgap-h2:contracts:test` and every `integrationTest`, and runs the agent's
   and the dialects' tests on JDK 25 only, unless `airgap.testJdks` names others.
 * The examples' settings name `@airgap.port@`, which each copy fills with a free port.
 * Three at a time: each example launches an application and a build, and more would strain a laptop's memory.
@@ -42,7 +42,7 @@ full check before a push and in CI; and the examples three at a time, each on a 
 * Good: a change is checked in a few minutes.
 * Good: the full check is shorter by the examples' waiting.
 * Bad: a change that breaks only on JDK 8, or only an example, shows at the full check, not the quick one.
-* Files: `build.gradle.kts`, `airgap-agent/build.gradle.kts`, `dialects/build.gradle.kts`, `examples/`, AGENTS.md.
+* Files: `build.gradle.kts`, `airgap-agent/build.gradle.kts`, `airgap-h2/rules/build.gradle.kts`, `examples/`, AGENTS.md.
 
 ## More Information
 

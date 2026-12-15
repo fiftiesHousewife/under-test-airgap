@@ -180,7 +180,7 @@ until step 1 runs.
 
 ## 9. Before the push
 
-1. Run `:dialects:mutationTests`, since `TableCheck` changed.
+1. Run `:airgap-h2:rules:mutationTests`, since `TableCheck` changed.
 2. Publish `0.5.0-trial` and run JHipster, prison-api and Fineract again.
 3. Run the full `./gradlew check`.
 4. Run three independent reviews: the code, the docs, and the generated output.

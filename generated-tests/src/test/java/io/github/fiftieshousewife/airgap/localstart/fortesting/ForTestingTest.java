@@ -49,7 +49,7 @@ class ForTestingTest {
         assertAll(
                 () -> assertThat(rows).hasSize(7).allMatch(row -> row.startsWith("[+] ")),
                 () -> assertThat(TextFiles.read(new File(generated, ForTesting.DEPENDENCIES)))
-                        .contains("airgap-stand-ins", "com.h2database:h2:"),
+                        .contains("airgap-h2", "com.h2database:h2:"),
                 () -> assertThat(new File(generated, "java/org/example/ShopApplicationForTesting.java")).isFile(),
                 () -> assertThat(properties).contains("spring.datasource.url=jdbc:airgap:postgresql:orders\n",
                         DriverSettings.DRIVER),
@@ -83,7 +83,7 @@ class ForTestingTest {
         final List<String> rows = written(root, true);
         assertAll(
                 () -> assertThat(rows).hasSize(7),
-                () -> assertThat(TextFiles.read(new File(root, "pom.xml"))).contains("airgap-stand-ins"),
+                () -> assertThat(TextFiles.read(new File(root, "pom.xml"))).contains("airgap-h2"),
                 () -> assertThat(new File(root, "src/test/java/org/example/ShopApplicationForTesting.java")).isFile(),
                 () -> assertThat(new File(root, "src/test/resources/airgap-for-testing.properties")).isFile());
     }

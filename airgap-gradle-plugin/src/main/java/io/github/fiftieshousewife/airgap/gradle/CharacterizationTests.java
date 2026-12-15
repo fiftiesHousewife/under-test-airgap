@@ -119,7 +119,8 @@ final class CharacterizationTests {
         dependencies.add(implementation, dependencies.platform(versions.getProperty("junit-bom")));
         dependencies.add(implementation, versions.getProperty("junit-jupiter"));
         dependencies.add(tests.getRuntimeOnlyConfigurationName(), versions.getProperty("junit-launcher"));
-        dependencies.add(tests.getRuntimeOnlyConfigurationName(), versions.getProperty("stand-ins"));
+        dependencies.add(tests.getRuntimeOnlyConfigurationName(), versions.getProperty("airgap-h2"));
+        dependencies.add(tests.getRuntimeOnlyConfigurationName(), versions.getProperty("mail-stand-in"));
         dependencies.add(tests.getRuntimeOnlyConfigurationName(), versions.getProperty("h2"));
     }
 

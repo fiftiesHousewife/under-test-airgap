@@ -26,10 +26,10 @@ Packages under `io.github.fiftieshousewife.airgap.localstart`:
 
 The `postgresChecksums` task records the SHA-256 of each jar a database stand-in may fetch, and the loop checks each
 fetched jar against it before running it. Its test fixtures hold `RecordedSystems` and `StandInsSettings`. Not the same
-as [stand-ins](../stand-ins/README.md), which is the published JDBC driver that runs inside the application.
+as [stand-ins](../airgap-h2/README.md), which is the published JDBC driver that runs inside the application.
 
 ## In this repo
 
-- Depends on: [schema-inference](../schema-inference/README.md), [stand-ins](../stand-ins/README.md).
+- Depends on: [schema-inference](../schema-inference/README.md), [stand-ins](../airgap-h2/README.md).
 - Used by: the modules above it in [local-start](../local-start/README.md)'s list, and built into the jars of the
   [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md).

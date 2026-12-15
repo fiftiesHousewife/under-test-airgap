@@ -40,7 +40,7 @@ compatibility modes, plus airgap's dialect rules where a mode falls short.
   what each mode reads and rejects. A rule relies on a mode's behaviour only after a probe confirms it.
 * **Contract tests:** `dialect-contracts` replays Spring Batch's and Quartz's scripts for each database, read from
   their jars, through its dialect into H2. `./gradlew check` fails if a ledger differs from the approved one in
-  `dialect-contracts/approved/`.
+  `airgap-h2/contracts/approved/`.
 * **Each rule has its case**, a file in the dialect's test cases that shows what it rewrites.
 * **Real databases:** [the conformance layer plan](../conformance-layer-plan.md) adds Oracle and SQL Server in
   containers, in CI only, to check agreement case by case.
@@ -52,8 +52,8 @@ compatibility modes, plus airgap's dialect rules where a mode falls short.
 * Good: a change in H2 or a JDK that breaks a mode's behaviour fails the build, before a rule relies on it.
 * Bad: the stand-in agrees with each database only as far as the probes, the cases and the corpora reach.
 * Bad: the Sybase dialect has no H2 mode of its own and no real database to compare with.
-* Files: `dialects/.../oracle/`, `dialects/.../sqlserver/`, `dialects/.../sybase/`, `dialects/src/probes/`,
-  `dialects/build.gradle.kts`, `dialect-contracts/`, `local-start/.../databases/DialectStandIns.java`,
+* Files: `airgap-h2/rules/.../oracle/`, `airgap-h2/rules/.../sqlserver/`, `airgap-h2/rules/.../sybase/`, `airgap-h2/rules/src/probes/`,
+  `airgap-h2/rules/build.gradle.kts`, `airgap-h2/contracts/`, `local-start/.../databases/DialectStandIns.java`,
   `local-start/.../settings/Dialects.java`, and [the database dialects page](../database-dialects.md).
 
 ## More Information

@@ -52,7 +52,7 @@ see the same rows.
 
 ## The design
 
-**A new module, `plsql`,** published inside `airgap-stand-ins`. It holds the parser generated from grammars-v4's
+**A new module, `plsql`,** published inside `airgap-h2`. It holds the parser generated from grammars-v4's
 grammar, ANTLR's run-time relocated inside it, and the interpreter. It compiles to Java 8. The generated parser is
 left out of Checkstyle, PMD, coverage and mutation testing by name; the interpreter is held to all of them.
 
@@ -83,7 +83,7 @@ jdbc:airgap:oracle:hr;schema=testing/airgap-schemas/hr.sql;plsql=src/main/plsql
    [refused calls fail as an unplugged machine would, never with made-up success](decisions/0003-refused-calls-fail-as-an-unplugged-machine-would-never-with-made-up-success.md)
    requires. A procedure is never run part of the way.
 
-**Where it runs.** First in a test's JVM through `airgap-stand-ins`, with no agent, which is where a team's unit
+**Where it runs.** First in a test's JVM through `airgap-h2`, with no agent, which is where a team's unit
 tests run. Under local start the agent's stand-in connection is loaded by the bootstrap class loader and takes no
 library, so the interpreter goes in a jar and class loader of its own, text in and results out, as
 [the conformance plan decided for JSqlParser](oracle-sql-server-and-sybase-research.md#translators-and-parsers).
@@ -198,7 +198,7 @@ interpreter isn't worth building and stubs stay as they are.
 
 ## Open questions
 
-* **Is the goal unit tests, local start, or both first?** The plan puts tests through `airgap-stand-ins` first, since
+* **Is the goal unit tests, local start, or both first?** The plan puts tests through `airgap-h2` first, since
   it needs no agent and no class-loader work.
 * **Where does a project keep its PL/SQL?** Migrations, a folder of `.pks` and `.pkb` files, or only the database.
   A project with none in source control needs an export step, which this plan doesn't cover.

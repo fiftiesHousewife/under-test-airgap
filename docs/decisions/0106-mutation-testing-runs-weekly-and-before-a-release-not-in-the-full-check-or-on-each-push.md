@@ -10,7 +10,7 @@ group: How this repo works
 
 [Mutation testing runs in a task and a CI step of its own, not in check](0037-mutation-testing-runs-in-a-task-and-a-ci-step-of-its-own-not-in-check.md)
 had CI run PIT after `check` on every push, and the full `check` came to run it too, so a maintainer's run failed on
-whatever CI would. Since PIT was added to the dialects, `:dialects:mutationTests` alone runs for well over an hour. A
+whatever CI would. Since PIT was added to the dialects, `:airgap-h2:rules:mutationTests` alone runs for well over an hour. A
 full `check` before a push took about two hours, most of it PIT, and showed no progress while it ran.
 
 ## Considered Options
@@ -26,7 +26,7 @@ full `check` before a push took about two hours, most of it PIT, and showed no p
 ## Decision Outcome
 
 Chosen by the maintainers in conversation: neither the full `check` nor CI on a push runs PIT. The mutation testing
-workflow runs `:airgap-agent:mutationTests` and `:dialects:mutationTests` each Monday, before a release, which publishes
+workflow runs `:airgap-agent:mutationTests` and `:airgap-h2:rules:mutationTests` each Monday, before a release, which publishes
 only if it passes, and whenever a maintainer starts it. A maintainer runs the task for the module after changing the
 code PIT covers there.
 

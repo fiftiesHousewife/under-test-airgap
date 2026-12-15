@@ -27,7 +27,7 @@ class TestDependenciesTest {
         assertAll(
                 () -> assertThat(TestDependencies.neededBy(AIRGAPS_DRIVER, TESTS, false)).hasSize(4)
                         .allMatch(each -> COORDINATES.matcher(each).matches())
-                        .anyMatch(each -> each.startsWith("io.github.fiftieshousewife.airgap:airgap-stand-ins:"))
+                        .anyMatch(each -> each.startsWith("io.github.fiftieshousewife.airgap:airgap-h2:"))
                         .anyMatch(each -> each.startsWith("com.h2database:h2:"))
                         .anyMatch(each -> each.startsWith("io.rest-assured:rest-assured:"))
                         .anyMatch(each -> each.startsWith("io.rest-assured:json-path:")),
@@ -38,12 +38,12 @@ class TestDependenciesTest {
                         .isEmpty());
     }
 
-    // A login by a mailed code reads the code from the stand-ins' mail stand-in, though no setting names it, as an
-    // application that reads its mail server's address from its database has none
+    // A login by a mailed code reads the code from the mail stand-in, though no setting names it, as an application
+    // that reads its mail server's address from its database has none
     @Test
-    void addsTheStandInsForTestsThatLogInByAMailedCode() throws IOException {
+    void addsTheMailStandInForTestsThatLogInByAMailedCode() throws IOException {
         final List<String> tests = List.of("java/org/example/behaviours/MailedLogin.java");
         assertThat(TestDependencies.neededBy(H2_ITSELF, tests, false))
-                .anyMatch(each -> each.startsWith("io.github.fiftieshousewife.airgap:airgap-stand-ins:"));
+                .anyMatch(each -> each.startsWith("io.github.fiftieshousewife.airgap:airgap-mail-stand-in:"));
     }
 }

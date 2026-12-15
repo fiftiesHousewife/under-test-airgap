@@ -44,7 +44,7 @@ repository for now, because of the vendors' licence terms. A later record can ch
   passed.
 * Bad: each maintainer approves a run from their own build folder, so approvals aren't shared through source control.
 * Files: [the conformance layer plan](../conformance-layer-plan.md#what-is-committed-while-the-licence-question-is-open),
-  `dialect-contracts/`, the real-database job the plan adds to CI, and the backlog's decision item on the licence
+  `airgap-h2/contracts/`, the real-database job the plan adds to CI, and the backlog's decision item on the licence
   question.
 
 ## More Information

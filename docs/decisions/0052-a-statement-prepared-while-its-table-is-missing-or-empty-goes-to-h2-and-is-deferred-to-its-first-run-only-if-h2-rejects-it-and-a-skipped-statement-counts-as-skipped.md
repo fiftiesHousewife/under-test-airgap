@@ -43,9 +43,9 @@ H2, and is deferred to its first run only if H2 rejects it, never dropped.
 * Good: rows added after a statement was prepared are changed when it runs.
 * Good: the check's verdict for a statement is the true one, so H2 is chosen only on statements that compiled.
 * Bad: a deferred statement's error reaches the application at its first run, later than a real database's.
-* Files: `dialects/.../jdbc/DeferredStatement.java`, `dialects/.../jdbc/Skips.java`,
-  `dialects/.../jdbc/Statements.java`, `dialects/.../jdbc/StandInConnection.java`,
-  `dialects/.../cases/StatementCheck.java`, `local-start/.../schemas/check/` (`Checked`, `Verdicts`),
+* Files: `airgap-h2/rules/.../jdbc/DeferredStatement.java`, `airgap-h2/rules/.../jdbc/Skips.java`,
+  `airgap-h2/rules/.../jdbc/Statements.java`, `airgap-h2/rules/.../jdbc/StandInConnection.java`,
+  `airgap-h2/rules/.../cases/StatementCheck.java`, `local-start/.../schemas/check/` (`Checked`, `Verdicts`),
   `schema/airgap-h2-compatibility.schema.json`, and the local-start guide.
 
 ## More Information

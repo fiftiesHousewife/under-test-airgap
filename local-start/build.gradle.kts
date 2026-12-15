@@ -16,8 +16,8 @@ tasks.named<JavaCompile>("compileJava") {
 
 dependencies {
     api(project(":generated-tests"))
-    implementation(project(":dialects"))
-    implementation(project(":stand-ins"))
+    implementation(project(":airgap-h2:rules"))
+    implementation(project(":airgap-mail-stand-in"))
     compileOnly(libs.spotbugs.annotations)
     compileOnly(libs.jackson2.databind)
     compileOnly(libs.gson)
@@ -25,7 +25,7 @@ dependencies {
     testCompileOnly(libs.spotbugs.annotations)
     testImplementation(testFixtures(project(":local-start-base")))
     testImplementation(testFixtures(project(":stand-in-servers")))
-    testImplementation(testFixtures(project(":stand-ins")))
+    testImplementation(testFixtures(project(":airgap-mail-stand-in")))
     testImplementation(libs.jackson2.databind)
     testImplementation(libs.gson)
     testImplementation(libs.jackson3.databind)

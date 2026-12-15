@@ -31,7 +31,7 @@ underTest {
 dependencies {
     implementation(libs.byte.buddy)
     // The dialect rules, carried inside the agent's jar, since they run where its JDBC hook does.
-    implementation(project(":dialects"))
+    implementation(project(":airgap-h2:rules"))
     // Only the shared module's text package goes into the agent's jar: what removes credentials from a report line.
     implementation(project(":shared"))
     compileOnly(libs.spotbugs.annotations)
@@ -86,7 +86,7 @@ tasks.shadowJar {
     relocate("net.bytebuddy", "io.github.fiftieshousewife.airgap.shaded.bytebuddy")
     dependencies {
         include(dependency("net.bytebuddy:byte-buddy"))
-        include(project(":dialects"))
+        include(project(":airgap-h2:rules"))
         include(project(":shared"))
     }
     exclude("io/github/fiftieshousewife/airgap/shared/*.class", "io/github/fiftieshousewife/airgap/shared/json/**")

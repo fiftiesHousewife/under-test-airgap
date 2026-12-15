@@ -43,7 +43,7 @@ Chosen in conversation: the ladder. Its first rung, the dialect flippers, are a 
 carried in the agent's jar, since they run where its JDBC hook does
 ([0032](0032-under-the-local-start-loop-a-jdbc-connection-to-a-systems-host-goes-to-its-stand-in-however-the-url-was-built.md)):
 
-* **Each dialect's rules are data,** in `dialects/src/main/resources/.../<dialect>/`: `dialect.properties` (H2's URL
+* **Each dialect's rules are data,** in `airgap-h2/rules/src/main/resources/.../<dialect>/`: `dialect.properties` (H2's URL
   and mode, the database the stand-in names itself, whether that database names its own constraints), `pack.sql`,
   `rewrites.txt` (`<regular expression> => <replacement>`, or `[on <H2 error>]` for one applied only after H2 rejects
   a statement) and `skips.txt`. Two rules hold for every dialect and are code: a statement that can change nothing in
@@ -51,7 +51,7 @@ carried in the agent's jar, since they run where its JDBC hook does
   rows) is skipped, and a constraint dropped by its database's own name for it is dropped by H2's.
 * **A project adds its own,** in the same files, in `testing/airgap-dialects/<dialect>/`, read after the built-in
   ones. A person accepting a statement H2 can't run, as 0033 allows, writes it in that folder's `skips.txt`.
-* **Every rule has a contract case,** a `.case` file in `dialects/src/test/resources/cases/<dialect>/`: what the
+* **Every rule has a contract case,** a `.case` file in `airgap-h2/rules/src/test/resources/cases/<dialect>/`: what the
   database has first, the statement as the application sends it, what the rules make of it, and what a query then
   answers. The build runs every case on a new H2 stand-in in the dialect's mode; a rule with no case, or a case that
   fails, fails the build. A project's own rules get the same check from its own cases.

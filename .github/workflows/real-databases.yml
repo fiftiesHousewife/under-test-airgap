@@ -8,9 +8,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "dialects/**"
-      - "dialect-contracts/**"
-      - "!dialect-contracts/approved/**"
+      - "airgap-h2/rules/**"
+      - "airgap-h2/contracts/**"
+      - "!airgap-h2/contracts/approved/**"
       - "gradle/libs.versions.toml"
   schedule:
     - cron: "0 2 * * *"
@@ -31,11 +31,11 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v5
       - name: Compare Oracle's cases on Oracle Database Free with the stand-in
-        run: ./gradlew :dialect-contracts:compareWithRealDatabases
+        run: ./gradlew :airgap-h2:contracts:compareWithRealDatabases
       - name: Keep the differences found
         if: always()
         uses: actions/upload-artifact@v5
         with:
           name: real-databases-oracle-free-23
-          path: dialect-contracts/build/dialect-contracts/real-databases/
+          path: airgap-h2/contracts/build/dialect-contracts/real-databases/
           if-no-files-found: ignore

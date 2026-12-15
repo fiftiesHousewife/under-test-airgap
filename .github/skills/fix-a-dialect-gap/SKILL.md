@@ -20,17 +20,17 @@ database too.
   and H2 doesn't is a gap.
 
 ## 2. Write the case first
-Add `dialects/src/test/resources/cases/<dialect>/<what-it-does>.case`, failing: the smallest `-- given` tables,
+Add `airgap-h2/rules/src/test/resources/cases/<dialect>/<what-it-does>.case`, failing: the smallest `-- given` tables,
 the statement in `-- run`, what the rule makes of it in `-- becomes` (or `-- after error <code> becomes` for a rule
 that applies only after H2 rejects), and the value the real database gives in `-- gives`. The first lines say what
 the database does, what H2 does with its code, and where it was found, without naming the application ("Found in a
 real application's queries."). Name it only in the commit message and the backlog's notes.
 A case whose answer only the stand-in can give, such as a count of what a real database's installation made, says
 `-- stand-in only`, with why on the line below, and the comparison with a real database leaves it out.
-See [the Postgres cases](../../../dialects/src/test/resources/cases/postgresql/).
+See [the Postgres cases](../../../airgap-h2/rules/src/test/resources/cases/postgresql/).
 
 ## 3. Fix it in the dialect's rules
-In `dialects/src/main/resources/io/github/fiftieshousewife/airgap/dialects/<dialect>/`:
+In `airgap-h2/rules/src/main/resources/io/github/fiftieshousewife/airgap/dialects/<dialect>/`:
 
 | Gap | Fix |
 |---|---|
@@ -41,17 +41,17 @@ In `dialects/src/main/resources/io/github/fiftieshousewife/airgap/dialects/<dial
 
 Each entry gets a comment above it in the same form as the case's first lines. Prefer `[on <code>]`: a rule that
 waits for H2's rejection can't change a statement H2 already takes. A rule with no gate fails `RuleReviewTest` until its line is
-added to `dialects/src/test/resources/reviewed-ungated-rules/<dialect>.txt`; say in its comment in `rewrites.txt`
+added to `airgap-h2/rules/src/test/resources/reviewed-ungated-rules/<dialect>.txt`; say in its comment in `rewrites.txt`
 why it can't wait for H2's error. Every rule must also change a statement in one of the dialect's cases, or the same test
 fails.
 
 ## 4. Keep the census in step
-Run `./gradlew :dialects:test`. If the gap was on the census's approved list,
-`dialects/src/test/resources/census/<dialect>-missing.txt`, the census test now fails: take the line off. If the
+Run `./gradlew :airgap-h2:rules:test`. If the gap was on the census's approved list,
+`airgap-h2/rules/src/test/resources/census/<dialect>-missing.txt`, the census test now fails: take the line off. If the
 function isn't in `<dialect>-functions.txt`, add a line for it, so a later H2 can't lose it unseen.
 
 ## 5. Check and record
-- `./gradlew :dialects:check :dialect-contracts:test`: a rule must not change an approved ledger unless that change
-  is the point. Read `dialect-contracts/build/dialect-contracts/` before `-PapproveDialectContracts`.
+- `./gradlew :airgap-h2:rules:check :airgap-h2:contracts:test`: a rule must not change an approved ledger unless that change
+  is the point. Read `airgap-h2/contracts/build/dialect-contracts/` before `-PapproveDialectContracts`.
 - Say in the commit message which application and statement found it, and the version of the database.
 - Run the local loop again on the application to see the statement compile.

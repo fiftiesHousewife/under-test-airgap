@@ -816,11 +816,11 @@ Measure with Java Flight Recorder before changing anything for speed.
 ### Reviewing the real databases' differences
 
 The [Real databases workflow](../.github/workflows/real-databases.yml) holds each run's differences from the stand-in
-to `dialect-contracts/approved/real-databases/oracle-free-23/differences.txt`, and fails on any other. A run's
+to `airgap-h2/contracts/approved/real-databases/oracle-free-23/differences.txt`, and fails on any other. A run's
 differences are in its artifact, `real-databases-oracle-free-23`:
 
 ```
-gh run download <run id> -n real-databases-oracle-free-23 -D dialect-contracts/build/dialect-contracts/real-databases
+gh run download <run id> -n real-databases-oracle-free-23 -D airgap-h2/contracts/build/dialect-contracts/real-databases
 ```
 
 Review the differences with the person, one question per difference, each with a recommended answer, in rounds.

@@ -40,8 +40,8 @@ connection and the programs that run cases, depending one way.
 * Good: each package has room to grow, and a change to one part touches one package.
 * Good: the module stays one jar for the agent and local start.
 * Bad: `RuleFiles` is public for its splitter of pack statements alone.
-* Files: `dialects/.../dialects/`, `dialects/.../jdbc/`, `dialects/.../cases/`, `airgap-agent/.../jdbc/JdbcRedirects.java`,
-  `dialect-contracts/.../Replay.java`, `local-start/.../schemas/check/CheckCommand.java`, and the dialects module's
+* Files: `airgap-h2/rules/.../airgap-h2/rules/`, `airgap-h2/rules/.../jdbc/`, `airgap-h2/rules/.../cases/`, `airgap-agent/.../jdbc/JdbcRedirects.java`,
+  `airgap-h2/contracts/.../Replay.java`, `local-start/.../schemas/check/CheckCommand.java`, and the dialects module's
   README.
 
 ## More Information

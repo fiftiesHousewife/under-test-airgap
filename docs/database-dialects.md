@@ -5,7 +5,7 @@ built in, and what it still can't do. Why H2 comes first is in
 [A database gets the first stand-in on a ladder whose check passes, H2 flipped to its dialect first](decisions/0034-a-database-gets-the-first-stand-in-on-a-ladder-whose-check-passes-h2-flipped-to-its-dialect-first.md).
 
 The rules are data, in the `dialects` module's resources, one folder for each dialect
-(`dialects/src/main/resources/io/github/fiftieshousewife/airgap/dialects/<dialect>/`), each rule with a comment
+(`airgap-h2/rules/src/main/resources/io/github/fiftieshousewife/airgap/dialects/<dialect>/`), each rule with a comment
 saying why it's there. A project adds its own in `testing/airgap-dialects/<dialect>/`, in the same files, run after
 the built-in ones; the add-a-dialect-rule skill says how, with a case that proves each.
 

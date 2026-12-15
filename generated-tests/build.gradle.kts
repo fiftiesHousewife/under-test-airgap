@@ -16,12 +16,12 @@ tasks.named<JavaCompile>("compileJava") {
 
 dependencies {
     api(project(":explorer"))
-    implementation(project(":stand-ins"))
+    implementation(project(":airgap-mail-stand-in"))
     implementation(libs.javapoet)
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)
     testImplementation(testFixtures(project(":local-start-base")))
-    testImplementation(testFixtures(project(":stand-ins")))
+    testImplementation(testFixtures(project(":airgap-mail-stand-in")))
     testImplementation(libs.restassured)
     testImplementation(libs.junit5.platform.launcher)
     testImplementation(libs.hamcrest)
@@ -78,6 +78,7 @@ dependencies {
     "generatedSamplesImplementation"(platform(libs.junit5.bom))
     "generatedSamplesImplementation"(libs.junit5.jupiter.api)
     "generatedSamplesImplementation"(libs.liquibase.core)
-    "generatedSamplesImplementation"(project(":stand-ins"))
+    "generatedSamplesImplementation"(project(":airgap-h2"))
+    "generatedSamplesImplementation"(project(":airgap-mail-stand-in"))
 }
 

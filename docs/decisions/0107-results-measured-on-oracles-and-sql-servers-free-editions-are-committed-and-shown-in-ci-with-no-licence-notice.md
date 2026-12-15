@@ -44,7 +44,7 @@ registries when a comparison runs.
 * Bad: the earlier record's concern, the XE licence's term on disclosing benchmark results, and SQL Server's terms on
   publishing results, are set aside by this choice.
 * Files: [the conformance layer plan](../conformance-layer-plan.md#what-is-committed-while-the-licence-question-is-open),
-  `dialect-contracts/`, and the backlog's items on the licence question and the first comparison with Oracle.
+  `airgap-h2/contracts/`, and the backlog's items on the licence question and the first comparison with Oracle.
 
 ## More Information
 

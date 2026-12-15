@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.Properties;
 
 // The test dependencies the component written for testing needs, as group:artifact:version, at the versions local
-// start was built with: airgap's stand-ins and H2 where a setting names airgap's driver, the stand-ins where one holds
-// a mail stand-in's address or the tests log in by a mailed code, as MailedLogin reads it from the stand-ins' KeptMail,
-// H2 where one names H2 itself, and Playwright where the explorer's behaviours are written as tests.
+// start was built with: airgap-h2 and H2 where a setting names airgap's driver, the mail stand-in where one holds a
+// mail stand-in's address or the tests log in by a mailed code, as MailedLogin reads it from its KeptMail, H2 where one
+// names H2 itself, and Playwright where the explorer's behaviours are written as tests.
 final class TestDependencies {
 
     private static final String FILE = "airgap-test-dependencies.properties";
@@ -40,22 +40,22 @@ final class TestDependencies {
         return needed;
     }
 
-    // airgap's stand-ins where a setting names its driver or a mail stand-in, or the tests read mail, and H2 where a
-    // setting names airgap's driver or H2 itself
+    // airgap-h2 where a setting names its driver, the mail stand-in where one names a mail stand-in or the tests read
+    // mail, and H2 where a setting names airgap's driver or H2 itself
     private static List<String> forDatabases(final Collection<String[]> settings, final Properties versions,
             final boolean readsMail) {
         final List<String> needed = new ArrayList<>();
-        if (needsStandIns(settings, readsMail)) {
-            needed.add(versions.getProperty("stand-ins"));
-        }
-        if (anyHolds(settings, AIRGAPS_DRIVER) || anyHolds(settings, H2)) {
-            needed.add(versions.getProperty("h2"));
-        }
+        final boolean airgapsDriver = anyHolds(settings, AIRGAPS_DRIVER);
+        addIf(airgapsDriver, versions.getProperty("airgap-h2"), needed);
+        addIf(readsMail || anyHolds(settings, MAIL), versions.getProperty("mail-stand-in"), needed);
+        addIf(airgapsDriver || anyHolds(settings, H2), versions.getProperty("h2"), needed);
         return needed;
     }
 
-    private static boolean needsStandIns(final Collection<String[]> settings, final boolean readsMail) {
-        return readsMail || anyHolds(settings, AIRGAPS_DRIVER) || anyHolds(settings, MAIL);
+    private static void addIf(final boolean wanted, final String dependency, final List<String> needed) {
+        if (wanted) {
+            needed.add(dependency);
+        }
     }
 
     private static boolean anyHolds(final Collection<String[]> settings, final String text) {

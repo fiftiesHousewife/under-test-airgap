@@ -20,14 +20,14 @@ tasks.named<JavaCompile>("compileJava") {
 
 dependencies {
     api(project(":schema-inference"))
-    implementation(project(":stand-ins"))
+    implementation(project(":airgap-mail-stand-in"))
     compileOnly(libs.spotbugs.annotations)
     compileOnly(libs.zonky.embedded.postgres)
     testCompileOnly(libs.spotbugs.annotations)
     testFixturesCompileOnly(libs.spotbugs.annotations)
     testFixturesImplementation(platform(libs.junit5.bom))
     testFixturesImplementation(libs.junit5.platform.launcher)
-    testImplementation(testFixtures(project(":stand-ins")))
+    testImplementation(testFixtures(project(":airgap-mail-stand-in")))
     testImplementation(libs.junit5.platform.launcher)
     testImplementation(libs.zonky.embedded.postgres) { exclude(group = "io.zonky.test.postgres") }
     testImplementation("io.zonky.test.postgres:embedded-postgres-binaries-${postgresPlatform()}:" +

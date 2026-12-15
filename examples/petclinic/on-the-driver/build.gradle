@@ -27,7 +27,7 @@ dependencies {
     implementation 'jakarta.xml.bind:jakarta.xml.bind-api'
     runtimeOnly 'com.github.ben-manes.caffeine:caffeine'
     runtimeOnly 'org.postgresql:postgresql'
-    runtimeOnly 'io.github.fiftieshousewife.airgap:airgap-stand-ins:@airgap.version@'
+    runtimeOnly 'io.github.fiftieshousewife.airgap:airgap-h2:@airgap.version@'
 }
 
 airgap {

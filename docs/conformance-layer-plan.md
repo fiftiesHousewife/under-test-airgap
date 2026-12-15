@@ -39,15 +39,15 @@ so a claim is read before trusting a start or a replayed behaviour, not a test r
 
 | Piece | Today | Needed |
 |---|---|---|
-| [`Dialect`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Dialect.java), [`RuleFiles`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/RuleFiles.java) | `dialect.properties`, `pack.sql`, `rewrites.txt`, `skips.txt`; `RuleFiles` reads three files through one constructor | Three new folders; `errors.txt`; named settings; `RuleFiles` as a map of file name to reader, so new kinds fit the size limits |
-| [`Metadata`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/Metadata.java) | Version fixed at Postgres's 16.0 | Version a setting per system; driver name as the application's driver gives it |
-| [`StandInConnection`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/StandInConnection.java), [`Statements`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/Statements.java) | Skips, rewrites, rewrites after an H2 error, constraint naming; only `Connection`, its statements and `getMetaData` wrapped | The three fixes below; batches split and answered as one result stream; transaction statements and session settings taken before H2; stubs; errors translated at the outer edge |
-| [`H2StandIns`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/H2StandIns.java) | Connects as the application's user, making it H2's administrator, then packs | Oracle's user as its schema (step 2); the administrator split, [deferred](#the-administrator-split-deferred) |
-| [`lexing`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/lexing/LexerRules.java), [`Strings`](../dialects/src/main/java/io/github/fiftieshousewife/airgap/dialects/Strings.java) | Postgres, MySQL and H2's literals; `Strings` hides only `'...'` from rules | Oracle and Transact-SQL lexers. Without one, no statement is shaped, so none is recorded, and [H2 stands in only if every statement compiles](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md) can't pass. `Strings` driven by the lexer |
+| [`Dialect`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/Dialect.java), [`RuleFiles`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/RuleFiles.java) | `dialect.properties`, `pack.sql`, `rewrites.txt`, `skips.txt`; `RuleFiles` reads three files through one constructor | Three new folders; `errors.txt`; named settings; `RuleFiles` as a map of file name to reader, so new kinds fit the size limits |
+| [`Metadata`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/Metadata.java) | Version fixed at Postgres's 16.0 | Version a setting per system; driver name as the application's driver gives it |
+| [`StandInConnection`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/StandInConnection.java), [`Statements`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/Statements.java) | Skips, rewrites, rewrites after an H2 error, constraint naming; only `Connection`, its statements and `getMetaData` wrapped | The three fixes below; batches split and answered as one result stream; transaction statements and session settings taken before H2; stubs; errors translated at the outer edge |
+| [`H2StandIns`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/jdbc/H2StandIns.java) | Connects as the application's user, making it H2's administrator, then packs | Oracle's user as its schema (step 2); the administrator split, [deferred](#the-administrator-split-deferred) |
+| [`lexing`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/lexing/LexerRules.java), [`Strings`](../airgap-h2/rules/src/main/java/io/github/fiftieshousewife/airgap/dialects/Strings.java) | Postgres, MySQL and H2's literals; `Strings` hides only `'...'` from rules | Oracle and Transact-SQL lexers. Without one, no statement is shaped, so none is recorded, and [H2 stands in only if every statement compiles](decisions/0033-h2-stands-in-for-a-database-only-if-every-sql-statement-the-application-is-known-to-send-compiles-in-h2.md) can't pass. `Strings` driven by the lexer |
 | [`JdbcUrls`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcUrls.java), [`JdbcAddresses`](../stand-in-servers/src/main/java/io/github/fiftieshousewife/airgap/localstart/databases/JdbcAddresses.java), [`JdbcRedirects`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/JdbcRedirects.java), [`RedirectLines`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/RedirectLines.java) | Two readers of `jdbc:<driver>://host:port/database` (the agent's needs `://` and a `/` after the host, so it reads no Oracle thin, `jdbc:sqlserver:` or jConnect URL, only jTDS's); redirects keyed by host and port; no agent test of the redirect itself (only `examples/`, on Postgres) | In step 1, a stopgap in the agent's `JdbcUrls` for the three forms the driver probe uses; in step 2, one reader, rewritten from OpenTelemetry's; [the redirect line](#the-redirect-line) defined once; two more hook matches for `DataSource`s; the redirect's first agent test |
 | [`Dialects`](../local-start-base/src/main/java/io/github/fiftieshousewife/airgap/localstart/settings/Dialects.java), [`DialectStandIns`](../stand-in-servers/src/main/java/io/github/fiftieshousewife/airgap/localstart/databases/DialectStandIns.java) | `Dialects.of` knows Postgres and MySQL by scheme and port; `withH2` fetches H2 2.5.252 for every start that lacks H2 | Oracle, SQL Server, jTDS and jConnect schemes; [H2 chosen by the start's Java](#h2-for-java-8-applications) |
 | [`SqlDialects`](../airgap-agent/src/main/java/io/github/fiftieshousewife/airgap/agent/jdbc/SqlDialects.java) | jTDS always SQL Server; no jConnect | jTDS by its connection's URL, remembered per connection (`SqlRecord` calls it with a class name only); `com.sybase.` |
-| `dialect-contracts`: [`Replay`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/Replay.java), [`ScriptCorpus`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/ScriptCorpus.java), `Ledger`, [`RealPostgres`](../dialect-contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/RealPostgres.java) | `Replay` fixed to `postgresql`; `ScriptCorpus` splits on every `;`; its tests run without the agent | A dialect per corpus; scripts split by Liquibase 4.x; a layer comparing live with real databases |
+| `dialect-contracts`: [`Replay`](../airgap-h2/contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/Replay.java), [`ScriptCorpus`](../airgap-h2/contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/ScriptCorpus.java), `Ledger`, [`RealPostgres`](../airgap-h2/contracts/src/main/java/io/github/fiftieshousewife/airgap/dialectcontracts/RealPostgres.java) | `Replay` fixed to `postgresql`; `ScriptCorpus` splits on every `;`; its tests run without the agent | A dialect per corpus; scripts split by Liquibase 4.x; a layer comparing live with real databases |
 
 ### Three existing bugs, fixed first
 
@@ -117,7 +117,7 @@ application, so each is listed in its commit message.
 | `airgap-dialect-parsing`, a separate jar, only when a trial needs a parse rule | Transforms compiled against JSqlParser, relocated inside the jar, loaded by the stand-in in a class loader of its own whose parent is the platform loader, through one entry point, `String transform(String name, String sql)`. Text in, text out: no JDBC type crosses, and an application's own JSqlParser (MyBatis-Plus, PageHelper) never clashes |
 | `dialect-contracts.real`, `dialect-contracts.claims` | Real databases and the comparison; the claims ledger |
 
-`local-start` gains `api(project(":dialects"))`, and both plugins bundle it (whether `bundled` is transitive is
+`local-start` gains `api(project(":airgap-h2:rules"))`, and both plugins bundle it (whether `bundled` is transitive is
 checked; `:shared` is bundled explicitly today): `dialects` is dependency-free Java 8, and this keeps
 [the loop's packages depending one way](decisions/0038-code-the-build-tools-share-is-one-module-each-builds-into-its-jar-and-the-loops-packages-depend-one-way.md).
 
@@ -125,8 +125,8 @@ checked; `:shared` is bundled explicitly today): `dialects` is dependency-free J
 
 An **aspect** is one thing an application can depend on the database doing: a function's answer to its edge cases,
 what a unique violation raises, how many rows a batch reports. **An aspect is a folder of cases, and its path is its
-id**, under `dialect-contracts/aspects/<dialect>/` (`aspects/oracle/functions/string/substr/`), apart from the rule
-cases in `dialects/src/test/resources/cases/`. Each folder has an `aspect.txt` listing its **input classes**, the
+id**, under `airgap-h2/contracts/aspects/<dialect>/` (`aspects/oracle/functions/string/substr/`), apart from the rule
+cases in `airgap-h2/rules/src/test/resources/cases/`. Each folder has an `aspect.txt` listing its **input classes**, the
 kinds of input it must be tried on (for a function: null, empty, negative, the type's limits, multibyte; for a
 statement form: its variants), one `class <name>: <what>` a line; each case names the class it covers. No separate
 inventory file, and no id-stability rule beyond "don't move a folder without moving its ledger lines".
@@ -192,7 +192,7 @@ approved difference; before step 5 that is "both reject". A case's level may be 
 |---|---|
 | **Probes** of H2's own behaviour, one per fact and per switch of each mode, so an H2 upgrade that changes one fails loudly | JUnit tests in a source set of their own in `dialects`, `probes`, compiled with `options.release = 8` on JUnit 5 (`libs.junit5.bom`; the test sources' JUnit 6 needs Java 17), as the agent's `agentTest` and `jdkRoutes` are; one assertion each. `probesOnJdk<version>` runs them on JDK 8, 11, 17, 21 and 25: on JDK 8 with `libs.h2forjava8` (2.1.214), its class path built as the agent's `withJava8H2` is, and from 11 with `libs.h2` (2.5.252). Driver probes in `agentTest`. Started from H2's own `compatibility.sql` and mode scripts (MPL 2.0 or EPL 1.0, headers kept) |
 | **Rule cases** | `.case` files, as today, beside the rules |
-| **Comparison cases**, for each aspect's input classes | [Quidem](https://github.com/julianhyde/quidem) scripts in `dialect-contracts/aspects/` (below), from: the vendor's documented examples, re-typed as our own; SQLGlot's tests (MIT), Babelfish's JDBC tests and IvorySQL's Oracle tests (Apache 2.0); orafce's expected files and HSQLDB's own cases for function edge cases (BSD-style); Hermitage's isolation tests (CC BY 4.0), each naming its source |
+| **Comparison cases**, for each aspect's input classes | [Quidem](https://github.com/julianhyde/quidem) scripts in `airgap-h2/contracts/aspects/` (below), from: the vendor's documented examples, re-typed as our own; SQLGlot's tests (MIT), Babelfish's JDBC tests and IvorySQL's Oracle tests (Apache 2.0); orafce's expected files and HSQLDB's own cases for function edge cases (BSD-style); Hermitage's isolation tests (CC BY 4.0), each naming its source |
 | **The corpora**, each replayed whole | [Below](#corpora-and-end-to-end-subjects) |
 | **Recorded application statements** | Every statement a trial's SQL record holds, replayed on both engines: what real applications send, cheaper than a generator |
 | **The end-to-end examples' approved behaviours** | Approved on the real database first, then the stand-in compared with them |
@@ -263,9 +263,9 @@ with no notice of either vendor's licence. There is no licence question left ope
 
 | Kept where | What |
 |---|---|
-| Committed, `dialect-contracts/approved/real-databases/<target>/` | `differences.txt`, each approved difference with both sides: what the real database gave, or its code and message, and what the stand-in gave. Later, `compared.txt` with each case's path and hash, and `settings.txt` |
+| Committed, `airgap-h2/contracts/approved/real-databases/<target>/` | `differences.txt`, each approved difference with both sides: what the real database gave, or its code and message, and what the stand-in gave. Later, `compared.txt` with each case's path and hash, and `settings.txt` |
 | The CI log and the run's artifact, `real-databases-<target>` | Counts, case paths and a failing case's values from both sides |
-| A maintainer's build folder, `dialect-contracts/build/real-databases/<target>/` | The full detail of a run, to read before approving |
+| A maintainer's build folder, `airgap-h2/contracts/build/real-databases/<target>/` | The full detail of a run, to read before approving |
 
 A company running the comparison on its own licensed database keeps everything in its own build.
 
@@ -300,16 +300,16 @@ may make users, and each user a case made is dropped after it. It runs in
 `settings.txt`, XE 21, XE 11 and SQL Server are still to come.
 
 The comparison runs in its own task, `compareWithRealDatabases`, which writes the detail to
-`dialect-contracts/build/real-databases/<target>/` and prints counts and case paths, in CI or not. Oracle Free runs on arm64 and amd64, so on any
+`airgap-h2/contracts/build/real-databases/<target>/` and prints counts and case paths, in CI or not. Oracle Free runs on arm64 and amd64, so on any
 machine with Docker, Apple silicon included; XE 21, XE 11 and SQL Server are amd64 only, so a maintainer on Apple
 silicon runs them on an amd64 machine or in CI. Then:
 
-1. Run the comparison (`./gradlew :dialect-contracts:compareWithRealDatabases`), from a person's own terminal: an
+1. Run the comparison (`./gradlew :airgap-h2:contracts:compareWithRealDatabases`), from a person's own terminal: an
    agent's sandbox blocks image pulls. From a private repository's CI, whose jobs upload one artifact per target,
    `real-databases-<target>` (artifact names are unique within a run), fetch them with
-   `gh run download <run id> -p 'real-databases-*' -D dialect-contracts/build/real-databases`.
+   `gh run download <run id> -p 'real-databases-*' -D airgap-h2/contracts/build/real-databases`.
 2. Read `claims.txt` and each new or changed difference.
-3. `./gradlew :dialect-contracts:check -PapproveRealDatabases` copies `compared.txt` and the stand-in's side of each
+3. `./gradlew :airgap-h2:contracts:check -PapproveRealDatabases` copies `compared.txt` and the stand-in's side of each
    difference into `approved/`, refusing a run whose settings differ from `settings.txt` or that compared other
    rules or cases than the working tree's.
 4. Commit, with the run's id in the message.
@@ -371,9 +371,9 @@ tests, and not in `check`. The task sets `-Duser.language=en -Duser.country=US -
 `~/.testcontainers.properties` can't change the run.
 
 **In CI.** `.github/workflows/real-databases.yml`: one job per database on `ubuntu-latest` (4 CPUs, 16 GB; Oracle
-Free is limited to 2 CPU threads and 2 GB, SQL Server needs 2 GB), on a push changing `dialects/`,
-`dialect-contracts/` or `gradle/libs.versions.toml` (H2's, the drivers' and the images' versions), but not one
-changing only `dialect-contracts/approved/**`, so committing an approval doesn't start another full comparison;
+Free is limited to 2 CPU threads and 2 GB, SQL Server needs 2 GB), on a push changing `airgap-h2/rules/`,
+`airgap-h2/contracts/` or `gradle/libs.versions.toml` (H2's, the drivers' and the images' versions), but not one
+changing only `airgap-h2/contracts/approved/**`, so committing an approval doesn't start another full comparison;
 nightly, by `workflow_dispatch`, and by `workflow_call` from the release workflow, which needs it to pass. Images come
 from GHCR and Microsoft's registry, so no login and no secret is needed. Each job uploads `real-databases-<target>`
 and logs counts and failing cases ([what is committed](#what-is-committed)). Oracle's start
@@ -425,7 +425,7 @@ existing mechanism, a line in that folder's `skips.txt` with its reason; no seco
 `JdbcAddresses`. It is **rewritten from OpenTelemetry's Java instrumentation** (`OracleUrlParser`, `MssqlUrlParser`,
 `JtdsUrlParser`; Apache 2.0, read): about 1,300 lines leaning on `java.util.logging` (forbidden here), `ParseContext`,
 `DbInfo` and `ServerTarget`, so it is budgeted as a rewrite to this repo's limits, with a NOTICE line and their test
-URLs as the check. Those URLs, about 70 for Oracle, SQL Server and jTDS, go into `dialects/src/test/resources/urls/`,
+URLs as the check. Those URLs, about 70 for Oracle, SQL Server and jTDS, go into `airgap-h2/rules/src/test/resources/urls/`,
 `<url>`, tab, the address token, tab, the database, a line; the agent's and the loop's existing cases, step 1's
 `JdbcUrls` stopgap cases included, move there too. Added: jConnect's form, `jdbc:jtds:sybase:` with port 7100, and the old forms below.
 
@@ -486,7 +486,7 @@ application servers stay out of scope until a trial needs them.
 
 ## Each dialect
 
-Each is a folder of rules under `dialects/src/main/resources/.../<dialect>/`. The first rules come from the probes,
+Each is a folder of rules under `airgap-h2/rules/src/main/resources/.../<dialect>/`. The first rules come from the probes,
 the corpora and a trial; the research's catalogues are the queue, not a promise.
 
 | | Oracle (`oracle`) | SQL Server (`sqlserver`) | Sybase (`sybase`) |
@@ -751,12 +751,12 @@ the-local-start-loop-redirects-jdbc-urls-built-in-code (the database report line
 `;` split).
 * [The package split](#package-layout) first, with `CheckCommand.CHECK` (done); `RuleFiles` as a map from file name
   to reader (`LinkedHashMap<String, BiConsumer<RuleFiles, String>>`).
-* `:dialects:mutationTests`, run weekly and before a release, as
+* `:airgap-h2:rules:mutationTests`, run weekly and before a release, as
   [mutation testing runs weekly and before a release](decisions/0106-mutation-testing-runs-weekly-and-before-a-release-not-in-the-full-check-or-on-each-push.md)
   has it: the skip, the deferred statement and the back-references are deciding code.
 * [The three bug fixes](#three-existing-bugs-fixed-first), with their JUnit tests, and
   [the skipped verdict](#the-skipped-verdict-end-to-end) for every kind of skip, through `StatementCheck`'s line,
-  the check's schema, `Checked`, `Verdicts`, `SchemaRound` and `NamedByH2`; then `:dialect-contracts:test` and
+  the check's schema, `Checked`, `Verdicts`, `SchemaRound` and `NamedByH2`; then `:airgap-h2:contracts:test` and
   `:examples:check`. Fineract's 94 "changes no rows" lines come from plain statements, so expect no change; the check's
   verdicts change honestly (skips now read `skipped`, not `compiled`), and are read before approving.
 * H2 fact probes, in `dialects`' `probes` source set ([the cases](#the-cases)), with minimal `oracle/` and `sqlserver/`
@@ -774,7 +774,7 @@ the-local-start-loop-redirects-jdbc-urls-built-in-code (the database report line
   `jdbc:sybase:Tds:host:port[/db]`, giving `host:port` and the database, with unit cases for each. Without it every
   ojdbc, mssql-jdbc and jConnect entry point shows "not redirected", the `DriverManager` path included, and the probe
   can't tell "the hook isn't entered" from "the URL isn't read". Step 2's reader replaces it, its cases moving to
-  `dialects/src/test/resources/urls/`.
+  `airgap-h2/rules/src/test/resources/urls/`.
 * The driver and `DataSource` probe, the redirect hook's **first agent test**:
   `agentTest/.../JdbcEntryPointsTest`, one test per driver, each an `assertAll` over its entry points, named for what
   they show today (`oracleDataSourcesAreNotRedirectedToday`), so the fix renames them. A child JVM under the agent with
@@ -856,7 +856,7 @@ asks: a dialect is added only when a trial needs one.
 
 ## Facts the probes must settle
 
-**Measured in step 1** (the probes in `dialects/src/probes/`, on H2 2.5.252, JDK 11 to 25): Oracle mode reads `DUAL`,
+**Measured in step 1** (the probes in `airgap-h2/rules/src/probes/`, on H2 2.5.252, JDK 11 to 25): Oracle mode reads `DUAL`,
 `ROWNUM`, `FETCH FIRST`, a sequence's `NEXTVAL`, `NVL`, `DECODE`, `MINUS` and `''` as NULL, and refuses `LIMIT`,
 `TO_NUMBER`, `MONTHS_BETWEEN`, `(+)` and `CONNECT BY`; `LONG` is `BIGINT`. SQL Server mode reads `TOP`, brackets,
 `SCOPE_IDENTITY()`, `+` on text, `ISNULL`, `LEN`, `CHARINDEX`, `WITH (NOLOCK)` and `OFFSET ... FETCH`, and refuses
@@ -951,8 +951,8 @@ Testcontainers and the images, changed:
 * **Step 2** has a subject, `examples/oracle-hr`, and H2 chosen by the start's Java; the redirect line is defined once.
 * **Rejected:** `check` warning on a stale case instead of failing (a warning is ignored; a re-run on a branch in CI
   is the cost of editing a case); stale cases failing only on `main` (the same); aspects under
-  `dialect-contracts/src/test/resources/` (they are data the comparison and `check` both read, like `corpora/`, so
-  `dialect-contracts/aspects/`); the bootstrap alias probe in `agentTest` (it needs only `-Xbootclasspath/a`, not the
+  `airgap-h2/contracts/src/test/resources/` (they are data the comparison and `check` both read, like `corpora/`, so
+  `airgap-h2/contracts/aspects/`); the bootstrap alias probe in `agentTest` (it needs only `-Xbootclasspath/a`, not the
   agent).
 
 **Round 3.** A targeted review against the code, of what is committed, the administrator split's deferral, the

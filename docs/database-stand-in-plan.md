@@ -58,17 +58,17 @@ H2, which stands in meanwhile.
 * Rung 4 for Postgres: `local-postgres-server`, hardened after the security review.
 * The add-a-dialect-rule skill, shipped.
 * Contract testing beyond each rule, in `dialect-contracts` (not published), run by `./gradlew check`. Its corpora are
-  Fineract's tenant changelogs (`dialect-contracts/corpora/fineract`, Apache 2.0, with its licence and notice) and the
+  Fineract's tenant changelogs (`airgap-h2/contracts/corpora/fineract`, Apache 2.0, with its licence and notice) and the
   Postgres schemas Spring Batch and Quartz publish in their jars. **Layer 2** replays each through the dialect rules into H2
   and holds a ledger of each change and how it ran, with every statement a rule changed or skipped and what did it,
-  to the approved one in `dialect-contracts/approved/<corpus>/ledger.txt`. **Layer 3** holds what H2 is left with to
+  to the approved one in `airgap-h2/contracts/approved/<corpus>/ledger.txt`. **Layer 3** holds what H2 is left with to
   what a real Postgres was left with, recorded in `approved/<corpus>/postgres-schema.txt` (tables, columns by a shared
   type name, keys, indexes, unique constraints, sequences, every seeded row, and each change's record): their
   differences must be the approved `differences.txt`. It needs no database. Only recording does:
   `-PrecordRealSchemas` replays each corpus into a real Postgres and writes the recordings, on a machine that can
   start one, or in CI, when a corpus changes. So no maintainer needs Oracle, SQL Server or Sybase installed, only
   whoever records each, and a company's database administrator can record its production schema's structure, with no
-  data, for its own migrations to be held to. A run writes what it made to `dialect-contracts/build/dialect-contracts/`;
+  data, for its own migrations to be held to. A run writes what it made to `airgap-h2/contracts/build/dialect-contracts/`;
   after reading it, `-PapproveDialectContracts` approves it. Not compared: check constraints, triggers, partial and
   expression indexes' predicates, collations, grants.
 

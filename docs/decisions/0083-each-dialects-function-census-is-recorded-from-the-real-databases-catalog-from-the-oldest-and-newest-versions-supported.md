@@ -27,7 +27,7 @@ Each database lists its functions differently:
   Complete for the versions recorded; the difference between the two shows what each version added. Recording needs
   the real database, in CI or on a maintainer's machine, as the dialect contracts' real schemas do.
 * **A list written by hand**  
-  Needs no real database, but holds only what its writer thought of; the list in `dialects/src/test/resources/census/`
+  Needs no real database, but holds only what its writer thought of; the list in `airgap-h2/rules/src/test/resources/census/`
   starts as one.
 * **Each application's recorded SQL only**  
   Finds only what one application's run reached, after the run.
@@ -50,5 +50,5 @@ one, fails the test until the list is approved again.
 
 ## More Information
 
-* Builds on: [the dialect contracts](../../dialect-contracts/README.md), [the conformance-layer plan](../conformance-layer-plan.md)
+* Builds on: [the dialect contracts](../../airgap-h2/contracts/README.md), [the conformance-layer plan](../conformance-layer-plan.md)
 * Later decisions that build on this: [The stand-in accepts every version's functions, and only rules for behaviour that changed between versions name a version](0084-the-stand-in-accepts-every-versions-functions-and-only-rules-for-behaviour-that-changed-between-versions-name-a-version.md)

@@ -49,7 +49,7 @@ Classes that run only with the agent attached are left out of coverage and mutat
 
 ## In this repo
 
-- Depends on: [dialects](../dialects/README.md), carried inside its jar.
+- Depends on: [dialects](../airgap-h2/rules/README.md), carried inside its jar.
 - Used by: [airgap-junit](../airgap-junit/README.md) (its tests run under the agent), [airgap-maven-extension](../airgap-maven-extension/README.md)
   and [airgap-maven-plugin](../airgap-maven-plugin/README.md) (as a dependency), [maintainer-tools/repo-checks](../maintainer-tools/repo-checks/README.md)
   (runs under it), and the [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and [examples](../examples/README.md) tests

@@ -17,7 +17,8 @@ tasks.test {
     val mavenVersion = "3.9.16"
     dependsOn(":airgap-agent:publishAllPublicationsToIntegrationRepository",
         ":airgap-junit:publishAllPublicationsToIntegrationRepository",
-        ":stand-ins:publishAllPublicationsToIntegrationRepository",
+        ":airgap-h2:publishAllPublicationsToIntegrationRepository",
+        ":airgap-mail-stand-in:publishAllPublicationsToIntegrationRepository",
         ":airgap-gradle-plugin:publishAllPublicationsToIntegrationRepository",
         ":airgap-maven-extension:installForIntegrationTest", ":airgap-maven-extension:unpackMaven3916")
     inputs.files(fileTree(layout.projectDirectory) { include("*/**"); exclude("build/**", "src/**", ".gradle/**") })

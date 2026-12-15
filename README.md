@@ -134,7 +134,7 @@ with nothing blocked.
 
 [Making the application start on its own](docs/guides/local-start.md) covers each step.
 
-To run on H2 in a database's dialect without the agent, add `airgap-stand-ins` as a test dependency and name its
+To run on H2 in a database's dialect without the agent, add `airgap-h2` as a test dependency and name its
 driver in the application's settings: `jdbc:airgap:postgresql:orders`.
 
 ## Guides

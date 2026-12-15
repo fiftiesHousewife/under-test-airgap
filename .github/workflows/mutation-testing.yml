@@ -28,7 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Run PIT under the agent on every supported JDK from 11, and PIT on the dialects
         run: >
-          ./gradlew :airgap-agent:mutationTests :dialects:mutationTests
+          ./gradlew :airgap-agent:mutationTests :airgap-h2:rules:mutationTests
           -Pairgap.jdk11="$JAVA_HOME_11_X64"
           -Pairgap.jdk17="$JAVA_HOME_17_X64"
           -Pairgap.jdk21="$JAVA_HOME_21_X64"

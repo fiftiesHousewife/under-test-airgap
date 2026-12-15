@@ -16,12 +16,12 @@ tasks.named<JavaCompile>("compileJava") {
 
 dependencies {
     api(project(":constraints"))
-    implementation(project(":dialects"))
-    implementation(project(":stand-ins"))
+    implementation(project(":airgap-h2:rules"))
+    implementation(project(":airgap-mail-stand-in"))
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)
     testImplementation(project(":constraints", "fixtureClasses"))
-    testImplementation(testFixtures(project(":stand-ins")))
+    testImplementation(testFixtures(project(":airgap-mail-stand-in")))
     testImplementation(libs.h2)
     testImplementation(libs.jakarta.persistence.api)
     testImplementation(libs.jakarta.validation.api)

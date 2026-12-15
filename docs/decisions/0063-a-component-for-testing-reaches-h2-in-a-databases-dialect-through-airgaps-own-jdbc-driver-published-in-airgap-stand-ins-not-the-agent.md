@@ -43,7 +43,7 @@ dependency published on Maven Central.
 * Good: a component on H2 in any dialect runs from the IDE with a property and a test dependency, without the agent.
 * Good: a fix to a dialect rule reaches teams through an upgrade.
 * Bad: a sixth published artifact, with its own release checks.
-* Files: a new `stand-ins` module; `dialects/`; the local-start guide; the release steps in AGENTS.md.
+* Files: a new `stand-ins` module; `airgap-h2/rules/`; the local-start guide; the release steps in AGENTS.md.
 
 ## More Information
 

@@ -28,7 +28,7 @@ Packages under `io.github.fiftieshousewife.airgap.localstart`:
 
 ## In this repo
 
-- Depends on: [constraints](../constraints/README.md), [dialects](../dialects/README.md),
-[stand-ins](../stand-ins/README.md).
+- Depends on: [constraints](../constraints/README.md), [dialects](../airgap-h2/rules/README.md),
+[stand-ins](../airgap-h2/README.md).
 - Used by: the modules above it in [local-start](../local-start/README.md)'s list, and built into the jars of the
   [airgap-gradle-plugin](../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../airgap-maven-plugin/README.md).

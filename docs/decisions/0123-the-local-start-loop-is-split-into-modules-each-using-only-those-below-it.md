@@ -39,7 +39,7 @@ plugins bundle all eight.
 * Bad: eight modules to keep listed in `settings.gradle.kts` and in both plugins' `bundled` dependencies.
 * Bad: the constraints module's fixtures are compiled classes that tests read from a folder, so the explorer's and
   schema inference's tests reach them through the configuration `fixtureClasses`, not as ordinary test fixtures.
-* `stand-in-servers` isn't [stand-ins](../../stand-ins/README.md): that one is the published JDBC driver, which runs
+* `stand-in-servers` isn't [stand-ins](../../airgap-h2/README.md): that one is the published JDBC driver, which runs
   inside the application.
 
 ## More Information

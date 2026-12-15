@@ -52,10 +52,10 @@ statement that would run code, read files or reach a URL, and hands out only its
 * Bad: a dialect rule that needs a function naming a `java.sql` type, such as Postgres's `setval`, needs a jar of its
   own on the launch's class path.
 * Bad: each call on a result set goes through reflection once more.
-* Files: `dialects/.../Refusals.java`, `dialects/.../Dialect.java`, `dialects/.../Rule.java`,
-  `dialects/.../cases/StatementCheck.java`, `dialects/.../jdbc/BackReferences.java`,
-  `dialects/.../jdbc/StandInConnection.java`, `dialects/src/probes/.../BootstrapAliasProbe.java`,
-  `dialects/build.gradle.kts`, and [the database dialects page](../database-dialects.md).
+* Files: `airgap-h2/rules/.../Refusals.java`, `airgap-h2/rules/.../Dialect.java`, `airgap-h2/rules/.../Rule.java`,
+  `airgap-h2/rules/.../cases/StatementCheck.java`, `airgap-h2/rules/.../jdbc/BackReferences.java`,
+  `airgap-h2/rules/.../jdbc/StandInConnection.java`, `airgap-h2/rules/src/probes/.../BootstrapAliasProbe.java`,
+  `airgap-h2/rules/build.gradle.kts`, and [the database dialects page](../database-dialects.md).
 
 ## More Information
 
