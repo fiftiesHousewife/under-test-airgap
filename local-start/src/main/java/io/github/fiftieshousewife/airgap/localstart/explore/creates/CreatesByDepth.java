@@ -36,24 +36,24 @@ public final class CreatesByDepth {
      * @param operations every operation of the document
      * @param parents the rows the creates made, which this keeps each set's in
      * @param runner what runs each set
-     * @return each create not run, blocked by the create of its parent that made no row
+     * @return how each create ended, one not run blocked by the create of its parent that made no row
      * @throws IOException if a set can't be run
      */
     public static Map<String, Next> run(final Collection<Operation> operations, final ParentRows parents,
             final Runner runner) throws IOException {
         final Map<Long, List<Operation>> byDepth = new TreeMap<>(operations.stream()
                 .filter(CreatesByDepth::isCreate).collect(Collectors.groupingBy(CreatesByDepth::depthOf)));
-        final Map<String, Next> unrun = new LinkedHashMap<>();
+        final Map<String, Next> ended = new LinkedHashMap<>();
         for (final List<Operation> creates : byDepth.values()) {
             final Map<Boolean, List<Operation>> ready = creates.stream()
                     .collect(Collectors.partitioningBy(create -> parents.isReady(create.key())));
-            ready.get(false).forEach(create -> unrun.put(create.key(), Next.blocked(parents.unmade(create.key()))));
+            ready.get(false).forEach(create -> ended.put(create.key(), Next.blocked(parents.unmade(create.key()))));
             final List<Operation> runnable = ready.get(true);
             if (!runnable.isEmpty()) {
-                parents.keep(runner.run(runnable));
+                ended.putAll(parents.keep(runner.run(runnable)));
             }
         }
-        return unrun;
+        return ended;
     }
 
     /**

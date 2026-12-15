@@ -19,10 +19,10 @@ import java.util.stream.Stream;
 // Centers, as an application that reads its body with Jackson into a class whose groupMembers is a set of longs: a
 // single value is taken as the set's one item, an item that isn't a number makes the body invalid JSON, a 400 whose
 // exception names the item's path, and each group must exist: a missing one is thrown from the method passed the
-// list's name. Its office is looked up first
+// list's name. Its office, a branch, is looked up first
 public final class Centers {
 
-    private static final String OFFICE = "SELECT * FROM m_office WHERE id = ?";
+    private static final String OFFICE = "SELECT * FROM m_office WHERE id = ? AND branch = TRUE";
     private static final String GROUP = "SELECT * FROM m_group WHERE id = ?";
     private static final String INSERT = "INSERT INTO m_group (office_id, name) VALUES (?, ?)";
     private static final String INVALID = "The JSON provided in the body of the request is invalid or missing.";

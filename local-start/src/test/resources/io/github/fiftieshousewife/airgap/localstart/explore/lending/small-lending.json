@@ -6,6 +6,7 @@
     }
   ],
   "paths": {
+    "/offices": {"post": {"tags": ["Offices"], "summary": "Create an office", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/PostOfficesRequest"}}}}}},
     "/twofactor": {
       "post": {
         "tags": [
@@ -915,6 +916,7 @@
       }
     },
     "schemas": {
+      "PostOfficesRequest": {"type": "object", "required": ["name", "parentId"], "properties": {"name": {"type": "string", "example": "Branch office"}, "parentId": {"type": "integer", "format": "int64", "example": 1}}},
       "PostSavingsAccountsAccountIdRequest": {
         "type": "object",
         "properties": {

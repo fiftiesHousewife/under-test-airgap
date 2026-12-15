@@ -31,7 +31,7 @@ class CreatesByDepthTest {
             "POST /api/fixeddepositproducts", "POST /api/hooks", "POST /api/interoperation/quotes",
             "POST /api/interoperation/requests", "POST /api/interoperation/transfers",
             "POST /api/invitation-acceptances", "POST /api/loanproducts",
-            "POST /api/loans", "POST /api/loans/loanreassignment", "POST /api/officetransactions",
+            "POST /api/loans", "POST /api/loans/loanreassignment", "POST /api/offices", "POST /api/officetransactions",
             "POST /api/originators", "POST /api/payments",
             "POST /api/provisioningcriteria", "POST /api/receipts", "POST /api/repaymentplans",
             "POST /api/savingsaccounts",
@@ -62,13 +62,13 @@ class CreatesByDepthTest {
     void endsACreateUnderAnIdWhoseParentMadeNoRowBlockedByThatParent() throws IOException {
         final List<Operation> operations = ApiDocument.operations(TestApplications.resource(SmallLending.class,
                 "small-lending.json"), Urls.of("http://localhost:1/"));
-        final Map<String, Next> unrun = CreatesByDepth.run(operations,
+        final Map<String, Next> ended = CreatesByDepth.run(operations,
                 new ParentRows((ignoredTable, ignoredField) -> Optional.empty()), creates -> {
-                    final Map<String, Next> ended = new LinkedHashMap<>();
-                    creates.forEach(create -> ended.put(create.key(), Next.stopped("no")));
-                    return ended;
+                    final Map<String, Next> stopped = new LinkedHashMap<>();
+                    creates.forEach(create -> stopped.put(create.key(), Next.stopped("no")));
+                    return stopped;
                 });
-        assertThat(unrun).containsExactly(
+        assertThat(ended.entrySet()).filteredOn(end -> end.getValue().getStep() == Next.Step.BLOCKED).containsExactly(
                 Map.entry("POST /api/loans/{loanId}/charges", Next.blocked("POST /api/loans")));
     }
 }

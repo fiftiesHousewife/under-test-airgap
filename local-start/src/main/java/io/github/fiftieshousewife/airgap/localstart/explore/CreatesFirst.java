@@ -129,7 +129,8 @@ final class CreatesFirst implements Tries.FreshRows {
                     .creates(creates).others(operations().collect(Collectors.toList())).start(start).record(record)
                     .salt(Long.toString(clock.millis(), Character.MAX_RADIX) + runs++).today(LocalDate.now(clock))
                     .sender(login.watching(this::sent)).paths(parents::of).faults(browser.serverFaults())
-                    .user(browser.loggedInAs()).madeRows(madeRows).build().run())), progress);
+                    .user(browser.loggedInAs()).madeRows(madeRows).endsTheSurvey(login::endsTheSurvey).build().run())),
+                    progress);
         } catch (SQLException unread) {
             throw new IOException(unread);
         }

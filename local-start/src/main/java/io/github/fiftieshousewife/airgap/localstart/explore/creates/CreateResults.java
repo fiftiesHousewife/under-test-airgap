@@ -83,8 +83,8 @@ public final class CreateResults {
         return creates -> {
             afterLogin.addAll(creates);
             pass++;
-            progress.row(String.format(Locale.ROOT, "  pass %d: logged in with a token from a code the application sent"
-                    + " out; the %d POST endpoints denied or not sent run again", pass, creates.size()));
+            progress.row(String.format(Locale.ROOT, "  pass %d: logged in; the %d POST endpoints denied before it,"
+                    + " waiting for rows or not sent run again", pass, creates.size()));
         };
     }
 

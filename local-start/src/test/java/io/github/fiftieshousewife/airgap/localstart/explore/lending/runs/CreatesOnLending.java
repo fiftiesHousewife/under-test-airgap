@@ -69,7 +69,8 @@ public final class CreatesOnLending {
                     .collect(Collectors.toList()), creates -> ran(CreatesRun.builder().creates(creates).others(posts)
                     .record(record.toFile()).today(TODAY).salt("test" + RUNS.incrementAndGet())
                     .sender(login.watching((ignoredRoute, ignoredBody, sent) -> send(sent, kept)))
-                    .start(lending.start()).user(Login.SUBJECT).faults(new ServerFaults(folder.toFile())).build()),
+                    .start(lending.start()).user(Login.SUBJECT).faults(new ServerFaults(folder.toFile()))
+                    .endsTheSurvey(login::endsTheSurvey).build()),
                     ignoredCreates -> { });
         } finally {
             database.stop();

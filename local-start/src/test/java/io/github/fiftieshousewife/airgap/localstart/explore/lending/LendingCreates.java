@@ -13,6 +13,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.lending.instructions
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.Branches;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.Centers;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.OfficeTransactions;
+import io.github.fiftieshousewife.airgap.localstart.explore.lending.offices.Offices;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.payments.Payments;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.payments.Receipts;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.quotes.Quotes;
@@ -53,6 +54,7 @@ final class LendingCreates {
         creates.put("/api/standingorders", StandingOrders.of(tables, lines));
         creates.put("/api/repaymentplans", RepaymentPlans.of(tables, lines));
         creates.put("/api/client-visits", new Visits(tables, lines)::create);
+        creates.put("/api/offices", Offices.of(tables, lines));
         creates.put("/api/invitation-acceptances", new Invitations(tables, lines)::accept);
         creates.put("/api/templates", new Templates(tables, lines)::create);
         creates.put("/api/feeproducts", FeeProducts.of(tables, lines));

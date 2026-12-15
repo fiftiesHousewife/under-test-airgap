@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
@@ -28,7 +29,7 @@ import java.util.stream.Collectors;
  * a lookup of a table whose create ended without a row ends the asking create, blocked by it. A row made with SQL goes
  * to the field that asked for it; a lookup that then misses by that row's id ends the asking create there. A create
  * that asks for rows more than {@link #MOST_ROWS_ASKED} times after the survey, or whose rows couldn't be read, ends
- * there, and the next create runs.
+ * there, and the next create runs. A survey that ends the run (see {@link #endingAtTheSurvey}) leaves the rest.
  */
 public final class CreatesInOrder implements RowMaker {
 
@@ -43,6 +44,7 @@ public final class CreatesInOrder implements RowMaker {
     private final Set<List<String>> madeWithSql = new HashSet<>();
     private final Map<String, Next> ends = new LinkedHashMap<>();
     private Predicate<Lookup> movedByActions = ignored -> false;
+    private BooleanSupplier surveyEnds = () -> false;
     private boolean surveying;
 
     /**
@@ -54,25 +56,28 @@ public final class CreatesInOrder implements RowMaker {
         this.levels = levels;
     }
 
-    /**
-     * @param moved whether the actions on a table's rows moved one so that it meets the lookup
-     * @return these creates, which try the actions before making a row with SQL
-     */
+    /** @param moved whether actions on a table's rows moved one to meet the lookup @return these, actions first */
     public CreatesInOrder withActionsFirst(final Predicate<Lookup> moved) {
         this.movedByActions = moved;
         return this;
     }
 
-    /**
-     * @param creates the creates, in the order to survey them
-     * @return how each create ended, by its name
-     */
+    /** @param ends whether the survey ends the run, as a login found in it does @return these creates */
+    public CreatesInOrder endingAtTheSurvey(final BooleanSupplier ends) {
+        this.surveyEnds = ends;
+        return this;
+    }
+
+    /** @param creates the creates, in the order to survey them @return how each create ended, by its name */
     public Map<String, Next> run(final List<CreateRun> creates) {
         surveying = true;
         creates.forEach(this::runOne);
         creates.stream().filter(create -> !create.reached().isEmpty())
                 .forEach(create -> byTable.putIfAbsent(create.reached(), create));
         surveying = false;
+        if (surveyEnds.getAsBoolean()) {
+            return new LinkedHashMap<>(ends);
+        }
         pending.addAll(creates.stream().filter(create -> ends.get(create.name()).getStep() == Next.Step.NEEDS_ROW)
                 .sorted(Comparator.comparingInt(create -> levels.applyAsInt(create.reached())))
                 .collect(Collectors.toList()));

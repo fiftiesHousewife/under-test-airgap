@@ -30,7 +30,7 @@ class SmallLendingCentersTest {
         assertAll(
                 () -> assertThat(lending.served()).filteredOn(served -> served.contains(" /api/centers "))
                         .noneMatch(served -> served.contains("\"groupMembers\":[]")),
-                () -> assertThat(ended).as("the tries: %s", lending.served()).extracting(Next::getStep)
+                () -> assertThat(ended).as("ended: %s", ended.getText()).extracting(Next::getStep)
                         .isEqualTo(Next.Step.MADE));
     }
 }

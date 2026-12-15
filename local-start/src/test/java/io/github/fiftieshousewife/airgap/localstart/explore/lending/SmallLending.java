@@ -16,6 +16,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -58,6 +59,11 @@ public final class SmallLending implements TestApplications.Application {
     // Each top-level create it answered: the status, the path, the body and the response
     public List<String> served() {
         return answered == null ? Collections.emptyList() : answered.served();
+    }
+
+    // The rows a query of one of its tables finds, for a test to read what a run left
+    public List<Map<String, Object>> rows(final String sql, final String table) throws SQLException {
+        return tables.query(sql, table, List.of());
     }
 
     // Its tables' database in memory, which a test serves over H2's TCP server as the agent serves a stand-in's

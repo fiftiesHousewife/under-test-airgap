@@ -36,6 +36,7 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -63,6 +64,7 @@ public final class CreatesRun {
     private final ServerFaults faults;
     private final String user;
     @Builder.Default private final Function<String, Map<String, String>> paths = ignored -> Collections.emptyMap();
+    @Builder.Default private final BooleanSupplier endsTheSurvey = () -> false;
 
     /** Sends a request to the application. */
     public interface Sender {
@@ -92,6 +94,7 @@ public final class CreatesRun {
                     .build();
             return new CreatesInOrder(lookup -> SqlRows.madeWithSql(rows, lookup), TableLevels.anyCase(catalog))
                     .withActionsFirst(lookup -> actions.meeting(lookup, asked -> SqlRows.found(rows, asked)))
+                    .endingAtTheSurvey(endsTheSurvey)
                     .run(creates.stream().map(made::of).collect(Collectors.toList()));
         }
     }

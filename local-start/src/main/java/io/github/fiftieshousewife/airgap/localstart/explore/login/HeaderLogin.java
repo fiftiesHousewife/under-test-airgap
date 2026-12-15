@@ -26,8 +26,8 @@ import java.util.function.Consumer;
  * request sends it in a header the application's filters read (see FilterHeaders). A token a login by password returns
  * is not one. A request denied once the token is sent, as after one that ends the login, logs in again if the denial
  * is the login's (see LoginDenials): it asks for a code, sends it back (see LoginSteps) and sends the request once
- * more; a route still denied after a login again doesn't log in again. Once all the creates have run, each denied
- * before the token, and each blocked behind one, is run again (see Rerun).
+ * more; a route still denied after a login again doesn't log in again. A token found in the survey, after creates
+ * were denied, ends the run at the survey: each denied, waiting for a row or blocked then runs again (see Rerun).
  */
 public final class HeaderLogin {
     private final Set<String> denied = new LinkedHashSet<>();
@@ -40,6 +40,7 @@ public final class HeaderLogin {
     private String loginRoute = "";
     private Optional<LoginSteps> steps = Optional.empty();
     private boolean failedAgain;
+    private boolean rerun;
 
     HeaderLogin(final Collection<String> headers, final BiPredicate<String, String> keep, final Mailbox mailbox) {
         this.token = new LoginToken(headers, keep);
@@ -55,11 +56,7 @@ public final class HeaderLogin {
                 new StandInMailbox(folder));
     }
 
-    /**
-     * @param sender sends each create's try
-     * @return the sender, each response it gets read for whether the try was denied, and for a token; a try denied
-     *     once the token is sent logs in again and is sent once more
-     */
+    /** @param sender sends each try @return it, each response read for a denial and for a token (see the class's) */
     public CreatesRun.Sender watching(final CreatesRun.Sender sender) {
         return (route, body, request) -> {
             final Step step = new Step(route, body, request);
@@ -82,8 +79,7 @@ public final class HeaderLogin {
     }
 
     /**
-     * @param creates the creates to run, as the document lists them
-     * @param run runs the creates it is given: all, then those denied before the token or blocked, the login's last
+     * @param creates the creates, as the document lists them, all run by run, then those to run again (see Rerun)
      * @param forget forgets how each create run again ended the first time
      * @return how each create ended, those run again as they ended after the login
      * @throws IOException if a create couldn't be sent
@@ -91,8 +87,14 @@ public final class HeaderLogin {
     public Map<String, Next> after(final List<Operation> creates, final Rerun.Again run,
             final Consumer<List<String>> forget) throws IOException {
         final Map<String, Next> ended = run.run(creates);
+        rerun = true;
         return denied.isEmpty() || !token.isSent() ? ended
                 : new Rerun(loginRoute, denied, forget).of(creates, ended, run);
+    }
+
+    /** @return whether the survey ends the run: a token came after creates were denied, which run again with it */
+    public boolean endsTheSurvey() {
+        return !rerun && token.isSent() && !denied.isEmpty();
     }
 
     /** @param creates the creates @return the path the login's token came from, if its own (see Rerun#ownPath) */
@@ -139,11 +141,7 @@ public final class HeaderLogin {
         steps = LoginSteps.after(passedSteps.values(), validated, mailbox);
     }
 
-    /**
-     * Writes the login into the loop's folder as the generated tests replay it, or removes an earlier run's if none.
-     *
-     * @throws IOException if the file can't be written or removed
-     */
+    /** Writes the login for the generated tests to replay, or removes an earlier run's. @throws IOException if not */
     public void writeInto(final File folder) throws IOException {
         RecordedLogin.write(folder, token.isSent() ? steps.flatMap(each -> each.recorded(token)) : Optional.empty());
     }

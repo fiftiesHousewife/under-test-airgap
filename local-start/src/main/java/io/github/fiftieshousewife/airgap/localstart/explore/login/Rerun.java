@@ -13,10 +13,10 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * The creates run again once all have run and a login was found: each denied before the login's token was sent, and
- * each blocked behind one that didn't pass. The login's own routes, under the path the token came from, run last, as
- * one may end the login. A create that got a 2xx isn't denied by a later try, as one sent again with only its required
- * fields may be.
+ * The creates run again once all have run, or the survey ended the run, and a login was found: each denied before the
+ * login's token was sent, each blocked behind one that didn't pass, and each the survey left waiting for a row. The
+ * login's own routes, under the path the token came from, run last, as one may end the login. A create that got a 2xx
+ * isn't denied by a later try, as one sent again with only its required fields may be.
  */
 public final class Rerun {
 
@@ -34,7 +34,7 @@ public final class Rerun {
     Map<String, Next> of(final List<Operation> creates, final Map<String, Next> ended, final Again run)
             throws IOException {
         final List<Operation> again = creates.stream().filter(create -> denied.contains(create.key())
-                || isBlocked(ended.get(create.key()))).collect(Collectors.toList());
+                || isUnfinished(ended.get(create.key()))).collect(Collectors.toList());
         forget.accept(again.stream().map(Operation::key).collect(Collectors.toList()));
         final String shared = LoginTexts.sharedPath(creates.stream().filter(CreatesByDepth::isCreate)
                 .map(Operation::key).collect(Collectors.toList()));
@@ -62,8 +62,9 @@ public final class Rerun {
                 : Optional.empty();
     }
 
-    private static boolean isBlocked(final Next end) {
-        return end != null && end.getStep() == Next.Step.BLOCKED;
+    // Blocked behind a create that made no row, or ended at the survey waiting for one
+    private static boolean isUnfinished(final Next end) {
+        return end != null && (end.getStep() == Next.Step.BLOCKED || end.getStep() == Next.Step.NEEDS_ROW);
     }
 
     /** Runs creates again. */
