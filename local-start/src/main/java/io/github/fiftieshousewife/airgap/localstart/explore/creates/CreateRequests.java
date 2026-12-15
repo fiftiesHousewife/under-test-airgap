@@ -4,6 +4,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.NestedV
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.FieldPaths;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.MapKeys;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -51,6 +52,7 @@ final class CreateRequests {
                 .forEach(name -> missing.put(name, typeOf(name)));
         passedWith(response).stream().map(this::documented).filter(name -> !sends(sent, name))
                 .forEach(name -> missing.putIfAbsent(name, typeOf(name)));
+        MapKeys.toSend(response, sent).forEach(key -> missing.putIfAbsent(key, "string"));
         return missing;
     }
 

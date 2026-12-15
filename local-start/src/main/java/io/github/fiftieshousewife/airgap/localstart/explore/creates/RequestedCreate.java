@@ -30,6 +30,7 @@ import lombok.Builder;
 @Builder
 public final class RequestedCreate implements CreateRun {
 
+    private static final String EMPTY_OBJECT = "{}";
     private final String route;
     private final CreateTries tries;
     private final Function<Map<String, String>, TrySent> sender;
@@ -118,7 +119,7 @@ public final class RequestedCreate implements CreateRun {
                 : new LinkedHashMap<>(nullKeys.apply(read.getFault()));
         sent.getMissing().forEach(missing::putIfAbsent);
         CheckedRequired.of(tries.body().keySet(), checks).forEach(missing::putIfAbsent);
-        missing.keySet().removeIf(name -> underSentValue(name, tries.body().keySet()));
+        missing.keySet().removeIf(name -> underSentValue(name, tries.body()));
         final Map<String, String> documented = new LinkedHashMap<>();
         missing.keySet().forEach(name -> exampleOf(name, checks).ifPresent(example -> documented.put(name, example)));
         final TryOutcome.TryOutcomeBuilder outcome = read.toBuilder().missing(missing).documented(documented)
@@ -134,10 +135,11 @@ public final class RequestedCreate implements CreateRun {
                 : read.toBuilder().madeIn(reading.madeBy(sent, tries.body().values()).orElse(null)).build();
     }
 
-    // A name nested under a field the try sent a value for is no field of the body: what was null was read from
-    // something the application found by that value. A list the try sent items of, as groupMembers[0], was sent
-    static boolean underSentValue(final String name, final Set<String> sent) {
-        return sent.stream().anyMatch(field -> name.startsWith(field + ".") || field.startsWith(name + "["));
+    // A name under a field sent a value is no field of the body, but was read from what that value found, unless the
+    // field was sent as an empty object, a map's key. A list the try sent items of, as groupMembers[0], was sent
+    static boolean underSentValue(final String name, final Map<String, String> sent) {
+        return sent.entrySet().stream().anyMatch(field -> name.startsWith(field.getKey() + ".")
+                && !EMPTY_OBJECT.equals(field.getValue()) || field.getKey().startsWith(name + "["));
     }
 
     // A value meeting the code's checks on a field the try lacked, else the example the document gives its name

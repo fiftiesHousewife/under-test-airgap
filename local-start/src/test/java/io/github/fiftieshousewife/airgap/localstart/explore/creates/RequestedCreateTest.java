@@ -15,7 +15,6 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
@@ -96,13 +95,15 @@ class RequestedCreateTest {
         assertThat(sent.get(1)).containsEntry("locale", "en");
     }
 
-    // A name the code read at a fault's frame is no field to add when the body sends under it, or sends its items
+    // A name the code read at a fault's frame is no field to add when the body sends under it, or sends its items;
+    // a key of an object sent empty is
     @Test
     void takesANameAsSentWhenTheBodySendsANestedValueOrAListsItems() {
-        final Set<String> sent = Set.of("loan.id", "groupMembers[0]");
+        final Map<String, String> sent = Map.of("loan.id", "1", "groupMembers[0]", "2", "config", "{}");
         assertAll(
                 () -> assertThat(RequestedCreate.underSentValue("groupMembers", sent)).isTrue(),
                 () -> assertThat(RequestedCreate.underSentValue("loan.id.value", sent)).isTrue(),
-                () -> assertThat(RequestedCreate.underSentValue("group", sent)).isFalse());
+                () -> assertThat(RequestedCreate.underSentValue("group", sent)).isFalse(),
+                () -> assertThat(RequestedCreate.underSentValue("config.Payload URL", sent)).isFalse());
     }
 }
