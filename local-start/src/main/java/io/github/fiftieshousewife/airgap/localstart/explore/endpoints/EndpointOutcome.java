@@ -45,7 +45,8 @@ public class EndpointOutcome {
                 .table(next.isMade() ? Objects.toString(next.getText(), "") : "").tries(tries.count()).build();
         return next.isMade() ? ended : ended.toBuilder().status(tries.lastTryStatus())
                 .databaseErrors(tries.lastTryErrors())
-                .cause(StopCause.of(next, tries.lastTryStatus(), tries.lastTryErrors()).written())
+                .cause((tries.onlyNotFound(endpoint) ? StopCause.SWITCHED_OFF
+                        : StopCause.of(next, tries.lastTryStatus(), tries.lastTryErrors())).written())
                 .reason(Objects.toString(next.getText(), "")).build();
     }
 

@@ -34,6 +34,7 @@ final class TriesFile implements CreatesRun.Sender {
     static final String SCHEMA = "https://raw.githubusercontent.com/fiftiesHousewife/under-test-airgap/main/schema/"
             + "airgap-endpoint-tries.schema.json";
 
+    private static final int NOT_FOUND = 404;
     private static final String REJECTED = "\"line\":\"rejected\"";
     private static final String FAILED = "\"line\":\"failed\"";
     private static final Set<String> REJECTIONS = new HashSet<>(Arrays.asList("rejected", "failed"));
@@ -44,6 +45,7 @@ final class TriesFile implements CreatesRun.Sender {
     private final File file;
     private final GrowingFile record;
     private final Map<String, Integer> rejected = new HashMap<>();
+    private final Map<String, Set<Integer>> statuses = new HashMap<>();
     private int sent;
     private int lastStatus;
     private List<Integer> lastErrors = Collections.emptyList();
@@ -77,6 +79,7 @@ final class TriesFile implements CreatesRun.Sender {
     public TrySent send(final String route, final Map<String, String> body, final Sent request) throws IOException {
         final TrySent response = sender.send(route, body, request);
         lastStatus = response.getStatus();
+        statuses.computeIfAbsent(route, ignored -> new HashSet<>()).add(lastStatus);
         lastErrors = databaseErrors(record.gained());
         final Map<String, Object> line = new LinkedHashMap<>();
         line.put("$schema", SCHEMA);
@@ -94,6 +97,11 @@ final class TriesFile implements CreatesRun.Sender {
 
     int count() {
         return sent;
+    }
+
+    // Whether every try of the route responded 404, as a route the application didn't register does to any body
+    boolean onlyNotFound(final String route) {
+        return Collections.singleton(NOT_FOUND).equals(statuses.get(route));
     }
 
     int lastTryStatus() {

@@ -315,6 +315,7 @@ rejected that try's SQL with, the stop's text, and a `cause` that says whose wor
 | `schema` | The database rejected the application's SQL as naming a table or column its schema lacks | The application's, where the schema is its own migrations'; else the schema the loop inferred |
 | `server` | A 5xx with no such error | Reading the server error's cause |
 | `blocked` | Another create wrote no row this one needs | That create's |
+| `switched_off` | Every try of the endpoint responded 404, as a route the application didn't register does to any body | A start with the setting that registers it, such as a `@ConditionalOnProperty` on its handler; not built |
 | `values` | A 4xx to the values sent | The explorer's, or a stage's where the row a value refers to is missing |
 
 Outcomes are approved only once two runs in a row agree, so the order tests of [section 5](#5-results-that-dont-depend-on-the-order)

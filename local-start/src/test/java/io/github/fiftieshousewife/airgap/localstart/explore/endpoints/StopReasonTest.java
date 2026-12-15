@@ -59,6 +59,22 @@ class StopReasonTest {
                 .isEmpty();
     }
 
+    // A route the application didn't register responds 404 to every body; one whose own code finds no row responds
+    // otherwise to some
+    @Test
+    void anEndpointWhoseEveryTryRespondedNotFoundIsSwitchedOff(@TempDir final Path folder) throws IOException {
+        final Path record = Files.write(folder.resolve("calls-sql.jsonl"), new byte[0]);
+        final TriesFile tries = TriesFile.of((ignoredRoute, ignoredBody, ignoredRequest) -> TrySent.builder()
+                .status(404).text("").build(), folder.resolve("tries.jsonl").toFile(), record.toFile());
+        final Sent request = Sent.builder().method("POST").url(URI.create("http://127.0.0.1:8080/api/twofactor")
+                .toURL()).body("{}").build();
+        tries.send("POST /api/twofactor", Collections.emptyMap(), request);
+        tries.send("POST /api/twofactor", Collections.emptyMap(), request);
+        assertAll(() -> assertThat(EndpointOutcome.of("POST /api/twofactor", Next.stopped(""), tries).getCause())
+                        .isEqualTo("switched_off"),
+                () -> assertThat(tries.onlyNotFound("POST /api/other")).isFalse());
+    }
+
     @Test
     void readsH2sOwnCodesForATableOrColumnNotFound() {
         final Next stopped = Next.stopped("");

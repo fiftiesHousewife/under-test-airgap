@@ -12,15 +12,18 @@ import java.util.Set;
  * be told from the application's. {@code schema}: the stand-in database rejected the application's SQL as naming a
  * table or column its schema lacks, the application's own bug where the schema is its own migrations', else a gap in
  * a schema the loop inferred. {@code server}: a 5xx with no such error. {@code blocked}: another create wrote no
- * row this one needs. {@code values}: a 4xx to the values the explorer sent, the explorer's to fix, or a stage's
- * where the row a value refers to is missing. The codes read are H2's, as H2 stands in for every database: a table or
- * view not found, with candidates or in an empty database, and a column not found.
+ * row this one needs. {@code switched_off}: every try of the endpoint responded 404, as a route the application
+ * didn't register does to any body, as one a setting turns on. {@code values}: a 4xx to the values the explorer
+ * sent, the explorer's to fix, or a stage's where the row a value refers to is missing. The codes read are H2's,
+ * as H2 stands in for every database: a table or view not found, with candidates or in an empty database, and a
+ * column not found.
  */
 public enum StopCause {
     VALUES,
     SCHEMA,
     SERVER,
-    BLOCKED;
+    BLOCKED,
+    SWITCHED_OFF;
 
     private static final Set<Integer> NOT_IN_SCHEMA = new HashSet<>(Arrays.asList(42_102, 42_103, 42_104, 42_122));
 
