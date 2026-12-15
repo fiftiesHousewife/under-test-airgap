@@ -328,10 +328,13 @@ Each POST endpoint runs alone, from the [starting rows](../GLOSSARY.md#starting-
 
 ### Putting back
 
-The dialects' `Baseline` already keeps a copy of each table inside the database and puts back only the tables H2
-lists as changed. It is extended to one copy per stage, and leaves identity columns and sequences where the saved
-copy had them, so a create sent again gets the same keys. A full `SCRIPT TO` and `RUNSCRIPT FROM` stays as the way
-back for a create that changed the schema. All of it goes through the dialects' `Sql`, as the repo's rules require.
+A stage's copy is a script of each stand-in database, from H2's `SCRIPT TO`. Putting it back runs
+`DROP ALL OBJECTS`, then `RUNSCRIPT FROM` that script. One way back covers everything: rows, keys, sequences and
+any change to the schema, so a create sent again gets the same keys. `SavedCopies`, in the explorer's `sqlrows`
+package, does both over the explorer's own connection to each database's server, through the dialects' `Sql`.
+
+Putting back only the tables that changed, as the dialects' `Baseline` does for reference data, would be faster.
+It is left until the learning tests show the 2 to 3 seconds a put-back takes matters.
 
 ### The generated tests and the explorer's later steps
 
@@ -377,7 +380,7 @@ another create's, gets the same 2xx. The first learning tests ask exactly that.
 
 | Part | Estimate |
 |---|---|
-| Putting back before each create, about 146 of them (the document's create operations) | 5 to 8 minutes at today's 2 to 3 s; less with `Baseline`'s changed tables only |
+| Putting back before each create, about 146 of them (the document's create operations) | 5 to 8 minutes at 2 to 3 s each |
 | Finding the stages | One more run of each create that moves, per stage it moves |
 | Making each stage's rows | One put-back, the stage's write sequences at about 28 ms a request, and one copy |
 
@@ -477,7 +480,7 @@ each one.
 
 | Step | What | Proved on the small lending API by | Proved on the trial application by |
 |---|---|---|---|
-| 1. Saved copies and the runner | `StartedCopies` and `Baseline`, used over each stand-in's H2 server, with a copy per name. The learning tests' runner: `running.json`, the login, sending a request and reading the SQL lines it caused | A copy put back under the small lending API, kept running, gives the same responses as a fresh start | The learning test that a put-back gives the same responses as a fresh start |
+| 1. Saved copies and the runner | `SavedCopies`: a script of each stand-in database per stage, put back with `DROP ALL OBJECTS` and `RUNSCRIPT`, over each stand-in's H2 server. The learning tests' runner: `running.json`, the login, sending a request and reading the SQL lines it caused | A copy put back under the small lending API, kept running, gives the same responses as a fresh start | The learning test that a put-back gives the same responses as a fresh start |
 | 2. The first learning tests | The tests in [Learning tests](#6-learning-tests), each result written to a file, with a recorded fixture and a case on the small lending API for each | Each case passes against its fixture | Each result written, and read before the rules it sets are changed |
 | 3. The command, from stage 0 | `running.json`'s new fields, but `stages`. The shared sender. `SendCreates` and its task, putting back stage 0's copy of every stand-in database | The command's tests in [Tests](#tests) | Two runs of the offices POST endpoint from stage 0's starting rows send the same requests |
 | 4. The order tests | The shuffle and the keys-at-1 tests on today's code, each with its ceiling measured | The tests pass at the ceilings measured | The command on the POST endpoints whose results changed in the last four drives |
