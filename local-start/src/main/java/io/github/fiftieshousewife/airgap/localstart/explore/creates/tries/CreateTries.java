@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.lists.GrownLists;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.lists.ListItems;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.missing.DocumentedPaths;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.missing.NullColumnFields;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.Collection;
@@ -16,10 +17,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * A create's tries. The first sends each field its example or its marker ({@link FirstBodies}); each later try changes
- * what the failure before showed: a new marker for a value that broke a unique key, a row for a lookup that found none
- * (LookupChanges), the example for a field the failure is about, then the field left out. A failure changing nothing
- * sends other documented values (OtherValues), the fields shown to work, then the required ones (FallBacks).
+ * A create's tries. The first sends each field its example or marker ({@link FirstBodies}); each later try changes what
+ * the failure showed (a new marker for a clash, a row for a lookup that found none, the field's example, then the field
+ * left out), else sends other documented values (OtherValues), the fields shown to work, then the required ones.
  */
 public final class CreateTries {
 
@@ -128,17 +128,18 @@ public final class CreateTries {
                 : outcome.getText() + "\n" + outcome.getThrown(), sent.values());
     }
 
-    // The lookup the create needs a row for: none after reaching another system, else a field's, else the failure's
-    // The outcome with each list the body sent as text named by its first item (see ListItems), and the fields that
-    // write the NOT NULL columns its INSERT bound a NULL to among those it lacked (see NullColumnFields)
+    // The outcome with each list sent as text named by its first item (see ListItems), and the fields writing the NOT
+    // NULL columns its INSERT bound a NULL to (see NullColumnFields), each at its documented path (DocumentedPaths)
     private TryOutcome listed(final TryOutcome outcome) {
         final Map<String, String> missing = new LinkedHashMap<>(outcome.getMissing());
         final Map<String, String> types = new LinkedHashMap<>();
         fields.forEach((name, field) -> types.put(name, field.getType()));
         NullColumnFields.of(outcome.getNullColumns(), types, body().keySet()).forEach(missing::putIfAbsent);
-        return outcome.toBuilder().missing(ListItems.of(missing, sent::drop, fields::remove)).build();
+        return outcome.toBuilder().missing(ListItems.of(DocumentedPaths.of(missing, fields.keySet()), sent::drop,
+                fields::remove)).build();
     }
 
+    // The lookup the create needs a row for: none after reaching another system, else a field's, else the failure's
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {
         lookups.failedWith(outcome);
         return GivenValues.switchedOff(outcome.getThrown(), fields, sent) ? Optional.empty()

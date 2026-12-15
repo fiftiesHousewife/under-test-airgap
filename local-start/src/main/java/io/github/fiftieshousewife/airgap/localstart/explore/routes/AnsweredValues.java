@@ -42,6 +42,18 @@ final class AnsweredValues {
         return values;
     }
 
+    // Each name and value a JSON response gives as a number, not as text
+    static List<Map.Entry<String, String>> numbersIn(final Page page) {
+        final List<Map.Entry<String, String>> numbers = new ArrayList<>();
+        final Matcher value = ANSWERED.matcher(page.getBody());
+        while (value.find()) {
+            if (value.group(3) != null) {
+                numbers.add(new AbstractMap.SimpleImmutableEntry<>(value.group(1), value.group(3)));
+            }
+        }
+        return numbers;
+    }
+
     // Only the ids a response gives its own resource, under the resource's name for it, with each value: clientId for
     // /clients
     static List<Map.Entry<String, String>> idsOf(final Page page, final Set<String> generated) {

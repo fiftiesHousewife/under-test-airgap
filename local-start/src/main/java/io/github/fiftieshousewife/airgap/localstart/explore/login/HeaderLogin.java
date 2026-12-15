@@ -22,15 +22,12 @@ import java.util.function.Consumer;
 
 /**
  * A login by a header a request filter reads, as two-factor login is. Once a create's 2xx response returns a token to
- * a request that sent a code the application sent out by mail or SMS (a text of 16 characters or more with no spaces,
- * which the request didn't send), every later request sends it in a header the application's filters read (see
- * FilterHeaders) and the explorer doesn't send. A token a login by password returns, as a basic login's key, is not
- * one. A request denied with a 401 or a 403 once the token is sent, as after a request that ends the login, logs in
- * again if its response has the shape most denials before the token had (see LoginDenials), as an application's own
- * 403 for a rule a request breaks has another. It asks for a code and sends it back (see LoginSteps) with no token,
- * as one that has ended is denied, the ask too, and the request is sent once more; a route still denied after a login
- * again doesn't log in again. Once all the creates have run, each denied before the token, and each blocked behind
- * one, is run again (see Rerun).
+ * a request that sent a code the application sent out by mail or SMS, which the request didn't send, every later
+ * request sends it in a header the application's filters read (see FilterHeaders). A token a login by password returns
+ * is not one. A request denied once the token is sent, as after one that ends the login, logs in again if the denial
+ * is the login's (see LoginDenials): it asks for a code, sends it back (see LoginSteps) and sends the request once
+ * more; a route still denied after a login again doesn't log in again. Once all the creates have run, each denied
+ * before the token, and each blocked behind one, is run again (see Rerun).
  */
 public final class HeaderLogin {
     private final Set<String> denied = new LinkedHashSet<>();
@@ -50,9 +47,8 @@ public final class HeaderLogin {
     }
 
     /**
-     * The login by the headers the application's filters read, the messages it sent out read from the loop's folder.
-     *
      * @param keep sets a header on every later request in place of one set before; false for one the explorer sends
+     * @return the login by the headers the application's filters read, the messages it sent read from the loop's folder
      */
     public static HeaderLogin of(final List<String> start, final File folder, final BiPredicate<String, String> keep) {
         return new HeaderLogin(new FilterHeaders(ProgramCommand.classPath(start)).of(Places.mainClass(start)), keep,
@@ -97,6 +93,11 @@ public final class HeaderLogin {
         final Map<String, Next> ended = run.run(creates);
         return denied.isEmpty() || !token.isSent() ? ended
                 : new Rerun(loginRoute, denied, forget).of(creates, ended, run);
+    }
+
+    /** @param creates the creates @return the path the login's token came from, if its own (see Rerun#ownPath) */
+    public Optional<String> ownPath(final List<Operation> creates) {
+        return Rerun.ownPath(loginRoute, creates);
     }
 
     private boolean loggedInAgain(final CreatesRun.Sender sender) throws IOException {

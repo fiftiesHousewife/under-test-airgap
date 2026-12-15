@@ -8,6 +8,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.sqlrows.LookupCondit
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.localstart.schemas.reading.StatementReader;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -68,8 +69,8 @@ final class ReturnedKey {
     static Set<String> ids(final String response) {
         final Object parsed = parsed(response);
         return parsed instanceof Map ? ((Map<?, ?>) parsed).values().stream().filter(Double.class::isInstance)
-                .map(Double.class::cast).filter(number -> number == Math.rint(number))
-                .map(number -> String.valueOf(number.longValue())).collect(Collectors.toSet())
+                .map(number -> BigDecimal.valueOf((Double) number).stripTrailingZeros())
+                .filter(number -> number.scale() <= 0).map(BigDecimal::toPlainString).collect(Collectors.toSet())
                 : Collections.emptySet();
     }
 

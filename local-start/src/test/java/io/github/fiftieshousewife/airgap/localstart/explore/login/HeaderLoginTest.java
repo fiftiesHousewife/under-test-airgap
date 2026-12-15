@@ -127,4 +127,14 @@ class HeaderLoginTest {
         assertThat(LoginTexts.sharedPath(List.of("POST /api/verify", "POST /api/clients", "POST /api/loans")))
                 .isEqualTo("POST /api");
     }
+
+    // The login's own path is the one its token came from, unless every create shares it
+    @Test
+    void takesThePathTheTokenCameFromAsTheLoginsOwn() {
+        final List<Operation> creates = List.of(post("/api/clients"), post("/api/loans"));
+        assertAll(
+                () -> assertThat(Rerun.ownPath("POST /api/twofactor/validate", creates)).contains("/api/twofactor"),
+                () -> assertThat(Rerun.ownPath("POST /api/authentication", creates)).isEmpty(),
+                () -> assertThat(Rerun.ownPath("", creates)).isEmpty());
+    }
 }

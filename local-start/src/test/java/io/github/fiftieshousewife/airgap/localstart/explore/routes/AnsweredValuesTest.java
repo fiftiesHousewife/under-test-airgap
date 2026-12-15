@@ -63,4 +63,18 @@ class AnsweredValuesTest {
         seen.offer("officeId", "${office.id}");
         assertThat(seen.under(Collections.singleton("officeid"))).containsExactly("1", "2");
     }
+
+    // A value a response gave as a JSON number, as a time in milliseconds a login responds with, isn't offered to a
+    // field the document types as text, as a date written out is; it is still offered to a number
+    @Test
+    void offersAFieldTypedAsTextOnlyTheValuesShownAsText() throws MalformedURLException {
+        final Seen seen = new Seen();
+        final Page validated = page("/api/twofactor/validate", "{\"token\": \"a1b2c3\", \"validFrom\": 1797334222736}");
+        seen.answered(AnsweredValues.of(validated, Collections.emptySet()), AnsweredValues.numbersIn(validated));
+        seen.offer("validFrom", "2026-12-22");
+
+        assertAll(
+                () -> assertThat(seen.under(List.of("validFrom"), "string")).containsExactly("2026-12-22"),
+                () -> assertThat(seen.under(List.of("validFrom"), "integer")).contains("1797334222736"));
+    }
 }

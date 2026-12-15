@@ -740,7 +740,7 @@ error the application should have rejected (see
   once it has a 2xx and its parameters are mapped.
 - The second pass starts each create's body again: it starts from the body the first pass learnt.
 - The walk set the login code's length to 8,042,633, which could block a later login: the endpoints that change the
-  login's own settings are left out, or set back.
+  login's own settings are left out (done: each route under the login's own path that isn't a GET).
 - The walk acts on rows made with SQL: it acts only on rows made through the API (in the backlog already).
 
 #### The order of the work
@@ -749,11 +749,12 @@ error the application should have rejected (see
 |---|---|---|
 | 1 | Done. The fixes above, and the dialect rule | Their tests; the full check |
 | 2 | Done. Bug 1: the table whose INSERT generated the key the response returns, passing over the request's record (`ReturnedKey`). Bug 2: a success replaces a failed end. Bug 3, in part: a 401 is the login's whatever its body, so the request after one that ends the login logs in again; the mock's 401 is now shaped otherwise than its 403s, as the real one is. Still open in bug 3: the login's own token taken from a row and sent as a value, and the login found before the first pass | `MadeByIdsTest`, `CreateResultsAfterLoginTest`, `LoginDenialsTest`, `HeaderLoginTest` on the mock |
-| 3 | A drive of the creates only | Loan products, savings products, loan originators and the endpoints under a savings account succeed |
-| 4 | Bugs 4 to 6 | A mock case each, then a drive of the creates |
-| 5 | Ability 7, parents by their SQL | The mock's nested endpoints, then a drive of the creates |
-| 6 | Abilities 8 to 12, then the walk's changes | A mock case each |
-| 7 | A full drive, and the generated tests read | The counts against drive 52's, and the tests compiling and running |
+| 3 | Done. Bug 5: a key read from a nested object goes to the one documented field whose path ends with it (`DocumentedPaths`), and a name the application's line doesn't hold, as a JDK method's parameter, isn't sent as a field. Bug 6: a value a response gave as a JSON number isn't offered to a field documented as text. The walk leaves out each route under the login's own path that isn't a GET, as one that ends the login or sets its codes' length | `NestedNameTest`, `FaultNullKeysTest`, `AnsweredValuesTest`, `TokensTest`, `HeaderLoginTest` |
+| 4 | A drive of the creates only | Loan products, savings products, loan originators and the endpoints under a savings account succeed |
+| 5 | Bug 4, state commands | A mock case, then a drive of the creates |
+| 6 | Ability 7, parents by their SQL | The mock's nested endpoints, then a drive of the creates |
+| 7 | Abilities 8 to 12, then the walk's other changes | A mock case each |
+| 8 | A full drive, and the generated tests read | The counts against drive 52's, and the tests compiling and running |
 
 ## What the design review found, and the order of the fixes
 

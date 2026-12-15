@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.Frame;
@@ -104,6 +106,18 @@ public final class NullKeys {
     private static String made(final ValueSources sources, final MethodInsnNode call) {
         final Frame<SourceValue> after = sources.frameOf(call.getNext());
         return after == null || after.getStackSize() == 0 ? "" : sources.pathOf(Instructions.top(after));
+    }
+
+    /**
+     * @param frame a frame of the application's code
+     * @param text a text an exception's message is
+     * @return whether the frame's line was read and holds no constant of the text, as a line that passes a value to a
+     *     JDK method checking its own parameter by name doesn't; false if the frame's class or method isn't found
+     */
+    public boolean lacksConstant(final ThrownAt frame, final String text) {
+        final List<MethodNode> found = methods(frame).map(Map.Entry::getValue).collect(Collectors.toList());
+        return !found.isEmpty() && found.stream().noneMatch(method -> Instructions.onLine(method, frame.getLine())
+                .stream().anyMatch(each -> each instanceof LdcInsnNode && text.equals(((LdcInsnNode) each).cst)));
     }
 
     // Whether the message names a local of the frame's method that isn't one of its parameters

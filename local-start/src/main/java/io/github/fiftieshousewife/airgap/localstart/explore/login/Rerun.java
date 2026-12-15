@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -49,6 +50,16 @@ public final class Rerun {
     private boolean ofTheLogin(final Operation create, final String shared) {
         final String under = loginRoute.substring(0, Math.max(0, loginRoute.lastIndexOf('/')));
         return under.length() > shared.length() && create.key().startsWith(under + "/");
+    }
+
+    // The path, without its method, under which the login's token came: none before a login, or if every create shares
+    // it, as /api, which is no login's own
+    static Optional<String> ownPath(final String loginRoute, final List<Operation> creates) {
+        final String under = loginRoute.substring(0, Math.max(0, loginRoute.lastIndexOf('/')));
+        final String shared = LoginTexts.sharedPath(creates.stream().filter(CreatesByDepth::isCreate)
+                .map(Operation::key).collect(Collectors.toList()));
+        return under.length() > shared.length() ? Optional.of(under.substring(under.indexOf(' ') + 1))
+                : Optional.empty();
     }
 
     private static boolean isBlocked(final Next end) {

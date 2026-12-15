@@ -40,7 +40,7 @@ public final class Candidates {
     public void harvest(final Route sent, final Page page, final List<Route> named) {
         final Set<String> generated = rows.last().getGenerated();
         made.record(sent, page, generated).forEach(corrections::rowMade);
-        AnsweredValues.of(page, generated).forEach(value -> seen.offer(value.getKey(), value.getValue()));
+        seen.answered(AnsweredValues.of(page, generated), AnsweredValues.numbersIn(page));
         named.forEach(route -> route.getFields().forEach(seen::offer));
         tokens.shown(page.getUrl().toString(), named);
     }
@@ -127,12 +127,13 @@ public final class Candidates {
                     .ifPresent(path::add);
             return corrections.valid(route, field, FieldNames.fitting(route, field, path));
         }
-        final List<String> alike = new ArrayList<>(seen.under(FieldNames.alike(field)));
+        final String type = FieldNames.typeOf(route, field);
+        final List<String> alike = new ArrayList<>(seen.under(FieldNames.alike(field), type));
         values.add(!given.isEmpty() || alike.isEmpty() ? given : alike.get(0));
         values.remove("");
         values.addAll(FieldNames.markersOf(route, field, markers));
         values.addAll(alike);
-        values.addAll(FieldNames.fillersFor(FieldNames.typeOf(route, field)));
+        values.addAll(FieldNames.fillersFor(type));
         return corrections.valid(route, field, FieldNames.fitting(route, field, values));
     }
 

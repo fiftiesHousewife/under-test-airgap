@@ -25,7 +25,7 @@ class LastMadeTest {
         headers.put(ServerFaults.ID_HEADER, "7");
         headers.put("Accept", "application/json");
         final LastMade made = new LastMade();
-        made.succeeded(LOANS, new AbstractMap.SimpleImmutableEntry<>(BODY, Sent.builder().method("POST")
+        made.sent(LOANS, 200, new AbstractMap.SimpleImmutableEntry<>(BODY, Sent.builder().method("POST")
                 .url(URI.create("http://127.0.0.1:1/loans").toURL()).headers(headers).body("{}").build()));
         assertAll(
                 () -> assertThat(made.request("POST /clients")).isEmpty(),
@@ -41,7 +41,7 @@ class LastMadeTest {
         sent.put("loanId", "4");
         sent.put("amount", "10");
         final LastMade made = new LastMade();
-        made.succeeded("POST /loans/{loanId}/charges", new AbstractMap.SimpleImmutableEntry<>(sent, Sent.builder()
+        made.sent("POST /loans/{loanId}/charges", 200, new AbstractMap.SimpleImmutableEntry<>(sent, Sent.builder()
                 .method("POST").url(URI.create("http://127.0.0.1:1/loans/4/charges").toURL())
                 .headers(Collections.emptyMap()).body("{}").build()));
         final Map<String, String> row = new LinkedHashMap<>();

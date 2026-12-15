@@ -22,12 +22,17 @@ public final class LastMade {
     private final Map<String, Map.Entry<Map<String, String>, Sent>> requests = new HashMap<>();
 
     /**
+     * Keeps a try's values and request if it got a 2xx.
+     *
      * @param create the create, as METHOD /path
-     * @param request the values a try that got a 2xx sent, and its request
+     * @param status the status the try got
+     * @param request the values the try sent, and its request
      */
-    public void succeeded(final String create, final Map.Entry<Map<String, String>, Sent> request) {
-        requests.put(create, new AbstractMap.SimpleImmutableEntry<>(request.getKey(),
-                ServerFaults.withoutId(request.getValue())));
+    public void sent(final String create, final int status, final Map.Entry<Map<String, String>, Sent> request) {
+        if (status / 100 == 2) {
+            requests.put(create, new AbstractMap.SimpleImmutableEntry<>(request.getKey(),
+                    ServerFaults.withoutId(request.getValue())));
+        }
     }
 
     /**

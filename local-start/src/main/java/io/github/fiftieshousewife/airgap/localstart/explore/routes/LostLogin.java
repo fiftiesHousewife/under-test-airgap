@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.routes;
 
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.web.Urls;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -16,6 +17,7 @@ public final class LostLogin {
     private static final int ROUTES = 3;
     private final Set<String> refused = new HashSet<>();
     private String lastAnswered = "";
+    private String ownPath = "";
     private int refusedInARow;
 
     void sent(final Route route, final Page page) {
@@ -32,6 +34,20 @@ public final class LostLogin {
         if (status / 100 == 2) {
             lastAnswered = Urls.shown(route.key());
         }
+    }
+
+    // The path the login's token came from (see HeaderLogin#ownPath): each route known that changes the login is left
+    // out, and the route table adds none from now on
+    public void madeUnder(final String path, final Collection<Route> known) {
+        ownPath = path;
+        known.removeIf(this::changes);
+    }
+
+    // Whether the route changes the login: one under its path that isn't a GET, as one that ends it or sets the length
+    // of the codes it sends
+    boolean changes(final Route route) {
+        return !ownPath.isEmpty() && !"GET".equals(route.getMethod())
+                && route.getUrl().getPath().startsWith(ownPath + "/");
     }
 
     boolean isLost() {

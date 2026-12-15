@@ -7,9 +7,11 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 // row's key or id that differs from page to page, or a page whose rows changed, makes no token, and a field never seen
 // hidden never takes a cookie's value.
 // A run of 401s after a 2xx is a lost login; one from the start, broken by any other status, or one route's, isn't.
+// Once the login's own path is known, a route under it that isn't a GET is left out, as one that ends the login.
 class TokensTest {
     private final Map<String, String> jar = new HashMap<>();
     private final Tokens tokens = new Tokens(name -> Optional.ofNullable(jar.get(name)));
@@ -111,5 +114,18 @@ class TokensTest {
         loans.tried(0, 200);
         IntStream.range(0, 30).forEach(ignoredAt -> login.sent(loans, new Page(loans.getUrl(), 403, "")));
         assertThat(login.isLost()).isFalse();
+    }
+
+    @Test
+    void leavesOutEachRouteThatChangesTheLogin() throws MalformedURLException {
+        final List<Route> known = new ArrayList<>();
+        for (final String route : List.of("POST /api/twofactor/invalidate", "PUT /api/twofactor/configure",
+                "GET /api/twofactor/configure", "POST /api/clients", "POST /api/twofactors")) {
+            final String[] parts = route.split(" ");
+            known.add(new Route(parts[0], URI.create("http://localhost:8080" + parts[1]).toURL()));
+        }
+        new LostLogin().madeUnder("/api/twofactor", known);
+        assertThat(known).extracting(Route::key).containsExactly("GET /api/twofactor/configure", "POST /api/clients",
+                "POST /api/twofactors");
     }
 }
