@@ -8,7 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.Server
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.ThrownRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFaults;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;

@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.routes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.Map;

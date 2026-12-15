@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.choosing;
 
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;

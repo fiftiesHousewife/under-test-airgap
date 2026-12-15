@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.record;
 
 import io.github.fiftieshousewife.airgap.testbench.types.TableFile;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;

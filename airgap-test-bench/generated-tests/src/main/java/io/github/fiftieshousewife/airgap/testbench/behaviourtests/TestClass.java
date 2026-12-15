@@ -10,7 +10,7 @@ import io.github.fiftieshousewife.airgap.testbench.behaviourtests.support.BaseCl
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.support.JsonType;
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.written.ColumnForm;
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.written.RowsWrittenCode;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;

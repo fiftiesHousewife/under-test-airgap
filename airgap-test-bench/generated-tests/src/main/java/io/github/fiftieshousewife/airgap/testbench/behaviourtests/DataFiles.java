@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.behaviourtests;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;

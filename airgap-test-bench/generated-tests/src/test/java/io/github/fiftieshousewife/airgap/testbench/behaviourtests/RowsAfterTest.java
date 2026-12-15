@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.behaviourtests;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

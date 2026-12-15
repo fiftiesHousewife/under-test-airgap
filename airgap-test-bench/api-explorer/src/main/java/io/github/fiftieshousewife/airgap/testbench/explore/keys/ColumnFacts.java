@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.keys;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;

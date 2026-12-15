@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.agent.Gate;
 import io.github.fiftieshousewife.airgap.agent.TestBenchFiles;
 import io.github.fiftieshousewife.airgap.agent.Json;
 import io.github.fiftieshousewife.airgap.agent.OwnWork;
-import io.github.fiftieshousewife.airgap.shared.text.Secrets;
+import io.github.fiftieshousewife.airgap.agentapi.text.Secrets;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;

@@ -8,8 +8,8 @@ import io.github.fiftieshousewife.airgap.testbench.behaviourtests.naming.Subject
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.testbench.secondstart.StartChecks;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;

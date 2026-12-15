@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.testbench.settings.SchemaKeys;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.util.Collections;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

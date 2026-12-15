@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import io.github.fiftieshousewife.airgap.testbench.classpath.Resource;
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;

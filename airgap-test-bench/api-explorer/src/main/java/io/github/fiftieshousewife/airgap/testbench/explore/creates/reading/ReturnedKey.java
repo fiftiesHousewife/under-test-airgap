@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.record.RecordReader.R
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.LookupConditions;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.StatementReader;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Collections;

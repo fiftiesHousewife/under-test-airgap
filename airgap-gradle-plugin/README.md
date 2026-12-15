@@ -5,7 +5,7 @@ run every `Test` and `JavaExec` task (and so `bootRun`) with the agent, and to g
 also adds the `airgapTestBench` task.
 
 It runs inside old projects' builds, so it compiles to Java 8 against the oldest Gradle API it supports. The classes
-of [loop](../airgap-test-bench/loop/README.md) and [shared](../shared/README.md) travel inside its jar, so the plugin
+of [loop](../airgap-test-bench/loop/README.md) and [shared](../airgap-agent-api/README.md) travel inside its jar, so the plugin
 brings no dependency into the builds that apply it.
 
 ## What's in it
@@ -43,7 +43,7 @@ Where Gradle can't download its distributions, pass a folder of `gradle-<version
 
 ## In this repo
 
-- Depends on: [shared](../shared/README.md) and [loop](../airgap-test-bench/loop/README.md), built into its jar. Its
+- Depends on: [shared](../airgap-agent-api/README.md) and [loop](../airgap-test-bench/loop/README.md), built into its jar. Its
   integration tests use the published [airgap-agent](../airgap-agent/README.md) and [airgap-junit](../airgap-junit/README.md).
 - Used by: the [examples](../example-applications/README.md), which run the Gradle examples with it.
 

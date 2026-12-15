@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.DefaultArtifact;
 import org.apache.maven.artifact.handler.DefaultArtifactHandler;
@@ -31,13 +32,14 @@ final class TestBenchRuns {
             + "\"settings\": [\"rates.url\"]}]";
     private static final List<String> LIBRARIES = Arrays.asList("spring-", "jackson-", "gson-", "feign-", "reactor-",
             "reactive-streams-", "micrometer-");
+    private static final Pattern AGENT_JAR = Pattern.compile("airgap-agent-\\d.*\\.jar");
 
     private TestBenchRuns() {
     }
 
     private static File agentJar() {
         for (final String entry : System.getProperty("java.class.path").split(File.pathSeparator)) {
-            if (entry.contains("airgap-agent") && entry.endsWith(".jar")) {
+            if (AGENT_JAR.matcher(new File(entry).getName()).matches()) {
                 return new File(entry);
             }
         }

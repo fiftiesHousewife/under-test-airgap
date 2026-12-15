@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.shared.BaselineFile;
-import io.github.fiftieshousewife.airgap.shared.SettingsFiles;
+import io.github.fiftieshousewife.airgap.agentapi.BaselineFile;
+import io.github.fiftieshousewife.airgap.agentapi.SettingsFiles;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;

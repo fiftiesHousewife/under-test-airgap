@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.behaviourtests.code;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.login.RecordedLogin;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;

@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.endpoints;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.endpointsql;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;

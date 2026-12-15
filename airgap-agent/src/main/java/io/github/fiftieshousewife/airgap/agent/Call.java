@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.agent;
 
 import io.github.fiftieshousewife.airgap.agent.settings.Mode;
-import io.github.fiftieshousewife.airgap.shared.text.Secrets;
+import io.github.fiftieshousewife.airgap.agentapi.text.Secrets;
 import java.util.Collections;
 import java.util.List;
 import lombok.AccessLevel;

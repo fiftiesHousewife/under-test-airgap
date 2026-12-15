@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.guards;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;

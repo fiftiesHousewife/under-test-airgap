@@ -8,7 +8,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.routes.Requests;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.IOException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;

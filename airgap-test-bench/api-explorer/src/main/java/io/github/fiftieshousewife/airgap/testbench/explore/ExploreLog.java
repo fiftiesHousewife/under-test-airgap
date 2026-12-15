@@ -6,7 +6,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ExploredServerErrors;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;

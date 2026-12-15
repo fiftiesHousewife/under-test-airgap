@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.types;
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
 import io.github.fiftieshousewife.airgap.testbench.types.JavaTypes;
 import io.github.fiftieshousewife.airgap.testbench.types.TableFile;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;

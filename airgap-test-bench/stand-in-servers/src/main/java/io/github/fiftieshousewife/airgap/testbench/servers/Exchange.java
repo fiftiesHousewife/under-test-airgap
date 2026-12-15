@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.servers;
 
-import io.github.fiftieshousewife.airgap.shared.text.Secrets;
+import io.github.fiftieshousewife.airgap.agentapi.text.Secrets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.Builder;

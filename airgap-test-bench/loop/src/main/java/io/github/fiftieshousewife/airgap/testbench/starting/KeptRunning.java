@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.starting;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

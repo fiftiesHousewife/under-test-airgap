@@ -11,7 +11,7 @@ import io.github.fiftieshousewife.airgap.testbench.files.Fixtures;
 import io.github.fiftieshousewife.airgap.testbench.servers.Exchanges;
 import io.github.fiftieshousewife.airgap.testbench.servers.StandInServers;
 import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import io.github.fiftieshousewife.airgap.standins.mail.SmtpClient;
 import java.io.IOException;
 import java.net.InetAddress;

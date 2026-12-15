@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.login;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;

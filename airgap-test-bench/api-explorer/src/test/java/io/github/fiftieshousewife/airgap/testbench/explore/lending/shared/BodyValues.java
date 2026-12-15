@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.lending.shared;
 import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.testbench.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;

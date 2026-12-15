@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.maven;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
-import io.github.fiftieshousewife.airgap.shared.RunFiles;
+import io.github.fiftieshousewife.airgap.agentapi.RunFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

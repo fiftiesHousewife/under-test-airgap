@@ -7,7 +7,7 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
 import java.util.Map;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import org.junit.jupiter.api.Test;
 
 // The explorer sends every method the JDK's HTTP client can, so not PATCH

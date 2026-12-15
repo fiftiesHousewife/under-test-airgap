@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.lending;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.validators.fixture.Checks;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;

@@ -12,7 +12,7 @@ import io.github.fiftieshousewife.airgap.testbench.behaviourtests.support.BaseCl
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.support.RedirectsType;
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.written.RowsWrittenCode;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.Map;
 
 // One behaviour as a test method, in RestAssured's given, when and then: the request as the explorer sent it (see

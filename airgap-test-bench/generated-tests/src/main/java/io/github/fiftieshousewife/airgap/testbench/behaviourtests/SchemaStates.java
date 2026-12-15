@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.testbench.files.JsonLines;
 import io.github.fiftieshousewife.airgap.testbench.secondstart.StartChecks;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.util.HashSet;

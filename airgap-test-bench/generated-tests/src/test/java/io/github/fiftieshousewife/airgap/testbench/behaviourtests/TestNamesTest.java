@@ -43,8 +43,8 @@ class TestNamesTest {
         final String main = "org.example.SampleApplication";
         final String base = BehaviourTests.JAVA + TestClass.packageOf(main).replace('.', '/') + "/";
         final Map<String, String> tests = new TreeMap<>();
-        BehaviourTests.launching(new File("../../example-applications/" + example + "/testing/airgap-behaviours.json"), main,
-                "settings.json").forEach((path, text) -> {
+        final File behaviours = new File("../../example-applications/" + example + "/testing/airgap-behaviours.json");
+        BehaviourTests.launching(behaviours, main, "settings.json").forEach((path, text) -> {
                     if (path.endsWith("Test.java") && path.indexOf('/', base.length()) >= 0) {
                         tests.put(path.substring(base.length()), text);
                     }

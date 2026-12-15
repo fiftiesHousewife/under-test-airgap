@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.shared.RunningJava;
+import io.github.fiftieshousewife.airgap.agentapi.RunningJava;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;

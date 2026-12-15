@@ -31,6 +31,6 @@ Its test fixtures hold `TestFiles`, which the other modules' tests write files w
 
 ## In this repo
 
-- Depends on: [shared](../../shared/README.md).
+- Depends on: [shared](../../airgap-agent-api/README.md).
 - Used by: the modules above it in [test-bench](../loop/README.md)'s list, and built into the jars of the
   [airgap-gradle-plugin](../../airgap-gradle-plugin/README.md) and the [airgap-maven-plugin](../../airgap-maven-plugin/README.md).

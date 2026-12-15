@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.starting;
 
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.testbench.settings.TestBenchSettings;
-import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
+import io.github.fiftieshousewife.airgap.agentapi.AgentCommandLine;
 import java.util.List;
 import java.util.stream.Collectors;
 

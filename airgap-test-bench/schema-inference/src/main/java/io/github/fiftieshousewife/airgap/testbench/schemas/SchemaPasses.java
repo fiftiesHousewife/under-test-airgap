@@ -5,7 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.schemas.check.Checked;
 import io.github.fiftieshousewife.airgap.testbench.schemas.check.StatementChecks;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.Recorded;
 import io.github.fiftieshousewife.airgap.testbench.schemas.sources.MappedTable;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;

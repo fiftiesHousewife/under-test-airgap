@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.behaviourtests.code;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;

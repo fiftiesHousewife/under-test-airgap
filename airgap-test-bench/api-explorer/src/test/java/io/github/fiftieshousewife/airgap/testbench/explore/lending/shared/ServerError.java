@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.lending.shared;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;

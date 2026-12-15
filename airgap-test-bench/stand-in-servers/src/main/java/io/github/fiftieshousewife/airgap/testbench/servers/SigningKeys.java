@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.servers;
 
 import io.github.fiftieshousewife.airgap.testbench.settings.ExternalSystem;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigInteger;

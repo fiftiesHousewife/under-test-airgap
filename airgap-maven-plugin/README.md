@@ -6,7 +6,7 @@ beside the [airgap-maven-extension](../airgap-maven-extension/README.md).
 
 It compiles to Java 8 against the oldest Maven API supported. Its descriptor is written by hand, in
 `src/main/resources/META-INF/maven/plugin.xml`, so building it needs no Maven. The classes of
-[loop](../airgap-test-bench/loop/README.md) and [shared](../shared/README.md) travel inside its jar.
+[loop](../airgap-test-bench/loop/README.md) and [shared](../airgap-agent-api/README.md) travel inside its jar.
 
 ## What's in it
 
@@ -33,7 +33,7 @@ and others) that read a service's answer with each HTTP client and JSON library 
 
 ## In this repo
 
-- Depends on: [shared](../shared/README.md) and [loop](../airgap-test-bench/loop/README.md), built into its jar, and the
+- Depends on: [shared](../airgap-agent-api/README.md) and [loop](../airgap-test-bench/loop/README.md), built into its jar, and the
   [airgap-agent](../airgap-agent/README.md), as an ordinary dependency.
 - Used by: the [airgap-maven-extension](../airgap-maven-extension/README.md)'s integration tests.
 

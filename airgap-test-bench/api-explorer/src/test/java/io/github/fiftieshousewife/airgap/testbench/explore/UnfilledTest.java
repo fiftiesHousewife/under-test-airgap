@@ -9,7 +9,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.Route;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.RouteTable;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;

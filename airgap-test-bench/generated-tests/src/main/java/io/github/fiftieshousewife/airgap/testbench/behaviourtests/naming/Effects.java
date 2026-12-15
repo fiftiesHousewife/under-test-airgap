@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.behaviourtests.naming;
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.written.RowsWritten;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.ReadStatement;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.StatementReader;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;

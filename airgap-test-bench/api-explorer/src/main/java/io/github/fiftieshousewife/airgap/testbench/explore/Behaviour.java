@@ -7,7 +7,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.servererrors.ServerFa
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.Rejections;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Sent;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
-import io.github.fiftieshousewife.airgap.shared.text.SecretNames;
+import io.github.fiftieshousewife.airgap.agentapi.text.SecretNames;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;

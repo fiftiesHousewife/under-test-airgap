@@ -44,7 +44,7 @@ tasks.named<Jar>("jar") {
     from(provider { bundled.map { zipTree(it) } })
 }
 dependencies {
-    bundled(project(":shared"))
+    bundled(project(":airgap-agent-api"))
 }
 
 tasks.named<JavaCompile>("compileJava") {

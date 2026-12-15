@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.gradle;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.starting.AgentPasswords;
-import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
+import io.github.fiftieshousewife.airgap.agentapi.AgentCommandLine;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;

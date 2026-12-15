@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.shared.SettingsFiles;
+import io.github.fiftieshousewife.airgap.agentapi.SettingsFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 

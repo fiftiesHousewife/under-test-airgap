@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
-import io.github.fiftieshousewife.airgap.shared.ShippedSkills;
+import io.github.fiftieshousewife.airgap.agentapi.ShippedSkills;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;

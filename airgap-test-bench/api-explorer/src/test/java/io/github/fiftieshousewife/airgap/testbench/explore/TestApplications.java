@@ -5,7 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import io.github.fiftieshousewife.airgap.testbench.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.testbench.servers.Login;
 import io.github.fiftieshousewife.airgap.testbench.servers.SuppressForbidden;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;

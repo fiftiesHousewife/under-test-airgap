@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import io.github.fiftieshousewife.airgap.testbench.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.Agreement;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.SmallLending;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;

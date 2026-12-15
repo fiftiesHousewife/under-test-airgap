@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.servers.mail;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.standins.mail.MailSink;
 import io.github.fiftieshousewife.airgap.standins.mail.MailText;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

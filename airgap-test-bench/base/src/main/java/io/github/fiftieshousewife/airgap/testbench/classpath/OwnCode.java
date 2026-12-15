@@ -19,7 +19,7 @@ public final class OwnCode {
 
     private static final String UNKNOWN = "airgap: can't tell where the test bench's own code is";
     private static final String[] PACKAGES = {"io/github/fiftieshousewife/airgap/testbench/",
-        "io/github/fiftieshousewife/airgap/shared/"};
+        "io/github/fiftieshousewife/airgap/agentapi/"};
 
     private OwnCode() {
     }

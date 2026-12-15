@@ -56,7 +56,7 @@ tasks.named<PluginUnderTestMetadata>("pluginUnderTestMetadata") {
 }
 
 dependencies {
-    bundled(project(":shared"))
+    bundled(project(":airgap-agent-api"))
     bundled(project(":airgap-test-bench:base"))
     bundled(project(":airgap-test-bench:api-document"))
     bundled(project(":airgap-test-bench:schema-inference"))

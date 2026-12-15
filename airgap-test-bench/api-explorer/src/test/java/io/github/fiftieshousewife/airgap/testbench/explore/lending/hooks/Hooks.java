@@ -4,7 +4,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.Create
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.LendingRecord;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.LendingTables;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.shared.Response;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;

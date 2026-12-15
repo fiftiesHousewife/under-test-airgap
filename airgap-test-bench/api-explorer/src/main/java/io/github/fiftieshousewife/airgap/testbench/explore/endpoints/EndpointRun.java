@@ -5,7 +5,7 @@ import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreatesRun;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.SavedCopies;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

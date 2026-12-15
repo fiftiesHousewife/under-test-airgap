@@ -4,7 +4,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.testbench.explore.sqlrows.WrittenOut;
 import io.github.fiftieshousewife.airgap.testbench.files.Folders;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;

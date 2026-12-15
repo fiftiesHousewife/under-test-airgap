@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.comparisons;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.record.GrowingFile;
-import io.github.fiftieshousewife.airgap.shared.ReportFiles;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.ReportFiles;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;

@@ -41,7 +41,7 @@ dependencies {
     testImplementation(libs.feign.gson)
     testImplementation(libs.feign.jackson3)
     testImplementation(libs.jackson3.databind)
-    bundled(project(":shared"))
+    bundled(project(":airgap-agent-api"))
     bundled(project(":airgap-test-bench:base"))
     bundled(project(":airgap-test-bench:api-document"))
     bundled(project(":airgap-test-bench:schema-inference"))

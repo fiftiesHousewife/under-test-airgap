@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.gradle;
 
 import io.github.fiftieshousewife.airgap.testbench.ProfileFile;
-import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
-import io.github.fiftieshousewife.airgap.shared.ReportFiles;
+import io.github.fiftieshousewife.airgap.agentapi.AgentCommandLine;
+import io.github.fiftieshousewife.airgap.agentapi.ReportFiles;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;

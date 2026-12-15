@@ -2,8 +2,8 @@ package io.github.fiftieshousewife.airgap.testbench.explore.replay;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.comparisons.ComparedValues;
 import io.github.fiftieshousewife.airgap.testbench.openapi.Operation;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;

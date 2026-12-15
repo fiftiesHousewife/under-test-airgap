@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.behaviourtests.naming;
 
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;

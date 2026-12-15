@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.behaviourtests;
 
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.naming.Description;
 import io.github.fiftieshousewife.airgap.testbench.behaviourtests.naming.MethodNames;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

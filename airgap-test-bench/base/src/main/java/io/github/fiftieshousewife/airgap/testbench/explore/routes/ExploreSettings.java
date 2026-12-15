@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.routes;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.testbench.web.Urls;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;

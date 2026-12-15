@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.types;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;

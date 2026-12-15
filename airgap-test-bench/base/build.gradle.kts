@@ -16,7 +16,7 @@ tasks.named<JavaCompile>("compileJava") {
 }
 
 dependencies {
-    api(project(":shared"))
+    api(project(":airgap-agent-api"))
     compileOnly(libs.spotbugs.annotations)
     testCompileOnly(libs.spotbugs.annotations)
     testFixturesCompileOnly(libs.spotbugs.annotations)

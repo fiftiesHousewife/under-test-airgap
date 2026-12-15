@@ -2,7 +2,7 @@ package io.github.fiftieshousewife.airgap.testbench;
 
 import io.github.fiftieshousewife.airgap.testbench.schemas.SchemaRound;
 import io.github.fiftieshousewife.airgap.testbench.schemas.reading.MigrationTools;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

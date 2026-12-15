@@ -1,9 +1,9 @@
 package io.github.fiftieshousewife.airgap.maven;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import io.github.fiftieshousewife.airgap.shared.AgentCommandLine;
-import io.github.fiftieshousewife.airgap.shared.ReportFiles;
-import io.github.fiftieshousewife.airgap.shared.SettingsFiles;
+import io.github.fiftieshousewife.airgap.agentapi.AgentCommandLine;
+import io.github.fiftieshousewife.airgap.agentapi.ReportFiles;
+import io.github.fiftieshousewife.airgap.agentapi.SettingsFiles;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;

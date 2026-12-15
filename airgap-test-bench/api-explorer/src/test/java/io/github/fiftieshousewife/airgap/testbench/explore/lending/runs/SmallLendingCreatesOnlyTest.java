@@ -6,7 +6,7 @@ import com.sun.net.httpserver.HttpExchange;
 import io.github.fiftieshousewife.airgap.testbench.explore.TestApplications;
 import io.github.fiftieshousewife.airgap.testbench.explore.creates.CreateResults;
 import io.github.fiftieshousewife.airgap.testbench.explore.lending.SmallLending;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

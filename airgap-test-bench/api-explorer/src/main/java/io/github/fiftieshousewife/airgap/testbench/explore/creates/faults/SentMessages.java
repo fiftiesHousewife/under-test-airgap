@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.testbench.explore.creates.faults;
 import io.github.fiftieshousewife.airgap.testbench.files.TextFiles;
 import io.github.fiftieshousewife.airgap.testbench.servers.Exchanges;
 import io.github.fiftieshousewife.airgap.testbench.servers.mail.MailServers;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.io.File;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;

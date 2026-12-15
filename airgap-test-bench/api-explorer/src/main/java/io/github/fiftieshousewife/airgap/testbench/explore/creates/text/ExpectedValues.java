@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.text;
 
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;

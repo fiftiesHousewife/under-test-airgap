@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.testbench.settings;
 
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;

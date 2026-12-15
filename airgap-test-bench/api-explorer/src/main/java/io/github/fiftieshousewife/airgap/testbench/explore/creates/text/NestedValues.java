@@ -1,8 +1,8 @@
 package io.github.fiftieshousewife.airgap.testbench.explore.creates.text;
 
 import io.github.fiftieshousewife.airgap.testbench.openapi.errors.FieldPaths;
-import io.github.fiftieshousewife.airgap.shared.json.JsonText;
-import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonText;
+import io.github.fiftieshousewife.airgap.agentapi.json.JsonWriting;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;

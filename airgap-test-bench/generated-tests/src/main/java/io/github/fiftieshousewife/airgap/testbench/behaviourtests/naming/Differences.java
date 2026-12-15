@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.testbench.behaviourtests.naming;
 
 import io.github.fiftieshousewife.airgap.testbench.explore.endpointsql.TextMarkers;
-import io.github.fiftieshousewife.airgap.shared.json.Values;
+import io.github.fiftieshousewife.airgap.agentapi.json.Values;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
