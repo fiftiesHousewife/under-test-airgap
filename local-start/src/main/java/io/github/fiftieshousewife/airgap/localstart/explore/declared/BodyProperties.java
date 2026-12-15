@@ -1,7 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.declared;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.guards.ClassFiles;
-import io.github.fiftieshousewife.airgap.localstart.explore.types.JavaTypes;
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;

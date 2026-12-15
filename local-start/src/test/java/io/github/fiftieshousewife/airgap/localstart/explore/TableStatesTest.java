@@ -97,4 +97,27 @@ class TableStatesTest {
                 () -> assertThat(creating).containsExactly("shop/roles/before"),
                 () -> assertThat(states.metBy(Arrays.asList("roles"), NONE)).containsExactly("shop/roles/after"));
     }
+
+    // A table the explorer wrote with SQL after a request wrote it is met as the explorer wrote it out; and the request
+    // that writes it next, its state written out once by the stand-in, still leaves that state out after it
+    @Test
+    void meetsTheStateTheExplorerWroteOutOfATableItWroteWithSql(@TempDir final Path folder) throws IOException {
+        final TableStates states = TableStates.fromNow(folder.resolve("calls-sql.jsonl").toFile());
+        final Path log = folder.resolve("calls-data.jsonl");
+        logged(log, "buckets", "empty");
+        states.gained();
+        states.metBy(Arrays.asList("buckets"), Arrays.asList("buckets"));
+        Files.write(log, "{\"table\":\"buckets\",\"data\":\"shop/buckets/made\",\"by\":\"explorer\"}\n"
+                .getBytes(StandardCharsets.UTF_8), StandardOpenOption.APPEND);
+        states.gained();
+        final Set<String> reading = states.metBy(Arrays.asList("buckets"), NONE);
+        logged(log, "buckets", "made");
+        states.gained();
+        final Set<String> writing = states.metBy(Arrays.asList("buckets"), Arrays.asList("buckets"));
+        states.gained();
+        assertAll(
+                () -> assertThat(reading).containsExactly("shop/buckets/made"),
+                () -> assertThat(writing).containsExactly("shop/buckets/made"),
+                () -> assertThat(states.metBy(Arrays.asList("buckets"), NONE)).isEmpty());
+    }
 }

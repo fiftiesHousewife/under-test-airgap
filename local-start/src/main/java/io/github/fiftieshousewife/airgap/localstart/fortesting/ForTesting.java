@@ -115,7 +115,7 @@ public final class ForTesting {
                 new File(base, layout.resources())));
         rows.addAll(standing.rows());
         rows.addAll(buildFileRows(layout, base, TestDependencies.neededBy(standing.settings().values(),
-                !tests.isEmpty(), standing.migrates())));
+                tests.keySet(), standing.migrates())));
         return rows;
     }
 
@@ -125,7 +125,7 @@ public final class ForTesting {
         final File base = baseOf(layout);
         final List<String> rows = new ArrayList<>();
         for (final Map.Entry<String, String> source
-                : ForTestingSource.files(main, settings.getArguments(), standing.migrates()).entrySet()) {
+                : ForTestingSource.files(main, settings.getArguments(), standing.settings().keySet()).entrySet()) {
             rows.add(IntoProject.write(new File(base, layout.java() + source.getKey()), source.getValue()));
         }
         rows.add(IntoProject.write(new File(base, layout.resources() + ForTestingSource.STAND_INS),

@@ -27,6 +27,13 @@ public final class StandInDatabase {
     private final String user;
     private final File jar;
 
+    // The database's name as the stand-in names its data, the URL's last part: mem:orders gives orders
+    String name() {
+        final int settings = database.indexOf(';');
+        final String bare = settings < 0 ? database : database.substring(0, settings);
+        return bare.substring(bare.lastIndexOf(':') + 1);
+    }
+
     /**
      * @return a connection to the database, which the caller closes
      * @throws SQLException if H2 can't be loaded from its jar, or the server refuses the connection

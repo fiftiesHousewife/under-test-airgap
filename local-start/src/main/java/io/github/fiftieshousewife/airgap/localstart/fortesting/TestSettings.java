@@ -4,11 +4,15 @@ import io.github.fiftieshousewife.airgap.localstart.databases.ProcedureStubs;
 import io.github.fiftieshousewife.airgap.localstart.files.Fixtures;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
 import io.github.fiftieshousewife.airgap.localstart.fortesting.applicationsettings.RedirectedSettings;
+import io.github.fiftieshousewife.airgap.localstart.fortesting.applicationsettings.UnwrittenSystems;
 import io.github.fiftieshousewife.airgap.localstart.settings.Dialects;
+import io.github.fiftieshousewife.airgap.localstart.servers.mail.MailServers;
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
+import io.github.fiftieshousewife.airgap.standins.mail.KeptMail;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -19,12 +23,11 @@ import lombok.Builder;
 // The settings that stand in for each system in a component written for testing, each with why, and a row for each
 // system they can't stand in for yet, with no tests written if the application would reach it. A database H2 stood in
 // for inside the application keeps local start's value; one H2 stood in for in its dialect gets airgap's driver, with
-// the project's own rules, and its schema from a changelog fixture, run with Liquibase before the application starts.
+// the project's own rules, and its schema from a changelog fixture, run with Liquibase before the application starts. A
+// mail system the application dials on this machine gets a setting holding its address, where the component starts a
+// mail stand-in before the application (see KeptMail), as a login's mailed code is read from it.
 @Builder
 final class TestSettings {
-
-    private static final String IN_PROCESS = "in-process-server";
-    private static final String IN_DIALECT = "h2-in-dialect";
 
     private final Fixtures fixtures;
     private final File folder;
@@ -45,17 +48,26 @@ final class TestSettings {
 
     TestSettings add(final ExternalSystem system, final Map<String, String> held) throws IOException {
         final List<String> names = new ArrayList<>(held.keySet());
-        final String why = whyNot(system, names);
+        final String why = UnwrittenSystems.why(system, names);
         if (why != null) {
             notWritten.add(why);
             Stream.of(system).filter(each -> !each.isKeptRefused()).forEach(each -> notStoodInFor.add(each.getId()));
-        } else if (IN_PROCESS.equals(system.getApproach())) {
-            put(system, inProcess.settingsFor(system, names));
         } else {
-            put(system, RedirectedSettings.isNeeded(system, held) ? redirected(system, held)
-                    : driverSettings(system, names));
+            put(system, standingFor(system, held));
         }
         return this;
+    }
+
+    private Map<String, String> standingFor(final ExternalSystem system, final Map<String, String> held)
+            throws IOException {
+        final List<String> names = new ArrayList<>(held.keySet());
+        if (MailServers.APPROACH.equals(system.getApproach())) {
+            return Collections.singletonMap(KeptMail.SETTING + system.getId(), MailServers.ownAddress(system));
+        }
+        if (UnwrittenSystems.IN_PROCESS.equals(system.getApproach())) {
+            return inProcess.settingsFor(system, names);
+        }
+        return RedirectedSettings.isNeeded(system, held) ? redirected(system, held) : driverSettings(system, names);
     }
 
     // The settings with the stand-in's own host, and the loop's redirect lines in the component's resources; with a
@@ -90,26 +102,13 @@ final class TestSettings {
 
     // Whether Liquibase makes a stand-in database from its changelog fixture before the application starts
     boolean migrates() {
-        return written.keySet().stream().anyMatch(name -> name.startsWith(ChangelogsSource.PREFIX));
+        return ChangelogsSource.isNeeded(written.keySet());
     }
 
     // The text of each file the settings name, by its path from the project's folder: each system's procedure stubs
     // and the agent's redirects
     Map<String, String> files() {
         return copies;
-    }
-
-    // A console row saying why the component can't stand in for the system, or null if it can
-    private static String whyNot(final ExternalSystem system, final List<String> names) {
-        if (system.isKeptRefused()) {
-            return "[!] " + system.getId() + " is kept refused: run the component under the agent, or its calls go"
-                    + " through";
-        }
-        if (!IN_PROCESS.equals(system.getApproach()) && !IN_DIALECT.equals(system.getApproach())) {
-            return "[-] " + system.getId() + ": " + system.getApproach() + " isn't written into the component yet";
-        }
-        return names.isEmpty() ? "[-] " + system.getId() + ": no setting holds its address, so it needs a stand-in bean"
-                : null;
     }
 
     private void put(final ExternalSystem system, final Map<String, String> each) {

@@ -19,7 +19,8 @@ import org.gradle.api.tasks.testing.Test;
  *   <li>Neither runs mutation testing: it takes over an hour, so {@code mutationTests} runs on its own, in a weekly
  *       workflow and before a release.</li>
  *   <li>{@code -Psandbox}: in an AI assistant's sandbox, leaves out the test classes tagged {@code no-sandbox}, which
- *       serve on this machine's own addresses.</li>
+ *       serve on this machine's own addresses or download, and the coverage check, which those left out would fail.
+ *       </li>
  *   <li>javac runs in a process of its own, so Lombok's access to javac's internals can be declared to a JDK from 23
  *       on (see {@link LombokOnNewJdks}).</li>
  *   <li>PMD's advice goes only to its report: printed, it buries the build's own output.</li>
@@ -40,6 +41,8 @@ public final class AirgapBuildPlugin implements Plugin<Project> {
         if (project.getProviders().gradleProperty("sandbox").isPresent()) {
             project.getTasks().withType(Test.class).configureEach(test -> test.useJUnitPlatform(platform -> platform
                     .excludeTags("no-sandbox")));
+            project.getTasks().matching(task -> "jacocoTestCoverageVerification".equals(task.getName()))
+                    .configureEach(task -> task.setEnabled(false));
         }
         final String recordings = project.getProviders().gradleProperty("flightRecordings").getOrNull();
         if (recordings != null) {

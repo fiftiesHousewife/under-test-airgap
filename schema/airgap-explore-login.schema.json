@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fiftieshousewife/under-test-airgap/schema/airgap-explore-login.schema.json",
+  "title": "The login by a mailed code the explorer found, as the generated tests replay it",
+  "description": "Written by local start's explorer as explore-login.json in the loop's folder when it logged in by a code the application mailed, as two-factor login is, and copied into the generated tests' setup fixture. A test replays it before its first request: it sends the request that asks for the code, reads the newest mailed word of the code's length from the mail stand-in, sends it back in place of {code}, and sends the token from the response's field in each header listed. Words follow GLOSSARY.md.",
+  "type": "object",
+  "required": [
+    "asked",
+    "validated",
+    "code_length",
+    "headers",
+    "token",
+    "tokens_given"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "asked": {
+      "$ref": "#/$defs/request",
+      "description": "The request that asks the application to mail a code."
+    },
+    "validated": {
+      "$ref": "#/$defs/request",
+      "description": "The request that sends the code back for a token, with {code} where the code goes in its address or body."
+    },
+    "code_length": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many characters the mailed code has."
+    },
+    "headers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The headers the token is sent in, from the application's request filters."
+    },
+    "token": {
+      "type": "string",
+      "description": "The path of the field in the validate request's JSON response that holds the token, its names joined by dots, as access.token."
+    },
+    "tokens_given": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each token the application returned to the explorer, oldest first. Where a behaviour's request sent one, its test sends the token its own login got."
+    }
+  },
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": [
+        "method",
+        "address",
+        "content_type",
+        "body"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string",
+          "description": "The path and query from the server's root, the application's context path included."
+        },
+        "content_type": {
+          "type": "string",
+          "description": "The body's content type, empty for none."
+        },
+        "body": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

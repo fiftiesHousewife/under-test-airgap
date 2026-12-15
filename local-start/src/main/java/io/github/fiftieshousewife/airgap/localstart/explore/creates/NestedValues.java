@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.FieldPaths;
 import io.github.fiftieshousewife.airgap.shared.json.JsonText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.util.ArrayList;
@@ -7,7 +8,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // Puts values of fields the API document doesn't give into the JSON body it shapes, each at its path, a nested one in
@@ -18,7 +18,6 @@ final class NestedValues {
 
     private static final List<String> EMPTY = Arrays.asList("{}", "[]");
     private static final Pattern WHOLE = Pattern.compile("-?\\d{1,15}");
-    private static final Pattern INDEXED = Pattern.compile("(.+)\\[(\\d{1,3})]");
 
     private NestedValues() {
     }
@@ -47,18 +46,18 @@ final class NestedValues {
         for (int part = 0; part < parts.length - 1; part++) {
             at = inner(at, parts[part]);
         }
-        final Matcher item = INDEXED.matcher(parts[parts.length - 1]);
-        if (item.matches()) {
-            itemOf(at, item, typed(value));
+        final String last = parts[parts.length - 1];
+        if (FieldPaths.indexOf(last).isPresent()) {
+            itemOf(at, last, typed(value));
         } else {
-            at.put(parts[parts.length - 1], typed(value));
+            at.put(last, typed(value));
         }
     }
 
     // A value put in a list at an index, the list made where the object holds none, and grown to the index by copies
-    private static void itemOf(final Map<String, Object> at, final Matcher item, final Object value) {
-        final String name = item.group(1);
-        final int index = Integer.parseInt(item.group(2));
+    private static void itemOf(final Map<String, Object> at, final String step, final Object value) {
+        final String name = FieldPaths.nameOf(step);
+        final int index = FieldPaths.indexOf(step).orElse(0);
         final Object held = at.get(name);
         final List<Object> items = held instanceof List ? new ArrayList<>((List<?>) held) : new ArrayList<>();
         while (items.size() <= index) {
@@ -70,13 +69,12 @@ final class NestedValues {
 
     // The object a part of a path holds: in a list, the item its index gives, else the first; a new one if none
     private static Map<String, Object> inner(final Map<String, Object> at, final String part) {
-        final Matcher indexed = INDEXED.matcher(part);
-        final String name = indexed.matches() ? indexed.group(1) : part;
+        final String name = FieldPaths.nameOf(part);
         final Object held = at.get(name);
         if (held instanceof List) {
             final List<Object> items = new ArrayList<>((List<?>) held);
             at.put(name, items);
-            return item(items, indexed.matches() ? Integer.parseInt(indexed.group(2)) : 0);
+            return item(items, FieldPaths.indexOf(part).orElse(0));
         }
         final Map<String, Object> next = held instanceof Map ? copy((Map<?, ?>) held) : new LinkedHashMap<>();
         at.put(name, next);

@@ -7,8 +7,6 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Lookup
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.ForeignKey;
 import io.github.fiftieshousewife.airgap.localstart.explore.tables.Table;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -23,11 +21,7 @@ class MissingParentsTest {
             .column("bank_account_id").refersTo("bank_account").referredColumn("id").build())));
 
     private static List<Lookup> lookups(final List<String> markers) throws IOException {
-        try (InputStream lines = MissingParentsTest.class.getResourceAsStream("operation-parent-missing.jsonl")) {
-            return new TryReading(TABLES).of(TrySent.builder().status(500).text("")
-                    .lines(new String(TryReadingTest.readAll(lines), StandardCharsets.UTF_8)).build(), markers)
-                    .getLookups();
-        }
+        return RecordedTries.failed("operation-parent-missing.jsonl", TABLES, markers).getLookups();
     }
 
     @Test

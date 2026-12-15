@@ -68,6 +68,13 @@ class LocalStartTaskTest {
     }
 
     @Test
+    void runsNoTestsAfterARunThatKeepsTheApplicationRunning() throws IOException {
+        final Project project = project();
+        project.getExtensions().getExtraProperties().set(RunLocalStart.CREATES_ONLY, "");
+        assertThat(LocalStartTask.writesTests(project)).isFalse();
+    }
+
+    @Test
     void refusesAStartTaskThatDoesntRunWithTheAgent() throws IOException {
         final Project project = project();
         project.getExtensions().getByType(AirgapExtension.class).getGuardJavaExec().set(false);

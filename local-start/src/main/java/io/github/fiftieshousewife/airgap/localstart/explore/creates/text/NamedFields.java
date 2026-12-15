@@ -1,18 +1,19 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.text;
 
+import io.github.fiftieshousewife.airgap.localstart.words.NameWords;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-// The fields a sentence's words name from one word on (see FailureText): by name, by a nested name's last part, or
-// by the words a name is made of
+// The fields a sentence's words name from one word on (see FailureText): by name, by a nested name's last part, by
+// the words a name is made of, or by a list's name in the singular
 final class NamedFields {
 
-    private static final Pattern CAMEL = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])");
+    private static final List<String> PLURALS = Arrays.asList("s", "es");
 
     private NamedFields() {
     }
@@ -31,7 +32,7 @@ final class NamedFields {
     private static boolean lastPartOrSpelled(final SentenceWords words, final int at, final String name) {
         final String word = words.all().get(at);
         return name.endsWith("." + word) && words.namesALastPart(word)
-                || spelledOut(name, words.all(), at) == CAMEL.split(name).length;
+                || spelledOut(name, words.all(), at) == NameWords.of(name).size();
     }
 
     // The fields whose leading words, two at least and more than half of them, the words from this one on spell out
@@ -39,21 +40,28 @@ final class NamedFields {
             final Collection<String> names) {
         return names.stream().filter(name -> {
             final int spelled = spelledOut(name, words, at);
-            return spelled >= 2 && spelled * 2 > CAMEL.split(name).length;
+            return spelled >= 2 && spelled * 2 > NameWords.of(name).size();
         }).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    // Whether the word is the name or the top of it
+    // Whether the word is the name or the top of it, or names one item of the list the name's top is, as "Charge" names
+    // an item of charges
     private static boolean namedBy(final String name, final String word) {
-        return name.equals(word) || name.startsWith(word + ".") || name.startsWith(word + "[");
+        return name.equals(word) || name.startsWith(word + ".") || name.startsWith(word + "[") || isItemOf(name, word);
+    }
+
+    private static boolean isItemOf(final String name, final String word) {
+        final String top = name.split("[.\\[]", 2)[0];
+        return !top.equals(name) && PLURALS.stream()
+                .anyMatch(ending -> String.CASE_INSENSITIVE_ORDER.compare(top, word + ending) == 0);
     }
 
     // How many of the name's words, from its first, the words from this one on spell out
     private static int spelledOut(final String name, final List<String> words, final int at) {
-        final String[] parts = CAMEL.split(name);
+        final List<String> parts = NameWords.of(name);
         int spelled = 0;
-        while (spelled < parts.length && at + spelled < words.size()
-                && String.CASE_INSENSITIVE_ORDER.compare(parts[spelled], words.get(at + spelled)) == 0) {
+        while (spelled < parts.size() && at + spelled < words.size()
+                && String.CASE_INSENSITIVE_ORDER.compare(parts.get(spelled), words.get(at + spelled)) == 0) {
             spelled++;
         }
         return spelled;

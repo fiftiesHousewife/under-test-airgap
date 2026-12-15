@@ -32,6 +32,10 @@ The creates' drive on Fineract makes 65 of its 89 top-level creates (drive 22). 
 found, and the order of the next work, are in
 [What the creates' drives and the second review found](#what-the-creates-drives-and-the-second-review-found).
 
+The first full drive with a mailed login made 48 creates and reached 535 of 965 endpoints with a 2xx. What it
+showed, and the order of the work that follows, are in
+[What the first full drive with a mailed login showed](#what-the-first-full-drive-with-a-mailed-login-showed).
+
 ## The approach, in short
 
 1. **Order the tables.** The stand-in's schema holds every foreign key. Tables with no foreign key come first. Each
@@ -46,7 +50,8 @@ found, and the order of the next work, are in
 4. **Read, update and delete only rows the creates made.** A GET reads a row a create made. A PUT and a DELETE each get
    a row of their own: the table's create is sent again just before the request.
 5. **Keep the rows each test needs.** The rows made with SQL, and the rows made by creates that later requests relied
-   on, become the generated tests' seed rows.
+   on, become the generated tests' seed rows. The explorer writes out the state of each table it writes with SQL, as
+   the stand-in writes out one the application wrote, so a request that reads the row lists a state that holds it.
 
 The run uses only its own data. Each create's tries end at a 2xx, or at a failure that mentions only a rule, and a
 create asks only for a row it needs. The explorer caps the tries of a create only by its fields.
@@ -71,7 +76,7 @@ keys in 9 levels. 42 tables hold rows at the start.
 
 A create is a POST that inserts a row. The explorer sends every POST once with a
 [unique value marker](../GLOSSARY.md#unique-value-marker) in each field: the
-[marker try](../GLOSSARY.md#marker-try). The response and the SQL that try caused
+[marker request](../GLOSSARY.md#marker-request). The response and the SQL that try caused
 show, for each POST:
 
 - with a 2xx, the table its INSERT made a row in, and the column each marker went to;
@@ -607,16 +612,39 @@ To reach these routes, and any application whose login sends a code through anot
    compared first, fails with no SMS provider set up, and `email` is next. No value moves on when the failure quotes,
    in quote marks, a value another field was sent: "Invalid paymentAllocation.transactionType 'agaxo4'" is about that
    field, and moving a payment allocation rule on to the next made two rules the same. The console shows the login,
-   and the bar keeps the first ends counted while the creates run again.
+   and the bar keeps the first ends counted while the creates run again. The header is set the moment the token
+   comes, so the creates after the login carry it on their first try. A denial shaped as the login's, the most common
+   shape of a denied response before the token came (a JSON object's keys, or else its text without digits), logs in
+   again; a 403 of another shape, as a business rule's is, doesn't (`LoginDenials`). Logging in again waits for a
+   message newer than its own ask, as Fineract mails the code after it responds, so a code already spent isn't sent
+   (`LoginSteps`, `HeaderLoginTest`).
 5. **Two runs.** One with the feature off, as now, its routes counted as not served; one with it on, to reach them and
    check every other route behind the token. Measured: with two-factor on, the creates made went from 4 to 75,
    against 71 with it off: every create made with it off, the three two-factor routes, and one the quote rule
-   recovered. Left with it on: the generated tests. The behaviours hold no token, and a
-   token recorded in the run would expire (Fineract's lasts a day), so each generated class needs the login as a step
-   of its own: request the code, read it from the mail stand-in's log, validate it, and send the token in the header,
-   as the explorer did. Until then, 381 of the tests get a 403. Also left: the steps after the creates (rows for lookups, reruns of
-   routes that change one row) still send the header once `/twofactor/invalidate` has revoked its token, so they
-   need the login again or the token route rerun first.
+   recovered. The behaviours hold no token, and a token recorded in the run would expire (Fineract's lasts a day), so
+   the generated tests log in as the explorer did.
+
+   Built: the explorer writes the login it made to
+   `explore-login.json` ([schema](../schema/airgap-explore-login.schema.json)), the request asking for the code and the
+   one sending it back with the code as `{code}`, the code's length, the headers and the response's field that holds
+   the token (`RecordedLogin`). The component written for testing starts a mail stand-in that keeps each message in
+   memory (`KeptMail`, in `airgap-stand-ins`) on the port the mail system's address holds, before the application
+   starts. A generated filter, `MailedLogin`, logs in before a test's first request, reads the newest code of that
+   length once a message newer than its ask has come, and sends the token in each header; each test's reset forgets
+   the token, as it removes the token's row (`MailedLoginTypeTest`). The tests of the login's own routes send what
+   their own login got: where the request sending the code back held the explorer's code, its test asks for a new
+   one once logged in, and where a request held a token the application returned to the explorer, listed in
+   `tokens_given`, its test sends the current one (`LoginValues`, `{login.code}` and `{login.token}`). A token
+   column in the rows a test expects is compared by its form, as a key of hexadecimal digits, a UUID written without
+   its dashes, is one a run makes afresh (`ColumnsLeftOut`). A mail stand-in a setting points at, with a port
+   chosen per run, isn't written into the component yet: the tests then say so and are not written. The tests that
+   log in by a mailed code depend on `airgap-stand-ins` for `KeptMail`, whatever the settings hold
+   (`TestDependencies`).
+
+   Once `/twofactor/invalidate` has revoked the token, the requests after it get a 401 shaped as the denials before the login, and log in again. The application denies any
+   request sending a token that has ended, its ask for a code too, so the login again drops the token's headers
+   before it asks (`KeptHeaders`, `LoginToken#dropped`); the small lending API and `TwoFactorApplication` deny a stale
+   token as the trial application does.
 6. **The small lending API first:** a two-factor mode whose code is held only in memory and sent through the mail
    stand-in, and whose every request needs the token. Built: `SmallLending#withTwoFactor`, a resource calling a
    service through an interface, a `TokenFilter` reading `Lending-TFA-Token`, and a token table; with it on, the
@@ -645,6 +673,87 @@ The property is small; the stand-in, the offered values, the login step and the 
 | 5 | Codes sent by mail: the mail stand-in and values another system was sent first, then the two-factor login step | The mock's two-factor mode and a mailed reset key, then drives with two-factor on and off, and a JHipster run |
 | 6 | A row's state behind a 400; the explorer's own dates; a setting found by its constant | A mock case each |
 | 7 | Rules across fields, rows and code | The deposits, standing instructions and templates in the mock first |
+
+### What the first full drive with a mailed login showed
+
+Drive 52 ran Fineract from a fresh start to the end, with two-factor login by a mailed code, in 41 minutes. An
+analysis then read each failed create's requests in order, the SQL each caused, the schema and the application's
+source, to find the explorer's first wrong choice rather than the last message.
+
+| Part | Result |
+|---|---|
+| The creates, second pass | 69 of 146 POST endpoints succeeded, 48 of them creates; 37 failed; 40 not sent, mostly endpoints under a loan or a savings account |
+| The walk | 965 endpoints, 535 with a 2xx, from 9,650 requests, 1,002 of them 5xx |
+| The generated tests | None written: the loop stopped while writing them |
+
+Server errors rose from about 6% of the walk's requests to 22% once it reached the loan and savings endpoints, which
+acted on rows made with SQL that have no client, group or product.
+
+#### Fixed already
+
+| Fix | Proved by | What it moves |
+|---|---|---|
+| A behaviour whose body isn't JSON no longer stops the tests being written | `TemplateBodyTest` | The generated tests |
+| An exception the application's own code throws, for a rule of its own, is no sign that a name was read as a list | `ListReadTest`, the mock's product charges | Loan products and savings products, which sent the currency as a list from then on. Savings products succeeded later in the run once the currency went back to its example |
+| An example the application looks up by a unique column, to check the value is free, is kept, not swapped for an existing row's value | `ExampleLookupTest` | Loan originators, which clashed with the row made for the lookup |
+| A rule that names one item of an optional list, as "Charge" names an item of `charges`, leaves the list out | `OptionalFieldFirstTest` | Loan products and fixed deposits, which kept sending a charge in another currency |
+
+#### Bugs: the explorer did something plainly wrong
+
+| Order | What happened | The rule | Where | What it moves |
+|---|---|---|---|---|
+| 1 | A 2xx with no table found. Savings accounts succeeded twice and were counted as made in no table, as only one sent value showed up in the INSERT | The table whose INSERT's generated key is the id the response holds, with dates compared as dates | `MadeIn`, `TryReading` | Three endpoints under a savings account; two more after order 7 |
+| 2 | A later 2xx doesn't replace an earlier failure. Mail and savings products got a 200 on a later run of their create and still show as failed | A create that succeeds replaces its failed end | `CreateResults` | Two creates counted rightly |
+| 3 | The explorer ended its own session: it sent its withheld login token to the endpoint that invalidates tokens, and about 100 requests got 401 until the next login. The first pass also sent about 215 requests before logging in | The login's own secrets aren't sent as values; the first 401 after a 2xx logs in again and sends the request again; the login, second factor included, ends before the creates | The login and the sender | About 300 requests, among them tries of loans and savings |
+| 4 | State commands are sent with no fields, as `{"command":"activate"}`, and fail on the dates they need. A failure about a row's state that comes as a 400 is ignored | Each command's body goes through the create's tries, filled from the document's schema for that command; a failure that names the row's state, not a field, is a state failure whatever its status | `CommandStates`, `RowWalk` | About 9 creates and the endpoints under them: client charges, fixed deposits, active savings accounts, working-capital loans' children |
+| 5 | Names read in the wrong place: a key the code reads from a nested object was sent at the body's top level, and a JDK method's parameter name, `text`, was sent as a field | A key read from a nested object goes to the documented field whose path ends with it; the JDK's and libraries' frames are passed over for the first frame of the application | `nullkeys`, `CreateTries` | Three interoperation creates, journal entries, report mailing jobs |
+| 6 | A value was taken from another endpoint's response by its name, a timestamp sent as a date | A value from another response only for a field of the same documented type | The values offered | Standing instructions |
+
+#### Abilities still missing
+
+| Order | Ability | Evidence it reads | What it moves |
+|---|---|---|---|
+| 7 | A path parameter's parent row found by the column the parameter maps to, as the walk's endpoint-to-SQL mapping holds, not only by the create at the path's prefix | The SQL of the sibling GET | About 17 endpoints not sent |
+| 8 | Two fields one is shown to need kept together, as a date format and its locale, not cut one at a time | The frame that threw, once for the application | Two tries on nearly every create |
+| 9 | A date later than one the try read from a row, as an entry after the last closing date | The rows the try read | Journal entries |
+| 10 | Dates written in the date format the same body sends | The body | Report mailing jobs |
+| 11 | A text code no row was found for, as a currency cut to fit its column, gets a value a row holds | The lookup in the SQL | The interoperation currency, the entity datatable checks |
+| 12 | Closed sets and ranges from the bytecode and the rows read: the integers a type's constructor takes, the attribute names a sort takes, a term between a product's minimum and maximum | Bytecode, the rows read | Templates, sorted searches, recurring deposits |
+
+#### The database
+
+Four of the run's statements failed on H2 for reasons other than the values the explorer sent. One is a dialect
+gap, now fixed. The other three are mistakes in the application, which fail the same way on Postgres; each is a server
+error the application should have rejected (see
+[Server errors the application should have rejected](#8-server-errors-the-application-should-have-rejected)).
+
+| Statement | On H2 | On Postgres | What follows |
+|---|---|---|---|
+| A query that takes one date from another and compares the days with a number in `GREATEST` | 90110: H2 makes an interval of days, which it can't compare with a parameter | A whole number of days | A rule asks H2's `DATEDIFF` for the days. It applies to every statement, as H2 takes most of them and gives the interval with no error; the case is `date-minus-date-in-days` |
+| An INSERT naming a column of an embedded object that the table doesn't have | 42122, column not found | The same | The application's |
+| An INSERT naming a column by the entity's field, spelt otherwise than the schema and the application's own query spell it | 42122, column not found | The same | The application's |
+| An INSERT binding bytes to a column Liquibase made `OID` for Postgres | 22018, the bytes can't be an integer | The column won't take `bytea` | The application's |
+
+#### The walk and its speed
+
+- The walk found no new endpoint with a 2xx in its last 30%, about 2,900 requests: an endpoint stops being varied
+  once it has a 2xx and its parameters are mapped.
+- The second pass starts each create's body again: it starts from the body the first pass learnt.
+- The walk set the login code's length to 8,042,633, which could block a later login: the endpoints that change the
+  login's own settings are left out, or set back.
+- The walk acts on rows made with SQL: it acts only on rows made through the API (in the backlog already).
+
+#### The order of the work
+
+| Order | Work | Proved by |
+|---|---|---|
+| 1 | Done. The fixes above, and the dialect rule | Their tests; the full check |
+| 2 | Bugs 1 to 3 | A mock case each |
+| 3 | A drive of the creates only | Loan products, savings products, loan originators and the endpoints under a savings account succeed |
+| 4 | Bugs 4 to 6 | A mock case each, then a drive of the creates |
+| 5 | Ability 7, parents by their SQL | The mock's nested endpoints, then a drive of the creates |
+| 6 | Abilities 8 to 12, then the walk's changes | A mock case each |
+| 7 | A full drive, and the generated tests read | The counts against drive 52's, and the tests compiling and running |
 
 ## What the design review found, and the order of the fixes
 

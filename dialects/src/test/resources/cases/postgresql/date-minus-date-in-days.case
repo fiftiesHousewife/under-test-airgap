@@ -1,0 +1,13 @@
+# Postgres takes one date from another as a whole number of days; H2 makes an interval of days, with no error here,
+# and the rule asks H2's DATEDIFF for the days. Found in a real application's queries.
+-- given
+CREATE TABLE repayments (duedate DATE, closed_on DATE)
+/
+INSERT INTO repayments VALUES (DATE '2024-03-01', DATE '2024-03-10')
+/
+-- run
+SELECT greatest((cast(closed_on as date) - cast(duedate as date)), 0) FROM repayments
+-- becomes
+SELECT greatest((DATEDIFF(DAY, CAST(duedate AS DATE), CAST(closed_on AS DATE))), 0) FROM repayments
+-- gives
+9

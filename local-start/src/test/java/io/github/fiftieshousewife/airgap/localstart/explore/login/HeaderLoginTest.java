@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesRun;
-import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TrySent;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -16,45 +16,44 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-// The creates that got no 2xx, once one was denied with a 403, run again once, with the filter's header set to the
-// token a 2xx returned to a request that sent a code the application sent out, the login's own routes last; with no
-// token, or none denied, the creates run once
+// A two-factor login found while the creates run: its token sent from the moment it is returned, a login again after a
+// request that ends it, and the creates denied before it run again once all have run
 class HeaderLoginTest {
 
-    private static final String TOKEN = "3f9a0c77b2e14d6a9c";
-    private static final String CODE = "X7K2Q";
+    private static final String HEADER = "X-Token";
 
-    private static List<List<String>> rounds(final List<String> paths, final boolean returnsToken)
-            throws IOException {
-        return rounds(paths, returnsToken, CODE);
+    private final TwoFactorApplication application = new TwoFactorApplication();
+    private final Map<String, String> kept = new LinkedHashMap<>();
+    private final HeaderLogin login = new HeaderLogin(List.of("Authorization", HEADER), this::keep, application);
+
+    // The explorer sends Authorization already; any other header is set, in place of one set before, or no longer
+    // sent if set to null
+    private boolean keep(final String name, final String value) {
+        if ("Authorization".equals(name)) {
+            return false;
+        }
+        if (value == null) {
+            kept.remove(name);
+        } else {
+            kept.put(name, value);
+        }
+        return true;
     }
 
-    private static List<List<String>> rounds(final List<String> paths, final boolean returnsToken, final String sent)
-            throws IOException {
-        final Map<String, String> kept = new LinkedHashMap<>();
-        final HeaderLogin login = new HeaderLogin(List.of("Authorization", "X-Token"),
-                (name, value) -> !"Authorization".equals(name) && kept.putIfAbsent(name, value) == null,
-                values -> values.contains(CODE));
+    private List<List<String>> rounds(final String... paths) throws IOException {
         final List<List<String>> rounds = new ArrayList<>();
-        login.after(paths.stream().map(HeaderLoginTest::post).collect(Collectors.toList()), creates -> {
+        final CreatesRun.Sender sender = login.watching((route, body, ignoredRequest) -> application.respond(route,
+                body, kept.get(HEADER)));
+        login.after(List.of(paths).stream().map(HeaderLoginTest::post).collect(Collectors.toList()), creates -> {
             rounds.add(creates.stream().map(Operation::key).collect(Collectors.toList()));
-            final CreatesRun.Sender sender = login.watching((route, ignoredBody, ignoredRequest) -> response(route,
-                    kept.isEmpty(), returnsToken));
             for (final Operation create : creates) {
-                sender.send(create.key(), Map.of("token", sent), null);
+                final Map<String, String> body = create.key().endsWith("/validate")
+                        ? Map.of("token", application.newestCode()) : Map.of();
+                sender.send(create.key(), body, request(create.key(), body));
             }
             return Map.of();
         }, ignoredCreates -> { });
-        rounds.add(new ArrayList<>(kept.values()));
         return rounds;
-    }
-
-    // The validate route returns the token, if it does; the others are denied until a header is kept
-    private static TrySent response(final String route, final boolean noHeader, final boolean returnsToken) {
-        final boolean denied = !route.contains("/validate") && noHeader;
-        final boolean token = route.contains("validate") && returnsToken;
-        return TrySent.builder().status(denied ? 403 : 200).lines("")
-                .text(token ? "{\"token\":\"" + TOKEN + "\"}" : "{}").build();
     }
 
     private static Operation post(final String path) {
@@ -65,29 +64,61 @@ class HeaderLoginTest {
         }
     }
 
-    @Test
-    void runsTheDeniedCreatesAgainWithTheTokenInTheFiltersHeader() throws IOException {
-        assertAll(
-                () -> assertThat(rounds(List.of("/validate", "/clients"), true)).containsExactly(
-                        List.of("POST /validate", "POST /clients"), List.of("POST /clients"), List.of(),
-                        List.of(TOKEN)),
-                () -> assertThat(rounds(List.of("/validate", "/clients"), false)).containsExactly(
-                        List.of("POST /validate", "POST /clients"), List.of()));
+    private static Sent request(final String route, final Map<String, String> body) {
+        try {
+            return Sent.builder().method("POST").url(URI.create("http://localhost" + route.substring(5) + "?token="
+                    + body.getOrDefault("token", "")).toURL()).headers(Map.of()).body("").build();
+        } catch (MalformedURLException unread) {
+            throw new IllegalArgumentException(unread);
+        }
     }
 
     @Test
-    void runsTheLoginsOwnRoutesAgainLastAsOneMayEndTheLogin() throws IOException {
-        assertThat(rounds(List.of("/twofactor/validate", "/twofactor/invalidate", "/clients"), true)).containsExactly(
-                List.of("POST /twofactor/validate", "POST /twofactor/invalidate", "POST /clients"),
-                List.of("POST /clients"), List.of("POST /twofactor/invalidate"), List.of(TOKEN));
+    void sendsTheTokenFromTheMomentItIsReturned() throws IOException {
+        assertAll(
+                () -> assertThat(rounds("/twofactor", "/twofactor/validate", "/clients")).containsExactly(
+                        List.of("POST /twofactor", "POST /twofactor/validate", "POST /clients")),
+                () -> assertThat(application.statuses("POST /clients")).containsExactly(200));
+    }
+
+    // The code is mailed after the application responds, so the newest message before then holds an older code
+    @Test
+    void logsInAgainWithTheCodeMailedAfterTheAskOnceARequestEndsTheLogin() throws IOException {
+        rounds("/loans", "/twofactor", "/twofactor/validate", "/twofactor/invalidate", "/clients");
+        assertAll(
+                () -> assertThat(application.statuses("POST /clients")).containsExactly(401, 200),
+                () -> assertThat(kept).containsEntry(HEADER, application.token()),
+                () -> assertThat(application.codesSent()).isEqualTo(2));
+    }
+
+    @Test
+    void runsTheCreatesDeniedBeforeTheTokenAgainOnceAllHaveRun() throws IOException {
+        assertThat(rounds("/clients", "/twofactor", "/twofactor/validate")).containsExactly(
+                List.of("POST /clients", "POST /twofactor", "POST /twofactor/validate"), List.of("POST /clients"),
+                List.of());
+    }
+
+    @Test
+    void logsInAgainOnceOnlyForARouteDeniedWithAFreshToken() throws IOException {
+        rounds("/twofactor", "/twofactor/validate", "/admin", "/admin");
+        assertThat(application.codesSent()).isEqualTo(2);
+    }
+
+    @Test
+    void logsInAgainOnlyOnADenialShapedAsTheLoginsWas() throws IOException {
+        rounds("/loans", "/clients", "/rules", "/twofactor", "/twofactor/validate", "/rules", "/admin");
+        assertThat(application.codesSent()).isEqualTo(2);
     }
 
     // A token returned to a request that sent no code the application sent out, as a login by password's key, is not
     // the login's
     @Test
     void takesNoTokenFromARequestThatSentNoCode() throws IOException {
-        assertThat(rounds(List.of("/validate", "/clients"), true, "a value of its own")).containsExactly(
-                List.of("POST /validate", "POST /clients"), List.of());
+        application.validatesAnyValue();
+        final List<List<String>> rounds = rounds("/clients", "/validate");
+        assertAll(
+                () -> assertThat(rounds).hasSize(1),
+                () -> assertThat(kept).isEmpty());
     }
 
     // The path every create shares, as /api, is no login's own, though a read under it shares less with a create

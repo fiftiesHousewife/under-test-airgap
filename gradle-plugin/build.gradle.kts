@@ -59,6 +59,7 @@ dependencies {
     bundled(project(":shared"))
     bundled(project(":local-start"))
     bundled(project(":dialects"))
+    bundled(project(":stand-ins"))
     bundled(libs.javapoet)
     bundled(libs.asm.analysis)
     bundled(libs.asm.tree)

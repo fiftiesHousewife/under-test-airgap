@@ -1,6 +1,7 @@
 
 plugins {
     `java-library`
+    `java-test-fixtures`
     id("io.github.fiftieshousewife.java-conventions")
     id("io.github.fiftieshousewife.airgap-publishing")
     alias(libs.plugins.shadow)
@@ -22,6 +23,7 @@ dependencies {
     compileOnly(libs.spotbugs.annotations)
     testImplementation(libs.h2)
     testCompileOnly(libs.spotbugs.annotations)
+    testFixturesCompileOnly(libs.spotbugs.annotations)
 }
 
 tasks.named<JavaCompile>("compileJava") {

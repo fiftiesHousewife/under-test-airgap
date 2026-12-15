@@ -122,7 +122,7 @@ public final class OptionalCheck {
      * Keeps a field the document lists that the application rejected, alone or beside another, if the error is about
      * them: it names one of them, or names no field. An error naming another field, such as a name already taken,
      * comes from the data the try met, and a try sent again later may get a 2xx; so does one whose request broke a
-     * unique key.
+     * unique key. It is kept once, and only if the try kept sent one of the fields.
      *
      * @param found the fields of the item rejected, and those of the item it was rejected beside, if any
      * @param sent the values the try that settled it sent, if no try has failed: else the last failed try's are kept
@@ -131,16 +131,16 @@ public final class OptionalCheck {
     public void rejected(final Map.Entry<List<String>, List<String>> found, final Map<String, String> sent,
             final String message) {
         final String error = lastFailed.messageOr(message);
-        if (isAbout(found, error) && !lastFailed.isUniqueKeyBroken()) {
-            rejections.add(Rejection.of(found, lastFailed.sentOr(sent), error));
+        if (Rejection.isAbout(found, error) && !lastFailed.isUniqueKeyBroken()) {
+            final Rejection rejection = Rejection.of(found, lastFailed.sentOr(sent), error);
+            if (isNew(rejection)) {
+                rejections.add(rejection);
+            }
         }
     }
 
-    private static boolean isAbout(final Map.Entry<List<String>, List<String>> found, final String message) {
-        final List<String> fields = new ArrayList<>(found.getKey());
-        fields.addAll(found.getValue());
-        return !found.getKey().isEmpty()
-                && (Rejections.firstNamed(message).isEmpty() || Rejections.namesAny(message, fields));
+    private boolean isNew(final Rejection rejection) {
+        return !rejection.getFields().isEmpty() && rejections.stream().noneMatch(rejection::isOfTheSameFields);
     }
 
     public List<Rejection> getRejections() {

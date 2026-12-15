@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.MailedLoginType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.CodeBlock;
@@ -36,7 +37,8 @@ final class SetupType {
     }
 
     // forTesting: <Application>ForTesting, which starts the application once for the run and resets its databases
-    static TypeSpec of(final ClassName self, final ClassName forTesting) {
+    // login: whether each test replays a login by a mailed code first (see MailedLoginType)
+    static TypeSpec of(final ClassName self, final ClassName forTesting, final boolean login) {
         return TypeSpec.classBuilder(NAME).addModifiers(Modifier.FINAL)
                 .addField(RedirectsType.constant(String.class, "FIXTURE", CodeBlock.of("$S", FIXTURE)))
                 .addField(FieldSpec.builder(JSON_PATH, "SETUP", Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL)
@@ -52,8 +54,9 @@ final class SetupType {
                         .initializer("new String[0]").build())
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
                 .addMethod(newSession(forTesting)).addMethod(startedAs()).addMethod(tables())
-                .addMethod(differing(forTesting)).addMethods(rowsWritten(forTesting)).addMethod(tearDown(forTesting))
-                .addMethods(SetupSending.methods(self.peerClass(GivenType.NAME), forTesting)).build();
+                .addMethod(differing(forTesting)).addMethods(rowsWritten(forTesting))
+                .addMethod(tearDown(forTesting, login ? self.peerClass(MailedLoginType.NAME) : null))
+                .addMethods(SetupSending.methods(self.peerClass(GivenType.NAME), forTesting, login)).build();
     }
 
     // A list the fixture holds, named in lower case
@@ -109,8 +112,13 @@ final class SetupType {
                         + "$Z.collect($T.toList())", Collectors.class).build();
     }
 
-    private static MethodSpec tearDown(final ClassName forTesting) {
+    // Resets the databases, which ends a login by a mailed code, so the next test logs in again; the login is forgotten
+    // first, so a reset that fails doesn't leave the next tests sending a token it may have ended
+    // mailedLogin: the generated MailedLogin, or null where there is none
+    private static MethodSpec tearDown(final ClassName forTesting, final ClassName mailedLogin) {
         return MethodSpec.methodBuilder("tearDown").addModifiers(Modifier.STATIC)
+                .addCode(mailedLogin == null ? CodeBlock.of("") : CodeBlock.builder()
+                        .addStatement("$T.forget()", mailedLogin).build())
                 .addStatement("$T.running().reset()", forTesting).build();
     }
 
@@ -126,6 +134,8 @@ final class SetupType {
             request.putAll(RecordedRequest.of(each));
             lines.add(JsonWriting.of(request));
         }
-        return "{\"requests\": [\n" + String.join(",\n", lines) + "\n],\n\"start\": " + JsonWriting.of(start) + "}\n";
+        final String login = setups.login().map(each -> ",\n\"login\": " + JsonWriting.of(each)).orElse("");
+        return "{\"requests\": [\n" + String.join(",\n", lines) + "\n],\n\"start\": " + JsonWriting.of(start) + login
+                + "}\n";
     }
 }

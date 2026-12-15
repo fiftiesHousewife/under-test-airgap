@@ -120,8 +120,8 @@ final class ExploreLog implements Closeable {
         summary.put("server_errors", serverErrors.shown());
         DocumentMismatches.addTo(summary, routes, progress);
         write(Collections.singletonMap("summary", summary));
-        progress.bar("explore", 1, routes.size() + " routes, " + statements + " SQL statements in all, "
-                + unanswered.size() + " never got a 2xx response");
+        progress.bar("explore", 1, routes.size() + " endpoints: " + (routes.size() - unanswered.size())
+                + " got a 2xx, " + unanswered.size() + " got none; " + statements + " SQL statements in all");
     }
 
     // A replay's last line: how many behaviours were sent again, how many as approved, and how each other differed

@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.types;
 
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.FieldPaths;
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
+import io.github.fiftieshousewife.airgap.localstart.types.TableFile;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
 import java.util.Arrays;
 import java.util.Collections;

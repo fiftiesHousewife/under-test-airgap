@@ -80,6 +80,7 @@ the database; and `AIRGAP_DATE`, `AIRGAP_JSON_ELEMENTS` and `AIRGAP_JSON_TEXT`, 
 |---|---|---|
 | `ALTER TABLE t RENAME a TO b` | `... RENAME COLUMN a TO b` | Always |
 | `CREATE INDEX CONCURRENTLY` | `CREATE INDEX` | Always: a new local database has no load to avoid |
+| `cast(a as date) - cast(b as date)`, a number of days | `DATEDIFF(DAY, CAST(b AS DATE), CAST(a AS DATE))` | Always: H2 makes an interval, mostly with no error; only casts with no brackets inside them |
 | `= 'true'` beside a boolean | `= true` | After error 90110 |
 | `nextval('SEQ')` | `nextval('seq')` | After error 90036 |
 | `INTERVAL '1 day'` | `INTERVAL '1' day` | After error 22007 |

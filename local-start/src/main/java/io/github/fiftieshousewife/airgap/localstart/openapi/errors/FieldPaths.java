@@ -2,8 +2,10 @@ package io.github.fiftieshousewife.airgap.localstart.openapi.errors;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -20,9 +22,29 @@ public final class FieldPaths {
     private static final Pattern CHAIN_START = Pattern.compile("\\[\\\\?\"");
     private static final Pattern GSON_ROOT = Pattern.compile("^\\$\\.?");
     private static final Pattern FIRST_INDEX = Pattern.compile("\\[0](?=\\.)");
+    private static final Pattern ANY_INDEX = Pattern.compile("\\[\\d{1,6}]");
+    private static final Pattern STEP_INDEX = Pattern.compile("(.+)\\[(\\d{1,6})]");
     private static final Pattern POINTER_INDEX = Pattern.compile("/(\\d{1,6})(?=/|$)");
 
     private FieldPaths() {
+    }
+
+    /**
+     * @param step one step of a path, such as {@code order[2]} or {@code order}
+     * @return the name it steps into, {@code order}
+     */
+    public static String nameOf(final String step) {
+        final Matcher indexed = STEP_INDEX.matcher(step);
+        return indexed.matches() ? indexed.group(1) : step;
+    }
+
+    /**
+     * @param step one step of a path
+     * @return the index of the list item it steps into, 2 for {@code order[2]}; none for a step into an object
+     */
+    public static Optional<Integer> indexOf(final String step) {
+        final Matcher indexed = STEP_INDEX.matcher(step);
+        return indexed.matches() ? Optional.of(Integer.parseInt(indexed.group(2))) : Optional.empty();
     }
 
     /**
@@ -43,21 +65,23 @@ public final class FieldPaths {
     /**
      * @param written the path as the error writes it
      * @param sent the keys of the fields a try sent
-     * @return the field it means: the one keyed by it, else the only one whose path ends in it, else the same for
-     *     its last name, as an unwrapped field's path holds a step its key doesn't; a list's first object item is
-     *     keyed with no index, {@code items.price}, so the path is tried without its first indexes too
+     * @return the field it means, found the first of these ways: the key it is, or the only key that ends in it; the
+     *     same without its first indexes, as a list's first object item is keyed with none, {@code items.price}; the
+     *     longest key it ends in, indexes aside, as Bean Validation's path for a method's parameter starts with the
+     *     method's and the parameter's names; the key or the only key ending in its last name, as an unwrapped
+     *     field's path holds a step its key doesn't
      */
     public static Optional<String> in(final String written, final Collection<String> sent) {
         final String path = of(written);
-        final String firstItems = FIRST_INDEX.matcher(path).replaceAll("");
-        final String lastName = lastName(path);
-        for (final String each : Arrays.asList(path, firstItems, lastName)) {
-            final Optional<String> found = keyedBy(each, sent);
-            if (found.isPresent()) {
-                return found;
-            }
-        }
-        return Optional.empty();
+        final List<Supplier<Optional<String>>> ways = Arrays.asList(() -> keyedBy(path, sent),
+                () -> keyedBy(FIRST_INDEX.matcher(path).replaceAll(""), sent),
+                () -> endingIn(ANY_INDEX.matcher(path).replaceAll(""), sent), () -> keyedBy(lastName(path), sent));
+        return ways.stream().map(Supplier::get).filter(Optional::isPresent).map(Optional::get).findFirst();
+    }
+
+    private static Optional<String> endingIn(final String plain, final Collection<String> sent) {
+        return sent.stream().filter(key -> plain.endsWith("." + ANY_INDEX.matcher(key).replaceAll("")))
+                .max(Comparator.comparingInt(String::length));
     }
 
     // The path's last name, its indexes left off: price for items[0].price, tags for order.tags[1]

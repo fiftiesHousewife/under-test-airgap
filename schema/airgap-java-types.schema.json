@@ -27,8 +27,7 @@
           },
           {
             "required": [
-              "json",
-              "plain"
+              "json"
             ]
           }
         ],
@@ -48,13 +47,19 @@
             "enum": [
               "integer",
               "number",
-              "boolean"
+              "boolean",
+              "object",
+              "array"
             ],
-            "description": "For a type JSON has, the JSON type: the field is typed by the API document, and the row gives only the plain value sent for a message that holds the type."
+            "description": "For a type JSON has, the JSON type: a map is an object and a collection an array. The field is typed by the API document; the row gives the JSON type of a value the code reads, and, with plain, the value sent for a message that holds the type."
           },
           "plain": {
             "type": "string",
             "description": "The value a field of the type with no example is sent. Without it, as for a type its reader takes any text for, such as a locale or a URI, the field is sent a marker."
+          },
+          "marked": {
+            "type": "boolean",
+            "description": "Whether a field of the format is sent its unique value marker on a create's first request, as a marker of its form can be made: a UUID, an email address, or text a locale's or a URI's reader takes."
           },
           "dated": {
             "type": "boolean",

@@ -1,6 +1,8 @@
 package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.standins.mail.MailSink;
+import io.github.fiftieshousewife.airgap.standins.mail.MailText;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
@@ -17,7 +19,7 @@ import java.util.Map;
 // loop's folder, started afresh for each run of the loop (schema/airgap-stand-in-mail.schema.json). A message longer
 // than LONGEST characters is cut there, as the exchanges' log cuts a body. It is kept whole otherwise, as the codes
 // and keys an application mails are what the explorer reads it for.
-public final class MailLog {
+public final class MailLog implements MailSink {
 
     private static final int LONGEST = 65_536;
 
@@ -55,7 +57,8 @@ public final class MailLog {
     }
 
     // Notes one message; one the file can't take is left out, since the start matters more than its log
-    void note(final String from, final List<String> to, final String message) {
+    @Override
+    public void taken(final String from, final List<String> to, final String message) {
         if (file == null) {
             return;
         }

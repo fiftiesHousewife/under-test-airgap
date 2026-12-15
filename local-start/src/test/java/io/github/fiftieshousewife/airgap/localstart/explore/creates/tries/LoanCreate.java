@@ -18,6 +18,7 @@ public final class LoanCreate {
     static {
         ROWS.put("m_product_loan", "1");
         ROWS.put("acc_gl_account", "1");
+        ROWS.put("m_loan_originator", "a1");
     }
 
     private LoanCreate() {

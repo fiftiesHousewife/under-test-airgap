@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.AbstractMap;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -18,13 +19,13 @@ class KeptRejectionsTest {
     @Test
     void keepsARejectionOnlyIfItsErrorIsAboutTheFields() {
         final OptionalCheck check = new OptionalCheck();
-        final Map<String, String> sent = Collections.singletonMap("multiRow", "true");
+        final Map<String, String> sent = Map.of("multiRow", "true", "name", "ag12ab");
         check.rejected(new AbstractMap.SimpleImmutableEntry<>(Collections.singletonList("multiRow"),
                 Collections.emptyList()), sent, error("multiRow", "The parameter multiRow is not supported."));
         check.rejected(new AbstractMap.SimpleImmutableEntry<>(Collections.singletonList("multiRow"),
                 Collections.emptyList()), sent, error("datatableName", "datatable.already.exists"));
         check.rejected(new AbstractMap.SimpleImmutableEntry<>(Collections.singletonList("multiRow"),
-                Collections.emptyList()), sent, "{\"message\": \"Validation errors exist\"}");
+                Collections.singletonList("name")), sent, "{\"message\": \"Validation errors exist\"}");
         check.rejected(new AbstractMap.SimpleImmutableEntry<>(Collections.emptyList(), Collections.emptyList()),
                 sent, "{\"message\": \"Validation errors exist\"}");
         assertThat(check.getRejections().stream().map(Rejection::getMessage).collect(Collectors.toList()))
@@ -63,6 +64,21 @@ class KeptRejectionsTest {
         check.rejected(new AbstractMap.SimpleImmutableEntry<>(Collections.singletonList("externalId"),
                 Collections.emptyList()), Collections.emptyMap(), "{}");
         assertThat(check.getRejections()).isEmpty();
+    }
+
+    // A rejection is about fields a try sent: one whose kept try sent none of them says nothing a test could send, and
+    // a chop that settles the same fields again, on each later try, adds nothing new
+    @Test
+    void keepsEachRejectionOnceAndNoneOfFieldsTheKeptTryDidNotSend() {
+        final OptionalCheck check = new OptionalCheck();
+        final Map.Entry<List<String>, List<String>> found = new AbstractMap.SimpleImmutableEntry<>(
+                Collections.singletonList("multiRow"), Collections.emptyList());
+        final String error = "{\"message\": \"Internal Server Error\"}";
+        check.rejected(found, Collections.singletonMap("name", "ag12ab"), error);
+        check.rejected(found, Collections.singletonMap("multiRow", "true"), error);
+        check.rejected(found, Collections.singletonMap("multiRow", "false"), error);
+        assertThat(check.getRejections().stream().map(each -> each.getFields().toString()))
+                .containsExactly("{multiRow=true}");
     }
 
     private static String error(final String field, final String message) {

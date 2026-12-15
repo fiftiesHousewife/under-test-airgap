@@ -9,6 +9,7 @@ import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.CsrfT
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedRowType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.ExpectedToFailType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.JsonType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.MailedLoginType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.WrittenRowType;
 import java.util.Collection;
@@ -35,11 +36,12 @@ final class SupportFiles {
         final String tests = TestClass.packageOf(main);
         final ClassName setup = ClassName.get(tests, SetupType.NAME);
         final Map<String, String> files = new LinkedHashMap<>();
-        files.put(BaseClassType.NAME, written(main, BaseClassType.of(setup), "What every test class shares."));
-        files.put(SetupType.NAME, written(main, SetupType.of(setup, TestClass.forTesting(main)),
-                "Each test class's session, and the data each test met."));
+        files.put(BaseClassType.NAME, written(main, BaseClassType.of(setup, setups.login().isPresent()),
+                "What every test class shares."));
+        files.put(SetupType.NAME, written(main, SetupType.of(setup, TestClass.forTesting(main),
+                setups.login().isPresent()), "Each test class's session, and the data each test met."));
         files.putAll(rows(main, tests));
-        files.putAll(filters(main));
+        files.putAll(filters(main, setups.login().isPresent()));
         files.put(GivenType.NAME, written(main, GivenType.of(settings), "What the explore settings hold, read when"
                 + " the tests run, and the\nrequests' values made from them and from the day."));
         files.put(JsonType.NAME, written(main, JsonType.of(ClassName.get(tests, JsonType.NAME)),
@@ -61,12 +63,16 @@ final class SupportFiles {
         return files;
     }
 
-    // The RestAssured filters every request goes through
-    private static Map<String, String> filters(final String main) {
+    // The RestAssured filters every request goes through, the login by a mailed code where each test replays one
+    private static Map<String, String> filters(final String main, final boolean login) {
         final Map<String, String> files = new LinkedHashMap<>();
         files.put(RedirectsType.NAME, written(main, RedirectsType.of(), "Follows each redirect by hand."));
         files.put(CsrfTokenType.NAME, written(main, CsrfTokenType.of(), "Sends the application's CSRF token back"
                 + " with each request."));
+        if (login) {
+            files.put(MailedLoginType.NAME, written(main, MailedLoginType.of(), "Logs in by the code the"
+                    + " application mails, before each test's first request."));
+        }
         return files;
     }
 

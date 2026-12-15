@@ -57,4 +57,16 @@ class OptionalFieldFirstTest {
                 .codeValues(Map.of("transactionProcessingStrategyCode", List.of("advanced-allocation-strategy")))
                 .build()).getBody();
     }
+
+    // A rule naming a list's item by a word of its name, as the charge an optional list names holds another currency:
+    // the item is left out, rather than the rule met again on each try
+    @Test
+    void leavesOutAnOptionalListsItemARuleNamesByAWordOfItsName() {
+        final CreateTries tries = tries(fields(Field.builder().name("charges.id").type("integer").example("1").build(),
+                Field.builder().name("currencyCode").type("string").example("USD").required(true).build()));
+
+        assertThat(tries.after(TryOutcome.builder().status(403).text("{\"errors\": [{\"parameterName\": \"id\", "
+                + "\"defaultUserMessage\": \"Charge and Loan Product must have the same currency.\"}]}").build())
+                .getBody()).doesNotContainKey("charges.id").containsEntry("currencyCode", "USD");
+    }
 }

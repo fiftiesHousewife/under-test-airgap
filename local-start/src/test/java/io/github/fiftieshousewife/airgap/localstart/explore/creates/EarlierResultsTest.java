@@ -23,18 +23,19 @@ class EarlierResultsTest {
                 "{\"create\":\"POST /taxes\",\"ended\":\"made\",\"tries\":6}",
                 "{\"create\":\"POST /funds\",\"ended\":\"stopped\",\"tries\":9}"), StandardCharsets.UTF_8);
         final Map<String, String> now = new LinkedHashMap<>();
-        now.put("POST /loans", "made");
-        now.put("POST /taxes", "stopped");
-        now.put("POST /funds", "stopped");
+        now.put("POST /loans", "succeeded");
+        now.put("POST /taxes", "failed");
+        now.put("POST /funds", "failed");
 
         assertThat(EarlierResults.in(file.toFile()).compared(now, 12)).containsExactly(
-                "  the run before: 2 of 3 made, in 19 tries; this run: 1 of 3 made, in 12 tries",
-                "  made     -> stopped  POST /taxes");
+                "  the run before: 2 of 3 POST endpoints succeeded, from 19 requests; this run: 1 of 3 POST endpoints"
+                        + " succeeded, from 12 requests",
+                "  succeeded -> failed    POST /taxes");
     }
 
     @Test
     void showsNothingWhenNoRunWroteResultsBefore(@TempDir final Path folder) throws IOException {
         assertThat(EarlierResults.in(folder.resolve(CreateResults.FILE).toFile())
-                .compared(Map.of("POST /loans", "made"), 4)).isEmpty();
+                .compared(Map.of("POST /loans", "succeeded"), 4)).isEmpty();
     }
 }

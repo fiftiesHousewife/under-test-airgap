@@ -22,6 +22,11 @@ final class Clashes {
                 .forEach(column -> unique.add(TryReading.pair(table.getName(), column.getName()))));
     }
 
+    // Whether a unique key holds the column, alone or with others, given as its table and name
+    boolean isUnique(final List<String> column) {
+        return unique.contains(column);
+    }
+
     // The traced values an INSERT that broke a unique key wrote to a column a unique key holds, alone or with others,
     // or a marker within what it wrote
     List<String> of(final Ran ran, final Collection<String> traced) {

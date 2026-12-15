@@ -86,6 +86,7 @@ public final class NewestRows {
         try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
             for (final String column : columns) {
                 if (putInNewestRow(connection, column, value)) {
+                    new WrittenOut(connection, record).table(column.split("\\.", 2)[0]);
                     return true;
                 }
             }

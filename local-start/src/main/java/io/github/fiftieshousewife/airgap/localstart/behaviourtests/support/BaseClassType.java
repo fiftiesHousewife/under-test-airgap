@@ -2,12 +2,14 @@ package io.github.fiftieshousewife.airgap.localstart.behaviourtests.support;
 
 import com.squareup.javapoet.AnnotationSpec;
 import com.squareup.javapoet.ClassName;
+import com.squareup.javapoet.CodeBlock;
 import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.ParameterizedTypeName;
 import com.squareup.javapoet.TypeSpec;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import javax.lang.model.element.Modifier;
@@ -31,9 +33,10 @@ public final class BaseClassType {
     /**
      * The abstract class every generated test class extends.
      *
-     * @param setup the generated Setup; Given is beside it
+     * @param setup the generated Setup; Given is beside it, and MailedLogin, where the tests replay a login
+     * @param login whether the tests replay a login by a mailed code, whose code and token a request may send
      */
-    public static TypeSpec of(final ClassName setup) {
+    public static TypeSpec of(final ClassName setup, final boolean login) {
         return TypeSpec.classBuilder(NAME).addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
                 .addAnnotation(oneApplication())
                 .addField(FieldSpec.builder(String.class, "ENDED_AT", Modifier.PUBLIC, Modifier.STATIC,
@@ -43,8 +46,9 @@ public final class BaseClassType {
                         .addStatement("$L = $T.newSession()", SESSION, setup).build())
                 .addMethod(sendFirst(setup))
                 .addMethods(rowsWritten(setup))
-                .addMethod(applicationSession(setup))
+                .addMethod(applicationSession(setup, login))
                 .addMethods(givenValues(setup.peerClass("Given")))
+                .addMethods(login ? loginValues(setup) : Collections.emptyList())
                 .addMethod(lifecycle("loadData", "BeforeEach").addParameter(ClassName.get(JUPITER, "TestInfo"),
                         "test", Modifier.FINAL).addStatement("$T.load(getClass(), test.getTestMethod().map($T::getName)"
                         + ".orElse($S))", setup, Method.class, "").build())
@@ -88,9 +92,23 @@ public final class BaseClassType {
                 texts("encoded", "value").addStatement("return $T.encoded(value)", given).build());
     }
 
-    // The session a test's request is sent with; the tables it writes are kept first, as they are before it
-    private static MethodSpec applicationSession(final ClassName setup) {
+    // A new code the login's request asks for, and the token the test's login holds, as a request of the login's own
+    // routes sends; the ask may write rows, so the tables the test writes are kept again after it, as they are before
+    // its request
+    private static List<MethodSpec> loginValues(final ClassName setup) {
+        final ClassName mailedLogin = setup.peerClass(MailedLoginType.NAME);
+        return Arrays.asList(helper("loginCode").returns(String.class)
+                .addStatement("final String code = $T.newCode()", mailedLogin)
+                .addStatement("$T.keepRowsOfTablesWritten()", setup).addStatement("return code").build(),
+                helper("loginToken").returns(String.class).addStatement("return $T.token()", mailedLogin).build());
+    }
+
+    // The session a test's request is sent with; the tables it writes are kept first, as they are before it, once the
+    // test has logged in by a mailed code, where it does, so the login's rows are not counted as its request's
+    private static MethodSpec applicationSession(final ClassName setup, final boolean login) {
         return helper(APPLICATION).returns(RedirectsType.SPECIFICATION)
+                .addCode(login ? CodeBlock.builder().addStatement("$T.token()", setup.peerClass(MailedLoginType.NAME))
+                        .build() : CodeBlock.of(""))
                 .addStatement("$T.keepRowsOfTablesWritten()", setup)
                 .addStatement("return $L", SESSION).build();
     }

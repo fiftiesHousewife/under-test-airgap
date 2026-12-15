@@ -31,10 +31,15 @@ public final class TemplateBody {
         return marked.appendTail(written).toString();
     }
 
-    // The body of a behaviour's request, if it is a JSON object
+    // The body of a behaviour's request, if it is a JSON object; none for text, a form or no body
     public static Optional<Map<?, ?>> objectIn(final Map<?, ?> behaviour) {
         final Map<?, ?> request = Values.map(behaviour, "request");
-        final Object body = parsed(String.valueOf(request.containsKey("body") ? request.get("body") : "null"));
-        return body instanceof Map ? Optional.of((Map<?, ?>) body) : Optional.empty();
+        final String body = String.valueOf(request.containsKey("body") ? request.get("body") : "null").trim();
+        try {
+            final Object read = parsed(body);
+            return read instanceof Map ? Optional.of((Map<?, ?>) read) : Optional.empty();
+        } catch (IllegalArgumentException notJson) {
+            return Optional.empty();
+        }
     }
 }

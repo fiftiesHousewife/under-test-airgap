@@ -7,7 +7,9 @@ import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.JavaFile;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.TypeSpec;
+import io.github.fiftieshousewife.airgap.standins.mail.KeptMail;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,12 +32,14 @@ final class ForTestingSource {
     }
 
     // Each source by its path under the Java folder: the component, the Airgap types beside it, and AirgapChangelogs
-    // only if it migrates
-    static Map<String, String> files(final String mainClass, final List<String> arguments, final boolean migrates) {
+    // only if it migrates. standIns: the names of the settings that stand in for each system
+    static Map<String, String> files(final String mainClass, final List<String> arguments,
+            final Collection<String> standIns) {
+        final boolean migrates = ChangelogsSource.isNeeded(standIns);
         final String javaPackage = ClassName.bestGuess(mainClass).packageName();
         final String folder = javaPackage.isEmpty() ? "" : javaPackage.replace('.', '/') + "/";
         final Map<String, String> files = new LinkedHashMap<>();
-        files.put(mainClass.replace('.', '/') + SUFFIX + ".java", of(mainClass, arguments, migrates));
+        files.put(mainClass.replace('.', '/') + SUFFIX + ".java", of(mainClass, arguments, standIns));
         files.put(folder + RunningType.NAME + ".java", RunningType.source(javaPackage));
         files.put(folder + StartedType.NAME + ".java", StartedType.source(javaPackage));
         files.put(folder + ApplicationOutput.NAME + ".java", ApplicationOutput.source(javaPackage));
@@ -45,8 +49,7 @@ final class ForTestingSource {
         return files;
     }
 
-    // migrates: whether a stand-in database has a changelog fixture for Liquibase to run before the application starts
-    static String of(final String mainClass, final List<String> arguments, final boolean migrates) {
+    static String of(final String mainClass, final List<String> arguments, final Collection<String> standIns) {
         final ClassName application = ClassName.bestGuess(mainClass);
         final String javaPackage = application.packageName();
         final ClassName self = self(application);
@@ -54,7 +57,7 @@ final class ForTestingSource {
         final TypeSpec type = TypeSpec.classBuilder(self).addModifiers(Modifier.PUBLIC, Modifier.FINAL)
                 .addFields(fields(arguments))
                 .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
-                .addMethods(runningMethods(running)).addMethod(main()).addMethod(start(application, migrates))
+                .addMethods(runningMethods(running)).addMethod(main()).addMethod(start(application, standIns))
                 .addMethod(StartedType.mainCalled(application))
                 .addMethods(ForTestingArguments.methods(self)).build();
         return written(javaPackage, type);
@@ -126,7 +129,8 @@ final class ForTestingSource {
                 .addParameter(STRINGS, "args", Modifier.FINAL).addStatement("start(args)").build();
     }
 
-    private static MethodSpec start(final ClassName application, final boolean migrates) {
+    // Before the application starts: each stand-in database made from its changelog, and each mail stand-in started
+    private static MethodSpec start(final ClassName application, final Collection<String> standIns) {
         return MethodSpec.methodBuilder("start").addModifiers(Modifier.PUBLIC, Modifier.STATIC).returns(CONTEXT)
                 .addParameter(STRINGS, "args", Modifier.FINAL).varargs()
                 .beginControlFlow("if (!isGuarded())")
@@ -135,8 +139,10 @@ final class ForTestingSource {
                         "airgap: this run isn't guarded, so a system local start", " didn't stand in for would be"
                         + " reached:", " add -javaagent:path/to/airgap-agent.jar to guard it")
                 .endControlFlow()
-                .addCode(migrates ? CodeBlock.of("$T.migrated(standIns());\n",
+                .addCode(ChangelogsSource.isNeeded(standIns) ? CodeBlock.of("$T.migrated(standIns());\n",
                         ClassName.get(application.packageName(), ChangelogsSource.NAME)) : CodeBlock.of(""))
+                .addCode(standIns.stream().anyMatch(name -> name.startsWith(KeptMail.SETTING))
+                        ? CodeBlock.of("$T.started(standIns());\n", KeptMail.class) : CodeBlock.of(""))
                 .addCode(StartedType.starting(application.packageName()))
                 .build();
     }

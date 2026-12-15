@@ -1,0 +1,65 @@
+package io.github.fiftieshousewife.airgap.localstart.explore.login;
+
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.CreatesByDepth;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
+import java.io.IOException;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+
+/**
+ * The creates run again once all have run and a login was found: each denied before the login's token was sent, and
+ * each blocked behind one that didn't pass. The login's own routes, under the path the token came from, run last, as
+ * one may end the login. A create that got a 2xx isn't denied by a later try, as one sent again with only its required
+ * fields may be.
+ */
+public final class Rerun {
+
+    private final String loginRoute;
+    private final Collection<String> denied;
+    private final Consumer<List<String>> forget;
+
+    // forget: forgets how each create run again ended the first time
+    Rerun(final String loginRoute, final Collection<String> denied, final Consumer<List<String>> forget) {
+        this.loginRoute = loginRoute;
+        this.denied = denied;
+        this.forget = forget;
+    }
+
+    Map<String, Next> of(final List<Operation> creates, final Map<String, Next> ended, final Again run)
+            throws IOException {
+        final List<Operation> again = creates.stream().filter(create -> denied.contains(create.key())
+                || isBlocked(ended.get(create.key()))).collect(Collectors.toList());
+        forget.accept(again.stream().map(Operation::key).collect(Collectors.toList()));
+        final String shared = LoginTexts.sharedPath(creates.stream().filter(CreatesByDepth::isCreate)
+                .map(Operation::key).collect(Collectors.toList()));
+        final Map<String, Next> both = new LinkedHashMap<>(ended);
+        both.keySet().removeAll(again.stream().map(Operation::key).collect(Collectors.toList()));
+        both.putAll(run.run(again.stream().filter(create -> !ofTheLogin(create, shared)).collect(Collectors.toList())));
+        both.putAll(run.run(again.stream().filter(create -> ofTheLogin(create, shared)).collect(Collectors.toList())));
+        return both;
+    }
+
+    // Whether the create is the login's own, under the path the token came from, as one that invalidates it is. A path
+    // every create shares, as /api, is no login's own
+    private boolean ofTheLogin(final Operation create, final String shared) {
+        final String under = loginRoute.substring(0, Math.max(0, loginRoute.lastIndexOf('/')));
+        return under.length() > shared.length() && create.key().startsWith(under + "/");
+    }
+
+    private static boolean isBlocked(final Next end) {
+        return end != null && end.getStep() == Next.Step.BLOCKED;
+    }
+
+    /** Runs creates again. */
+    @FunctionalInterface
+    public interface Again {
+
+        /** @param creates the creates @return how each ended @throws IOException if one couldn't be sent */
+        Map<String, Next> run(List<Operation> creates) throws IOException;
+    }
+}

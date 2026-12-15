@@ -7,6 +7,7 @@ import com.squareup.javapoet.ParameterizedTypeName;
 import com.squareup.javapoet.TypeName;
 import com.squareup.javapoet.WildcardTypeName;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.CsrfTokenType;
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.MailedLoginType;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.support.RedirectsType;
 import java.net.URI;
 import java.net.URL;
@@ -34,11 +35,13 @@ final class SetupSending {
     private SetupSending() {
     }
 
-    static List<MethodSpec> methods(final ClassName given, final ClassName forTesting) {
-        return Arrays.asList(spec(given, forTesting), send(), sent(given), requestAt(), load(forTesting));
+    static List<MethodSpec> methods(final ClassName given, final ClassName forTesting, final boolean login) {
+        return Arrays.asList(spec(given, forTesting, login), send(), sent(given), requestAt(),
+                load(forTesting, login ? given.peerClass(MailedLoginType.NAME) : null));
     }
 
-    private static MethodSpec spec(final ClassName given, final ClassName forTesting) {
+    // The session: its filters, with the login by a mailed code first where each test replays one
+    private static MethodSpec spec(final ClassName given, final ClassName forTesting, final boolean login) {
         return MethodSpec.methodBuilder("spec").addModifiers(Modifier.PRIVATE, Modifier.STATIC)
                 .returns(RedirectsType.SPECIFICATION)
                 .addStatement("final String address = $T.running().address()", forTesting)
@@ -54,9 +57,16 @@ final class SetupSending {
                         + "$Z.build()", RedirectsType.SPECIFICATION, SPEC_BUILDER, "://", given, COOKIES,
                         ClassName.get(given.packageName(), CsrfTokenType.NAME), CONFIG,
                         REDIRECT_CONFIG, LOG_CONFIG)
-                .addStatement("return new $T().addRequestSpecification(plain)$Z.addFilter(new $T(plain, base))"
-                        + ".build()", SPEC_BUILDER, ClassName.get(given.packageName(), RedirectsType.NAME))
-                .build();
+                .addCode(session(given, login)).build();
+    }
+
+    // The session: the plain one, the login by a mailed code where each test replays one, and each redirect followed
+    private static CodeBlock session(final ClassName given, final boolean login) {
+        final CodeBlock mailed = login ? CodeBlock.of("$Z.addFilter($T.of(plain, SETUP.getMap($S)))",
+                given.peerClass(MailedLoginType.NAME), "login") : CodeBlock.of("");
+        return CodeBlock.builder().addStatement("return new $T().addRequestSpecification(plain)$L"
+                + "$Z.addFilter(new $T(plain, base)).build()", SPEC_BUILDER, mailed,
+                ClassName.get(given.packageName(), RedirectsType.NAME)).build();
     }
 
     private static MethodSpec send() {
@@ -105,7 +115,9 @@ final class SetupSending {
 
     // The fixture beside a test class, named for it, holds the data each of its tests met, by the test's name, and the
     // tables its request writes, by its name with ~tablesWritten after it
-    private static MethodSpec load(final ClassName forTesting) {
+    // Loading a test's data may remove the row of the token a class's setup logged in with, so the login is forgotten
+    // after it, and the test logs in again
+    private static MethodSpec load(final ClassName forTesting, final ClassName mailedLogin) {
         final TypeName tests = ParameterizedTypeName.get(ClassName.get(Map.class), ClassName.get(String.class),
                 ParameterizedTypeName.get(List.class, String.class));
         return MethodSpec.methodBuilder("load").addModifiers(Modifier.STATIC)
@@ -116,7 +128,9 @@ final class SetupSending {
                 .addStatement("final $T tests = fixture == null ? $T.emptyMap()$W: $T.from(fixture).getMap($S)", tests,
                         Collections.class, SetupType.JSON_PATH, "$")
                 .beginControlFlow("if (tests.containsKey(name))")
-                .addStatement("$T.running().load(tests.get(name).toArray(new String[0]))", forTesting).endControlFlow()
+                .addStatement("$T.running().load(tests.get(name).toArray(new String[0]))", forTesting)
+                .addCode(mailedLogin == null ? CodeBlock.of("") : CodeBlock.builder()
+                        .addStatement("$T.forget()", mailedLogin).build()).endControlFlow()
                 .addStatement("tablesWritten = tests.getOrDefault(name + $S, $T.emptyList()).toArray(new String[0])",
                         ClassFiles.TABLES_WRITTEN, Collections.class)
                 .build();

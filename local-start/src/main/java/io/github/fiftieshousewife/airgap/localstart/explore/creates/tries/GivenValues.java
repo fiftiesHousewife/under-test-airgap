@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.ClosedSets;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.ColumnFits;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.ExpectedValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.GivenDates;
@@ -11,6 +12,9 @@ import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueVa
 import io.github.fiftieshousewife.airgap.localstart.explore.types.TypedMessages;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.OfferedValues;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -81,13 +85,16 @@ final class GivenValues {
         }
     }
 
-    // The field's example if the values offered hold it and it wasn't sent it, as the document's example is evidence
-    // too; else the first
+    // The values offered, met with the field's own closed set (see ClosedSets), as every source's set meets there:
+    // the field's example if they hold it and it wasn't sent it, as the document's example is evidence too; else the
+    // first
     void offered(final String field, final Set<String> values) {
         if (fields.containsKey(field) && !sent.changed().contains(field)) {
             final String example = fields.get(field).getExample();
-            (values.contains(example) && !sent.states().wasIn(field, State.EXAMPLE) ? Optional.of(example)
-                    : values.stream().findFirst())
+            final List<String> allowed = ClosedSets.combined(Arrays.asList(new ArrayList<>(values),
+                    fields.get(field).getAllowed()));
+            (allowed.contains(example) && !sent.states().wasIn(field, State.EXAMPLE) ? Optional.of(example)
+                    : allowed.stream().findFirst())
                     .ifPresent(value -> sent.moveTo(field, State.OFFERED, value));
         }
     }

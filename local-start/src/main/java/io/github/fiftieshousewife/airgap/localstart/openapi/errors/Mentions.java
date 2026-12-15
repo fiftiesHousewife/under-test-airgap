@@ -1,6 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi.errors;
 
-import java.util.Arrays;
+import io.github.fiftieshousewife.airgap.localstart.words.NameWords;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -25,8 +25,6 @@ public final class Mentions {
             + "|(?:supported|allowed|permitted) only (?:for|when|with)"
             + "|only (?:supported|allowed|permitted) (?:for|when|with)",
             Pattern.CASE_INSENSITIVE);
-
-    private static final Pattern WORD_BREAK = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|[_-]");
 
     private Mentions() {
     }
@@ -61,7 +59,7 @@ public final class Mentions {
     // A name as a pattern of its words, which a text may join or part with a space, an underscore or a hyphen:
     // deliveryDate matches deliveryDate, Delivery Date and delivery_date
     private static String inWords(final String name) {
-        return Arrays.stream(WORD_BREAK.split(name)).map(word -> Pattern.quote(word
+        return NameWords.of(name).stream().map(word -> Pattern.quote(word
                 .toLowerCase(Locale.ROOT))).collect(Collectors.joining("[\\s_-]?"));
     }
 }

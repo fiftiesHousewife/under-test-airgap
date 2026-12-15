@@ -9,12 +9,17 @@ import java.util.regex.Pattern;
 /**
  * A text a request sends, as code: each token the explorer wrote in place of a value the explore settings give,
  * {@code {given.name}}, or a date relative to the day, {@code {today+1}}, as the generated base class's call that fills
- * it when the test runs, {@code givenValue("name")} or {@code today(1)}, joined to the literal text around it.
+ * it when the test runs, {@code givenValue("name")} or {@code today(1)}, joined to the literal text around it. A code
+ * or a token a login by a mailed code made, {@code {login.code}} or {@code {login.token}}, is filled by the login the
+ * test replays, {@code loginCode()} or {@code loginToken()} (see LoginValues).
  */
 public final class Tokens {
 
-    static final Pattern TOKEN = Pattern.compile("\\{(given\\.[^}]+|today(?:[+-]\\d+)?)}");
+    public static final String LOGIN_CODE = "{login.code}";
+    public static final String LOGIN_TOKEN = "{login.token}";
+    static final Pattern TOKEN = Pattern.compile("\\{(given\\.[^}]+|today(?:[+-]\\d+)?|login\\.(?:code|token))}");
     private static final String GIVEN = "given.";
+    private static final String LOGIN = "login.";
     private static final String TODAY = "today";
 
     private Tokens() {
@@ -52,6 +57,9 @@ public final class Tokens {
     static CodeBlock valueOf(final String token) {
         if (token.startsWith(GIVEN)) {
             return CodeBlock.of("givenValue($S)", token.substring(GIVEN.length()));
+        }
+        if (token.startsWith(LOGIN)) {
+            return CodeBlock.of(LOGIN_CODE.contains(token) ? "loginCode()" : "loginToken()");
         }
         final String days = token.substring(TODAY.length()).replace("+", "");
         return CodeBlock.of("today($L)", days.isEmpty() ? "0" : days);

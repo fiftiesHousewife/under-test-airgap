@@ -42,4 +42,12 @@ class FieldPathsTest {
                 () -> assertThat(FieldPaths.in("Order[\"rule\"]->Rule[\"officeId\"]", sent)).hasValue("officeId"),
                 () -> assertThat(FieldPaths.in("order.officeId[1]", sent)).hasValue("officeId"));
     }
+
+    // Bean Validation's path for a method's parameter starts with the method's and the parameter's names
+    @Test
+    void findsTheLongestKeyAPathWithStepsBeforeItEndsIn() {
+        assertThat(FieldPaths.in("createAppointments.appointments.appointmentDefaults.startTime",
+                List.of("appointments.startTime", "appointmentDefaults.startTime", "startTime")))
+                .hasValue("appointmentDefaults.startTime");
+    }
 }

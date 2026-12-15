@@ -7,6 +7,10 @@
 (?i)\b(CREATE\s+(?:UNIQUE\s+)?INDEX|DROP\s+INDEX)\s+CONCURRENTLY\b => $1
 # Postgres reads 'true' and 'false' as booleans beside a boolean; H2 says they aren't comparable (90110).
 [on 90110] (?i)=\s*'(true|false)' => = $1
+# Postgres takes one date from another as a whole number of days; H2 makes an interval of days. Ungated: H2 takes most
+# such statements and gives the interval, a wrong answer with no error, and rejects only some, as GREATEST with a
+# parameter (90110). Each date cast with nothing in brackets inside it, as the statements found are.
+(?i)\bcast\s*\(\s*([^()]+?)\s+as\s+date\s*\)\s*-\s*cast\s*\(\s*([^()]+?)\s+as\s+date\s*\) => DATEDIFF(DAY, CAST($2 AS DATE), CAST($1 AS DATE))
 # A sequence named in a string keeps its case; the stand-in lower-cases names it makes, so a string naming one in
 # capitals finds none (90036).
 [on 90036] (?i)\b(nextval|currval)\s*\(\s*'(\w+)'\s*\) => $1('{lower $2}')

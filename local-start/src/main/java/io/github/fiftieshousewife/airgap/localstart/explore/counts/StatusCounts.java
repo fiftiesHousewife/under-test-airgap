@@ -40,7 +40,7 @@ public final class StatusCounts {
      * @return the bar's row
      */
     public String row(final int requests, final int statements) {
-        return String.format(Locale.ROOT, "%5d of %5d routes with a 2xx, %5d HTTP requests:", answered.size(),
+        return String.format(Locale.ROOT, "%5d of %5d endpoints tried got a 2xx, from %5d requests:", answered.size(),
                 tried.size(), requests) + CLASSES.stream()
                 .map(each -> String.format(Locale.ROOT, "  %s %5d", each, byClass.getOrDefault(each, 0)))
                 .collect(Collectors.joining()) + String.format(Locale.ROOT, "  %5d new SQL statements", statements);

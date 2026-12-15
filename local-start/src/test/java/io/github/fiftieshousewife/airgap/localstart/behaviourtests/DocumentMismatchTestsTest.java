@@ -78,6 +78,16 @@ class DocumentMismatchTestsTest {
                 || name.endsWith("ExpectedToFail.java"));
     }
 
+    // A route the explorer met only a server error from has no success to send again without the fields
+    @Test
+    void writesNoMismatchTestForARouteWithOnlyAServerError(@TempDir final Path folder) throws IOException {
+        Files.write(folder.resolve("explore.jsonl"), ("{\"summary\":{\"document_mismatches\":{\"POST"
+                + " /api/v1/offices\":[\"parentId\"]}}}\n").getBytes(StandardCharsets.UTF_8));
+        final Map<String, String> sources = BehaviourTestsTest.written(folder, CREATED.replace("\"status\":200",
+                "\"status\":500,\"reason\":\"java.lang.NumberFormatException\""));
+        assertThat(sources.keySet()).noneMatch(name -> name.contains("DocumentMismatch"));
+    }
+
     @Test
     void namesTheTestForEachFieldInWordsAJavaNameCanHold() {
         final List<String> three = Arrays.asList("parentId", "first-name", "tags[0].id");

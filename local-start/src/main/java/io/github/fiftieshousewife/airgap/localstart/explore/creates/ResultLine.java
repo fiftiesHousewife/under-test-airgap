@@ -5,14 +5,15 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.NotTaken;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-// A create's line in explore-results.jsonl, and the words for how it ended
+// A create's line in explore-results.jsonl, and the words for how it ended: succeeded, failed or not
+// sent
 final class ResultLine {
 
     private static final Map<Next.Step, String> TEXTS = new EnumMap<>(Next.Step.class);
+    private static final Map<Next.Step, String> WORDS = new EnumMap<>(Next.Step.class);
 
     static {
         TEXTS.put(Next.Step.MADE, "table");
@@ -20,6 +21,11 @@ final class ResultLine {
         TEXTS.put(Next.Step.STOPPED, "failure");
         TEXTS.put(Next.Step.NEEDS_ROW, "table");
         TEXTS.put(Next.Step.SEND, "failure");
+        WORDS.put(Next.Step.MADE, "succeeded");
+        WORDS.put(Next.Step.BLOCKED, "not sent");
+        WORDS.put(Next.Step.STOPPED, "failed");
+        WORDS.put(Next.Step.NEEDS_ROW, "needs row");
+        WORDS.put(Next.Step.SEND, "send");
     }
 
     private ResultLine() {
@@ -29,7 +35,7 @@ final class ResultLine {
         final Map<String, Object> line = new LinkedHashMap<>();
         line.put("create", create);
         line.put("ended", ended(end));
-        line.put("tries", tries);
+        line.put("requests", tries);
         line.put(TEXTS.get(end.getStep()), text(end));
         if (!end.getNotTaken().isEmpty()) {
             line.put("not_taken", end.getNotTaken().stream().map(NotTaken::getField).collect(Collectors.toList()));
@@ -48,6 +54,6 @@ final class ResultLine {
     }
 
     static String ended(final Next end) {
-        return end.getStep().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        return WORDS.get(end.getStep());
     }
 }

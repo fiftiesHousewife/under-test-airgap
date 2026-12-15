@@ -4,17 +4,17 @@
   "title": "How each create the explorer ran first ended (explore-results.jsonl), one JSON object a line",
   "description": "Written by local start in the loop's folder, beside explore.jsonl, once the explorer has run the API document's creates in the order of the tables, before its other tries. Each line is one create, so the work goes where most creates are blocked. Words follow GLOSSARY.md.",
   "type": "object",
-  "required": ["create", "ended", "tries"],
+  "required": ["create", "ended", "requests"],
   "additionalProperties": false,
   "properties": {
     "create": {"type": "string", "description": "The create, as METHOD /path from the API document, such as POST /loans/{loanId}/charges."},
-    "ended": {"enum": ["made", "stopped", "blocked", "needs row", "send"], "description": "made: a try got a 2xx and made a row; stopped: no change left to try, after the failure given; blocked: the create of a table its lookup needs a row of made none, or, for a create under an id, its parent's create made no row; needs row and send: the run ended while the create still waited on a row or had a try to send."},
-    "tries": {"type": "integer", "minimum": 0, "description": "How many tries it sent."},
-    "unread_mandatory": {"type": "array", "items": {"type": "string"}, "description": "For made, each field the operation's description gives as mandatory that its schema doesn't list, and that the class its body is read into holds but nothing in the application reads. Each gets a generated test expected to fail, tagged document-mismatch."},
-    "required_only": {"type": "integer", "description": "For made, the status of its body with only its required fields, sent once after the 2xx, a request the API document allows; absent if every field it sent was required. A 5xx here is a fault the generated tests report."},
-    "table": {"type": "string", "description": "For made, the table it made a row in; for needs row, the table it needs a row of."},
-    "blocked_by": {"type": "string", "description": "For blocked, the create that made no row of the table it needs, or the parent's create that made none."},
-    "failure": {"type": "string", "description": "For stopped, the last failure's message: of a JSON response, the first error it lists, else its text."},
-    "not_taken": {"type": "array", "items": {"type": "string"}, "description": "For made, the fields a failure said the application doesn't take and the 2xx was sent without: fields the document lists that it rejects."}
+    "ended": {"enum": ["succeeded", "failed", "not sent", "needs row", "send"], "description": "How the POST endpoint ended (see GLOSSARY.md#succeeded). succeeded: a request got a 2xx; it is a create if the 2xx inserted a row, and table is then set; failed: no change left to try, after the failure given; not sent: the POST endpoint of a table its lookup needs a row of had no create, or, for one under an id, its parent's POST endpoint had none; needs row and send: the run ended while it still waited on a row or had a request to send."},
+    "requests": {"type": "integer", "minimum": 0, "description": "How many requests the explorer sent it."},
+    "unread_mandatory": {"type": "array", "items": {"type": "string"}, "description": "For succeeded, each field the operation's description gives as mandatory that its schema doesn't list, and that the class its body is read into holds but nothing in the application reads. Each gets a generated test expected to fail, tagged document-mismatch."},
+    "required_only": {"type": "integer", "description": "For succeeded, the status of its body with only its required fields, sent once after the 2xx, a request the API document allows; absent if every field it sent was required. A 5xx here is a fault the generated tests report."},
+    "table": {"type": "string", "description": "For succeeded, the table it made a row in; for needs row, the table it needs a row of."},
+    "blocked_by": {"type": "string", "description": "For not sent, the POST endpoint that made no row of the table it needs, or the parent's that made none."},
+    "failure": {"type": "string", "description": "For failed, the last failure's message: of a JSON response, the first error it lists, else its text."},
+    "not_taken": {"type": "array", "items": {"type": "string"}, "description": "For succeeded, the fields a failure said the application doesn't take and the 2xx was sent without: fields the document lists that it rejects."}
   }
 }

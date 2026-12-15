@@ -20,7 +20,6 @@ public final class CsrfTokenType {
 
     public static final String NAME = "CsrfToken";
     private static final String FILTER_PACKAGE = "io.restassured.filter";
-    private static final String SPECIFICATION_PACKAGE = "io.restassured.specification";
 
     private CsrfTokenType() {
     }
@@ -42,13 +41,7 @@ public final class CsrfTokenType {
     }
 
     private static MethodSpec filter() {
-        return MethodSpec.methodBuilder("filter").addAnnotation(Override.class).addModifiers(Modifier.PUBLIC)
-                .returns(RedirectsType.RESPONSE)
-                .addParameter(ClassName.get(SPECIFICATION_PACKAGE, "FilterableRequestSpecification"), "request",
-                        Modifier.FINAL)
-                .addParameter(ClassName.get(SPECIFICATION_PACKAGE, "FilterableResponseSpecification"), "expected",
-                        Modifier.FINAL)
-                .addParameter(ClassName.get(FILTER_PACKAGE, "FilterContext"), "context", Modifier.FINAL)
+        return RedirectsType.filterMethod()
                 .addStatement("lookFirst(request.getMethod())")
                 .beginControlFlow("if (token != null)")
                 .addStatement("request.replaceHeader(HEADER, token)")

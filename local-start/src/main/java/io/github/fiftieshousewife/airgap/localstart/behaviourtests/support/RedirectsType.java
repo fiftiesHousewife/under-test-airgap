@@ -74,12 +74,17 @@ public final class RedirectsType {
                 .build();
     }
 
-    private static MethodSpec filter() {
+    /** @return a RestAssured filter's filter method, its request, expected and context named so, with no body yet */
+    public static MethodSpec.Builder filterMethod() {
         return MethodSpec.methodBuilder("filter").addAnnotation(Override.class).addModifiers(Modifier.PUBLIC)
                 .returns(RESPONSE).addParameter(FILTERABLE, "request", Modifier.FINAL)
                 .addParameter(ClassName.get("io.restassured.specification", "FilterableResponseSpecification"),
                         "expected", Modifier.FINAL)
-                .addParameter(ClassName.get(FILTER_PACKAGE, "FilterContext"), "context", Modifier.FINAL)
+                .addParameter(ClassName.get(FILTER_PACKAGE, "FilterContext"), "context", Modifier.FINAL);
+    }
+
+    private static MethodSpec filter() {
+        return filterMethod()
                 .addStatement("$T response = context.next(request, expected)", RESPONSE)
                 .addStatement("$T at = $T.create(request.getURI())", URI.class, URI.class)
                 .beginControlFlow("for (int redirects = 0; isRedirect(response); redirects++)")

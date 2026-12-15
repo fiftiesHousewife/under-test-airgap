@@ -1,0 +1,2 @@
+{"line":"statement","id":"b1","sql":"insert into loan(name, kind, id) values(?, ?, ?)","dialect":"postgresql","how":"prepareStatement","placeholders":["param","param","param"],"via":"hibernate","run":"local-start"}
+{"line":"values","id":"b1","how":"executeUpdate","thread":"http-1","values":[{"position":1,"type":"String","value":"ag12xy"},{"position":2,"type":"String","value":"ag34zw"},{"position":3,"type":"Long","value":"7"}],"failed":23513}

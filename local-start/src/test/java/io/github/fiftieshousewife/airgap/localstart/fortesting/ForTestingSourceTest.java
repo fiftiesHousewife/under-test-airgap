@@ -3,7 +3,9 @@ package io.github.fiftieshousewife.airgap.localstart.fortesting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.fiftieshousewife.airgap.standins.mail.KeptMail;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +17,7 @@ class ForTestingSourceTest {
     @Test
     void launchesTheApplicationThroughItsMainWithItsStandInsAsArguments() {
         final Map<String, String> files = ForTestingSource.files("org.example.shop.ShopApplication",
-                Arrays.asList("--server.port=0", "--name=\"a\\b\""), false);
+                Arrays.asList("--server.port=0", "--name=\"a\\b\""), List.of());
         assertAll(
                 () -> assertThat(files).containsOnlyKeys("org/example/shop/ShopApplicationForTesting.java",
                         "org/example/shop/AirgapRunning.java", "org/example/shop/AirgapStarted.java",
@@ -37,7 +39,7 @@ class ForTestingSourceTest {
     @Test
     void keepsTheContextAndSendsTheConsoleToAFileBesideIt() {
         final Map<String, String> files = ForTestingSource.files("org.example.shop.ShopApplication",
-                Arrays.asList("--server.port=0"), false);
+                Arrays.asList("--server.port=0"), List.of());
         assertAll(
                 () -> assertThat(files.get("org/example/shop/AirgapStarted.java"))
                         .contains("implements ApplicationContextInitializer<ConfigurableApplicationContext>"),
@@ -47,9 +49,21 @@ class ForTestingSourceTest {
     }
 
     @Test
+    void startsEachMailStandInBeforeTheApplicationStartsAndNoneWhereNoSettingHoldsOne() {
+        final String withMail = ForTestingSource.files("org.example.shop.ShopApplication", List.of(),
+                List.of(KeptMail.SETTING + "mail")).get("org/example/shop/ShopApplicationForTesting.java");
+        final String without = ForTestingSource.files("org.example.shop.ShopApplication", List.of(), List.of())
+                .get("org/example/shop/ShopApplicationForTesting.java");
+        assertAll(
+                () -> assertThat(withMail).contains("import io.github.fiftieshousewife.airgap.standins.mail.KeptMail;",
+                        "KeptMail.started(standIns());\n        mainCalled("),
+                () -> assertThat(without).doesNotContain("KeptMail"));
+    }
+
+    @Test
     void makesEachStandInDatabaseFromItsChangelogBeforeTheApplicationStarts() {
         final Map<String, String> files = ForTestingSource.files("org.example.shop.ShopApplication",
-                Arrays.asList("--server.port=0"), true);
+                Arrays.asList("--server.port=0"), List.of(ChangelogsSource.PREFIX + "db"));
         assertAll(
                 () -> assertThat(files.get("org/example/shop/ShopApplicationForTesting.java"))
                         .contains("AirgapChangelogs.migrated(standIns());\n        mainCalled("),
@@ -62,7 +76,7 @@ class ForTestingSourceTest {
     @Test
     void startsTheTestsApplicationOnAPortTheSystemChooses() {
         final Map<String, String> files = ForTestingSource.files("org.example.shop.ShopApplication",
-                Arrays.asList("--server.port=8080"), false);
+                Arrays.asList("--server.port=8080"), List.of());
         assertThat(files.get("org/example/shop/ShopApplicationForTesting.java")).contains(
                 "return start(onAnyPort(ARGUMENTS));",
                 ".filter(each -> !each.startsWith(\"--server.port=\"))", "Stream.of(\"--server.port=0\")");

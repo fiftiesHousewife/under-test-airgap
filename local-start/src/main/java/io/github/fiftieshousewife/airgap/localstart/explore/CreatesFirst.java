@@ -42,7 +42,6 @@ import lombok.Builder;
 final class CreatesFirst implements Tries.FreshRows {
 
     private static final Pattern CHANGES_ONE = Pattern.compile("(?:PUT|PATCH|DELETE) (/.*)/\\{([^}/]+)}");
-
     private final File record;
     private final RouteTable routes;
     private final Browser browser;
@@ -68,11 +67,12 @@ final class CreatesFirst implements Tries.FreshRows {
         this.tries = sending;
         this.made = kept;
         final List<Operation> creates = operations().distinct().collect(Collectors.toList());
-        results.expecting((int) creates.stream().filter(CreatesByDepth::isCreate).count());
+        results.expecting(creates);
         login = HeaderLogin.of(start, record.getAbsoluteFile().getParentFile(), browser::keepHeader);
         results.ended(login.after(creates, each -> CreatesByDepth.run(each, parents, this::ran),
                 results.again(progress)), progress);
         results.write(record.getAbsoluteFile().getParentFile()).forEach(progress::row);
+        login.writeInto(record.getAbsoluteFile().getParentFile());
     }
 
     // The route's path field with a row made for it, and its parents' as the request that made it sent them, once

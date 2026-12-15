@@ -31,9 +31,16 @@ final class LocalStartTask {
             task.doFirst(WriteSkills.of(project));
             task.doLast(new RunLocalStart(project));
             notCached(task, "it reads the start task and resolves the server's libraries as it runs");
-            project.getPlugins().withType(JavaPlugin.class,
-                    ignored -> task.finalizedBy(CharacterizationTests.TEST_TASK));
+            if (writesTests(project)) {
+                project.getPlugins().withType(JavaPlugin.class,
+                        ignored -> task.finalizedBy(CharacterizationTests.TEST_TASK));
+            }
         });
+    }
+
+    // A run that keeps the application running writes no tests, so it runs none, which would be the last run's
+    static boolean writesTests(final Project project) {
+        return !project.hasProperty(RunLocalStart.KEEP_RUNNING) && !project.hasProperty(RunLocalStart.CREATES_ONLY);
     }
 
     // Tells Gradle 7.4 and later the task can't be kept in the configuration cache, so a build that turns the cache on

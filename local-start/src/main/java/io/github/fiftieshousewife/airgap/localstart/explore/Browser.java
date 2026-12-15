@@ -1,6 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.login.KeptHeaders;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.ExploreSettings;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Page;
 import io.github.fiftieshousewife.airgap.localstart.explore.routes.Requests;
@@ -15,7 +16,6 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -31,7 +31,7 @@ final class Browser {
     private static final int AWAIT_SECONDS = 120;
 
     private final ExploreSettings settings;
-    private final Map<String, String> headers = new LinkedHashMap<>();
+    private final KeptHeaders headers;
     private final Cookies cookies = new Cookies();
     private final ServerFaults faults;
     private final String user;
@@ -41,14 +41,13 @@ final class Browser {
     Browser(final ExploreSettings settings, final Login login, final File folder) throws IOException {
         this.settings = settings;
         this.faults = new ServerFaults(folder);
-        this.headers.putAll(login.getHeaders());
+        this.headers = new KeptHeaders(login.getHeaders(), settings.getHeaders());
         this.user = login.getUser();
-        this.headers.putAll(settings.getHeaders());
     }
 
-    // Sends the header with every request from now on, unless one of its name is sent already
+    // Sends the header with every request from now on (see KeptHeaders)
     boolean keepHeader(final String name, final String value) {
-        return headers.putIfAbsent(name, value) == null;
+        return headers.keep(name, value);
     }
 
     // The cookie of this name the application last set, if any
@@ -102,7 +101,6 @@ final class Browser {
         }
     }
 
-    // The ids each request is sent with, which a create's tries take from too, so no two requests share one
     // The name of the user the requests are logged in as, if a login gave one
     String loggedInAs() {
         return user;
@@ -139,7 +137,7 @@ final class Browser {
         connection.setReadTimeout(TIMEOUT_MILLIS);
         connection.setRequestMethod(sent.getMethod());
         cookies.headers().forEach(connection::setRequestProperty);
-        headers.forEach(connection::setRequestProperty);
+        headers.all().forEach(connection::setRequestProperty);
         sent.getHeaders().forEach(connection::setRequestProperty);
         if (!sent.getHeaders().containsKey(ServerFaults.ID_HEADER)) {
             connection.setRequestProperty(ServerFaults.ID_HEADER, faults.nextId());

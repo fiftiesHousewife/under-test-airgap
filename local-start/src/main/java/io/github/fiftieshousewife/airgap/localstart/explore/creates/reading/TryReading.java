@@ -24,14 +24,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, and
- * whether it found a row; and the table the try made a row in, the table of the INSERT that bound the most of the
- * values the try sent, the first of those that bound as many, and none if none bound any. A row an INSERT
- * named by a foreign key that wasn't there is a lookup that found nothing (see MissingParents). An application
- * that also records each command it serves inserts that row too, binding the body as one text and only a few values
- * on their own, such as an office's id.
- * The SQL record holds each statement's text once a run, so one reading reads the record's lines before the first try,
- * then each try's lines in turn.
+ * Reads what one try's SQL showed: each query that compared a marker the try sent with a column, the lookup, whether
+ * it found a row and whether a unique key holds the column; and the table the try made a row in (see MadeIn). A row an
+ * INSERT named by a foreign key that wasn't there is a lookup that found nothing (see MissingParents). The record holds
+ * each statement's text once a run, so one reading reads its lines before the first try, then each try's in turn.
  */
 public final class TryReading {
 
@@ -40,6 +36,7 @@ public final class TryReading {
     private final Clashes clashes;
     private final TooLong tooLong;
     private final MissingParents parents;
+    private final RefusedColumns refused;
     private final Lookups conditions;
     private String user;
 
@@ -52,6 +49,7 @@ public final class TryReading {
         clashes = new Clashes(tables);
         tooLong = new TooLong(tables);
         parents = new MissingParents(tables);
+        refused = new RefusedColumns(tables);
         conditions = new Lookups(tables);
         tables.stream().flatMap(table -> table.getKeys().stream())
                 .forEach(key -> referred.add(pair(key.getRefersTo(), key.getReferredColumn())));
@@ -98,11 +96,12 @@ public final class TryReading {
         return outcome.tooLong(cut).madeIn(made.table()).reached(made.reached()).build();
     }
 
-    // What a statement showed of the markers: those that broke a unique key, named a parent row that wasn't there or
-    // were out of their column's range; and those longer than their column holds, with its size
+    // What a statement showed of the markers: those that broke a unique key, named no parent row or were out of their
+    // column's range, columns a NOT NULL or a CHECK refused (see RefusedColumns), and those too long for theirs
     private Map<String, Integer> ran(final TryOutcome.TryOutcomeBuilder outcome, final Ran ran,
             final Collection<String> markers) {
-        outcome.clashes(clashes.of(ran, markers)).lookups(parents.of(ran, markers))
+        outcome.clashes(clashes.of(ran, markers)).lookups(parents.of(ran, markers)).nullColumns(refused.nulls(ran))
+                .checkedValues(refused.checks(ran))
                 .overflows(TooLong.outOfRange(ran, markers)).overflows(tooLong.numbers(ran, markers));
         return tooLong.of(ran, markers);
     }
@@ -139,9 +138,10 @@ public final class TryReading {
     }
 
     private Lookup lookup(final RowConditions conditions, final String marker, final Got got) {
+        final List<String> by = pair(conditions.getTable(), conditions.getLookedUpBy());
         return Lookup.builder().table(conditions.getTable()).column(conditions.getLookedUpBy()).value(marker)
-                .found(!got.isEmpty()).user(marker.equals(user)).referred(referred.contains(pair(conditions.getTable(),
-                        conditions.getLookedUpBy()))).conditions(conditions).build();
+                .found(!got.isEmpty()).user(marker.equals(user)).referred(referred.contains(by))
+                .unique(clashes.isUnique(by)).conditions(conditions).build();
     }
 
     static List<String> pair(final String table, final String column) {

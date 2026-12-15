@@ -3,9 +3,11 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.console.Progress;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.files.TextFiles;
+import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.shared.json.JsonWriting;
 import java.io.File;
 import java.io.IOException;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,8 +35,9 @@ public final class CreateResults {
     private final Map<String, Integer> tries = new LinkedHashMap<>();
     private final Map<String, Next> ends = new LinkedHashMap<>();
     private final Set<String> afterLogin = new HashSet<>();
+    private final Set<String> expected = new HashSet<>();
     private String shared;
-    private int expected;
+    private int pass = 1;
 
     /** @param create a create that sent a try, as METHOD /path; not counted once it has ended */
     public void tried(final String create) {
@@ -58,7 +61,8 @@ public final class CreateResults {
             progress.row(shown(each.getKey(), each.getValue()));
             ends.put(each.getKey(), each.getValue());
         });
-        progress.bar("creates", Math.min(1, (double) ends.size() / Math.max(1, expected)), counted());
+        final Map<String, Next> counted = counted();
+        progress.bar("creates", Math.min(1, (double) counted.size() / Math.max(1, expected.size())), tally(counted));
         return ended;
     }
 
@@ -70,22 +74,44 @@ public final class CreateResults {
     public Consumer<List<String>> again(final Progress progress) {
         return creates -> {
             afterLogin.addAll(creates);
-            progress.row(String.format(Locale.ROOT, "  logged in with a token from a code the application sent out: %d"
-                    + " creates denied or blocked run again", creates.size()));
+            pass++;
+            progress.row(String.format(Locale.ROOT, "  pass %d: logged in with a token from a code the application sent"
+                    + " out; the %d POST endpoints denied or not sent run again", pass, creates.size()));
         };
     }
 
-    /** @param creates how many creates the API document has, for the console's bar */
-    public void expecting(final int creates) {
-        expected = creates;
+    /**
+     * @param operations the API document's operations: the bar counts its creates alone, so a create run only to make
+     *     a fresh row for a route, a POST to a path that ends in a parameter, is shown but not counted
+     */
+    public void expecting(final Collection<Operation> operations) {
+        operations.stream().filter(CreatesByDepth::isCreate).map(Operation::key).forEach(expected::add);
     }
 
-    // "12 of 254: 8 made, 3 stopped, 1 blocked"
-    private String counted() {
-        final Map<String, Long> by = ends.values().stream()
+    // The ends the bar counts: those of the creates expected, or every end if none were
+    private Map<String, Next> counted() {
+        final Map<String, Next> counted = new LinkedHashMap<>(ends);
+        if (!expected.isEmpty()) {
+            counted.keySet().retainAll(expected);
+        }
+        return counted;
+    }
+
+    // "pass 1: 12 of 254 POST endpoints ended: 8 succeeded (7 creates), 3 failed, 1 not sent"
+    private String tally(final Map<String, Next> counted) {
+        final Map<String, Long> by = counted.values().stream()
                 .collect(Collectors.groupingBy(ResultLine::ended, LinkedHashMap::new, Collectors.counting()));
-        return String.format(Locale.ROOT, "%d of %d: %s", ends.size(), expected, by.entrySet().stream()
-                .map(each -> each.getValue() + " " + each.getKey()).collect(Collectors.joining(", ")));
+        return String.format(Locale.ROOT, "pass %d: %d of %d POST endpoints ended: %s", pass, counted.size(),
+                expected.size(), by.entrySet().stream().map(each -> each.getValue() + " " + each.getKey()
+                        + creates(each.getKey(), counted.values())).collect(Collectors.joining(", ")));
+    }
+
+    // " (7 creates)" after the count that succeeded: those whose 2xx inserted a row
+    private static String creates(final String ended, final Collection<Next> ends) {
+        final long creates = ends.stream()
+                .filter(end -> end.getStep() == Next.Step.MADE && !ResultLine.text(end).isEmpty()).count();
+        return "succeeded".equals(ended) ? String.format(Locale.ROOT, " (%d %s)", creates,
+                creates == 1 ? "create" : "creates") : "";
     }
 
     /**
@@ -105,15 +131,15 @@ public final class CreateResults {
         return earlier.compared(now, ends.keySet().stream().mapToInt(create -> tries.getOrDefault(create, 0)).sum());
     }
 
-    // "  made     POST /loans                          10 tries  loans", the start every create's address shares left
-    // out, and a failure cut short
+    // "  succeeded POST /loans                         10 requests  loans", the start every address shares left out,
+    // and a failure cut short
     String shown(final String create, final Next end) {
         final int sent = tries.getOrDefault(create, 0);
         final String text = end.getStep() == Next.Step.MADE && ResultLine.text(end).isEmpty() ? NO_TABLE
                 : SPACES.matcher(ResultLine.text(end)).replaceAll(" ");
-        return String.format(Locale.ROOT, "  %-8s %-48s %3d %-5s  %s", ResultLine.ended(end),
+        return String.format(Locale.ROOT, "  %-9s %-48s %3d %-8s  %s", ResultLine.ended(end),
                 SharedStart.without(create, shared),
-                sent, sent == 1 ? "try" : "tries",
+                sent, sent == 1 ? "request" : "requests",
                 text.length() > LONGEST_SHOWN ? text.substring(0, LONGEST_SHOWN) + "..." : text);
     }
 }

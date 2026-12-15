@@ -1,10 +1,10 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.creates.text;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.FieldPaths;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -26,7 +26,6 @@ public final class GivenDates {
     private static final Pattern RANGE = Pattern.compile("\\bmust be between ([\\w/.-]+) and ([\\w/.-]+)");
     private static final Pattern DIRECTION = Pattern.compile(
             "([\\w.\\[\\]]+): must be (?:a |in the )?(future|past)\\b");
-    private static final Pattern INDEX = Pattern.compile("\\[\\d+]");
     private static final String SUBJECT_ENDS = ".\n,;:\"{";
     private static final int ISO_LENGTH = 10;
 
@@ -46,7 +45,7 @@ public final class GivenDates {
         while (direction.find()) {
             final LocalDate day = "future".equals(direction.group(2)) ? today.plusWeeks(1)
                     : today.minusWeeks(1);
-            atPath(direction.group(1), sent.keySet())
+            FieldPaths.in(direction.group(1), sent.keySet())
                     .ifPresent(field -> given.putIfAbsent(field, written(sent.get(field), day)));
         }
         return given;
@@ -73,15 +72,6 @@ public final class GivenDates {
             start = Math.max(start, text.lastIndexOf(each, end - 1));
         }
         return text.substring(start + 1, end);
-    }
-
-    // The field a validator's path ends with, its list indexes aside
-    private static Optional<String> atPath(final String path, final Collection<String> fields) {
-        final String plain = INDEX.matcher(path).replaceAll("");
-        return fields.stream().filter(field -> {
-            final String name = INDEX.matcher(field).replaceAll("");
-            return plain.equals(name) || plain.endsWith("." + name);
-        }).max((one, other) -> Integer.compare(one.length(), other.length()));
     }
 
     private static Optional<LocalDate> day(final String text) {

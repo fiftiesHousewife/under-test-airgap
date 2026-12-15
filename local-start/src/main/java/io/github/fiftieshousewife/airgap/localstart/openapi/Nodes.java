@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.openapi;
 
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collections;
@@ -15,7 +16,6 @@ final class Nodes {
 
     private static final List<String> LIMIT_KEYS = Arrays.asList("minimum", "maximum", "exclusiveMinimum",
         "exclusiveMaximum", "minLength", "maxLength", "pattern");
-    private static final List<String> TYPED_BY_FORMAT = Arrays.asList("date", "date-time", "uuid", "email");
 
 
     private Nodes() {
@@ -44,11 +44,11 @@ final class Nodes {
         return part == null || part instanceof Map || part instanceof List ? "" : String.valueOf(part);
     }
 
-    // A value's type, or its format where that says it is a date, a date and time, a UUID or an email address, as a
-    // string's often does
+    // A value's type, or its format where the Java types table holds it, such as date-time, uuid, email or currency,
+    // as a string's often does
     static String typeOf(final Map<?, ?> schema) {
         final String format = text(schema, "format");
-        return TYPED_BY_FORMAT.contains(format) ? format : type(schema);
+        return JavaTypes.isFormat(format) ? format : type(schema);
     }
 
     // A schema's type, the first besides null where OpenAPI 3.1 gives a list, as ["boolean", "null"]

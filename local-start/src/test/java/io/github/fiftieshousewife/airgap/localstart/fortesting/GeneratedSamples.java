@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.BehaviourTests;
+import io.github.fiftieshousewife.airgap.localstart.explore.login.RecordedLogin;
+import io.github.fiftieshousewife.airgap.standins.mail.KeptMail;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -11,6 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -36,7 +39,19 @@ public final class GeneratedSamples {
         Files.createDirectories(into);
         combined(behaviours, root.resolve("examples/petclinic/testing/airgap-behaviours.json"),
                 root.resolve("examples/oracle-hr/testing/airgap-behaviours.json"));
+        mailedLogin(into);
         write(into, "org.example.sample.SampleApplication", behaviours);
+    }
+
+    // A login by a mailed code beside the behaviours, so the filter that replays it is compiled and checked too
+    private static void mailedLogin(final Path into) throws IOException {
+        final Map<String, Object> asked = Map.of("method", "POST", "address", "/api/twofactor?deliveryMethod=email",
+                "content_type", "", "body", "");
+        final Map<String, Object> validated = Map.of("method", "POST", "address",
+                "/api/twofactor/validate?token={code}", "content_type", "", "body", "");
+        new ObjectMapper().writeValue(into.resolve(RecordedLogin.FILE).toFile(), Map.of("asked", asked, "validated",
+                validated, "code_length", 6, "headers", List.of("X-Token"), "token", "token", "tokens_given",
+                List.of("3f9a0c77b2e14d6a9c01")));
     }
 
     // One application's behaviours from both examples', as a project has one component: two would be copies of each
@@ -53,7 +68,8 @@ public final class GeneratedSamples {
     private static void write(final Path into, final String main, final Path behaviours) throws IOException {
         final Map<String, String> sources = new LinkedHashMap<>(BehaviourTests.launching(behaviours.toFile(), main,
                 "testing/airgap-local-start.json"));
-        ForTestingSource.files(main, Arrays.asList("--server.port=0", "--spring.profiles.active=airgap"), true)
+        ForTestingSource.files(main, Arrays.asList("--server.port=0", "--spring.profiles.active=airgap"),
+                List.of(ChangelogsSource.PREFIX + "db", KeptMail.SETTING + "mail"))
                 .forEach((path, text) -> sources.put(BehaviourTests.JAVA + path, text));
         for (final Map.Entry<String, String> source : sources.entrySet()) {
             final Path file = into.resolve(source.getKey());

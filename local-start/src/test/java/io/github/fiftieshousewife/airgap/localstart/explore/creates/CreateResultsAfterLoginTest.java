@@ -37,9 +37,9 @@ class CreateResultsAfterLoginTest {
         results.ended(Collections.singletonMap("POST /api/loans", Next.made("loans")), console);
         results.write(folder.toFile());
         final List<String> written = Files.readAllLines(folder.resolve(CreateResults.FILE), StandardCharsets.UTF_8);
-        assertAll(() -> assertThat(rows).containsExactly("stopped", "logged", "made"), () -> assertThat(written)
+        assertAll(() -> assertThat(rows).containsExactly("failed", "pass", "succeeded"), () -> assertThat(written)
                 .containsExactly(
-                        "{\"create\":\"POST /api/loans\",\"ended\":\"made\",\"tries\":2,\"table\":\"loans\"}"));
+                        "{\"create\":\"POST /api/loans\",\"ended\":\"succeeded\",\"requests\":2,\"table\":\"loans\"}"));
     }
 
     // A create blocked before the login, its end not yet shown, and made after it, stays made when the first run's
@@ -50,6 +50,6 @@ class CreateResultsAfterLoginTest {
         results.again(console).accept(List.of("POST /api/loans/{id}/fees"));
         results.ended(Collections.singletonMap("POST /api/loans/{id}/fees", Next.made("fees")), console);
         results.ended(Collections.singletonMap("POST /api/loans/{id}/fees", Next.blocked("POST /api/loans")), console);
-        assertThat(rows).containsExactly("logged", "made");
+        assertThat(rows).containsExactly("pass", "succeeded");
     }
 }

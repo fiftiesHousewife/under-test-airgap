@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.validators;
 
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -16,7 +17,7 @@ import org.objectweb.asm.tree.LdcInsnNode;
 // pool, or a decimal's ZERO, ONE or TEN; none for any other instruction, a class among them
 final class WrittenConstants {
 
-    private static final List<String> NUMBERS = Arrays.asList("java/math/BigDecimal", "java/math/BigInteger");
+    private static final List<String> NUMBERS = Arrays.asList("integer", "number");
     private static final Map<String, String> NAMED = new HashMap<>();
     private static final String[] SMALL = {"-1", "0", "1", "2", "3", "4", "5", "0", "1", "0", "1", "2", "0", "1"};
 
@@ -49,12 +50,17 @@ final class WrittenConstants {
     // A decimal's or big integer's own constant, such as BigDecimal.ZERO
     private static Optional<String> numberField(final AbstractInsnNode instruction) {
         return Optional.of(instruction).filter(FieldInsnNode.class::isInstance).map(FieldInsnNode.class::cast)
-                .filter(field -> field.getOpcode() == Opcodes.GETSTATIC && NUMBERS.contains(field.owner))
+                .filter(field -> field.getOpcode() == Opcodes.GETSTATIC && isNumber(field.owner))
                 .map(field -> NAMED.get(field.name));
     }
 
     private static Optional<String> pooled(final AbstractInsnNode instruction) {
         return Optional.of(instruction).filter(LdcInsnNode.class::isInstance).map(ldc -> ((LdcInsnNode) ldc).cst)
                 .filter(constant -> !(constant instanceof Type)).map(String::valueOf);
+    }
+
+    // Whether the class is a number's, as the types table holds it, as BigDecimal is, whose ZERO a check may use
+    private static boolean isNumber(final String owner) {
+        return JavaTypes.jsonOf(owner.replace('/', '.')).filter(NUMBERS::contains).isPresent();
     }
 }

@@ -87,6 +87,15 @@ class TypedMessagesTest {
     }
 
     @Test
+    void readsOrgJsonsOlderAndNewerWordings() {
+        assertAll(
+                () -> assertThat(TypedMessages.plain("org.json.JSONException: JSONObject[\"officeId\"] is not a "
+                        + "number.", SENT)).containsEntry("officeId", "1"),
+                () -> assertThat(TypedMessages.plain("{\"message\":\"JSONObject[\\\"active\\\"] is not a Boolean "
+                        + "(class java.lang.String : ag5t6u).\"}", SENT)).containsEntry("active", "true"));
+    }
+
+    @Test
     void readsAUuidMessageInsideAJsonBody() {
         assertThat(TypedMessages.plain("{\"message\":\"Invalid UUID string: ag99zz\"}", SENT))
                 .containsEntry("reference", "00000000-0000-4000-8000-000000000001");

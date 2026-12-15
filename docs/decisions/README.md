@@ -117,6 +117,7 @@ records by `./gradlew buildDecisionIndexes`.
 | [A made create is sent once more with only its required fields, and a server error from a calculation on its rows gets a test expecting a 2xx](0118-a-made-create-is-sent-once-more-with-only-its-required-fields-and-a-server-error-from-a-calculation-on-its-rows-gets-a-test-expecting-a-2xx.md) | accepted | Airgap maintainers |
 | [A field an operation's description gives as mandatory that its schema doesn't list and the application doesn't read gets a generated test expected to fail](0119-a-field-an-operations-description-gives-as-mandatory-that-its-schema-doesnt-list-and-the-application-doesnt-read-gets-a-generated-test-expected-to-fail.md) | accepted | Airgap maintainers |
 | [The bytecode, the SQL a request ran and the database schema rank together as a field's firmest evidence, and the API document's schema ranks below them](0120-the-bytecode-the-sql-a-request-ran-and-the-database-schema-rank-together-as-a-fields-firmest-evidence-and-the-api-documents-schema-ranks-below-them.md) | accepted | Airgap maintainers |
+| [Every count the loop shows names its unit, and the units are endpoints, POST endpoints, creates, requests, behaviours and tests](0121-every-count-the-loop-shows-names-its-unit-and-the-units-are-endpoints-post-endpoints-creates-requests-behaviours-and-tests.md) | accepted | Airgap maintainers |
 
 ## How this repo works
 

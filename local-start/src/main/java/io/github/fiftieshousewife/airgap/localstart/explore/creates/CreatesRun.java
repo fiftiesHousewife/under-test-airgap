@@ -87,7 +87,7 @@ public final class CreatesRun {
         try (Connection connection = StandInDatabases.largest(StandInDatabases.beside(record))) {
             final Catalog catalog = Catalog.read(connection);
             final ServerFaults sorted = faults == null ? new ServerFaults(record.getParentFile()) : faults;
-            final ConditionRows rows = rowsIn(connection, catalog).notingIn(sorted.madeWithSql());
+            final ConditionRows rows = rowsIn(connection, catalog).notingIn(sorted.madeWithSql(), record);
             final GrowingFile lines = new GrowingFile(record);
             final CommandStates commands = commands(new RowKeys(connection, catalog), sorted, lines);
             final OperationCreates made = OperationCreates.builder().rows(lookup -> found(rows, lookup))

@@ -1,5 +1,7 @@
 package io.github.fiftieshousewife.airgap.localstart.explore.optionalcheck;
 
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,6 +29,14 @@ public final class Rejection {
         return new Rejection(valuesOf(found.getKey(), sent), valuesOf(found.getValue(), sent), message);
     }
 
+    // Whether the error is about the fields found: it names one of them, or names no field
+    static boolean isAbout(final Map.Entry<List<String>, List<String>> found, final String message) {
+        final List<String> fields = new ArrayList<>(found.getKey());
+        fields.addAll(found.getValue());
+        return !found.getKey().isEmpty()
+                && (Rejections.firstNamed(message).isEmpty() || Rejections.namesAny(message, fields));
+    }
+
     private static Map<String, String> valuesOf(final List<String> names, final Map<String, String> sent) {
         final Map<String, String> values = new LinkedHashMap<>();
         names.stream().filter(sent::containsKey).forEach(name -> values.put(name, sent.get(name)));
@@ -45,5 +55,10 @@ public final class Rejection {
 
     public String getMessage() {
         return message;
+    }
+
+    // Whether the other holds the same fields, rejected beside the same others, whatever values were sent
+    boolean isOfTheSameFields(final Rejection other) {
+        return fields.keySet().equals(other.fields.keySet()) && beside.keySet().equals(other.beside.keySet());
     }
 }

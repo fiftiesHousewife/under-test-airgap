@@ -2,8 +2,9 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.CheckedOffers;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.text.FailureText;
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.OfferedValues;
-import io.github.fiftieshousewife.airgap.localstart.explore.types.JavaTypes;
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -35,6 +36,7 @@ final class TakenValues {
         final Map<String, String> types = new LinkedHashMap<>();
         fields.forEach((name, field) -> types.put(name, field.getType()));
         offers.putAll(CheckedOffers.of(types, sent, outcome.getCodeChecks()));
+        offers.putAll(CheckedOffers.of(types, sent, byField(outcome.getCheckedValues(), sent)));
         final Set<String> valued = new LinkedHashSet<>(offers.keySet());
         valued.addAll(OfferedValues.of(textOf(outcome), sent).keySet());
         if (canChange(named, fields, valued)) {
@@ -98,5 +100,13 @@ final class TakenValues {
     private static boolean isText(final Field field) {
         final String type = field.getType();
         return type == null || type.isEmpty() || "string".equals(type) || JavaTypes.isText(type);
+    }
+
+    // What a CHECK allows by each value a column was bound, as what it allows the field that sent the value
+    private static Map<String, Declared> byField(final Map<String, Declared> byValue, final Map<String, String> sent) {
+        final Map<String, Declared> byField = new LinkedHashMap<>();
+        sent.forEach((name, value) -> Optional.ofNullable(byValue.get(value)).ifPresent(declared -> byField
+                .put(name, declared)));
+        return byField;
     }
 }

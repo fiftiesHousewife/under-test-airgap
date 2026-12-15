@@ -30,6 +30,16 @@ public final class NoneFound {
 
     /**
      * @param text the failure's text
+     * @param field the field sent the value
+     * @param value the value sent
+     * @return whether a sentence of the text says nothing was found by the field or by the value
+     */
+    public static boolean isSaidOf(final String text, final String field, final String value) {
+        return isSaidOf(text, field) || isSaidOfValue(text, value);
+    }
+
+    /**
+     * @param text the failure's text
      * @param value a unique value marker sent, which no other field was sent
      * @return whether a sentence of the text says nothing was found, and quotes the marker
      */

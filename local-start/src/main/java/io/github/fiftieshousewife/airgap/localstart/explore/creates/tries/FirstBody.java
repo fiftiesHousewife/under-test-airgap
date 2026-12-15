@@ -2,6 +2,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.AllowedValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
@@ -13,10 +14,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 
-/**
- * A create's first try (see {@link FirstBodies}): each field its example, the run's date written as its example, or
- * its marker.
- */
+/** A create's first try (see {@link FirstBodies}): each field its example, the run's date as written, or its marker. */
 public final class FirstBody {
 
     private static final Map<String, String> PLAIN_BY_TYPE = plainsByType();
@@ -53,9 +51,9 @@ public final class FirstBody {
         return Optional.of(dated.get(field));
     }
 
-    // An example of a type, for a field the document doesn't give: true, none for text, an empty object or list, else 1
+    // An example of a type the document gives none for: true, none for text, {} or [], a format's plain value, else 1
     static String plainOfType(final String type) {
-        return PLAIN_BY_TYPE.containsKey(type) ? PLAIN_BY_TYPE.get(type) : "1";
+        return PLAIN_BY_TYPE.containsKey(type) ? PLAIN_BY_TYPE.get(type) : JavaTypes.plainOf(type).orElse("1");
     }
 
     private static Map<String, String> plainsByType() {

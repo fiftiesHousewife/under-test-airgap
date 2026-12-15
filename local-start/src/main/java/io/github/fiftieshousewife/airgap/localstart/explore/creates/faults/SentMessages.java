@@ -43,6 +43,22 @@ public final class SentMessages {
                 .anyMatch(values::contains));
     }
 
+    /**
+     * @param folder the loop's folder, where the stand-ins' logs are
+     * @return the codes the newest message the application sent out holds (see MailedWords), none if it sent none
+     */
+    public static List<String> newestCodes(final File folder) {
+        return newestFirst(folder).stream().findFirst().map(MailedWords::codesIn).orElse(Collections.emptyList());
+    }
+
+    /**
+     * @param folder the loop's folder, where the stand-ins' logs are
+     * @return how many messages the application has sent out
+     */
+    public static int count(final File folder) {
+        return newestFirst(folder).size();
+    }
+
     // Read from the loop's folder at each call, of two at one time the later line first; none from a log unread
     static List<String> newestFirst(final File folder) {
         final List<Map.Entry<Instant, String>> sent = new ArrayList<>();

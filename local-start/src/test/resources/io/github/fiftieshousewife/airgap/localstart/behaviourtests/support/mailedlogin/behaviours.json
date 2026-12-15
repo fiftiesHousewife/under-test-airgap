@@ -1,0 +1,5 @@
+{"behaviours": [
+{"method": "POST", "address": "/validate", "values": {"token": "48201"}, "given": [], "status": 200, "ended_at": "/validate?token=48201", "writes": ["tokens"], "data": ["auth/tokens@1"], "group": "Two Factor", "request": {"address": "/validate?token=48201", "content_type": "application/json", "body": "{}"}},
+{"method": "POST", "address": "/invalidate", "values": {"token": "0f5b6a1c2d3e4f5061728394a5b6c7d8"}, "given": [], "status": 200, "ended_at": "/invalidate", "writes": ["tokens"], "data": ["auth/tokens@1-2"], "group": "Two Factor", "request": {"address": "/invalidate", "content_type": "application/json", "body": "{\"token\":\"0f5b6a1c2d3e4f5061728394a5b6c7d8\"}"}},
+{"method": "GET", "address": "/protected", "values": {}, "given": [], "status": 200, "ended_at": "/protected", "data": ["auth/tokens@1,3"], "group": "Protected"}
+]}

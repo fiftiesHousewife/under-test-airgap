@@ -10,8 +10,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-// The table holds H2's own codes, as H2's ErrorCode lists them, each with the kind of failure it shows
+// The table holds H2's own codes, as H2's ErrorCode lists them, each with the kind of failure it shows; another
+// database's code, kept beside them, isn't read as H2's
 class DatabaseErrorsTest {
+
+    private static final int ORACLES_NOT_NULL = 1400;
 
     static Stream<Arguments> codes() {
         return Stream.of(
@@ -44,6 +47,7 @@ class DatabaseErrorsTest {
                 () -> assertThat(clash.isUniqueKeyBroken()).isTrue(),
                 () -> assertThat(clash.isTooLong()).isFalse(),
                 () -> assertThat(ran.errorKind()).isEmpty(),
-                () -> assertThat(DatabaseErrors.kindOf(ErrorCode.SYNTAX_ERROR_2)).isEmpty());
+                () -> assertThat(DatabaseErrors.kindOf(ErrorCode.SYNTAX_ERROR_2)).isEmpty(),
+                () -> assertThat(DatabaseErrors.kindOf(ORACLES_NOT_NULL)).isEmpty());
     }
 }

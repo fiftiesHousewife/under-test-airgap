@@ -26,7 +26,7 @@
           "database": {
             "type": "string",
             "minLength": 1,
-            "description": "The database whose code this is, such as H2."
+            "description": "The database whose code this is: H2, whose codes the explorer reads, as H2 stands in for every database; or Oracle, SQL Server or MySQL, kept for a real database standing in. Postgres has none: its driver gives each error the code 0 and the kind in its SQL state."
           },
           "code": {
             "type": "integer",

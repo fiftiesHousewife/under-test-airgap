@@ -14,7 +14,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.declared.Declared;
 import io.github.fiftieshousewife.airgap.localstart.explore.record.GrowingFile;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.ServerFaults;
-import io.github.fiftieshousewife.airgap.localstart.explore.types.JavaTypes;
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
 import java.io.IOException;

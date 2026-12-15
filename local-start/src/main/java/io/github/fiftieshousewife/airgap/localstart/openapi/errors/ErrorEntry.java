@@ -69,14 +69,12 @@ final class ErrorEntry {
         }
     }
 
-    // The field among those given that the name stands for: the name itself; or, for a path such as bean validation
-    // gives (create.order.title), its last part; in any case, as ASP.NET Core gives a field's name with a capital
+    // The field among those given that the name stands for, as FieldPaths finds it; else the name or its last part
+    // in any case, as ASP.NET Core gives a field's name with a capital
     Optional<String> among(final Collection<String> known) {
-        final String last = lastPart();
-        return known.stream().filter(name::equals).findFirst()
-                .map(Optional::of).orElseGet(() -> known.stream().filter(last::equals).findFirst())
-                .map(Optional::of).orElseGet(() -> known.stream().filter(each -> sameIgnoringCase(each, name)
-                        || sameIgnoringCase(each, last)).findFirst());
+        final Optional<String> found = FieldPaths.in(name, known);
+        return found.isPresent() ? found : known.stream()
+                .filter(each -> sameIgnoringCase(each, name) || sameIgnoringCase(each, lastPart())).findFirst();
     }
 
     String lastPart() {

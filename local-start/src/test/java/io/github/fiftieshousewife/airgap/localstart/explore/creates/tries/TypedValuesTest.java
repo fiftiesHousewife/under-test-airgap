@@ -28,4 +28,13 @@ class TypedValuesTest {
     private static Field field(final String name, final String type, final String example) {
         return Field.builder().name(name).type(type).example(example).build();
     }
+
+    // A field a failure shows the try lacked, with no example, is given the types table's plain value for its format
+    @Test
+    void givesALackedFieldOfAFormatTheTypesTablesPlainValueAndAnyOtherNumberOne() {
+        assertAll(
+                () -> assertThat(FirstBody.plainOfType("currency")).isEqualTo("USD"),
+                () -> assertThat(FirstBody.plainOfType("boolean")).isEqualTo("true"),
+                () -> assertThat(FirstBody.plainOfType("integer")).isEqualTo("1"));
+    }
 }

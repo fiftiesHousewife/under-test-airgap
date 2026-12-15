@@ -60,6 +60,151 @@
       "database": "H2",
       "code": 23513,
       "kind": "check"
+    },
+    {
+      "database": "Oracle",
+      "code": 1,
+      "kind": "unique"
+    },
+    {
+      "database": "Oracle",
+      "code": 2291,
+      "kind": "parent-missing"
+    },
+    {
+      "database": "Oracle",
+      "code": 2292,
+      "kind": "child-exists"
+    },
+    {
+      "database": "Oracle",
+      "code": 1400,
+      "kind": "not-null"
+    },
+    {
+      "database": "Oracle",
+      "code": 2290,
+      "kind": "check"
+    },
+    {
+      "database": "Oracle",
+      "code": 12899,
+      "kind": "too-long"
+    },
+    {
+      "database": "Oracle",
+      "code": 1438,
+      "kind": "out-of-range"
+    },
+    {
+      "database": "Oracle",
+      "code": 1722,
+      "kind": "conversion"
+    },
+    {
+      "database": "Oracle",
+      "code": 1861,
+      "kind": "date-time"
+    },
+    {
+      "database": "Oracle",
+      "code": 1476,
+      "kind": "division-by-zero"
+    },
+    {
+      "database": "SQL Server",
+      "code": 2627,
+      "kind": "unique"
+    },
+    {
+      "database": "SQL Server",
+      "code": 2601,
+      "kind": "unique"
+    },
+    {
+      "database": "SQL Server",
+      "code": 515,
+      "kind": "not-null"
+    },
+    {
+      "database": "SQL Server",
+      "code": 8152,
+      "kind": "too-long"
+    },
+    {
+      "database": "SQL Server",
+      "code": 2628,
+      "kind": "too-long"
+    },
+    {
+      "database": "SQL Server",
+      "code": 8115,
+      "kind": "out-of-range"
+    },
+    {
+      "database": "SQL Server",
+      "code": 245,
+      "kind": "conversion"
+    },
+    {
+      "database": "SQL Server",
+      "code": 241,
+      "kind": "date-time"
+    },
+    {
+      "database": "SQL Server",
+      "code": 8134,
+      "kind": "division-by-zero"
+    },
+    {
+      "database": "MySQL",
+      "code": 1062,
+      "kind": "unique"
+    },
+    {
+      "database": "MySQL",
+      "code": 1452,
+      "kind": "parent-missing"
+    },
+    {
+      "database": "MySQL",
+      "code": 1451,
+      "kind": "child-exists"
+    },
+    {
+      "database": "MySQL",
+      "code": 1048,
+      "kind": "not-null"
+    },
+    {
+      "database": "MySQL",
+      "code": 3819,
+      "kind": "check"
+    },
+    {
+      "database": "MySQL",
+      "code": 1406,
+      "kind": "too-long"
+    },
+    {
+      "database": "MySQL",
+      "code": 1264,
+      "kind": "out-of-range"
+    },
+    {
+      "database": "MySQL",
+      "code": 1366,
+      "kind": "conversion"
+    },
+    {
+      "database": "MySQL",
+      "code": 1292,
+      "kind": "date-time"
+    },
+    {
+      "database": "MySQL",
+      "code": 1365,
+      "kind": "division-by-zero"
     }
   ]
 }

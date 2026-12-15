@@ -24,4 +24,18 @@ class TypedMarkerTest {
                 () -> assertThat(first.get("token"))
                         .matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"));
     }
+
+    // A field of a format the Java types table holds a plain value for is sent it; one it marks, as a locale, a marker
+    @Test
+    void sendsAFormatsPlainValueOrAMarkerAsTheJavaTypesTableSays() {
+        final Map<String, String> first = new FirstBodies(new UniqueValueMarkers(), LocalDate.of(2026, 12, 12),
+                "test").of("POST /prices", Arrays.asList(Field.builder().name("currency").type("currency").build(),
+                Field.builder().name("checksum").type("byte").build(),
+                Field.builder().name("language").type("locale").build())).values();
+
+        assertAll(
+                () -> assertThat(first.get("currency")).isEqualTo("USD"),
+                () -> assertThat(first.get("checksum")).isEqualTo("AQID"),
+                () -> assertThat(first.get("language")).matches("[a-z0-9]+"));
+    }
 }

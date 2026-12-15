@@ -78,7 +78,7 @@ class StartedThroughMainTest {
                 jars.stream().map(File::getPath).reduce((one, other) -> one + File.pathSeparator + other)
                         .orElse("")));
         for (final Map.Entry<String, String> source
-                : ForTestingSource.files(MAIN, Collections.emptyList(), false).entrySet()) {
+                : ForTestingSource.files(MAIN, Collections.emptyList(), List.of()).entrySet()) {
             arguments.add(write(new File(sources, source.getKey()), source.getValue()).getPath());
         }
         arguments.add(write(new File(sources, "org/example/shop/ShopApplication.java"), sample()).getPath());

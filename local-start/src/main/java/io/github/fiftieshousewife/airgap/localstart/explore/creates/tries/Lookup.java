@@ -25,6 +25,7 @@ public class Lookup {
     String value;
     boolean found;
     boolean referred;
+    boolean unique;
     boolean user;
     RowConditions conditions;
 
@@ -51,5 +52,10 @@ public class Lookup {
      */
     public boolean isStricterThanItsKey() {
         return referred && conditions != null && !conditions.getOwn().isEmpty();
+    }
+
+    /** @return whether it may only check the value is free: by a column a unique key holds, which no key refers to */
+    public boolean isFreeCheck() {
+        return unique && !referred;
     }
 }

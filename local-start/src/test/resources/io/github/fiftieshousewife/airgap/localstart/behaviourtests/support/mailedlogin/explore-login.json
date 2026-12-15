@@ -1,0 +1,1 @@
+{"asked": {"method": "POST", "address": "/ask", "content_type": "", "body": ""}, "validated": {"method": "POST", "address": "/validate?token={code}", "content_type": "", "body": ""}, "code_length": 5, "headers": ["X-Token"], "token": "access.token", "tokens_given": ["0f5b6a1c2d3e4f5061728394a5b6c7d8"]}

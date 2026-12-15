@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBody.State;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.lists.GrownLists;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.lists.ListItems;
+import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.missing.NullColumnFields;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -128,9 +129,14 @@ public final class CreateTries {
     }
 
     // The lookup the create needs a row for: none after reaching another system, else a field's, else the failure's
-    // The outcome with each list the body sent as text named by its first item (see ListItems)
+    // The outcome with each list the body sent as text named by its first item (see ListItems), and the fields that
+    // write the NOT NULL columns its INSERT bound a NULL to among those it lacked (see NullColumnFields)
     private TryOutcome listed(final TryOutcome outcome) {
-        return outcome.toBuilder().missing(ListItems.of(outcome.getMissing(), sent::drop, fields::remove)).build();
+        final Map<String, String> missing = new LinkedHashMap<>(outcome.getMissing());
+        final Map<String, String> types = new LinkedHashMap<>();
+        fields.forEach((name, field) -> types.put(name, field.getType()));
+        NullColumnFields.of(outcome.getNullColumns(), types, body().keySet()).forEach(missing::putIfAbsent);
+        return outcome.toBuilder().missing(ListItems.of(missing, sent::drop, fields::remove)).build();
     }
 
     private Optional<Lookup> rowNeeded(final TryOutcome outcome) {

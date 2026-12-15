@@ -19,6 +19,10 @@ dependencies {
     api(project(":shared"))
     // Rows the explorer makes with SQL are written with the dialects' Sql, which quotes every name and value.
     implementation(project(":dialects"))
+    implementation(project(":stand-ins"))
+    testImplementation(testFixtures(project(":stand-ins")))
+    testImplementation("io.rest-assured:rest-assured:" + libs.versions.restassured.groovy4.get())
+    testImplementation(libs.junit5.platform.launcher)
     implementation(libs.javapoet)
     implementation(libs.asm.analysis)
     compileOnly(libs.spotbugs.annotations)
@@ -155,4 +159,5 @@ dependencies {
     "generatedSamplesImplementation"(platform(libs.junit5.bom))
     "generatedSamplesImplementation"(libs.junit5.jupiter.api)
     "generatedSamplesImplementation"(libs.liquibase.core)
+    "generatedSamplesImplementation"(project(":stand-ins"))
 }

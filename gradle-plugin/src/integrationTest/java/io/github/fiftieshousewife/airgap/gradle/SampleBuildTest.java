@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,7 +20,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 // Runs a sample build under the plugin on the latest release of each supported major Gradle version, each on a JDK
 // that Gradle supports, and checks the tests and an application start both ran with the agent. The sample build
-// resolves everything from a local repository that this build publishes, so it needs no network.
+// resolves everything from a local repository that this build publishes; only the Gradle distributions download.
+@Tag("no-sandbox")
 class SampleBuildTest {
 
     @TempDir

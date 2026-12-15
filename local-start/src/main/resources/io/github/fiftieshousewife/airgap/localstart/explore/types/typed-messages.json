@@ -35,6 +35,20 @@
         "BOOLEAN": "java.lang.Boolean",
         "NUMBER": "java.math.BigDecimal"
       }
+    },
+    {
+      "source": "org.json",
+      "pattern": "JSONObject\\[\\\\?\"(?<field>[^\"\\\\]{1,200})\\\\?\"\\] (?:is )?not an? (?<type>\\w+)(?: \\(class [\\w.$]+ : (?<value>[^)\\n]{0,80})\\))?",
+      "types": {
+        "number": "java.math.BigDecimal",
+        "BigDecimal": "java.math.BigDecimal",
+        "BigInteger": "java.math.BigInteger",
+        "int": "java.lang.Integer",
+        "long": "java.lang.Long",
+        "float": "java.lang.Float",
+        "double": "java.lang.Double",
+        "Boolean": "java.lang.Boolean"
+      }
     }
   ]
 }

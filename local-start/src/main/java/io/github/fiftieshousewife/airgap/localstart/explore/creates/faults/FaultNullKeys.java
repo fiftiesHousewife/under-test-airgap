@@ -6,6 +6,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.guards.ThrownAt;
 import io.github.fiftieshousewife.airgap.localstart.explore.nullkeys.NullKeys;
 import io.github.fiftieshousewife.airgap.localstart.explore.servererrors.Fault;
 import java.io.File;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,11 +20,12 @@ import java.util.stream.Collectors;
  * for, down its frames (see NullKeys#along), read from the class files on its class path; first the name its message
  * is, alone, as Objects.requireNonNull(locale, "locale") throws it, as text. For any other fault, the name of a read
  * that threw, where the code reads it as a list or an object (see NullKeys#readAs), as a body sending a list as text
- * meets.
+ * meets; not for an exception of the application's own code, which a rule it checks throws.
  */
 public final class FaultNullKeys implements Function<Fault, Map<String, String>> {
 
     private static final String NULL_POINTER = "java.lang.NullPointerException";
+    private static final int CODE_PARTS = 3;
     private static final Pattern BARE_NAME = Pattern.compile("[a-z][A-Za-z0-9_]*");
 
     private final NullKeys keys;
@@ -49,9 +51,23 @@ public final class FaultNullKeys implements Function<Fault, Map<String, String>>
         return named;
     }
 
-    // The name of a read that threw, where the code reads it as a list or an object
+    // The name of a read that threw, where the code reads it as a list or an object; none for an exception of the
+    // application's own code, a rule it checks rather than a read that failed, as a read throws the JDK's exception or
+    // its JSON library's
     private Map<String, String> readAs(final Fault fault) {
-        return fault.getAt() == null ? Collections.emptyMap() : keys.readAs(fault.nearFrames().stream()
-                .map(ThrownAt::of).collect(Collectors.toList()));
+        final List<ThrownAt> frames = fault.getAt() == null ? Collections.<ThrownAt>emptyList()
+                : fault.nearFrames().stream().map(ThrownAt::of).collect(Collectors.toList());
+        return frames.stream().skip(1).anyMatch(frame -> sameCode(fault.getException(), frame.getClassName()))
+                ? Collections.emptyMap() : keys.readAs(frames);
+    }
+
+    // Whether two classes' names share the first three parts of their packages, as one application's classes do
+    private static boolean sameCode(final String one, final String other) {
+        return one != null && codeOf(one).equals(codeOf(other));
+    }
+
+    private static List<String> codeOf(final String className) {
+        final List<String> parts = Arrays.asList(className.split("\\."));
+        return parts.subList(0, Math.min(CODE_PARTS, parts.size() - 1));
     }
 }

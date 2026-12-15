@@ -1,11 +1,16 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.LoginValues;
 import io.github.fiftieshousewife.airgap.shared.json.Values;
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -15,7 +20,8 @@ import java.util.stream.Collectors;
 // The requests a test class sends before its tests, each by its place in the order the explorer sent them: the
 // sign-in, the first POST with a value the explore settings give that the application took and whose response set a
 // cookie, for a test whose own request sends none, so it has the session the explorer had. An application signed in
-// to by a header the settings hold has none. The data each test met it loads itself (see TestMethod).
+// to by a header the settings hold has none. A login by a mailed code the explorer found, each test replays before its
+// first request (see MailedLoginType). The data each test met it loads itself (see TestMethod).
 final class Setups {
 
     static final String GIVEN_TOKEN = "{given.";
@@ -27,11 +33,25 @@ final class Setups {
     private final List<?> behaviours;
     private final int signIn;
     private final Set<Integer> used = new TreeSet<>();
+    private Map<?, ?> mailedLogin = Collections.emptyMap();
 
     // behaviours: every behaviour the explorer kept, in the order sent
     Setups(final List<?> behaviours) {
         this.behaviours = behaviours;
         this.signIn = signInOf(behaviours);
+    }
+
+    // With the login by a mailed code the explorer wrote in its folder, if it wrote one
+    Setups withLoginIn(final File folder) throws IOException {
+        mailedLogin = LoginValues.readIn(folder);
+        return this;
+    }
+
+    // The login, without the explorer's tokens, which a test sends its own in place of
+    Optional<Map<?, ?>> login() {
+        final Map<Object, Object> login = new LinkedHashMap<>(mailedLogin);
+        login.remove(LoginValues.TOKENS_GIVEN);
+        return mailedLogin.isEmpty() ? Optional.empty() : Optional.of(login);
     }
 
     // Adds to the behaviour at that place the places of the requests its test sends first, and each as shown

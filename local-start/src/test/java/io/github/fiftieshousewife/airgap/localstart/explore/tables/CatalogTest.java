@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.github.fiftieshousewife.airgap.localstart.explore.declared.CheckClauses;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -52,5 +53,22 @@ class CatalogTest {
                 () -> assertThat(client.get("display_name").isUnique()).isFalse(),
                 () -> assertThat(client.get("display_name").isInUniqueKey()).isTrue(),
                 () -> assertThat(client.get("status").isInUniqueKey()).isFalse());
+    }
+
+    // A CHECK on one column is kept on it, as CheckClauses reads it; one over two columns, a rule across fields, isn't
+    @Test
+    void readsTheCheckOnEachColumnAloneAndWhatItAllows() throws SQLException {
+        final Map<String, Column> columns = read().tables().stream().flatMap(table -> table.getColumns().stream()
+                .map(column -> Map.entry(table.getName() + "." + column.getName(), column)))
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+
+        assertAll(
+                () -> assertThat(CheckClauses.of(columns.get("office.kind").getCheck()))
+                        .hasValueSatisfying(declared -> assertThat(declared.getAllowed())
+                                .containsExactly("HEAD", "BRANCH")),
+                () -> assertThat(CheckClauses.of(columns.get("office.staff").getCheck()))
+                        .hasValueSatisfying(declared -> assertThat(declared.getLimits())
+                                .containsEntry("minimum", "1").containsEntry("maximum", "500")),
+                () -> assertThat(columns.get("client.status").getCheck()).isNull());
     }
 }

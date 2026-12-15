@@ -39,7 +39,8 @@ final class DocumentMismatchTests {
     private DocumentMismatchTests() {
     }
 
-    // kept: the folder of the explorer's log; grouped: each subject's successes, as BehaviourTests groups them
+    // kept: the folder of the explorer's log; grouped: each subject's tests, as BehaviourTests groups them, the server
+    // errors' classes among them
     static Map<String, List<Map<?, ?>>> of(final File kept, final Map<String, List<Map<?, ?>>> grouped)
             throws IOException {
         final Map<?, ?> summary = summaryIn(new File(kept, Explorer.LOG));
@@ -58,13 +59,19 @@ final class DocumentMismatchTests {
         return tests;
     }
 
-    // The test made from the route's first success in each subject that has one, by subject
+    // The test made from the route's first success in each subject that has one, by subject: a server error's class
+    // holds no success, so a route met only with a server error has no test
     private static List<Map.Entry<String, Map<?, ?>>> firstOf(final String route,
             final Map<String, List<Map<?, ?>>> grouped, final Function<Map<?, ?>, Optional<Map<?, ?>>> test) {
         final List<Map.Entry<String, Map<?, ?>>> made = new ArrayList<>();
-        grouped.forEach((subject, each) -> each.stream().filter(behaviour -> isOf(route, behaviour)).findFirst()
+        grouped.forEach((subject, each) -> each.stream().filter(behaviour -> !isOfServerErrors(subject)
+                && isOf(route, behaviour)).findFirst()
                 .flatMap(test).ifPresent(one -> made.add(new AbstractMap.SimpleImmutableEntry<>(subject, one))));
         return made;
+    }
+
+    private static boolean isOfServerErrors(final String subject) {
+        return subject.endsWith(ServerErrorTests.SUFFIX);
     }
 
     // The log's summary; empty if there is no log or no summary

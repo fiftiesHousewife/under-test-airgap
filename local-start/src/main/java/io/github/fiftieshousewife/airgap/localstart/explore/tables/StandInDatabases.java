@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The databases standing in, from the file the agent writes in a local start beside the SQL record,
@@ -53,21 +54,22 @@ public final class StandInDatabases {
 
     /**
      * @param databases the stand-in databases served beside a record
-     * @return a connection to the one with the most tables, the others closed
+     * @return a connection to the one with the most tables
      * @throws SQLException if none is served, or one can't be read
      */
     public static Connection largest(final List<StandInDatabase> databases) throws SQLException {
-        Connection largest = null;
+        return largestOf(databases).connect();
+    }
+
+    // The one with the most tables; fails if none is served, or one can't be read
+    private static StandInDatabase largestOf(final List<StandInDatabase> databases) throws SQLException {
+        StandInDatabase largest = null;
         int most = -1;
         for (final StandInDatabase database : databases) {
-            final Connection connection = database.connect();
-            final int tables = Catalog.read(connection).names().size();
+            final int tables = tablesIn(database);
             if (tables > most) {
-                closeQuietly(largest);
-                largest = connection;
+                largest = database;
                 most = tables;
-            } else {
-                connection.close();
             }
         }
         if (largest == null) {
@@ -76,9 +78,21 @@ public final class StandInDatabases {
         return largest;
     }
 
-    private static void closeQuietly(final Connection connection) throws SQLException {
-        if (connection != null) {
-            connection.close();
+    /**
+     * @param connection a connection to one of the databases
+     * @param databases the stand-in databases served beside a record
+     * @return the name of the one it reaches, as the stand-in names its data; none if no database is served at its URL
+     * @throws SQLException if the connection's URL can't be read
+     */
+    public static Optional<String> nameOf(final Connection connection, final List<StandInDatabase> databases)
+            throws SQLException {
+        final String url = connection.getMetaData().getURL();
+        return databases.stream().filter(each -> each.getUrl().equals(url)).map(StandInDatabase::name).findFirst();
+    }
+
+    private static int tablesIn(final StandInDatabase database) throws SQLException {
+        try (Connection connection = database.connect()) {
+            return Catalog.read(connection).names().size();
         }
     }
 }

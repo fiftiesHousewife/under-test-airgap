@@ -3,7 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates.tries;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.SentDates;
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.allowed.AllowedValues;
 import io.github.fiftieshousewife.airgap.localstart.explore.endpointsql.UniqueValueMarkers;
-import io.github.fiftieshousewife.airgap.localstart.explore.types.JavaTypes;
+import io.github.fiftieshousewife.airgap.localstart.types.JavaTypes;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
@@ -28,8 +28,7 @@ import java.util.stream.Collectors;
 public final class FirstBodies {
 
     private static final String ISO_DATE = "yyyy-MM-dd";
-    private static final List<String> MARKED_TYPES = Arrays.asList("string", "integer", "number", "email",
-            "uuid");
+    private static final List<String> MARKED_JSON_TYPES = Arrays.asList("string", "integer", "number");
 
     private final UniqueValueMarkers markers;
     private final LocalDate today;
@@ -88,7 +87,7 @@ public final class FirstBodies {
         if ("boolean".equals(field.getType())) {
             return "true";
         }
-        return MARKED_TYPES.contains(field.getType()) ? null : JavaTypes.plainOf(field.getType()).orElse(null);
+        return isMarked(field.getType()) ? null : JavaTypes.plainOf(field.getType()).orElse(null);
     }
 
     // A field's example, fitted to the limits the document gives it, as an example borrowed from a field of the same
@@ -112,7 +111,7 @@ public final class FirstBodies {
     // A field's marker, fitted to the limits the document gives it; its example instead where the marker is outside
     // the field's pattern
     private void marked(final FirstBody first, final String create, final Field field) {
-        if (MARKED_TYPES.contains(field.getType())) {
+        if (isMarked(field.getType())) {
             final AllowedValues allowed = first.allowedOf(field.getName());
             markers.forField(create + " " + field.getName(), field.getType(), "").stream().findFirst()
                     .flatMap(allowed::fitted).ifPresent(marker -> markedOrExample(first, field, marker));
@@ -138,5 +137,10 @@ public final class FirstBodies {
     // each later marker differs
     private static String again(final int asked) {
         return asked == 1 ? "" : " " + asked;
+    }
+
+    // Whether a field of the type is sent its marker: text, a number, or a format the Java types table marks
+    private static boolean isMarked(final String type) {
+        return MARKED_JSON_TYPES.contains(type) || JavaTypes.isMarked(type);
     }
 }

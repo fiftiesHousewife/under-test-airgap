@@ -6,8 +6,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Where a field's closed sets meet: an enum, the constants the code compares it with, the API document's list, a
- * message's list, a parent table's keys. Given firmest first, the values every set holds, in the firmest set's order;
+ * Where a field's closed sets meet: an enum, the constants the code compares it with, the API document's list, before
+ * the first try; and after a failure, the values it offers, from the code, a validator, a CHECK or a message, met with
+ * those. Given firmest first, the values every set holds, in the firmest set's order;
  * where they hold none in common, the firmest set's values, as an empty intersection doesn't end the create. A set
  * with no values is no constraint and is passed over.
  */

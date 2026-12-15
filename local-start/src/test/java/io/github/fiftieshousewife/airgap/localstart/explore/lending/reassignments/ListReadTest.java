@@ -22,15 +22,34 @@ class ListReadTest {
 
     @Test
     void namesTheFieldTheCodeReadsAsAList() throws URISyntaxException {
-        final IllegalStateException thrown = thrownBy(Map.of("loans", "agohv6"));
-        final List<String> frames = Arrays.stream(thrown.getStackTrace()).limit(4)
-                .map(frame -> frame.getClassName() + "." + frame.getMethodName() + ":" + frame.getLineNumber())
-                .collect(Collectors.toList());
-        final Fault fault = new Fault(thrown.getMessage(), IllegalStateException.class.getName(), frames.get(0))
-                .withFrames(frames);
+        final Fault fault = faultOf(thrownBy(Map.of("loans", "agohv6")));
 
         assertThat(new FaultNullKeys(Collections.singletonList(classes())).apply(fault))
                 .containsExactly(Map.entry("loans", "array"));
+    }
+
+    // A rule the application throws, from a method passed the currency that returns a list, reads no field as a list
+    @Test
+    void readsNoListFromARuleTheApplicationThrowsItself() throws URISyntaxException {
+        final Fault fault = faultOf(ruleBroken(Map.of("currencyCode", "EUR", "charges", List.of(Map.of("id", 1)))));
+
+        assertThat(new FaultNullKeys(Collections.singletonList(classes())).apply(fault)).isEmpty();
+    }
+
+    private static RuntimeException ruleBroken(final Map<?, ?> body) {
+        try {
+            ProductCharges.create(body);
+        } catch (ProductCharges.CurrencyMismatch expected) {
+            return expected;
+        }
+        throw new IllegalStateException("The rule didn't throw");
+    }
+
+    private static Fault faultOf(final RuntimeException thrown) {
+        final List<String> frames = Arrays.stream(thrown.getStackTrace()).limit(4)
+                .map(frame -> frame.getClassName() + "." + frame.getMethodName() + ":" + frame.getLineNumber())
+                .collect(Collectors.toList());
+        return new Fault(thrown.getMessage(), thrown.getClass().getName(), frames.get(0)).withFrames(frames);
     }
 
     private static IllegalStateException thrownBy(final Map<?, ?> body) {

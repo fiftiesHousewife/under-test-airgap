@@ -6,10 +6,10 @@ import lombok.Value;
 /**
  * A column of a stand-in table: its type as the database gives it, whether it may be NULL, whether it has a default
  * or is an identity, so a row may leave it out, whether a unique index of its own holds it, and whether any unique
- * index holds it, alone or with other columns.
+ * index holds it, alone or with other columns; and the clause of a CHECK constraint on it alone, or null.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class Column {
 
     String name;
@@ -20,4 +20,5 @@ public class Column {
     boolean identity;
     boolean unique;
     boolean inUniqueKey;
+    String check;
 }

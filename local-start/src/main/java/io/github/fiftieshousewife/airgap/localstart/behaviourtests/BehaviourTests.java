@@ -1,5 +1,6 @@
 package io.github.fiftieshousewife.airgap.localstart.behaviourtests;
 
+import io.github.fiftieshousewife.airgap.localstart.behaviourtests.code.LoginValues;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.GroupingPaths;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.Outcomes;
 import io.github.fiftieshousewife.airgap.localstart.behaviourtests.naming.ServerErrorTests;
@@ -22,13 +23,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * The explorer's behaviours as RestAssured tests of the application started through {@code <Application>ForTesting},
- * in the sub-package {@code behaviours} of the application's own: a class for each operation, named for it, in a
- * package for its group, {@code orders.PlaceAnOrderTest} (see Subject); in it a test for each distinct success, the
- * first behaviour that had it, in the order the explorer sent them, each named for what it did (see TestNames); and
- * the shared classes they extend and send with (see SupportFiles). A source's path starts {@link #JAVA}, a fixture's
- * {@link #RESOURCES}, before the folders of the tests' package; the data the tests load, as the explorer met
- * it, is under {@code resources/airgap/data}.
+ * The explorer's behaviours as RestAssured tests of the application started through {@code <Application>ForTesting}, in
+ * the sub-package {@code behaviours} of the application's own: a class for each operation, named for it, in a package
+ * for its group, {@code orders.PlaceAnOrderTest} (see Subject); in it a test for each distinct success, the first
+ * behaviour that had it, in the order the explorer sent them, each named for what it did (see TestNames); and the
+ * shared classes they extend and send with (see SupportFiles). A source's path starts {@link #JAVA}, a fixture's {@link
+ * #RESOURCES}, before the folders of the tests' package; the data the tests load is under resources/airgap/data.
  */
 public final class BehaviourTests {
 
@@ -55,9 +55,9 @@ public final class BehaviourTests {
      */
     public static Map<String, String> launching(final File behaviours, final String main, final String settings)
             throws IOException {
-        final List<?> explored = behavioursIn(behaviours);
-        final Setups setups = new Setups(explored);
         final File kept = behaviours.getAbsoluteFile().getParentFile();
+        final List<?> explored = LoginValues.in(behavioursIn(behaviours), LoginValues.readIn(kept));
+        final Setups setups = new Setups(explored).withLoginIn(kept);
         final Map<String, List<Map<?, ?>>> grouped = grouped(explored, setups, SchemaStates.of(kept, explored));
         withRowsWritten(grouped, kept);
         final Map<String, String> sources = new LinkedHashMap<>();
@@ -75,10 +75,11 @@ public final class BehaviourTests {
         return sources;
     }
 
-    // Each behaviour's rows written, each table by its name alone when the run opened one database
+    // Each behaviour's rows written, a table by its name alone when the run opened one database, then its test's name
     private static void withRowsWritten(final Map<String, List<Map<?, ?>>> tests, final File kept) throws IOException {
         RowsWritten.addTo(tests.values(), kept, RowsAfter.KEY);
         RowsWritten.namedByTableAlone(tests.values(), StartChecks.openedIn(kept));
+        tests.values().forEach(TestNames::addTo);
     }
 
     // Each test class, and the fixture beside it of the data its tests met
@@ -135,7 +136,6 @@ public final class BehaviourTests {
                 bySubject.computeIfAbsent(kept.get(), ignoredNamed -> new ArrayList<>()).add(one);
             }
         }
-        bySubject.values().forEach(TestNames::addTo);
         return ServerErrorTests.markAll(bySubject);
     }
 

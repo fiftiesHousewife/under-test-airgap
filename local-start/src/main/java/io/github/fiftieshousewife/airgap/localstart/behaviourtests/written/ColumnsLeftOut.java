@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntPredicate;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 // The columns a test's run fills afresh, which a generated test doesn't compare by value: each primary key, left out,
@@ -30,6 +31,7 @@ final class ColumnsLeftOut {
     private static final List<IntPredicate> KEY_CHARACTERS = Arrays.asList(Character::isUpperCase,
             Character::isLowerCase, Character::isDigit);
     private static final List<Integer> DASHES = Arrays.asList(8, 13, 18, 23);
+    private static final Pattern HEXADECIMAL = Pattern.compile("[0-9a-f]+|[0-9A-F]+");
     private static final List<String> HASHES = Arrays.asList("2", "2a", "2b", "2x", "2y", "argon2id", "argon2i",
             "argon2d", "5", "6", "scrypt");
 
@@ -106,11 +108,17 @@ final class ColumnsLeftOut {
         }
     }
 
-    // A key an application draws at random, such as a password reset's: 16 letters and digits or more, with upper
-    // case, lower case and digits all in it, as a name, a code or a word written by a person seldom is
+    // A key an application draws at random, such as a password reset's or a login's token: 16 letters and digits or
+    // more, with upper case, lower case and digits all in it, or hexadecimal digits of one case, letters and digits
+    // both, as a UUID written without its dashes is; a name, a code or a word written by a person seldom is either
     private static boolean isRandomKey(final String value) {
         return value.length() >= SHORTEST_KEY && value.chars().allMatch(ColumnsLeftOut::isLetterOrDigit)
-                && KEY_CHARACTERS.stream().allMatch(kind -> value.chars().anyMatch(kind));
+                && (KEY_CHARACTERS.stream().allMatch(kind -> value.chars().anyMatch(kind)) || isHexadecimal(value));
+    }
+
+    private static boolean isHexadecimal(final String value) {
+        return HEXADECIMAL.matcher(value).matches() && value.chars().anyMatch(Character::isDigit)
+                && value.chars().anyMatch(Character::isLetter);
     }
 
     private static boolean isLetterOrDigit(final int character) {

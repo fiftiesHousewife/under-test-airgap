@@ -3,6 +3,7 @@ package io.github.fiftieshousewife.airgap.localstart.explore.creates;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.errors.Rejections;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
+import io.github.fiftieshousewife.airgap.localstart.openapi.errors.FieldPaths;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 // The requests one create sends: its operation's, with each value of a field the document doesn't give put in the
 // body by its path. Once a response shows the application reads a JSON object where the document gives a single
@@ -73,11 +73,8 @@ final class CreateRequests {
         return operation.typeOf(name).isEmpty() ? "string" : operation.typeOf(name);
     }
 
-    // The field the document gives whose name, or the last part of whose path, is the name a 400 holds, if only one
-    // is; else the name as it is
+    // The field the document gives that the path a 400 holds means (see FieldPaths); else the name as it is
     private String documented(final String name) {
-        final List<String> ending = operation.fields().keySet().stream()
-                .filter(field -> field.equals(name) || field.endsWith("." + name)).collect(Collectors.toList());
-        return ending.size() == 1 ? ending.get(0) : name;
+        return FieldPaths.in(name, operation.fields().keySet()).orElse(name);
     }
 }

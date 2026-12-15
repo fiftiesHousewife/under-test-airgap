@@ -6,6 +6,7 @@ import com.squareup.javapoet.TypeSpec;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.Properties;
 import javax.lang.model.element.Modifier;
 
@@ -28,6 +29,12 @@ final class ChangelogsSource {
     private static final ClassName FAILED = ClassName.get("liquibase.exception", "LiquibaseException");
 
     private ChangelogsSource() {
+    }
+
+    // Whether a stand-in database has a changelog fixture for Liquibase to run before the application starts, by the
+    // names of the settings that stand in for each system
+    static boolean isNeeded(final Collection<String> standIns) {
+        return standIns.stream().anyMatch(name -> name.startsWith(PREFIX));
     }
 
     static String of(final String javaPackage) {

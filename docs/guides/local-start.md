@@ -388,6 +388,13 @@ application reads it into:
   with a value it holds, as two-factor login compares the code it sent, when the text holds a word of the field's
   name, as "token" in `otpToken`. A message sent to an SMS gateway's HTTP API
   is read the same way, from the HTTP stand-in's `stand-in-exchanges.jsonl`.
+- A login by a mailed code, as two-factor login is, the explorer makes itself: it asks for the code, sends back the
+  code from the newest message, and sends the token it gets in each header the application reads. A later denial
+  shaped as the ones before the login logs it in again. It writes the login to `explore-login.json`
+  ([schema](../../schema/airgap-explore-login.schema.json)), and the generated tests replay it before each test's
+  first request, with a mail stand-in of their own. That works today only where the application reads the mail
+  server's address from its database. For one a setting points at, as above, the tests are not written yet, and the
+  console says so.
 - It takes TLS, both ways a client asks for it: STARTTLS on a plain connection, and TLS from the start, as SMTPS
   sends. The stand-in offers STARTTLS only when the application trusts its certificate, through the trust setting
   below or an `ssl.trust` setting in the system's `also`. A client that allows STARTTLS without requiring it would
@@ -631,18 +638,21 @@ A request that changes the password of the user the explorer logs in as locks it
 The agent does this with its `passwords=any` setting, which skips `DaoAuthenticationProvider`'s password check. The
 default, `checked`, leaves it on.
 
-As each level of creates ends, the console shows a line for each create in it, and a bar with how many have ended
-each way. A line has how the create ended, its tries, and one of these:
+As each level of [POST endpoints](../../GLOSSARY.md#post-endpoint) ends, the console shows a line for each, and a bar
+with the [pass](../../GLOSSARY.md#pass) and how many have ended each way. A POST endpoint whose 2xx inserted a row is a
+[create](../../GLOSSARY.md#create). A line has how the POST endpoint ended (succeeded, failed or not sent), its
+requests, and one of these:
 
 - the table it made a row in;
-- for a create under an id whose parent made no row, the parent's create;
-- for a create that stopped, its last failure. Where the response is JSON, the line has the message of the first error
-  it lists.
+- for one under an id whose parent made no row, the parent's POST endpoint;
+- for one that failed, its last failure. Where the response is JSON, the line has the message of the first error it
+  lists.
 
 ```
-  made     POST /loans                               10 tries  loans
-  stopped  POST /charges                              6 tries  The parameter `chargeTimeType` is mandatory.
-  blocked  POST /loans/{loanId}/charges               0 tries  POST /loans
+  succeeded POST /loans                              10 requests  loans
+  failed    POST /charges                             6 requests  The parameter `chargeTimeType` is mandatory.
+  not sent  POST /loans/{loanId}/charges              0 requests  POST /loans
+creates  [##################............]  61%  pass 1: 89 of 146 POST endpoints ended: 11 succeeded (11 creates), 78 failed
 ```
 
 The same is in `explore-results.jsonl` ([schema](../../schema/airgap-explore-results.schema.json)), a line for each
@@ -963,6 +973,10 @@ void retrievesAClient() {
   after a write, before that statement runs, so a request's first state for a table holds the rows it met. Each
   version of a row is kept once, so a table that only grows, such as a log of commands, costs a few bytes a state.
   The versions are in `calls-data/<database>/<table>/`, and each state is a line of `calls-data.jsonl`.
+- A table the explorer writes with SQL, to make a row a create needs or set a value a check needs, gets its state
+  written out by the explorer itself, as a line of `calls-data.jsonl` marked `"by": "explorer"`. The stand-in writes out only the
+  tables the application's statements write, so without it a test of a request that read those rows would start
+  without them.
 
 #### Whether the tests start from the explorer's data
 
@@ -1032,6 +1046,10 @@ changelog leaves them out (see
 - Every class holds one lock, `airgap-application`, so JUnit runs one at a time, even when your build runs tests
   in parallel.
 - Cookies, such as a login's session, carry from one test to the next in a class.
+- A login by a mailed code the explorer made, each test makes again before its first request, through the generated
+  `MailedLogin` and the mail stand-in the component written for testing starts. A test's reset ends the login, so
+  the next test logs in afresh. A test of the login's own requests sends a new code and its own token, not the ones
+  the explorer used, which were spent or ended with its run.
 - A behaviour that got a server error gets no test. The explore summary's `server_errors` lists it, with why.
 - A test of a request that inserted, updated or deleted rows then checks each table it wrote holds the rows it held
   after the explorer's request, with `assertTablesHold("<database>/<table>@<rows>;~made")`. `~made` leaves out each
@@ -1042,7 +1060,8 @@ changelog leaves them out (see
   operation's, such as `CreateAnOfficeDocumentMismatchTest`, tagged `document-mismatch`. It sends the operation's
   first success without the field, expects that success, and is marked `@ExpectedToFail` with why. JUnit counts it
   aborted while it fails. Once the application accepts the body, it fails, saying to take the annotation off. To
-  make a mismatch fail the build, take the annotation off yourself.
+  make a mismatch fail the build, take the annotation off yourself. An operation the explorer met only with a server
+  error has no success to send, so it gets no such test.
 - A field an operation's description gives as mandatory, such as "Mandatory fields: entities", that its schema
   doesn't list and the application doesn't read gets a test in the same class. It sends the first success again,
   which lacked the field, expects a 4xx, and is marked `@ExpectedToFail`. The explorer counts a field unread when the
@@ -1079,9 +1098,10 @@ All in `build/airgap/local-start/` (`target/airgap/local-start/` with Maven). Th
 | `calls-h2-servers.jsonl` | For each database standing in, the URL of the H2 server the explorer reads and makes rows through. The server accepts connections only from this machine, and only with the key made for the run ([schema](../../schema/airgap-h2-servers.schema.json)) |
 | `explore.jsonl`, `behaviours.json` | The explorer's requests, and its behaviours |
 | `explore-results.jsonl` | How each create the explorer ran first ended |
+| `explore-login.json` | A login by a mailed code the explorer made, for the generated tests to replay ([schema](../../schema/airgap-explore-login.schema.json)) |
 | `api-document.json` | The API document the explorer read its operations from |
 | `endpoint-sql-mapping.json` | For each endpoint, the columns each parameter's value reached, the tables its requests wrote, and the lookups that found no row ([schema](../../schema/airgap-endpoint-sql-mapping.schema.json)) |
-| `calls-data/`, `calls-data.jsonl` | Each version of each table's rows the explorer's requests met, as CSV, and a line for each state of a table they met, naming its versions, while the explorer ran. They hold the stand-in's rows: seed rows and what the explorer made |
+| `calls-data/`, `calls-data.jsonl` | Each version of each table's rows the explorer's requests met, as CSV, and a line for each state of a table they met, naming its versions, while the explorer ran, those of a table the explorer wrote with SQL marked `"by": "explorer"`. They hold the stand-in's rows: seed rows and what the explorer made |
 | `calls-data-start.jsonl` | Each table's state as the explorer started, its versions in `calls-data/` |
 | `calls-tables.json` | Each table's class, the rows it held at the start, how many of the explorer's requests read and wrote it, and the columns a second start set afresh ([schema](../../schema/airgap-tables.schema.json)) |
 | `second-start/` | The second start's report, start log and tables, kept to compare with the explorer's start |
@@ -1142,12 +1162,13 @@ mvn io.github.fiftieshousewife:airgap-maven-plugin:local-start -Dairgap.createsO
 
 - The loop starts the application as for `keepRunning`, then runs only the creates: each in the order of the tables,
   top-level ones first, then those under an id on the rows their parents made.
-- Each create's line shows in the console as it ends: made, and in which table, or stopped, and why.
+- Each POST endpoint's line shows in the console as it ends: succeeded, and in which table, or failed, and why.
 - `explore-results.jsonl` in the loop's folder ([schema](../../schema/airgap-explore-results.schema.json)) holds a line
-  for each create, with its tries.
+  for each POST endpoint, with its requests.
 - `explore.jsonl` holds each try: the request, the status, the response and, for a server error, the exception.
-- When an earlier run wrote `explore-results.jsonl`, the console then compares the two: how many creates each run
-  made, in how many tries, and each create whose ending changed, such as `made -> stopped  POST /taxes/component`.
+- When an earlier run wrote `explore-results.jsonl`, the console then compares the two: how many POST endpoints
+  succeeded in each run, from how many requests, and each whose ending changed, such as
+  `succeeded -> failed  POST /taxes/component`.
 - The application is then kept running, with `running.json` written, so you can send a create's try again by hand.
 
 ## When it stops

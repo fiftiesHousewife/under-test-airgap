@@ -15,7 +15,8 @@ import java.util.stream.Collectors;
 
 /**
  * The stand-in's schema, read from a connection's JDBC metadata: each table of the connection's schema, its columns
- * and its foreign keys. The metadata holds them in every H2 version, so the explorer sends no SQL of its own here.
+ * and its foreign keys. The metadata holds them in every H2 version. It holds no CHECK constraint, so those are read
+ * from the catalog (see CatalogChecks).
  */
 public final class Catalog {
 
@@ -36,9 +37,10 @@ public final class Catalog {
         final DatabaseMetaData metadata = connection.getMetaData();
         final String schema = connection.getSchema();
         final List<Table> tables = new ArrayList<>();
+        final Map<List<String>, String> checks = CatalogChecks.of(connection);
         for (final String table : tableNames(metadata, schema)) {
             final CatalogKeys keys = CatalogKeys.of(metadata, schema, table);
-            final List<Column> columns = columns(metadata, schema, keys);
+            final List<Column> columns = CatalogChecks.on(columns(metadata, schema, keys), table, checks);
             tables.add(new Table(table, columns, keys.foreignKeys(columns)));
         }
         return new Catalog(tables);

@@ -7,6 +7,7 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.reading.TryS
 import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.Next;
 import io.github.fiftieshousewife.airgap.localstart.explore.lending.SmallLending;
 import io.github.fiftieshousewife.airgap.localstart.explore.login.HeaderLogin;
+import io.github.fiftieshousewife.airgap.localstart.explore.login.KeptHeaders;
 import io.github.fiftieshousewife.airgap.localstart.openapi.ApiDocument;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Operation;
 import io.github.fiftieshousewife.airgap.localstart.openapi.Sent;
@@ -27,7 +28,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -60,9 +60,8 @@ public final class CreatesOnLending {
         final Path record = folder.resolve("calls-sql.jsonl");
         final HttpServer api = served(lending, record);
         final LendingDatabase database = LendingDatabase.served(lending, folder);
-        final Map<String, String> kept = new ConcurrentHashMap<>();
-        final HeaderLogin login = HeaderLogin.of(lending.start(), folder.toFile(),
-                (name, value) -> kept.putIfAbsent(name, value) == null);
+        final KeptHeaders kept = new KeptHeaders(Map.of(), Map.of());
+        final HeaderLogin login = HeaderLogin.of(lending.start(), folder.toFile(), kept::keep);
         try {
             final List<Operation> posts = posts(api.getAddress().getPort());
             return login.after(posts.stream().filter(operation -> !operation.key().contains("{"))
@@ -99,10 +98,10 @@ public final class CreatesOnLending {
         }
     }
 
-    private static TrySent send(final Sent sent, final Map<String, String> kept) throws IOException {
+    private static TrySent send(final Sent sent, final KeptHeaders kept) throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(toUri(sent))
                 .method(sent.getMethod(), HttpRequest.BodyPublishers.ofString(sent.getBody()));
-        kept.forEach(request::header);
+        kept.all().forEach(request::header);
         sent.getHeaders().forEach(request::header);
         if (sent.getContentType() != null) {
             request.header("Content-Type", sent.getContentType());

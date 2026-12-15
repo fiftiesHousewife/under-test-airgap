@@ -2,6 +2,8 @@ package io.github.fiftieshousewife.airgap.localstart.servers.mail;
 
 import io.github.fiftieshousewife.airgap.localstart.settings.ExternalSystem;
 import io.github.fiftieshousewife.airgap.localstart.settings.LocalStartSettings;
+import io.github.fiftieshousewife.airgap.standins.mail.MailServer;
+import io.github.fiftieshousewife.airgap.standins.mail.MailTls;
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.Collections;
@@ -35,7 +37,7 @@ public final class MailServers implements Closeable {
 
     /**
      * Starts a server for each system whose approach is {@link #APPROACH}, each taking TLS with one certificate made
-     * for the run (see LocalCertificate).
+     * for the run (see MailTls).
      *
      * @param settings the loop's settings
      * @param log where each server notes what it takes
@@ -61,11 +63,22 @@ public final class MailServers implements Closeable {
         SSLContext tls = null;
         for (final ExternalSystem system : settings.getSystems()) {
             if (APPROACH.equals(system.getApproach())) {
-                tls = tls == null ? LocalCertificate.context(log.timeSource()) : tls;
+                tls = tls == null ? MailTls.certified(log.timeSource()) : tls;
                 started.put(system.getId(), MailServer.start(log.named(system.getId()),
                         new MailTls(tls, MailAddresses.trusted(system)), MailAddresses.ownPort(system)));
             }
         }
+    }
+
+    /**
+     * @param system a mail system
+     * @return where its stand-in listens, as smtp://localhost:port, when the application dials the system's own
+     *     address on this machine, as one that reads its mail server from its database does; else null, as a setting
+     *     points the application at a port chosen for the run
+     */
+    public static String ownAddress(final ExternalSystem system) {
+        final int port = MailAddresses.ownPort(system);
+        return port > 0 ? "smtp://localhost:" + port : null;
     }
 
     /**

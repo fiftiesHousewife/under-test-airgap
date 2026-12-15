@@ -5,13 +5,11 @@ import io.github.fiftieshousewife.airgap.localstart.explore.creates.tries.SentBo
 import java.util.Optional;
 import java.util.function.Function;
 
-// What the lookups a try's SQL made of the values it sent change in the body. A marker looked up by a column a foreign
-// key refers to gets the id of a row meeting the lookup, else a required field asks for a row and any other is left
-// out. A marker looked up by another column, that the failure says found nothing (see NoneFound) or that is the last
-// lookup before a server error, sends a value a row holds there, else asks for a row holding it; else it was checked
-// as unique, and is kept. An example no row met gets the id of a row meeting the lookup, or is narrowed down to its
-// field (see SharedExamples), or asks for a row meeting the stricter lookup. A lookup of the logged-in user no row met
-// asks for a row holding the user's name (see Lookup#holdingItsValue); a row failing a stricter lookup, see ChosenRows
+// What the lookups of the values a try sent change in the body. A marker looked up by a column a foreign key refers to
+// gets a row's id, else a required field asks for a row and another is left out. One a failure says found nothing (see
+// NoneFound), or before a server error, gets a row's value or asks for a row; else it was checked as free and is kept,
+// as is an example checked so by a unique column. Another example no row met gets a row's id, is narrowed to its field
+// (see SharedExamples) or asks for a stricter row; the user's lookup, a row holding the name; see also ChosenRows
 final class LookupChanges {
 
     private final Function<Lookup, Optional<String>> rows;
@@ -34,8 +32,7 @@ final class LookupChanges {
         Optional.ofNullable(asking).ifPresent(field -> toRow(field, id, askingFor));
     }
 
-    // A row the field was sent that failed a stricter lookup of its id: a row that meets that lookup, else one asked
-    // for once if the field is required (see ChosenRows)
+    // A row sent that failed a stricter lookup of its id: one meeting it, else one asked once if required (ChosenRows)
     Optional<Lookup> stricter(final Lookup missed) {
         final Optional<String> field = chosen.replacing(missed, sent);
         final Optional<String> row = field.flatMap(ignored -> rows.apply(missed))
@@ -62,7 +59,6 @@ final class LookupChanges {
         askingFor = lookup;
     }
 
-    // The failure the lookups came before
     void failedWith(final TryOutcome outcome) {
         failure = outcome.getText() == null ? "" : outcome.getText();
         lastBeforeError = outcome.lastLookupBeforeServerError();
@@ -89,16 +85,23 @@ final class LookupChanges {
         if (lookup.isReferred()) {
             return referenced(field, lookup);
         }
-        if (lookup.equals(lastBeforeError) || NoneFound.isSaidOf(failure, field)
-                || NoneFound.isSaidOfValue(failure, lookup.getValue())) {
+        if (isNeeded(field, lookup)) {
             return foundBy(field, lookup);
         }
         sent.held().keepUnique(field);
         return Optional.empty();
     }
 
-    // A field a row is found by: a value a row holds, such as a key the application wrote; else a row made holding
-    // the marker
+    private boolean isKept(final String field, final Lookup lookup) {
+        return field == null || lookup.isFound() || lookup.isFreeCheck() && !isNeeded(field, lookup);
+    }
+
+    // Whether a lookup looked for a row the create needs: the failure says it found none, or a server error followed
+    private boolean isNeeded(final String field, final Lookup lookup) {
+        return lookup.equals(lastBeforeError) || NoneFound.isSaidOf(failure, field, lookup.getValue());
+    }
+
+    // A field a row is found by: a value a row holds, such as a key the application wrote; else a row made holding it
     private Optional<Lookup> foundBy(final String field, final Lookup lookup) {
         final Optional<String> held = rows.apply(lookup);
         if (held.isPresent()) {
@@ -109,11 +112,9 @@ final class LookupChanges {
         return Optional.of(lookup.holdingItsValue());
     }
 
-    // An example no row met: the field sending it alone gets the id of a row that meets the lookup, if one does; else
-    // the example is narrowed down to the field it belongs to; else, a row holding the example by its key alone, a
-    // required field asks for a row that meets the lookup's other conditions too
+    // An example no row met, unless checked as free: a row's id, else narrowed to its field, else a row asked for
     private Optional<Lookup> fromExample(final String field, final Lookup lookup) {
-        if (field == null || lookup.isFound()) {
+        if (isKept(field, lookup)) {
             examples.narrowed(lookup, sent);
             return Optional.empty();
         }
