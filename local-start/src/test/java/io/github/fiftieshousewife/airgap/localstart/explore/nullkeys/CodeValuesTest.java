@@ -65,14 +65,27 @@ class CodeValuesTest {
         assertThat(inTemplates("entity", "create:45")).containsEntry("entity", Arrays.asList("0", "1"));
     }
 
+    // The caller reads the value it passes through a getter of a request's body bound to an object
+    @Test
+    void namesALookedUpValueByTheGetterItsCallerReadItBy() throws URISyntaxException {
+        final String deliveries = "io.github.fiftieshousewife.airgap.localstart.explore.referencedata.Deliveries.";
+        assertThat(thrownIn(Arrays.asList(deliveries + "lambda$byId$1:16", deliveries + "byId:15",
+                deliveries + "placed:12"), "deliveryMethod")).containsEntry("deliveryMethod",
+                        Arrays.asList("1", "4", "300"));
+    }
+
     // The small lending API's templates, thrown at the first frame and called through the rest
-    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test classes' own folder")
     private static Map<String, List<String>> inTemplates(final String name, final String... frames)
             throws URISyntaxException {
+        return thrownIn(Arrays.stream(frames).map(frame -> "io.github.fiftieshousewife.airgap.localstart.explore"
+                + ".lending.Templates." + frame).collect(Collectors.toList()), name);
+    }
+
+    @SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "The test classes' own folder")
+    private static Map<String, List<String>> thrownIn(final List<String> frames, final String name)
+            throws URISyntaxException {
         final File classes = new File(CodeValuesTest.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        final List<ThrownAt> thrown = Arrays.stream(frames).map(frame -> ThrownAt.of(
-                "io.github.fiftieshousewife.airgap.localstart.explore.lending.Templates." + frame))
-                .collect(Collectors.toList());
+        final List<ThrownAt> thrown = frames.stream().map(ThrownAt::of).collect(Collectors.toList());
         return new CodeValues(new ClassPathFiles(Collections.singletonList(classes))).near(thrown.get(0),
                 thrown.subList(1, thrown.size()), Collections.singleton(name));
     }

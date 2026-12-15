@@ -98,7 +98,8 @@ public final class CodeValues {
 
     private Optional<String> passedBy(final List<ThrownAt> callers, final MethodNode called, final int parameter) {
         return callers.stream().flatMap(caller -> classes.methodsAt(caller).stream())
-                .map(each -> TextComparisons.passedTo(each.getKey(), each.getValue(), called).get(parameter))
+                .map(each -> TextComparisons.passedTo(each.getKey(), new ValueSources(each.getKey().name,
+                        each.getValue(), new Called(classes, 0)), called).get(parameter))
                 .filter(Objects::nonNull).findFirst();
     }
 

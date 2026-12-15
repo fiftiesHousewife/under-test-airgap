@@ -55,9 +55,9 @@ final class TextComparisons {
 
     // The name the caller gives each value it passes, by the parameter's place from 0, to a call of a method of the
     // called one's name taking as many values, as a resource reads a value by its name and passes it to a service
-    // through an interface
-    static Map<Integer, String> passedTo(final ClassNode owner, final MethodNode caller, final MethodNode called) {
-        final ValueSources sources = new ValueSources(owner.name, caller);
+    // through an interface; read with what the methods it calls show, as a getter of a body bound to an object does
+    static Map<Integer, String> passedTo(final ClassNode owner, final ValueSources sources, final MethodNode called) {
+        final MethodNode caller = sources.node();
         final int taken = Type.getArgumentTypes(called.desc).length;
         final Map<Integer, String> names = new LinkedHashMap<>();
         calls(caller).filter(call -> call.name.equals(called.name) && Type.getArgumentTypes(call.desc).length == taken)

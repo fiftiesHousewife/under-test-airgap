@@ -2,14 +2,18 @@ package io.github.fiftieshousewife.airgap.localstart.explore.referencedata;
 
 import java.util.Arrays;
 
-// Lookups of a delivery method: by its id through a getter, by its code read directly, and a filter on something
-// other than a parameter
+// Lookups of a delivery method: by its id through a getter, passed a value an order's getter reads; by its code
+// read directly; and a filter on something other than a parameter
 final class Deliveries {
 
     private final int fallback;
 
     Deliveries(final int fallback) {
         this.fallback = fallback;
+    }
+
+    DeliveryMethod placed(final Order order) {
+        return byId(order.getReference(), order.getDeliveryMethod());
     }
 
     DeliveryMethod byId(final String order, final int id) {
